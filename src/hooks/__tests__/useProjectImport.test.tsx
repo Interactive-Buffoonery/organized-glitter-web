@@ -144,14 +144,15 @@ describe('Organized Glitter CSV import', () => {
     expect(stats).toMatchObject({ skipped: 2 });
   });
 
-  it('creates tags only for rows that will be imported', async () => {
+  it('reuses and deduplicates tags only for rows that will be imported', async () => {
     mocks.getLibraryMatchFields.mockResolvedValue([{ title: 'Galaxy Cat' }]);
+    mocks.listUserTags.mockResolvedValue([{ id: 'tag-cats', name: 'Cats' }]);
 
-    await importCsv('Title,Tags\nGalaxy Cat,Old Tag\nSun Owl,New Tag\n');
+    await importCsv('Title,Tags\nGalaxy Cat,Skipped Tag\nSun Owl,CATS; cats; New Tag; new tag\n');
 
     expect(mocks.createTag.mock.calls.map(([tag]) => tag.name)).toEqual(['New Tag']);
     expect(mocks.createProject).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Sun Owl', tagIds: ['tag-New Tag'] })
+      expect.objectContaining({ title: 'Sun Owl', tagIds: ['tag-cats', 'tag-New Tag'] })
     );
   });
 

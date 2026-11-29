@@ -24,7 +24,10 @@ vi.mock('@/services/pocketbase/importTags.service', () => ({
 vi.mock('@/hooks/useImportCreateProject', () => ({
   useImportCreateProject: () => ({ createProject: mocks.createProject }),
 }));
-vi.mock('@/utils/csv/csvImport', () => ({ parseCsvFileToProjects: mocks.parseCsv }));
+vi.mock('@/utils/csv/csvImport', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/utils/csv/csvImport')>()),
+  parseCsvFileToProjects: mocks.parseCsv,
+}));
 vi.mock('@/utils/csv/csvColumnAnalysis', () => ({
   analyzeCSVFile: vi.fn(async () => ({
     detectedColumns: [],
@@ -35,7 +38,9 @@ vi.mock('@/utils/csv/csvColumnAnalysis', () => ({
   })),
   generateColumnValidationMessage: () => ({ canProceed: true, severity: 'none', message: '' }),
 }));
-vi.mock('@/services/pocketbase/projects.service', () => ({ projectsService: {} }));
+vi.mock('@/services/pocketbase/projects.service', () => ({
+  projectsService: { getLibraryMatchFields: vi.fn(async () => []) },
+}));
 vi.mock('@/lib/notifications', () => ({ notify: vi.fn() }));
 vi.mock('@/features/import-export/importExportTelemetry', () => ({
   captureImportExportEvent: vi.fn(),
@@ -56,7 +61,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 async function importTag(...tagNames: string[]) {
   mocks.parseCsv.mockResolvedValue({
-    projects: [{ title: 'Galaxy Cat', tagNames }],
+    projects: [{ title: 'Galaxy Cat', csvRow: 2, tagNames }],
     allUniqueTagNames: tagNames,
   });
   const { result } = renderHook(() => useProjectImport(), { wrapper });

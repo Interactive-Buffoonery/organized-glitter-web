@@ -65,7 +65,7 @@ describe('Organized Glitter CSV import', () => {
     vi.clearAllMocks();
     mocks.createProject.mockResolvedValue({ id: 'created' });
     mocks.listUserTags.mockResolvedValue([]);
-    mocks.createTag.mockImplementation(async ({ name }) => ({ id: `tag-${name}` }));
+    mocks.createTag.mockImplementation(async ({ name }) => ({ id: `tag-${name}`, name }));
     mocks.getLibraryMatchFields.mockResolvedValue([]);
   });
 

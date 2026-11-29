@@ -18,11 +18,8 @@ function applyCompletionStatus(e, dateField, isUpdate) {
 function setColoringPageCompletionIntent(record, patch, mobileStatusOnly = false) {
   if (mobileStatusOnly) {
     record.setRaw('coloringCompletionIntent', 'mobileStatusOnly');
-  } else if (
-    Object.prototype.hasOwnProperty.call(patch, 'completed_at') &&
-    !record.getString('completed_at')
-  ) {
-    record.setRaw('coloringCompletionIntent', 'clear');
+  } else if (Object.prototype.hasOwnProperty.call(patch, 'completed_at')) {
+    record.setRaw('coloringCompletionIntent', 'explicitDate');
   }
 }
 
@@ -32,13 +29,23 @@ function applyColoringPageCompletion(e, isUpdate) {
   const record = e.record;
   const intent = record.getString('coloringCompletionIntent');
   const previous = isUpdate ? record.original() : null;
-  record.set('mobile_completion_date_generated', false);
+  const isArchiveRestore = e.context.value('organized_glitter_archive_restore') === true;
+  const status = record.getString('status');
+  const completedAt = record.getString('completed_at');
+  const explicitlyEditedDate = intent === 'explicitDate';
+  const keepsGeneratedDate =
+    !isArchiveRestore &&
+    !explicitlyEditedDate &&
+    previous?.getBool('mobile_completion_date_generated') === true &&
+    status === previous.getString('status') &&
+    completedAt === previous.getString('completed_at');
+  record.set('mobile_completion_date_generated', keepsGeneratedDate);
   if (
-    e.context.value('organized_glitter_archive_restore') === true ||
-    intent === 'clear' ||
-    record.getString('status') !== 'completed' ||
+    isArchiveRestore ||
+    explicitlyEditedDate ||
+    status !== 'completed' ||
     previous?.getString('status') === 'completed' ||
-    record.getString('completed_at')
+    completedAt
   ) {
     return;
   }

@@ -512,6 +512,13 @@ try {
   const syncedPage = (await syncCompletion.json()).record;
   assert.equal(syncedPage.completed_at, finished.completed_at);
   assert.ok(!Object.hasOwn(syncedPage, 'mobile_completion_date_generated'));
+  const medium = await ownerClient.collection('coloring_mediums').create({
+    user: owner.id,
+    name: 'Colored pencils',
+    type: 'colored_pencil',
+  });
+  await statusPages.update(syncPage.id, { mediums: [medium.id] });
+
   const checkConflict = async (operation, message) => {
     const response = await request(ownerClient, 'apply', operation);
     assert.equal(response.status, 409, message);
@@ -526,10 +533,11 @@ try {
     'the queued operation still checks the full lifecycle group'
   );
   const queuedReopen = await request(ownerClient, 'apply', pendingReopen);
-  assert.equal(queuedReopen.status, 200, await queuedReopen.clone().text());
+  assert.equal(queuedReopen.status, 200, 'queued reopen can follow a medium edit');
   const reopenedSyncPage = (await queuedReopen.json()).record;
   assert.equal(reopenedSyncPage.status, 'in_progress');
   assert.equal(reopenedSyncPage.completed_at, syncedPage.completed_at);
+  assert.deepEqual(reopenedSyncPage.mediums, [medium.id]);
 
   // An explicit date equal to the account day has the same value as a generated date.
   await statusPages.update(webPage.id, { completed_at: finished.completed_at });

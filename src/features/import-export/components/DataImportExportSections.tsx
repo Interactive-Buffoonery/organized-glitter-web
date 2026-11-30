@@ -336,7 +336,34 @@ function ArchiveImportResultContent({ result }: { result: ArchiveImportResult })
   );
 }
 
-function CsvImportResultAlert({
+function ValidationNoteList({ issues }: { issues: ProjectImportStats['validationIssues'] }) {
+  return (
+    <ul className="mt-2 list-disc space-y-1 pl-5">
+      {issues.map(issue => (
+        <li
+          key={`${issue.row ?? ''}-${issue.field}-${issue.originalValue}-${issue.correctedValue ?? ''}-${issue.message}`}
+        >
+          {issue.row ? `Row ${issue.row}, ` : ''}
+          {issue.field}: {issue.message}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SkippedRowList({ rows }: { rows: NonNullable<ProjectImportStats['skippedRows']> }) {
+  return (
+    <ul className="mt-2 list-disc space-y-1 pl-5">
+      {rows.map(({ row, title }) => (
+        <li key={row} className="[overflow-wrap:anywhere]">
+          Row {row}, {title}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function CsvImportResultAlert({
   importStats,
   title = 'CSV import complete',
 }: {
@@ -345,8 +372,9 @@ function CsvImportResultAlert({
 }) {
   const issueCount = importStats.validationIssues.length;
   const tagWarningCount = importStats.tagWarnings.length;
+  const skippedRows = importStats.skippedRows ?? [];
   const hasErrors = importStats.failed > 0 || importStats.errors.length > 0;
-  const hasWarnings = issueCount > 0 || tagWarningCount > 0;
+  const hasWarnings = issueCount > 0 || tagWarningCount > 0 || skippedRows.length > 0;
   let resultTitle = title;
   if (hasErrors) {
     resultTitle = 'CSV import completed with issues';
@@ -378,6 +406,7 @@ function CsvImportResultAlert({
           ]}
         />
         {(importStats.errors.length > 0 ||
+          skippedRows.length > 0 ||
           importStats.tagWarnings.length > 0 ||
           importStats.validationIssues.length > 0) && (
           <div className="space-y-3">
@@ -391,18 +420,32 @@ function CsvImportResultAlert({
                 </ul>
               </div>
             )}
+            {skippedRows.length > 0 && (
+              <div>
+                <p className="font-medium">Skipped, already in your library</p>
+                <SkippedRowList rows={skippedRows.slice(0, 4)} />
+                {skippedRows.length > 4 && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer font-medium">
+                      Show all {skippedRows.length} skipped rows
+                    </summary>
+                    <SkippedRowList rows={skippedRows} />
+                  </details>
+                )}
+              </div>
+            )}
             {importStats.validationIssues.length > 0 && (
               <div>
                 <p className="font-medium">Validation notes</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {importStats.validationIssues.slice(0, 4).map(issue => (
-                    <li
-                      key={`${issue.field}-${issue.originalValue}-${issue.correctedValue ?? ''}-${issue.message}`}
-                    >
-                      {issue.field}: {issue.message}
-                    </li>
-                  ))}
-                </ul>
+                <ValidationNoteList issues={importStats.validationIssues.slice(0, 4)} />
+                {issueCount > 4 && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer font-medium">
+                      Show all {issueCount} validation notes
+                    </summary>
+                    <ValidationNoteList issues={importStats.validationIssues} />
+                  </details>
+                )}
               </div>
             )}
             {importStats.tagWarnings.length > 0 && (

@@ -1,5 +1,5 @@
 import { notify } from '@/lib/notifications';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, Navigate, useLocation } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,6 +24,7 @@ import { useUpdateTimezoneMutation } from '@/hooks/mutations/useUpdateTimezoneMu
 import { useUpdateThemePreferenceMutation } from '@/hooks/mutations/useUpdateThemePreferenceMutation';
 import { useAppReady } from '@/hooks/useAppReady';
 import type { AppTheme } from '@/lib/theme';
+import { restorePageScrollY } from '@/utils/scrollPosition';
 
 const Profile = () => {
   // URL query parameter handling for tabs.
@@ -46,6 +47,13 @@ const Profile = () => {
       : rawTab === 'account' || rawTab === 'data' || rawTab === 'support'
         ? rawTab
         : 'preferences';
+  const requestedTab = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (requestedTab.current === activeTab) {
+      requestedTab.current = null;
+      restorePageScrollY(0);
+    }
+  }, [activeTab]);
 
   // Authentication handling
   const { user, isLoading: authLoading } = useAuth();
@@ -181,6 +189,8 @@ const Profile = () => {
           <Tabs
             value={activeTab}
             onValueChange={value => {
+              if (value === activeTab || value === requestedTab.current) return;
+              requestedTab.current = value;
               setSearchParams(prev => {
                 const newParams = new URLSearchParams(prev);
                 if (value === 'preferences') {

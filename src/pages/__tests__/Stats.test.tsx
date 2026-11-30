@@ -101,3 +101,129 @@ it('uses singular and plural elapsed days in monthly stats', () => {
   expect(table.getByRole('cell', { name: '1 day' })).toBeInTheDocument();
   expect(table.getByRole('cell', { name: '2 days' })).toBeInTheDocument();
 });
+
+it('labels the completion chart grid on the same scale as the plotted counts', () => {
+  const months = [0, 2, 5].map((count, index) => ({
+    month: index + 1,
+    label: ['Jan', 'Feb', 'Mar'][index],
+    count,
+    previousYearCount: 0,
+    previousYearDelta: count,
+    averageCompletionDays: 1,
+  }));
+  vi.mocked(useCompletionsByMonth).mockReturnValue({
+    data: { generatedAt: '', year: new Date().getFullYear(), total: 7, months },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as ReturnType<typeof useCompletionsByMonth>);
+  renderWithSizeBuckets([]);
+  const chart = screen.getByRole('group', { name: /completion chart/i });
+  const plottedPoints = chart.querySelectorAll('[data-chart-point-dot]');
+  const ticks = [...chart.querySelectorAll('text')];
+  expect(ticks.map(tick => tick.textContent)).toEqual(['5', '3', '2', '0']);
+  for (const [pointIndex, tickIndex] of [
+    [0, 3],
+    [1, 2],
+    [2, 0],
+  ]) {
+    expect(ticks[tickIndex].getAttribute('y')).toBe(plottedPoints[pointIndex].getAttribute('cy'));
+  }
+  expect(within(screen.getByRole('table')).getByRole('cell', { name: '5' })).toBeInTheDocument();
+});
+
+it.each([
+  { chartWidth: 300, labelWidth: 20, hiddenLabels: [] },
+  {
+    chartWidth: 240,
+    labelWidth: 40,
+    hiddenLabels: ['Feb', 'Mar', 'May', 'Jun', 'Aug', 'Sep', 'Nov', 'Dec'],
+  },
+  {
+    chartWidth: 185,
+    labelWidth: 40,
+    hiddenLabels: ['Feb', 'Mar', 'Apr', 'Jun', 'Jul', 'Aug', 'Oct', 'Nov', 'Dec'],
+  },
+])(
+  'fits $labelWidth px month labels into a $chartWidth px chart',
+  ({ chartWidth, labelWidth, hiddenLabels }) => {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ].map((label, index) => ({
+      month: index + 1,
+      label,
+      count: 1234 - index,
+      previousYearCount: 0,
+      previousYearDelta: 1234 - index,
+      averageCompletionDays: null,
+    }));
+    vi.mocked(useCompletionsByMonth).mockReturnValue({
+      data: { generatedAt: '', year: new Date().getFullYear(), total: 14742, months },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    } as ReturnType<typeof useCompletionsByMonth>);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private onResize: ResizeObserverCallback) {}
+
+        observe(target: Element) {
+          const width = target.tagName === 'SPAN' ? labelWidth : chartWidth;
+          this.onResize(
+            [{ target, contentRect: { width, height: 220 } } as ResizeObserverEntry],
+            this
+          );
+        }
+
+        unobserve() {}
+
+        disconnect() {}
+      }
+    );
+
+    try {
+      renderWithSizeBuckets([]);
+      const chart = screen.getByRole('group', { name: /completion chart/i });
+      const dots = chart.querySelectorAll('[data-chart-point-dot]');
+      const targets = within(chart).getAllByRole('button');
+      const labels = [...chart.parentElement!.nextElementSibling!.querySelectorAll('span')];
+      let previousRight = 0;
+
+      expect(labels).toHaveLength(12);
+      expect(
+        labels
+          .filter(label => label.classList.contains('invisible'))
+          .map(label => label.textContent)
+      ).toEqual(hiddenLabels);
+      expect(screen.getByRole('table').querySelectorAll('tbody tr')).toHaveLength(12);
+      expect(targets).toHaveLength(12);
+      targets.forEach((target, index) => {
+        const center = Number(dots[index].getAttribute('cx'));
+        const radius = Number(target.getAttribute('r'));
+        const left = radius
+          ? Number(target.getAttribute('cx')) - radius
+          : Number(target.getAttribute('x'));
+        const right = left + (radius ? radius * 2 : Number(target.getAttribute('width')));
+
+        expect(left).toBeGreaterThanOrEqual(previousRight - 0.001);
+        expect(left).toBeLessThan(center);
+        expect(right).toBeGreaterThan(center);
+        previousRight = right;
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+);

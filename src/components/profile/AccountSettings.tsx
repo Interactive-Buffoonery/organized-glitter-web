@@ -265,7 +265,7 @@ const AccountSettings = ({
             )}
           </div>
           {email && <p className="text-muted-foreground truncate text-sm">{email}</p>}
-          {memberSince && <p className="text-muted-foreground/80 text-xs">{memberSince}</p>}
+          {memberSince && <p className="text-muted-foreground text-xs">{memberSince}</p>}
           {onAvatarUpdate && (
             <div className="pt-3">
               <Button

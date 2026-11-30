@@ -2,12 +2,21 @@ import { ProjectType } from '@/types/project';
 import Papa from 'papaparse';
 import { EXPECTED_COLUMNS } from '@/utils/csv/csvColumns';
 import { logger } from '@/utils/logger';
-import { safeDateString } from '@/utils/date/dateHelpers';
 import { normalizeStatus, validateKitCategoryValue } from '@/utils/csv/csvValidation';
 import { restoreCsvFormulaTextField } from '@/utils/csv/csvFormulaSafety';
 
+export type ParsedCsvProject = Partial<ProjectType> & { csvRow: number };
+
+const countLineBreaks = (text: string) => text.match(/\r\n|\r|\n/g)?.length ?? 0;
+
+const withoutTrailingNewline = (text: string, end: number) => {
+  if (text[end - 1] === '\n') end--;
+  if (text[end - 1] === '\r') end--;
+  return end;
+};
+
 export interface ParsedCsvData {
-  projects: Partial<ProjectType>[];
+  projects: ParsedCsvProject[];
   allUniqueTagNames: string[];
 }
 
@@ -46,16 +55,16 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   // Also support legacy "Length" header for backward compatibility
   const width = getFieldValue(row, EXPECTED_COLUMNS.width.aliases);
   if (width) {
-    const widthValue = parseFloat(width);
-    if (!isNaN(widthValue)) {
+    const widthValue = parseLength(width);
+    if (widthValue !== undefined) {
       project.width = widthValue;
     }
   }
 
   const height = getFieldValue(row, EXPECTED_COLUMNS.height.aliases); // Support legacy "Length" header
   if (height) {
-    const heightValue = parseFloat(height);
-    if (!isNaN(heightValue)) {
+    const heightValue = parseLength(height);
+    if (heightValue !== undefined) {
       project.height = heightValue;
     }
   }
@@ -64,16 +73,11 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   const dimensions = getFieldValue(row, EXPECTED_COLUMNS.dimensions.aliases);
   if (dimensions && !project.width && !project.height) {
     // Match the complete pair so malformed values cannot supply partial dimensions.
-    const match = dimensions.match(/^(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)$/);
+    const match = dimensions.trim().match(DIMENSIONS_PATTERN);
     if (match) {
-      const widthValue = parseFloat(match[1]);
-      const heightValue = parseFloat(match[2]);
-      if (!isNaN(widthValue)) {
-        project.width = widthValue;
-      }
-      if (!isNaN(heightValue)) {
-        project.height = heightValue;
-      }
+      const [, widthText, widthUnit, heightText, heightUnit] = match;
+      project.width = toCentimeters(parseFloat(widthText), widthUnit ?? heightUnit);
+      project.height = toCentimeters(parseFloat(heightText), heightUnit ?? widthUnit);
     }
   }
 
@@ -188,19 +192,32 @@ export const parseCsvToProjects = (
       return;
     }
 
-    const projects: Partial<ProjectType>[] = [];
+    const content = csvContent.replace(/^\uFEFF/, '');
+    const projects: ParsedCsvProject[] = [];
     const parsingWarnings: Papa.ParseError[] = [];
+    let scannedTo = 0;
+    let newlinesBeforeScan = 0;
 
-    Papa.parse(csvContent, {
+    Papa.parse(content, {
       header: true,
       skipEmptyLines: true,
       transformHeader: (header: string) => header.toLowerCase().trim(),
       step: results => {
         parsingWarnings.push(...results.errors);
-        const project = parseProjectFromRow(results.data as Record<string, string>);
-        if (project) projects.push(project);
+        const row = results.data as Record<string, string>;
+        const recordEnd = withoutTrailingNewline(content, results.meta.cursor);
+        newlinesBeforeScan += countLineBreaks(content.slice(scannedTo, recordEnd));
+        scannedTo = recordEnd;
+        const csvRow = newlinesBeforeScan + 1 - countLineBreaks(Object.values(row).join('\0'));
+
+        try {
+          const project = parseProjectFromRow(row);
+          if (project) projects.push({ ...project, csvRow });
+        } catch (error) {
+          logger.warn('Error processing CSV row:', error, row);
+        }
         if (onProgress) {
-          const progress = Math.round((results.meta.cursor / csvContent.length) * 100);
+          const progress = Math.round((results.meta.cursor / content.length) * 100);
           onProgress(Math.min(progress, 99));
         }
       },
@@ -227,59 +244,32 @@ export const parseCsvToProjects = (
   });
 };
 
+/** Decode like FileReader.readAsText: a UTF-16 byte order mark picks the encoding, otherwise UTF-8. */
+const readCsvText = async (file: File) => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const encoding =
+    bytes[0] === 0xff && bytes[1] === 0xfe
+      ? 'utf-16le'
+      : bytes[0] === 0xfe && bytes[1] === 0xff
+        ? 'utf-16be'
+        : 'utf-8';
+  return new TextDecoder(encoding).decode(bytes);
+};
+
 /**
- * Parse CSV file with streaming support for large files
- * @param file The CSV file to parse
- * @param onProgress Optional progress callback
- * @returns Promise that resolves to an object containing projects and all unique tag names
+ * Parse a CSV file. Import files are size-capped, so the text is read whole and
+ * shares one parser that knows each record's line.
  */
-export const parseCsvFileToProjects = (
+export const parseCsvFileToProjects = async (
   file: File,
   onProgress?: (progress: number) => void
 ): Promise<ParsedCsvData> => {
-  return new Promise((resolve, reject) => {
-    const projects: Partial<ProjectType>[] = [];
-    let rowCount = 0;
-
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      transformHeader: (header: string) => header.toLowerCase().trim(),
-      step: results => {
-        // Process each row as it's parsed (streaming)
-        const row = results.data as Record<string, string>;
-
-        try {
-          const project = parseProjectFromRow(row);
-          if (project) {
-            projects.push(project);
-            rowCount++;
-          }
-
-          // Report progress every 100 rows
-          if (onProgress && rowCount % 100 === 0) {
-            // Approximate progress based on bytes read vs file size
-            const progress = Math.round((results.meta.cursor / file.size) * 100);
-            onProgress(Math.min(progress, 99)); // Cap at 99% until complete
-          }
-        } catch (error) {
-          logger.warn('Error processing CSV row:', error, row);
-        }
-      },
-      complete: () => {
-        if (onProgress) {
-          onProgress(100);
-        }
-        const allTagNamesArrays = projects.map(p => p.tagNames || []);
-        const allUniqueTagNames = Array.from(new Set(allTagNamesArrays.flat()));
-        resolve({ projects, allUniqueTagNames });
-      },
-      error: (error: unknown) => {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        reject(new Error(`CSV file parsing failed: ${errorMessage}`));
-      },
-    });
-  });
+  const csvContent = await readCsvText(file);
+  if (!csvContent.trim()) {
+    onProgress?.(100);
+    return { projects: [], allUniqueTagNames: [] };
+  }
+  return parseCsvToProjects(csvContent, onProgress);
 };
 
 /**
@@ -306,13 +296,177 @@ const getTextFieldValue = (
   return value ? restoreCsvFormulaTextField(value) : undefined;
 };
 
+const DATE_PARTS = [
+  /^(?<year>\d{4})(?<sep>[-/])(?<month>\d{1,2})\k<sep>(?<day>\d{1,2})/,
+  /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4}|\d{2})/,
+  /^(?<monthName>[a-z]{3,9})\.?\s+(?<day>\d{1,2}),?\s+(?<year>\d{4})/i,
+  /^(?<day>\d{1,2})[-\s](?<monthName>[a-z]{3,9})\.?[-\s](?<year>\d{4}|\d{2})/i,
+];
+const TIME_SUFFIX =
+  /^(?:T(?=\d{2})|,?\s+)(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\.(\d+))?)?(?:\s*([ap]m))?(?:\s*(?:Z|GMT|UTC))?(?:\s*[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/i;
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
+
+const monthNumber = (name: string) => {
+  const index = MONTHS.findIndex(month => month.startsWith(name.toLowerCase()));
+  return index < 0 ? undefined : String(index + 1);
+};
+
+const fullYear = (year: string) =>
+  year.length === 4 ? year : String(Number(year) + (Number(year) < 50 ? 2000 : 1900));
+
+const isReadableTime = (suffix: string) => {
+  if (!suffix) return true;
+  const time = suffix.match(TIME_SUFFIX);
+  if (!time) return false;
+  const [, hour, minutes, seconds = '00', fraction = '', meridiem] = time;
+  if (meridiem) return Number(hour) >= 1 && Number(hour) <= 12;
+  const endOfDay = `${hour}:${minutes}:${seconds}` === '24:00:00' && !/[1-9]/.test(fraction);
+  return Number(hour) < 24 || endOfDay;
+};
+
 /**
- * Validate and format a date string
+ * Read the calendar day from the date part alone, so no time or timezone can
+ * move it and validation can reject impossible dates. Text that cannot be
+ * read safely is returned as is, so validation reports it.
  */
 const validateDate = (dateStr: string): string | undefined => {
   if (!dateStr) return undefined;
 
-  // Use timezone-safe conversion (defaults to UTC for backwards compatibility)
-  const result = safeDateString(dateStr);
-  return result || undefined;
+  for (const pattern of DATE_PARTS) {
+    const match = dateStr.match(pattern);
+    if (!match?.groups) continue;
+    const { year, day, monthName } = match.groups;
+    const month = monthName ? monthNumber(monthName) : match.groups.month;
+    if (!month || !isReadableTime(dateStr.slice(match[0].length))) return dateStr;
+    return `${fullYear(year)}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  }
+  return dateStr;
+};
+
+const LENGTH_UNIT = String.raw`(inches|inch|in\.?|"|”|″|cm)`;
+const NUMBER = String.raw`(\d+(?:\.\d+)?)`;
+const LENGTH_PATTERN = new RegExp(`^${NUMBER}\\s*${LENGTH_UNIT}?$`, 'i');
+const DIMENSIONS_PATTERN = new RegExp(
+  `^${NUMBER}\\s*${LENGTH_UNIT}?\\s*[x×]\\s*${NUMBER}\\s*${LENGTH_UNIT}?$`,
+  'i'
+);
+
+/** The app stores sizes in centimeters, so an explicit inch unit is converted. */
+const toCentimeters = (value: number, unit?: string) =>
+  unit && unit.toLowerCase() !== 'cm' ? Math.round(value * 2.54 * 100) / 100 : value;
+
+const parseLength = (text: string): number | undefined => {
+  const match = text.trim().match(LENGTH_PATTERN);
+  if (match) return toCentimeters(parseFloat(match[1]), match[2]);
+  const value = parseFloat(text);
+  return isNaN(value) ? undefined : value;
+};
+
+export interface LibraryMatchFields {
+  title?: string;
+  company?: string;
+  width?: number;
+  height?: number;
+  drillShape?: string;
+  sourceUrl?: string;
+  datePurchased?: string;
+}
+
+const normalizeMatchText = (value?: string) =>
+  (value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** Lowercases the host, drops a default port and one trailing path slash. */
+const canonicalUrl = (value?: string) => {
+  const trimmed = (value ?? '').trim();
+  try {
+    const url = new URL(trimmed);
+    return `${url.protocol}//${url.host}${url.pathname.replace(/(.)\/$/, '$1')}${url.search}${url.hash}`;
+  } catch {
+    return trimmed;
+  }
+};
+
+/** Details that tell two copies of the same kit apart. Blank means unknown. */
+const kitDetails = (kit: LibraryMatchFields) => [
+  kit.width || '',
+  kit.height || '',
+  normalizeMatchText(kit.drillShape),
+  canonicalUrl(kit.sourceUrl),
+  (kit.datePurchased ?? '').slice(0, 10),
+];
+
+const sameDetail = (a: string | number, b: string | number) =>
+  typeof a === 'number' && typeof b === 'number'
+    ? Math.round(Math.abs(a - b) * 100) <= 10
+    : a === b;
+
+const agreement = (row: (string | number)[], kit: (string | number)[]) => {
+  let shared = 0;
+  for (let i = 0; i < row.length; i++) {
+    if (!row[i] || !kit[i]) continue;
+    if (!sameDetail(row[i], kit[i])) return -1;
+    shared++;
+  }
+  return shared;
+};
+
+/**
+ * Flags rows that match a kit already in the library by title and company,
+ * unless a detail known on both sides (size, drill shape, product URL,
+ * purchase date) conflicts. Each library kit absorbs at most one row, and a
+ * shortened row tries its original title first.
+ */
+// ponytail: greedy (most detailed rows pick first, best-fitting kit wins); optimal bipartite matching if users report it
+export const findLibraryMatches = (
+  rows: readonly (LibraryMatchFields & { originalTitle?: string })[],
+  library: readonly LibraryMatchFields[]
+): boolean[] => {
+  const kitsByTitle = new Map<string, Map<string, (string | number)[][]>>();
+  for (const kit of library) {
+    const title = normalizeMatchText(kit.title);
+    const company = normalizeMatchText(kit.company);
+    const kitsByCompany = kitsByTitle.get(title) ?? new Map<string, (string | number)[][]>();
+    kitsByCompany.set(company, [...(kitsByCompany.get(company) ?? []), kitDetails(kit)]);
+    kitsByTitle.set(title, kitsByCompany);
+  }
+
+  const rowDetails = rows.map(kitDetails);
+  const known = (details: (string | number)[]) => details.filter(Boolean).length;
+  const order = rows
+    .map((_, index) => index)
+    .sort((a, b) => known(rowDetails[b]) - known(rowDetails[a]));
+
+  const matches = rows.map(() => false);
+  for (const index of order) {
+    const row = rows[index];
+    const titles = new Set([row.originalTitle, row.title].filter(Boolean).map(normalizeMatchText));
+    for (const title of titles) {
+      const kits = kitsByTitle.get(title)?.get(normalizeMatchText(row.company)) ?? [];
+      let best = -1;
+      let bestAgreement = -1;
+      kits.forEach((kit, kitIndex) => {
+        const shared = agreement(rowDetails[index], kit);
+        if (shared > bestAgreement) [best, bestAgreement] = [kitIndex, shared];
+      });
+      if (best >= 0) {
+        kits.splice(best, 1);
+        matches[index] = true;
+        break;
+      }
+    }
+  }
+  return matches;
 };

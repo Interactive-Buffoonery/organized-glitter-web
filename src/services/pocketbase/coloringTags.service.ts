@@ -125,7 +125,7 @@ export class ColoringTagService {
         if (updates.name !== undefined) {
           const trimmedName = updates.name.trim();
           updateData.name = trimmedName;
-          updateData.slug = generateSlug(trimmedName);
+          updateData.slug = generateSlug(trimmedName) || 'tag';
         }
         if (updates.color !== undefined) {
           updateData.color = updates.color;

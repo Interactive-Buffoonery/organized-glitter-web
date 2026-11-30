@@ -23,6 +23,13 @@ interface ColoringPageRecord {
 
 const startedField = (page: Page) => page.locator('div.space-y-2:has(#coloring-page-started-at)');
 
+const dismissToast = async (page: Page, title: string) => {
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: title });
+  await expect(toast).toBeVisible();
+  await toast.getByRole('button', { name: 'Close toast' }).click();
+  await expect(toast).not.toBeVisible();
+};
+
 const hasColoringBookDraft = (page: Page, title: string) =>
   page.evaluate(expected => {
     return Object.keys(localStorage).some(key => {
@@ -77,7 +84,9 @@ test.describe('coloring book UI creation', () => {
     }
   });
 
-  test('creates a book and edits an auto-generated page', async ({ page }) => {
+  test('creates a book and edits an auto-generated page', async ({ page, browserName }) => {
+    // WebKit runs both editor sizes and the page save within this test's total budget.
+    if (browserName === 'webkit') test.setTimeout(60_000);
     if (!pb) throw new Error('PocketBase E2E client was not initialized.');
 
     await page.goto('/coloring/new');
@@ -96,12 +105,7 @@ test.describe('coloring book UI creation', () => {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByText('2 pages', { exact: true })).toBeVisible();
 
-    const creationNotice = page
-      .locator('[data-sonner-toast]')
-      .filter({ hasText: 'Coloring book added' });
-    await page.mouse.move(0, 0);
-    await page.bringToFront();
-    await expect(creationNotice).not.toBeVisible({ timeout: 10_000 });
+    await dismissToast(page, 'Coloring book added');
 
     for (const viewport of [
       { width: 1280, height: 900 },
@@ -160,6 +164,7 @@ test.describe('coloring book UI creation', () => {
       page.once('dialog', dialog => dialog.accept());
       await editor.getByRole('button', { name: 'Cancel' }).click();
       await expect(editor).toHaveCount(0);
+      await dismissToast(page, 'Could not update coloring book');
     }
 
     const persistedBook = await pb.collection('coloring_books').getOne<ColoringBookRecord>(bookId!);

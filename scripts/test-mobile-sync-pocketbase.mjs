@@ -26,6 +26,8 @@ const port = socket.address().port;
 await new Promise(resolve => socket.close(resolve));
 const url = `http://127.0.0.1:${port}`;
 const password = 'mobile-sync-test-password-123';
+// Choose a server day that differs from UTC so the UTC fallback test can distinguish both.
+const timezone = new Date().getUTCHours() < 11 ? 'Etc/GMT+12' : 'Pacific/Kiritimati';
 const setup = spawnSync(
   binary,
   ['superuser', 'upsert', 'sync-admin@example.test', password, `--dir=${dataDir}`],
@@ -42,7 +44,7 @@ const server = spawn(
     `--hooksDir=${hooksDir}`,
     '--automigrate=false',
   ],
-  { stdio: ['ignore', 'pipe', 'pipe'] }
+  { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TZ: timezone } }
 );
 server.stdout.on('data', chunk => (output += chunk.toString()));
 server.stderr.on('data', chunk => (output += chunk.toString()));
@@ -73,6 +75,13 @@ try {
     });
   const owner = await createUser('sync-owner');
   const other = await createUser('sync-other');
+  await admin.collection('users').update(owner.id, { timezone });
+  const accountDate = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
   const ownerClient = new PocketBase(url);
   await ownerClient.collection('users').authWithPassword(owner.email, password);
   const otherClient = new PocketBase(url);
@@ -270,6 +279,51 @@ try {
   });
   assert.equal(ownedSortProject.company_name_sort, 'sort company');
   assert.equal(ownedSortProject.company_sort_order, 0);
+  const dateFields = ['date_purchased', 'date_received', 'date_started', 'date_completed'];
+  const dateValues = value => Object.fromEntries(dateFields.map(field => [field, value]));
+  const assertDateSentinels = (record, expected, context) =>
+    assert.deepEqual(
+      dateFields.map(field => record[`${field}_has_value`]),
+      dateFields.map(() => expected),
+      context
+    );
+  const ownerProjects = ownerClient.collection('projects');
+  const omittedDimensions = await ownerProjects.getOne(project.id);
+  assertDateSentinels(omittedDimensions, 1, 'omitted dates store 1');
+  const datedProject = await ownerProjects.create({
+    user: owner.id,
+    title: 'Project with dates',
+    status: 'completed',
+    kit_category: 'full',
+    width: 30.5,
+    ...dateValues('2026-09-27 12:00:00.000Z'),
+  });
+  assertDateSentinels(datedProject, 0, 'filled dates store 0');
+  await admin.collection('project_tags').create({ project: datedProject.id, tag: tag.id });
+  assertDateSentinels(
+    await ownerProjects.update(ownedSortProject.id, dateValues('2026-09-27 12:00:00.000Z')),
+    0,
+    'adding dates stores 0'
+  );
+  const clearedProject = await ownerProjects.update(ownedSortProject.id, {
+    ...dateValues(''),
+    width: 0,
+  });
+  assertDateSentinels(clearedProject, 1, 'clearing dates stores 1');
+  const assertFinishDateCounts = async () => {
+    const missing = ownerClient.filter('user = {:user} && date_completed_has_value = 1', {
+      user: owner.id,
+    });
+    const blankDates = await ownerProjects.getList(1, 1, {
+      filter: `${missing} && (id = "${project.id}" || id = "${ownedSortProject.id}" || id = "${datedProject.id}")`,
+    });
+    assert.equal(blankDates.totalItems, 2, 'total includes missing dates beyond the first page');
+    const tagged = await ownerProjects.getList(1, 1, {
+      filter: `${missing} && ${ownerClient.filter('project_tags_via_project.tag ?= {:tag}', { tag: tag.id })}`,
+    });
+    assert.equal(tagged.totalItems, 1, 'tagged total includes only the tagged undated project');
+  };
+  await assertFinishDateCounts();
   const assertNoForeignSortNames = (record, context) => {
     assert.equal(record.company_name_sort, '', `${context}: company_name_sort`);
     assert.equal(record.artist_name_sort, '', `${context}: artist_name_sort`);
@@ -303,6 +357,8 @@ try {
     (await admin.collection('projects').getOne(ownedSortProject.id)).company_name_sort,
     'renamed sort'
   );
+  const datedBeforeMigration = await ownerProjects.getOne(datedProject.id);
+  const negativeWidth = await admin.collection('projects').update(poisoned.id, { width: -1 });
   const legacyDb = new DatabaseSync(path.join(dataDir, 'data.db'));
   try {
     legacyDb.exec('PRAGMA busy_timeout = 5000');
@@ -312,6 +368,21 @@ try {
          company_sort_order = 0, artist_sort_order = 0 WHERE id = ?`
       )
       .run('renamed private', 'renamed artist', poisoned.id);
+    const staleDateSentinels = legacyDb.prepare(
+      `UPDATE projects SET ${dateFields.map(field => `${field}_has_value = ?`).join(', ')} WHERE id = ?`
+    );
+    staleDateSentinels.run(0, 0, 0, 0, project.id);
+    staleDateSentinels.run(0, 0, 0, 0, ownedSortProject.id);
+    staleDateSentinels.run(1, 1, 1, 1, datedProject.id);
+    const restoredDates = legacyDb.prepare(
+      'UPDATE projects SET date_purchased = ?, date_completed = ? WHERE id = ?'
+    );
+    restoredDates.run('0001-01-01 00:00:00Z', '0001-01-01 00:00:00.000Z', project.id);
+    restoredDates.run(' ', 'not a date', ownedSortProject.id);
+    legacyDb
+      .prepare('UPDATE projects SET width_has_value = 0 WHERE id IN (?, ?, ?)')
+      .run(project.id, ownedSortProject.id, poisoned.id);
+    legacyDb.prepare('UPDATE projects SET width_has_value = 1 WHERE id = ?').run(datedProject.id);
   } finally {
     legacyDb.close();
   }
@@ -321,12 +392,72 @@ try {
     path.join(root, 'pb_migrations', '1792400000_clear_foreign_taxonomy_sort_names.js'),
     path.join(migrationsDir, '1792400000_clear_foreign_taxonomy_sort_names.js')
   );
+  const dateMigration = '1795269700_backfill_project_date_sort_sentinels.js';
+  copyFileSync(
+    path.join(root, 'pb_migrations', dateMigration),
+    path.join(migrationsDir, dateMigration)
+  );
   const migrated = spawnSync(
     binary,
     ['migrate', 'up', `--dir=${dataDir}`, `--migrationsDir=${migrationsDir}`],
     { encoding: 'utf8' }
   );
   assert.equal(migrated.status, 0, migrated.stderr || migrated.stdout);
+  const migratedBlank = await ownerProjects.getOne(ownedSortProject.id);
+  const migratedDated = await ownerProjects.getOne(datedProject.id);
+  const migratedZeroDate = await ownerProjects.getOne(project.id);
+  const migratedNegativeWidth = await ownerProjects.getOne(poisoned.id);
+  assert.deepEqual(
+    {
+      hookWidths: [omittedDimensions, clearedProject, negativeWidth, datedProject].map(
+        record => record.width_has_value
+      ),
+      zeroDateSentinels: dateFields.map(field => migratedZeroDate[`${field}_has_value`]),
+      garbageDateSentinels: dateFields.map(field => migratedBlank[`${field}_has_value`]),
+      migratedWidths: [migratedZeroDate, migratedBlank, migratedNegativeWidth, migratedDated].map(
+        record => record.width_has_value
+      ),
+    },
+    {
+      hookWidths: [1, 1, 1, 0],
+      zeroDateSentinels: [1, 1, 1, 1],
+      garbageDateSentinels: [1, 1, 1, 1],
+      migratedWidths: [1, 1, 1, 0],
+    }
+  );
+  assert.equal(migratedZeroDate.date_purchased, '');
+  assert.equal(migratedZeroDate.date_completed, '');
+  const migratedDb = new DatabaseSync(path.join(dataDir, 'data.db'), { readOnly: true });
+  try {
+    const storedDates = migratedDb.prepare(
+      'SELECT date_purchased, date_completed FROM projects WHERE id = ?'
+    );
+    assert.deepEqual(Object.values(storedDates.get(project.id)), [
+      '0001-01-01 00:00:00Z',
+      '0001-01-01 00:00:00.000Z',
+    ]);
+    assert.deepEqual(Object.values(storedDates.get(ownedSortProject.id)), [' ', 'not a date']);
+  } finally {
+    migratedDb.close();
+  }
+  assert.deepEqual(
+    [migratedZeroDate, migratedBlank, migratedNegativeWidth, migratedDated].map(
+      record => record.width
+    ),
+    [0, 0, -1, 30.5]
+  );
+  assertDateSentinels(migratedBlank, 1, 'migration repairs blank dates');
+  assertDateSentinels(migratedDated, 0, 'migration repairs filled dates');
+  for (const field of [...dateFields, 'updated']) {
+    assert.equal(migratedBlank[field], clearedProject[field], `preserve blank project ${field}`);
+    assert.equal(
+      migratedDated[field],
+      datedBeforeMigration[field],
+      `preserve dated project ${field}`
+    );
+  }
+  await assertFinishDateCounts();
+  await ownerProjects.delete(datedProject.id);
   assertNoForeignSortNames(
     await admin.collection('projects').getOne(poisoned.id),
     'after legacy cleanup migration'
@@ -444,6 +575,150 @@ try {
   await admin.collection('projects').delete(poisoned.id);
   const empty = await request(ownerClient, 'snapshot');
   assert.equal((await empty.json()).projects.length, 0);
+
+  const statusBook = await ownerClient.collection('coloring_books').create({
+    user: owner.id,
+    title: 'Page status lifecycle',
+    status: 'completed',
+    total_pages: 2,
+  });
+  const statusPages = ownerClient.collection('coloring_pages');
+  const [webPage, syncPage] = await statusPages.getFullList({
+    filter: ownerClient.filter('book = {:book}', { book: statusBook.id }),
+    sort: 'page_number',
+  });
+  assert.equal(webPage.status, 'not_started', 'book status does not complete its pages');
+  const summary = async () => {
+    const response = await fetch(
+      `${url}/api/stats/coloring/summary?year=${accountDate.slice(0, 4)}`,
+      { headers: { Authorization: ownerClient.authStore.token } }
+    );
+    assert.equal(response.status, 200);
+    return (await response.json()).metrics.completedPagesThisYear;
+  };
+  assert.equal(await summary(), 0);
+  const finished = await statusPages.update(webPage.id, { status: 'completed' });
+  assert.equal(finished.completed_at, `${accountDate} 00:00:00.000Z`, 'web completion date');
+  assert.equal(await summary(), 1, 'status-only completion appears in yearly Stats');
+
+  const reopened = await statusPages.update(webPage.id, { status: 'in_progress' });
+  assert.equal(reopened.completed_at, finished.completed_at, 'preserve the date on reopen');
+  assert.equal(await summary(), 0, 'reopened pages drop out of yearly Stats');
+  const historicalDate = '2025-03-09 00:00:00.000Z';
+  await statusPages.update(webPage.id, { completed_at: historicalDate });
+  await statusPages.update(webPage.id, { status: 'on_hold' });
+  const recompleted = await statusPages.update(webPage.id, { status: 'completed' });
+  assert.equal(recompleted.completed_at, historicalDate, 'keep an existing completion date');
+  await statusPages.update(webPage.id, { status: 'in_progress' });
+  const cleared = await statusPages.update(webPage.id, { status: 'completed', completed_at: '' });
+  assert.equal(cleared.status, 'completed');
+  assert.equal(cleared.completed_at, '', 'completing with an explicit clear removes the old date');
+
+  const lifecycleBase = record =>
+    Object.fromEntries(Object.keys(pageBaseline).map(key => [key, record[key]]));
+  const pendingReopen = {
+    operationId: 'test-operation-queued-reopen',
+    collection: 'coloring_pages',
+    recordId: syncPage.id,
+    base: { ...lifecycleBase(syncPage), status: 'completed', completed_at: null },
+    patch: { status: 'in_progress' },
+  };
+  const syncCompletion = await request(ownerClient, 'apply', {
+    operationId: 'test-operation-page-complete',
+    collection: 'coloring_pages',
+    recordId: syncPage.id,
+    base: lifecycleBase(syncPage),
+    patch: { status: 'completed' },
+  });
+  assert.equal(syncCompletion.status, 200, await syncCompletion.clone().text());
+  const syncedPage = (await syncCompletion.json()).record;
+  assert.equal(syncedPage.completed_at, finished.completed_at);
+  assert.ok(!Object.hasOwn(syncedPage, 'mobile_completion_date_generated'));
+  const medium = await ownerClient.collection('coloring_mediums').create({
+    user: owner.id,
+    name: 'Colored pencils',
+    type: 'colored_pencil',
+  });
+  await statusPages.update(syncPage.id, { mediums: [medium.id] });
+
+  const checkConflict = async (operation, message) => {
+    const response = await request(ownerClient, 'apply', operation);
+    assert.equal(response.status, 409, message);
+    assert.equal((await response.json()).reason, 'field_conflict', message);
+  };
+  await checkConflict(
+    { ...pendingReopen, patch: { status: 'in_progress', completed_at: '' } },
+    'the queued operation cannot overwrite the generated date'
+  );
+  await checkConflict(
+    { ...pendingReopen, base: { ...pendingReopen.base, started_at: historicalDate } },
+    'the queued operation still checks the full lifecycle group'
+  );
+  const queuedReopen = await request(ownerClient, 'apply', pendingReopen);
+  assert.equal(queuedReopen.status, 200, 'queued reopen can follow a medium edit');
+  const reopenedSyncPage = (await queuedReopen.json()).record;
+  assert.equal(reopenedSyncPage.status, 'in_progress');
+  assert.equal(reopenedSyncPage.completed_at, syncedPage.completed_at);
+  assert.deepEqual(reopenedSyncPage.mediums, [medium.id]);
+
+  // An explicit date equal to the account day has the same value as a generated date.
+  await statusPages.update(webPage.id, { completed_at: finished.completed_at });
+  await checkConflict(
+    {
+      ...pendingReopen,
+      operationId: 'test-operation-explicit-date',
+      recordId: webPage.id,
+      base: { ...lifecycleBase(cleared), completed_at: null },
+    },
+    'a status-only patch conflicts with a concurrent explicit date, even for today'
+  );
+
+  await statusPages.update(syncPage.id, { status: 'completed', completed_at: '' });
+  const clearedSyncPage = await statusPages.update(syncPage.id, { status: 'in_progress' });
+  const secondCompletion = await request(ownerClient, 'apply', {
+    operationId: 'test-operation-second-completion',
+    collection: 'coloring_pages',
+    recordId: syncPage.id,
+    base: lifecycleBase(clearedSyncPage),
+    patch: { status: 'completed' },
+  });
+  assert.equal(secondCompletion.status, 200, await secondCompletion.clone().text());
+  const secondSyncedPage = (await secondCompletion.json()).record;
+  await statusPages.update(syncPage.id, {
+    completed_at: secondSyncedPage.completed_at,
+    mobile_completion_date_generated: true,
+  });
+  await checkConflict(
+    { ...pendingReopen, operationId: 'test-operation-after-date-edit' },
+    'an explicit date edit clears the marker, even when it writes the same date'
+  );
+  const createdComplete = await statusPages.create({
+    book: statusBook.id,
+    page_number: 3,
+    status: 'completed',
+  });
+  assert.equal(createdComplete.completed_at, finished.completed_at, 'create completed');
+  await ownerClient.collection('coloring_books').delete(statusBook.id);
+
+  const utcBook = await otherClient.collection('coloring_books').create({
+    user: other.id,
+    title: 'Default timezone completion',
+    total_pages: 1,
+  });
+  assert.equal((await admin.collection('users').getOne(other.id)).timezone, '');
+  const utcPages = otherClient.collection('coloring_pages');
+  const utcPage = await utcPages.getFirstListItem(
+    otherClient.filter('book = {:id}', { id: utcBook.id })
+  );
+  const utcDayBefore = new Date().toISOString().slice(0, 10);
+  const utcCompletion = await utcPages.update(utcPage.id, { status: 'completed' });
+  const utcDayAfter = new Date().toISOString().slice(0, 10);
+  assert.ok(
+    [utcDayBefore, utcDayAfter].some(day => utcCompletion.completed_at === `${day} 00:00:00.000Z`),
+    'an account with no saved timezone gets the UTC completion day'
+  );
+  await otherClient.collection('coloring_books').delete(utcBook.id);
+
   const completionDate = '2026-01-02 12:00:00.000Z';
   const correctedDate = '2026-01-03 12:00:00.000Z';
   const lifecycleBook = await admin.collection('coloring_books').create({

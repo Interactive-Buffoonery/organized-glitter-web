@@ -32,6 +32,28 @@ describe('AuthForm validation with React Hook Form', () => {
     });
   });
 
+  it('requires eight characters for registration without composition rules', async () => {
+    const { user, onSubmit } = setup('register');
+    await user.type(screen.getByLabelText('Email'), 'new-user@example.com');
+    await user.type(screen.getByLabelText('Username'), 'new_user');
+    await user.type(screen.getByLabelText('Password', { exact: true }), 'abcdefg');
+    await user.type(screen.getByLabelText('Confirm Password'), 'abcdefg');
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    expect(await screen.findByText('Password must be at least 8 characters')).toBeVisible();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Password', { exact: true }), 'h', {
+      initialSelectionStart: 7,
+      initialSelectionEnd: 7,
+    });
+    await user.type(screen.getByLabelText('Confirm Password'), 'h', {
+      initialSelectionStart: 7,
+      initialSelectionEnd: 7,
+    });
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  });
+
   it('blocks invalid registration and accepts corrected values', async () => {
     const { user, onSubmit } = setup('register');
     await user.type(screen.getByLabelText('Email'), 'invalid');

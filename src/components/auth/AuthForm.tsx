@@ -24,8 +24,8 @@ const loginSchema = z.object({
 const registerSchema = z
   .object({
     email: z.string().email('Valid email is required'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    confirmPassword: z.string().min(6, 'Please confirm your password'),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string().min(8, 'Please confirm your password'),
     username: z
       .string()
       .min(3, 'Username must be at least 3 characters')

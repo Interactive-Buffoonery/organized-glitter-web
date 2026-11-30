@@ -101,3 +101,33 @@ it('uses singular and plural elapsed days in monthly stats', () => {
   expect(table.getByRole('cell', { name: '1 day' })).toBeInTheDocument();
   expect(table.getByRole('cell', { name: '2 days' })).toBeInTheDocument();
 });
+
+it('labels the completion chart grid on the same scale as the plotted counts', () => {
+  const months = [0, 2, 5].map((count, index) => ({
+    month: index + 1,
+    label: ['Jan', 'Feb', 'Mar'][index],
+    count,
+    previousYearCount: 0,
+    previousYearDelta: count,
+    averageCompletionDays: 1,
+  }));
+  vi.mocked(useCompletionsByMonth).mockReturnValue({
+    data: { generatedAt: '', year: new Date().getFullYear(), total: 7, months },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as ReturnType<typeof useCompletionsByMonth>);
+  renderWithSizeBuckets([]);
+  const chart = screen.getByRole('group', { name: /completion chart/i });
+  const plottedPoints = within(chart).getAllByRole('button');
+  const ticks = [...chart.querySelectorAll('text')];
+  expect(ticks.map(tick => tick.textContent)).toEqual(['5', '3', '2', '0']);
+  for (const [pointIndex, tickIndex] of [
+    [0, 3],
+    [1, 2],
+    [2, 0],
+  ]) {
+    expect(ticks[tickIndex].getAttribute('y')).toBe(plottedPoints[pointIndex].getAttribute('cy'));
+  }
+  expect(within(screen.getByRole('table')).getByRole('cell', { name: '5' })).toBeInTheDocument();
+});

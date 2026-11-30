@@ -92,8 +92,8 @@ export function StatsTimeScopeControl({ years, value, onValueChange }: StatsTime
           next === 'all-time' ? { kind: 'all-time' } : { kind: 'year', year: Number(next) }
         );
       }}
-      className="w-full sm:w-auto"
-      buttonClassName="px-3 text-xs sm:px-4 sm:text-sm"
+      className="w-full flex-wrap sm:w-auto"
+      buttonClassName="min-w-max flex-auto px-2 text-xs whitespace-nowrap sm:px-4 sm:text-sm"
       options={options}
     />
   );
@@ -205,10 +205,9 @@ interface LeadCompletionChartProps {
   accent?: 'primary' | 'teal';
 }
 
-const CHART_DEFAULT_WIDTH = 720;
-const CHART_HEIGHT = 260;
-const CHART_PLOT_TOP = 28;
-const CHART_BASELINE_Y = 215;
+const CHART_DEFAULT_SIZE = { width: 720, height: 260 };
+const CHART_PLOT_TOP_RATIO = 28 / 260;
+const CHART_BASELINE_RATIO = 215 / 260;
 const CHART_POINT_HIT_RADIUS = 22;
 
 function getChartTooltipTranslateX(activeIndex: number | null, pointCount: number): string {
@@ -237,33 +236,33 @@ export function LeadCompletionChart({
   const pointRefs = useRef<Array<SVGCircleElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-  const [measuredWidth, setMeasuredWidth] = useState<number>(CHART_DEFAULT_WIDTH);
+  const [{ width, height }, setChartSize] = useState(CHART_DEFAULT_SIZE);
+  const hasCompletions = points.some(point => point.count > 0);
+  const chartVisible = !isLoading && hasCompletions;
 
   useEffect(() => {
     const node = svgRef.current;
     if (!node || typeof ResizeObserver === 'undefined') return;
 
     const observer = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const width = entry.contentRect.width;
-        if (width > 0) setMeasuredWidth(width);
-      }
+      const { width, height } = entries[0].contentRect;
+      if (width > 0 && height > 0) setChartSize({ width, height });
     });
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [chartVisible]);
 
-  const width = measuredWidth;
-  const baselineY = CHART_BASELINE_Y;
-  const plotTop = CHART_PLOT_TOP;
+  const baselineY = height * CHART_BASELINE_RATIO;
+  const plotTop = height * CHART_PLOT_TOP_RATIO;
   const plotHeight = baselineY - plotTop;
   const max = getStatsChartMax(points.map(point => point.count));
-  const xStep = points.length > 1 ? width / (points.length - 1) : width;
+  const plotLeft = formatStatsNumber(max).length * 8 + 8;
+  const plotWidth = width - plotLeft;
+  const countToY = (count: number) => baselineY - (count / max) * plotHeight;
   const coordinates = points.map((point, index) => {
-    const x = points.length > 1 ? index * xStep : width / 2;
-    const y = baselineY - (point.count / max) * plotHeight;
-    return { x, y };
+    const fraction = points.length > 1 ? index / (points.length - 1) : 0.5;
+    return { x: plotLeft + fraction * plotWidth, y: countToY(point.count) };
   });
   const linePath = coordinates
     .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
@@ -273,12 +272,11 @@ export function LeadCompletionChart({
     : '';
   const activePoint = activeIndex === null ? null : points[activeIndex];
   const activeCoordinate = activeIndex === null ? null : coordinates[activeIndex];
-  const total = points.reduce((sum, point) => sum + point.count, 0);
   const strokeClass = accent === 'teal' ? 'stroke-aurora-teal' : 'stroke-primary';
   const fillClass = accent === 'teal' ? 'fill-aurora-teal' : 'fill-primary';
   const washFill =
     accent === 'teal' ? 'hsl(var(--aurora-teal) / 0.08)' : 'hsl(var(--primary) / 0.08)';
-  const gridYs = [plotTop, plotTop + plotHeight * 0.33, plotTop + plotHeight * 0.66, baselineY];
+  const ticks = [...new Set([max, Math.round((max * 2) / 3), Math.round(max / 3), 0])];
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -297,7 +295,7 @@ export function LeadCompletionChart({
     return <Skeleton className="h-[260px] w-full max-w-3xl rounded-xl md:h-[280px]" />;
   }
 
-  if (points.length === 0 || total === 0) {
+  if (!hasCompletions) {
     return <StatsEmptyState title="No completions yet" description={emptyDescription} />;
   }
 
@@ -310,21 +308,36 @@ export function LeadCompletionChart({
         <svg
           role="group"
           aria-labelledby={`${chartId}-title ${chartId}-summary`}
-          viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
+          viewBox={`0 0 ${width} ${height}`}
           className="size-full overflow-visible"
         >
           <title id={`${chartId}-title`}>{title}</title>
-          {gridYs.map((y, index) => (
-            <line
-              key={y}
-              x1="0"
-              x2={width}
-              y1={y}
-              y2={y}
-              className={index === gridYs.length - 1 ? 'stroke-border' : 'stroke-border/60'}
-              strokeWidth="1"
-            />
-          ))}
+          <g aria-hidden="true" className="pointer-events-none">
+            {ticks.map(count => {
+              const y = countToY(count);
+              return (
+                <g key={count}>
+                  <line
+                    x1={plotLeft}
+                    x2={width}
+                    y1={y}
+                    y2={y}
+                    className={count === 0 ? 'stroke-border' : 'stroke-border/60'}
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={plotLeft - 8}
+                    y={y}
+                    textAnchor="end"
+                    dominantBaseline="central"
+                    className="fill-muted-foreground font-mono text-[0.65rem] tabular-nums"
+                  >
+                    {formatStatsNumber(count)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
           {areaPath ? <path d={areaPath} fill={washFill} /> : null}
           <path
             d={linePath}
@@ -426,7 +439,7 @@ export function LeadCompletionChart({
             className="border-border bg-popover text-popover-foreground pointer-events-none absolute min-w-40 rounded-xl border px-3 py-2 text-xs shadow-lg"
             style={{
               left: `${(activeCoordinate.x / width) * 100}%`,
-              top: `${(activeCoordinate.y / CHART_HEIGHT) * 100}%`,
+              top: `${(activeCoordinate.y / height) * 100}%`,
               transform: `translate(${getChartTooltipTranslateX(activeIndex, points.length)}, calc(-100% - 12px))`,
             }}
           >

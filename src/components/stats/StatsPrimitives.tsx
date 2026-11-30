@@ -232,11 +232,13 @@ export function LeadCompletionChart({
   const chartId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<HTMLDivElement>(null);
+  const monthLabelsRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const pointRefs = useRef<Array<SVGRectElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [{ width, height }, setChartSize] = useState(CHART_DEFAULT_SIZE);
+  const [monthLabelWidth, setMonthLabelWidth] = useState(0);
   const hasCompletions = points.some(point => point.count > 0);
   const chartVisible = !isLoading && hasCompletions;
 
@@ -253,6 +255,22 @@ export function LeadCompletionChart({
     return () => observer.disconnect();
   }, [chartVisible]);
 
+  useEffect(() => {
+    const labels = monthLabelsRef.current;
+    if (!labels || typeof ResizeObserver === 'undefined') return;
+
+    const widths = new Map<Element, number>();
+    const observer = new ResizeObserver(entries => {
+      for (const { target, contentRect } of entries) {
+        widths.set(target, contentRect.width);
+      }
+      setMonthLabelWidth(Math.max(0, ...widths.values()));
+    });
+
+    for (const label of labels.children) observer.observe(label);
+    return () => observer.disconnect();
+  }, [chartVisible, points, scope.kind]);
+
   const baselineY = height * CHART_BASELINE_RATIO;
   const plotTop = height * CHART_PLOT_TOP_RATIO;
   const plotHeight = baselineY - plotTop;
@@ -260,6 +278,7 @@ export function LeadCompletionChart({
   const plotLeft = formatStatsNumber(max).length * 8 + 8;
   const plotWidth = width - plotLeft;
   const pointStep = plotWidth / Math.max(1, points.length - 1);
+  const monthLabelStride = pointStep > 0 ? Math.max(1, Math.ceil(monthLabelWidth / pointStep)) : 1;
   const countToY = (count: number) => baselineY - (count / max) * plotHeight;
   const coordinates = points.map((point, index) => {
     const x = plotLeft + (points.length > 1 ? index * pointStep : plotWidth / 2);
@@ -522,6 +541,7 @@ export function LeadCompletionChart({
         ) : null}
       </div>
       <div
+        ref={scope.kind === 'year' ? monthLabelsRef : undefined}
         aria-hidden="true"
         className="text-muted-foreground relative mt-2 h-4 font-mono text-[0.65rem] tracking-[0.04em]"
       >
@@ -533,7 +553,10 @@ export function LeadCompletionChart({
               key={point.key}
               className={cn(
                 'absolute top-0 -translate-x-1/2 whitespace-nowrap',
-                scope.kind === 'year' && index % 2 === 1 && 'max-[540px]:hidden'
+                scope.kind === 'year' &&
+                  (monthLabelStride > 1
+                    ? index % monthLabelStride !== 0 && 'invisible'
+                    : index % 2 === 1 && 'max-[540px]:invisible')
               )}
               style={{ left: `${leftPercent}%` }}
             >

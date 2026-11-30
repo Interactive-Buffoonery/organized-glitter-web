@@ -140,7 +140,7 @@ it.each([
     hiddenLabels: ['Feb', 'Mar', 'May', 'Jun', 'Aug', 'Sep', 'Nov', 'Dec'],
   },
   {
-    chartWidth: 190,
+    chartWidth: 185,
     labelWidth: 40,
     hiddenLabels: ['Feb', 'Mar', 'Apr', 'Jun', 'Jul', 'Aug', 'Oct', 'Nov', 'Dec'],
   },

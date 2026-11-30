@@ -47,10 +47,25 @@ describe('EditTagDialog vocabulary routing', () => {
     renameTo('snug');
 
     expect(updateColoringTagMock).toHaveBeenCalledWith(
-      { id: 'tag-1', updates: { name: 'snug', color: '#3B82F6' } },
+      { id: 'tag-1', updates: { name: 'snug' } },
       expect.any(Object)
     );
     expect(updateDiamondTagMock).not.toHaveBeenCalled();
+  });
+
+  it('saves only the color when the tag was renamed while the dialog was open', () => {
+    const restoredTag = { ...tag, name: '花', slug: 'tag' };
+    const { rerender } = render(<EditTagDialog tag={restoredTag} vocabulary="coloring" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit 花' }));
+    rerender(<EditTagDialog tag={{ ...restoredTag, name: 'Flowers' }} vocabulary="coloring" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Select color #EF4444' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update Tag' }));
+
+    expect(updateColoringTagMock).toHaveBeenCalledWith(
+      { id: 'tag-1', updates: { color: '#EF4444' } },
+      expect.any(Object)
+    );
   });
 
   it('keeps diamond tags on the diamond tag hook by default', () => {

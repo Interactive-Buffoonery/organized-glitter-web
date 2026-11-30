@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Loader2, Pencil } from 'lucide-react';
 import FormField from '@/components/projects/form/FormField';
-import type { Tag } from '@/types/tag';
+import type { Tag, TagFormValues } from '@/types/tag';
 import { TagNameField } from './TagNameField';
 import { TAG_NAME_MAX_LENGTH, validateTagName } from './tagNameValidation';
 import { ColorPicker } from './ColorPicker';
@@ -49,6 +49,7 @@ const EditTagDialog = ({ tag, vocabulary = 'diamond' }: EditTagDialogProps) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const initialTagRef = useRef(tag);
   const nameError =
     hasSubmitted || tagName.trim().length > TAG_NAME_MAX_LENGTH
       ? validateTagName(tagName)
@@ -61,6 +62,7 @@ const EditTagDialog = ({ tag, vocabulary = 'diamond' }: EditTagDialogProps) => {
   const handleOpenChange = (open: boolean) => {
     setHasSubmitted(false);
     if (open) {
+      initialTagRef.current = tag;
       setTagName(tag.name);
       setSelectedColor(tag.color);
     }
@@ -76,14 +78,19 @@ const EditTagDialog = ({ tag, vocabulary = 'diamond' }: EditTagDialogProps) => {
       return;
     }
 
+    const updates: Partial<TagFormValues> = { name: tagName.trim(), color: selectedColor };
+    if (vocabulary === 'coloring') {
+      const initialTag = initialTagRef.current;
+      if (updates.name === initialTag.name.trim()) delete updates.name;
+      if (updates.color === initialTag.color) delete updates.color;
+      if (updates.name === undefined && updates.color === undefined) {
+        setIsDialogOpen(false);
+        return;
+      }
+    }
+
     updateTagMutation.mutate(
-      {
-        id: tag.id,
-        updates: {
-          name: tagName.trim(),
-          color: selectedColor,
-        },
-      },
+      { id: tag.id, updates },
       {
         onSuccess: () => {
           setIsDialogOpen(false);

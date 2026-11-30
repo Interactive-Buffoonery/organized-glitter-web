@@ -1,4 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import SegmentedControl from '@/components/shared/SegmentedControl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -209,17 +217,8 @@ const CHART_DEFAULT_SIZE = { width: 720, height: 260 };
 const CHART_PLOT_TOP_RATIO = 28 / 260;
 const CHART_BASELINE_RATIO = 215 / 260;
 const CHART_POINT_HIT_RADIUS = 22;
-
-function getChartTooltipTranslateX(activeIndex: number | null, pointCount: number): string {
-  if (pointCount === 1) return '-50%';
-  if (activeIndex === 0) return '0%';
-  if (activeIndex === pointCount - 1) return '-100%';
-  return '-50%';
-}
-
-function getChartHitTargetX(x: number, width: number): number {
-  return Math.min(width - CHART_POINT_HIT_RADIUS, Math.max(CHART_POINT_HIT_RADIUS, x));
-}
+const CHART_ACTIVE_DOT_RADIUS = 6;
+const CHART_TOOLTIP_GAP = 12;
 
 export function LeadCompletionChart({
   title,
@@ -233,7 +232,8 @@ export function LeadCompletionChart({
   const chartId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<HTMLDivElement>(null);
-  const pointRefs = useRef<Array<SVGCircleElement | null>>([]);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const pointRefs = useRef<Array<SVGRectElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [{ width, height }, setChartSize] = useState(CHART_DEFAULT_SIZE);
@@ -259,11 +259,13 @@ export function LeadCompletionChart({
   const max = getStatsChartMax(points.map(point => point.count));
   const plotLeft = formatStatsNumber(max).length * 8 + 8;
   const plotWidth = width - plotLeft;
+  const pointStep = plotWidth / Math.max(1, points.length - 1);
   const countToY = (count: number) => baselineY - (count / max) * plotHeight;
   const coordinates = points.map((point, index) => {
-    const fraction = points.length > 1 ? index / (points.length - 1) : 0.5;
-    return { x: plotLeft + fraction * plotWidth, y: countToY(point.count) };
+    const x = plotLeft + (points.length > 1 ? index * pointStep : plotWidth / 2);
+    return { x, y: countToY(point.count) };
   });
+  const innerHitRadius = Math.min(CHART_POINT_HIT_RADIUS, pointStep / 2);
   const linePath = coordinates
     .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
     .join(' ');
@@ -272,11 +274,42 @@ export function LeadCompletionChart({
     : '';
   const activePoint = activeIndex === null ? null : points[activeIndex];
   const activeCoordinate = activeIndex === null ? null : coordinates[activeIndex];
+  const tooltipLeft = ((activeCoordinate?.x ?? 0) / width) * 100;
+  const tooltipAnchorY = activeCoordinate?.y;
   const strokeClass = accent === 'teal' ? 'stroke-aurora-teal' : 'stroke-primary';
   const fillClass = accent === 'teal' ? 'fill-aurora-teal' : 'fill-primary';
   const washFill =
     accent === 'teal' ? 'hsl(var(--aurora-teal) / 0.08)' : 'hsl(var(--primary) / 0.08)';
   const ticks = [...new Set([max, Math.round((max * 2) / 3), Math.round(max / 3), 0])];
+
+  useLayoutEffect(() => {
+    const tooltip = tooltipRef.current;
+    const chart = svgRef.current;
+    if (!tooltip || !chart || tooltipAnchorY === undefined) return;
+
+    const positionTooltip = () => {
+      const root = document.documentElement;
+      const headerHeight =
+        parseFloat(getComputedStyle(root).getPropertyValue('--site-header-total-height')) || 0;
+      const anchorY = chart.getBoundingClientRect().top + tooltipAnchorY;
+      const offset = tooltip.offsetHeight + CHART_TOOLTIP_GAP;
+      const showBelow = anchorY - offset < headerHeight && anchorY + offset < root.clientHeight;
+      tooltip.style.setProperty(
+        '--stats-tooltip-offset-y',
+        `${showBelow ? CHART_TOOLTIP_GAP : -offset}px`
+      );
+    };
+
+    positionTooltip();
+    window.addEventListener('scroll', positionTooltip, { passive: true });
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionTooltip);
+    observer?.observe(tooltip);
+    return () => {
+      window.removeEventListener('scroll', positionTooltip);
+      observer?.disconnect();
+    };
+  }, [tooltipAnchorY, chartVisible, width]);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -351,7 +384,15 @@ export function LeadCompletionChart({
             const coordinate = coordinates[index];
             const isActive = activeIndex === index;
             const isFocused = focusedIndex === index;
-            const hitTargetX = getChartHitTargetX(coordinate.x, width);
+            const hitLeft = Math.max(
+              0,
+              coordinate.x - (index === 0 ? CHART_POINT_HIT_RADIUS : innerHitRadius)
+            );
+            const hitRight =
+              coordinate.x +
+              (index === points.length - 1
+                ? Math.min(CHART_POINT_HIT_RADIUS, width - coordinate.x + CHART_ACTIVE_DOT_RADIUS)
+                : innerHitRadius);
             return (
               <g key={point.key}>
                 {isActive ? (
@@ -359,7 +400,7 @@ export function LeadCompletionChart({
                     cx={coordinate.x}
                     cy={coordinate.y}
                     r={13}
-                    className={cn(fillClass, 'opacity-20')}
+                    className={cn(fillClass, 'pointer-events-none opacity-20')}
                   />
                 ) : null}
                 {isFocused ? (
@@ -379,10 +420,10 @@ export function LeadCompletionChart({
                   data-chart-point-dot
                   cx={coordinate.x}
                   cy={coordinate.y}
-                  r={isActive ? 6 : 3.5}
+                  r={isActive ? CHART_ACTIVE_DOT_RADIUS : 3.5}
                   className={cn(fillClass, 'pointer-events-none')}
                 />
-                <circle
+                <rect
                   ref={node => {
                     pointRefs.current[index] = node;
                   }}
@@ -390,9 +431,10 @@ export function LeadCompletionChart({
                   tabIndex={0}
                   aria-label={chartPointLabel(point, scope)}
                   aria-expanded={isActive}
-                  cx={hitTargetX}
-                  cy={coordinate.y}
-                  r={CHART_POINT_HIT_RADIUS}
+                  x={hitLeft}
+                  y={coordinate.y - CHART_POINT_HIT_RADIUS}
+                  width={hitRight - hitLeft}
+                  height={CHART_POINT_HIT_RADIUS * 2}
                   fill="transparent"
                   pointerEvents="all"
                   className="cursor-pointer outline-none"
@@ -434,42 +476,43 @@ export function LeadCompletionChart({
         </svg>
         {activePoint && activeCoordinate ? (
           <div
+            ref={tooltipRef}
             role="tooltip"
             aria-live="polite"
-            className="border-border bg-popover text-popover-foreground pointer-events-none absolute min-w-40 rounded-xl border px-3 py-2 text-xs shadow-lg"
+            className="border-border bg-popover text-popover-foreground pointer-events-none absolute z-10 w-max max-w-full min-w-[min(10rem,100%)] rounded-xl border px-2 py-2 text-xs shadow-lg"
             style={{
-              left: `${(activeCoordinate.x / width) * 100}%`,
+              left: `${tooltipLeft}%`,
               top: `${(activeCoordinate.y / height) * 100}%`,
-              transform: `translate(${getChartTooltipTranslateX(activeIndex, points.length)}, calc(-100% - 12px))`,
+              transform: `translate(-${tooltipLeft}%, var(--stats-tooltip-offset-y, calc(-100% - ${CHART_TOOLTIP_GAP}px)))`,
             }}
           >
             <p className="font-semibold">{activePoint.label}</p>
             <div className="text-muted-foreground mt-1 space-y-0.5">
-              <div className="flex justify-between gap-4">
+              <div className="flex flex-wrap items-baseline gap-x-2">
                 <span>Completed</span>
-                <span className="text-foreground font-semibold tabular-nums">
+                <span className="text-foreground ml-auto font-semibold tabular-nums">
                   {formatStatsNumber(activePoint.count)}
                 </span>
               </div>
               {scope.kind === 'year' ? (
                 <>
-                  <div className="flex justify-between gap-4">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
                     <span>vs. previous year</span>
-                    <span className="text-foreground font-semibold tabular-nums">
+                    <span className="text-foreground ml-auto font-semibold tabular-nums">
                       {formatDelta(activePoint.comparisonDelta)}
                     </span>
                   </div>
-                  <div className="flex justify-between gap-4">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
                     <span>Avg. finish time</span>
-                    <span className="text-foreground font-semibold tabular-nums">
+                    <span className="text-foreground ml-auto font-semibold tabular-nums">
                       {formatStatsDays(activePoint.averageDays)}
                     </span>
                   </div>
                 </>
               ) : (
-                <div className="flex justify-between gap-4">
+                <div className="flex flex-wrap items-baseline gap-x-2">
                   <span>Cumulative</span>
-                  <span className="text-foreground font-semibold tabular-nums">
+                  <span className="text-foreground ml-auto font-semibold tabular-nums">
                     {formatStatsNumber(activePoint.cumulativeCount)}
                   </span>
                 </div>

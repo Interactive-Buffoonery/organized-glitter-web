@@ -119,7 +119,7 @@ it('labels the completion chart grid on the same scale as the plotted counts', (
   } as ReturnType<typeof useCompletionsByMonth>);
   renderWithSizeBuckets([]);
   const chart = screen.getByRole('group', { name: /completion chart/i });
-  const plottedPoints = within(chart).getAllByRole('button');
+  const plottedPoints = chart.querySelectorAll('[data-chart-point-dot]');
   const ticks = [...chart.querySelectorAll('text')];
   expect(ticks.map(tick => tick.textContent)).toEqual(['5', '3', '2', '0']);
   for (const [pointIndex, tickIndex] of [
@@ -130,4 +130,73 @@ it('labels the completion chart grid on the same scale as the plotted counts', (
     expect(ticks[tickIndex].getAttribute('y')).toBe(plottedPoints[pointIndex].getAttribute('cy'));
   }
   expect(within(screen.getByRole('table')).getByRole('cell', { name: '5' })).toBeInTheDocument();
+});
+
+it('gives each dot in a narrow monthly chart its own hit area', () => {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ].map((label, index) => ({
+    month: index + 1,
+    label,
+    count: 1234 - index,
+    previousYearCount: 0,
+    previousYearDelta: 1234 - index,
+    averageCompletionDays: null,
+  }));
+  vi.mocked(useCompletionsByMonth).mockReturnValue({
+    data: { generatedAt: '', year: new Date().getFullYear(), total: 14742, months },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as ReturnType<typeof useCompletionsByMonth>);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private onResize: ResizeObserverCallback) {}
+
+      observe() {
+        this.onResize([{ contentRect: { width: 190, height: 220 } } as ResizeObserverEntry], this);
+      }
+
+      unobserve() {}
+
+      disconnect() {}
+    }
+  );
+
+  try {
+    renderWithSizeBuckets([]);
+    const chart = screen.getByRole('group', { name: /completion chart/i });
+    const dots = chart.querySelectorAll('[data-chart-point-dot]');
+    const targets = within(chart).getAllByRole('button');
+    let previousRight = 0;
+
+    expect(targets).toHaveLength(12);
+    targets.forEach((target, index) => {
+      const center = Number(dots[index].getAttribute('cx'));
+      const radius = Number(target.getAttribute('r'));
+      const left = radius
+        ? Number(target.getAttribute('cx')) - radius
+        : Number(target.getAttribute('x'));
+      const right = left + (radius ? radius * 2 : Number(target.getAttribute('width')));
+
+      expect(left).toBeGreaterThanOrEqual(previousRight - 0.001);
+      expect(left).toBeLessThan(center);
+      expect(right).toBeGreaterThan(center);
+      previousRight = right;
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

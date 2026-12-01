@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { DetailSpecStrip } from '../DetailSpecStrip';
@@ -60,6 +61,26 @@ function CommandPanelWithDates({
 }
 
 describe('Coloring page detail redesign', () => {
+  it('expands the medium picker inline under the medium cell', async () => {
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <CommandPanelWithDates status="in_progress" startedAt="" completedAt="" />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const cell = screen.getByRole('button', { name: /add medium$/i });
+    expect(cell).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(cell);
+
+    expect(cell).toHaveAttribute('aria-expanded', 'true');
+    expect(cell).toHaveAttribute('aria-controls', 'coloring-page-mediums');
+    expect(screen.getByRole('textbox', { name: /name/i })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it.each([
     ['2026-03-07', 'Finished same day'],
     ['2026-03-08', 'Finished in 1 day'],

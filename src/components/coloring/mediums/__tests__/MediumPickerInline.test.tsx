@@ -44,6 +44,9 @@ describe('MediumPickerInline', () => {
   beforeEach(() => {
     createMedium.mutateAsync.mockReset();
     device.isPhone = false;
+    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
+    Element.prototype.setPointerCapture ??= vi.fn();
+    Element.prototype.releasePointerCapture ??= vi.fn();
   });
 
   it('opens straight to the quick add form when there are no mediums', () => {

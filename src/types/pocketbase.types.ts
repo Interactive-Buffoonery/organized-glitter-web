@@ -333,6 +333,7 @@ export const ColoringMediumsTypeOptions = {
 	"pastel": "pastel",
 	"other": "other",
 	"acrylic_paint_pen": "acrylic_paint_pen",
+	"acrylic_gel_pen": "acrylic_gel_pen",
 } as const
 export type ColoringMediumsTypeOptions = typeof ColoringMediumsTypeOptions[keyof typeof ColoringMediumsTypeOptions]
 export type ColoringMediumsRecord = {

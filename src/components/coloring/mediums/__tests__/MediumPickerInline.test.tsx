@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,9 @@ import { MediumPickerInline } from '../MediumPickerInline';
 import type { ColoringMediumRecord, ColoringMediumType } from '@/types/coloringMedium';
 
 const createMedium = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
+const device = vi.hoisted(() => ({ isPhone: false }));
 
+vi.mock('@/hooks/use-mobile', () => ({ useMobileDevice: () => device }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 vi.mock('@/hooks/mutations/coloring/useColoringMediumMutations', () => ({
   useCreateColoringMedium: () => createMedium,
@@ -41,6 +43,7 @@ function renderPicker(list: ColoringMediumRecord[], selectedMediumIds: string[] 
 describe('MediumPickerInline', () => {
   beforeEach(() => {
     createMedium.mutateAsync.mockReset();
+    device.isPhone = false;
   });
 
   it('opens straight to the quick add form when there are no mediums', () => {
@@ -105,5 +108,14 @@ describe('MediumPickerInline', () => {
     expect(within(sheet).getByText('On this page')).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Prismacolor Premier' }));
     expect(toggleMedium).toHaveBeenCalledWith('pris', false);
+  });
+
+  it('closes the phone drawer with its close button', async () => {
+    device.isPhone = true;
+    renderPicker(mediums);
+    await userEvent.click(screen.getByRole('button', { name: 'All mediums (3)' }));
+    const drawer = await screen.findByRole('dialog');
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
@@ -124,9 +124,20 @@ export function MediumPickerSheet({
         repositionInputs={false}
       >
         <DrawerContent className="h-[92dvh]" style={drawerStyle}>
-          <div className="px-4 pt-3">
-            <DrawerTitle>{title}</DrawerTitle>
-            <DrawerDescription>{description}</DrawerDescription>
+          <div className="flex items-start justify-between gap-3 px-4 pt-3">
+            <div>
+              <DrawerTitle>{title}</DrawerTitle>
+              <DrawerDescription>{description}</DrawerDescription>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={mediumCopy.close}
+              onClick={() => onOpenChange(false)}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </Button>
           </div>
           <div className="flex min-h-0 flex-1 flex-col px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {body}

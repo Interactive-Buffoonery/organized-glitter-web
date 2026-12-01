@@ -106,7 +106,10 @@ export function MediumPickerSheet({
                 {typed && !picker.hasExactMatch ? mediumCopy.addNamed(typed) : mediumCopy.newMedium}
               </span>
             </Button>
-            <Link to={MANAGE_MEDIUMS_PATH} className="text-link shrink-0 text-sm font-medium">
+            <Link
+              to={MANAGE_MEDIUMS_PATH}
+              className="text-link min-w-0 text-right text-sm font-medium"
+            >
               {mediumCopy.manage}
             </Link>
           </div>

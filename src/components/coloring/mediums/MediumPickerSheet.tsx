@@ -130,7 +130,7 @@ export function MediumPickerSheet({
           <div className="flex items-start justify-between gap-3 px-4 pt-3">
             <div>
               <DrawerTitle>{title}</DrawerTitle>
-              <DrawerDescription>{description}</DrawerDescription>
+              <DrawerDescription className="sr-only">{description}</DrawerDescription>
             </div>
             <Button
               type="button"
@@ -154,7 +154,7 @@ export function MediumPickerSheet({
       <SheetContent side="right" className="flex w-full flex-col gap-3 sm:max-w-md">
         <div className="pr-10">
           <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
+          <SheetDescription className="sr-only">{description}</SheetDescription>
         </div>
         {body}
       </SheetContent>

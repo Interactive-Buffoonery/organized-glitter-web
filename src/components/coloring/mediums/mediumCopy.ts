@@ -13,7 +13,7 @@ export const MEDIUM_TYPE_LABELS: Record<ColoringMediumType, string> = {
 };
 
 export const mediumCopy = {
-  title: 'Mediums',
+  title: 'Coloring mediums',
   done: 'Done',
   close: 'Close',
   loading: 'Loading your coloring mediums…',
@@ -23,7 +23,7 @@ export const mediumCopy = {
   manage: 'Manage coloring mediums',
   onThisPage: 'On this page',
   countOnThisPage: (count: number) => `${count} on this page`,
-  searchPlaceholder: (count: number) => `Search ${count} mediums`,
+  searchPlaceholder: (count: number) => `Search ${count} coloring mediums`,
   searchLabel: 'Search coloring mediums',
   noMatch: 'Nothing called that yet. Add it here.',
   addNamed: (name: string) => `Add "${name}"`,

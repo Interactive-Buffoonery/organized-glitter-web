@@ -48,11 +48,11 @@ describe('MediumPickerInline', () => {
 
   it('opens straight to the quick add form when there are no mediums', () => {
     renderPicker([]);
-    expect(screen.getByText(/No mediums yet/)).toBeInTheDocument();
+    expect(screen.getByText(/No coloring mediums yet/)).toBeInTheDocument();
     expect(screen.getByLabelText('Name')).toHaveFocus();
     expect(screen.getByLabelText('Type')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Brand/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Manage mediums' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Manage coloring mediums' })).toHaveAttribute(
       'href',
       '/options/coloring-mediums'
     );
@@ -62,7 +62,7 @@ describe('MediumPickerInline', () => {
   it('adds a new medium and uses it on the page', async () => {
     createMedium.mutateAsync.mockResolvedValue(medium('new', 'Posca'));
     const toggleMedium = renderPicker(mediums);
-    await userEvent.click(screen.getByRole('button', { name: 'New medium' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New coloring medium' }));
     await userEvent.type(screen.getByLabelText('Name'), 'Posca');
     await userEvent.click(screen.getByRole('button', { name: 'Add and use' }));
     expect(createMedium.mutateAsync).toHaveBeenCalledWith(
@@ -83,7 +83,7 @@ describe('MediumPickerInline', () => {
   it('offers to add what was searched for in the full list', async () => {
     createMedium.mutateAsync.mockResolvedValue(medium('zig', 'Zig Clean Color'));
     const toggleMedium = renderPicker(mediums);
-    await userEvent.click(screen.getByRole('button', { name: 'All mediums (3)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'All coloring mediums (3)' }));
     const sheet = await screen.findByRole('dialog');
     await userEvent.type(within(sheet).getByRole('searchbox'), 'pris');
     expect(within(sheet).getByRole('checkbox', { name: 'Prismacolor Verithin' })).toBeVisible();
@@ -103,7 +103,7 @@ describe('MediumPickerInline', () => {
 
   it('ticks a medium in the full list', async () => {
     const toggleMedium = renderPicker(mediums, ['pris']);
-    await userEvent.click(screen.getByRole('button', { name: 'All mediums (3)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'All coloring mediums (3)' }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText('On this page')).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Prismacolor Premier' }));
@@ -113,7 +113,7 @@ describe('MediumPickerInline', () => {
   it('closes the phone drawer with its close button', async () => {
     device.isPhone = true;
     renderPicker(mediums);
-    await userEvent.click(screen.getByRole('button', { name: 'All mediums (3)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'All coloring mediums (3)' }));
     const drawer = await screen.findByRole('dialog');
     await userEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

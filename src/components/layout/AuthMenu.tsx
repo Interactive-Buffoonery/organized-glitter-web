@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Link } from 'react-router-dom';
-import { Bell, LogOut, Download, Heart, Mail } from 'lucide-react';
+import { Bell, LogOut, Download, Heart, Mail, Settings } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import AvatarDisplay from '@/components/profile/AvatarDisplay';
 import type { AvatarConfig } from '@/types/avatar';
@@ -70,6 +70,12 @@ export function AuthMenu({
             </div>
           </div>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/profile">
+              <Settings className="mr-2 size-4" aria-hidden />
+              Profile & settings
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleFeedback}>
             <Mail className="mr-2 size-4" />
             Send Feedback

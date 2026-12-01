@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
+import { showUserReportDialog } from '@/components/FeedbackDialogStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -93,6 +94,22 @@ export function MediumAddForm({
             ))}
           </SelectContent>
         </Select>
+        <p className="text-muted-foreground text-sm">
+          {copy.missingType}{' '}
+          <button
+            type="button"
+            onClick={() =>
+              showUserReportDialog({
+                title: copy.askForTypeTitle,
+                subtitle: copy.askForTypeSubtitle,
+                currentPage: 'Coloring mediums - Add form',
+              })
+            }
+            className="text-foreground decoration-primary/50 hover:decoration-primary focus-visible:ring-ring/50 font-medium underline decoration-2 underline-offset-4 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none"
+          >
+            {copy.askForType}
+          </button>
+        </p>
       </div>
       {fields === 'full' && (
         <>

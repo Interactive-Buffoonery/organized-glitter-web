@@ -1,6 +1,10 @@
 import { ClientResponseError } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
-import { Collections, type ColoringMediumsResponse } from '@/types/pocketbase.types';
+import {
+  Collections,
+  type ColoringMediumsResponse,
+  type ColoringPagesRecord,
+} from '@/types/pocketbase.types';
 import type {
   ColoringMediumFormValues,
   ColoringMediumRecord,
@@ -172,5 +176,23 @@ export class ColoringMediumsService {
       }
       await pb.collection(COLORING_MEDIUMS_COLLECTION).delete(id);
     }, 'ColoringMediums.delete');
+  }
+
+  static async getMediumUsageCounts(userId?: string): Promise<Record<string, number>> {
+    const resolvedUserId = userId ?? requireUserId();
+    return ErrorHandler.handleAsync(async () => {
+      const pages = await pb
+        .collection(Collections.ColoringPages)
+        .getFullList<Pick<ColoringPagesRecord, 'mediums'>>({
+          filter: pb.filter('book.user = {:userId}', { userId: resolvedUserId }),
+          fields: 'mediums',
+          batch: 1000,
+        });
+      const counts: Record<string, number> = {};
+      for (const page of pages) {
+        for (const mediumId of page.mediums ?? []) counts[mediumId] = (counts[mediumId] ?? 0) + 1;
+      }
+      return counts;
+    }, 'ColoringMediums.usageCounts');
   }
 }

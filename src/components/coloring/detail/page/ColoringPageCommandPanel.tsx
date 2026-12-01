@@ -13,13 +13,13 @@ import { useColorKeys } from '@/hooks/queries/coloring/useColorKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { SectionHeading } from '@/components/shared/Section';
 import { getActivityDayLabel } from '@/components/shared/activityDayLabel';
+import { MediumPickerInline } from '@/components/coloring/mediums/MediumPickerInline';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import type { ColoringMediumRecord } from '@/types/coloringMedium';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { ColoringPageLifecycleDateSection } from './ColoringPageLifecycleDateSection';
-import { ColoringPageMediumPicker } from './ColoringPageMediumPicker';
 import { ColoringPageMysteryRevealSection } from './ColoringPageMysteryRevealSection';
 import { ColoringPageStatusSection } from './ColoringPageStatusSection';
 
@@ -59,7 +59,8 @@ export function ColoringPageCommandPanel({
   });
   const { user } = useAuth();
   const keys = useColorKeys(page.id, user?.id ?? '');
-  const [editor, setEditor] = useState<'mediums' | 'dates' | null>(null);
+  const [isDatesOpen, setIsDatesOpen] = useState(false);
+  const [isMediumsOpen, setIsMediumsOpen] = useState(false);
   const selectedMediums = mediums.filter(medium =>
     mediumSelection.selectedMediumIds.includes(medium.id)
   );
@@ -69,7 +70,7 @@ export function ColoringPageCommandPanel({
     isCompleted || page.status === 'in_progress' || page.status === 'on_hold'
       ? getActivityDayLabel(page.startedAt, isCompleted ? page.completedAt : today, isCompleted)
       : null;
-  const editDate = () => setEditor('dates');
+  const editDate = () => setIsDatesOpen(true);
   return (
     <aside className="space-y-6 lg:sticky lg:top-24" aria-label="Page details">
       {dialog}
@@ -108,8 +109,9 @@ export function ColoringPageCommandPanel({
               value: selectedMediums.length
                 ? selectedMediums.map(medium => medium.name).join(', ')
                 : undefined,
-              onClick: () => setEditor('mediums'),
-              disabled: isMediumsLoading,
+              onClick: () => setIsMediumsOpen(open => !open),
+              expanded: isMediumsOpen,
+              controls: 'coloring-page-mediums',
             },
             {
               id: 'colors',
@@ -134,6 +136,18 @@ export function ColoringPageCommandPanel({
             },
           ]}
         />
+        {isMediumsOpen && (
+          <div className="border-border bg-card/60 rounded-lg border p-4">
+            <MediumPickerInline
+              key={page.id}
+              id="coloring-page-mediums"
+              mediums={mediums}
+              isLoading={isMediumsLoading}
+              selection={mediumSelection}
+              onDone={() => setIsMediumsOpen(false)}
+            />
+          </div>
+        )}
         <ColoringPageDateLine
           startedAt={page.startedAt}
           completedAt={page.completedAt}
@@ -190,21 +204,19 @@ export function ColoringPageCommandPanel({
         </dl>
       </section>
       <Dialog
-        open={editOpen || editor !== null}
+        open={editOpen || isDatesOpen}
         onOpenChange={open => {
           if (!open) {
-            setEditor(null);
+            setIsDatesOpen(false);
             onEditOpenChange(false);
           }
         }}
       >
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {editOpen ? 'Edit page' : editor === 'mediums' ? 'Choose mediums' : 'Page dates'}
-            </DialogTitle>
+            <DialogTitle>{editOpen ? 'Edit page' : 'Page dates'}</DialogTitle>
           </DialogHeader>
-          {(editOpen || editor === 'dates') && (
+          {(editOpen || isDatesOpen) && (
             <ColoringPageLifecycleDateSection
               startedAtValue={lifecycleDates.startedAtValue}
               completedAtValue={lifecycleDates.completedAtValue}
@@ -219,13 +231,12 @@ export function ColoringPageCommandPanel({
               disabled={lifecycleDates.isPending}
             />
           )}
-          {(editOpen || editor === 'mediums') && (
-            <ColoringPageMediumPicker
+          {editOpen && (
+            <MediumPickerInline
+              key={page.id}
               mediums={mediums}
               isLoading={isMediumsLoading}
-              selectedMediumIds={mediumSelection.selectedMediumIds}
-              onMediumToggle={mediumSelection.toggleMedium}
-              disabled={mediumSelection.isPending}
+              selection={mediumSelection}
             />
           )}
         </DialogContent>

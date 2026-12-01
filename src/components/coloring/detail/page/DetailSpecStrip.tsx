@@ -3,7 +3,15 @@ import { Button } from '@/components/ui/button';
 export function DetailSpecStrip({
   items,
 }: {
-  items: { id: string; label: string; value?: string; onClick: () => void; disabled?: boolean }[];
+  items: {
+    id: string;
+    label: string;
+    value?: string;
+    onClick: () => void;
+    disabled?: boolean;
+    expanded?: boolean;
+    controls?: string;
+  }[];
 }) {
   return (
     <div className="border-border bg-card/60 grid grid-cols-3 overflow-hidden rounded-lg border">
@@ -15,6 +23,8 @@ export function DetailSpecStrip({
           disabled={item.disabled}
           onClick={item.onClick}
           aria-label={`${item.value || 'Add'} ${item.label}`}
+          aria-expanded={item.expanded}
+          aria-controls={item.expanded ? item.controls : undefined}
           className="border-border/60 h-auto min-h-16 min-w-0 flex-col gap-0 rounded-none border-l px-2 py-2 first:border-l-0"
         >
           <span

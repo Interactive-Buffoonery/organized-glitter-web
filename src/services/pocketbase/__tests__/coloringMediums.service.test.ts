@@ -4,6 +4,7 @@ const pbMock = vi.hoisted(() => {
   const collectionMethods = {
     getFirstListItem: vi.fn(),
     getList: vi.fn(),
+    getFullList: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     getOne: vi.fn(),
@@ -120,5 +121,23 @@ describe('ColoringMediumsService', () => {
       brand: 'Uni',
       colorCount: 24,
     });
+  });
+
+  it('counts how many of the user pages use each medium', async () => {
+    pbMock.collectionMethods.getFullList.mockResolvedValue([
+      { mediums: ['pris', 'gel'] },
+      { mediums: ['pris'] },
+      { mediums: [] },
+      {},
+    ]);
+
+    await expect(ColoringMediumsService.getMediumUsageCounts('user-123')).resolves.toEqual({
+      pris: 2,
+      gel: 1,
+    });
+    expect(pbMock.pb.collection).toHaveBeenLastCalledWith('coloring_pages');
+    expect(pbMock.collectionMethods.getFullList).toHaveBeenCalledWith(
+      expect.objectContaining({ filter: 'book.user = {:userId}', fields: 'mediums' })
+    );
   });
 });

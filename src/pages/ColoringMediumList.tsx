@@ -62,6 +62,7 @@ const TYPE_LABELS: Record<ColoringMediumType, string> = {
   watercolor: 'Watercolor',
   pastel: 'Pastel',
   acrylic_paint_pen: 'Acrylic paint pen',
+  acrylic_gel_pen: 'Acrylic gel pen',
   other: 'Other',
 };
 

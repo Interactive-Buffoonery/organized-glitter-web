@@ -85,7 +85,8 @@ export interface ColoringMediumMetadata {
     | 'watercolor'
     | 'pastel'
     | 'other'
-    | 'acrylic_paint_pen';
+    | 'acrylic_paint_pen'
+    | 'acrylic_gel_pen';
   brand?: string;
   colorCount?: number;
   notes?: string;

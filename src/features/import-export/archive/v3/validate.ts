@@ -62,6 +62,7 @@ const medium = strict({
     'pastel',
     'other',
     'acrylic_paint_pen',
+    'acrylic_gel_pen',
   ]),
   brand: optionalText,
   colorCount: nonnegativeInt.optional(),

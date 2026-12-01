@@ -139,6 +139,7 @@ export function ColoringPageCommandPanel({
         {isMediumsOpen && (
           <div className="border-border bg-card/60 rounded-lg border p-4">
             <MediumPickerInline
+              key={page.id}
               id="coloring-page-mediums"
               mediums={mediums}
               isLoading={isMediumsLoading}
@@ -232,6 +233,7 @@ export function ColoringPageCommandPanel({
           )}
           {editOpen && (
             <MediumPickerInline
+              key={page.id}
               mediums={mediums}
               isLoading={isMediumsLoading}
               selection={mediumSelection}

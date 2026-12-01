@@ -280,7 +280,7 @@ Required fields:
 
 Selects: `coloring_mediums.type` is `colored_pencil`, `alcohol_marker`,
 `water_based_marker`, `gel_pen`, `watercolor`, `pastel`, `other`,
-`acrylic_paint_pen`.
+`acrylic_paint_pen`, `acrylic_gel_pen`.
 
 Rules: user-owned CRUD, except `coloring_book_tags` is scoped through
 `book.user = @request.auth.id`; both create rules and update hooks also require

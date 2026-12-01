@@ -32,7 +32,7 @@ export const mediumCopy = {
     name: 'Name',
     namePlaceholder: 'Prismacolor Premier 150',
     type: 'Type',
-    missingType: "Don't see your type?",
+    missingType: "Don't see the coloring medium you need?",
     askForType: 'Ask for it',
     askForTypeTitle: 'Ask for a medium type',
     askForTypeSubtitle: 'Tell me which coloring medium you use and I will add it.',

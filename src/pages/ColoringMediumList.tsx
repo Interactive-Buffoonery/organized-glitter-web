@@ -1,17 +1,7 @@
 import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
 import { Edit2, Loader2, Plus, Trash2 } from 'lucide-react';
 import { ManageListHeader, ManageListsLayout } from '@/components/manage-lists/ManageListsLayout';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,13 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Table,
   TableBody,
@@ -47,31 +31,9 @@ import {
   useDeleteColoringMedium,
   useUpdateColoringMedium,
 } from '@/hooks/mutations/coloring/useColoringMediumMutations';
-import {
-  ColoringMediumTypeOptions,
-  type ColoringMediumFormValues,
-  type ColoringMediumRecord,
-  type ColoringMediumType,
-} from '@/types/coloringMedium';
-
-const TYPE_LABELS: Record<ColoringMediumType, string> = {
-  colored_pencil: 'Colored pencil',
-  alcohol_marker: 'Alcohol marker',
-  water_based_marker: 'Water based marker',
-  gel_pen: 'Gel pen',
-  watercolor: 'Watercolor',
-  pastel: 'Pastel',
-  acrylic_paint_pen: 'Acrylic paint pen',
-  other: 'Other',
-};
-
-const emptyValues: ColoringMediumFormValues = {
-  name: '',
-  type: ColoringMediumTypeOptions.colored_pencil,
-  brand: '',
-  colorCount: '',
-  notes: '',
-};
+import { MediumAddForm } from '@/components/coloring/mediums/MediumAddForm';
+import { MEDIUM_TYPE_LABELS } from '@/components/coloring/mediums/mediumCopy';
+import type { ColoringMediumFormValues, ColoringMediumRecord } from '@/types/coloringMedium';
 
 export default function ColoringMediumList() {
   useAppReady();
@@ -81,7 +43,7 @@ export default function ColoringMediumList() {
   const updateMedium = useUpdateColoringMedium();
   const deleteMedium = useDeleteColoringMedium();
   const [editing, setEditing] = useState<
-    { id?: string; values: ColoringMediumFormValues } | undefined
+    { id?: string; values?: ColoringMediumFormValues } | undefined
   >();
   const [mediumToDelete, setMediumToDelete] = useState<ColoringMediumRecord | null>(null);
   const [isSavingLocally, setIsSavingLocally] = useState(false);
@@ -109,7 +71,7 @@ export default function ColoringMediumList() {
   const openCreate = () => {
     if (isEditorLocked || isSavingRef.current) return;
     editSessionRef.current += 1;
-    setEditing({ values: emptyValues });
+    setEditing({});
   };
 
   const closeEditor = () => {
@@ -117,9 +79,8 @@ export default function ColoringMediumList() {
     setEditing(undefined);
   };
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!editing?.values.name.trim() || isSaving) return;
+  const handleSubmit = async (values: ColoringMediumFormValues) => {
+    if (!editing || isSaving) return;
     if (isSavingRef.current) return;
     isSavingRef.current = true;
     setIsSavingLocally(true);
@@ -127,9 +88,9 @@ export default function ColoringMediumList() {
 
     try {
       if (editing.id) {
-        await updateMedium.mutateAsync({ id: editing.id, input: editing.values });
+        await updateMedium.mutateAsync({ id: editing.id, input: values });
       } else {
-        await createMedium.mutateAsync(editing.values);
+        await createMedium.mutateAsync(values);
       }
       if (editSession === editSessionRef.current) {
         closeEditor();
@@ -189,7 +150,7 @@ export default function ColoringMediumList() {
             {mediumsQuery.data.items.map(medium => (
               <TableRow key={medium.id}>
                 <TableCell className="font-medium">{medium.name}</TableCell>
-                <TableCell>{TYPE_LABELS[medium.type]}</TableCell>
+                <TableCell>{MEDIUM_TYPE_LABELS[medium.type]}</TableCell>
                 <TableCell className="hidden sm:table-cell">{medium.brand || 'No brand'}</TableCell>
                 <TableCell className="hidden sm:table-cell">
                   {medium.colorCount || 'Not recorded'}
@@ -263,112 +224,17 @@ export default function ColoringMediumList() {
               {editing?.id ? 'Edit coloring medium' : 'Add coloring medium'}
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="medium-name">Name</Label>
-              <Input
-                id="medium-name"
-                value={editing?.values.name ?? ''}
-                onChange={event =>
-                  setEditing(current =>
-                    current
-                      ? { ...current, values: { ...current.values, name: event.target.value } }
-                      : current
-                  )
-                }
-                disabled={isSaving}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="medium-type">Type</Label>
-              <Select
-                value={editing?.values.type ?? ColoringMediumTypeOptions.colored_pencil}
-                onValueChange={value =>
-                  setEditing(current =>
-                    current
-                      ? {
-                          ...current,
-                          values: { ...current.values, type: value as ColoringMediumType },
-                        }
-                      : current
-                  )
-                }
-                disabled={isSaving}
-              >
-                <SelectTrigger id="medium-type" aria-label="Medium type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.values(ColoringMediumTypeOptions).map(type => (
-                    <SelectItem key={type} value={type}>
-                      {TYPE_LABELS[type]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="medium-brand">Brand</Label>
-                <Input
-                  id="medium-brand"
-                  value={editing?.values.brand ?? ''}
-                  onChange={event =>
-                    setEditing(current =>
-                      current
-                        ? { ...current, values: { ...current.values, brand: event.target.value } }
-                        : current
-                    )
-                  }
-                  disabled={isSaving}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="medium-color-count">Color count</Label>
-                <Input
-                  id="medium-color-count"
-                  type="number"
-                  min="0"
-                  value={editing?.values.colorCount ?? ''}
-                  onChange={event =>
-                    setEditing(current =>
-                      current
-                        ? {
-                            ...current,
-                            values: { ...current.values, colorCount: event.target.value },
-                          }
-                        : current
-                    )
-                  }
-                  disabled={isSaving}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="medium-notes">Notes</Label>
-              <Input
-                id="medium-notes"
-                value={editing?.values.notes ?? ''}
-                onChange={event =>
-                  setEditing(current =>
-                    current
-                      ? { ...current, values: { ...current.values, notes: event.target.value } }
-                      : current
-                  )
-                }
-                disabled={isSaving}
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeEditor}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isSaving || !editing?.values.name.trim()}>
-                {isSaving && <Loader2 className="mr-2 size-4 animate-spin" />}
-                Save
-              </Button>
-            </DialogFooter>
-          </form>
+          {editing && (
+            <MediumAddForm
+              key={editSessionRef.current}
+              fields="full"
+              initialValues={editing.values}
+              submitLabel="Save"
+              isSaving={isSaving}
+              onSubmit={values => void handleSubmit(values)}
+              onCancel={closeEditor}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </ManageListsLayout>

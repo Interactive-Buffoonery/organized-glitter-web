@@ -52,20 +52,12 @@ export const ColoringBookPagesSection = ({
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <SectionHeading>Pages</SectionHeading>
-        </div>
-        {showPages && (
-          <p
-            className="text-muted-foreground text-sm tabular-nums"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {pageCountLabel}
-          </p>
-        )}
-      </div>
+      <SectionHeading>Pages</SectionHeading>
+      {showPages && (
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {pageCountLabel}
+        </p>
+      )}
 
       {Boolean(error) && (
         <ColoringDetailRefreshNotice

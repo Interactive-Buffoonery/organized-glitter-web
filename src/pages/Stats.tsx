@@ -459,12 +459,7 @@ function ColoringRegion({
   ];
 
   return (
-    <StatsCraftRegion
-      id="coloring-stats-region"
-      title="Coloring"
-      accent="teal"
-      isSeparated={isSeparated}
-    >
+    <StatsCraftRegion id="coloring-stats-region" title="Coloring" isSeparated={isSeparated}>
       <LeadReport
         title="Coloring"
         unit="page"

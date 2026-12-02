@@ -124,8 +124,7 @@ export function ColoringWalkthroughDialog({ open, onClose }: Props) {
         className="max-h-[92vh] gap-0 overflow-y-auto p-0 sm:max-w-[560px] sm:p-0"
       >
         <header className="flex items-center justify-between px-5 pt-5 pb-2 sm:px-6">
-          <span className="text-muted-foreground inline-flex items-center gap-2 text-sm font-medium">
-            <span className="bg-primary inline-block h-[2px] w-[18px] rounded-sm" />
+          <span className="text-muted-foreground text-sm font-medium">
             Step {step} of 3: {STEP_LABELS[step]}
           </span>
         </header>

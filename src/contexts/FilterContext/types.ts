@@ -120,7 +120,6 @@ export const getDashboardFilterPanelSummary = (filters: FilterState) => {
   if (tagCount > 0 && nonTagCount === 0) {
     return {
       count,
-      badgeText: `${tagCount} ${tagCount === 1 ? 'Tag' : 'Tags'}`,
       activeText: `${tagCount} ${tagCount === 1 ? 'tag' : 'tags'} selected`,
       triggerLabel: `Open filters. ${tagCount} ${tagCount === 1 ? 'tag' : 'tags'} selected`,
     };
@@ -132,7 +131,6 @@ export const getDashboardFilterPanelSummary = (filters: FilterState) => {
 
     return {
       count,
-      badgeText: `${tagCount} ${tagCount === 1 ? 'Tag' : 'Tags'} • ${nonTagCount} Active`,
       activeText: `${tagText} • ${filterText}`,
       triggerLabel: `Open filters. ${tagText} • ${filterText}`,
     };
@@ -140,7 +138,6 @@ export const getDashboardFilterPanelSummary = (filters: FilterState) => {
 
   return {
     count,
-    badgeText: `${count} Active`,
     activeText: `${count} ${count === 1 ? 'filter' : 'filters'} active`,
     triggerLabel: `Open filters. ${count} ${count === 1 ? 'filter' : 'filters'} active`,
   };

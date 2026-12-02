@@ -13,6 +13,7 @@ import { getDashboardFilterPanelSummary } from '@/contexts/FilterContext/types';
 import { useAvailableYears } from '@/hooks/queries/useAvailableYears';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { AnalyticsEvent } from '@/services/analytics-events';
+import { SectionHeading } from '@/components/shared/Section';
 
 interface DashboardFiltersProps {
   /**
@@ -92,15 +93,12 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
       <>
         {!hideHeader && (
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-foreground m-0 inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-              <span
-                aria-hidden="true"
-                className="bg-primary inline-block h-[2px] w-[22px] rounded-sm"
-              />
-              Filters
-            </h2>
+            <SectionHeading className="m-0">Filters</SectionHeading>
             {filterPanelSummary.count > 0 && (
-              <Badge variant="secondary">{filterPanelSummary.badgeText}</Badge>
+              <Badge variant="secondary">
+                <span aria-hidden="true">{filterPanelSummary.count}</span>
+                <span className="sr-only">{filterPanelSummary.activeText}</span>
+              </Badge>
             )}
           </div>
         )}

@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { getSearchAnalyticsProperties } from '@/services/coloring-analytics';
 import { useColoringFilterHelpers, useColoringFilters } from '@/contexts/ColoringFilterContext';
+import { SectionHeading } from '@/components/shared/Section';
 
 interface ColoringFilterPanelProps {
   /**
@@ -107,11 +108,13 @@ export function ColoringFilterPanel({
     <>
       {!hideHeader && (
         <div className="flex items-center gap-3">
-          <h2 className="text-foreground inline-flex items-center gap-2.5 text-sm font-semibold">
-            <span aria-hidden="true" className="bg-primary h-[2px] w-[22px] rounded-sm" />
-            Filters
-          </h2>
-          {activeFilterCount > 0 && <Badge variant="secondary">{activeFilterCount} active</Badge>}
+          <SectionHeading>Filters</SectionHeading>
+          {activeFilterCount > 0 && (
+            <Badge variant="secondary">
+              {activeFilterCount}
+              <span className="sr-only"> active</span>
+            </Badge>
+          )}
         </div>
       )}
 

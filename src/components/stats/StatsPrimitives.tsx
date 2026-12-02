@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { formatStatsDays, formatStatsNumber } from '@/lib/utils';
 import { getStatsChartMax } from '@/utils/stats';
 import type { StatsChartPoint, StatsTimeScope, StatsTopListGroup } from '@/types/stats';
+import { SectionHeading } from '@/components/shared/Section';
 
 export type CraftScope = 'all' | 'diamond' | 'coloring';
 
@@ -168,36 +169,17 @@ export function StatsEmptyState({ title, description }: StatsEmptyStateProps) {
 interface StatsCraftRegionProps {
   id: string;
   title: string;
-  accent?: 'primary' | 'teal';
   children: ReactNode;
   isSeparated?: boolean;
 }
 
-export function StatsCraftRegion({
-  id,
-  title,
-  accent = 'primary',
-  children,
-  isSeparated,
-}: StatsCraftRegionProps) {
+export function StatsCraftRegion({ id, title, children, isSeparated }: StatsCraftRegionProps) {
   return (
     <section
       aria-labelledby={id}
       className={cn('space-y-5', isSeparated && 'border-border/60 border-t pt-6 md:pt-8')}
     >
-      <h2
-        id={id}
-        className="text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight"
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'inline-block h-[2px] w-[22px] rounded-sm',
-            accent === 'teal' ? 'bg-aurora-teal' : 'bg-primary'
-          )}
-        />
-        {title}
-      </h2>
+      <SectionHeading id={id}>{title}</SectionHeading>
       {children}
     </section>
   );

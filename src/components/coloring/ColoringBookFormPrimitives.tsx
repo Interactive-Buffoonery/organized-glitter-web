@@ -5,6 +5,7 @@ import type {
 } from '@/schemas/coloring/coloringBook.schema';
 import { cn } from '@/lib/utils';
 import { getColoringBookErrorId } from './coloringBookFormTypes';
+import { SectionHeading } from '@/components/shared/Section';
 
 export const FieldError = ({
   field,
@@ -21,13 +22,6 @@ export const FieldError = ({
     </p>
   );
 };
-
-const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-    <span aria-hidden="true" className="bg-primary inline-block h-[2px] w-[22px] rounded-sm" />
-    {children}
-  </h3>
-);
 
 interface SectionProps {
   label: string;
@@ -48,7 +42,7 @@ export const Section = ({ label, children, flush, className }: SectionProps) => 
       className
     )}
   >
-    <SectionLabel>{label}</SectionLabel>
+    <SectionHeading as="h3">{label}</SectionHeading>
     {children}
   </section>
 );

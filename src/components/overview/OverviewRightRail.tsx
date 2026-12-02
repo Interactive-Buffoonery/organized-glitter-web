@@ -23,13 +23,13 @@ export function OverviewRightRail({
   const snapshotRows = [
     canUseDiamond
       ? {
-          label: `Diamond ${countUnit(snapshot.diamondActiveCount, 'painting')} in progress`,
+          label: `Diamond ${countUnit(snapshot.diamondActiveCount, 'painting')}`,
           value: snapshot.diamondActiveCount,
         }
       : null,
     canUseColoring
       ? {
-          label: `Coloring ${countUnit(snapshot.coloringPageInProgressCount, 'page')} in progress`,
+          label: `Coloring ${countUnit(snapshot.coloringPageInProgressCount, 'page')}`,
           value: snapshot.coloringPageInProgressCount,
         }
       : null,

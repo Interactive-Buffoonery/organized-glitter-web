@@ -111,9 +111,9 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
     <section>
       <div className="mb-4">
         <SectionHeading>
-          Progress{' '}
-          <span className="text-muted-foreground font-normal">
-            · {progressNotes.length} {progressNotes.length === 1 ? 'entry' : 'entries'}
+          Progress
+          <span className="sr-only">
+            , {progressNotes.length} {progressNotes.length === 1 ? 'entry' : 'entries'}
           </span>
         </SectionHeading>
       </div>

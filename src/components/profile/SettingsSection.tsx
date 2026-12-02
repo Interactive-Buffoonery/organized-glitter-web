@@ -34,10 +34,9 @@ export function SettingsSection({
     tone === 'danger' && 'bg-destructive/5 border-l-2 border-l-destructive/40'
   );
 
-  const ruleClass = cn('h-px w-4 shrink-0', tone === 'danger' ? 'bg-destructive/50' : 'bg-border');
   const titleClass = cn(
-    'text-xs font-semibold tracking-wider uppercase',
-    tone === 'danger' ? 'text-destructive-text/90' : 'text-muted-foreground'
+    'text-base font-semibold tracking-tight',
+    tone === 'danger' ? 'text-destructive-text' : 'text-foreground'
   );
 
   if (collapsible) {
@@ -50,16 +49,11 @@ export function SettingsSection({
             'list-none [&::-webkit-details-marker]:hidden'
           )}
         >
-          <div className="flex min-w-0 items-center gap-3">
-            <span aria-hidden className={ruleClass} />
-            <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-              <h2 className={titleClass}>{title}</h2>
-              {description && (
-                <p className="text-muted-foreground text-sm font-normal normal-case">
-                  {description}
-                </p>
-              )}
-            </div>
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
+            <h2 className={titleClass}>{title}</h2>
+            {description && (
+              <p className="text-muted-foreground text-sm font-normal normal-case">{description}</p>
+            )}
           </div>
           <ChevronRight
             className={cn(
@@ -76,10 +70,7 @@ export function SettingsSection({
 
   return (
     <section className={cn('space-y-4 p-5 first:pt-6 last:pb-6 sm:p-6', sectionTone)}>
-      <div className="flex items-center gap-3">
-        <span aria-hidden className={ruleClass} />
-        <h2 className={titleClass}>{title}</h2>
-      </div>
+      <h2 className={titleClass}>{title}</h2>
       {description && <p className="text-muted-foreground text-sm">{description}</p>}
       {children}
     </section>

@@ -201,8 +201,8 @@ Rules:
 
 - The first group in a panel gets `isFirst` (no top divider). Every other
   group gets the divider above it.
-- Section labels are sentence-case Karla, `text-sm font-semibold tracking-tight`,
-  prefixed with a 2px by 22px primary dash via `SectionHeading`.
+- Section labels are sentence-case Karla, `text-base font-semibold tracking-tight`,
+  rendered through `SectionHeading` with no decorative marker.
 - Inside the panel, wrap groups in a parent `<div className="space-y-6">` for
   the spacing between groups; `Section` adds the `pt-6` itself when `!isFirst`.
 - If the panel only holds one logical group (e.g. a single chart, a single
@@ -549,7 +549,7 @@ and a library snapshot. Mostly flat; glass is reserved for the right rail.
   diamond painting / coloring activity list stays on the left, and the quick
   links + library snapshot rail sits on the right.
 - Section heading ("In progress") follows the **Section-Heading-Style Rule**:
-  lowercase `text-sm font-semibold` with a 2px primary dash. No glass wrappers
+  plain sentence-case `text-base font-semibold`. No glass wrappers
   around the activity list or list rows.
 - `OverviewRightRail` is the one glass region on the page (sidebar / grouped
   quick links and snapshot, per **Glass-As-Region-Not-Card**).
@@ -567,7 +567,7 @@ Coloring book detail is a cover-led library page.
   status is a small primary chip on the cover.
 - The Pages grid is dense and flat. Page cards are small navigation affordances,
   not standalone panels.
-- Details, tags, and notes use `SectionHeading` region markers plus hairline
+- Details, tags, and notes use `SectionHeading` region headings plus hairline
   lists or inline editing, not nested cards.
 
 ### Coloring page detail

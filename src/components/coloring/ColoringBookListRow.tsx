@@ -7,11 +7,7 @@ import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
-import {
-  getColoringActivityLabel,
-  getColoringBookMetadataLabel,
-  getColoringProgressLabel,
-} from './coloringBookPresentation';
+import { getColoringBookMetadataLabel, getColoringProgressLabel } from './coloringBookPresentation';
 
 interface ColoringBookListRowProps {
   book: ColoringBookCardData;
@@ -67,7 +63,7 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-muted-foreground line-clamp-1 text-xs">
-            {getColoringProgressLabel(book)} · {getColoringActivityLabel(book)}
+            {getColoringProgressLabel(book)}
           </p>
           <div className="flex shrink-0 items-center gap-2">
             <StatusPill label={statusLabel} className={getColoringBookStatusColor(book.status)} />

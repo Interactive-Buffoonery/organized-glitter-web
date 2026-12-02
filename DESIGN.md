@@ -142,7 +142,7 @@ The product app is berry-led but not berry-drenched. Berry Cream Light uses a be
 - Flat content lists and grouped glass regions; product page atmosphere is a documented body exception, while home paper texture stays in the marketing register.
 - Caveat is a product page-title moment and a marketing paper accent; `/links` uses Karla.
 - Purple accent used sparingly; status conveyed by hue plus label plus icon, never hue alone.
-- Product section rhythm both inside panels and on flat regions: lowercase semibold heading prefixed with a 2px × 22px primary dash, hairline `border-border/60` dividers, `pt-6` rhythm.
+- Product section rhythm both inside panels and on flat regions: plain sentence-case semibold heading with no marker, hairline `border-border/60` dividers, `pt-6` rhythm.
 - Cross-theme parity: dark and light are equal first-class citizens, not light-with-an-inverter.
 
 ### Current Surface Registers
@@ -156,7 +156,7 @@ The product app is berry-led but not berry-drenched. Berry Cream Light uses a be
 - **Library:** The app-level collection surface at `/dashboard`. `DashboardShell` owns the Caveat H1, the craft segmented control, and the craft-specific New kit or New book action on desktop. Diamond, coloring book, and coloring page panes share the same sidebar/content structure: filters in one glass sidebar on desktop, flat result lists or grids on the content surface, and mobile filters in a drawer.
   - The user-facing name is Library. The `/dashboard` route and Dashboard-prefixed code, saved keys, and analytics events retain their existing names for compatibility.
 - **Randomizer:** A focused decision surface, not a dashboard. One main `<GlassPanel>` contains craft choice, eligibility filters, wheel, and result. Desktop target selection and spin history sit as flat adjacent regions with hairline dividers; mobile folds target selection into the main panel below the wheel. The wheel is a deliberate full-palette data-visualization exception, with pattern overlays and a key so color is never the only signal.
-- **Coloring books:** A library branch inside the same project tracker, not a separate app. Book detail pages use a cover-led flat header, quiet ghost chrome, `SectionHeading` region markers, a dense page grid, and inline notes/tags. Mystery status is a small primary chip, never a hidden-card gimmick.
+- **Coloring books:** A library branch inside the same project tracker, not a separate app. Book detail pages use a cover-led flat header, quiet ghost chrome, `SectionHeading` region headings, a dense page grid, and inline notes/tags. Mystery status is a small primary chip, never a hidden-card gimmick.
 - **Coloring pages:** A progress-capture surface. The artwork/photo canvas stays large and flat; editing affordances live in one right-rail `<GlassPanel>` for status, dates, mediums, and mystery reveal. Page photos default to preserving the whole page because they are documentary records first.
 
 ### Current Public Surfaces
@@ -274,7 +274,7 @@ The `/links` register does not use `GlassPanel`, paper tokens, washi tape, Cavea
 - **Headline** (Karla, weight 600, 1.5rem, line-height 1.2, letter-spacing -0.01em): Section heads inside long-form pages (About, Privacy, Terms), modal titles, hero card titles in lists.
 - **Title** (Karla, weight 600, 1.125rem, line-height 1.35): Project card titles, dialog headers, prominent list-row primary text.
 - **Body** (Karla, weight 400, 0.9375rem, line-height 1.55, max line length 65 to 75ch on prose pages): Default text. Form values, list-row copy, paragraph content, tooltips, helper text.
-- **Section Heading** (Karla, weight 600, 0.875rem, line-height 1.4, `tracking-tight`, sentence case): The product app `<h2>` / `<h3>` that marks a page region (In progress, Filters, Timeline, Notes, Progress, Details, Source URL, Tags). Product page-region headings are paired with a 2px × 22px `bg-primary` dash separated by `gap-2.5`. Class: `text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight`. The dash plus heading is a **region marker**, used once per region; subsections inside the region revert to plain semibold without a dash. Marketing home and `/links` may use their own restrained headings instead of this product marker.
+- **Section Heading** (Karla, weight 600, 1rem, `tracking-tight`, sentence case): The product app `<h2>` / `<h3>` that marks a page region (In progress, Filters, Timeline, Notes, Progress, Details, Source URL, Tags). Class: `text-foreground text-base font-semibold tracking-tight`, rendered through `SectionHeading`. No dash, rule, or other decorative marker. Subsections inside a region use smaller plain semibold text. Marketing home and `/links` may use their own restrained headings instead of this product marker.
 - **Mono** (JetBrains Mono, weight 400, 0.8125rem, line-height 1.5): Source URLs, dimension values, kit IDs, anything verbatim.
 
 ### Named Rules
@@ -287,9 +287,9 @@ The `/links` register does not use `GlassPanel`, paper tokens, washi tape, Cavea
 
 **The Page-Header-Caveat Rule.** Product app page H1 uses `font-handwritten text-3xl leading-tight tracking-tight md:text-4xl` and is paired with an optional muted subline below, such as the date on Overview or a contextual breadcrumb on project pages. The H1 sits in a flex header alongside the avatar (Overview) or back button (project pages), never inside a panel. Exception: project create/edit form headers use a Caveat state label above a Karla H1 for the editable project title. Marketing home follows the Paper Register. `/links` uses a Karla heading.
 
-**The Section-Heading-Style Rule.** Product page-region headings are `text-foreground text-sm font-semibold tracking-tight` in sentence case, prefixed with a 2px × 22px `bg-primary rounded-sm` dash separated by `gap-2.5`. The whole heading is rendered as `inline-flex items-center`. This replaces the prior eyebrow style (uppercase, `tracking-[0.14em]`, `text-[11px]` or `text-xs`). The eyebrow is now a banned product-app pattern: see Don'ts. Marketing home and `/links` may use their own restrained heading systems.
+**The Section-Heading-Style Rule.** Product page-region headings are `text-foreground text-base font-semibold tracking-tight` in sentence case, rendered through `SectionHeading`, with no dash or other marker. Keep the heading to the title alone: no counts, totals, or status text beside it. When a count matters to screen reader users, put it in `sr-only` text. This replaces the prior eyebrow style (uppercase, `tracking-[0.14em]`, `text-[11px]` or `text-xs`). The eyebrow is now a banned product-app pattern: see Don'ts. Marketing home and `/links` may use their own restrained heading systems.
 
-**The Region-Marker-Not-Eyebrow Rule.** The dash plus heading marks a _page region_, not a _category label_. Use it once per region. Subsections inside a region (a sub-header within Notes, a label inside Timeline) revert to plain `font-semibold` with no dash. If you find yourself stamping the dash onto every label, you are using it as an eyebrow, which is the SaaS-template tell we're avoiding.
+**The Region-Heading-Not-Eyebrow Rule.** A section heading marks a _page region_, not a _category label_. Use it once per region. Subsections inside a region (a sub-header within Notes, a label inside Timeline) use smaller plain `font-semibold` text. If you find yourself adding a heading to every label, you are using it as an eyebrow, which is the SaaS-template tell we're avoiding.
 
 ## 4. Elevation
 
@@ -352,8 +352,8 @@ The signature grouped-region container of the product app register. It is not re
 Applies to product app glass panels (Project detail right rail, settings panels) and product app flat regions (Overview's projects list, Dashboard's grid). Marketing home and `/links` may use their own restrained heading rhythms.
 
 - **Pattern:** `space-y-6` parent containing `<Section label="…">` children. First section uses `isFirst`; every subsequent section gets a `border-border/60 border-t pt-6` divider above its label.
-- **Section heading:** Follow the **Section-Heading-Style Rule** above (lowercase semibold + 2px primary dash). The earlier uppercase-tracking eyebrow style is banned; see **Don'ts**.
-- **Region marker discipline:** Per the **Region-Marker-Not-Eyebrow Rule**, the dash + heading marks one region per layout. Don't repeat it on subsections nested inside the region.
+- **Section heading:** Follow the **Section-Heading-Style Rule** above (plain sentence-case semibold, no marker). The earlier uppercase-tracking eyebrow style is banned; see **Don'ts**.
+- **Region heading discipline:** Per the **Region-Heading-Not-Eyebrow Rule**, a section heading marks one region per layout. Don't repeat it on subsections nested inside the region.
 - **Loose top group:** When a panel's first group is the implicit topic of the panel, omit the section heading entirely; field labels speak for themselves.
 
 ### Chips & Status Indicators
@@ -421,7 +421,7 @@ The template for pages with a primary action at the bottom (forms, multi-step fl
 - **Don't** ship a generic SaaS dashboard: no hero KPI tiles ("12 projects in progress / +3 this week / +25%"), no gradient-accented metric cards, no "engagement" framing.
 - **Don't** ship AI-slop tells: no `background-clip: text` gradient hero text, no identical card grids of icon + heading + paragraph, no drive-by glassmorphism (glass is a means to an iOS/macOS feel), no side-stripe colored borders (`border-left` greater than 1px as a colored accent on cards or alerts).
 - **Don't** stack glass panels inside glass panels. One panel per page region. If a proposal has 3+ panels stacked, collapse to one panel with `Section` rhythm.
-- **Don't** use the eyebrow heading style in the product app: uppercase + `tracking-[0.1em]` (or wider) + `text-[11px]`/`text-xs` + `font-bold` is the SaaS-template tell. Use the **Section-Heading-Style Rule** (lowercase semibold + 2px primary dash) instead for product form section labels, ProjectDetail subheadings, and sidebar group titles.
+- **Don't** use the eyebrow heading style in the product app: uppercase + `tracking-[0.1em]` (or wider) + `text-[11px]`/`text-xs` + `font-bold` is the SaaS-template tell. Use the **Section-Heading-Style Rule** (plain sentence-case semibold) instead for product form section labels, ProjectDetail subheadings, and sidebar group titles.
 - **Don't** use `variant="glass"` on low-priority footer actions inside flat content regions. Per the **Footer-Action-As-Text-Link Rule**, "Show more", "Manage all your X", inline Save/Cancel, and "Clear all" render as underlined text links. Glass buttons read as a primary affordance and overweight the footer.
 - **Don't** use `variant="glass"` (or `variant="outline"`) for the Back, Edit, or overflow buttons in a page's sticky top bar. Per the **Page-Chrome-Quiet Rule**, top-bar chrome is `variant="ghost"` so the handwritten H1 stays the visual anchor. Glass-pill backs are the most common offender and were the canonical pre-cleanup pattern; they're banned in new work.
 - **Don't** glassify everything. Content/list pages (Dashboard project grid, Tag list, Notes feed) put content directly on the page with hairline dividers; reserve panels for configuration surfaces and grouped-control surfaces.

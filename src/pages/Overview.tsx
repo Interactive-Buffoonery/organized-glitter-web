@@ -26,6 +26,7 @@ import { OverviewService } from '@/services/pocketbase/overview.service';
 import { logger } from '@/utils/logger';
 import { AlertCircle } from 'lucide-react';
 import { CraftingStreak } from '@/features/crafting-streak/CraftingStreak';
+import { SectionHeading } from '@/components/shared/Section';
 
 const ACTIVE_CRAFT_STORAGE_KEY = 'og.overview.activeCraftFilter';
 const ACTIVE_SORT_STORAGE_KEY = 'og.overview.activeSort';
@@ -211,16 +212,9 @@ const Overview = () => {
               <CraftingStreak />
               <section aria-labelledby="in-progress-heading">
                 <div className="mb-6 flex flex-col items-start gap-5">
-                  <h2
-                    id="in-progress-heading"
-                    className="text-foreground m-0 inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="bg-primary inline-block h-[2px] w-[22px] rounded-sm"
-                    />
+                  <SectionHeading id="in-progress-heading" className="m-0">
                     In progress
-                  </h2>
+                  </SectionHeading>
                   <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <OverviewCraftTabs
                       value={visibleCraftFilter}

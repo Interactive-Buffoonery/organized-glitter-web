@@ -318,7 +318,7 @@ describe('ProjectDetail behavior', () => {
       const user = userEvent.setup();
       const { default: ProjectDetail } = await import('../ProjectDetail');
       renderWithProviders(<ProjectDetail />);
-      const heading = await screen.findByRole('heading', { name: /Progress.*entries/ });
+      const heading = await screen.findByRole('heading', { name: /^Progress, \d+ entr(y|ies)$/ });
       const region = heading.closest('section')!.parentElement!;
       const scroll = vi.fn();
       region.scrollIntoView = scroll;

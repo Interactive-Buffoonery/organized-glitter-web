@@ -7,14 +7,8 @@ import StatusDropdown from './StatusDropdown';
 import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
 import { ProjectSpecStrip, StatusDatePrompt, type KitField } from './ProjectDetailFacts';
 import KitFieldEditor from './KitFieldEditor';
-import {
-  getProjectDayLabel,
-  getVisibleProjectDates,
-  PROJECT_DATES,
-  formatKitDate,
-} from './projectDetailDates';
+import { getVisibleProjectDates, PROJECT_DATES, formatKitDate } from './projectDetailDates';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import { formatDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
@@ -32,10 +26,6 @@ export function ProjectStatusSummary({
   const [field, setField] = useState<KitField | null>(null);
   const [dateEditorState, setDateEditorState] = useState<TimelineDateEditorState | null>(null);
   const timezone = useUserTimezone();
-  const day = getProjectDayLabel(
-    project,
-    formatDateInUserTimezone(new Date(), timezone, 'yyyy-MM-dd')
-  );
   const dates = getVisibleProjectDates(project);
   const editingHiddenDate =
     dateEditorState && !dates.some(date => date.key === dateEditorState.dateKey);
@@ -52,9 +42,6 @@ export function ProjectStatusSummary({
           variant="pill"
           disabled={disabled}
         />
-        {day && (
-          <span className="text-muted-foreground text-right text-xs tabular-nums">{day}</span>
-        )}
       </div>
       <StatusDatePrompt
         project={project}

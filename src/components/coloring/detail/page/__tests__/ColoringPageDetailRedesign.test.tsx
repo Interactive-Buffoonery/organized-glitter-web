@@ -81,49 +81,6 @@ describe('Coloring page detail redesign', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['2026-03-07', 'Finished same day'],
-    ['2026-03-08', 'Finished in 1 day'],
-    ['2026-03-09', 'Finished in 2 days'],
-  ])('shows elapsed days for a page finished on %s', (completedAt, label) => {
-    render(
-      <MemoryRouter>
-        <CommandPanelWithDates
-          status="completed"
-          startedAt="2026-03-07"
-          completedAt={completedAt}
-        />
-      </MemoryRouter>
-    );
-    expect(screen.getByText(label)).toBeInTheDocument();
-  });
-
-  it.each(['in_progress', 'on_hold'] as const)(
-    'shows Day 1 in the account timezone for %s',
-    status => {
-      vi.setSystemTime(new Date('2026-03-08T02:00:00Z'));
-      try {
-        render(
-          <MemoryRouter>
-            <CommandPanelWithDates status={status} startedAt="2026-03-07" completedAt="" />
-          </MemoryRouter>
-        );
-        expect(screen.getByText('Day 1')).toBeInTheDocument();
-      } finally {
-        vi.useRealTimers();
-      }
-    }
-  );
-
-  it.each(['not_started', 'palette_chosen'] as const)('omits the day label for %s', status => {
-    render(
-      <MemoryRouter>
-        <CommandPanelWithDates status={status} startedAt="2020-03-07" completedAt="" />
-      </MemoryRouter>
-    );
-    expect(screen.queryByText(/^Day \d+$/)).not.toBeInTheDocument();
-  });
-
   it('offers Add for every empty spec and invokes its action', async () => {
     const action = vi.fn();
     render(

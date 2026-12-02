@@ -12,7 +12,6 @@ import type { UseColoringPageStatusActionResult } from '@/hooks/coloring/useColo
 import { useColorKeys } from '@/hooks/queries/coloring/useColorKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { SectionHeading } from '@/components/shared/Section';
-import { getActivityDayLabel } from '@/components/shared/activityDayLabel';
 import { MediumPickerInline } from '@/components/coloring/mediums/MediumPickerInline';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
@@ -65,11 +64,6 @@ export function ColoringPageCommandPanel({
     mediumSelection.selectedMediumIds.includes(medium.id)
   );
   const today = getCurrentDateInUserTimezone(userTimezone);
-  const isCompleted = page.status === 'completed';
-  const dayLabel =
-    isCompleted || page.status === 'in_progress' || page.status === 'on_hold'
-      ? getActivityDayLabel(page.startedAt, isCompleted ? page.completedAt : today, isCompleted)
-      : null;
   const editDate = () => setIsDatesOpen(true);
   return (
     <aside className="space-y-6 lg:sticky lg:top-24" aria-label="Page details">
@@ -86,9 +80,6 @@ export function ColoringPageCommandPanel({
             }
             disabled={statusAction.isPending}
           />
-          {dayLabel && (
-            <span className="text-muted-foreground text-sm tabular-nums">{dayLabel}</span>
-          )}
         </div>
         <FinishDatePrompt
           key={`${page.id}:${page.status}`}

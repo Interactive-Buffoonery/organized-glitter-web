@@ -334,6 +334,7 @@ const ProjectDetailView = ({
               <div className="mb-6">
                 <ProjectHeroImage project={project} />
               </div>
+              <div className="mb-6">{note}</div>
               <div ref={progressRegionRef}>
                 <ProjectProgressNotes
                   project={project}
@@ -350,7 +351,6 @@ const ProjectDetailView = ({
                 onStatusChange={onStatusChange}
                 disabled={isSubmitting}
               />
-              {note}
               <ProjectKitAbout project={project} />
               <ProjectKitTags project={project} />
             </aside>

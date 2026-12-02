@@ -20,9 +20,6 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    concurrency:
-      group: dev-preview-request
-      cancel-in-progress: true
     steps:
       - name: Confirm dev still points at the checked commit
         id: current

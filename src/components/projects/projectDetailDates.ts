@@ -2,7 +2,6 @@ import { formatDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import type { ProjectType } from '@/types/project';
 import type { DateFieldKey } from '@/hooks/mutations/projectCommands';
 import { getDateFieldSelectedDate } from '@/components/ui/date-field-utils';
-import { getActivityDayLabel } from '@/components/shared/activityDayLabel';
 
 export const PROJECT_DATES: { key: DateFieldKey; label: string; addLabel: string }[] = [
   { key: 'datePurchased', label: 'Bought', addLabel: 'add purchase date' },
@@ -14,15 +13,6 @@ export const PROJECT_DATES: { key: DateFieldKey; label: string; addLabel: string
 export function getVisibleProjectDates(project: ProjectType) {
   const nextMissing = PROJECT_DATES.find(date => !project[date.key]);
   return PROJECT_DATES.filter(date => project[date.key] || date === nextMissing);
-}
-
-export function getProjectDayLabel(project: ProjectType, today: string) {
-  if (project.status === 'completed') {
-    return getActivityDayLabel(project.dateStarted, project.dateCompleted, true);
-  }
-  return project.status === 'progress' || project.status === 'onhold'
-    ? getActivityDayLabel(project.dateStarted, project.dateCompleted || today, false)
-    : null;
 }
 
 export function formatKitDate(value: string, timezone: string) {

@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: dev-preview-request
-  cancel-in-progress: true
-
 jobs:
   request:
     name: Request checked dev preview
@@ -24,8 +20,24 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    concurrency:
+      group: dev-preview-request
+      cancel-in-progress: true
     steps:
+      - name: Confirm dev still points at the checked commit
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          dev_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)"
+          if [[ "$dev_sha" == "$SOURCE_COMMIT" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping: dev moved to $dev_sha." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Dispatch checked dev commit to ops
+        if: steps.current.outputs.current == 'true'
         env:
           GH_TOKEN: ${{ secrets.OPS_PREVIEW_DISPATCH_TOKEN }}
           SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}

@@ -20,11 +20,7 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({ useColorKeys: () => ({
 
 const noMediums: string[] = [];
 
-function CommandPanelWithDates({
-  status,
-  startedAt,
-  completedAt,
-}: Pick<ColoringPageDTO, 'status' | 'startedAt' | 'completedAt'>) {
+function CommandPanel() {
   const page: ColoringPageDTO = {
     id: 'page',
     bookId: 'book',
@@ -35,9 +31,9 @@ function CommandPanelWithDates({
     revealedAt: '',
     createdAt: '',
     updatedAt: '',
-    status,
-    startedAt,
-    completedAt,
+    status: 'in_progress',
+    startedAt: '',
+    completedAt: '',
   };
   const executor = { isPending: false, execute: vi.fn() };
   const userTimezone = 'America/New_York';
@@ -66,7 +62,7 @@ describe('Coloring page detail redesign', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <CommandPanelWithDates status="in_progress" startedAt="" completedAt="" />
+          <CommandPanel />
         </MemoryRouter>
       </QueryClientProvider>
     );

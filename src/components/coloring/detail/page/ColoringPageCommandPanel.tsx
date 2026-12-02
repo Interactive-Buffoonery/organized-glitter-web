@@ -69,18 +69,16 @@ export function ColoringPageCommandPanel({
     <aside className="space-y-6 lg:sticky lg:top-24" aria-label="Page details">
       {dialog}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <ColoringPageStatusSection
-            status={page.status}
-            triggerRef={triggerRef}
-            onStatusChange={status =>
-              requestChange(page.status, status, page.completedAt, () =>
-                statusAction.changeStatus(status)
-              )
-            }
-            disabled={statusAction.isPending}
-          />
-        </div>
+        <ColoringPageStatusSection
+          status={page.status}
+          triggerRef={triggerRef}
+          onStatusChange={status =>
+            requestChange(page.status, status, page.completedAt, () =>
+              statusAction.changeStatus(status)
+            )
+          }
+          disabled={statusAction.isPending}
+        />
         <FinishDatePrompt
           key={`${page.id}:${page.status}`}
           status={page.status}

@@ -34,7 +34,7 @@ export function ProjectStatusSummary({
     : dates;
   return (
     <div>
-      <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
+      <div className="mb-4 flex min-h-11 items-center">
         <StatusDropdown
           triggerRef={statusTriggerRef}
           currentStatus={project.status}

@@ -1,51 +1,43 @@
 name: Request dev preview after CI
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [dev]
 
 permissions:
   contents: read
-  actions: read
-
-concurrency:
-  group: dev-preview-request
-  cancel-in-progress: true
 
 jobs:
-  checked-ci:
-    name: Wait for checked dev commit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-      - id: ci
-        name: Find this commit's push CI run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_COMMIT: ${{ github.sha }}
-        run: node scripts/dev-preview-ci.mjs
-      - name: Wait for successful CI
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CI_RUN_ID: ${{ steps.ci.outputs.run_id }}
-        run: gh run watch "$CI_RUN_ID" --repo Interactive-Buffoonery/organized-glitter-web --exit-status --interval 15
-
   request:
     name: Request checked dev preview
-    needs: checked-ci
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.head_branch == 'dev' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Confirm dev still points at the checked commit
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          dev_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)"
+          if [[ "$dev_sha" == "$SOURCE_COMMIT" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping: dev moved to $dev_sha." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Dispatch checked dev commit to ops
+        if: steps.current.outputs.current == 'true'
         env:
           GH_TOKEN: ${{ secrets.OPS_PREVIEW_DISPATCH_TOKEN }}
-          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
           test -n "$GH_TOKEN"
           [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]

@@ -6,7 +6,7 @@ import ResultsSummaryBar from '@/components/dashboard/ResultsSummaryBar';
 import { useDashboardStatusCounts } from '@/hooks/queries/useDashboardStatusCounts';
 import { useAuth } from '@/hooks/useAuth';
 import { useFilterHelpers, useFilters } from '@/contexts/FilterContext';
-import { getActiveFilterSummary } from '@/contexts/FilterContext/types';
+import { getDashboardFilterPanelSummary } from '@/contexts/FilterContext/types';
 import { useDashboardPerformance } from '@/hooks/useDashboardPerformance';
 import { useAppReady } from '@/hooks/useAppReady';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
@@ -28,9 +28,9 @@ interface ProjectsSectionProps {
 
 const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsSectionProps) => {
   const { user } = useAuth();
-  const { filters, activeFilterCount } = useFilters();
+  const { filters } = useFilters();
   const { updateStatus, clearActiveFilters } = useFilterHelpers();
-  const activeFilterLabel = getActiveFilterSummary(filters);
+  const filterSummary = getDashboardFilterPanelSummary(filters);
 
   const statusCounts = useDashboardStatusCounts(user?.id, filters);
 
@@ -72,8 +72,8 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
         showCount={!hasUnavailableResults}
         sortField={filters.sortField}
         sortDirection={filters.sortDirection}
-        activeFilterCount={activeFilterCount}
-        activeFilterLabel={activeFilterLabel}
+        activeFilterCount={filterSummary.count}
+        activeFilterLabel={filterSummary.count > 0 ? filterSummary.activeText : null}
         onClearAll={clearActiveFilters}
       />
 

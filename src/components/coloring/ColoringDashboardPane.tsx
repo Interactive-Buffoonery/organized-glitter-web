@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 
 import {
   getActiveColoringFilterCount,
+  getColoringFilterPanelCount,
   useColoringFilterHelpers,
   useColoringFilters,
   setColoringPaginationParams,
@@ -135,7 +136,9 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
                 books={books}
                 isLoading={isLoading || isPlaceholderData || isCorrectingPage}
                 hasActiveFilters={hasActiveFilters}
-                onClearFilters={clearActiveFilters}
+                onClearFilters={
+                  getColoringFilterPanelCount(filters) > 0 ? clearActiveFilters : undefined
+                }
                 viewType={viewType}
                 sortField={filters.sortField}
                 sortDirection={filters.sortDirection}

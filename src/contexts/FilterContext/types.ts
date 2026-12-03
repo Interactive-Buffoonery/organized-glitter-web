@@ -74,7 +74,7 @@ export interface FilterState {
   viewType: DashboardViewType;
 }
 
-export const getActiveFilterCount = (filters: FilterState): number => {
+export const getDashboardFilterPanelCount = (filters: FilterState): number => {
   let count = 0;
 
   if (filters.activeStatus !== 'everything') count++;
@@ -85,35 +85,17 @@ export const getActiveFilterCount = (filters: FilterState): number => {
   if (!filters.includeMiniKits) count++;
   if (filters.activeStatus === 'everything' && filters.includeDestashed) count++;
   if (filters.activeStatus === 'everything' && filters.includeArchived) count++;
-  if (filters.searchTerm) count++;
   if (filters.searchAllFields) count++;
   count += filters.selectedTags.length;
 
   return count;
 };
 
-export const getActiveFilterSummary = (filters: FilterState) => {
-  const count = getActiveFilterCount(filters);
-  const tagCount = filters.selectedTags.length;
-  const nonTagCount = count - tagCount;
-
-  if (tagCount > 0 && nonTagCount === 0) {
-    return `${tagCount} ${tagCount === 1 ? 'tag' : 'tags'} selected`;
-  }
-
-  if (tagCount > 0 && nonTagCount > 0) {
-    return `${tagCount} ${tagCount === 1 ? 'tag' : 'tags'} selected • ${nonTagCount} ${nonTagCount === 1 ? 'filter' : 'filters'} active`;
-  }
-
-  if (count === 0) {
-    return null;
-  }
-
-  return `${count} ${count === 1 ? 'filter' : 'filters'} active`;
-};
+export const getActiveFilterCount = (filters: FilterState): number =>
+  getDashboardFilterPanelCount(filters) + Number(Boolean(filters.searchTerm));
 
 export const getDashboardFilterPanelSummary = (filters: FilterState) => {
-  const count = getActiveFilterCount(filters);
+  const count = getDashboardFilterPanelCount(filters);
   const tagCount = filters.selectedTags.length;
   const nonTagCount = count - tagCount;
 
@@ -154,7 +136,6 @@ const ACTIVE_FILTER_KEYS: Array<keyof FilterState> = [
   'includeArchived',
   'selectedTags',
   'searchAllFields',
-  'searchTerm',
 ];
 
 /**

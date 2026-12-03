@@ -6,7 +6,7 @@ import {
 } from '../types';
 
 describe('getActiveFilterResetPatch', () => {
-  it('clears active filters while preserving dashboard presentation settings', () => {
+  it('clears active filters while preserving search text and dashboard presentation settings', () => {
     const patch = getActiveFilterResetPatch();
     const base = {
       ...getDefaultFilters(),
@@ -40,7 +40,7 @@ describe('getActiveFilterResetPatch', () => {
     expect(next.includeMiniKits).toBe(true);
     expect(next.includeDestashed).toBe(false);
     expect(next.includeArchived).toBe(false);
-    expect(next.searchTerm).toBe('');
+    expect(next.searchTerm).toBe('aurora');
     expect(next.searchAllFields).toBe(false);
     expect(next.selectedTags).toEqual([]);
 
@@ -65,13 +65,16 @@ describe('dashboard filter panel search scope', () => {
     ).toBe(1);
   });
 
-  it('counts both search text and broader search', () => {
+  it('counts broader search and excludes search text from the filter panel', () => {
     const summary = getDashboardFilterPanelSummary({
       ...getDefaultFilters(),
       searchTerm: 'garden',
       searchAllFields: true,
     });
-    expect(summary.count).toBe(2);
-    expect(summary.triggerLabel).toBe('Open filters. 2 filters active');
+    expect(
+      getDashboardFilterPanelSummary({ ...getDefaultFilters(), searchTerm: 'garden' }).count
+    ).toBe(0);
+    expect(summary.count).toBe(1);
+    expect(summary.triggerLabel).toBe('Open filters. 1 filter active');
   });
 });

@@ -8,58 +8,100 @@ const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090'
 
 test.use({ serviceWorkers: 'block' });
 
-test('clears diamond search and preserves sorting from both reset controls', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const search = page.getByRole('textbox', { name: 'Search project titles' });
-  const activeKit = page.getByRole('heading', { name: 'Local Active Kit', exact: true });
-  const stashKit = page.getByRole('heading', { name: 'Local Stash Kit', exact: true });
+test('clears diamond filters from the empty state while keeping the search and sort', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(
+    '/dashboard?search=No+matching+project&sort=kit_name&dir=asc&searchAllFields=true'
+  );
 
-  await page.goto('/dashboard?search=Local+Active+Kit&sort=kit_name&dir=asc');
-  await expect(search).toHaveValue('Local Active Kit');
-  await expect(activeKit).toBeVisible();
-  await expect(stashKit).toBeHidden();
-
-  await page.getByRole('button', { name: 'Reset all filters' }).click();
-  await expect(search).toHaveValue('');
-  await expect(stashKit).toBeVisible();
-  await expect(page).not.toHaveURL(/[?&]search=/);
+  const emptyState = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'No matching projects' }),
+  });
+  const clear = emptyState.getByRole('button', { name: 'Clear filters' });
+  await clear.click();
+  await expect(clear).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toHaveValue(
+    'No matching project'
+  );
   await expect(page).toHaveURL(/[?&]sort=kit_name/);
-
-  await page.goto('/dashboard?search=No+matching+project&sort=kit_name&dir=asc');
-  await page
-    .getByRole('button', { name: /^Clear (all )?filters$/i })
-    .last()
-    .click();
-  await expect(search).toHaveValue('');
-  await expect(stashKit).toBeVisible();
-  await expect(page).not.toHaveURL(/[?&]search=/);
-  await expect(page).toHaveURL(/[?&]sort=kit_name/);
+  await expect(page).toHaveURL(/[?&]dir=asc/);
+  await expect(page).not.toHaveURL(/[?&]searchAllFields=/);
+  await expect(page.getByText('No projects match “No matching project”.')).toBeVisible();
 });
 
 for (const craft of ['diamond', 'coloring'] as const) {
-  test(`clears a search with the ${craft} phone filter drawer`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const coloring = craft === 'coloring';
-    const search = coloring
-      ? page.getByRole('searchbox', { name: 'Search coloring books' })
-      : page.getByRole('textbox', { name: 'Search project titles' });
-    const param = coloring ? 'q' : 'search';
-    await page.goto(`/dashboard?${coloring ? 'craft=coloring&' : ''}${param}=no+matching+title`);
-    await expect(search).toHaveValue('no matching title');
-    const trigger = page.getByRole('button', {
-      name: coloring ? 'Filters (1 active)' : 'Open filters. 1 filter active',
-      exact: true,
+  test(`clears ${craft} filters and keeps search and sort on phone and desktop`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (checkingInteractions && message.type() === 'error') errors.push(message.text());
     });
-    await trigger.click();
-    const drawer = page.getByRole('dialog');
-    await expect(drawer.getByText(coloring ? '1 active' : '1 filter active')).toBeVisible();
-    const reset = drawer.getByRole('button', { name: 'Reset', exact: true });
-    await reset.click();
-    await expect(drawer.getByText('No filters active')).toBeVisible();
-    await expect(reset).toBeDisabled();
-    await drawer.getByRole('button', { name: 'Close filters', exact: true }).last().click();
-    await expect(search).toHaveValue('');
-    await expect(page).not.toHaveURL(new RegExp(`[?&]${param}=`));
+    let checkingInteractions = false;
+
+    for (const width of [390, 1280]) {
+      checkingInteractions = false;
+      await page.setViewportSize({ width, height: 900 });
+      const coloring = craft === 'coloring';
+      const mobile = width === 390;
+      const search = coloring
+        ? page.getByRole('searchbox', { name: 'Search coloring books' })
+        : page.getByRole('textbox', { name: 'Search project titles' });
+      const term = coloring ? 'Local Garden' : 'Local Active Kit';
+      const filterName = coloring ? 'Archived books' : 'Search notes and kit links (slower)';
+      const filterParam = coloring ? 'includeArchived' : 'searchAllFields';
+      const sortField = coloring ? 'title' : 'kit_name';
+      await page.goto(`/dashboard?${coloring ? 'craft=coloring&' : ''}sort=${sortField}&dir=asc`);
+      await expect(search).toBeVisible();
+      checkingInteractions = true;
+      await search.fill(term);
+      await expect(page).toHaveURL(new RegExp(`[?&]${coloring ? 'q' : 'search'}=`));
+      await expect(page.getByRole('button', { name: /^Clear filters$/i })).toHaveCount(0);
+
+      if (mobile) {
+        await page.getByRole('button', { name: /^Open filters(?:\. 0 filters active)?$/i }).click();
+      }
+      const controls = mobile ? page.getByRole('dialog') : page;
+      const checkbox = controls.getByRole('checkbox', { name: filterName });
+      const reset = controls.getByRole('button', {
+        name: mobile ? 'Reset' : 'Reset all filters',
+        exact: true,
+      });
+      if (mobile) await expect(reset).toBeDisabled();
+      else await expect(reset).toBeHidden();
+      await checkbox.check();
+      await expect(page).toHaveURL(new RegExp(`[?&]${filterParam}=true`));
+      await reset.click();
+      await expect(checkbox).not.toBeChecked();
+      await expect(page).not.toHaveURL(new RegExp(`[?&]${filterParam}=`));
+
+      if (mobile) {
+        await expect(reset).toBeDisabled();
+        await controls.getByRole('button', { name: 'Close filters', exact: true }).last().click();
+      } else {
+        await expect(reset).toBeHidden();
+      }
+      await expect(search).toHaveValue(term);
+      await expect(page).toHaveURL(new RegExp(`[?&]sort=${sortField}`));
+      await expect(page).toHaveURL(/[?&]dir=asc/);
+      await expect(
+        page.getByText(coloring ? 'Local Garden Coloring Book' : term, { exact: true }).first()
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Clear filters$/i })).toHaveCount(0);
+      expect(errors).toEqual([]);
+
+      const screenshotDir = process.env.E2E_LIBRARY_SCREENSHOTS;
+      if (screenshotDir) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${screenshotDir}/clear-filters-${craft}-${width}.png`,
+          animations: 'disabled',
+        });
+      }
+    }
   });
 }
 

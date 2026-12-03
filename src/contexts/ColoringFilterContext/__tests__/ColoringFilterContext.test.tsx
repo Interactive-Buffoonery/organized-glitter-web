@@ -123,6 +123,33 @@ describe('ColoringFilterProvider', () => {
     saveColoringNavigationContextMock.mockReset();
   });
 
+  it('clears coloring filters while preserving search text and sort', () => {
+    const { result } = renderColoringHook(
+      () => ({ ...useColoringFilters(), ...useColoringFilterHelpers() }),
+      {
+        searchTerm: 'garden',
+        sortField: 'title',
+        sortDirection: 'asc',
+        selectedStatuses: ['in_progress'],
+        selectedPublishers: ['publisher'],
+        selectedIllustrators: ['illustrator'],
+        selectedTags: ['tag'],
+        mysteryOnly: true,
+        includeArchived: true,
+        includeDestashed: true,
+      }
+    );
+
+    act(() => result.current.clearActiveFilters());
+
+    expect(result.current.filters).toEqual({
+      ...getDefaultColoringFilters(),
+      searchTerm: 'garden',
+      sortField: 'title',
+      sortDirection: 'asc',
+    });
+  });
+
   it('keeps archive switches and resets page when a status is selected', () => {
     const { result } = renderColoringHook(() => ({
       ...useColoringFilters(),

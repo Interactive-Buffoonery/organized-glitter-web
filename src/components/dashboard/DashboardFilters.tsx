@@ -216,7 +216,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
             </div>
           )}
 
-          {!hideResetButton && (
+          {!hideResetButton && filterPanelSummary.count > 0 && (
             <Button
               type="button"
               variant="outline"

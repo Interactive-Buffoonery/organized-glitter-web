@@ -15,7 +15,11 @@ import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
 import { cn } from '@/lib/utils';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { getSearchAnalyticsProperties } from '@/services/coloring-analytics';
-import { useColoringFilterHelpers, useColoringFilters } from '@/contexts/ColoringFilterContext';
+import {
+  getColoringFilterPanelCount,
+  useColoringFilterHelpers,
+  useColoringFilters,
+} from '@/contexts/ColoringFilterContext';
 import { SectionHeading } from '@/components/shared/Section';
 
 interface ColoringFilterPanelProps {
@@ -84,14 +88,15 @@ export function ColoringFilterPanel({
     },
     [activeFilterCount, posthog]
   );
+  const panelCount = getColoringFilterPanelCount(filters);
   const handleClearActiveFilters = useCallback(() => {
     posthog.capture(AnalyticsEvent.COLORING_BOOKS_FILTERS_CLEARED, {
       craft: 'coloring',
       surface: 'coloring_books',
-      active_filter_count: activeFilterCount,
+      active_filter_count: panelCount,
     });
     clearActiveFilters();
-  }, [activeFilterCount, clearActiveFilters, posthog]);
+  }, [panelCount, clearActiveFilters, posthog]);
   const handleViewChange = useCallback(
     (nextView: typeof viewType) => {
       setViewType(nextView);
@@ -109,9 +114,9 @@ export function ColoringFilterPanel({
       {!hideHeader && (
         <div className="flex items-center gap-3">
           <SectionHeading>Filters</SectionHeading>
-          {activeFilterCount > 0 && (
+          {panelCount > 0 && (
             <Badge variant="secondary">
-              {activeFilterCount}
+              {panelCount}
               <span className="sr-only"> active</span>
             </Badge>
           )}
@@ -209,7 +214,7 @@ export function ColoringFilterPanel({
           <LibraryViewToggle activeView={viewType} onViewChange={handleViewChange} />
         </FilterSection>
 
-        {!hideResetButton && (
+        {!hideResetButton && panelCount > 0 && (
           <Button
             type="button"
             variant="outline"
@@ -342,7 +347,8 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
 
 function ColoringFilterSheetTrigger() {
   const posthog = usePostHog();
-  const { activeFilterCount } = useColoringFilters();
+  const { filters } = useColoringFilters();
+  const panelCount = getColoringFilterPanelCount(filters);
   const { clearActiveFilters } = useColoringFilterHelpers();
   const [open, setOpen] = useState(false);
   const titleId = useId();
@@ -355,28 +361,26 @@ function ColoringFilterSheetTrigger() {
         variant="outline"
         className={cn(
           'relative min-h-11 shrink-0',
-          activeFilterCount > 0 && 'border-primary text-primary'
+          panelCount > 0 && 'border-primary text-primary'
         )}
         onClick={() => {
           posthog.capture(AnalyticsEvent.COLORING_BOOKS_FILTER_DRAWER_OPENED, {
             craft: 'coloring',
             surface: 'coloring_books',
-            active_filter_count: activeFilterCount,
+            active_filter_count: panelCount,
           });
           setOpen(true);
         }}
-        aria-label={
-          activeFilterCount > 0 ? `Filters (${activeFilterCount} active)` : 'Open filters'
-        }
+        aria-label={panelCount > 0 ? `Filters (${panelCount} active)` : 'Open filters'}
       >
         <SlidersHorizontal className="size-5" />
         Filters
-        {activeFilterCount > 0 && (
+        {panelCount > 0 && (
           <span
             aria-hidden="true"
             className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold"
           >
-            {activeFilterCount}
+            {panelCount}
           </span>
         )}
       </Button>
@@ -398,7 +402,7 @@ function ColoringFilterSheetTrigger() {
                   Filters
                 </h2>
                 <p id={descriptionId} className="text-muted-foreground mt-0.5 text-xs">
-                  {activeFilterCount === 0 ? 'No filters active' : `${activeFilterCount} active`}
+                  {panelCount === 0 ? 'No filters active' : `${panelCount} active`}
                 </p>
               </div>
               <Button
@@ -424,11 +428,11 @@ function ColoringFilterSheetTrigger() {
                   posthog.capture(AnalyticsEvent.COLORING_BOOKS_FILTERS_CLEARED, {
                     craft: 'coloring',
                     surface: 'coloring_books',
-                    active_filter_count: activeFilterCount,
+                    active_filter_count: panelCount,
                   });
                   clearActiveFilters();
                 }}
-                disabled={activeFilterCount === 0}
+                disabled={panelCount === 0}
               >
                 Reset
               </Button>

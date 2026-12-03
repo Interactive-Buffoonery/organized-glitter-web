@@ -1,3 +1,4 @@
+import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
 import { usePostHog } from '@posthog/react';
 import { FlowerPotIcon } from '@hugeicons/core-free-icons';
@@ -328,17 +329,17 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
             >
               <Link to="/projects/new">Add New Project</Link>
             </Button>
-          ) : (
+          ) : getDashboardFilterPanelCount(filters) > 0 ? (
             <Button
               type="button"
               variant="outline"
               size="lg"
               className="text-base"
-              onClick={() => clearActiveFilters()}
+              onClick={clearActiveFilters}
             >
               Clear Filters
             </Button>
-          )}
+          ) : null}
         </div>
       </section>
     );

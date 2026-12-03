@@ -149,10 +149,7 @@ export const useFilterHelpers = () => {
         setFilters(getDefaultFilters());
         resetSearchDraft();
       },
-      clearActiveFilters: () => {
-        setFilters(getActiveFilterResetPatch());
-        resetSearchDraft();
-      },
+      clearActiveFilters: () => setFilters(getActiveFilterResetPatch()),
     }),
     [setFilters, setPage, setPageSize, resetSearchDraft]
   );

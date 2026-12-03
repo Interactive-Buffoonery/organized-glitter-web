@@ -86,6 +86,12 @@ own required jobs. `pnpm test:pr` and `pnpm pr:create` remain strict. Do not
 merge with failing or incomplete backend/browser phases. Report baseline
 comparisons and genuine application failures without weakening tests.
 
+`dev` merges through a merge queue. Within a minute of `gh pr merge`, confirm
+the PR is queued with
+`gh api graphql -f query='{repository(owner:"Interactive-Buffoonery",name:"organized-glitter-web"){pullRequest(number:N){isInMergeQueue}}}'`.
+If it isn't, look for unresolved review threads first; one open thread keeps
+auto-merge on without queueing the PR.
+
 For changes to validation orchestration, write regression tests before the
 implementation. Verify phase preservation, cloud delegation reporting, failure
 reporting, and fail-closed CI aggregation. Use fresh independent reviewers when

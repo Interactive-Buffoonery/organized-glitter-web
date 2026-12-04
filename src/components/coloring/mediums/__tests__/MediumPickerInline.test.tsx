@@ -26,14 +26,18 @@ const mediums = [
   medium('gel', 'Gelly Roll', 'gel_pen'),
 ];
 
-function renderPicker(list: ColoringMediumRecord[], selectedMediumIds: string[] = []) {
+function renderPicker(
+  list: ColoringMediumRecord[],
+  selectedMediumIds: string[] = [],
+  isPending = false
+) {
   const toggleMedium = vi.fn().mockResolvedValue(null);
   render(
     <MemoryRouter>
       <MediumPickerInline
         mediums={list}
         isLoading={false}
-        selection={{ isPending: false, selectedMediumIds, toggleMedium }}
+        selection={{ isPending, selectedMediumIds, toggleMedium }}
       />
     </MemoryRouter>
   );
@@ -81,6 +85,16 @@ describe('MediumPickerInline', () => {
     expect(chosen).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Gelly Roll' }));
     expect(toggleMedium).toHaveBeenCalledWith('gel', true);
+  });
+
+  it('holds every medium still while a change is saving', async () => {
+    renderPicker(mediums, ['pris'], true);
+    expect(screen.getByRole('button', { name: 'Gelly Roll' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'All coloring mediums (3)' }));
+    const sheet = await screen.findByRole('dialog');
+    for (const checkbox of within(sheet).getAllByRole('checkbox')) {
+      expect(checkbox).toBeDisabled();
+    }
   });
 
   it('offers to add what was searched for in the full list', async () => {

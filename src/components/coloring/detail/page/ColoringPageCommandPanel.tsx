@@ -94,7 +94,7 @@ export function ColoringPageCommandPanel({
           items={[
             {
               id: 'medium',
-              label: 'medium',
+              label: 'coloring mediums',
               value: selectedMediums.length
                 ? selectedMediums.map(medium => medium.name).join(', ')
                 : undefined,

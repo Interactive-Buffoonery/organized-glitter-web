@@ -35,7 +35,7 @@ export const mediumCopy = {
     type: 'Type',
     missingType: "Don't see the coloring medium you need?",
     askForType: 'Ask for it',
-    askForTypeTitle: 'Ask for a medium type',
+    askForTypeTitle: 'Ask for a coloring medium type',
     askForTypeSubtitle: 'Tell me which coloring medium you use and I will add it.',
     brand: 'Brand',
     colorCount: 'Colors',

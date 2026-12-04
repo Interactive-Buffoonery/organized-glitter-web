@@ -69,13 +69,13 @@ describe('useColoringPageMediumSelection', () => {
       1,
       'page-1',
       { type: 'set-mediums', mediumIds: ['medium-1'] },
-      { failureTitle: 'Mediums did not save' }
+      { failureTitle: 'Coloring mediums did not save' }
     );
     expect(executeMock).toHaveBeenNthCalledWith(
       2,
       'page-1',
       { type: 'set-mediums', mediumIds: ['medium-1', 'medium-2'] },
-      { failureTitle: 'Mediums did not save' }
+      { failureTitle: 'Coloring mediums did not save' }
     );
   });
 });

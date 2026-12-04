@@ -97,7 +97,7 @@ export class ColoringMediumsService {
         notes: string;
       };
       if (!Object.values(ColoringMediumTypeOptions).includes(data.type)) {
-        throw ErrorHandler.createError('validation', 'Choose a valid medium type', false, {
+        throw ErrorHandler.createError('validation', 'Choose a valid coloring medium type', false, {
           field: 'type',
         });
       }

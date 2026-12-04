@@ -13,7 +13,7 @@ describe('MediumAddForm', () => {
     await userEvent.click(screen.getByRole('button', { name: /ask for it/i }));
 
     expect(showUserReportDialog).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Ask for a medium type' })
+      expect.objectContaining({ title: 'Ask for a coloring medium type' })
     );
   });
 });

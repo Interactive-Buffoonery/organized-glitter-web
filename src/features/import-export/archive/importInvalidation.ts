@@ -43,6 +43,7 @@ export async function invalidateImportExportQueries(
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.pages.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.pageProgressNotes.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.mediums.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.coloring.mediums.usageAll }),
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.tags.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.stats.all }),
   ]);

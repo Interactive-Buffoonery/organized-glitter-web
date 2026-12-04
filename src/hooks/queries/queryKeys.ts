@@ -363,7 +363,9 @@ export const queryKeys = {
     },
     mediums: {
       all: ['coloring-mediums'] as const,
-      usage: (userId: string) => ['coloring-medium-usage', createUserKeyHash(userId)] as const,
+      usageAll: ['coloring-medium-usage'] as const,
+      usage: (userId: string) =>
+        [...queryKeys.coloring.mediums.usageAll, createUserKeyHash(userId)] as const,
       list: (userId?: string) =>
         userId
           ? ([...queryKeys.coloring.mediums.all, createUserKeyHash(userId)] as const)

@@ -66,7 +66,7 @@ describe('Coloring page detail redesign', () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    const cell = screen.getByRole('button', { name: /add medium$/i });
+    const cell = screen.getByRole('button', { name: /add coloring mediums$/i });
     expect(cell).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(cell);

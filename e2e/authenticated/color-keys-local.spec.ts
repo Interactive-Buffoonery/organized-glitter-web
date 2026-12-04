@@ -379,7 +379,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await pb.collection('coloring_books').update(book.id, { is_mystery: true });
     await page.goto(`/coloring/${book.id}/pages/${pageId}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page 1');
-    await expect(page.getByRole('button', { name: 'Add medium', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add coloring mediums', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'add start date', exact: true }).click();

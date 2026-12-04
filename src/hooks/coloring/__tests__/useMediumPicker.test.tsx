@@ -111,6 +111,20 @@ describe('useMediumPicker', () => {
     ]);
   });
 
+  it('lists a medium of a type this app does not know under Other', () => {
+    usage.data = {};
+    const future = medium('future', 'Future Crayon', 'oil_pastel' as ColoringMediumType);
+    const { result } = renderHook(() =>
+      useMediumPicker([...mediums, future], {
+        isPending: false,
+        selectedMediumIds: [],
+        toggleMedium: vi.fn(),
+      })
+    );
+    const other = result.current.sections.find(section => section.id === 'other');
+    expect(other && names(other.items)).toEqual(['Future Crayon']);
+  });
+
   it('adds a medium, selects it and clears the search', async () => {
     createMedium.mutateAsync.mockResolvedValue(medium('new', 'Zig Clean Color'));
     const { result, toggleMedium } = setup();

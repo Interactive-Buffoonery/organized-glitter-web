@@ -88,13 +88,20 @@ describe('MediumPickerInline', () => {
   });
 
   it('holds every medium still while a change is saving', async () => {
-    renderPicker(mediums, ['pris'], true);
-    expect(screen.getByRole('button', { name: 'Gelly Roll' })).toBeDisabled();
+    const toggleMedium = renderPicker(mediums, ['pris'], true);
+    const chip = screen.getByRole('button', { name: 'Gelly Roll' });
+    expect(chip).toHaveAttribute('aria-disabled', 'true');
+    expect(chip).toBeEnabled();
+    await userEvent.click(chip);
     await userEvent.click(screen.getByRole('button', { name: 'All coloring mediums (3)' }));
     const sheet = await screen.findByRole('dialog');
     for (const checkbox of within(sheet).getAllByRole('checkbox')) {
-      expect(checkbox).toBeDisabled();
+      expect(checkbox).toHaveAttribute('aria-disabled', 'true');
+      expect(checkbox).toBeEnabled();
+      await userEvent.click(checkbox);
     }
+    await userEvent.click(within(sheet).getByText('Prismacolor Verithin'));
+    expect(toggleMedium).not.toHaveBeenCalled();
   });
 
   it('offers to add what was searched for in the full list', async () => {

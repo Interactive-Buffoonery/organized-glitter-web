@@ -92,6 +92,9 @@ the PR is queued with
 If it isn't, look for unresolved review threads first; one open thread keeps
 auto-merge on without queueing the PR.
 
+Workflow trigger changes (`workflow_run`, `schedule`, `repository_dispatch`)
+only take effect from `main`. Open a matching PR to `main` in the same session.
+
 For changes to validation orchestration, write regression tests before the
 implementation. Verify phase preservation, cloud delegation reporting, failure
 reporting, and fail-closed CI aggregation. Use fresh independent reviewers when

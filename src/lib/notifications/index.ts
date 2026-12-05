@@ -1,1 +1,8 @@
-export { notify, notifySuccess, notifyWarning, notifyError, notifyInfo } from './notify';
+export {
+  notify,
+  notifySuccess,
+  notifyWarning,
+  notifyError,
+  notifyInfo,
+  notifyStatusChanged,
+} from './notify';

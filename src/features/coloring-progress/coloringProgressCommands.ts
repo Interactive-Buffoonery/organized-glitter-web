@@ -6,7 +6,12 @@ import type {
 import type { ColoringPagesStatusOptions } from '@/types/pocketbase.types';
 
 export type ColoringPageCommand =
-  | { type: 'set-status'; status: ColoringPagesStatusOptions }
+  | {
+      type: 'set-status';
+      status: ColoringPagesStatusOptions;
+      completedAt?: string;
+      isUndo?: boolean;
+    }
   | { type: 'set-started-date'; startedAt: string }
   | { type: 'set-completed-date'; completedAt: string }
   | { type: 'add-photos'; files: File[] }
@@ -80,7 +85,11 @@ const commandEffectsByType = {
 
 export const getColoringPageCommandEffects = (
   command: ColoringPageCommand
-): ColoringPageCommandEffects => ({ ...commandEffectsByType[command.type] });
+): ColoringPageCommandEffects => {
+  const effects = { ...commandEffectsByType[command.type] };
+  if (command.type === 'set-status' && command.isUndo) effects.shouldTrackStatusChange = false;
+  return effects;
+};
 
 const rejectUnsupportedPatchCommand = (command: never): never => {
   const commandType = (command as ColoringPageCommand).type;
@@ -96,7 +105,9 @@ export const buildColoringPagePatch = (
 ): UpdateColoringPageInput => {
   switch (command.type) {
     case 'set-status':
-      return { status: command.status };
+      return command.completedAt === undefined
+        ? { status: command.status }
+        : { status: command.status, completed_at: command.completedAt };
     case 'set-started-date':
       return { started_at: command.startedAt };
     case 'set-completed-date':

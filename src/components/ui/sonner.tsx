@@ -14,7 +14,8 @@ const toastClassNames = {
   description: '!text-muted-foreground text-sm leading-snug',
   closeButton:
     '!size-8 !min-h-8 !min-w-8 !border-0 !bg-transparent !text-foreground/70 !opacity-100 !shadow-none transition-colors hover:!bg-transparent hover:!text-foreground focus-visible:!ring-2 focus-visible:!ring-ring focus-visible:!ring-offset-2 focus-visible:!ring-offset-background',
-  actionButton: '!bg-primary !text-primary-foreground',
+  actionButton:
+    '!bg-primary !text-primary-foreground !h-11 !min-w-11 !rounded-md !px-4 !text-sm !font-semibold',
   cancelButton: '!bg-muted !text-muted-foreground',
   success:
     '!border-emerald-200 !bg-emerald-50 !text-emerald-950 dark:!border-emerald-800 dark:!bg-emerald-950 dark:!text-emerald-50 [&_[data-title]]:!text-emerald-950 dark:[&_[data-title]]:!text-emerald-50 [&_[data-description]]:!text-emerald-900 dark:[&_[data-description]]:!text-emerald-200',

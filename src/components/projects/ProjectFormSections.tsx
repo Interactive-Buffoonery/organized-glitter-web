@@ -11,6 +11,7 @@ import {
   hasNewCompletionDate,
   useCompletionDateStatus,
 } from '@/hooks/useCompletionDateStatus';
+import { RemoveCoverDialog } from '@/components/projects/RemoveCoverDialog';
 import { ProjectCoverImageSection } from '@/components/projects/form-sections/ProjectCoverImageSection';
 import { ProjectDatesSection } from '@/components/projects/form-sections/ProjectDatesSection';
 import { ProjectKitInfoSection } from '@/components/projects/form-sections/ProjectKitInfoSection';
@@ -104,9 +105,16 @@ const ProjectFormSections = ({
       change: imageChangeFromFields({
         imageFile: formData.imageFile,
         imageRemoved: formData.imageRemoved,
+        archivePreviousImage: formData.archivePreviousImage,
       }),
     });
-  }, [formData.imageFile, formData.imageUrl, formData.imageRemoved, transitionImage]);
+  }, [
+    formData.imageFile,
+    formData.imageUrl,
+    formData.imageRemoved,
+    formData.archivePreviousImage,
+    transitionImage,
+  ]);
 
   useEffect(() => {
     setProjectTags(formData.tags || []);
@@ -155,12 +163,21 @@ const ProjectFormSections = ({
     [imageUploadHook, onChange, transitionImage]
   );
 
+  const removeImage = useCallback(
+    (archive: boolean) => {
+      restoredImageFile.current = null;
+      imageUploadHook.handleImageRemove();
+      const next = transitionImage({ type: 'remove', archive });
+      onChange(previous => ({ ...previous, ...imageChangeFields(next.change) }));
+    },
+    [imageUploadHook, onChange, transitionImage]
+  );
+  const hasSavedCover = Boolean(formData.imageUrl);
+  const [removeCoverDialogOpen, setRemoveCoverDialogOpen] = useState(false);
   const handleImageRemove = useCallback(() => {
-    restoredImageFile.current = null;
-    imageUploadHook.handleImageRemove();
-    const next = transitionImage({ type: 'remove' });
-    onChange(previous => ({ ...previous, ...imageChangeFields(next.change) }));
-  }, [imageUploadHook, onChange, transitionImage]);
+    if (hasSavedCover) setRemoveCoverDialogOpen(true);
+    else removeImage(false);
+  }, [hasSavedCover, removeImage]);
 
   const handleOpenCropDialog = useCallback(async () => {
     const remoteCropVersion = transitionImage({ type: 'load-crop' }).revision;
@@ -266,6 +283,14 @@ const ProjectFormSections = ({
   return (
     <>
       {dialog}
+      <RemoveCoverDialog
+        open={removeCoverDialogOpen}
+        onOpenChange={setRemoveCoverDialogOpen}
+        onRemove={keepInAlbum => {
+          setRemoveCoverDialogOpen(false);
+          removeImage(keepInAlbum);
+        }}
+      />
       <div className="min-w-0 lg:col-start-1 lg:row-start-1">
         <Section label="Basics" flush="always">
           <ProjectTitleSection

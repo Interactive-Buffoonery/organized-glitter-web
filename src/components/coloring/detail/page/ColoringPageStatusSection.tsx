@@ -1,26 +1,30 @@
 import type { RefObject } from 'react';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useAriaDisabledSelect } from '@/hooks/useAriaDisabledSelect';
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  DashedLineCircleIcon,
+  PaintBoardIcon,
+  PauseCircleIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { getColoringPageStatusPresentation } from '@/components/coloring/coloringPagePresentation';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import {
   ColoringPagesStatusOptions,
   type ColoringPagesStatusOptions as ColoringPageStatus,
 } from '@/types/pocketbase.types';
-import { COLORING_PAGE_STATUS_FILL, getColoringPageStatusLabel } from '@/utils/statusColors';
+import { getColoringPageStatusLabel } from '@/utils/statusColors';
 
-const STATUS_OPTIONS: ColoringPageStatus[] = [
-  ColoringPagesStatusOptions.not_started,
-  ColoringPagesStatusOptions.palette_chosen,
-  ColoringPagesStatusOptions.in_progress,
-  ColoringPagesStatusOptions.on_hold,
-  ColoringPagesStatusOptions.completed,
-];
+const STATUS_ICONS = {
+  [ColoringPagesStatusOptions.not_started]: DashedLineCircleIcon,
+  [ColoringPagesStatusOptions.palette_chosen]: PaintBoardIcon,
+  [ColoringPagesStatusOptions.in_progress]: Clock01Icon,
+  [ColoringPagesStatusOptions.on_hold]: PauseCircleIcon,
+  [ColoringPagesStatusOptions.completed]: CheckmarkCircle02Icon,
+} satisfies Record<ColoringPageStatus, unknown>;
+
+const STATUS_OPTIONS = Object.keys(STATUS_ICONS) as ColoringPageStatus[];
 
 interface ColoringPageStatusSectionProps {
   status: ColoringPageStatus;
@@ -35,32 +39,65 @@ export function ColoringPageStatusSection({
   disabled = false,
   onStatusChange,
 }: ColoringPageStatusSectionProps) {
-  const { selectProps, triggerProps } = useAriaDisabledSelect<ColoringPageStatus>(
-    disabled,
-    onStatusChange
-  );
   return (
-    <div>
-      <Select {...selectProps} value={status}>
-        <SelectTrigger
-          ref={triggerRef}
-          {...triggerProps}
-          aria-label="Change page status"
-          className={cn(
-            'h-11 min-h-11 w-auto min-w-36 rounded-full border-0 px-3 py-1.5 text-sm font-medium focus:ring-2 focus:ring-offset-0',
-            COLORING_PAGE_STATUS_FILL[status]
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="start">
-          {STATUS_OPTIONS.map(option => (
-            <SelectItem key={option} value={option}>
-              {getColoringPageStatusLabel(option)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+    <div className="@container">
+      <ToggleGroup
+        type="single"
+        variant="ghost"
+        value={status}
+        aria-label="Page status"
+        onValueChange={value => {
+          if (!value || value === status || disabled) return;
+          void onStatusChange(value as ColoringPageStatus);
+        }}
+        className="border-border bg-card/60 w-full justify-start gap-0.5 rounded-lg border p-0.5"
+      >
+        {STATUS_OPTIONS.map(option => {
+          const label = getColoringPageStatusLabel(option);
+          const active = option === status;
+          return (
+            <ToggleGroupItem
+              key={option}
+              value={option}
+              aria-label={label}
+              title={label}
+              aria-disabled={disabled || undefined}
+              onClick={event => {
+                if (triggerRef) triggerRef.current = event.currentTarget;
+              }}
+              className={cn(
+                'data-[state=on]:bg-muted data-[state=on]:text-foreground h-11 rounded-md',
+                active
+                  ? 'min-w-11 flex-1 justify-center gap-1.5 px-2 @min-[20rem]:justify-start'
+                  : 'text-muted-foreground h-11 w-10 shrink-0 p-0',
+                disabled && 'cursor-progress'
+              )}
+            >
+              <HugeiconsIcon
+                icon={STATUS_ICONS[option]}
+                size={20}
+                strokeWidth={1.8}
+                aria-hidden="true"
+                className={cn(
+                  'shrink-0',
+                  active && getColoringPageStatusPresentation(option).textClassName
+                )}
+              />
+              {active && (
+                <span className="hidden truncate text-[13px] font-medium @min-[20rem]:inline">
+                  {label}
+                </span>
+              )}
+            </ToggleGroupItem>
+          );
+        })}
+      </ToggleGroup>
+      <p
+        className="text-foreground mt-1.5 px-1 text-sm font-medium @min-[20rem]:hidden"
+        aria-hidden="true"
+      >
+        {getColoringPageStatusLabel(status)}
+      </p>
     </div>
   );
 }

@@ -409,8 +409,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
       '/api/stats/coloring/summary',
       { query: { year } }
     );
-    await page.getByRole('combobox', { name: 'Change page status' }).click();
-    await page.getByRole('option', { name: 'Completed', exact: true }).click();
+    await page.getByRole('radio', { name: 'Completed', exact: true }).click();
     await expect
       .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).completed_at)
       .toBe(`${accountDate} 00:00:00.000Z`);

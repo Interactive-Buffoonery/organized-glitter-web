@@ -242,7 +242,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
           </div>
         ) : !query.isPending && !query.isError ? (
           <div className="bg-muted/30 flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-6 text-center">
-            <p className="text-muted-foreground text-sm">No swatch photo yet</p>
+            <p className="text-muted-foreground text-sm">No photo of the strip yet</p>
             {addPhotoTrigger()}
           </div>
         ) : null}

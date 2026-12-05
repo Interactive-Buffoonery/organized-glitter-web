@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// A preview 640px wide for the swatch photo tiles in the color key.
+// A preview 640px wide for the strip photo tiles in the color key.
 migrate(
   app => {
     const collection = app.findCollectionByNameOrId('coloring_page_color_references');

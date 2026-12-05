@@ -35,7 +35,7 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
   useColorKeyHistory: () => ({ data: state.history }),
   useSymbolRequests: () => ({ data: state.requests }),
 }));
-// A page with a swatch photo, so a pinned copy would have something to show.
+// A page with a strip photo, so a pinned copy would have something to show.
 vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
   useColorReference: () => ({ data: { photos: ['sheet.jpg'] } }),
   useColorReferenceImages: () => ({
@@ -636,18 +636,18 @@ describe('Color key entry', () => {
   it('shows the photos passed in under the heading and pins nothing while a color is open', async () => {
     const user = userEvent.setup();
     state.rows = [key('a', 0, 'u:0031')];
-    render(<ColorKeySection pageId="page-1" photos={<p>Swatch photos</p>} />);
-    expect(screen.getByText('Swatch photos')).toBeInTheDocument();
+    render(<ColorKeySection pageId="page-1" photos={<p>Strip photos</p>} />);
+    expect(screen.getByText('Strip photos')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^One,/ }));
     expect(screen.getByRole('combobox', { name: 'Code' })).toHaveFocus();
     expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.getAllByText('Swatch photos')).toHaveLength(1);
+    expect(screen.getAllByText('Strip photos')).toHaveLength(1);
   });
 
   it.each(['pending', 'error'] as const)('hides the photos while the color key is %s', status => {
     state.queryStatus = status;
-    render(<ColorKeySection pageId="page-1" photos={<p>Swatch photos</p>} />);
-    expect(screen.queryByText('Swatch photos')).toBeNull();
+    render(<ColorKeySection pageId="page-1" photos={<p>Strip photos</p>} />);
+    expect(screen.queryByText('Strip photos')).toBeNull();
   });
 
   it('deletes a row after confirming', async () => {

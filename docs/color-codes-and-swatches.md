@@ -1,6 +1,6 @@
 # Color Codes & Swatches
 
-The color reference holds the swatch photos and notes shown inside the Color key
+The color reference holds the color strip photos and notes shown inside the Color key
 section on the page's colors screen (`/coloring/:bookId/pages/:pageId/colors`),
 between the heading and the color rows. The page detail
 panel shows a read-only Colors summary with up to four photo thumbnails and links

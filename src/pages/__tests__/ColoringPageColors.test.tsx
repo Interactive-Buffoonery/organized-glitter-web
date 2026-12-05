@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe('Coloring page colors', () => {
-  it('holds the color key with its swatch photos for the page, with a way back', () => {
+  it('holds the color key with its strip photos for the page, with a way back', () => {
     renderAt('/coloring/book-1/pages/page-1/colors?returnTo=%2Fdashboard%3Fcraft%3Dcoloring');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Colors for page 7' })

@@ -70,7 +70,7 @@ export function ColorKeySection({
   pageId: string;
   /** Prefills "Book and page" in a symbol request. */
   bookLabel?: string;
-  /** Swatch photos and notes, shown under the heading. */
+  /** Color strip photos and notes, shown under the heading. */
   photos?: ReactNode;
 }) {
   const { user } = useAuth();

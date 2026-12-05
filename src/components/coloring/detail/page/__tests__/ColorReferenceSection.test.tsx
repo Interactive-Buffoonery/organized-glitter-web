@@ -31,7 +31,7 @@ vi.mock('@/hooks/mutations/coloring/useSaveColorReference', () => ({
 vi.mock('@/utils/image/colorReferenceImage', () => ({ prepareColorReferenceImage: state.prepare }));
 vi.mock('@/lib/notifications', () => ({ notifyError: state.error, notifySuccess: vi.fn() }));
 
-describe('Swatch photos', () => {
+describe('Color strip photos', () => {
   beforeEach(() => {
     state.user = { id: 'owner' };
     state.reference = null;
@@ -52,16 +52,16 @@ describe('Swatch photos', () => {
   it('offers one Add photo button that opens the photo dialog, with or without photos', async () => {
     const user = userEvent.setup();
     const view = render(<ColorReferenceSection pageId="page-a" />);
-    expect(screen.getByText('No swatch photo yet')).toBeInTheDocument();
+    expect(screen.getByText('No photo of the strip yet')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add photo' }));
     expect(screen.getByRole('dialog', { name: 'Add swatch photos' })).toBeInTheDocument();
     view.unmount();
     state.reference = { notes: '', photos: ['sheet.jpg'] };
     render(<ColorReferenceSection pageId="page-a" />);
-    expect(screen.queryByText('No swatch photo yet')).toBeNull();
+    expect(screen.queryByText('No photo of the strip yet')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Add photo' })).toHaveLength(1);
   });
-  it('shows each swatch photo as a full-width tile from the larger preview', () => {
+  it('shows each strip photo as a full-width tile from the larger preview', () => {
     state.reference = { notes: '', photos: ['sheet.jpg'] };
     state.images = [
       { filename: 'sheet.jpg', thumbnail: '/thumb.jpg', tile: '/tile.jpg', original: '/full.jpg' },

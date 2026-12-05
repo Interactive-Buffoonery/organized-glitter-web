@@ -20,22 +20,44 @@ import { useSaveColorReference } from '@/hooks/mutations/coloring/useSaveColorRe
 import { notifyError, notifySuccess } from '@/lib/notifications';
 import { prepareColorReferenceImage } from '@/utils/image/colorReferenceImage';
 import { IMAGE_ACCEPT_ATTRIBUTE } from '@/utils/image/imagePolicy';
+import type { ColorReferencePhotoField } from '@/services/pocketbase/colorReferences.service';
 import { ColorReferenceViewer } from './ColorReferenceViewer';
 
-const MAX_SWATCH_PHOTOS = 100;
+const MAX_PHOTOS_PER_FIELD = 100;
 const MAX_UPLOAD_BYTES = 190 * 1024 * 1024;
-const PHOTO_LIMIT_MESSAGE =
-  'A page can have up to 100 swatch photos. Remove a photo before adding more.';
 const UPLOAD_LIMIT_MESSAGE = 'Choose fewer photos for this upload, up to 190 MB at a time.';
 const PHOTO_TILE_HEIGHT = 'h-56 sm:h-72';
 
-export function ColorReferenceSection({ pageId }: { pageId: string }) {
+export function ColorReferenceSection({
+  pageId,
+  field = 'photos',
+}: {
+  pageId: string;
+  field?: ColorReferencePhotoField;
+}) {
   const { user } = useAuth();
   if (!user) return null;
-  return <ColorReferenceEditor key={`${user.id}:${pageId}`} pageId={pageId} userId={user.id} />;
+  return (
+    <ColorReferenceEditor
+      key={`${user.id}:${pageId}`}
+      pageId={pageId}
+      userId={user.id}
+      field={field}
+    />
+  );
 }
 
-function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: string }) {
+function ColorReferenceEditor({
+  pageId,
+  userId,
+  field,
+}: {
+  pageId: string;
+  userId: string;
+  field: ColorReferencePhotoField;
+}) {
+  const noun = field === 'strip_photos' ? 'strip' : 'swatch';
+  const photoLimitMessage = `A page can have up to ${MAX_PHOTOS_PER_FIELD} ${noun} photos. Remove a photo before adding more.`;
   const query = useColorReference(pageId, userId);
   const images = useColorReferenceImages(query.data, userId);
   const save = useSaveColorReference(pageId, userId);
@@ -51,6 +73,8 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
   const active = useRef(true);
   const busy = useRef(false);
   const filesRef = useRef(files);
+  const photoCount = query.data?.[field]?.length ?? 0;
+  const fieldImages = images.data?.filter(image => image.field === field);
   const noteButton = useRef<HTMLDivElement>(null);
   const requestId = useRef('');
   const noteInput = useRef<HTMLTextAreaElement>(null);
@@ -75,12 +99,9 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
   };
   const chooseFiles = async (selected: File[]) => {
     if (busy.current || preparing || uploadNeedsRetry) return;
-    if (
-      (query.data?.photos.length ?? 0) + filesRef.current.length + selected.length >
-      MAX_SWATCH_PHOTOS
-    ) {
-      notifyError(PHOTO_LIMIT_MESSAGE);
-      setSaveError(PHOTO_LIMIT_MESSAGE);
+    if (photoCount + filesRef.current.length + selected.length > MAX_PHOTOS_PER_FIELD) {
+      notifyError(photoLimitMessage);
+      setSaveError(photoLimitMessage);
       return;
     }
     setSaveError(null);
@@ -120,8 +141,8 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
     if (busy.current || !active.current) return;
     setSaveError(null);
     if (change.action === 'photos' && !uploadNeedsRetry) {
-      if (change.files.length + (query.data?.photos.length ?? 0) > MAX_SWATCH_PHOTOS) {
-        const message = PHOTO_LIMIT_MESSAGE;
+      if (change.files.length + photoCount > MAX_PHOTOS_PER_FIELD) {
+        const message = photoLimitMessage;
         notifyError(message);
         setSaveError(message);
         return;
@@ -168,7 +189,6 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
     requestAnimationFrame(() => noteButton.current?.querySelector('button')?.focus());
   };
   const disabled = query.isPending || query.isError || save.isPending;
-  const photoCount = query.data?.photos.length ?? 0;
   const addPhotoTrigger = (className?: string) => (
     <DialogTrigger asChild>
       <Button type="button" variant="outline" className={className} disabled={disabled}>
@@ -212,7 +232,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
       >
         {photoCount ? (
           <div className="grid gap-3 sm:grid-cols-2">
-            {images.data?.map((image, index) => (
+            {fieldImages?.map((image, index) => (
               <div key={image.filename} className="min-w-0 space-y-1">
                 <ColorReferenceViewer
                   {...image}
@@ -226,11 +246,14 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
                   size="sm"
                   className="text-muted-foreground hover:text-destructive-text h-auto px-0"
                   disabled={disabled}
-                  aria-label={`Remove swatch photo ${index + 1}`}
+                  aria-label={`Remove ${noun} photo ${index + 1}`}
                   onClick={async () => {
-                    if (await confirmDelete('Remove this swatch photo?')) {
+                    if (await confirmDelete(`Remove this ${noun} photo?`)) {
                       if (active.current)
-                        void runSave({ action: 'remove', filename: image.filename }, () => {});
+                        void runSave(
+                          { action: 'remove', filename: image.filename, field },
+                          () => {}
+                        );
                     }
                   }}
                 >
@@ -242,13 +265,13 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
           </div>
         ) : !query.isPending && !query.isError ? (
           <div className="bg-muted/30 flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-6 text-center">
-            <p className="text-muted-foreground text-sm">No swatch photo yet</p>
+            <p className="text-muted-foreground text-sm">No {noun} photo yet</p>
             {addPhotoTrigger()}
           </div>
         ) : null}
         <DialogContent className="max-h-[85dvh] overflow-y-auto [&>button:last-child]:size-11">
           <DialogHeader>
-            <DialogTitle>Add swatch photos</DialogTitle>
+            <DialogTitle>Add {noun} photos</DialogTitle>
             <DialogDescription>Choose photos to preview before saving.</DialogDescription>
           </DialogHeader>
           <input
@@ -257,7 +280,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
             accept={IMAGE_ACCEPT_ATTRIBUTE}
             multiple
             className="hidden"
-            aria-label="Choose swatch photos"
+            aria-label={`Choose ${noun} photos`}
             onChange={event => {
               void chooseFiles(Array.from(event.target.files ?? []));
               event.target.value = '';
@@ -269,7 +292,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
             accept={IMAGE_ACCEPT_ATTRIBUTE}
             capture="environment"
             className="hidden"
-            aria-label="Take a swatch photo"
+            aria-label={`Take a ${noun} photo`}
             onChange={event => {
               void chooseFiles(Array.from(event.target.files ?? []));
               event.target.value = '';
@@ -299,7 +322,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
               <div key={item.url}>
                 <img
                   src={item.url}
-                  alt={`Selected swatch sheet ${index + 1}`}
+                  alt={`Selected ${noun === 'strip' ? 'strip photo' : 'swatch sheet'} ${index + 1}`}
                   className="h-40 w-full object-contain"
                 />
                 <Button
@@ -347,6 +370,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
                     action: 'photos',
                     files: files.map(item => item.file),
                     requestId: requestId.current,
+                    field,
                   },
                   () => {
                     clearFiles();
@@ -360,10 +384,10 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
           </div>
         </DialogContent>
       </Dialog>
-      {query.data?.notes && !editing && (
+      {field === 'photos' && query.data?.notes && !editing && (
         <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">{query.data.notes}</p>
       )}
-      {editing ? (
+      {field !== 'photos' ? null : editing ? (
         <div className="space-y-2">
           <label htmlFor="color-reference-notes" className="text-sm">
             Color notes

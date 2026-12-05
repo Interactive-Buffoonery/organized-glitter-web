@@ -17,7 +17,11 @@ vi.mock('@/hooks/coloring/useColoringPageDetailData', () => ({
   useColoringPageDetailData: () => state.data,
 }));
 vi.mock('@/components/coloring/detail/page/ColorReferenceSection', () => ({
-  ColorReferenceSection: ({ pageId }: { pageId: string }) => <div>Photos for {pageId}</div>,
+  ColorReferenceSection: ({ pageId, field = 'photos' }: { pageId: string; field?: string }) => (
+    <div>
+      {field === 'strip_photos' ? 'Strip' : 'Photos'} for {pageId}
+    </div>
+  ),
 }));
 vi.mock('@/components/coloring/detail/page/colorKeys/ColorKeySection', () => ({
   ColorKeySection: ({
@@ -68,6 +72,16 @@ describe('Coloring page colors', () => {
     expect(screen.getByTestId('color-key')).toHaveTextContent(
       'Color key for page-1, Mystery Garden, page 7Photos for page-1'
     );
+  });
+
+  it('shows the color strip photos in their own section above the color key', () => {
+    renderAt('/coloring/book-1/pages/page-1/colors');
+    const strip = screen.getByRole('heading', { name: 'Color strip' });
+    expect(strip.parentElement).toHaveTextContent('Strip for page-1');
+    expect(
+      strip.compareDocumentPosition(screen.getByTestId('color-key')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('explains when the page cannot be found', () => {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import type { ColorReferencePhotoField } from '@/services/pocketbase/colorReferences.service';
 import {
   Dialog,
   DialogContent,
@@ -16,19 +17,31 @@ export function ColorReferenceViewer({
   original,
   index,
   className,
+  field = 'photos',
 }: {
   thumbnail: string;
   original: string;
   index: number;
   className?: string;
+  field?: ColorReferencePhotoField;
 }) {
   const [zoom, setZoom] = useState(1);
-  const names = {
-    open: `Open swatch photo ${index}`,
-    thumbnail: `Swatch sheet ${index}`,
-    title: `Swatch photo ${index}`,
-    full: `Full swatch sheet ${index}`,
-  };
+  const names =
+    field === 'strip_photos'
+      ? {
+          open: `Open strip photo ${index}`,
+          thumbnail: `Strip photo ${index}`,
+          title: `Strip photo ${index}`,
+          full: `Full strip photo ${index}`,
+          pan: 'Strip photo, scroll to pan',
+        }
+      : {
+          open: `Open swatch photo ${index}`,
+          thumbnail: `Swatch sheet ${index}`,
+          title: `Swatch photo ${index}`,
+          full: `Full swatch sheet ${index}`,
+          pan: 'Swatch photo, scroll to pan',
+        };
   return (
     <Dialog onOpenChange={() => setZoom(1)}>
       <DialogTrigger asChild>
@@ -94,7 +107,7 @@ export function ColorReferenceViewer({
             event.currentTarget.scrollLeft += offset[0];
             event.currentTarget.scrollTop += offset[1];
           }}
-          aria-label="Swatch photo, scroll to pan"
+          aria-label={names.pan}
           className="border-border focus-visible:ring-ring h-[60dvh] overflow-auto rounded-md border focus-visible:ring-2"
         >
           <PrivateFileImage

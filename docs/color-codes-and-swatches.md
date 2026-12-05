@@ -6,6 +6,12 @@ between the heading and the color rows. The page detail
 panel shows a read-only Colors summary with up to four photo thumbnails and links
 to the colors screen. Photos are added and removed only on the colors screen.
 
+The same reference also holds strip photos in a separate `strip_photos` field,
+shown in the Color strip section above the Color key. A strip photo captures the
+printed color strip from the book; swatch photos capture the user's own swatches.
+Both fields share the same endpoint, which takes a `field` value of `photos`
+(default) or `strip_photos`. Notes belong to the Color key only.
+
 A reference can contain multiple full-sheet photos, one plain-text note, or both.
 With no photos, the section shows a single empty tile with Add photo; once photos
 exist, Add photo becomes the last tile in the photo grid. Either way, Add photo
@@ -76,7 +82,7 @@ into failed uploads. These mutations do not emit progress-note analytics or
 update page/book completion metrics.
 
 Both page-count reduction checks in `pb_hooks/coloring.pb.js` protect pages with
-swatch photos or meaningful color notes, including not-started pages.
+swatch photos, strip photos, or meaningful color notes, including not-started pages.
 
 ## Archives
 
@@ -87,6 +93,10 @@ Export and import share a 512MB ZIP ceiling. Photos that would push the archive
 over that ceiling are omitted with a warning so the backup stays restorable.
 Protected swatch downloads refresh the short-lived file token during long
 exports and retry authorization failures.
+
+Archives store strip photos under their own `coloring-strip-photo` role and
+`stripPhotoPaths`. Restore offsets run through swatch photos first, then strip
+photos, and each upload names its destination field.
 
 Restore submits one sheet per transaction. Hidden `restore_key` and receipt
 ordinals make batches resumable. A continuation cannot recreate a deleted

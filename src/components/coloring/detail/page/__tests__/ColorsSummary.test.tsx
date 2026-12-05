@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   rows: [] as unknown[],
   keysError: false,
   referenceError: false,
-  reference: null as null | { notes: string; photos: string[] },
+  reference: null as null | { notes: string; photos: string[]; strip_photos?: string[] },
   images: undefined as undefined | { filename: string; thumbnail: string; original: string }[],
   imagesError: false,
   refetch: vi.fn(),
@@ -107,6 +107,25 @@ describe('Colors summary', () => {
     const list = screen.getByRole('list', { name: 'Color photos' });
     expect(list.querySelectorAll('li')).toHaveLength(4);
     expect(screen.getByText('2 more photos')).toBeInTheDocument();
+  });
+
+  it('counts strip photos alongside swatch photos', () => {
+    state.reference = { notes: '', photos: photos(3), strip_photos: ['strip.jpg', 'strip2.jpg'] };
+    state.images = [...['strip.jpg', 'strip2.jpg'], ...photos(3)].map(filename => ({
+      filename,
+      thumbnail: filename,
+      original: '',
+    }));
+    renderSummary();
+    expect(screen.getByText('1 more photos')).toBeInTheDocument();
+  });
+
+  it('shows a page that only has a strip photo', () => {
+    state.reference = { notes: '', photos: [], strip_photos: ['strip.jpg'] };
+    state.images = [{ filename: 'strip.jpg', thumbnail: 'thumb.jpg', original: 'full.jpg' }];
+    renderSummary();
+    expect(screen.getByRole('img', { name: 'Color photo 1' })).toBeInTheDocument();
+    expect(screen.queryByText('Track the colors used for this page')).toBeNull();
   });
 
   it('holds a place for photos that are still loading', () => {

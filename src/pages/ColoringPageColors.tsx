@@ -7,6 +7,7 @@ import { ColoringDetailUnavailable } from '@/components/coloring/detail/Coloring
 import { ColorReferenceSection } from '@/components/coloring/detail/page/ColorReferenceSection';
 import { ColorKeySection } from '@/components/coloring/detail/page/colorKeys/ColorKeySection';
 import MainLayout from '@/components/layout/MainLayout';
+import { Section, SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import { useColoringPageDetailData } from '@/hooks/coloring/useColoringPageDetailData';
 import { useDetailRetryState } from '@/hooks/coloring/useDetailRetryState';
@@ -110,6 +111,10 @@ const ColoringPageColors = () => {
             isRetrying={pageRetry.isRetrying}
           />
         ) : null}
+        <Section variant="bordered" className="space-y-3" landmark={false}>
+          <SectionHeading>Color strip</SectionHeading>
+          <ColorReferenceSection pageId={page.id} field="strip_photos" />
+        </Section>
         <ColorKeySection
           pageId={page.id}
           bookLabel={`${book.title}, page ${page.pageNumber}`}

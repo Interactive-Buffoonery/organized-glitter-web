@@ -4,11 +4,20 @@ import { colorReferenceNotesSchema } from '@/schemas/colorReferenceSchema';
 import type { ColoringPageColorReferencesResponse } from '@/types/pocketbase.types';
 
 export type ColorReference = ColoringPageColorReferencesResponse;
+/** `photos` holds the user's swatch photos; `strip_photos` holds the book's printed strip. */
+export type ColorReferencePhotoField = 'photos' | 'strip_photos';
+type PhotoField = { field?: ColorReferencePhotoField };
 export type ColorReferenceChange =
   | { action: 'notes'; notes: string; baselineNotes: string }
-  | { action: 'photos'; files: File[]; requestId: string }
-  | { action: 'remove'; filename: string }
-  | { action: 'restore'; notes: string; files: File[]; restoreKey: string; restoreOffset?: number };
+  | ({ action: 'photos'; files: File[]; requestId: string } & PhotoField)
+  | ({ action: 'remove'; filename: string } & PhotoField)
+  | ({
+      action: 'restore';
+      notes: string;
+      files: File[];
+      restoreKey: string;
+      restoreOffset?: number;
+    } & PhotoField);
 
 function requireOwner(userId: string) {
   if (!userId || getCurrentUserId() !== userId)
@@ -32,6 +41,7 @@ async function submitChange(pageId: string, userId: string, change: ColorReferen
     body.set('restoreOffset', String(change.restoreOffset ?? 0));
   }
   if ('filename' in change) body.set('filename', change.filename);
+  if ('field' in change && change.field) body.set('field', change.field);
   const result = await pb.send<{ reference: ColorReference | null; addedPhotoCount?: number }>(
     `/api/coloring/pages/${encodeURIComponent(pageId)}/color-reference`,
     { method: 'POST', body }
@@ -81,12 +91,15 @@ export const ColorReferencesService = {
   },
   async urls(reference: ColorReference, userId: string) {
     requireOwner(userId);
-    if (!reference.photos.length) return [];
-    return reference.photos.map(filename => ({
-      filename,
-      thumbnail: pb.files.getURL(reference, filename, { thumb: '320x320f' }),
-      tile: pb.files.getURL(reference, filename, { thumb: '640x0' }),
-      original: pb.files.getURL(reference, filename),
-    }));
+    const fields: ColorReferencePhotoField[] = ['strip_photos', 'photos'];
+    return fields.flatMap(field =>
+      (reference[field] ?? []).map(filename => ({
+        field,
+        filename,
+        thumbnail: pb.files.getURL(reference, filename, { thumb: '320x320f' }),
+        tile: pb.files.getURL(reference, filename, { thumb: '640x0' }),
+        original: pb.files.getURL(reference, filename),
+      }))
+    );
   },
 };

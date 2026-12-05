@@ -28,7 +28,7 @@ export function useColorReferenceImages(
       reference?.updated ?? ''
     ),
     queryFn: () => (reference ? ColorReferencesService.urls(reference, userId) : []),
-    enabled: Boolean(reference?.photos.length && userId),
+    enabled: Boolean((reference?.photos.length || reference?.strip_photos?.length) && userId),
     ...queryFreshness('frequent'),
   });
 }

@@ -5,8 +5,14 @@ import { ColorReferenceSection } from '../ColorReferenceSection';
 
 const state = vi.hoisted(() => ({
   user: { id: 'owner' },
-  reference: null as null | { notes: string; photos: string[] },
-  images: [] as { filename: string; thumbnail: string; tile: string; original: string }[],
+  reference: null as null | { notes: string; photos: string[]; strip_photos?: string[] },
+  images: [] as {
+    field: 'photos' | 'strip_photos';
+    filename: string;
+    thumbnail: string;
+    tile: string;
+    original: string;
+  }[],
   save: vi.fn(),
   prepare: vi.fn(),
   error: vi.fn(),
@@ -64,11 +70,80 @@ describe('Swatch photos', () => {
   it('shows each swatch photo as a full-width tile from the larger preview', () => {
     state.reference = { notes: '', photos: ['sheet.jpg'] };
     state.images = [
-      { filename: 'sheet.jpg', thumbnail: '/thumb.jpg', tile: '/tile.jpg', original: '/full.jpg' },
+      {
+        field: 'strip_photos',
+        filename: 'strip.jpg',
+        thumbnail: '/strip-thumb.jpg',
+        tile: '/strip-tile.jpg',
+        original: '/strip.jpg',
+      },
+      {
+        field: 'photos',
+        filename: 'sheet.jpg',
+        thumbnail: '/thumb.jpg',
+        tile: '/tile.jpg',
+        original: '/full.jpg',
+      },
     ];
     render(<ColorReferenceSection pageId="page-a" />);
     expect(screen.getByRole('img', { name: 'Swatch sheet 1' })).toHaveAttribute('src', '/tile.jpg');
+    expect(screen.getAllByRole('img')).toHaveLength(1);
     expect(screen.queryByRole('heading')).toBeNull();
+  });
+  it('keeps strip photos apart from swatch photos and notes', async () => {
+    state.reference = { notes: 'Swatch note', photos: ['sheet.jpg'], strip_photos: [] };
+    state.images = [
+      {
+        field: 'photos',
+        filename: 'sheet.jpg',
+        thumbnail: '/thumb.jpg',
+        tile: '/tile.jpg',
+        original: '/full.jpg',
+      },
+    ];
+    const user = userEvent.setup();
+    render(<ColorReferenceSection pageId="page-a" field="strip_photos" />);
+    expect(screen.getByText('No strip photo yet')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByText('Swatch note')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit note' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add photo' }));
+    expect(screen.getByRole('dialog', { name: 'Add strip photos' })).toBeInTheDocument();
+    const file = new File(['strip'], 'strip.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Choose strip photos'), { target: { files: [file] } });
+    await screen.findByAltText('Selected strip photo 1');
+    await user.click(screen.getByRole('button', { name: 'Save photos' }));
+    expect(state.save).toHaveBeenCalledWith('page-a', 'owner', {
+      action: 'photos',
+      files: [file],
+      requestId: expect.any(String),
+      field: 'strip_photos',
+    });
+  });
+  it('removes a strip photo from the strip field', async () => {
+    state.reference = { notes: '', photos: [], strip_photos: ['strip.jpg'] };
+    state.images = [
+      {
+        field: 'strip_photos',
+        filename: 'strip.jpg',
+        thumbnail: '/strip-thumb.jpg',
+        tile: '/strip-tile.jpg',
+        original: '/strip.jpg',
+      },
+    ];
+    const user = userEvent.setup();
+    render(<ColorReferenceSection pageId="page-a" field="strip_photos" />);
+    expect(screen.getByRole('img', { name: 'Strip photo 1' })).toHaveAttribute(
+      'src',
+      '/strip-tile.jpg'
+    );
+    await user.click(screen.getByRole('button', { name: 'Remove strip photo 1' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    expect(state.save).toHaveBeenCalledWith('page-a', 'owner', {
+      action: 'remove',
+      filename: 'strip.jpg',
+      field: 'strip_photos',
+    });
   });
   it('saves notes alone without rewriting color codes and allows clearing notes', async () => {
     state.reference = { notes: 'Existing', photos: ['sheet.jpg'] };

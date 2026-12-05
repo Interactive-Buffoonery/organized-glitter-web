@@ -21,7 +21,7 @@ interface ColorsSummaryProps {
   returnTo: string;
 }
 
-/** Read-only view of a page's color key and swatch photos; editing lives on the colors page. */
+/** Read-only view of a page's color key, strip and swatch photos; editing lives on the colors page. */
 export function ColorsSummary(props: ColorsSummaryProps) {
   const { user } = useAuth();
   if (!user) return null;
@@ -43,18 +43,15 @@ function ColorsSummaryContent({
     rows.map(row => row.symbol)
   ).data;
   const colorsPath = getColoringPageColorsPath(bookId, pageId, returnTo);
-  const photoCount = reference.data?.photos.length ?? 0;
+  const photoCount =
+    (reference.data?.photos.length ?? 0) + (reference.data?.strip_photos?.length ?? 0);
   const tileCount = Math.min(photoCount, MAX_THUMBNAILS);
   const hiddenPhotos = photoCount - tileCount;
   const filled = rows.filter(row => row.code.trim()).length;
   const hasError = keys.isError || reference.isError;
   const isPending =
     (keys.isPending && !keys.isError) || (reference.isPending && !reference.isError);
-  const isEmpty =
-    !hasError &&
-    rows.length === 0 &&
-    !reference.data?.photos.length &&
-    !reference.data?.notes.trim();
+  const isEmpty = !hasError && rows.length === 0 && !photoCount && !reference.data?.notes.trim();
 
   return (
     <Section variant="bordered" className="space-y-3" landmark={false}>

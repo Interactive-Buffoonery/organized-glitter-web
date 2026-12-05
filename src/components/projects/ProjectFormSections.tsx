@@ -174,9 +174,12 @@ const ProjectFormSections = ({
   );
   const hasSavedCover = Boolean(formData.imageUrl);
   const [removeCoverDialogOpen, setRemoveCoverDialogOpen] = useState(false);
+  const removeCoverOpener = useRef<HTMLElement | null>(null);
   const handleImageRemove = useCallback(() => {
-    if (hasSavedCover) setRemoveCoverDialogOpen(true);
-    else removeImage(false);
+    if (!hasSavedCover) return removeImage(false);
+    removeCoverOpener.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setRemoveCoverDialogOpen(true);
   }, [hasSavedCover, removeImage]);
 
   const handleOpenCropDialog = useCallback(async () => {
@@ -286,6 +289,7 @@ const ProjectFormSections = ({
       <RemoveCoverDialog
         open={removeCoverDialogOpen}
         onOpenChange={setRemoveCoverDialogOpen}
+        returnFocusRef={removeCoverOpener}
         onRemove={keepInAlbum => {
           setRemoveCoverDialogOpen(false);
           removeImage(keepInAlbum);

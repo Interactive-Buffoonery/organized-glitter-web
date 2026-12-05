@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -138,5 +138,30 @@ describe('ProjectFormSections image lifecycle', () => {
     expect(latest?.imageRemoved).toBe(false);
     fireEvent.click(await screen.findByRole('button', { name: choice }));
     expect(latest).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });
+  });
+
+  it('returns focus to the remove button when the cover dialog is cancelled', async () => {
+    render(
+      <ProjectFormSections
+        formData={{
+          title: 'Project',
+          status: 'wishlist',
+          company: '',
+          artist: '',
+          imageUrl: 'https://example.test/cover.jpg',
+          imageRemoved: false,
+          tags: [],
+        }}
+        companies={[]}
+        artists={[]}
+        isSubmitting={false}
+        onChange={() => {}}
+      />
+    );
+    const remove = screen.getByRole('button', { name: 'Remove image' });
+    remove.focus();
+    fireEvent.click(remove);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(remove).toHaveFocus());
   });
 });

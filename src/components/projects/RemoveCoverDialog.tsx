@@ -7,18 +7,32 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import type { RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 
 interface RemoveCoverDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRemove: (keepInAlbum: boolean) => void;
+  returnFocusRef: RefObject<HTMLElement | null>;
 }
 
-export function RemoveCoverDialog({ open, onOpenChange, onRemove }: RemoveCoverDialogProps) {
+export function RemoveCoverDialog({
+  open,
+  onOpenChange,
+  onRemove,
+  returnFocusRef,
+}: RemoveCoverDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={event => {
+          const opener = returnFocusRef.current;
+          if (!opener?.isConnected) return;
+          event.preventDefault();
+          opener.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Remove cover photo?</AlertDialogTitle>
           <AlertDialogDescription>

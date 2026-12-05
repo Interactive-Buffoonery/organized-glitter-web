@@ -15,30 +15,20 @@ export function ColorReferenceViewer({
   thumbnail,
   original,
   index,
-  label,
   className,
 }: {
   thumbnail: string;
   original: string;
   index: number;
-  /** Names the photo instead of its number, like "Color strip". */
-  label?: string;
   className?: string;
 }) {
   const [zoom, setZoom] = useState(1);
-  const names = label
-    ? {
-        open: `Open ${label.toLowerCase()}`,
-        thumbnail: label,
-        title: label,
-        full: `Full ${label.toLowerCase()}`,
-      }
-    : {
-        open: `Open swatch photo ${index}`,
-        thumbnail: `Swatch sheet ${index}`,
-        title: `Swatch photo ${index}`,
-        full: `Full swatch sheet ${index}`,
-      };
+  const names = {
+    open: `Open swatch photo ${index}`,
+    thumbnail: `Swatch sheet ${index}`,
+    title: `Swatch photo ${index}`,
+    full: `Full swatch sheet ${index}`,
+  };
   return (
     <Dialog onOpenChange={() => setZoom(1)}>
       <DialogTrigger asChild>

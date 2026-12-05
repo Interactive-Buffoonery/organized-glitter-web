@@ -110,8 +110,11 @@ const ColoringPageColors = () => {
             isRetrying={pageRetry.isRetrying}
           />
         ) : null}
-        <ColorReferenceSection pageId={page.id} />
-        <ColorKeySection pageId={page.id} bookLabel={`${book.title}, page ${page.pageNumber}`} />
+        <ColorKeySection
+          pageId={page.id}
+          bookLabel={`${book.title}, page ${page.pageNumber}`}
+          photos={<ColorReferenceSection pageId={page.id} />}
+        />
       </section>
     </MainLayout>
   );

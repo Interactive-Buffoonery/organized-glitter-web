@@ -1,0 +1,157 @@
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { queryKeys } from '@/hooks/queries/queryKeys';
+import type { ProjectType } from '@/types/project';
+import { ProjectKitAbout } from './ProjectKitSummary';
+
+const mocks = vi.hoisted(() => ({
+  update: vi.fn(),
+  createArtist: vi.fn(),
+  createCompany: vi.fn(),
+}));
+
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
+vi.mock('@/hooks/useUserTimezone', () => ({ useUserTimezone: () => 'UTC' }));
+vi.mock('@/services/auth/sessionIdentity', () => ({
+  captureSessionIdentity: () => ({}),
+  isCurrentSessionIdentity: () => true,
+}));
+vi.mock('@/services/analytics-escape-hatch', () => ({ capture: vi.fn() }));
+vi.mock('@/lib/notifications', () => ({ notify: vi.fn() }));
+vi.mock('@/services/pocketbase/projects.service', () => ({
+  projectsService: { update: mocks.update },
+}));
+vi.mock('@/contexts/MetadataContext', () => ({
+  useMetadata: () => ({
+    companies: [{ id: 'company-1', name: 'Jolly Gem Shop' }],
+    artists: [
+      { id: 'artist-1', name: 'Hannah Lynn' },
+      { id: 'artist-2', name: 'Hannah Lynn' },
+    ],
+  }),
+}));
+vi.mock('@/hooks/mutations/useArtistMutations', () => ({
+  useCreateArtist: () => ({ mutateAsync: mocks.createArtist, isPending: false }),
+}));
+vi.mock('@/hooks/mutations/useCompanyMutations', () => ({
+  useCreateCompany: () => ({ mutateAsync: mocks.createCompany, isPending: false }),
+}));
+
+const project: ProjectType = {
+  id: 'project-1',
+  userId: 'user-1',
+  title: 'Aurora Wolves',
+  status: 'stash',
+  createdAt: '',
+  updatedAt: '',
+};
+
+function setup(initialData = project) {
+  const queryClient = new QueryClient();
+  const queryKey = queryKeys.projects.detail(project.id);
+  function Detail() {
+    const { data } = useQuery({
+      queryKey,
+      queryFn: async () => initialData,
+      initialData,
+      enabled: false,
+    });
+    return <ProjectKitAbout project={data} />;
+  }
+  render(
+    <QueryClientProvider client={queryClient}>
+      <Detail />
+    </QueryClientProvider>
+  );
+  return userEvent.setup();
+}
+
+describe('About this kit relations', () => {
+  beforeEach(() => {
+    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
+    Element.prototype.setPointerCapture ??= vi.fn();
+    Element.prototype.releasePointerCapture ??= vi.fn();
+    Element.prototype.scrollIntoView ??= vi.fn();
+    mocks.createArtist.mockReset().mockResolvedValue({ id: 'new-artist', name: 'Auclair Studio' });
+    mocks.createCompany
+      .mockReset()
+      .mockResolvedValue({ id: 'new-company', name: 'Dreamer Designs' });
+    mocks.update.mockReset().mockImplementation(async (_id: string, body: FormData) => ({
+      companyId: body.get('company'),
+      artistId: body.get('artist'),
+    }));
+  });
+
+  it('selects a saved company inline and clears it without writing the artist', async () => {
+    const user = setup();
+    const company = screen.getByRole('combobox', { name: 'Company' });
+    expect(company).toHaveTextContent('No company');
+
+    await user.click(company);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Jolly Gem Shop' }));
+    await waitFor(() => expect(company).toHaveTextContent('Jolly Gem Shop'));
+    expect(Object.fromEntries(mocks.update.mock.calls[0][1])).toEqual({ company: 'company-1' });
+
+    await user.click(company);
+    await user.click(screen.getByRole('option', { name: 'No company' }));
+    await waitFor(() => expect(company).toHaveTextContent('No company'));
+    expect(Object.fromEntries(mocks.update.mock.calls[1][1])).toEqual({ company: '' });
+    expect(mocks.createCompany).not.toHaveBeenCalled();
+  });
+
+  it('uses the selected artist ID even when saved records have the same name', async () => {
+    const user = setup({ ...project, artist: 'Hannah Lynn', artistId: 'artist-2' });
+    const artist = screen.getByRole('combobox', { name: 'Artist' });
+    expect(artist).toHaveTextContent('Hannah Lynn');
+
+    await user.click(artist);
+    const [firstArtist, secondArtist] = screen.getAllByRole('option', { name: 'Hannah Lynn' });
+    expect(secondArtist).toHaveAttribute('data-state', 'checked');
+    await user.click(firstArtist);
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    expect(Object.fromEntries(mocks.update.mock.calls[0][1])).toEqual({ artist: 'artist-1' });
+    expect(mocks.createArtist).not.toHaveBeenCalled();
+  });
+
+  it('creates and attaches the new artist, and retries a failed attachment without creating twice', async () => {
+    mocks.update.mockRejectedValueOnce(new Error('Could not save project'));
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Add artist' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add artist' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Auclair Studio');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Try saving again');
+    expect(mocks.createArtist).toHaveBeenCalledWith({ name: 'Auclair Studio' });
+    expect(Object.fromEntries(mocks.update.mock.calls[0][1])).toEqual({ artist: 'new-artist' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(mocks.createArtist).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(mocks.update.mock.calls[1][1])).toEqual({ artist: 'new-artist' });
+    expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Auclair Studio');
+  });
+
+  it('creates a company with its website and selects it on the kit', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Add company' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add company' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Dreamer Designs');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Website URL' }),
+      'https://example.com'
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(mocks.createCompany).toHaveBeenCalledWith({
+      name: 'Dreamer Designs',
+      website_url: 'https://example.com',
+    });
+    expect(Object.fromEntries(mocks.update.mock.calls[0][1])).toEqual({ company: 'new-company' });
+    expect(screen.getByRole('combobox', { name: 'Company' })).toHaveTextContent('Dreamer Designs');
+  });
+});

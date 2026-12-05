@@ -7,6 +7,7 @@ import StatusDropdown from './StatusDropdown';
 import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
 import { ProjectSpecStrip, StatusDatePrompt, type KitField } from './ProjectDetailFacts';
 import KitFieldEditor from './KitFieldEditor';
+import { ProjectKitRelations } from './ProjectKitRelations';
 import { getVisibleProjectDates, PROJECT_DATES, formatKitDate } from './projectDetailDates';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import type { ProjectStatus, ProjectType } from '@/types/project';
@@ -91,8 +92,6 @@ export function ProjectKitAbout({ project }: { project: ProjectType }) {
   const [field, setField] = useState<KitField | null>(null);
   const href = safeKitUrl(project.sourceUrl);
   const rows: { field: KitField; label: string; value?: string }[] = [
-    { field: 'company', label: 'Company', value: project.company },
-    { field: 'artist', label: 'Artist', value: project.artist },
     {
       field: 'kitCategory',
       label: 'Kit type',
@@ -109,6 +108,7 @@ export function ProjectKitAbout({ project }: { project: ProjectType }) {
     <section className="border-border/60 border-t pt-6">
       <SectionHeading className="mb-3">About this kit</SectionHeading>
       <dl className="text-sm">
+        <ProjectKitRelations key={project.id} project={project} />
         {rows.map(row => (
           <div
             key={row.field}

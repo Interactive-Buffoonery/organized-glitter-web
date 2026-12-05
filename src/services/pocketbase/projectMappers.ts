@@ -103,6 +103,8 @@ export function toExpandedProject(record: ProjectsResponse): Project {
 
   return {
     ...toProjectBase(record),
+    companyId: record.company || undefined,
+    artistId: record.artist || undefined,
     company: (companyExpand?.name as string) || undefined,
     artist: (artistExpand?.name as string) || undefined,
     tags: mapExpandedTags(recordExpand),

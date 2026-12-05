@@ -44,7 +44,7 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
    */
   optimisticPatch?: (input: TInput) => Partial<Record<string, unknown>> | undefined;
 
-  serverPatch?: (data: ProjectDTO) => Partial<Record<string, unknown>>;
+  serverPatch?: (data: ProjectDTO, input: TInput) => Partial<Record<string, unknown>>;
 
   /**
    * Extra query keys to invalidate on success, beyond the standard
@@ -133,11 +133,11 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
         );
       }
 
-      return { previousProject };
+      return { previousProject: patch ? previousProject : undefined };
     },
 
     onSuccess: (data, input) => {
-      const patch = config.serverPatch?.(data);
+      const patch = config.serverPatch?.(data, input);
       if (patch) {
         queryClient.setQueryData(queryKeys.projects.detail(input.projectId), cached =>
           patchProjectDetail(cached, patch)

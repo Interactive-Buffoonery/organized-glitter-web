@@ -19,6 +19,7 @@ type ArchiveRef =
 
 type ArchiveFileRole =
   | 'project-cover'
+  | 'project-album-photo'
   | 'project-progress-note'
   | 'coloring-book-cover'
   | 'coloring-page-photo'
@@ -70,6 +71,7 @@ export interface ArchiveDiamondProject {
   sourceUrl?: string;
   tags: string[];
   coverPhotoPath?: string;
+  albumPhotoPaths?: string[];
   progressNotes: ArchiveDiamondProgressNote[];
 }
 
@@ -161,7 +163,7 @@ export interface ArchiveColoringBook {
 }
 
 export interface OrganizedGlitterArchiveManifestV1 {
-  schemaVersion: 1 | 2 | 4;
+  schemaVersion: 1 | 2 | 4 | 5;
   exportedAt: string;
   appVersion?: string;
   source: 'organized-glitter';

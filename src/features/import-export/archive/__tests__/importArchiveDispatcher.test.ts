@@ -132,10 +132,10 @@ describe('archive import dispatcher', () => {
     expect(result.result.success).toBe(true);
   });
 
-  it('preserves the legacy v2 route without requiring a v3-capable server', async () => {
-    const file = await schemaFile(2);
+  it.each([2, 5])('routes legacy v%i without requiring a v3-capable server', async version => {
+    const file = await schemaFile(version);
     mocks.importLegacy.mockResolvedValue({
-      archiveSchemaVersion: 2,
+      archiveSchemaVersion: version,
       success: true,
     });
 
@@ -143,7 +143,7 @@ describe('archive import dispatcher', () => {
 
     const result = await importOrganizedGlitterArchives([file], { signal: controller.signal });
 
-    expect(result.schemaVersion).toBe(2);
+    expect(result.schemaVersion).toBe(version);
     expect(mocks.importLegacy).toHaveBeenCalledWith(file, {
       userId: 'user-1',
       signal: controller.signal,

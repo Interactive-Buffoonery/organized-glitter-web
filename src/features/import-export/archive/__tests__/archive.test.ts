@@ -436,7 +436,82 @@ describe('archive export', () => {
       makeImportAdapter({ createDiamondProject })
     );
     expect(result.errors).toEqual([]);
-    expect(createDiamondProject).toHaveBeenCalledWith(archived, undefined, undefined);
+    expect(createDiamondProject).toHaveBeenCalledWith(archived, undefined, undefined, []);
+    expect(manifest.schemaVersion).toBe(2);
+  });
+
+  it('round trips kit cover album photos in order with a version older apps reject', async () => {
+    const project = {
+      id: 'project-1',
+      userId: 'user-1',
+      title: 'Album Fox',
+      status: 'progress' as const,
+      tags: [],
+      imageUrl: 'cover_abc.jpg',
+      album: ['first_old.png', 'second_old.jpg'],
+      createdAt: '',
+      updatedAt: '',
+    };
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      return new Response(url.slice(url.lastIndexOf('/') + 1, url.indexOf('?')), {
+        headers: { 'content-type': 'image/png' },
+      });
+    });
+    const { blob } = await createArchiveZipFromData(
+      {
+        projects: [project],
+        projectProgressNotes: [],
+        coloringBooks: [],
+        coloringPagesByBookId: {},
+        coloringMediums: [],
+        coloringPageProgressNotes: [],
+      },
+      { fileToken: 'test-token', fetchImpl }
+    );
+    const zip = await JSZip.loadAsync(blob);
+    const manifest = validateArchiveManifest(
+      JSON.parse(await zip.file('manifest.json')!.async('string'))
+    );
+    expect(manifest.schemaVersion).toBe(5);
+    const archived = manifest.diamondProjects[0];
+    expect(archived.albumPhotoPaths).toEqual([
+      'photos/projects/project-1/album/1.png',
+      'photos/projects/project-1/album/2.jpg',
+    ]);
+    expect(manifest.files.filter(file => file.role === 'project-album-photo')).toEqual([
+      {
+        path: 'photos/projects/project-1/album/1.png',
+        role: 'project-album-photo',
+        recordRef: 'project:project-1',
+        field: 'album',
+        originalFilename: 'first_old.png',
+      },
+      {
+        path: 'photos/projects/project-1/album/2.jpg',
+        role: 'project-album-photo',
+        recordRef: 'project:project-1',
+        field: 'album',
+        originalFilename: 'second_old.jpg',
+      },
+    ]);
+    expect(await zip.file('photos/projects/project-1/album/1.png')!.async('string')).toBe(
+      'first_old.png'
+    );
+
+    const createDiamondProject = vi.fn().mockResolvedValue({ id: 'restored-project' });
+    const result = await importArchiveBundle(
+      { zip, manifest, warnings: [] },
+      makeImportAdapter({ createDiamondProject })
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.importedPhotoCount).toBe(3);
+    const [, cover, , album] = createDiamondProject.mock.calls[0]!;
+    expect(cover).toBeInstanceOf(File);
+    expect(await Promise.all((album as File[]).map(file => file.text()))).toEqual([
+      'first_old.png',
+      'second_old.jpg',
+    ]);
   });
 
   it('restores a native re-export of the web project fixture', async () => {
@@ -1265,6 +1340,74 @@ describe('archive import', () => {
     ).rejects.toThrow('The signed-in account changed during archive import');
 
     expect(serviceMocks.archiveFilesService.restoreDiamondProject).not.toHaveBeenCalled();
+  });
+
+  it('sends album photos with the restored diamond project', async () => {
+    const albumPhotoPaths = [
+      'photos/projects/album-project/album/1.jpg',
+      'photos/projects/album-project/album/2.jpg',
+    ];
+    const file = await sessionArchiveZip(
+      {
+        schemaVersion: 5,
+        diamondProjects: [
+          {
+            ref: 'project:album-project',
+            oldId: 'album-project',
+            title: 'Album project',
+            status: 'progress',
+            tags: [],
+            progressNotes: [],
+            albumPhotoPaths,
+          },
+        ],
+      },
+      albumPhotoPaths
+    );
+    serviceMocks.archiveFilesService.restoreDiamondProject.mockResolvedValue({
+      id: 'restored-album-project',
+      status: 'progress',
+    });
+
+    await importOrganizedGlitterArchive(file, {
+      userId: 'user-1',
+      getCurrentUserId: () => 'user-1',
+    });
+
+    const form = serviceMocks.archiveFilesService.restoreDiamondProject.mock
+      .calls[0]![0] as FormData;
+    expect(form.get('image')).toBeNull();
+    expect(await Promise.all((form.getAll('album') as File[]).map(photo => photo.text()))).toEqual(
+      albumPhotoPaths
+    );
+  });
+
+  it.each([
+    [
+      'too many album photos',
+      { albumPhotoPaths: Array.from({ length: 21 }, (_, i) => `photos/a/${i}.jpg`) },
+      /20 album photos/,
+    ],
+    ['an unsafe album path', { albumPhotoPaths: ['../secret.jpg'] }, /unsafe file path/],
+  ])('rejects a manifest with %s', (_label, overrides, message) => {
+    expect(() =>
+      validateArchiveManifest(
+        validManifest({
+          schemaVersion: 5,
+          diamondProjects: [
+            {
+              ref: 'project:bad-album',
+              oldId: 'bad-album',
+              title: 'Bad album',
+              status: 'progress',
+              tags: [],
+              progressNotes: [],
+              ...overrides,
+            },
+          ],
+        })
+      )
+    ).toThrow(message);
   });
 
   it('stops coloring book page batches once the import is cancelled', async () => {

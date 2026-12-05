@@ -103,6 +103,10 @@ function makeProjectCoverPath(projectId: string, filename: string): string {
   return `photos/projects/${projectId}/cover.${getExtension(filename)}`;
 }
 
+function makeProjectAlbumPath(projectId: string, index: number, filename: string): string {
+  return `photos/projects/${projectId}/album/${index + 1}.${getExtension(filename)}`;
+}
+
 function makeProjectNotePath(projectId: string, noteId: string, filename: string): string {
   return `photos/projects/${projectId}/progress-notes/${noteId}.${getExtension(filename)}`;
 }
@@ -190,6 +194,20 @@ function createArchiveManifestFromData(
       );
     }
 
+    const albumPhotoPaths = (project.album ?? []).map((filename, index) => {
+      const path = makeProjectAlbumPath(project.id, index, filename);
+      files.push(
+        fileEntry({
+          path,
+          role: 'project-album-photo',
+          recordRef: projectRef,
+          field: 'album',
+          originalFilename: filename,
+        })
+      );
+      return path;
+    });
+
     const progressNotes = (notesByProject.get(project.id) ?? []).map(note => {
       const noteRef = `project-note:${note.id}` as const;
       const imagePath = note.imageFilename
@@ -238,6 +256,7 @@ function createArchiveManifestFromData(
       sourceUrl: project.sourceUrl,
       tags: project.tags?.map(tag => tag.name) ?? [],
       coverPhotoPath,
+      ...(albumPhotoPaths.length ? { albumPhotoPaths } : {}),
       progressNotes,
     };
   });
@@ -386,9 +405,11 @@ function createArchiveManifestFromData(
   });
 
   return {
-    schemaVersion: coloringBooks.some(book => book.pages.some(page => page.colorKeys?.length))
-      ? 4
-      : 2,
+    schemaVersion: diamondProjects.some(project => project.albumPhotoPaths)
+      ? 5
+      : coloringBooks.some(book => book.pages.some(page => page.colorKeys?.length))
+        ? 4
+        : 2,
     exportedAt,
     appVersion,
     source: 'organized-glitter',
@@ -474,7 +495,7 @@ export async function createArchiveZipFromData(
             entry.recordRef.replace('coloring-color-reference:', ''),
             entry.originalFilename,
           ]
-        : entry.role === 'project-cover'
+        : entry.role === 'project-cover' || entry.role === 'project-album-photo'
           ? [Collections.Projects, entry.recordRef.replace('project:', ''), entry.originalFilename]
           : entry.role === 'project-progress-note'
             ? [

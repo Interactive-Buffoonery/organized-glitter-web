@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   createArtist: vi.fn(),
   createCompany: vi.fn(),
+  metadata: vi.fn(),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
@@ -24,13 +25,7 @@ vi.mock('@/services/pocketbase/projects.service', () => ({
   projectsService: { update: mocks.update },
 }));
 vi.mock('@/contexts/MetadataContext', () => ({
-  useMetadata: () => ({
-    companies: [{ id: 'company-1', name: 'Jolly Gem Shop' }],
-    artists: [
-      { id: 'artist-1', name: 'Hannah Lynn' },
-      { id: 'artist-2', name: 'Hannah Lynn' },
-    ],
-  }),
+  useMetadata: mocks.metadata,
 }));
 vi.mock('@/hooks/mutations/useArtistMutations', () => ({
   useCreateArtist: () => ({ mutateAsync: mocks.createArtist, isPending: false }),
@@ -74,6 +69,15 @@ describe('About this kit relations', () => {
     Element.prototype.setPointerCapture ??= vi.fn();
     Element.prototype.releasePointerCapture ??= vi.fn();
     Element.prototype.scrollIntoView ??= vi.fn();
+    mocks.metadata.mockReset().mockReturnValue({
+      companies: [{ id: 'company-1', name: 'Jolly Gem Shop' }],
+      artists: [
+        { id: 'artist-1', name: 'Hannah Lynn' },
+        { id: 'artist-2', name: 'Hannah Lynn' },
+      ],
+      isLoading: { companies: false, artists: false },
+      error: { companies: null, artists: null },
+    });
     mocks.createArtist.mockReset().mockResolvedValue({ id: 'new-artist', name: 'Auclair Studio' });
     mocks.createCompany
       .mockReset()
@@ -82,6 +86,23 @@ describe('About this kit relations', () => {
       companyId: body.get('company'),
       artistId: body.get('artist'),
     }));
+  });
+
+  it.each([
+    { loading: true, error: null, label: 'Saved company' },
+    { loading: false, error: new Error('Could not load companies'), label: 'Saved company' },
+    { loading: false, error: null, label: 'Unavailable company' },
+  ])('shows "$label" when loading is $loading and error is $error', ({ loading, error, label }) => {
+    mocks.metadata.mockReturnValue({
+      companies: [],
+      artists: [],
+      isLoading: { companies: loading, artists: false },
+      error: { companies: error, artists: null },
+    });
+    setup({ ...project, companyId: 'company-1', artist: 'Hannah Lynn', artistId: 'artist-2' });
+
+    expect(screen.getByRole('combobox', { name: 'Company' })).toHaveTextContent(label);
+    expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Hannah Lynn');
   });
 
   it('selects a saved company inline and clears it without writing the artist', async () => {

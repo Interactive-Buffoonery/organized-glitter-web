@@ -35,6 +35,7 @@ interface KitRelationRowProps {
   savedId?: string;
   savedName?: string;
   options: RelationOption[];
+  optionsLoading: boolean;
   optionsFailed: boolean;
   isSaving: boolean;
   create: (name: string, website: string) => Promise<RelationOption>;
@@ -46,6 +47,7 @@ function KitRelationRow({
   savedId,
   savedName,
   options,
+  optionsLoading,
   optionsFailed,
   isSaving,
   create,
@@ -60,10 +62,13 @@ function KitRelationRow({
   const label = labels[field];
   const currentValue = savedId || (savedName ? nameOnlySelection : noSelection);
   const missingOption = currentValue !== noSelection && !options.some(o => o.id === currentValue);
+  const fallbackLabel = optionsLoading || optionsFailed ? `Saved ${field}` : `Unavailable ${field}`;
+  const saving = isSubmitting || isSaving;
+  const canSave = !saving && Boolean(name.trim());
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting || isSaving || !name.trim()) return;
+    if (!canSave) return;
 
     const session = captureSessionIdentity();
     setIsSubmitting(true);
@@ -101,7 +106,7 @@ function KitRelationRow({
             </SelectItem>
             {missingOption && (
               <SelectItem value={currentValue} disabled>
-                {savedName || `Unavailable ${field}`}
+                {savedName || fallbackLabel}
               </SelectItem>
             )}
             {options.map(option => (
@@ -184,8 +189,8 @@ function KitRelationRow({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="min-h-11" disabled={isSubmitting || !name.trim()}>
-                  {isSubmitting ? 'Saving...' : 'Save'}
+                <Button type="submit" className="min-h-11" disabled={!canSave}>
+                  {saving ? 'Saving...' : 'Save'}
                 </Button>
               </DialogFooter>
             </form>
@@ -197,7 +202,7 @@ function KitRelationRow({
 }
 
 export function ProjectKitRelations({ project }: { project: ProjectType }) {
-  const { companies, artists, error } = useMetadata();
+  const { companies, artists, isLoading, error } = useMetadata();
   const createCompany = useCreateCompany({ notifyOnSuccess: false });
   const createArtist = useCreateArtist({ notifyOnSuccess: false });
   const update = useProjectFieldUpdateMutation<{
@@ -224,7 +229,8 @@ export function ProjectKitRelations({ project }: { project: ProjectType }) {
         savedId={project.companyId}
         savedName={project.company}
         options={companies}
-        optionsFailed={Boolean(error?.companies)}
+        optionsLoading={isLoading.companies}
+        optionsFailed={Boolean(error.companies)}
         isSaving={update.isPending}
         create={(name, website) =>
           createCompany.mutateAsync({ name, website_url: website || undefined })
@@ -236,7 +242,8 @@ export function ProjectKitRelations({ project }: { project: ProjectType }) {
         savedId={project.artistId}
         savedName={project.artist}
         options={artists}
-        optionsFailed={Boolean(error?.artists)}
+        optionsLoading={isLoading.artists}
+        optionsFailed={Boolean(error.artists)}
         isSaving={update.isPending}
         create={name => createArtist.mutateAsync({ name })}
         select={option => update.mutateAsync({ projectId: project.id, field: 'artist', option })}

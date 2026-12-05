@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { createLogger } from '@/utils/logger';
 import { ProgressNote } from '@/types/project';
-import { formatLocalDate, parseTimestamp } from '@/utils/date/timezoneUtils';
+import { formatNoteDate } from '@/utils/date/timezoneUtils';
 import ImageGallery from './ImageGallery';
 import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
 import MarkdownContent from '@/components/notes/MarkdownContent';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/variants';
+import { buttonVariants, textLinkActionClass } from '@/components/ui/variants';
 import { Pencil, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
@@ -23,9 +23,6 @@ import type { MarkdownString } from '@/types/markdown';
 import { cn } from '@/lib/utils';
 
 const displayLogger = createLogger('ProgressNoteItem');
-
-const TEXT_LINK_CLASSES =
-  'text-foreground decoration-primary/50 hover:decoration-primary text-sm font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:ring-ring/50 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none disabled:opacity-60 disabled:cursor-not-allowed';
 
 interface ProgressNoteItemProps {
   note: ProgressNote;
@@ -49,33 +46,10 @@ const ProgressNoteItem = React.memo(
     const [editableContent, setEditableContent] = useState(note.content);
     const [isSaving, setIsSaving] = useState(false);
 
-    // Format the date (timezone-safe; see commit history for the YYYY-MM-DD parse rationale)
-    const formattedDate = React.useMemo(() => {
-      if (!note.date) return '';
-
-      displayLogger.debug('Progress note date display formatting', {
-        noteId: note.id,
-        originalDate: note.date,
-        dateType: typeof note.date,
-        dateLength: note.date.length,
-      });
-
-      if (/^\d{4}-\d{2}-\d{2}$/.test(note.date)) {
-        const [year, month, day] = note.date.split('-').map(Number);
-        const date = new Date(year, month - 1, day);
-        return formatLocalDate(date, 'MMMM d, yyyy');
-      }
-
-      const datetimeMatch = note.date.match(/^(\d{4}-\d{2}-\d{2})\s+00:00:00\.\d{3}Z?$/);
-      if (datetimeMatch) {
-        const dateOnly = datetimeMatch[1];
-        const [year, month, day] = dateOnly.split('-').map(Number);
-        const date = new Date(year, month - 1, day);
-        return formatLocalDate(date, 'MMMM d, yyyy');
-      }
-
-      return formatLocalDate(parseTimestamp(note.date), 'MMMM d, yyyy');
-    }, [note.date, note.id]);
+    const formattedDate = React.useMemo(
+      () => formatNoteDate(note.date, 'MMMM d, yyyy'),
+      [note.date]
+    );
 
     // Split formatted date into parts for the journal layout's gutter
     const dateParts = React.useMemo(() => {
@@ -134,7 +108,7 @@ const ProgressNoteItem = React.memo(
             type="button"
             onClick={handleCancel}
             disabled={disabled || isSaving}
-            className={TEXT_LINK_CLASSES}
+            className={textLinkActionClass}
           >
             Cancel
           </button>
@@ -142,7 +116,7 @@ const ProgressNoteItem = React.memo(
             type="button"
             onClick={handleSave}
             disabled={disabled || isSaving}
-            className={TEXT_LINK_CLASSES}
+            className={textLinkActionClass}
           >
             {isSaving ? 'Saving...' : 'Save'}
           </button>

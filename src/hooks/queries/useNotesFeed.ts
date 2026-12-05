@@ -24,6 +24,8 @@ export interface NotesFeedItem {
     id: string;
     title: string;
     subtitle?: string;
+    pageNumber?: number;
+    coverUrl?: string;
     detailUrl: string;
   };
   craftBadgeLabel: 'Diamond Painting' | 'Coloring Book';
@@ -59,6 +61,16 @@ function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
       )
     : undefined;
 
+  const coverUrl = item.source.coverFile
+    ? getFileUrl(
+        {
+          id: item.source.coverFile.recordId,
+          collectionName: item.source.coverFile.collectionName,
+        },
+        item.source.coverFile.filename
+      )
+    : undefined;
+
   return {
     id: item.id,
     kind: item.craft,
@@ -70,6 +82,8 @@ function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
       id: item.source.id,
       title: item.source.title,
       subtitle: item.source.subtitle,
+      pageNumber: item.source.pageNumber,
+      coverUrl,
       detailUrl:
         item.craft === 'diamond'
           ? `/projects/${item.source.id}`

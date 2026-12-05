@@ -6,6 +6,13 @@
 
 import { cva } from 'class-variance-authority';
 
+/**
+ * Canonical underlined text-link class for low-priority inline and footer actions
+ * (Show more, Load more, Clear filters, inline Save/Cancel).
+ */
+export const textLinkActionClass =
+  'text-foreground decoration-primary/50 hover:decoration-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center text-sm font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60';
+
 export const buttonVariants = cva(
   'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all outline-none active:scale-[0.98] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
   {

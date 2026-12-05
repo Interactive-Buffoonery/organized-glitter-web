@@ -1,31 +1,52 @@
 import { Link } from 'react-router-dom';
-import { BookOpenText } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { GlassPanel } from '@/components/ui/glass-panel';
+import { textLinkActionClass } from '@/components/ui/variants';
 
 type NotesFeedEmptyStateCraft = 'all' | 'diamond' | 'coloring';
 
-const emptyStateCopy: Record<NotesFeedEmptyStateCraft, string> = {
-  all: 'Add a progress note to a diamond painting or coloring page, and it will show up here.',
-  diamond: 'Add a progress note to a diamond painting, and it will show up here.',
-  coloring: 'Add a progress note to a coloring page, and it will show up here.',
+const EMPTY_STATE_COPY: Record<NotesFeedEmptyStateCraft, string> = {
+  all: 'Add a progress note to a diamond painting or coloring page and it will show up here.',
+  diamond: 'Add a progress note to a diamond painting and it will show up here.',
+  coloring: 'Add a progress note to a coloring page and it will show up here.',
 };
 
 interface NotesFeedEmptyStateProps {
   craft: NotesFeedEmptyStateCraft;
+  hasActiveFilters: boolean;
+  onClearFilters: () => void;
 }
 
-export function NotesFeedEmptyState({ craft }: NotesFeedEmptyStateProps) {
-  return (
-    <GlassPanel className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="bg-primary/10 text-primary mb-4 grid size-12 place-items-center rounded-full">
-        <BookOpenText className="size-6" aria-hidden />
+export function NotesFeedEmptyState({
+  craft,
+  hasActiveFilters,
+  onClearFilters,
+}: NotesFeedEmptyStateProps) {
+  if (hasActiveFilters) {
+    return (
+      <div className="py-12 text-center">
+        <p className="text-foreground text-base font-semibold">No notes match these filters.</p>
+        <p className="text-muted-foreground mt-1.5 text-sm">
+          Try a different year, project, or craft.
+        </p>
+        <div className="mt-4">
+          <button type="button" onClick={onClearFilters} className={textLinkActionClass}>
+            Clear filters
+          </button>
+        </div>
       </div>
-      <h2 className="text-foreground text-lg font-semibold">Start logging progress!</h2>
-      <p className="text-muted-foreground mt-2 max-w-md text-sm">{emptyStateCopy[craft]}</p>
-      <Button asChild className="mt-6">
-        <Link to="/dashboard">Find something to work on</Link>
-      </Button>
-    </GlassPanel>
+    );
+  }
+
+  return (
+    <div className="py-12 text-center">
+      <h2 className="text-foreground text-base font-semibold">No progress notes yet</h2>
+      <p className="text-muted-foreground mx-auto mt-1.5 max-w-md text-sm">
+        {EMPTY_STATE_COPY[craft]}
+      </p>
+      <div className="mt-4">
+        <Link to="/dashboard" className={textLinkActionClass}>
+          Browse your library
+        </Link>
+      </div>
+    </div>
   );
 }

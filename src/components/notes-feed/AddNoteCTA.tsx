@@ -46,7 +46,7 @@ export function AddNoteCTA({ visibleTab, sourceId, verticals, target }: AddNoteC
     <>
       <Button type="button" size="sm" onClick={openNoteComposer}>
         <Plus aria-hidden="true" className="size-4" />
-        Add a progress note
+        Add note
       </Button>
 
       {diamondDirect ? (

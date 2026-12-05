@@ -1,26 +1,36 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { ColoringPagesStatusOptions } from '@/types/pocketbase.types';
-import { COLORING_PAGE_STATUS_FILL, getColoringPageStatusLabel } from '@/utils/statusColors';
 import { ColoringPageStatusSection } from './ColoringPageStatusSection';
 
-const fills: [ColoringPagesStatusOptions, string][] = [
-  ['not_started', 'bg-muted-foreground text-background'],
-  ['palette_chosen', 'bg-sky-500 text-white dark:bg-sky-600'],
-  ['in_progress', 'bg-diamond-500 text-white dark:bg-diamond-600'],
-  ['on_hold', 'bg-amber-500 text-white dark:bg-amber-600'],
-  ['completed', 'bg-emerald-500 text-white dark:bg-emerald-600'],
-];
+describe('ColoringPageStatusSection status bar', () => {
+  it('shows every status with the current one checked and labeled', () => {
+    render(<ColoringPageStatusSection status="in_progress" onStatusChange={vi.fn()} />);
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map(radio => radio.getAttribute('aria-label'))).toEqual([
+      'Not started',
+      'Palette chosen',
+      'In progress',
+      'On hold',
+      'Completed',
+    ]);
+    const current = screen.getByRole('radio', { name: 'In progress' });
+    expect(current).toHaveAttribute('aria-checked', 'true');
+    expect(current).toHaveTextContent('In progress');
+    expect(screen.getByRole('radio', { name: 'On hold' })).toHaveTextContent('');
+  });
 
-describe('ColoringPageStatusSection pill', () => {
-  it.each(fills)('uses the solid fill for %s', (status, fill) => {
-    render(<ColoringPageStatusSection status={status} onStatusChange={vi.fn()} />);
-    const trigger = screen.getByRole('combobox', { name: 'Change page status' });
-    expect(COLORING_PAGE_STATUS_FILL[status]).toBe(fill);
-    expect(trigger).toHaveClass(...fill.split(' '));
-    expect(trigger).toHaveClass('min-h-11', 'rounded-full');
-    expect(trigger).toHaveTextContent(getColoringPageStatusLabel(status));
-    expect(trigger).not.toHaveClass('bg-primary/10');
-    expect(trigger.querySelector('.lucide-circle')).toBeNull();
+  it('changes status in one tap', async () => {
+    const onStatusChange = vi.fn();
+    render(<ColoringPageStatusSection status="in_progress" onStatusChange={onStatusChange} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Completed' }));
+    expect(onStatusChange).toHaveBeenCalledWith('completed');
+  });
+
+  it('ignores taps on the current status', async () => {
+    const onStatusChange = vi.fn();
+    render(<ColoringPageStatusSection status="completed" onStatusChange={onStatusChange} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Completed' }));
+    expect(onStatusChange).not.toHaveBeenCalled();
   });
 });

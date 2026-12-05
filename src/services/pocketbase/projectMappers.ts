@@ -73,6 +73,7 @@ function toProjectBase(record: ProjectsResponse): Omit<Project, 'company' | 'art
     colorCount: record.color_count || undefined,
     generalNotes: record.general_notes || '',
     imageUrl: record.image || undefined,
+    album: record.album?.length ? record.album : undefined,
     sourceUrl: record.source_url || undefined,
     createdAt: record.created || '',
     updatedAt: record.updated || '',

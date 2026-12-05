@@ -33,6 +33,8 @@ export interface Project {
   dateCompleted?: string;
   generalNotes?: string;
   imageUrl?: string;
+  /** Raw filenames of past cover photos; resolve via resolveFileUrl() */
+  album?: string[];
   sourceUrl?: string;
   totalDiamonds?: number;
   colorCount?: number;
@@ -65,6 +67,7 @@ export interface ProjectFormValues extends Omit<
   | 'createdAt'
   | 'updatedAt'
   | 'revision'
+  | 'album'
   | 'progressNotes'
   | 'progressImages'
   | 'width'
@@ -76,6 +79,8 @@ export interface ProjectFormValues extends Omit<
   id?: string;
   imageFile?: File | null;
   imageRemoved?: boolean;
+  /** Copy the saved cover into the album when the image change is saved. */
+  archivePreviousImage?: boolean;
   width?: string; // Keep as string for form input
   height?: string; // Keep as string for form input
   totalDiamonds?: string | number; // Allow both string (from form) and number (converted)

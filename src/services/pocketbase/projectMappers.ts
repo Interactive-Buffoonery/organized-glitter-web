@@ -60,6 +60,8 @@ function toProjectBase(record: ProjectsResponse): Omit<Project, 'company' | 'art
     id: record.id,
     userId: record.user,
     title: record.title || '',
+    companyId: record.company || undefined,
+    artistId: record.artist || undefined,
     status: (record.status as ProjectStatus) || 'wishlist',
     kitCategory: record.kit_category || undefined,
     drillShape: record.drill_shape || undefined,
@@ -103,8 +105,6 @@ export function toExpandedProject(record: ProjectsResponse): Project {
 
   return {
     ...toProjectBase(record),
-    companyId: record.company || undefined,
-    artistId: record.artist || undefined,
     company: (companyExpand?.name as string) || undefined,
     artist: (artistExpand?.name as string) || undefined,
     tags: mapExpandedTags(recordExpand),

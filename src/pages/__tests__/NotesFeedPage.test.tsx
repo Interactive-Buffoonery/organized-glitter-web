@@ -280,4 +280,62 @@ describe('NotesFeedPage', () => {
 
     expect(fetchNextPageMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['<p></p>', '<p><br></p>', '<p>Fake local progress note for app testing.</p>'])(
+    'treats HTML-only notes with no photo as stubs consistently with MarkdownContent: %s',
+    htmlContent => {
+      useNotesFeedMock.mockReturnValue(
+        makeQueryResult([
+          {
+            id: 'diamond:html-only',
+            kind: 'diamond',
+            content: htmlContent as MarkdownString,
+            date: '2026-05-30',
+            createdAt: '2026-05-30T10:00:00.000Z',
+            source: {
+              id: 'proj-1',
+              title: 'Midnight Conservatory',
+              detailUrl: '/projects/proj-1',
+            },
+            craftBadgeLabel: 'Diamond Painting',
+          },
+        ])
+      );
+
+      renderNotesPage();
+
+      expect(screen.getByText(/logged progress on/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Midnight Conservatory' })).toHaveAttribute(
+        'href',
+        '/projects/proj-1'
+      );
+    }
+  );
+
+  it('renders photo-only layout without a blank text column when a photo note has stripped HTML content', () => {
+    useNotesFeedMock.mockReturnValue(
+      makeQueryResult([
+        {
+          id: 'diamond:photo-html',
+          kind: 'diamond',
+          content: '<p>Fake local progress note for app testing.</p>' as MarkdownString,
+          date: '2026-05-30',
+          createdAt: '2026-05-30T10:00:00.000Z',
+          imageUrl: 'https://pb.example/api/files/progress_notes/p1/photo.jpg',
+          source: {
+            id: 'proj-1',
+            title: 'Midnight Conservatory',
+            detailUrl: '/projects/proj-1',
+          },
+          craftBadgeLabel: 'Diamond Painting',
+        },
+      ])
+    );
+
+    renderNotesPage();
+
+    expect(screen.queryByText(/logged progress on/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('note-gallery')).toBeInTheDocument();
+    expect(screen.queryByText(/Fake local progress note/)).not.toBeInTheDocument();
+  });
 });

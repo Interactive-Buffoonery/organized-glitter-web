@@ -15,8 +15,19 @@ vi.mock('@/components/image/PrivateFileImage', () => ({
   PrivateFileImage: ({ src }: { src: string }) => <img alt="" src={src} />,
 }));
 vi.mock('@/components/projects/ImageGallery', () => ({
-  default: ({ imageUrl, alt }: { imageUrl: string; alt: string }) => (
-    <img alt={alt} src={imageUrl} />
+  default: ({
+    imageUrl,
+    alt,
+    overlay,
+  }: {
+    imageUrl: string;
+    alt: string;
+    overlay?: React.ReactNode;
+  }) => (
+    <>
+      <img alt={alt} src={imageUrl} />
+      {overlay}
+    </>
   ),
 }));
 vi.mock('@/components/projects/ProjectCoverImageEditor', () => ({

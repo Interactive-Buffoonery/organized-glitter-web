@@ -94,19 +94,20 @@ describe('Coloring book pages', () => {
       pages: [
         pages[0],
         { ...pages[1], revealedSubject: 'Fox' },
-        { ...pages[2], photos: ['x.jpg'] },
+        { ...pages[2], status: 'completed', photos: ['x.jpg'] },
       ],
     });
     const withLatestPhoto = screen.getByRole('link', {
       name: 'Open page 1. Status: Completed. Mystery unrevealed.',
     });
     const withPagePhoto = screen.getByRole('link', {
-      name: 'Open page 3. Status: On hold. Mystery unrevealed.',
+      name: 'Open page 3. Status: Completed. Mystery unrevealed.',
     });
     const revealed = screen.getByRole('link', { name: 'Open page 2. Fox. Status: Palette chosen' });
 
-    expect(within(withLatestPhoto).queryByAltText('')).not.toBeInTheDocument();
-    expect(within(withPagePhoto).queryByAltText('')).not.toBeInTheDocument();
+    // An empty alt can give an image a presentation role, so check for the element itself.
+    expect(withLatestPhoto.getElementsByTagName('img')).toHaveLength(0);
+    expect(withPagePhoto.getElementsByTagName('img')).toHaveLength(0);
     expect(within(revealed).getByAltText('')).toHaveAttribute('src', '/revealed.jpg');
   });
 });

@@ -279,63 +279,80 @@ describe('EditColoringBook page', () => {
     });
   });
 
-  it('saves explicit clears for existing optional metadata', async () => {
-    bookState.data = populatedBook();
-    const user = userEvent.setup();
-    const view = renderWithProviders(<EditColoringBook />);
-    const form = within(view.container);
+  it.each([
+    {
+      group: 'text fields',
+      fields: [
+        ['Series', 'Worlds'],
+        ['Theme', 'Fantasy'],
+        ['ISBN', '9781234567890'],
+        ['Publication year', 2024],
+        ['Edition', 'First'],
+        ['Source URL', 'https://example.com/book'],
+        ['Notes', 'Keep this note'],
+      ],
+      selections: [],
+      cleared: {
+        series: '',
+        theme: '',
+        isbn: '',
+        publication_year: 0,
+        edition: '',
+        source_url: '',
+        notes: '',
+      },
+    },
+    {
+      group: 'date fields',
+      fields: [
+        ['Purchased', '2026-01-02'],
+        ['Received', '2026-01-03'],
+        ['Started', '2026-01-04'],
+        ['Completed', '2026-01-05'],
+      ],
+      selections: [],
+      cleared: {
+        date_purchased: '',
+        date_received: '',
+        date_started: '',
+        date_completed: '',
+      },
+    },
+    {
+      group: 'dropdown selections',
+      fields: [],
+      selections: [
+        ['Format', 'Softcover', 'No format'],
+        ['Publisher', 'Penguin', 'No publisher'],
+        ['Illustrator', 'Jeremy Mariez', 'No illustrator'],
+        ['Language', 'English', 'No language'],
+      ],
+      cleared: { book_format: '', publisher: '', illustrator: '', language: '' },
+    },
+  ] as const)(
+    'saves explicit clears for $group and preserves other metadata',
+    async ({ fields, selections, cleared }) => {
+      bookState.data = populatedBook();
+      const user = userEvent.setup();
+      const view = renderWithProviders(<EditColoringBook />);
+      const form = within(view.container);
 
-    for (const [label, currentValue] of [
-      ['Series', 'Worlds'],
-      ['Theme', 'Fantasy'],
-      ['ISBN', '9781234567890'],
-      ['Publication year', 2024],
-      ['Edition', 'First'],
-      ['Source URL', 'https://example.com/book'],
-      ['Notes', 'Keep this note'],
-      ['Purchased', '2026-01-02'],
-      ['Received', '2026-01-03'],
-      ['Started', '2026-01-04'],
-      ['Completed', '2026-01-05'],
-    ] as const) {
-      const field = form.getByLabelText(label, { exact: true });
-      expect(field).toHaveValue(currentValue);
-      await user.clear(field);
-    }
-    for (const [label, currentText, option] of [
-      ['Format', 'Softcover', 'No format'],
-      ['Publisher', 'Penguin', 'No publisher'],
-      ['Illustrator', 'Jeremy Mariez', 'No illustrator'],
-      ['Language', 'English', 'No language'],
-    ]) {
-      const trigger = form.getByRole('combobox', { name: label, exact: true });
-      expect(trigger).toHaveTextContent(currentText);
-      const options = await openControlledPopup(user, trigger);
-      await user.click(options.getByRole('option', { name: option, exact: true }));
-    }
-    await user.click(form.getByRole('button', { name: 'Save changes' }));
+      for (const [label, currentValue] of fields) {
+        const field = form.getByLabelText(label, { exact: true });
+        expect(field).toHaveValue(currentValue);
+        await user.clear(field);
+      }
+      for (const [label, currentText, option] of selections) {
+        const trigger = form.getByRole('combobox', { name: label, exact: true });
+        expect(trigger).toHaveTextContent(currentText);
+        const options = await openControlledPopup(user, trigger);
+        await user.click(options.getByRole('option', { name: option, exact: true }));
+      }
+      await user.click(form.getByRole('button', { name: 'Save changes' }));
 
-    await expectSingleUpdate({
-      title: 'Worlds of Wonder',
-      status: 'purchased',
-      is_mystery: false,
-      series: '',
-      theme: '',
-      isbn: '',
-      publication_year: 0,
-      edition: '',
-      source_url: '',
-      notes: '',
-      date_purchased: '',
-      date_received: '',
-      date_started: '',
-      date_completed: '',
-      book_format: '',
-      language: '',
-      publisher: '',
-      illustrator: '',
-    });
-  });
+      await expectSingleUpdate({ ...unchangedPatch, ...cleared });
+    }
+  );
 
   it('does not carry a late recovery revision into a different book', async () => {
     const user = userEvent.setup();

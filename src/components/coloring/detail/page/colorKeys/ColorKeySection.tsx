@@ -334,15 +334,35 @@ function ColorKeyEditor({
           </Button>
         ) : null}
       </div>
-      {query.isPending ? null : <div hidden={query.isError}>{photos}</div>}
+      {photos}
       {query.isPending && <p role="status">Loading colors…</p>}
-      {query.isError && (
+      {query.isLoadingError && (
         <div role="alert">
           Could not load the colors for this page.{' '}
-          <Button type="button" variant="link" onClick={() => void query.refetch()}>
+          <Button
+            type="button"
+            variant="link"
+            aria-label="Try again to load the colors"
+            onClick={() => void query.refetch()}
+          >
             Try again
           </Button>
         </div>
+      )}
+
+      {query.isRefetchError && (
+        <p role="status" className="text-muted-foreground text-sm">
+          Could not refresh the colors. Showing the last loaded colors.{' '}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto px-0"
+            aria-label="Try again to load the colors"
+            onClick={() => void query.refetch()}
+          >
+            Try again
+          </Button>
+        </p>
       )}
 
       {showSetup ? (
@@ -359,7 +379,7 @@ function ColorKeyEditor({
         />
       ) : null}
 
-      {!showSetup && !query.isPending && !query.isError ? (
+      {!showSetup && !query.isPending && !query.isLoadingError ? (
         <>
           {rows.length === 0 && !entry ? (
             <p className="text-muted-foreground text-sm">

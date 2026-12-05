@@ -10,14 +10,7 @@ import type { ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
 export type KitField =
-  | 'size'
-  | 'totalDiamonds'
-  | 'drillShape'
-  | 'colorCount'
-  | 'company'
-  | 'artist'
-  | 'kitCategory'
-  | 'sourceUrl';
+  'size' | 'totalDiamonds' | 'drillShape' | 'colorCount' | 'kitCategory' | 'sourceUrl';
 
 export function ProjectByline({ project }: { project: ProjectType }) {
   const href = safeKitUrl(project.sourceUrl);

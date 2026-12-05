@@ -21,6 +21,8 @@ export interface Project {
   title: string;
   company?: string;
   artist?: string;
+  companyId?: string;
+  artistId?: string;
   drillShape?: string;
   drillType?: string;
   canvasType?: string;
@@ -68,6 +70,8 @@ export interface ProjectFormValues extends Omit<
   | 'updatedAt'
   | 'revision'
   | 'album'
+  | 'companyId'
+  | 'artistId'
   | 'progressNotes'
   | 'progressImages'
   | 'width'

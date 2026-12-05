@@ -28,6 +28,9 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
    */
   label: string;
 
+  /** Mutations with the same scope run in order. */
+  scope?: { id: string };
+
   /** Validate input that does not depend on the saved project before any read. */
   validateInput?: (input: TInput, ctx: ProjectFieldUpdateBuildContext) => void | Promise<void>;
 
@@ -44,7 +47,7 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
    */
   optimisticPatch?: (input: TInput) => Partial<Record<string, unknown>> | undefined;
 
-  serverPatch?: (data: ProjectDTO) => Partial<Record<string, unknown>>;
+  serverPatch?: (data: ProjectDTO, input: TInput) => Partial<Record<string, unknown>>;
 
   /**
    * Extra query keys to invalidate on success, beyond the standard
@@ -99,6 +102,7 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
   const userTimezone = useUserTimezone();
 
   return useMutation({
+    scope: config.scope,
     mutationFn: async (input: TInput) => {
       if (!user?.id) {
         throw new Error('User not authenticated');
@@ -133,11 +137,11 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
         );
       }
 
-      return { previousProject };
+      return { previousProject: patch ? previousProject : undefined };
     },
 
     onSuccess: (data, input) => {
-      const patch = config.serverPatch?.(data);
+      const patch = config.serverPatch?.(data, input);
       if (patch) {
         queryClient.setQueryData(queryKeys.projects.detail(input.projectId), cached =>
           patchProjectDetail(cached, patch)

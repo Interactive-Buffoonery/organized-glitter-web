@@ -1,4 +1,12 @@
-import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowUpDown } from 'lucide-react';
 import { ClientResponseError } from 'pocketbase';
@@ -20,7 +28,6 @@ import { ColorKeyRowContent } from './ColorKeyRowContent';
 import { ColorKeySetup } from './ColorKeySetup';
 import { copyColorKeys } from './copyColorKeys';
 import { loadSortPanel } from './loadSortPanel';
-import { PinnedStrip } from './PinnedStrip';
 import { SymbolPicker } from './SymbolPicker';
 import { SymbolRequestDialog } from './SymbolRequestDialog';
 import { colorKeyLabel, requestFor } from './symbolName';
@@ -58,10 +65,13 @@ const useOnline = () =>
 export function ColorKeySection({
   pageId,
   bookLabel = '',
+  photos,
 }: {
   pageId: string;
   /** Prefills "Book and page" in a symbol request. */
   bookLabel?: string;
+  /** Swatch photos and notes, shown under the heading. */
+  photos?: ReactNode;
 }) {
   const { user } = useAuth();
   if (!user) return null;
@@ -72,6 +82,7 @@ export function ColorKeySection({
       userId={user.id}
       email={user.email ?? ''}
       bookLabel={bookLabel}
+      photos={photos}
     />
   );
 }
@@ -81,11 +92,13 @@ function ColorKeyEditor({
   userId,
   email,
   bookLabel,
+  photos,
 }: {
   pageId: string;
   userId: string;
   email: string;
   bookLabel: string;
+  photos: ReactNode;
 }) {
   const query = useColorKeys(pageId, userId);
   const rows = query.data ?? [];
@@ -113,8 +126,6 @@ function ColorKeyEditor({
     latestRows.current = rows;
   });
   const [skipped, setSkipped] = useState(false);
-  // Outlives the open form so the next color starts on the same strip photo.
-  const [stripPhoto, setStripPhoto] = useState(0);
   const [setupSymbols, setSetupSymbols] = useState<string[]>(DEFAULT_SETUP_SYMBOLS);
   const [off, setOff] = useState<Set<string>>(() => new Set());
   const [picker, setPicker] = useState<'setup' | 'add' | null>(null);
@@ -323,6 +334,7 @@ function ColorKeyEditor({
           </Button>
         ) : null}
       </div>
+      {photos}
       {query.isPending && <p role="status">Loading colors…</p>}
       {query.isError && (
         <div role="alert">
@@ -354,38 +366,28 @@ function ColorKeyEditor({
               Record the color you used for each symbol on this page.
             </p>
           ) : (
-            <>
-              {entry ? (
-                <PinnedStrip
-                  pageId={pageId}
-                  userId={userId}
-                  photo={stripPhoto}
-                  onPhotoChange={setStripPhoto}
-                />
-              ) : null}
-              <ul className="divide-border/60 -mx-2 divide-y">
-                {listed.map(row => {
-                  const request = requestFor(row.symbol, requests);
-                  return row.id === entry?.row?.id ? (
-                    <li key={row.id}>{entryForm}</li>
-                  ) : (
-                    <li key={row.id}>
-                      <button
-                        id={rowButtonId(row.id)}
-                        type="button"
-                        aria-label={colorKeyLabel(row, request)}
-                        disabled={sorting}
-                        onClick={() => void goTo(rowTarget(row))}
-                        className="hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left disabled:opacity-60"
-                      >
-                        <ColorKeyRowContent row={row} request={request} />
-                      </button>
-                    </li>
-                  );
-                })}
-                {entry && !entry.row ? <li key="new">{entryForm}</li> : null}
-              </ul>
-            </>
+            <ul className="divide-border/60 -mx-2 divide-y">
+              {listed.map(row => {
+                const request = requestFor(row.symbol, requests);
+                return row.id === entry?.row?.id ? (
+                  <li key={row.id}>{entryForm}</li>
+                ) : (
+                  <li key={row.id}>
+                    <button
+                      id={rowButtonId(row.id)}
+                      type="button"
+                      aria-label={colorKeyLabel(row, request)}
+                      disabled={sorting}
+                      onClick={() => void goTo(rowTarget(row))}
+                      className="hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left disabled:opacity-60"
+                    >
+                      <ColorKeyRowContent row={row} request={request} />
+                    </button>
+                  </li>
+                );
+              })}
+              {entry && !entry.row ? <li key="new">{entryForm}</li> : null}
+            </ul>
           )}
           {sortError ? (
             <p role="alert" className="text-destructive text-sm">

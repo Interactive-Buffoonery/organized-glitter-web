@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
-import { Section, SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -28,6 +27,7 @@ const MAX_UPLOAD_BYTES = 190 * 1024 * 1024;
 const PHOTO_LIMIT_MESSAGE =
   'A page can have up to 100 swatch photos. Remove a photo before adding more.';
 const UPLOAD_LIMIT_MESSAGE = 'Choose fewer photos for this upload, up to 190 MB at a time.';
+const PHOTO_TILE_HEIGHT = 'h-56 sm:h-72';
 
 export function ColorReferenceSection({ pageId }: { pageId: string }) {
   const { user } = useAuth();
@@ -178,8 +178,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
     </DialogTrigger>
   );
   return (
-    <Section variant="bordered" className="space-y-3" landmark={false}>
-      <SectionHeading>Color strip</SectionHeading>
+    <div className="space-y-3">
       {saveError && !editing && !uploadOpen && (
         <p role="alert" className="text-destructive-text text-sm">
           {saveError}
@@ -212,10 +211,15 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
         }}
       >
         {photoCount ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {images.data?.map((image, index) => (
               <div key={image.filename} className="min-w-0 space-y-1">
-                <ColorReferenceViewer {...image} index={index + 1} />
+                <ColorReferenceViewer
+                  {...image}
+                  thumbnail={image.tile}
+                  index={index + 1}
+                  className={PHOTO_TILE_HEIGHT}
+                />
                 <Button
                   type="button"
                   variant="link"
@@ -234,11 +238,11 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
                 </Button>
               </div>
             ))}
-            {addPhotoTrigger('h-24 w-full border-dashed shadow-none')}
+            {addPhotoTrigger(`${PHOTO_TILE_HEIGHT} w-full border-dashed shadow-none`)}
           </div>
         ) : !query.isPending && !query.isError ? (
           <div className="bg-muted/30 flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-6 text-center">
-            <p className="text-muted-foreground text-sm">No photo of the strip yet</p>
+            <p className="text-muted-foreground text-sm">No swatch photo yet</p>
             {addPhotoTrigger()}
           </div>
         ) : null}
@@ -422,6 +426,6 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
         </div>
       )}
       <ConfirmationDialog />
-    </Section>
+    </div>
   );
 }

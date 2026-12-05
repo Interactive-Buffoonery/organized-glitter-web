@@ -6,6 +6,7 @@ import { ColorReferenceSection } from '../ColorReferenceSection';
 const state = vi.hoisted(() => ({
   user: { id: 'owner' },
   reference: null as null | { notes: string; photos: string[] },
+  images: [] as { filename: string; thumbnail: string; tile: string; original: string }[],
   save: vi.fn(),
   prepare: vi.fn(),
   error: vi.fn(),
@@ -19,7 +20,7 @@ vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
     isError: false,
     refetch: state.refetch,
   }),
-  useColorReferenceImages: () => ({ data: [] }),
+  useColorReferenceImages: () => ({ data: state.images }),
 }));
 vi.mock('@/hooks/mutations/coloring/useSaveColorReference', () => ({
   useSaveColorReference: (pageId: string, userId: string) => ({
@@ -30,10 +31,11 @@ vi.mock('@/hooks/mutations/coloring/useSaveColorReference', () => ({
 vi.mock('@/utils/image/colorReferenceImage', () => ({ prepareColorReferenceImage: state.prepare }));
 vi.mock('@/lib/notifications', () => ({ notifyError: state.error, notifySuccess: vi.fn() }));
 
-describe('Color strip', () => {
+describe('Swatch photos', () => {
   beforeEach(() => {
     state.user = { id: 'owner' };
     state.reference = null;
+    state.images = [];
     state.refetch.mockReset().mockResolvedValue({});
     state.error.mockReset();
     state.save.mockReset().mockResolvedValue(null);
@@ -50,14 +52,23 @@ describe('Color strip', () => {
   it('offers one Add photo button that opens the photo dialog, with or without photos', async () => {
     const user = userEvent.setup();
     const view = render(<ColorReferenceSection pageId="page-a" />);
-    expect(screen.getByText('No photo of the strip yet')).toBeInTheDocument();
+    expect(screen.getByText('No swatch photo yet')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add photo' }));
     expect(screen.getByRole('dialog', { name: 'Add swatch photos' })).toBeInTheDocument();
     view.unmount();
     state.reference = { notes: '', photos: ['sheet.jpg'] };
     render(<ColorReferenceSection pageId="page-a" />);
-    expect(screen.queryByText('No photo of the strip yet')).toBeNull();
+    expect(screen.queryByText('No swatch photo yet')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Add photo' })).toHaveLength(1);
+  });
+  it('shows each swatch photo as a full-width tile from the larger preview', () => {
+    state.reference = { notes: '', photos: ['sheet.jpg'] };
+    state.images = [
+      { filename: 'sheet.jpg', thumbnail: '/thumb.jpg', tile: '/tile.jpg', original: '/full.jpg' },
+    ];
+    render(<ColorReferenceSection pageId="page-a" />);
+    expect(screen.getByRole('img', { name: 'Swatch sheet 1' })).toHaveAttribute('src', '/tile.jpg');
+    expect(screen.queryByRole('heading')).toBeNull();
   });
   it('saves notes alone without rewriting color codes and allows clearing notes', async () => {
     state.reference = { notes: 'Existing', photos: ['sheet.jpg'] };

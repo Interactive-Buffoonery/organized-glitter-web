@@ -20,9 +20,18 @@ vi.mock('@/components/coloring/detail/page/ColorReferenceSection', () => ({
   ColorReferenceSection: ({ pageId }: { pageId: string }) => <div>Photos for {pageId}</div>,
 }));
 vi.mock('@/components/coloring/detail/page/colorKeys/ColorKeySection', () => ({
-  ColorKeySection: ({ pageId, bookLabel }: { pageId: string; bookLabel: string }) => (
-    <div>
+  ColorKeySection: ({
+    pageId,
+    bookLabel,
+    photos,
+  }: {
+    pageId: string;
+    bookLabel: string;
+    photos: React.ReactNode;
+  }) => (
+    <div data-testid="color-key">
       Color key for {pageId}, {bookLabel}
+      {photos}
     </div>
   ),
 }));
@@ -47,7 +56,7 @@ beforeEach(() => {
 });
 
 describe('Coloring page colors', () => {
-  it('holds the strip photos and color key for the page, with a way back', () => {
+  it('holds the color key with its swatch photos for the page, with a way back', () => {
     renderAt('/coloring/book-1/pages/page-1/colors?returnTo=%2Fdashboard%3Fcraft%3Dcoloring');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Colors for page 7' })
@@ -56,8 +65,9 @@ describe('Coloring page colors', () => {
       'href',
       '/coloring/book-1/pages/page-1?returnTo=%2Fdashboard%3Fcraft%3Dcoloring'
     );
-    expect(screen.getByText('Photos for page-1')).toBeInTheDocument();
-    expect(screen.getByText('Color key for page-1, Mystery Garden, page 7')).toBeInTheDocument();
+    expect(screen.getByTestId('color-key')).toHaveTextContent(
+      'Color key for page-1, Mystery Garden, page 7Photos for page-1'
+    );
   });
 
   it('explains when the page cannot be found', () => {

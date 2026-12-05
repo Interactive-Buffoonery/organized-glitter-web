@@ -621,8 +621,8 @@ For public marketing and utility surfaces:
 
 Coloring page colors use a read-only Colors summary in the control panel below
 Mediums, with the usual section heading and divider. Editing happens on a
-separate colors screen, which stacks the Color strip section above the color key as
-flat sections.
+separate colors screen, a single flat Color key section with the swatch photos
+under its heading and the color rows below.
 
 ## Destructive colors in Dark mode
 

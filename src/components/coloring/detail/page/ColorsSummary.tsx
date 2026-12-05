@@ -21,7 +21,7 @@ interface ColorsSummaryProps {
   returnTo: string;
 }
 
-/** Read-only view of a page's color key and strip photos; editing lives on the colors page. */
+/** Read-only view of a page's color key and swatch photos; editing lives on the colors page. */
 export function ColorsSummary(props: ColorsSummaryProps) {
   const { user } = useAuth();
   if (!user) return null;

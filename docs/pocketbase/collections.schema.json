@@ -2591,28 +2591,6 @@
         "type": "file"
       },
       {
-        "help": "",
-        "hidden": false,
-        "id": "file_projects_album",
-        "maxSelect": 20,
-        "maxSize": 10485760,
-        "mimeTypes": [
-          "image/png",
-          "image/jpeg",
-          "image/gif",
-          "image/webp",
-          "image/heic",
-          "image/heif"
-        ],
-        "name": "album",
-        "presentable": false,
-        "protected": true,
-        "required": false,
-        "system": false,
-        "thumbs": ["200x200"],
-        "type": "file"
-      },
-      {
         "hidden": false,
         "id": "autodate2990389176",
         "name": "created",
@@ -2644,6 +2622,28 @@
         "required": false,
         "system": false,
         "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "file_projects_album",
+        "maxSelect": 20,
+        "maxSize": 10485760,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/gif",
+          "image/webp",
+          "image/heic",
+          "image/heif"
+        ],
+        "name": "album",
+        "presentable": false,
+        "protected": true,
+        "required": false,
+        "system": false,
+        "thumbs": ["200x200"],
+        "type": "file"
       }
     ],
     "indexes": [

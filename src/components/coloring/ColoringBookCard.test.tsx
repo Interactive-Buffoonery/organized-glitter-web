@@ -1,83 +1,54 @@
 import { render, screen } from '@testing-library/react';
-import ColoringBookListRow from './ColoringBookListRow';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ColoringBookCard, type ColoringBookCardData } from './ColoringBookCard';
+import ColoringBookListRow from './ColoringBookListRow';
+import { getColoringCompletedPages } from './coloringBookPresentation';
 
 describe('coloring book card', () => {
-  it('shows the page count without a redundant percentage in list view', () => {
-    render(
-      <MemoryRouter>
-        <ColoringBookListRow
-          book={
-            {
-              id: 'book',
-              title: 'Book',
-              status: 'in_progress',
-              totalPages: 10,
-              completedPages: 0,
-              completionPercentage: 0,
-            } as ColoringBookCardData
-          }
-        />
-      </MemoryRouter>
-    );
-    expect(screen.queryByText('0%')).not.toBeInTheDocument();
-    expect(screen.getByText(/0 of 10/)).toBeInTheDocument();
-  });
+  const book = {
+    id: 'book-example',
+    title: 'Example Book',
+    status: 'in_progress',
+    totalPages: 10,
+    completedPages: 0,
+    completionPercentage: 0,
+  } satisfies ColoringBookCardData;
 
-  it('clamps completed pages to the page total', () => {
-    const book = {
-      id: 'book-example',
-      title: 'Our Very Own Star: The Sun',
-      status: 'in_progress',
-      totalPages: 10,
-      completedPages: 12,
-    } as ColoringBookCardData;
-    render(
+  it('shows the page count and metadata in list view', () => {
+    const illustratedBook = { ...book, illustratorName: 'Example Illustrator' };
+    const { rerender } = render(
       <MemoryRouter>
-        <ColoringBookCard book={book} />
-      </MemoryRouter>
-    );
-    expect(screen.getByRole('heading', { name: book.title })).toBeVisible();
-    expect(screen.getByText('10 of 10')).toBeInTheDocument();
-  });
-
-  it('shows the format in grid and list metadata', () => {
-    const book = {
-      id: 'book-example',
-      title: 'Example Book',
-      status: 'in_stash',
-      totalPages: 10,
-      publisherName: 'Example Press',
-      bookFormat: 'pdf',
-    } as ColoringBookCardData;
-    render(
-      <MemoryRouter>
-        <ColoringBookCard book={book} />
-        <ColoringBookListRow book={book} />
-      </MemoryRouter>
-    );
-    expect(screen.getAllByText('PDF · Example Press')).toHaveLength(2);
-  });
-
-  it('shows the illustrator in list metadata instead of No publisher', () => {
-    render(
-      <MemoryRouter>
-        <ColoringBookListRow
-          book={
-            {
-              id: 'book-example',
-              title: 'Example Book',
-              status: 'in_stash',
-              totalPages: 10,
-              illustratorName: 'Example Illustrator',
-            } as ColoringBookCardData
-          }
-        />
+        <ColoringBookListRow book={illustratedBook} />
       </MemoryRouter>
     );
     expect(screen.getByText('Example Illustrator')).toBeInTheDocument();
     expect(screen.queryByText('No publisher')).not.toBeInTheDocument();
+    expect(screen.getByText('0 of 10 pages')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <ColoringBookListRow book={{ ...illustratedBook, bookFormat: 'pdf' }} />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('PDF · Example Illustrator')).toBeInTheDocument();
+  });
+
+  it('clamps completed pages to the page total', () => {
+    expect(getColoringCompletedPages({ ...book, completedPages: 12 })).toBe(10);
+  });
+
+  it('shows metadata and the clamped page count in grid view', () => {
+    render(
+      <MemoryRouter>
+        <ColoringBookCard
+          book={{ ...book, publisherName: 'Example Press', bookFormat: 'pdf', completedPages: 12 }}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('heading', { name: 'Example Book' })).toBeVisible();
+    expect(screen.getByText('PDF · Example Press')).toBeInTheDocument();
+    expect(screen.getByText('10 of 10')).toBeInTheDocument();
   });
 });

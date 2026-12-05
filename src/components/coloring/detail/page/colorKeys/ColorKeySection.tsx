@@ -170,8 +170,7 @@ function ColorKeyEditor({
         ? rows.find(row => row.position > entry.position)
         : undefined;
   const filled = rows.filter(row => row.code.trim()).length;
-  const showSetup =
-    !query.isPending && !query.isLoadingError && rows.length === 0 && !skipped && !entry;
+  const showSetup = !query.isPending && !query.isError && rows.length === 0 && !skipped && !entry;
 
   const startSetup = async () => {
     const symbols = setupSymbols.filter(symbol => !off.has(symbol));
@@ -340,7 +339,12 @@ function ColorKeyEditor({
       {query.isLoadingError && (
         <div role="alert">
           Could not load the colors for this page.{' '}
-          <Button type="button" variant="link" onClick={() => void query.refetch()}>
+          <Button
+            type="button"
+            variant="link"
+            aria-label="Try again to load the colors"
+            onClick={() => void query.refetch()}
+          >
             Try again
           </Button>
         </div>
@@ -353,6 +357,7 @@ function ColorKeyEditor({
             type="button"
             variant="link"
             className="h-auto px-0"
+            aria-label="Try again to load the colors"
             onClick={() => void query.refetch()}
           >
             Try again

@@ -668,10 +668,17 @@ describe('Color key entry', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Could not refresh the colors. Showing the last loaded colors.'
     );
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await user.click(screen.getByRole('button', { name: 'Try again to load the colors' }));
     expect(state.refetch).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: /^One,/ }));
     expect(screen.getByRole('combobox', { name: 'Code' })).toHaveFocus();
+  });
+
+  it('does not offer setup again while a refresh is failing', () => {
+    state.rows = [];
+    state.queryStatus = 'refetchError';
+    render(<ColorKeySection pageId="page-1" />);
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
   });
 
   it('shows only the error when the colors never loaded', () => {

@@ -376,7 +376,7 @@ async function seedFakeData(localUrl, token) {
       title_sort: title.toLowerCase(),
       company_name_sort: 'local sparkle studio',
       artist_name_sort: 'avery example',
-      general_notes: `<p>Fake local ${status} project.</p>`,
+      general_notes: `Fake local ${status} project.`,
     });
   }
 
@@ -388,7 +388,7 @@ async function seedFakeData(localUrl, token) {
   await upsertRecord(localUrl, token, 'progress_notes', 'localpnote00001', {
     project: 'localproject003',
     date: today,
-    content: '<p>Fake local progress note for app testing.</p>',
+    content: 'Fake local progress note for app testing.',
   });
 
   await upsertRecord(localUrl, token, 'book_publishers', 'localpub0000001', {
@@ -470,7 +470,7 @@ async function seedFakeData(localUrl, token) {
     user: userId,
     page: localColoringPage.id,
     date: today,
-    content: '<p>Fake local coloring note.</p>',
+    content: 'Fake local coloring note.',
   });
 
   await upsertRecord(localUrl, token, 'randomizer_spins', 'localspin000001', {

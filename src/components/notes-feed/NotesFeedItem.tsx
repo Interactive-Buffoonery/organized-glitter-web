@@ -9,6 +9,7 @@ import { textLinkActionClass } from '@/components/ui/variants';
 import type { NotesFeedItem as NotesFeedItemModel } from '@/hooks/queries/useNotesFeed';
 import { cn } from '@/lib/utils';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
+import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
 const LONG_NOTE_THRESHOLD = 280;
 
@@ -57,11 +58,11 @@ export function NotesFeedItem({
   const dateLabel = formatNoteDate(item.date, 'MMM d');
   const weekdayLabel = formatNoteDate(item.date, 'EEE');
   const fullDateLabel = formatNoteDate(item.date, 'EEE, MMM d');
-  const trimmedContent = item.content.trim();
-  const hasContent = trimmedContent.length > 0;
+  const visibleContent = extractVisibleNoteText(item.content);
+  const hasContent = visibleContent.length > 0;
   const hasPhoto = Boolean(item.imageUrl);
   const isStub = !hasContent && !hasPhoto;
-  const isLongNote = hasContent && !hasPhoto && trimmedContent.length > LONG_NOTE_THRESHOLD;
+  const isLongNote = hasContent && !hasPhoto && visibleContent.length > LONG_NOTE_THRESHOLD;
   const isDiamond = item.kind === 'diamond';
   const craftText = isDiamond ? 'Diamond painting' : 'Coloring book';
   const pageText = !isDiamond && item.source.pageNumber ? `Page ${item.source.pageNumber}` : null;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +35,8 @@ interface ImageGalleryProps {
    */
   previewFit?: PreviewFit;
   size?: 'small' | 'medium' | 'large' | 'full';
+  /** Pinned to the preview photo's top-left corner once it loads. Needs `previewFit="contain"`. */
+  overlay?: ReactNode;
 }
 
 const ImageGallery = ({
@@ -43,6 +45,7 @@ const ImageGallery = ({
   instagramStyle = false,
   previewFit = 'cover',
   size = 'medium',
+  overlay,
 }: ImageGalleryProps) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -62,6 +65,7 @@ const ImageGallery = ({
         instagramStyle={instagramStyle}
         previewFit={previewFit}
         size={size}
+        overlay={overlay}
         retryNonce={retryNonce}
         onRetry={retry}
         onClose={() => setIsDialogOpen(false)}
@@ -73,7 +77,7 @@ const ImageGallery = ({
 type ImageGalleryBodyProps = Required<
   Pick<ImageGalleryProps, 'instagramStyle' | 'previewFit' | 'size'>
 > &
-  Pick<ImageGalleryProps, 'imageUrl' | 'alt'> & {
+  Pick<ImageGalleryProps, 'imageUrl' | 'alt' | 'overlay'> & {
     canOpenInNewTab: boolean;
     retryNonce: number;
     onRetry: () => void;
@@ -87,6 +91,7 @@ const ImageGalleryBody = ({
   instagramStyle,
   previewFit,
   size,
+  overlay,
   retryNonce,
   onRetry,
   onClose,
@@ -136,6 +141,7 @@ const ImageGalleryBody = ({
                       previewFit={previewFit}
                       retryNonce={retryNonce}
                       mode="preview"
+                      overlay={overlay}
                       status={previewImageLoadStatus}
                       onRetry={onRetry}
                       onLoad={() => setPreviewStatus('loaded')}
@@ -250,6 +256,7 @@ interface ImageContentProps {
   previewFit: PreviewFit;
   retryNonce: number;
   mode: ImageContentMode;
+  overlay?: ReactNode;
   status: ImageLoadStatus;
   onRetry: () => void;
   onLoad: () => void;
@@ -262,6 +269,7 @@ const ImageContent = ({
   previewFit,
   retryNonce,
   mode,
+  overlay,
   status,
   onRetry,
   onLoad,
@@ -273,6 +281,16 @@ const ImageContent = ({
       : previewFit === 'contain'
         ? 'size-full object-contain'
         : 'size-full object-cover transition-transform group-hover:scale-105 duration-300';
+
+  const pinOverlay = mode === 'preview' && previewFit === 'contain' && overlay != null;
+  const imageProps = {
+    src: imageUrl,
+    alt,
+    loading: 'lazy' as const,
+    decoding: 'async' as const,
+    onLoad,
+    onError,
+  };
 
   if (status === 'fallback') {
     return (
@@ -295,16 +313,21 @@ const ImageContent = ({
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
         </div>
       )}
-      <PrivateFileImage
-        key={retryNonce}
-        src={imageUrl}
-        alt={alt}
-        className={imageClasses}
-        loading="lazy"
-        decoding="async"
-        onLoad={onLoad}
-        onError={onError}
-      />
+      {pinOverlay ? (
+        <div className="[container-type:size] grid size-full place-items-center">
+          <div className="relative">
+            {/* Shrinks to fit the box but never upscales, so a small photo keeps its own size */}
+            <PrivateFileImage
+              key={retryNonce}
+              {...imageProps}
+              className="block max-h-[100cqh] max-w-[100cqw] object-contain"
+            />
+            {status === 'loaded' && overlay}
+          </div>
+        </div>
+      ) : (
+        <PrivateFileImage key={retryNonce} {...imageProps} className={imageClasses} />
+      )}
       {status === 'error' && (
         <div className="bg-muted text-muted-foreground absolute inset-0 flex size-full flex-col items-center justify-center p-4">
           <div className="text-muted-foreground mb-2">

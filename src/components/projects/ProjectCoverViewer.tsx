@@ -95,12 +95,14 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
           alt={isCover ? project.title : `Previous cover of ${project.title}`}
           previewFit="contain"
           size="full"
+          overlay={
+            isCover ? undefined : (
+              <span className="bg-background/85 text-foreground absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-medium shadow-sm backdrop-blur">
+                Previous cover
+              </span>
+            )
+          }
         />
-        {!isCover && (
-          <span className="bg-background/85 text-foreground absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-medium shadow-sm backdrop-blur">
-            Previous cover
-          </span>
-        )}
         {isCover && (
           <div className="absolute top-3 right-3">
             <ProjectCoverImageEditor project={project} />

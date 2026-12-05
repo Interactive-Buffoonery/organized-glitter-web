@@ -90,14 +90,14 @@ describe('buildCoverAlbumUpdate', () => {
     expect(update).toEqual({ 'album+': [file] });
   });
 
-  it('refuses to add a photo to a full album', async () => {
-    await expect(
-      buildCoverAlbumUpdate(
-        { type: 'add-photo', file: fileNamed('extra.jpg') },
-        { image: 'cover.jpg', album: fullAlbum },
-        fetchFile
-      )
-    ).rejects.toThrow(/album is full/i);
+  it('drops the oldest album photo when adding to a full album', async () => {
+    const file = fileNamed('extra.jpg');
+    const update = await buildCoverAlbumUpdate(
+      { type: 'add-photo', file },
+      { image: 'cover.jpg', album: fullAlbum },
+      fetchFile
+    );
+    expect(update).toEqual({ 'album+': [file], 'album-': ['old_0.jpg'] });
   });
 
   it('removes the cover and keeps it in the album when asked', async () => {

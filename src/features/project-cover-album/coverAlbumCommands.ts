@@ -15,6 +15,13 @@ export interface CoverAlbumState {
 export type FetchProjectFile = (filename: string) => Promise<File>;
 export type CoverAlbumUpdate = Record<string, File | File[] | string | string[]>;
 
+/** Appends one photo to the album, dropping the oldest photos to stay within the limit. */
+function appendToAlbum(album: string[], file: File, removing: string[] = []): CoverAlbumUpdate {
+  const kept = album.filter(name => !removing.includes(name));
+  const dropped = [...removing, ...kept.slice(0, Math.max(0, kept.length - ALBUM_LIMIT + 1))];
+  return { 'album+': [file], ...(dropped.length ? { 'album-': dropped } : {}) };
+}
+
 /** Copies the current cover into the album, dropping the oldest photo when full. */
 export async function buildArchiveCurrentCover(
   current: CoverAlbumState,
@@ -22,13 +29,7 @@ export async function buildArchiveCurrentCover(
   removing: string[] = []
 ): Promise<CoverAlbumUpdate> {
   if (!current.image) return removing.length ? { 'album-': removing } : {};
-  const kept = current.album.filter(name => !removing.includes(name));
-  const overflow = kept.slice(0, Math.max(0, kept.length - ALBUM_LIMIT + 1));
-  const dropped = [...removing, ...overflow];
-  return {
-    'album+': [await fetchFile(current.image)],
-    ...(dropped.length ? { 'album-': dropped } : {}),
-  };
+  return appendToAlbum(current.album, await fetchFile(current.image), removing);
 }
 
 export async function buildCoverAlbumUpdate(
@@ -51,10 +52,7 @@ export async function buildCoverAlbumUpdate(
     case 'delete-photo':
       return { 'album-': [command.filename] };
     case 'add-photo':
-      if (current.album.length >= ALBUM_LIMIT) {
-        throw new Error(`The album is full. Delete a photo to add another (limit ${ALBUM_LIMIT}).`);
-      }
-      return { 'album+': [command.file] };
+      return appendToAlbum(current.album, command.file);
     case 'remove-cover':
       return {
         image: '',

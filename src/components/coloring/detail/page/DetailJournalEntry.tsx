@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { createLogger } from '@/utils/logger';
 import { ProgressNote } from '@/types/project';
-import { formatLocalDate, parseTimestamp } from '@/utils/date/timezoneUtils';
+import { formatNoteDate } from '@/utils/date/timezoneUtils';
 import ImageGallery from '@/components/projects/ImageGallery';
 import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
 import MarkdownContent from '@/components/notes/MarkdownContent';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/variants';
+import { buttonVariants, textLinkActionClass } from '@/components/ui/variants';
 import { Pencil, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
@@ -19,13 +19,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { JournalEntryRow } from '@/components/shared/JournalEntryRow';
 import type { MarkdownString } from '@/types/markdown';
 import { cn } from '@/lib/utils';
 
 const displayLogger = createLogger('DetailJournalEntry');
-
-const TEXT_LINK_CLASSES =
-  'inline-flex min-h-11 items-center text-foreground decoration-primary/50 hover:decoration-primary text-sm font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:ring-ring/50 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none disabled:opacity-60 disabled:cursor-not-allowed';
 
 interface DetailJournalEntryProps {
   note: ProgressNote;
@@ -47,26 +45,10 @@ const DetailJournalEntry = React.memo(
     const [editableContent, setEditableContent] = useState(note.content);
     const [isSaving, setIsSaving] = useState(false);
 
-    // Format the date (timezone-safe; see commit history for the YYYY-MM-DD parse rationale)
-    const formattedDate = React.useMemo(() => {
-      if (!note.date) return '';
-
-      if (/^\d{4}-\d{2}-\d{2}$/.test(note.date)) {
-        const [year, month, day] = note.date.split('-').map(Number);
-        const date = new Date(year, month - 1, day);
-        return formatLocalDate(date, 'MMMM d, yyyy');
-      }
-
-      const datetimeMatch = note.date.match(/^(\d{4}-\d{2}-\d{2})\s+00:00:00\.\d{3}Z?$/);
-      if (datetimeMatch) {
-        const dateOnly = datetimeMatch[1];
-        const [year, month, day] = dateOnly.split('-').map(Number);
-        const date = new Date(year, month - 1, day);
-        return formatLocalDate(date, 'MMMM d, yyyy');
-      }
-
-      return formatLocalDate(parseTimestamp(note.date), 'MMMM d, yyyy');
-    }, [note.date]);
+    const formattedDate = React.useMemo(
+      () => formatNoteDate(note.date, 'MMMM d, yyyy'),
+      [note.date]
+    );
 
     const imageUrl = note.imageUrl;
 
@@ -117,7 +99,7 @@ const DetailJournalEntry = React.memo(
             type="button"
             onClick={handleCancel}
             disabled={disabled || isSaving}
-            className={TEXT_LINK_CLASSES}
+            className={textLinkActionClass}
           >
             Cancel
           </button>
@@ -125,7 +107,7 @@ const DetailJournalEntry = React.memo(
             type="button"
             onClick={handleSave}
             disabled={disabled || isSaving}
-            className={TEXT_LINK_CLASSES}
+            className={textLinkActionClass}
           >
             {isSaving ? 'Saving...' : 'Save'}
           </button>
@@ -135,17 +117,10 @@ const DetailJournalEntry = React.memo(
       <MarkdownContent content={note.content} />
     );
 
-    const dateGutter = (
-      <time
-        dateTime={note.date.slice(0, 10)}
-        className="font-handwritten mb-3 block text-3xl leading-tight lg:mb-0 lg:text-2xl"
-      >
-        {formattedDate.replace(/, \d{4}$/, '').replace(/^([A-Za-z]{3})[a-z]+/, '$1')}
-        <span className="text-muted-foreground mt-1 block font-sans text-xs">
-          {formattedDate.match(/\d{4}$/)?.[0]}
-        </span>
-      </time>
-    );
+    const shortDateLabel = formattedDate
+      .replace(/, \d{4}$/, '')
+      .replace(/^([A-Za-z]{3})[a-z]+/, '$1');
+    const yearLabel = formattedDate.match(/\d{4}$/)?.[0];
 
     const imageBlock = imageUrl && (
       <div
@@ -251,24 +226,21 @@ const DetailJournalEntry = React.memo(
     );
 
     return (
-      <article
-        className={cn(
-          'group/entry py-6 first:pt-0 last:pb-0',
-          'before:border-primary before:bg-background before:absolute before:top-3 before:-left-[31px] before:size-3 before:rounded-full before:border-2 lg:before:left-[103px]',
-          'relative lg:grid lg:grid-cols-[96px_minmax(0,1fr)] lg:items-start lg:gap-7'
-        )}
+      <JournalEntryRow
+        dateTime={note.date.slice(0, 10)}
+        dateLabel={shortDateLabel}
+        dateSublabel={yearLabel}
+        nodeShape="circle"
+        nodeFilled={Boolean(imageUrl)}
       >
-        {dateGutter}
-        <div className="min-w-0">
-          <div className={cn('lg:flex lg:items-start lg:gap-5')}>
-            {imageBlock}
-            <div className="text-foreground text-[15px] leading-[1.55] sm:text-base sm:leading-[1.6]">
-              {editorBody}
-            </div>
+        <div className="lg:flex lg:items-start lg:gap-5">
+          {imageBlock}
+          <div className="text-foreground text-[15px] leading-[1.55] sm:text-base sm:leading-[1.6]">
+            {editorBody}
           </div>
-          {noteActions}
         </div>
-      </article>
+        {noteActions}
+      </JournalEntryRow>
     );
   }
 );

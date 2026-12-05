@@ -2,7 +2,11 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useColoringPageCommand } from '@/hooks/coloring/useColoringPageCommand';
 import type { UseColoringPageCommandExecutorResult } from '@/hooks/coloring/useColoringPageCommandExecutor';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
-import { formatDateInUserTimezone, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
+import {
+  dateOnlyToNoonInUserTimezone,
+  getCurrentDateInUserTimezone,
+  toUserDateString,
+} from '@/utils/date/timezoneUtils';
 
 export interface UseColoringPageMysteryRevealResult {
   isPending: boolean;
@@ -28,10 +32,7 @@ export function useColoringPageMysteryReveal(
   const revealedSubjectRef = useRef('');
   const [revealedDate, setRevealedDate] = useState('');
   const revealedDateRef = useRef('');
-  const savedRevealedDate = page?.revealedAt
-    ? formatDateInUserTimezone(page.revealedAt, userTimezone, 'yyyy-MM-dd') ||
-      page.revealedAt.slice(0, 10)
-    : '';
+  const savedRevealedDate = toUserDateString(page?.revealedAt, userTimezone) ?? '';
   const [prevPageId, setPrevPageId] = useState<string | undefined>(page?.id);
 
   if (prevPageId !== page?.id) {
@@ -79,14 +80,16 @@ export function useColoringPageMysteryReveal(
     const revealedAt =
       page?.revealedAt && date === savedRevealedDate
         ? page.revealedAt
-        : date || new Date().toISOString();
+        : !date || date === getCurrentDateInUserTimezone(userTimezone)
+          ? new Date().toISOString()
+          : (dateOnlyToNoonInUserTimezone(date, userTimezone) ?? new Date().toISOString());
 
     return runCommand(
       page,
       { type: 'reveal-mystery', revealedSubject: trimmedSubject, revealedAt },
       { failureTitle: 'Reveal failed', onSuccess: () => setIsEditingReveal(false) }
     );
-  }, [page, runCommand, savedRevealedDate]);
+  }, [page, runCommand, savedRevealedDate, userTimezone]);
 
   const clearReveal = useCallback(() => {
     return runCommand(

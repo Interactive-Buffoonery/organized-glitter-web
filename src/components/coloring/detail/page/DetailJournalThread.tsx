@@ -1,5 +1,6 @@
 import React from 'react';
 import { ProgressNote } from '@/types/project';
+import { JournalThreadSpine } from '@/components/shared/JournalEntryRow';
 import DetailJournalEntry from './DetailJournalEntry';
 import type { MarkdownString } from '@/types/markdown';
 
@@ -24,7 +25,7 @@ const DetailJournalThread = React.memo(
     }
 
     return (
-      <div className="border-primary/30 lg:before:border-primary/30 relative mt-8 ml-2 flex flex-col border-l border-dashed pl-6 lg:ml-0 lg:border-0 lg:pl-0 lg:before:absolute lg:before:top-3 lg:before:bottom-0 lg:before:left-[108px] lg:before:border-l lg:before:border-dashed">
+      <JournalThreadSpine className="mt-8">
         {progressNotes.map(note => (
           <DetailJournalEntry
             key={note.id}
@@ -35,7 +36,7 @@ const DetailJournalThread = React.memo(
             disabled={disabled}
           />
         ))}
-      </div>
+      </JournalThreadSpine>
     );
   }
 );

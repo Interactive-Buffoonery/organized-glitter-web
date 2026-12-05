@@ -181,6 +181,17 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
         ) {
           throw new Error('Archive contains invalid swatch photo paths');
         }
+        if (reference.stripPhotoPaths !== undefined) {
+          assertArray(reference.stripPhotoPaths, 'strip photoPaths');
+          if (
+            reference.stripPhotoPaths.length > 100 ||
+            reference.stripPhotoPaths.some(
+              path => typeof path !== 'string' || !isSafeArchivePath(path)
+            )
+          ) {
+            throw new Error('Archive contains invalid strip photo paths');
+          }
+        }
       }
       assertArray(page.photoPaths, 'coloring page photoPaths');
       assertArray(page.progressNotes, 'coloring page progressNotes');

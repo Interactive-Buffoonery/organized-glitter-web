@@ -7,6 +7,7 @@ import {
 import type { ArchiveColorKey } from './types';
 import {
   ColorReferencesService,
+  type ColorReferencePhotoField,
   type ColorReferenceRestoreResult,
 } from '@/services/pocketbase/colorReferences.service';
 import { normalizeImageFile } from '@/utils/image/imagePolicy';
@@ -140,11 +141,13 @@ export class PartialColorReferenceRestoreError extends Error {
   }
 }
 
+export type ArchiveColorReferencePhoto = { path: string; field: ColorReferencePhotoField };
+
 export async function restoreArchivedColorReference(
   pageId: string,
   userId: string,
   notes: string,
-  photoPaths: string[],
+  photos: ArchiveColorReferencePhoto[],
   loadPhoto: (path: string) => Promise<File>,
   restoreKey: string,
   assertSession: () => void = () => {}
@@ -152,9 +155,10 @@ export async function restoreArchivedColorReference(
   let referenceId = '';
   let addedPhotoCount = 0;
   try {
-    for (let offset = 0; offset < Math.max(photoPaths.length, 1); offset++) {
-      const path = photoPaths[offset];
-      const files = path ? [await loadPhoto(path)] : [];
+    // Restore offsets run through swatch photos first, then strip photos.
+    for (let offset = 0; offset < Math.max(photos.length, 1); offset++) {
+      const photo = photos[offset] as ArchiveColorReferencePhoto | undefined;
+      const files = photo ? [await loadPhoto(photo.path)] : [];
       assertSession();
       const restored = await ColorReferencesService.restore(pageId, userId, {
         action: 'restore',
@@ -162,6 +166,7 @@ export async function restoreArchivedColorReference(
         files,
         restoreKey,
         restoreOffset: offset,
+        ...(photo ? { field: photo.field } : {}),
       });
       referenceId = restored.referenceId;
       addedPhotoCount += restored.addedPhotoCount;
@@ -206,7 +211,7 @@ export interface ArchiveImportAdapter {
   restoreColorReference?(
     pageId: string,
     notes: string,
-    photoPaths: string[],
+    photos: ArchiveColorReferencePhoto[],
     loadPhoto: (path: string) => Promise<File>,
     restoreKey: string
   ): Promise<ColorReferenceRestoreResult>;
@@ -598,12 +603,12 @@ function createDefaultArchiveImportAdapter(
       assertSession();
       return ArchiveColorKeysService.restore(pageId, userId, pageRef, keys, archiveFingerprint);
     },
-    async restoreColorReference(pageId, notes, photoPaths, loadPhoto, restoreKey) {
+    async restoreColorReference(pageId, notes, photos, loadPhoto, restoreKey) {
       return restoreArchivedColorReference(
         pageId,
         userId,
         notes,
-        photoPaths,
+        photos,
         loadPhoto,
         restoreKey,
         assertSession
@@ -1315,7 +1320,9 @@ export async function importArchiveBundle(
 
         if (
           page.colorReference &&
-          (page.colorReference.notes.trim() || page.colorReference.photoPaths.length)
+          (page.colorReference.notes.trim() ||
+            page.colorReference.photoPaths.length ||
+            page.colorReference.stripPhotoPaths?.length)
         ) {
           try {
             if (!adapter.restoreColorReference)
@@ -1324,10 +1331,16 @@ export async function importArchiveBundle(
             const restored = await adapter.restoreColorReference(
               createdPage.id,
               reference.notes,
-              reference.photoPaths,
+              [
+                ...reference.photoPaths.map(path => ({ path, field: 'photos' as const })),
+                ...(reference.stripPhotoPaths ?? []).map(path => ({
+                  path,
+                  field: 'strip_photos' as const,
+                })),
+              ],
               async path => {
                 const entry = bundle.zip.file(path);
-                if (!entry) throw new Error(`Swatch photo is missing from this archive: ${path}`);
+                if (!entry) throw new Error(`Color photo is missing from this archive: ${path}`);
                 const blob = await readBoundedBlob(
                   entry,
                   MAX_ARCHIVE_ENTRY_BYTES,

@@ -258,6 +258,14 @@ export function assertArchiveManifestRecordLimits(manifest: {
       ) {
         addNested(page.colorReference.photoPaths, 'swatch photo paths');
       }
+      if (
+        'colorReference' in page &&
+        page.colorReference &&
+        typeof page.colorReference === 'object' &&
+        'stripPhotoPaths' in page.colorReference
+      ) {
+        addNested(page.colorReference.stripPhotoPaths, 'strip photo paths');
+      }
     }
   }
   const topLevelRecords =

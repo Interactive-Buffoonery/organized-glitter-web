@@ -268,7 +268,7 @@ export function validateArchiveManifestV3(
       'coloring-page-note': ['coloring-page-progress-note'],
       'coloring-color-reference': [],
       'coloring-color-key': [],
-      asset: ['coloring-page-photo', 'coloring-swatch-photo'],
+      asset: ['coloring-page-photo', 'coloring-swatch-photo', 'coloring-strip-photo'],
     };
     if (shell.assets.some(a => !allowedRoles[shell.kind].includes(a.role)))
       throw new Error(`Wrong asset role for ${shell.itemId}`);
@@ -282,9 +282,12 @@ export function validateArchiveManifestV3(
       throw new Error(`Wrong asset field for ${shell.itemId}`);
     if (parsed.kind === 'asset') {
       const a = parsed.assets[0];
-      if (a.field !== 'photos') throw new Error(`Wrong asset field for ${shell.itemId}`);
-      if (a.role === 'coloring-swatch-photo' && !parsed.metadata.ownerItemId)
-        throw new Error(`Swatch asset ${shell.itemId} requires ownerItemId`);
+      const isReferencePhoto =
+        a.role === 'coloring-swatch-photo' || a.role === 'coloring-strip-photo';
+      if (a.field !== (a.role === 'coloring-strip-photo' ? 'strip_photos' : 'photos'))
+        throw new Error(`Wrong asset field for ${shell.itemId}`);
+      if (isReferencePhoto && !parsed.metadata.ownerItemId)
+        throw new Error(`Color reference asset ${shell.itemId} requires ownerItemId`);
       if (a.role === 'coloring-page-photo' && parsed.metadata.ownerItemId)
         throw new Error(`Page photo ${shell.itemId} cannot have ownerItemId`);
     }
@@ -330,7 +333,11 @@ export function validateArchiveManifestV3(
           );
       }
     }
-    if (item.kind === 'asset' && item.assets[0].role === 'coloring-swatch-photo') {
+    if (
+      item.kind === 'asset' &&
+      (item.assets[0].role === 'coloring-swatch-photo' ||
+        item.assets[0].role === 'coloring-strip-photo')
+    ) {
       const dependencyIndex = itemIndex.get(item.metadata.ownerItemId!);
       const owner = dependencyIndex === undefined ? undefined : items[dependencyIndex];
       if (

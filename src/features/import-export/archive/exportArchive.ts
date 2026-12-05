@@ -280,6 +280,23 @@ function createArchiveManifestFromData(
                 );
                 return path;
               }),
+              ...(reference.strip_photos?.length
+                ? {
+                    stripPhotoPaths: reference.strip_photos.map((filename, index) => {
+                      const path = `photos/coloring-books/${book.id}/pages/${page.pageNumber}/strip/${index + 1}.${getExtension(filename)}`;
+                      files.push(
+                        fileEntry({
+                          path,
+                          role: 'coloring-strip-photo',
+                          recordRef: `coloring-color-reference:${reference.id}`,
+                          field: 'strip_photos',
+                          originalFilename: filename,
+                        })
+                      );
+                      return path;
+                    }),
+                  }
+                : {}),
             }
           : undefined;
       const pageRef = `coloring-page:${page.id}` as const;
@@ -468,7 +485,7 @@ export async function createArchiveZipFromData(
 
   await mapWithConcurrency(manifest.files, ARCHIVE_EXPORT_FETCH_CONCURRENCY, async entry => {
     const [collectionName, recordId, filename] =
-      entry.role === 'coloring-swatch-photo'
+      entry.role === 'coloring-swatch-photo' || entry.role === 'coloring-strip-photo'
         ? [
             Collections.ColoringPageColorReferences,
             entry.recordRef.replace('coloring-color-reference:', ''),

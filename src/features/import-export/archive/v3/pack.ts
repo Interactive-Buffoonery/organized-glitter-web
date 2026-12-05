@@ -508,7 +508,11 @@ function buildPackingAtoms(items: readonly MeasuredItem[]): PackingAtom[] {
         dependencies.push(medium);
       }
     }
-    if (primary.item.kind === 'asset' && primary.item.assets[0]?.role === 'coloring-swatch-photo') {
+    const role = primary.item.kind === 'asset' ? primary.item.assets[0]?.role : undefined;
+    if (
+      primary.item.kind === 'asset' &&
+      (role === 'coloring-swatch-photo' || role === 'coloring-strip-photo')
+    ) {
       const ownerItemId = primary.item.metadata.ownerItemId;
       const owner = ownerItemId ? byId.get(ownerItemId) : undefined;
       if (!owner || owner.item.kind !== 'coloring-color-reference')

@@ -129,7 +129,17 @@ function dependencyFixtureItems(): ArchiveSourceItemV3[] {
     metadata: { position: 0, ownerItemId: reference.itemId },
     assets: [swatchSource],
   };
-  return [swatch, pagePhoto, reference, page, medium];
+  const stripSource = source('strip', 'assets/strip/strip.jpg', new Uint8Array([3]));
+  stripSource.role = 'coloring-strip-photo';
+  stripSource.field = 'strip_photos';
+  const strip: ArchiveSourceItemV3 = {
+    itemId: 'asset:strip',
+    kind: 'asset',
+    parent: pageParent,
+    metadata: { position: 0, ownerItemId: reference.itemId },
+    assets: [stripSource],
+  };
+  return [strip, swatch, pagePhoto, reference, page, medium];
 }
 
 describe('v3 packer', () => {
@@ -159,7 +169,7 @@ describe('v3 packer', () => {
       hardLimitBytes: 100000,
       maxEntries: 2,
     });
-    expect(plan.logicalItemCount).toBe(5);
+    expect(plan.logicalItemCount).toBe(6);
     const logicalCoverage = new Set(
       plan.parts.flatMap(part => part.manifest.items.map(entry => entry.itemId))
     );

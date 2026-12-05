@@ -62,6 +62,7 @@ describe('archive import dispatcher', () => {
         'coloring-page-photo': 52428800,
         'coloring-page-progress-note': 52428800,
         'coloring-swatch-photo': 52428800,
+        'coloring-strip-photo': 52428800,
       },
       maxRestoreRequestChars: 500000,
       maxMetadataStringChars: 100000,

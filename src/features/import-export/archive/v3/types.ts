@@ -21,6 +21,7 @@ export const ARCHIVE_FILE_ROLES = [
   'coloring-page-photo',
   'coloring-page-progress-note',
   'coloring-swatch-photo',
+  'coloring-strip-photo',
 ] as const;
 export type ArchiveFileRole = (typeof ARCHIVE_FILE_ROLES)[number];
 

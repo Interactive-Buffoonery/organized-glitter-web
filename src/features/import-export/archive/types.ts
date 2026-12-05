@@ -23,7 +23,8 @@ type ArchiveFileRole =
   | 'coloring-book-cover'
   | 'coloring-page-photo'
   | 'coloring-page-progress-note'
-  | 'coloring-swatch-photo';
+  | 'coloring-swatch-photo'
+  | 'coloring-strip-photo';
 
 export interface ArchiveFileEntry {
   path: string;
@@ -101,6 +102,7 @@ export interface ArchiveColorReference {
   ref: `coloring-color-reference:${string}`;
   notes: string;
   photoPaths: string[];
+  stripPhotoPaths?: string[];
 }
 
 export interface ArchiveColoringPage {

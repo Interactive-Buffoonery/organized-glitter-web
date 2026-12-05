@@ -156,6 +156,8 @@ import {
 import {
   importArchiveBundle,
   importOrganizedGlitterArchive,
+  restoreArchivedColorReference,
+  type ArchiveColorReferencePhoto,
   type ArchiveImportAdapter,
 } from '@/features/import-export/archive/importArchive';
 import type {
@@ -1268,6 +1270,35 @@ describe('archive import', () => {
     expect(serviceMocks.coloringService.updatePage).toHaveBeenCalledTimes(1);
   });
 
+  it('restores swatch photos first, then strip photos, each into its own field', async () => {
+    serviceMocks.colorReferencesService.restore.mockResolvedValue({
+      referenceId: 'reference-1',
+      addedPhotoCount: 1,
+    });
+    const result = await restoreArchivedColorReference(
+      'page-1',
+      'user-1',
+      '001',
+      [
+        { path: 'swatches/1.png', field: 'photos' },
+        { path: 'strip/1.png', field: 'strip_photos' },
+      ],
+      async path => new File(['x'], path),
+      'restore-key'
+    );
+    expect(result).toEqual({ referenceId: 'reference-1', addedPhotoCount: 2 });
+    expect(
+      serviceMocks.colorReferencesService.restore.mock.calls.map(([, , change]) => [
+        change.restoreOffset,
+        change.field,
+        change.files[0].name,
+      ])
+    ).toEqual([
+      [0, 'photos', 'swatches/1.png'],
+      [1, 'strip_photos', 'strip/1.png'],
+    ]);
+  });
+
   it('stops color reference photo restores when the account changes', async () => {
     const file = await sessionBookArchiveFile(1, {
       colorReference: {
@@ -1380,9 +1411,16 @@ describe('color reference archive round trips', () => {
     { notes: '', photos: ['one.png', 'two.png'], addedPhotoCount: 0 },
     { notes: '  001\nBR 709 + RY 08  ', photos: [] },
     { notes: '  001\nBR 709 + RY 08  ', photos: ['one.png', 'two.png'] },
+    { notes: '', photos: ['one.png'], stripPhotos: ['strip.png'] },
+    { notes: '', photos: [], stripPhotos: ['strip.png'] },
   ])(
     'round trips notes and sheets without page/progress photos: %j',
-    async ({ notes, photos, addedPhotoCount = photos.length }) => {
+    async ({
+      notes,
+      photos,
+      stripPhotos = [] as string[],
+      addedPhotoCount = photos.length + stripPhotos.length,
+    }) => {
       const page = makeColoringPage();
       const data: ArchiveExportSourceData = {
         projects: [],
@@ -1424,6 +1462,7 @@ describe('color reference archive round trips', () => {
             user: 'user-1',
             notes,
             photos,
+            strip_photos: stripPhotos,
             created: '',
             updated: '',
             collectionId: 'refs',
@@ -1440,7 +1479,10 @@ describe('color reference archive round trips', () => {
         ),
       });
       expect(manifest.schemaVersion).toBe(2);
-      expect(manifest.files.every(file => file.role === 'coloring-swatch-photo')).toBe(true);
+      expect(manifest.files.map(file => [file.role, file.field])).toEqual([
+        ...photos.map(() => ['coloring-swatch-photo', 'photos']),
+        ...stripPhotos.map(() => ['coloring-strip-photo', 'strip_photos']),
+      ]);
       expect(manifest.coloringBooks[0].pages[0].photoPaths).toEqual([]);
       expect(manifest.coloringBooks[0].pages[0].progressNotes).toEqual([]);
       const zip = await JSZip.loadAsync(blob);
@@ -1471,15 +1513,18 @@ describe('color reference archive round trips', () => {
         expect.any(Function),
         'fixture-archive:coloring-page:page-1'
       );
-      const [, , restoredPhotoPaths, loadPhoto] = restore.mock.calls[0] as [
+      const [, , restoredPhotos, loadPhoto] = restore.mock.calls[0] as [
         string,
         string,
-        string[],
+        ArchiveColorReferencePhoto[],
         (path: string) => Promise<File>,
         string,
       ];
-      expect(restoredPhotoPaths).toHaveLength(photos.length);
-      for (const path of restoredPhotoPaths) {
+      expect(restoredPhotos.map(photo => photo.field)).toEqual([
+        ...photos.map(() => 'photos'),
+        ...stripPhotos.map(() => 'strip_photos'),
+      ]);
+      for (const { path } of restoredPhotos) {
         const file = await loadPhoto(path);
         expect(
           await new Promise<string>(resolve => {

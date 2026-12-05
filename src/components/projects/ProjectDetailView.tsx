@@ -17,7 +17,7 @@ import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProjectType, ProjectStatus, ProgressNote } from '@/types/project';
 import type { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
-import ImageGallery from '@/components/projects/ImageGallery';
+import { ProjectCoverViewer } from '@/components/projects/ProjectCoverViewer';
 import ProjectCoverImageEditor from '@/components/projects/ProjectCoverImageEditor';
 import { ProjectByline } from './ProjectDetailFacts';
 import { ProjectStatusSummary, ProjectKitAbout, ProjectKitTags } from './ProjectKitSummary';
@@ -137,22 +137,8 @@ const ProjectDeleteDialog = ({
 
 const ProjectHeroImage = ({ project }: { project: ProjectType }) => (
   <div className="relative mx-auto w-full sm:max-w-[480px]">
-    {project.imageUrl ? (
-      <>
-        <div className="overflow-hidden sm:rounded-2xl">
-          <ImageGallery
-            imageUrl={project.imageUrl}
-            alt={project.title}
-            previewFit="contain"
-            size="full"
-          />
-        </div>
-        <div className="absolute top-3 right-3">
-          <ProjectCoverImageEditor project={project} />
-        </div>
-      </>
-    ) : (
-      <div className="bg-card border-border flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
+    {!project.imageUrl && (
+      <div className="bg-card border-border mb-3 flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
         <div className="flex max-w-[280px] flex-col items-center text-center">
           <p className="text-foreground text-lg font-semibold">No cover photo yet</p>
           <p className="text-muted-foreground mt-2 mb-5 text-sm leading-relaxed">
@@ -162,6 +148,7 @@ const ProjectHeroImage = ({ project }: { project: ProjectType }) => (
         </div>
       </div>
     )}
+    <ProjectCoverViewer project={project} />
   </div>
 );
 

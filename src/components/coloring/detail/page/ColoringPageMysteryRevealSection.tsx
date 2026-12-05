@@ -46,14 +46,11 @@ export function ColoringPageMysteryRevealSection({
     return (
       <Section landmark={false}>
         <form onSubmit={handleSubmit} className="space-y-4" aria-label={`${revealLabel} form`}>
+          <SectionHeading>{revealLabel}</SectionHeading>
           <div>
-            <SectionHeading>{revealLabel}</SectionHeading>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Save the subject that appeared after coloring this page.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="revealed-subject">Revealed subject</Label>
+            <Label htmlFor="revealed-subject" className="sr-only">
+              Revealed subject
+            </Label>
             <Input
               id="revealed-subject"
               value={revealedSubject}

@@ -334,7 +334,7 @@ function ColorKeyEditor({
           </Button>
         ) : null}
       </div>
-      {photos}
+      {!query.isPending && !query.isError ? photos : null}
       {query.isPending && <p role="status">Loading colors…</p>}
       {query.isError && (
         <div role="alert">

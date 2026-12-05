@@ -7,6 +7,7 @@ import { ColorKeySection } from '../ColorKeySection';
 
 const state = vi.hoisted(() => ({
   rows: [] as unknown[],
+  queryStatus: 'success' as 'success' | 'pending' | 'error',
   history: [] as unknown[],
   requests: {} as Record<string, unknown>,
   setup: vi.fn(),
@@ -27,8 +28,8 @@ vi.mock('@/hooks/useAuth', () => ({
 vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
   useColorKeys: () => ({
     data: state.rows,
-    isPending: false,
-    isError: false,
+    isPending: state.queryStatus === 'pending',
+    isError: state.queryStatus === 'error',
     refetch: state.refetch,
   }),
   useColorKeyHistory: () => ({ data: state.history }),
@@ -97,6 +98,7 @@ const key = (id: string, position: number, symbol: string, extra: Partial<ColorK
 beforeEach(() => {
   window.localStorage.clear();
   state.rows = [];
+  state.queryStatus = 'success';
   state.history = [];
   state.requests = {};
   for (const mock of [
@@ -640,6 +642,12 @@ describe('Color key entry', () => {
     expect(screen.getByRole('combobox', { name: 'Code' })).toHaveFocus();
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.getAllByText('Swatch photos')).toHaveLength(1);
+  });
+
+  it.each(['pending', 'error'] as const)('hides the photos while the color key is %s', status => {
+    state.queryStatus = status;
+    render(<ColorKeySection pageId="page-1" photos={<p>Swatch photos</p>} />);
+    expect(screen.queryByText('Swatch photos')).toBeNull();
   });
 
   it('deletes a row after confirming', async () => {

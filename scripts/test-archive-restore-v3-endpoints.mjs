@@ -596,6 +596,7 @@ try {
   const referenceResult = await created(reference, 'coloring_page_color_references');
   assert.equal(referenceResult.record.page, pageResult.record.id);
   assert.equal(referenceResult.record.notes, 'Skin palette');
+  assert.equal(referenceResult.record.kind, 'strip');
 
   const keyMetadata = {
     position: 0,
@@ -1034,6 +1035,43 @@ try {
   const swatchResult = await created(swatch, 'coloring_page_color_references');
   assert.equal(swatchResult.record.id, referenceResult.record.id);
   assert.equal(swatchResult.record.photos.length, 1);
+
+  const swatchSheet = complete({
+    itemId: 'coloring-color-reference:all-kinds-swatch',
+    kind: 'coloring-color-reference',
+    digest: digest('d'),
+    parent: pageItem,
+    metadata: { notes: 'Picked codes', kind: 'swatch' },
+  });
+  const swatchSheetResult = await created(swatchSheet, 'coloring_page_color_references');
+  assert.equal(swatchSheetResult.record.kind, 'swatch');
+  assert.notEqual(swatchSheetResult.record.id, referenceResult.record.id);
+  const swatchSheetPhoto = complete(
+    {
+      itemId: 'asset:swatch-sheet',
+      kind: 'asset',
+      digest: digest('e'),
+      parent: pageItem,
+      metadata: { position: 0, ownerItemId: swatchSheet.itemId },
+    },
+    [asset('swatch-sheet-photo', 'coloring-swatch-photo', 'photos')]
+  );
+  const swatchSheetPhotoResult = await created(swatchSheetPhoto, 'coloring_page_color_references');
+  assert.equal(swatchSheetPhotoResult.record.id, swatchSheetResult.record.id);
+  assert.equal(swatchSheetPhotoResult.record.photos.length, 1);
+  assert.equal(
+    (await getRecord('coloring_page_color_references', referenceResult.record.id, authHeaders)).body
+      .photos.length,
+    1
+  );
+  const invalidKind = complete({
+    itemId: 'coloring-color-reference:all-kinds-invalid',
+    kind: 'coloring-color-reference',
+    digest: digest('f'),
+    parent: pageItem,
+    metadata: { notes: '', kind: 'marker' },
+  });
+  expectStatus(await restore(invalidKind), 400);
 
   assert.equal(
     (await getRecord('projects', projectResult.record.id, outsider.headers)).response.status,

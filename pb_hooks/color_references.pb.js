@@ -10,6 +10,7 @@ routerAdd(
 
     const body = new DynamicModel({
       action: '',
+      kind: '',
       notes: '',
       baselineNotes: '',
       filename: '',
@@ -20,6 +21,11 @@ routerAdd(
     e.bindBody(body);
     if (['photos', 'notes', 'remove', 'restore'].indexOf(body.action) === -1) {
       throw new BadRequestError('Invalid color reference action.');
+    }
+    // Clients that predate swatch photos send no kind; they mean the strip.
+    const kind = body.kind || 'strip';
+    if (kind !== 'strip' && kind !== 'swatch') {
+      throw new BadRequestError('Invalid color reference kind.');
     }
     let files = [];
     if (body.action === 'photos' || body.action === 'restore') {
@@ -56,11 +62,11 @@ routerAdd(
       if (book.getString('user') !== userId) throw new ForbiddenError();
       const records = txApp.findRecordsByFilter(
         'coloring_page_color_references',
-        'page = {:page}',
+        'page = {:page} && kind = {:kind}',
         '',
         1,
         0,
-        { page: pageId }
+        { page: pageId, kind }
       );
       let record = records.length ? records[0] : null;
       if (record && record.getString('user') !== userId) throw new ForbiddenError();
@@ -130,6 +136,7 @@ routerAdd(
         record = new Record(txApp.findCollectionByNameOrId('coloring_page_color_references'));
         record.set('page', pageId);
         record.set('user', userId);
+        record.set('kind', kind);
       }
       if (body.action === 'notes') {
         if (

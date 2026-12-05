@@ -4,13 +4,14 @@ migrate(
   app => {
     const collection = app.findCollectionByNameOrId('coloring_page_color_references');
     const field = collection.fields.getByName('photos');
-    field.thumbs = ['320x320f', '0x240', '640x0'];
+    const thumbs = field.thumbs || [];
+    if (!thumbs.includes('640x0')) field.thumbs = [...thumbs, '640x0'];
     return app.save(collection);
   },
   app => {
     const collection = app.findCollectionByNameOrId('coloring_page_color_references');
     const field = collection.fields.getByName('photos');
-    field.thumbs = ['320x320f', '0x240'];
+    field.thumbs = (field.thumbs || []).filter(thumb => thumb !== '640x0');
     return app.save(collection);
   }
 );

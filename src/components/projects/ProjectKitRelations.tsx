@@ -32,27 +32,25 @@ const noSelection = '__none__';
 const nameOnlySelection = '__current__';
 
 interface KitRelationRowProps {
+  projectId: string;
   field: KitRelation;
   savedId?: string;
   savedName?: string;
   options: RelationOption[];
   optionsLoading: boolean;
   optionsFailed: boolean;
-  isSaving: boolean;
   create: (name: string, website: string) => Promise<RelationOption>;
-  select: (option: RelationOption | null) => Promise<unknown>;
 }
 
 function KitRelationRow({
+  projectId,
   field,
   savedId,
   savedName,
   options,
   optionsLoading,
   optionsFailed,
-  isSaving,
   create,
-  select,
 }: KitRelationRowProps) {
   const inputId = useId();
   const [open, setOpen] = useState(false);
@@ -61,11 +59,28 @@ function KitRelationRow({
   const [created, setCreated] = useState<RelationOption | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
+  const update = useProjectFieldUpdateMutation<{
+    projectId: string;
+    option: RelationOption | null;
+  }>({
+    label: 'kit details',
+    scope: { id: `kit-relations:${projectId}` },
+    buildFormData: async ({ option }) => {
+      const data = new FormData();
+      data.set(field, option?.id ?? '');
+      return data;
+    },
+    serverPatch: (data, { option }) => ({
+      [`${field}Id`]: data[`${field}Id`] || undefined,
+      [field]: option && data[`${field}Id`] === option.id ? option.name : undefined,
+    }),
+  });
+  const select = (option: RelationOption | null) => update.mutateAsync({ projectId, option });
   const label = labels[field];
   const currentValue = savedId || (savedName ? nameOnlySelection : noSelection);
   const missingOption = currentValue !== noSelection && !options.some(o => o.id === currentValue);
   const fallbackLabel = optionsLoading || optionsFailed ? `Saved ${field}` : `Unavailable ${field}`;
-  const saving = isSubmitting || isSaving;
+  const saving = isSubmitting || update.isPending;
   const canSave = !saving && Boolean(name.trim());
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -204,48 +219,30 @@ export function ProjectKitRelations({ project }: { project: ProjectType }) {
   const { companies, artists, isLoading, error } = useMetadata();
   const createCompany = useCreateCompany({ notifyOnSuccess: false });
   const createArtist = useCreateArtist({ notifyOnSuccess: false });
-  const update = useProjectFieldUpdateMutation<{
-    projectId: string;
-    field: KitRelation;
-    option: RelationOption | null;
-  }>({
-    label: 'kit details',
-    buildFormData: async ({ field, option }) => {
-      const data = new FormData();
-      data.set(field, option?.id ?? '');
-      return data;
-    },
-    serverPatch: (data, { field, option }) => ({
-      [`${field}Id`]: data[`${field}Id`] || undefined,
-      [field]: option && data[`${field}Id`] === option.id ? option.name : undefined,
-    }),
-  });
 
   return (
     <>
       <KitRelationRow
+        projectId={project.id}
         field="company"
         savedId={project.companyId}
         savedName={project.company}
         options={companies}
         optionsLoading={isLoading.companies}
         optionsFailed={Boolean(error?.companies)}
-        isSaving={update.isPending}
         create={(name, website) =>
           createCompany.mutateAsync({ name, website_url: website || undefined })
         }
-        select={option => update.mutateAsync({ projectId: project.id, field: 'company', option })}
       />
       <KitRelationRow
+        projectId={project.id}
         field="artist"
         savedId={project.artistId}
         savedName={project.artist}
         options={artists}
         optionsLoading={isLoading.artists}
         optionsFailed={Boolean(error?.artists)}
-        isSaving={update.isPending}
         create={name => createArtist.mutateAsync({ name })}
-        select={option => update.mutateAsync({ projectId: project.id, field: 'artist', option })}
       />
     </>
   );

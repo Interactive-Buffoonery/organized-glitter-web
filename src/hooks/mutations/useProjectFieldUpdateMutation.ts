@@ -28,6 +28,9 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
    */
   label: string;
 
+  /** Mutations with the same scope run in order. */
+  scope?: { id: string };
+
   /** Validate input that does not depend on the saved project before any read. */
   validateInput?: (input: TInput, ctx: ProjectFieldUpdateBuildContext) => void | Promise<void>;
 
@@ -99,6 +102,7 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
   const userTimezone = useUserTimezone();
 
   return useMutation({
+    scope: config.scope,
     mutationFn: async (input: TInput) => {
       if (!user?.id) {
         throw new Error('User not authenticated');

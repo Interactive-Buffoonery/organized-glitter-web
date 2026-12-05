@@ -186,9 +186,15 @@ describe('About this kit relations', () => {
 
   it('closes the add dialog during a save and attaches the artist when it finishes', async () => {
     let finishCreate!: (artist: { id: string; name: string }) => void;
+    let finishCompany!: (project: { companyId: string }) => void;
     mocks.createArtist.mockReturnValueOnce(
       new Promise(resolve => {
         finishCreate = resolve;
+      })
+    );
+    mocks.update.mockReturnValueOnce(
+      new Promise(resolve => {
+        finishCompany = resolve;
       })
     );
     const user = setup();
@@ -203,12 +209,23 @@ describe('About this kit relations', () => {
     await waitFor(() => expect(addArtist).toHaveFocus());
     await user.click(addArtist);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Artist' })).toBeDisabled();
+    const artist = screen.getByRole('combobox', { name: 'Artist' });
+    expect(artist).toBeDisabled();
+
+    const company = screen.getByRole('combobox', { name: 'Company' });
+    await user.click(company);
+    await user.click(screen.getByRole('option', { name: 'Jolly Gem Shop' }));
+    await waitFor(() => expect(company).toBeDisabled());
 
     await act(async () => finishCreate({ id: 'new-artist', name: 'Auclair Studio' }));
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Auclair Studio')
-    );
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+    expect(artist).toBeDisabled();
+    expect(artist).toHaveTextContent('No artist');
+    expect(company).toBeDisabled();
+
+    await act(async () => finishCompany({ companyId: 'company-1' }));
+    await waitFor(() => expect(company).toHaveTextContent('Jolly Gem Shop'));
+    await waitFor(() => expect(artist).toHaveTextContent('Auclair Studio'));
   });
 
   it('creates a company with its website and selects it on the kit', async () => {

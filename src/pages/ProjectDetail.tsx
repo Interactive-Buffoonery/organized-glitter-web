@@ -263,6 +263,7 @@ const ProjectDetail = () => {
       <div className="text-foreground">
         <ProjectContentErrorBoundary projectId={projectId}>
           <ProjectDetailView
+            key={typedProject.id}
             project={typedProject}
             isMobile={isMobile}
             navigationState={

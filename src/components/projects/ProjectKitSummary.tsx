@@ -10,6 +10,7 @@ import KitFieldEditor from './KitFieldEditor';
 import { ProjectKitRelations } from './ProjectKitRelations';
 import { getVisibleProjectDates, PROJECT_DATES, formatKitDate } from './projectDetailDates';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
+import type { KitRelationEditors } from '@/hooks/mutations/useProjectKitRelations';
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
@@ -88,7 +89,13 @@ export function ProjectStatusSummary({
   );
 }
 
-export function ProjectKitAbout({ project }: { project: ProjectType }) {
+export function ProjectKitAbout({
+  project,
+  relationEditors,
+}: {
+  project: ProjectType;
+  relationEditors: KitRelationEditors;
+}) {
   const [field, setField] = useState<KitField | null>(null);
   const href = safeKitUrl(project.sourceUrl);
   const rows: { field: KitField; label: string; value?: string }[] = [
@@ -108,7 +115,7 @@ export function ProjectKitAbout({ project }: { project: ProjectType }) {
     <section className="border-border/60 border-t pt-6">
       <SectionHeading className="mb-3">About this kit</SectionHeading>
       <dl className="text-sm">
-        <ProjectKitRelations key={project.id} project={project} />
+        <ProjectKitRelations project={project} editors={relationEditors} />
         {rows.map(row => (
           <div
             key={row.field}

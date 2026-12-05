@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,99 +18,57 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useCreateArtist } from '@/hooks/mutations/useArtistMutations';
-import { useCreateCompany } from '@/hooks/mutations/useCompanyMutations';
-import { useProjectFieldUpdateMutation } from '@/hooks/mutations/useProjectFieldUpdateMutation';
+import type {
+  KitRelation,
+  KitRelationEditor,
+  KitRelationEditors,
+  KitRelationOption,
+} from '@/hooks/mutations/useProjectKitRelations';
 import { useMetadata } from '@/contexts/MetadataContext';
-import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import type { ProjectType } from '@/types/project';
 
-type KitRelation = 'company' | 'artist';
-type RelationOption = { id: string; name: string };
 const labels = { company: 'Company', artist: 'Artist' };
 const noSelection = '__none__';
 const nameOnlySelection = '__current__';
 
 interface KitRelationRowProps {
-  projectId: string;
   field: KitRelation;
+  editor: KitRelationEditor;
   savedId?: string;
   savedName?: string;
-  options: RelationOption[];
+  options: KitRelationOption[];
   optionsLoading: boolean;
   optionsFailed: boolean;
-  create: (name: string, website: string) => Promise<RelationOption>;
 }
 
 function KitRelationRow({
-  projectId,
   field,
+  editor,
   savedId,
   savedName,
   options,
   optionsLoading,
   optionsFailed,
-  create,
 }: KitRelationRowProps) {
   const inputId = useId();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [website, setWebsite] = useState('');
-  const [created, setCreated] = useState<RelationOption | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const isSubmittingRef = useRef(false);
-  const update = useProjectFieldUpdateMutation<{
-    projectId: string;
-    option: RelationOption | null;
-  }>({
-    label: 'kit details',
-    scope: { id: `kit-relations:${projectId}` },
-    buildFormData: async ({ option }) => {
-      const data = new FormData();
-      data.set(field, option?.id ?? '');
-      return data;
-    },
-    serverPatch: (data, { option }) => ({
-      [`${field}Id`]: data[`${field}Id`] || undefined,
-      [field]: option && data[`${field}Id`] === option.id ? option.name : undefined,
-    }),
-  });
-  const select = (option: RelationOption | null) => update.mutateAsync({ projectId, option });
+  const {
+    open,
+    onOpenChange,
+    name,
+    setName,
+    website,
+    setWebsite,
+    created,
+    isSubmitting,
+    saving,
+    canSave,
+    choose,
+    save,
+  } = editor;
   const label = labels[field];
   const currentValue = savedId || (savedName ? nameOnlySelection : noSelection);
   const missingOption = currentValue !== noSelection && !options.some(o => o.id === currentValue);
   const fallbackLabel = optionsLoading || optionsFailed ? `Saved ${field}` : `Unavailable ${field}`;
-  const saving = isSubmitting || update.isPending;
-  const canSave = !saving && Boolean(name.trim());
-
-  const resetDraft = () => {
-    setName('');
-    setWebsite('');
-    setCreated(null);
-  };
-
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSave || isSubmittingRef.current) return;
-
-    const session = captureSessionIdentity();
-    isSubmittingRef.current = true;
-    setIsSubmitting(true);
-    try {
-      const option = created ?? (await create(name.trim(), website.trim()));
-      if (!isCurrentSessionIdentity(session)) return;
-      setCreated(option);
-      await select(option);
-      resetDraft();
-      setOpen(false);
-    } catch {
-      // The create and attach mutations report their own errors.
-    } finally {
-      isSubmittingRef.current = false;
-      setIsSubmitting(false);
-    }
-  };
-
   return (
     <div className="border-border/40 flex min-h-11 items-center justify-between gap-3 border-b py-0.5">
       <dt className="text-muted-foreground shrink-0">{label}</dt>
@@ -119,9 +77,8 @@ function KitRelationRow({
           disabled={saving}
           value={currentValue}
           onValueChange={value => {
-            if (saving || isSubmittingRef.current) return;
             const option = value === noSelection ? null : options.find(item => item.id === value);
-            if (option !== undefined) void select(option).catch(() => {});
+            if (option !== undefined) choose(option);
           }}
         >
           <SelectTrigger aria-label={label} aria-busy={saving} className="min-h-11 min-w-0 gap-2">
@@ -146,14 +103,7 @@ function KitRelationRow({
             )}
           </SelectContent>
         </Select>
-        <Dialog
-          open={open}
-          onOpenChange={next => {
-            if (next && (saving || isSubmittingRef.current)) return;
-            if (!next && !isSubmitting && !isSubmittingRef.current) resetDraft();
-            setOpen(next);
-          }}
-        >
+        <Dialog open={open} onOpenChange={onOpenChange}>
           <DialogTrigger asChild>
             <Button
               type="button"
@@ -170,7 +120,13 @@ function KitRelationRow({
             <DialogDescription className="sr-only">
               Add a new {field} to your list and select it for this kit.
             </DialogDescription>
-            <form onSubmit={save} className="space-y-4">
+            <form
+              onSubmit={event => {
+                event.preventDefault();
+                void save();
+              }}
+              className="space-y-4"
+            >
               <div className="space-y-2">
                 <Label htmlFor={inputId}>Name</Label>
                 <Input
@@ -218,34 +174,34 @@ function KitRelationRow({
   );
 }
 
-export function ProjectKitRelations({ project }: { project: ProjectType }) {
+export function ProjectKitRelations({
+  project,
+  editors,
+}: {
+  project: ProjectType;
+  editors: KitRelationEditors;
+}) {
   const { companies, artists, isLoading, error } = useMetadata();
-  const createCompany = useCreateCompany({ notifyOnSuccess: false });
-  const createArtist = useCreateArtist({ notifyOnSuccess: false });
 
   return (
     <>
       <KitRelationRow
-        projectId={project.id}
         field="company"
+        editor={editors.company}
         savedId={project.companyId}
         savedName={project.company}
         options={companies}
         optionsLoading={isLoading.companies}
         optionsFailed={Boolean(error?.companies)}
-        create={(name, website) =>
-          createCompany.mutateAsync({ name, website_url: website || undefined })
-        }
       />
       <KitRelationRow
-        projectId={project.id}
         field="artist"
+        editor={editors.artist}
         savedId={project.artistId}
         savedName={project.artist}
         options={artists}
         optionsLoading={isLoading.artists}
         optionsFailed={Boolean(error?.artists)}
-        create={name => createArtist.mutateAsync({ name })}
       />
     </>
   );

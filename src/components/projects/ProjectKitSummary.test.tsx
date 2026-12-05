@@ -1,9 +1,12 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '@/hooks/queries/queryKeys';
+import { useProjectKitRelations } from '@/hooks/mutations/useProjectKitRelations';
 import type { ProjectType } from '@/types/project';
+import ProjectDetailView from './ProjectDetailView';
 import { ProjectKitAbout } from './ProjectKitSummary';
 
 const mocks = vi.hoisted(() => ({
@@ -43,24 +46,46 @@ const project: ProjectType = {
   updatedAt: '',
 };
 
-function setup(initialData = project) {
+function About({ project }: { project: ProjectType }) {
+  const relationEditors = useProjectKitRelations(project.id);
+  return <ProjectKitAbout project={project} relationEditors={relationEditors} />;
+}
+
+function setup(initialData = project, responsive = false) {
   const queryClient = new QueryClient();
+  queryClient.setQueryData(queryKeys.progressNotes.list(project.id), []);
   const queryKey = queryKeys.projects.detail(project.id);
-  function Detail() {
+  function Detail({ isMobile }: { isMobile: boolean }) {
     const { data } = useQuery({
       queryKey,
       queryFn: async () => initialData,
       initialData,
       enabled: false,
     });
-    return <ProjectKitAbout project={data} />;
+    return responsive ? (
+      <ProjectDetailView
+        project={data}
+        isMobile={isMobile}
+        onStatusChange={() => {}}
+        onUpdateNotes={async () => {}}
+        onArchive={() => {}}
+        onDelete={() => {}}
+        navigateToEdit={() => {}}
+        user={null}
+      />
+    ) : (
+      <About project={data} />
+    );
   }
-  render(
+  const tree = (isMobile: boolean) => (
     <QueryClientProvider client={queryClient}>
-      <Detail />
+      <MemoryRouter>
+        <Detail isMobile={isMobile} />
+      </MemoryRouter>
     </QueryClientProvider>
   );
-  return userEvent.setup();
+  const { rerender } = render(tree(false));
+  return { user: userEvent.setup(), setMobile: (mobile: boolean) => rerender(tree(mobile)) };
 }
 
 describe('About this kit relations', () => {
@@ -101,7 +126,7 @@ describe('About this kit relations', () => {
         isLoading: { companies: loading, artists: false },
         error: { companies: error, artists: null },
       });
-      const user = setup({
+      const { user } = setup({
         ...project,
         companyId: 'company-1',
         artist: 'Hannah Lynn',
@@ -117,7 +142,7 @@ describe('About this kit relations', () => {
   );
 
   it('selects a saved company inline and clears it without writing the artist', async () => {
-    const user = setup();
+    const { user } = setup();
     const company = screen.getByRole('combobox', { name: 'Company' });
     expect(company).toHaveTextContent('No company');
 
@@ -135,7 +160,7 @@ describe('About this kit relations', () => {
   });
 
   it('uses the selected artist ID even when saved records have the same name', async () => {
-    const user = setup({ ...project, artist: 'Hannah Lynn', artistId: 'artist-2' });
+    const { user } = setup({ ...project, artist: 'Hannah Lynn', artistId: 'artist-2' });
     const artist = screen.getByRole('combobox', { name: 'Artist' });
     expect(artist).toHaveTextContent('Hannah Lynn');
 
@@ -155,7 +180,7 @@ describe('About this kit relations', () => {
         failAttachment = reject;
       })
     );
-    const user = setup();
+    const { user } = setup();
     const addArtist = screen.getByRole('button', { name: 'Add artist' });
     await user.click(addArtist);
     const dialog = screen.getByRole('dialog', { name: 'Add artist' });
@@ -181,7 +206,7 @@ describe('About this kit relations', () => {
   });
 
   it('creates and attaches one artist when the form receives two submits before rendering', async () => {
-    const user = setup();
+    const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'Add artist' }));
     const dialog = screen.getByRole('dialog', { name: 'Add artist' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Auclair Studio');
@@ -197,7 +222,41 @@ describe('About this kit relations', () => {
     expect(mocks.update).toHaveBeenCalledTimes(1);
   });
 
-  it('closes the add dialog during a save and attaches the artist when it finishes', async () => {
+  it('starts a fresh Add after the dropdown attaches a previously created artist', async () => {
+    let failAttachment!: (error: Error) => void;
+    mocks.update.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        failAttachment = reject;
+      })
+    );
+    const { user, setMobile } = setup();
+    const addArtist = screen.getByRole('button', { name: 'Add artist' });
+    await user.click(addArtist);
+    const dialog = screen.getByRole('dialog', { name: 'Add artist' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Auclair Studio');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    mocks.metadata.mockReturnValue({
+      ...mocks.metadata(),
+      artists: [{ id: 'new-artist', name: 'Auclair Studio' }],
+    });
+    setMobile(false);
+    await act(async () => failAttachment(new Error('Could not save project')));
+    const artist = screen.getByRole('combobox', { name: 'Artist' });
+    await waitFor(() => expect(artist).toBeEnabled());
+    await user.click(artist);
+    await user.click(await screen.findByRole('option', { name: 'Auclair Studio' }));
+    await waitFor(() => expect(artist).toHaveTextContent('Auclair Studio'));
+    await user.click(addArtist);
+
+    const next = screen.getByRole('dialog', { name: 'Add artist' });
+    expect(within(next).getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    expect(within(next).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps the artist save pending after closing Add and switching to mobile', async () => {
     let finishCreate!: (artist: { id: string; name: string }) => void;
     let finishCompany!: (project: { companyId: string }) => void;
     mocks.createArtist.mockReturnValueOnce(
@@ -210,7 +269,7 @@ describe('About this kit relations', () => {
         finishCompany = resolve;
       })
     );
-    const user = setup();
+    const { user, setMobile } = setup(project, true);
     const addArtist = screen.getByRole('button', { name: 'Add artist' });
     await user.click(addArtist);
     const dialog = screen.getByRole('dialog', { name: 'Add artist' });
@@ -222,6 +281,7 @@ describe('About this kit relations', () => {
     await waitFor(() => expect(addArtist).toHaveFocus());
     await user.click(addArtist);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    setMobile(true);
     const artist = screen.getByRole('combobox', { name: 'Artist' });
     expect(artist).toBeDisabled();
 
@@ -242,7 +302,7 @@ describe('About this kit relations', () => {
   });
 
   it('creates a company with its website and selects it on the kit', async () => {
-    const user = setup();
+    const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'Add company' }));
     const dialog = screen.getByRole('dialog', { name: 'Add company' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Dreamer Designs');

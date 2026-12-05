@@ -209,26 +209,6 @@ describe('ColoringBookForm', () => {
     onCreateIllustrator: vi.fn(),
   };
 
-  it('keeps edits that arrive while the status prompt is open', async () => {
-    const user = userEvent.setup();
-    const onSubmit = vi.fn().mockResolvedValue(true);
-    const { findByRole, getByRole, getByLabelText, queryByRole } = renderWithProviders(
-      <ColoringBookForm
-        {...baseProps}
-        onSubmit={onSubmit}
-        initialBook={{ ...coloringBook(), status: 'completed', dateCompleted: '2026-09-20' }}
-      />
-    );
-    await user.click(getByRole('combobox', { name: 'Status' }));
-    await user.click(getByRole('option', { name: 'In progress' }));
-    await findByRole('alertdialog');
-    fireEvent.change(getByLabelText('Notes'), { target: { value: 'Newer note' } });
-    await user.click(getByRole('button', { name: 'Change status' }));
-    await waitFor(() => expect(queryByRole('alertdialog')).not.toBeInTheDocument());
-    expect(getByLabelText('Notes')).toHaveValue('Newer note');
-    expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('In progress');
-  });
-
   it('keeps a newer completion date and recomputes status after confirmation', async () => {
     const user = userEvent.setup();
     const view = renderWithProviders(
@@ -248,7 +228,7 @@ describe('ColoringBookForm', () => {
     expect(view.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Completed');
   });
 
-  it('confirms a saved Completed status change and keeps the date', async () => {
+  it('keeps the saved completion date and edits made during status confirmation', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(true);
     const { findByRole, getByRole, getByLabelText, queryByRole } = renderWithProviders(
@@ -266,13 +246,21 @@ describe('ColoringBookForm', () => {
     expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('Completed');
     await user.click(getByRole('combobox', { name: 'Status' }));
     await user.click(getByRole('option', { name: 'In progress' }));
-    await user.click(await findByRole('button', { name: 'Change status' }));
+    const confirmChange = await findByRole('button', { name: 'Change status' });
+    fireEvent.change(getByLabelText('Notes'), { target: { value: 'Newer note' } });
+    await user.click(confirmChange);
     await waitFor(() => expect(queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('In progress');
+    expect(getByLabelText('Notes')).toHaveValue('Newer note');
     expect(getByLabelText('Completed')).toHaveValue('2026-09-20');
     await user.click(getByRole('button', { name: 'Add book' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'in_progress', dateCompleted: '2026-09-20' }),
+        expect.objectContaining({
+          status: 'in_progress',
+          dateCompleted: '2026-09-20',
+          notes: 'Newer note',
+        }),
         expect.any(Function),
         0
       )

@@ -1,5 +1,6 @@
 import { archiveColorKeySchema } from './colorKeySchema';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
+import { ALBUM_LIMIT } from '@/features/project-cover-album/coverAlbumCommands';
 import { assertArchiveManifestRecordLimits } from '@/features/import-export/archive/archiveImportLimits';
 import type {
   ArchiveWarning,
@@ -38,7 +39,8 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
   if (
     manifest.schemaVersion !== 1 &&
     manifest.schemaVersion !== 2 &&
-    manifest.schemaVersion !== 4
+    manifest.schemaVersion !== 4 &&
+    manifest.schemaVersion !== 5
   ) {
     throw new Error(`Unsupported archive schema version: ${String(manifest.schemaVersion)}`);
   }
@@ -90,6 +92,17 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
     assertArray(project.progressNotes, 'diamond project progressNotes');
     if (project.coverPhotoPath && !isSafeArchivePath(project.coverPhotoPath)) {
       throw new Error(`Archive contains an unsafe file path: ${project.coverPhotoPath}`);
+    }
+    if (project.albumPhotoPaths !== undefined) {
+      assertArray(project.albumPhotoPaths, 'diamond project albumPhotoPaths');
+      if (project.albumPhotoPaths.length > ALBUM_LIMIT) {
+        throw new Error(`Archive diamond project has more than ${ALBUM_LIMIT} album photos`);
+      }
+      project.albumPhotoPaths.forEach(path => {
+        if (typeof path !== 'string' || !isSafeArchivePath(path)) {
+          throw new Error(`Archive contains an unsafe file path: ${String(path)}`);
+        }
+      });
     }
     project.progressNotes.forEach(note => {
       if (note.imagePath && !isSafeArchivePath(note.imagePath)) {
@@ -214,6 +227,7 @@ function collectManifestPhotoPaths(manifest: OrganizedGlitterArchiveManifestV1):
 
   manifest.diamondProjects.forEach(project => {
     if (project.coverPhotoPath) paths.add(project.coverPhotoPath);
+    project.albumPhotoPaths?.forEach(path => paths.add(path));
     project.progressNotes.forEach(note => {
       if (note.imagePath) paths.add(note.imagePath);
     });

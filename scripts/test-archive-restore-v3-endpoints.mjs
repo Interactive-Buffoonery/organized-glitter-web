@@ -1346,6 +1346,34 @@ try {
   );
   const afterRollback = expectStatus(await getRecord('coloring_pages', pageResult.record.id), 200);
   assert.deepEqual(afterRollback.photos, beforeRollback.photos);
+
+  const legacyProjectForm = albumCount => {
+    const form = new FormData();
+    form.set('title', `Legacy album ${albumCount}`);
+    form.set('status', 'progress');
+    form.append('image', new Blob([bytes], { type: 'image/png' }), 'cover.png');
+    for (let index = 0; index < albumCount; index += 1)
+      form.append('album', new Blob([bytes], { type: 'image/png' }), `album-${index}.png`);
+    return form;
+  };
+  const restoreLegacyProject = form =>
+    json(
+      fetch(`${baseUrl}/api/archive/restore-diamond-project`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: form,
+      })
+    );
+  const legacyAlbum = expectStatus(await restoreLegacyProject(legacyProjectForm(2)), 200);
+  const legacyAlbumRecord = expectStatus(await getRecord('projects', legacyAlbum.id), 200);
+  assert.ok(legacyAlbumRecord.image, 'legacy restore keeps the cover');
+  assert.equal(legacyAlbumRecord.album.length, 2, 'legacy restore keeps every album photo');
+  assert.ok(
+    legacyAlbumRecord.album[0].startsWith('album_0') &&
+      legacyAlbumRecord.album[1].startsWith('album_1'),
+    'legacy restore keeps album order'
+  );
+  assert.equal((await restoreLegacyProject(legacyProjectForm(21))).response.status, 400);
 } finally {
   for (const id of createdUserIds.reverse()) {
     const removed = await fetch(`${baseUrl}/api/collections/users/records/${id}`, {

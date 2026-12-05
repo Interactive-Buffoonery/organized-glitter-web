@@ -233,6 +233,15 @@ routerAdd(
     if (imageFiles.length > 1) {
       throw new BadRequestError('Archive diamond project has too many cover images.');
     }
+    let albumFiles = [];
+    try {
+      albumFiles = e.findUploadedFiles('album');
+    } catch (_error) {
+      albumFiles = [];
+    }
+    if (albumFiles.length > 20) {
+      throw new BadRequestError('Archive diamond project has too many album photos.');
+    }
 
     let restoredId = '';
     let restoredStatus = '';
@@ -267,6 +276,7 @@ routerAdd(
       project.set('company', body.company);
       project.set('artist', body.artist);
       if (imageFiles.length) project.set('image', imageFiles);
+      if (albumFiles.length) project.set('album', albumFiles);
       txApp.saveWithContext(archiveContext, project);
       restoredId = project.id;
       restoredStatus = project.getString('status');
@@ -274,6 +284,8 @@ routerAdd(
 
     return e.json(200, { id: restoredId, status: restoredStatus });
   },
+  // A cover plus 20 album photos at the 10 MiB field limit, with room for form fields.
+  $apis.bodyLimit(212 * 1024 * 1024),
   $apis.requireAuth('users'),
   e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );

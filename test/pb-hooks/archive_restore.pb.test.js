@@ -196,11 +196,11 @@ function loadHook() {
     DynamicModel: MockDynamicModel,
     ForbiddenError: MockForbiddenError,
     Record: MockRecord,
-    $apis: { requireAuth },
+    $apis: { requireAuth, bodyLimit: vi.fn(bytes => ({ bytes })) },
     $security: {
       sha256: value => createHash('sha256').update(value).digest('hex'),
     },
-    routerAdd: (method, path, handler, middleware) =>
+    routerAdd: (method, path, handler, ...middleware) =>
       routes.push({ method, path, handler, middleware }),
   });
 
@@ -302,7 +302,18 @@ describe('archive restore PocketBase routes', () => {
     expect(routes).toHaveLength(5);
     expect(requireAuth).toHaveBeenCalledTimes(5);
     expect(requireAuth.mock.calls).toEqual([['users'], ['users'], ['users'], ['users'], ['users']]);
-    expect(routes.every(route => route.middleware.collections[0] === 'users')).toBe(true);
+    expect(
+      routes.every(route => route.middleware.some(entry => entry.collections?.[0] === 'users'))
+    ).toBe(true);
+  });
+
+  it('allows a cover and a full album in one diamond project restore', () => {
+    const { routes } = loadHook();
+    const route = routes.find(
+      candidate => candidate.path === '/api/archive/restore-diamond-project'
+    );
+
+    expect(route.middleware).toContainEqual({ bytes: 212 * 1024 * 1024 });
   });
 
   it('rejects unverified users from every archive route', () => {

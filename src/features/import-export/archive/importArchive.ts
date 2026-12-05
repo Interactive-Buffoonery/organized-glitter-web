@@ -214,7 +214,8 @@ export interface ArchiveImportAdapter {
   createDiamondProject(
     project: ArchiveDiamondProject,
     coverFile?: File,
-    archiveProjectId?: string
+    archiveProjectId?: string,
+    albumFiles?: File[]
   ): Promise<{ id: string }>;
   addDiamondTags(projectId: string, tagNames: string[]): Promise<void>;
   listDiamondProgressNotes(
@@ -290,6 +291,7 @@ async function createDiamondProjectRecord(
   project: ArchiveDiamondProject,
   coverFile: File | undefined,
   archiveProjectId: string | undefined,
+  albumFiles: File[],
   assertSession: () => void
 ): Promise<{ id: string }> {
   const [companyId, artistId] = await Promise.all([
@@ -316,6 +318,7 @@ async function createDiamondProjectRecord(
   appendIfPresent(formData, 'company', companyId);
   appendIfPresent(formData, 'artist', artistId);
   if (coverFile) formData.append('image', coverFile);
+  albumFiles.forEach(file => formData.append('album', file));
 
   assertSession();
   const restored = await ArchiveFilesService.restoreDiamondProject(formData);
@@ -481,8 +484,14 @@ function createDefaultArchiveImportAdapter(
         sourceUrl: project.sourceUrl,
       }));
     },
-    createDiamondProject(project, coverFile, archiveProjectId) {
-      return createDiamondProjectRecord(project, coverFile, archiveProjectId, assertSession);
+    createDiamondProject(project, coverFile, archiveProjectId, albumFiles = []) {
+      return createDiamondProjectRecord(
+        project,
+        coverFile,
+        archiveProjectId,
+        albumFiles,
+        assertSession
+      );
     },
     async addDiamondTags(projectId, tagNames) {
       const tagIds = await getOrCreateDiamondTagIds(tagNames, assertSession);
@@ -944,9 +953,21 @@ export async function importArchiveBundle(
       const coverFile = existingProject
         ? undefined
         : await loadPhotoFile(bundle.zip, project.coverPhotoPath, warnings, extractionBudget);
+      const albumFiles: File[] = [];
+      if (!existingProject) {
+        for (const path of project.albumPhotoPaths ?? []) {
+          const file = await loadPhotoFile(bundle.zip, path, warnings, extractionBudget);
+          if (file) albumFiles.push(file);
+        }
+      }
       const created = existingProject
         ? existingProject
-        : await adapter.createDiamondProject(project, coverFile, checkpoint.projectId || undefined);
+        : await adapter.createDiamondProject(
+            project,
+            coverFile,
+            checkpoint.projectId || undefined,
+            albumFiles
+          );
       if (checkpoint.projectId && created.id !== checkpoint.projectId) {
         throw new Error(`Archive project ${project.ref} was created with an unexpected identity.`);
       }
@@ -964,7 +985,7 @@ export async function importArchiveBundle(
       result.refMap[project.ref] = created.id;
       if (wasCreated) {
         result.createdProjectCount += 1;
-        if (coverFile) result.importedPhotoCount += 1;
+        result.importedPhotoCount += (coverFile ? 1 : 0) + albumFiles.length;
       } else {
         result.matchedExistingRecordCount += 1;
       }

@@ -7,7 +7,7 @@ import { ColorKeySection } from '../ColorKeySection';
 
 const state = vi.hoisted(() => ({
   rows: [] as unknown[],
-  queryStatus: 'success' as 'success' | 'pending' | 'error',
+  queryStatus: 'success' as 'success' | 'pending' | 'error' | 'refetchError',
   history: [] as unknown[],
   requests: {} as Record<string, unknown>,
   setup: vi.fn(),
@@ -29,7 +29,9 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
   useColorKeys: () => ({
     data: state.rows,
     isPending: state.queryStatus === 'pending',
-    isError: state.queryStatus === 'error',
+    isError: state.queryStatus === 'error' || state.queryStatus === 'refetchError',
+    isLoadingError: state.queryStatus === 'error',
+    isRefetchError: state.queryStatus === 'refetchError',
     refetch: state.refetch,
   }),
   useColorKeyHistory: () => ({ data: state.history }),
@@ -644,24 +646,42 @@ describe('Color key entry', () => {
     expect(screen.getAllByText('Strip photos')).toHaveLength(1);
   });
 
-  it('hides the photos while the color key is pending', () => {
-    state.queryStatus = 'pending';
-    render(<ColorKeySection pageId="page-1" photos={<p>Strip photos</p>} />);
-    expect(screen.queryByText('Strip photos')).toBeNull();
+  it('keeps the photos and their unsaved drafts through every color key state', () => {
+    const photos = <input aria-label="Strip note" />;
+    const { rerender } = render(<ColorKeySection pageId="page-1" photos={photos} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Strip note' }), {
+      target: { value: 'draft' },
+    });
+    for (const status of ['refetchError', 'error', 'pending', 'success'] as const) {
+      state.queryStatus = status;
+      rerender(<ColorKeySection pageId="page-1" photos={photos} />);
+      expect(screen.getByRole('textbox', { name: 'Strip note' })).toHaveValue('draft');
+    }
   });
 
-  it('keeps unsaved photo drafts when a color key refresh fails', () => {
-    const { rerender } = render(
-      <ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />
+  it('keeps the loaded colors editable when a refresh fails', async () => {
+    const user = userEvent.setup();
+    state.rows = [key('a', 0, 'u:0031')];
+    state.queryStatus = 'refetchError';
+    render(<ColorKeySection pageId="page-1" />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Could not refresh the colors. Showing the last loaded colors.'
     );
-    const note = screen.getByRole('textbox', { name: 'Strip note' });
-    fireEvent.change(note, { target: { value: 'draft' } });
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(state.refetch).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /^One,/ }));
+    expect(screen.getByRole('combobox', { name: 'Code' })).toHaveFocus();
+  });
+
+  it('shows only the error when the colors never loaded', () => {
+    state.rows = [];
     state.queryStatus = 'error';
-    rerender(<ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />);
-    expect(screen.queryByRole('textbox', { name: 'Strip note' })).toBeNull();
-    state.queryStatus = 'success';
-    rerender(<ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />);
-    expect(screen.getByRole('textbox', { name: 'Strip note' })).toHaveValue('draft');
+    render(<ColorKeySection pageId="page-1" />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load the colors for this page.');
+    expect(screen.queryByRole('button', { name: 'Sort' })).toBeNull();
+    expect(screen.queryByText(/Record the color you used/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
   });
 
   it('deletes a row after confirming', async () => {

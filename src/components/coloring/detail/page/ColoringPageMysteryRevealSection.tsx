@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import { EyeOff, Loader2, Pencil } from 'lucide-react';
 import { Section, SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
@@ -15,10 +16,12 @@ interface ColoringPageMysteryRevealSectionProps {
   userTimezone: string;
   isEditingReveal: boolean;
   revealedSubject: string;
+  revealedDate: string;
   disabled?: boolean;
   onStartEditing: () => void;
   onCancelEditing: () => void;
   onRevealedSubjectChange: (revealedSubject: string) => void;
+  onRevealedDateChange: (revealedDate: string) => void;
   onRevealSubmit: () => void;
   onClearReveal: () => void;
 }
@@ -28,10 +31,12 @@ export function ColoringPageMysteryRevealSection({
   userTimezone,
   isEditingReveal,
   revealedSubject,
+  revealedDate,
   disabled = false,
   onStartEditing,
   onCancelEditing,
   onRevealedSubjectChange,
+  onRevealedDateChange,
   onRevealSubmit,
   onClearReveal,
 }: ColoringPageMysteryRevealSectionProps) {
@@ -57,6 +62,15 @@ export function ColoringPageMysteryRevealSection({
               onChange={event => onRevealedSubjectChange(event.target.value)}
               placeholder="Buzz Lightyear"
               required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="revealed-date">Revealed on</Label>
+            <DateField
+              id="revealed-date"
+              value={revealedDate}
+              onChange={onRevealedDateChange}
+              calendarLabel="reveal date"
             />
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

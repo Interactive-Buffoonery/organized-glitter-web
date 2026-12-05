@@ -55,7 +55,7 @@ describe('useColoringPageMysteryReveal', () => {
       return null;
     };
     const Reveal = ({ page }: { page: ColoringPageDTO }) => {
-      const reveal = useColoringPageMysteryReveal(page, makeCommandExecutor());
+      const reveal = useColoringPageMysteryReveal(page, makeCommandExecutor(), 'UTC');
       // Publish only committed handlers, like the visible Save button.
       useLayoutEffect(() => {
         current = reveal;
@@ -94,5 +94,53 @@ describe('useColoringPageMysteryReveal', () => {
       { failureTitle: 'Reveal failed' }
     );
     act(() => update(makePage()));
+  });
+
+  const renderReveal = (page: ColoringPageDTO) => {
+    let current!: ReturnType<typeof useColoringPageMysteryReveal>;
+    const Reveal = () => {
+      current = useColoringPageMysteryReveal(page, makeCommandExecutor(), 'UTC');
+      return null;
+    };
+    render(<Reveal />);
+    return () => current;
+  };
+
+  it('saves an edited reveal date', async () => {
+    const reveal = renderReveal(
+      makePage({ revealedSubject: 'Elf', revealedAt: '2026-12-05T10:00:00.000Z' })
+    );
+    act(() => reveal().startRevealEditing());
+    expect(reveal().revealedDate).toBe('2026-12-05');
+    act(() => reveal().setRevealedDate('2026-11-20'));
+    await act(async () => {
+      await reveal().submitReveal();
+    });
+    expect(executeMock).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({ revealedSubject: 'Elf', revealedAt: '2026-11-20' }),
+      { failureTitle: 'Reveal failed' }
+    );
+  });
+
+  it('keeps the original reveal time when the date is unchanged', async () => {
+    const reveal = renderReveal(
+      makePage({ revealedSubject: 'Elf', revealedAt: '2026-12-05T10:00:00.000Z' })
+    );
+    act(() => {
+      reveal().startRevealEditing();
+      reveal().setRevealedSubject('Elf in foliage');
+    });
+    await act(async () => {
+      await reveal().submitReveal();
+    });
+    expect(executeMock).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({
+        revealedSubject: 'Elf in foliage',
+        revealedAt: '2026-12-05T10:00:00.000Z',
+      }),
+      { failureTitle: 'Reveal failed' }
+    );
   });
 });

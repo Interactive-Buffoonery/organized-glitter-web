@@ -35,7 +35,6 @@ interface ColoringPageCommandPanelProps {
   returnTo: string;
   editOpen: boolean;
   onEditOpenChange: (open: boolean) => void;
-  onPhotos: () => void;
 }
 
 export function ColoringPageCommandPanel({
@@ -51,7 +50,6 @@ export function ColoringPageCommandPanel({
   returnTo,
   editOpen,
   onEditOpenChange,
-  onPhotos,
 }: ColoringPageCommandPanelProps) {
   const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
     subject: 'page',
@@ -117,12 +115,6 @@ export function ColoringPageCommandPanel({
                   .getElementById('page-colors')
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
             },
-            {
-              id: 'photos',
-              label: page.photos.length === 1 ? 'photo' : 'photos',
-              value: page.photos.length ? String(page.photos.length) : undefined,
-              onClick: onPhotos,
-            },
           ]}
         />
         {isMediumsOpen && (
@@ -142,28 +134,11 @@ export function ColoringPageCommandPanel({
           completedAt={page.completedAt}
           revealedAt={book.isMystery ? page.revealedAt : undefined}
           userTimezone={userTimezone}
-          onEdit={editDate}
+          onEdit={field =>
+            field === 'revealedAt' ? mysteryReveal.startRevealEditing() : editDate()
+          }
         />
       </div>
-      <div id="page-colors" className="scroll-mt-24">
-        <ColorsSummary bookId={book.id} pageId={page.id} returnTo={returnTo} />
-      </div>
-      {book.isMystery && (
-        <div className="border-border/60 border-t pt-6">
-          <ColoringPageMysteryRevealSection
-            page={page}
-            userTimezone={userTimezone}
-            isEditingReveal={mysteryReveal.isEditingReveal}
-            revealedSubject={mysteryReveal.revealedSubject}
-            onStartEditing={mysteryReveal.startRevealEditing}
-            onCancelEditing={mysteryReveal.cancelRevealEditing}
-            onRevealedSubjectChange={mysteryReveal.setRevealedSubject}
-            onRevealSubmit={mysteryReveal.submitReveal}
-            onClearReveal={mysteryReveal.clearReveal}
-            disabled={mysteryReveal.isPending}
-          />
-        </div>
-      )}
       <section className="border-border/60 hidden space-y-4 border-t pt-6 lg:block">
         <SectionHeading>About this page</SectionHeading>
         <dl className="space-y-3 text-sm">
@@ -192,6 +167,27 @@ export function ColoringPageCommandPanel({
           </div>
         </dl>
       </section>
+      <div id="page-colors" className="scroll-mt-24">
+        <ColorsSummary bookId={book.id} pageId={page.id} returnTo={returnTo} />
+      </div>
+      {book.isMystery && (
+        <div className="border-border/60 border-t pt-6">
+          <ColoringPageMysteryRevealSection
+            page={page}
+            userTimezone={userTimezone}
+            isEditingReveal={mysteryReveal.isEditingReveal}
+            revealedSubject={mysteryReveal.revealedSubject}
+            revealedDate={mysteryReveal.revealedDate}
+            onRevealedDateChange={mysteryReveal.setRevealedDate}
+            onStartEditing={mysteryReveal.startRevealEditing}
+            onCancelEditing={mysteryReveal.cancelRevealEditing}
+            onRevealedSubjectChange={mysteryReveal.setRevealedSubject}
+            onRevealSubmit={mysteryReveal.submitReveal}
+            onClearReveal={mysteryReveal.clearReveal}
+            disabled={mysteryReveal.isPending}
+          />
+        </div>
+      )}
       <Dialog
         open={editOpen || isDatesOpen}
         onOpenChange={open => {

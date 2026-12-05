@@ -14,7 +14,7 @@ export function DetailSpecStrip({
   }[];
 }) {
   return (
-    <div className="border-border bg-card/60 grid grid-cols-3 overflow-hidden rounded-lg border">
+    <div className="border-border bg-card/60 grid auto-cols-fr grid-flow-col overflow-hidden rounded-lg border">
       {items.map(item => (
         <Button
           key={item.id}

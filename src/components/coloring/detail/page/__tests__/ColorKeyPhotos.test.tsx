@@ -7,6 +7,7 @@ type Kind = 'strip' | 'swatch';
 const state = vi.hoisted(() => ({
   references: {} as Partial<Record<'strip' | 'swatch', { notes: string; photos: string[] }>>,
   pending: {} as Partial<Record<'strip' | 'swatch', boolean>>,
+  paused: {} as Partial<Record<'strip' | 'swatch', boolean>>,
   save: vi.fn(),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
@@ -14,6 +15,7 @@ vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
   useColorReference: (_pageId: string, _userId: string, kind: Kind) => ({
     data: state.pending[kind] ? undefined : (state.references[kind] ?? null),
     isPending: !!state.pending[kind],
+    fetchStatus: state.paused[kind] ? 'paused' : 'idle',
     isError: false,
     refetch: vi.fn(),
   }),
@@ -43,6 +45,7 @@ const selectedTab = () => screen.getByRole('tab', { selected: true });
 beforeEach(() => {
   state.references = {};
   state.pending = {};
+  state.paused = {};
   state.save.mockReset().mockResolvedValue(null);
 });
 
@@ -120,26 +123,45 @@ describe('Color key photos toggle', () => {
   it.each([
     {
       name: 'waits for both kinds before choosing a tab',
-      first: { pending: { swatch: true }, references: {} },
+      first: { pending: { swatch: true }, paused: {}, references: {} },
       then: { pending: {}, references: { swatch: { notes: '', photos: photos(1, 'w') } } },
       expected: /^Swatches/,
     },
     {
+      name: 'shows the loaded strip while swatches wait offline, and keeps it after',
+      first: {
+        pending: { swatch: true },
+        paused: { swatch: true },
+        references: { strip: { notes: 'Strip notes', photos: [] } },
+      },
+      then: {
+        pending: {},
+        paused: {},
+        references: { swatch: { notes: '', photos: photos(1, 'w') } },
+      },
+      expected: /^Color strip/,
+    },
+    {
       name: 'stays on Swatches when its last photo goes away',
-      first: { pending: {}, references: { swatch: { notes: '', photos: photos(1, 'w') } } },
+      first: {
+        pending: {},
+        paused: {},
+        references: { swatch: { notes: '', photos: photos(1, 'w') } },
+      },
       then: { pending: {}, references: { swatch: { notes: '', photos: [] } } },
       expected: /^Swatches/,
     },
     {
       name: 'stays on Color strip when a swatch arrives later',
-      first: { pending: {}, references: {} },
+      first: { pending: {}, paused: {}, references: {} },
       then: { pending: {}, references: { swatch: { notes: '', photos: photos(1, 'w') } } },
       expected: /^Color strip/,
     },
   ])('$name', ({ first, then, expected }) => {
     Object.assign(state, first);
     const view = render(<ColorKeyPhotos pageId="page-1" />);
-    if (first.pending.swatch) expect(screen.queryByRole('tabpanel')).toBeNull();
+    if (first.paused.swatch) expect(selectedTab()).toHaveAccessibleName(expected);
+    else if (first.pending.swatch) expect(screen.queryByRole('tabpanel')).toBeNull();
     Object.assign(state, then);
     view.rerender(<ColorKeyPhotos pageId="page-1" />);
     expect(selectedTab()).toHaveAccessibleName(expected);

@@ -24,10 +24,11 @@ function ColorKeyPhotoTabs({ pageId, userId }: { pageId: string; userId: string 
     strip: strip.data?.photos.length ?? 0,
     swatch: swatch.data?.photos.length ?? 0,
   };
-  // Choose once both kinds load, then keep the tab so later count changes never
-  // unmount an editor the user is working in.
+  // Choose once both kinds load (or wait offline), then keep the tab so later
+  // count changes never unmount an editor the user is working in.
   const [selected, setSelected] = useState<ColorReferenceKind | null>(null);
-  if (!selected && !strip.isPending && !swatch.isPending) {
+  const settled = [strip, swatch].every(q => !q.isPending || q.fetchStatus === 'paused');
+  if (!selected && settled) {
     setSelected(counts.swatch ? 'swatch' : 'strip');
   }
   if (!selected) return <p role="status">Loading photos…</p>;

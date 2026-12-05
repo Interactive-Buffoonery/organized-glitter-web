@@ -3,6 +3,7 @@ import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 
 import { cn } from '@/lib/utils';
+import { hasVisibleNoteContent } from '@/utils/progressNoteContent';
 import { sanitizeMarkdownUrl } from './markdown-url';
 import type { MarkdownString } from '@/types/markdown';
 
@@ -12,7 +13,7 @@ interface MarkdownContentProps {
 }
 
 const MarkdownContent = ({ content, className }: MarkdownContentProps) => {
-  if (!content.trim()) {
+  if (!hasVisibleNoteContent(content)) {
     return null;
   }
 

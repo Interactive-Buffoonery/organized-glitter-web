@@ -1,8 +1,8 @@
-import { JournalThread } from '@/components/shared/JournalThread';
 import React from 'react';
-import { ProgressNote } from '@/types/project';
-import ProgressNoteItem from '../ProgressNoteItem';
+import { JournalThreadSpine } from '@/components/shared/JournalEntryRow';
 import type { MarkdownString } from '@/types/markdown';
+import type { ProgressNote } from '@/types/project';
+import ProgressNoteItem from '../ProgressNoteItem';
 
 interface ProgressNotesListProps {
   progressNotes: ProgressNote[];
@@ -38,8 +38,9 @@ const ProgressNotesList = React.memo(
         disabled={disabled}
       />
     ));
+
     return journal ? (
-      <JournalThread>{entries}</JournalThread>
+      <JournalThreadSpine className="mt-6">{entries}</JournalThreadSpine>
     ) : (
       <div className="divide-border/40 flex flex-col divide-y">{entries}</div>
     );

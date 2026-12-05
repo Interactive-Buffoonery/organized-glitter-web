@@ -76,4 +76,12 @@ describe('ProjectCoverViewer', () => {
     expect(screen.queryByRole('button', { name: 'Next photo' })).not.toBeInTheDocument();
     expect(screen.getByText('Past covers are saved here.')).toBeInTheDocument();
   });
+  it('numbers album photos from 1 when there is no cover', () => {
+    render(<ProjectCoverViewer project={{ ...project, imageUrl: undefined }} />);
+    expect(screen.getByRole('button', { name: 'Show previous cover 1' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+    expect(screen.queryByRole('button', { name: 'Show cover' })).not.toBeInTheDocument();
+  });
 });

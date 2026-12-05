@@ -186,11 +186,15 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
 
       <div className="mt-3 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:px-0">
         {hasAlbum &&
-          items.map((item, index) => (
+          items.map(item => (
             <button
               key={item.key}
               type="button"
-              aria-label={item.key === COVER_KEY ? 'Show cover' : `Show previous cover ${index}`}
+              aria-label={
+                item.key === COVER_KEY
+                  ? 'Show cover'
+                  : `Show previous cover ${albumItems.indexOf(item) + 1}`
+              }
               aria-current={item.key === active.key}
               onClick={() => setSelectedKey(item.key)}
               className={cn(

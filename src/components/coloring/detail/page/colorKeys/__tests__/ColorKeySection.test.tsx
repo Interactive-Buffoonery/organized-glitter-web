@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ClientResponseError } from 'pocketbase';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,9 +7,9 @@ import { ColorKeySection } from '../ColorKeySection';
 
 const state = vi.hoisted(() => ({
   rows: [] as unknown[],
+  queryStatus: 'success' as 'success' | 'pending' | 'error',
   history: [] as unknown[],
   requests: {} as Record<string, unknown>,
-  stripPhotos: [] as { filename: string; thumbnail: string; strip: string; original: string }[],
   setup: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
@@ -28,16 +28,19 @@ vi.mock('@/hooks/useAuth', () => ({
 vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
   useColorKeys: () => ({
     data: state.rows,
-    isPending: false,
-    isError: false,
+    isPending: state.queryStatus === 'pending',
+    isError: state.queryStatus === 'error',
     refetch: state.refetch,
   }),
   useColorKeyHistory: () => ({ data: state.history }),
   useSymbolRequests: () => ({ data: state.requests }),
 }));
+// A page with a strip photo, so a pinned copy would have something to show.
 vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
-  useColorReference: () => ({ data: { photos: state.stripPhotos.map(p => p.filename) } }),
-  useColorReferenceImages: () => ({ data: state.stripPhotos }),
+  useColorReference: () => ({ data: { photos: ['sheet.jpg'] } }),
+  useColorReferenceImages: () => ({
+    data: [{ filename: 'sheet.jpg', thumbnail: '/t.jpg', tile: '/tile.jpg', original: '/o.jpg' }],
+  }),
 }));
 vi.mock('@/hooks/mutations/coloring/useColorKeyMutations', () => ({
   useSetupColorKeys: () => ({ mutateAsync: state.setup, isPending: false }),
@@ -95,9 +98,9 @@ const key = (id: string, position: number, symbol: string, extra: Partial<ColorK
 beforeEach(() => {
   window.localStorage.clear();
   state.rows = [];
+  state.queryStatus = 'success';
   state.history = [];
   state.requests = {};
-  state.stripPhotos = [];
   for (const mock of [
     state.setup,
     state.create,
@@ -630,62 +633,35 @@ describe('Color key entry', () => {
     expect(state.create).toHaveBeenLastCalledWith(expect.objectContaining({ code: 'PU306' }));
   });
 
-  const stripPhoto = (name: string) => ({
-    filename: `${name}.jpg`,
-    thumbnail: `/thumb/${name}.jpg`,
-    strip: `/strip/${name}.jpg`,
-    original: `/${name}.jpg`,
-  });
-
-  it('pins the strip photo above the list while a color is open', async () => {
+  it('shows the photos passed in under the heading and pins nothing while a color is open', async () => {
     const user = userEvent.setup();
     state.rows = [key('a', 0, 'u:0031')];
-    state.stripPhotos = [stripPhoto('one')];
-    render(<ColorKeySection pageId="page-1" />);
-    expect(screen.queryByRole('button', { name: 'Open color strip' })).toBeNull();
+    render(<ColorKeySection pageId="page-1" photos={<p>Strip photos</p>} />);
+    expect(screen.getByText('Strip photos')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^One,/ }));
-    expect(screen.getByRole('img', { name: 'Color strip' })).toHaveAttribute(
-      'src',
-      '/strip/one.jpg'
-    );
     expect(screen.getByRole('combobox', { name: 'Code' })).toHaveFocus();
-    expect(screen.queryByRole('button', { name: 'Next strip photo' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Open color strip' }));
-    expect(screen.getByRole('img', { name: 'Full color strip' })).toHaveAttribute(
-      'src',
-      '/one.jpg'
-    );
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getAllByText('Strip photos')).toHaveLength(1);
   });
 
-  it('steps through strip photos and keeps the chosen one between colors', async () => {
-    const user = userEvent.setup();
-    state.rows = [key('a', 0, 'u:0031'), key('b', 1, 'u:0032')];
-    state.stripPhotos = [stripPhoto('one'), stripPhoto('two')];
-    render(<ColorKeySection pageId="page-1" />);
-    await user.click(screen.getByRole('button', { name: /^One,/ }));
-    expect(screen.getByRole('button', { name: 'Previous strip photo' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Next strip photo' }));
-    expect(screen.getByRole('img', { name: 'Color strip 2 of 2' })).toHaveAttribute(
-      'src',
-      '/strip/two.jpg'
-    );
-    expect(screen.getByRole('button', { name: 'Next strip photo' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await user.click(screen.getByRole('button', { name: /^Two,/ }));
-    expect(screen.getByRole('img', { name: 'Color strip 2 of 2' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Previous strip photo' }));
-    expect(screen.getByRole('img', { name: 'Color strip 1 of 2' })).toHaveAttribute(
-      'src',
-      '/strip/one.jpg'
-    );
+  it('hides the photos while the color key is pending', () => {
+    state.queryStatus = 'pending';
+    render(<ColorKeySection pageId="page-1" photos={<p>Strip photos</p>} />);
+    expect(screen.queryByText('Strip photos')).toBeNull();
   });
 
-  it('pins nothing while a color is open when the page has no strip photo', async () => {
-    const user = userEvent.setup();
-    state.rows = [key('a', 0, 'u:0031')];
-    render(<ColorKeySection pageId="page-1" />);
-    await user.click(screen.getByRole('button', { name: /^One,/ }));
-    expect(screen.queryByRole('button', { name: 'Open color strip' })).toBeNull();
+  it('keeps unsaved photo drafts when a color key refresh fails', () => {
+    const { rerender } = render(
+      <ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />
+    );
+    const note = screen.getByRole('textbox', { name: 'Strip note' });
+    fireEvent.change(note, { target: { value: 'draft' } });
+    state.queryStatus = 'error';
+    rerender(<ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />);
+    expect(screen.queryByRole('textbox', { name: 'Strip note' })).toBeNull();
+    state.queryStatus = 'success';
+    rerender(<ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />);
+    expect(screen.getByRole('textbox', { name: 'Strip note' })).toHaveValue('draft');
   });
 
   it('deletes a row after confirming', async () => {

@@ -85,7 +85,7 @@ export const ColorReferencesService = {
     return reference.photos.map(filename => ({
       filename,
       thumbnail: pb.files.getURL(reference, filename, { thumb: '320x320f' }),
-      strip: pb.files.getURL(reference, filename, { thumb: '0x240' }),
+      tile: pb.files.getURL(reference, filename, { thumb: '640x0' }),
       original: pb.files.getURL(reference, filename),
     }));
   },

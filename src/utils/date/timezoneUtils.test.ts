@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   dateOnlyToNoonInUserTimezone,
   formatDateOnlyForDisplay,
+  formatNoteDate,
   isFutureDateOnly,
+  parseNoteDate,
 } from './timezoneUtils';
 
 describe('date-only formatting', () => {
@@ -53,5 +55,34 @@ describe('dateOnlyToNoonInUserTimezone', () => {
   it('rejects values that are not real calendar days', () => {
     expect(dateOnlyToNoonInUserTimezone('2026-02-31', 'UTC')).toBeNull();
     expect(dateOnlyToNoonInUserTimezone('', 'UTC')).toBeNull();
+  });
+});
+
+describe('parseNoteDate and formatNoteDate', () => {
+  it('keeps date-only strings on the intended local calendar day', () => {
+    const parsed = parseNoteDate('2026-06-01');
+    expect(parsed).not.toBeNull();
+    expect(formatNoteDate('2026-06-01', 'EEE, MMM d')).toBe('Mon, Jun 1');
+    expect(formatNoteDate('2026-06-01', 'MMMM d, yyyy')).toBe('June 1, 2026');
+    expect(formatNoteDate('2026-06-01', 'yyyy-MM')).toBe('2026-06');
+  });
+
+  it('keeps PocketBase midnight timestamps on the intended local calendar day', () => {
+    expect(formatNoteDate('2026-06-01 00:00:00.000Z', 'MMMM d, yyyy')).toBe('June 1, 2026');
+    expect(formatNoteDate('2026-06-01T00:00:00.000Z', 'yyyy-MM')).toBe('2026-06');
+  });
+
+  it('falls back to timestamp parsing for non-midnight ISO values with offsets', () => {
+    const parsed = parseNoteDate('2026-05-28T15:30:00-04:00');
+    expect(parsed).not.toBeNull();
+    expect(formatNoteDate('2026-05-28T15:30:00-04:00', 'yyyy-MM')).toBe('2026-05');
+  });
+
+  it('returns null or empty string for blank or impossible dates', () => {
+    expect(parseNoteDate('')).toBeNull();
+    expect(parseNoteDate('2026-02-31')).toBeNull();
+    expect(parseNoteDate('not-a-date')).toBeNull();
+    expect(formatNoteDate('2026-02-31', 'EEE, MMM d')).toBe('');
+    expect(formatNoteDate('', 'EEE, MMM d')).toBe('');
   });
 });

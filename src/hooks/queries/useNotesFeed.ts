@@ -24,6 +24,8 @@ export interface NotesFeedItem {
     id: string;
     title: string;
     subtitle?: string;
+    pageNumber?: number;
+    coverUrl?: string;
     detailUrl: string;
   };
   craftBadgeLabel: 'Diamond Painting' | 'Coloring Book';
@@ -48,14 +50,28 @@ interface UseNotesFeedOptions {
   enabled?: boolean;
 }
 
+/** PocketBase's built-in 100x100 thumb keeps 28px feed covers tiny on both collections. */
+export const NOTES_FEED_COVER_THUMB = '100x100';
+
 const getCraftBadgeLabel = (craft: NotesFeedItemKind) =>
   craft === 'diamond' ? 'Diamond Painting' : 'Coloring Book';
 
-function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
+export function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
   const imageUrl = item.imageFile
     ? getFileUrl(
         { id: item.imageFile.recordId, collectionName: item.imageFile.collectionName },
         item.imageFile.filename
+      )
+    : undefined;
+
+  const coverUrl = item.source.coverFile
+    ? getFileUrl(
+        {
+          id: item.source.coverFile.recordId,
+          collectionName: item.source.coverFile.collectionName,
+        },
+        item.source.coverFile.filename,
+        NOTES_FEED_COVER_THUMB
       )
     : undefined;
 
@@ -70,6 +86,8 @@ function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
       id: item.source.id,
       title: item.source.title,
       subtitle: item.source.subtitle,
+      pageNumber: item.source.pageNumber,
+      coverUrl,
       detailUrl:
         item.craft === 'diamond'
           ? `/projects/${item.source.id}`

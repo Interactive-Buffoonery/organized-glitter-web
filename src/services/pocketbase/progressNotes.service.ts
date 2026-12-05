@@ -44,6 +44,7 @@ interface ExpandedEntityRecord {
 interface ExpandedProjectRecord {
   id: string;
   title?: string;
+  image?: string;
   expand?: {
     company?: ExpandedEntityRecord;
     artist?: ExpandedEntityRecord;
@@ -61,6 +62,7 @@ export interface ProgressNoteListItem extends ProgressNote {
     title?: string;
     company?: string;
     artist?: string;
+    imageFilename?: string;
   };
 }
 
@@ -126,6 +128,7 @@ function toProgressNoteListItem(record: ProgressNoteRecordWithExpand): ProgressN
           title: expandedProject.title,
           company: expandedProject.expand?.company?.name,
           artist: expandedProject.expand?.artist?.name,
+          imageFilename: expandedProject.image || undefined,
         }
       : undefined,
   };

@@ -83,21 +83,22 @@ export function OverviewRightRail({
           <div className="max-w-prose min-w-0 space-y-1.5">
             <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
               Thank you for being part of Organized Glitter, I am SO glad to have you here. If you
-              have any feedback or bug reports to share,
+              have any feedback or bug reports to share,{' '}
+              <button
+                type="button"
+                onClick={() =>
+                  showUserReportDialog({
+                    title: 'Share Your Feedback',
+                    subtitle: "We'd love to hear your thoughts about Organized Glitter!",
+                    currentPage: 'Overview - Right Rail',
+                  })
+                }
+                className="text-foreground decoration-primary/50 hover:decoration-primary focus-visible:ring-ring/50 inline font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none"
+              >
+                please send me a message
+              </button>
+              .
             </p>
-            <button
-              type="button"
-              onClick={() =>
-                showUserReportDialog({
-                  title: 'Share Your Feedback',
-                  subtitle: "We'd love to hear your thoughts about Organized Glitter!",
-                  currentPage: 'Overview - Right Rail',
-                })
-              }
-              className="text-foreground decoration-primary/50 hover:decoration-primary focus-visible:ring-ring/50 font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none"
-            >
-              please send me a message
-            </button>
             <p className="text-muted-foreground text-sm leading-relaxed">Happy crafting!</p>
           </div>
         </div>

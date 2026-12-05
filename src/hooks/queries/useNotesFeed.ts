@@ -50,10 +50,13 @@ interface UseNotesFeedOptions {
   enabled?: boolean;
 }
 
+/** PocketBase's built-in 100x100 thumb keeps 28px feed covers tiny on both collections. */
+export const NOTES_FEED_COVER_THUMB = '100x100';
+
 const getCraftBadgeLabel = (craft: NotesFeedItemKind) =>
   craft === 'diamond' ? 'Diamond Painting' : 'Coloring Book';
 
-function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
+export function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
   const imageUrl = item.imageFile
     ? getFileUrl(
         { id: item.imageFile.recordId, collectionName: item.imageFile.collectionName },
@@ -67,7 +70,8 @@ function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
           id: item.source.coverFile.recordId,
           collectionName: item.source.coverFile.collectionName,
         },
-        item.source.coverFile.filename
+        item.source.coverFile.filename,
+        NOTES_FEED_COVER_THUMB
       )
     : undefined;
 

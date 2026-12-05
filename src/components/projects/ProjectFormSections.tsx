@@ -290,9 +290,7 @@ const ProjectFormSections = ({
         open={removeCoverDialogOpen}
         onOpenChange={setRemoveCoverDialogOpen}
         getReturnFocus={() =>
-          removeCoverOpener.current?.isConnected
-            ? removeCoverOpener.current
-            : document.getElementById('project-image-input')
+          hasSavedCover ? removeCoverOpener.current : document.getElementById('project-image-input')
         }
         onRemove={keepInAlbum => {
           setRemoveCoverDialogOpen(false);

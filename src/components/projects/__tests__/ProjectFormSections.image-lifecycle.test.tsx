@@ -141,9 +141,7 @@ describe('ProjectFormSections image lifecycle', () => {
     }
 
     render(<Harness />);
-    const remove = screen.getByRole('button', { name: 'Remove image' });
-    remove.focus();
-    fireEvent.click(remove);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
     expect(latest?.imageRemoved).toBe(false);
     fireEvent.click(await screen.findByRole('button', { name: choice }));
     expect(latest).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });

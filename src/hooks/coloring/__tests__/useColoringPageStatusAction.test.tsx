@@ -46,7 +46,7 @@ describe('useColoringPageStatusAction', () => {
     undoLastChange();
     expect(execute).toHaveBeenLastCalledWith(
       'page-1',
-      { type: 'set-status', status: 'in_progress' },
+      { type: 'set-status', status: 'in_progress', isUndo: true },
       { failureTitle: 'Status update failed' }
     );
   });
@@ -60,7 +60,7 @@ describe('useColoringPageStatusAction', () => {
     undoLastChange();
     expect(execute).toHaveBeenLastCalledWith(
       'page-1',
-      { type: 'set-status', status: 'in_progress', completedAt: '' },
+      { type: 'set-status', status: 'in_progress', completedAt: '', isUndo: true },
       expect.anything()
     );
   });

@@ -37,6 +37,7 @@ export function useColoringPageStatusAction(
               type: 'set-status',
               status: page.status,
               ...(completedAtChanged && { completedAt: page.completedAt }),
+              isUndo: true,
             },
             { failureTitle: FAILURE_TITLE }
           );

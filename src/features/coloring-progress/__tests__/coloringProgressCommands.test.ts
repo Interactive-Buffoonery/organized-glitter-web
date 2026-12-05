@@ -5,6 +5,7 @@ import {
   applyColoringPageOptimisticPatch,
   assertColoringPageLifecycleDateRange,
   buildColoringPagePatch,
+  getColoringPageCommandEffects,
   getColoringPageLifecycleDateRangeError,
 } from '../coloringProgressCommands';
 
@@ -91,6 +92,13 @@ describe('coloring progress commands', () => {
         '2026-10-04'
       )
     ).toThrow('Completed date cannot be before started date.');
+  });
+
+  it.each([
+    [{ type: 'set-status', status: 'on_hold' }, true],
+    [{ type: 'set-status', status: 'on_hold', isUndo: true }, false],
+  ] as const)('tracks status changes except undos: %o', (command, tracked) => {
+    expect(getColoringPageCommandEffects(command).shouldTrackStatusChange).toBe(tracked);
   });
 
   it('maps PocketBase patch fields back onto the cached page shape', () => {

@@ -4209,6 +4209,18 @@
         "type": "text"
       },
       {
+        "help": "",
+        "hidden": false,
+        "id": "select_color_reference_kind",
+        "maxSelect": 1,
+        "name": "kind",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "select",
+        "values": ["strip", "swatch"]
+      },
+      {
         "hidden": false,
         "id": "autodate2990389176",
         "name": "created",
@@ -4256,7 +4268,7 @@
       }
     ],
     "indexes": [
-      "CREATE UNIQUE INDEX idx_color_reference_page ON coloring_page_color_references (page)"
+      "CREATE UNIQUE INDEX idx_color_reference_page_kind ON coloring_page_color_references (page, kind)"
     ],
     "created": "2026-09-07 13:38:51.589Z",
     "updated": "2026-09-07 13:43:04.074Z",

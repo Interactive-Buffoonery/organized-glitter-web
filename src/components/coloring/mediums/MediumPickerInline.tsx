@@ -70,6 +70,7 @@ export function MediumPickerInline({
                 medium={medium}
                 variant="chip"
                 checked={picker.selectedIds.has(medium.id)}
+                disabled={picker.isSaving}
                 onToggle={picker.toggle}
               />
             ))}

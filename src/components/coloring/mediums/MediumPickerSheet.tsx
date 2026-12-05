@@ -88,6 +88,7 @@ export function MediumPickerSheet({
                     medium={medium}
                     variant="row"
                     checked={picker.selectedIds.has(medium.id)}
+                    disabled={picker.isSaving}
                     onToggle={picker.toggle}
                   />
                 ))}

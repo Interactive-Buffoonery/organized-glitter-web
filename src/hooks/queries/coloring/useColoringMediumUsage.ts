@@ -3,10 +3,10 @@ import { queryKeys } from '@/hooks/queries/queryKeys';
 import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 import { ColoringMediumsService } from '@/services/pocketbase/coloringMediums.service';
 
-/** Pages per medium. Lives under the pages key so every page change refreshes it. */
+/** Pages per medium. Only ranks suggestions, so it refreshes on its own schedule, not on every page save. */
 export function useColoringMediumUsage(userId: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.coloring.pages.mediumUsage(userId ?? ''),
+    queryKey: queryKeys.coloring.mediums.usage(userId ?? ''),
     queryFn: () => ColoringMediumsService.getMediumUsageCounts(userId),
     enabled: !!userId,
     ...queryFreshness('frequent'),

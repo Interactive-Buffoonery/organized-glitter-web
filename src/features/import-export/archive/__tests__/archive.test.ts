@@ -439,6 +439,46 @@ describe('archive export', () => {
     expect(createDiamondProject).toHaveBeenCalledWith(archived, undefined, undefined);
   });
 
+  it('restores a native re-export of the web project fixture', async () => {
+    const fs = await import('node:fs/promises');
+    const zip = await JSZip.loadAsync(await fs.readFile(`${__dirname}/fixtures/native-return.zip`));
+    const manifest = validateArchiveManifest(
+      JSON.parse(await zip.file('manifest.json')!.async('string'))
+    );
+    const createDiamondProject = vi.fn().mockResolvedValue({ id: 'returned-project' });
+    const result = await importArchiveBundle(
+      { zip, manifest, warnings: [] },
+      makeImportAdapter({ createDiamondProject })
+    );
+    expect(result.errors).toEqual([]);
+    expect(createDiamondProject).toHaveBeenCalledTimes(1);
+    const restored = createDiamondProject.mock.calls[0]![0];
+    expect(restored).toMatchObject({
+      title: 'Starry Fox',
+      company: 'Diamond Co',
+      artist: 'Avery',
+      status: 'progress',
+      kitCategory: 'mini',
+      drillShape: 'round',
+      width: 40,
+      height: 50,
+      totalDiamonds: 18000,
+      colorCount: 42,
+      generalNotes: 'A note',
+      sourceUrl: 'https://example.com/project',
+      tags: [],
+    });
+    expect(
+      [
+        restored.datePurchased,
+        restored.dateReceived,
+        restored.dateStarted,
+        restored.dateCompleted,
+      ].map(value => value.slice(0, 10))
+    ).toEqual(['2025-01-01', '2025-01-02', '2025-01-03', '2025-01-04']);
+    expect(manifest.warnings).toHaveLength(0);
+  });
+
   it('aborts export when a related record changes during ZIP creation', async () => {
     serviceMocks.projectsService.getAllForUser.mockResolvedValue([]);
     serviceMocks.progressNotesService.listAllForUser

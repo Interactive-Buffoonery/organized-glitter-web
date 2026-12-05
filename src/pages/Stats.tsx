@@ -448,7 +448,7 @@ function ColoringRegion({
     },
     {
       key: 'mediums',
-      label: 'Mediums',
+      label: 'Coloring mediums',
       group: topListGroup(collection?.topMediumsGroup, collection?.topMediums),
     },
     {
@@ -525,7 +525,7 @@ function ColoringRegion({
                 valueClassName="max-w-44 text-sm whitespace-normal"
               />
               <StatsKeyValueRow
-                label="Most common medium"
+                label="Most common coloring medium"
                 value={topLabel(collection?.topMediums, '-')}
                 valueClassName="max-w-44 text-sm whitespace-normal"
               />

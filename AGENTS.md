@@ -35,6 +35,7 @@ React + TypeScript + Vite with a PocketBase backend.
 - Secrets stay server-side. Never commit `.env`, keys, dumps, or auth fixtures.
 - Imperative commit messages. No emojis.
 - No em dashes in product UI copy or repo documentation.
+- Before every push, including follow-up pushes to an open PR, run `pnpm format:check`, `pnpm lint`, and `pnpm test` on the changed areas. For copy changes, search tests for the old string first.
 
 ## Commands
 
@@ -91,6 +92,9 @@ the PR is queued with
 `gh api graphql -f query='{repository(owner:"Interactive-Buffoonery",name:"organized-glitter-web"){pullRequest(number:N){isInMergeQueue}}}'`.
 If it isn't, look for unresolved review threads first; one open thread keeps
 auto-merge on without queueing the PR.
+
+Workflow trigger changes (`workflow_run`, `schedule`, `repository_dispatch`)
+only take effect from `main`. Open a matching PR to `main` in the same session.
 
 For changes to validation orchestration, write regression tests before the
 implementation. Verify phase preservation, cloud delegation reporting, failure

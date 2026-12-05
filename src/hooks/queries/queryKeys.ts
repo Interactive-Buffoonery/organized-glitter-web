@@ -341,8 +341,6 @@ export const queryKeys = {
           bookId,
           createUserKeyHash(userId),
         ] as const,
-      mediumUsage: (userId: string) =>
-        [...queryKeys.coloring.pages.all, 'medium-usage', createUserKeyHash(userId)] as const,
     },
     pageProgressNotes: {
       all: ['coloring-page-progress-notes'] as const,
@@ -365,6 +363,9 @@ export const queryKeys = {
     },
     mediums: {
       all: ['coloring-mediums'] as const,
+      usageAll: ['coloring-medium-usage'] as const,
+      usage: (userId: string) =>
+        [...queryKeys.coloring.mediums.usageAll, createUserKeyHash(userId)] as const,
       list: (userId?: string) =>
         userId
           ? ([...queryKeys.coloring.mediums.all, createUserKeyHash(userId)] as const)

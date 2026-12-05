@@ -24,6 +24,11 @@ const byName = (left: ColoringMediumRecord, right: ColoringMediumRecord) =>
 
 const normalize = (text: string) => text.trim().toLocaleLowerCase();
 
+const KNOWN_TYPES = new Set<string>(Object.values(ColoringMediumTypeOptions));
+// A type added by a newer server still needs a home in the list.
+const sectionType = (medium: ColoringMediumRecord) =>
+  KNOWN_TYPES.has(medium.type) ? medium.type : ColoringMediumTypeOptions.other;
+
 export function useMediumPicker(
   mediums: ColoringMediumRecord[],
   selection: UseColoringPageMediumSelectionResult
@@ -70,7 +75,7 @@ export function useMediumPicker(
           items: matches.filter(medium =>
             id === 'selected'
               ? selectedIds.has(medium.id)
-              : !selectedIds.has(medium.id) && medium.type === id
+              : !selectedIds.has(medium.id) && sectionType(medium) === id
           ),
         }))
         .filter(section => section.items.length > 0),

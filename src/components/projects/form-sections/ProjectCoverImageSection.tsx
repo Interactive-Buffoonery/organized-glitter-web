@@ -12,7 +12,7 @@ interface ProjectCoverImageSectionProps {
   cropFile: File | null;
   isCropDialogOpen: boolean;
   onImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onImageRemove: () => void;
+  onImageRemove: (event: React.MouseEvent<HTMLElement>) => void;
   onCropImage: () => void;
   onCropDialogClose: () => void;
   onCropComplete: (file: File) => void;

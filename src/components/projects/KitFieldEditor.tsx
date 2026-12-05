@@ -21,8 +21,6 @@ const LABELS: Record<KitField, string> = {
   totalDiamonds: 'Drills',
   drillShape: 'Drill shape',
   colorCount: 'Colors',
-  company: 'Company',
-  artist: 'Artist',
   kitCategory: 'Kit type',
   sourceUrl: 'Kit link',
 };
@@ -53,9 +51,7 @@ export default function KitFieldEditor({
     if (field === 'size') {
       input.width = value ? Number(value) : null;
       input.height = height ? Number(height) : null;
-    } else if (field === 'company') input.companyName = value.trim() || null;
-    else if (field === 'artist') input.artistName = value.trim() || null;
-    else if (field === 'kitCategory') input.kitCategory = value as 'full' | 'mini';
+    } else if (field === 'kitCategory') input.kitCategory = value as 'full' | 'mini';
     else if (field === 'totalDiamonds' || field === 'colorCount')
       input[field] = value ? Number(value) : null;
     else input[field] = value.trim() || null;

@@ -94,6 +94,37 @@ describe('ProjectsService', () => {
   // ── Record transformation ─────────────────────────────────────────
 
   describe('getProjects(): record transformation', () => {
+    it('preserves related company and artist IDs when their names are unavailable', async () => {
+      pbMock.collectionMethods.getList.mockResolvedValue(
+        pbMock.createListResult([
+          {
+            id: 'project-1',
+            user: 'user-123',
+            title: 'Aurora Wolves',
+            company: 'company-1',
+            artist: 'artist-1',
+          },
+        ])
+      );
+
+      const result = await service.getProjects({
+        filters: { userId: 'user-123' },
+        sort: { field: 'last_updated', direction: 'desc' },
+        page: 1,
+        pageSize: 25,
+        includeStatusCounts: false,
+      });
+
+      expect(result.projects).toMatchObject([
+        {
+          companyId: 'company-1',
+          artistId: 'artist-1',
+          company: undefined,
+          artist: undefined,
+        },
+      ]);
+    });
+
     it('counts only an empty deep-search page beyond page one to find the real bound', async () => {
       pbMock.collectionMethods.getList
         .mockResolvedValueOnce({

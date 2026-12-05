@@ -9,11 +9,11 @@ The unit suite runs on every PR, and the backend and browser suites run on most
 of them. A test that protects nothing still costs time on every run, and it
 makes the suite look safer than it is.
 
-After the October 2026 cleanup in
+Counting `it` and `test` declarations in every `*.test.*` and `*.spec.*` file,
+the repo had 613 at commit `74b9b924`, right after the October 2026 cleanup in
 [#146](https://github.com/Interactive-Buffoonery/organized-glitter-web/pull/146),
-the repo had 613 `it` and `test` cases across its unit, backend, and browser
-test files. By early December 2026, `dev` had 1,113. This skill exists to keep
-that growth in check.
+and 1,113 at commit `3efc14a6` on `dev` in December 2026. This skill exists to
+keep that growth in check.
 
 Your goal is the **fewest tests that would catch a realistic regression**. Zero
 new tests is often the right answer. Deleting a test that protects nothing is
@@ -55,8 +55,9 @@ would make it fail and that no existing test already catches.
    2026-02-30 as a purchase date, an import would save an impossible date."
    Bad: "Tests that the form renders."
 3. If an existing test already catches it, extend that test or leave it alone.
-   The example above is already covered in `csvValidation.test.ts`, so a new
-   date rule there gets a new row, not a new test.
+   The example above is already covered in `csvValidation.test.ts`. Another
+   impossible date that should be cleared and reported the same way gets a new
+   row in that table, not a new test.
 
 **No sentence, no test.**
 

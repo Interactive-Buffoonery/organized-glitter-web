@@ -1,18 +1,28 @@
-import { CheckCircle2, Circle, Clock3, Palette, PauseCircle } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import {
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  DashedLineCircleIcon,
+  PaintBoardIcon,
+  PauseCircleIcon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import type { ColoringPagesStatusOptions } from '@/types/pocketbase.types';
 import { getColoringPageStatusLabel } from '@/utils/statusColors';
 
 export type ContactSheetCellVariant = 'photo' | 'empty' | 'mystery-unrevealed' | 'mystery-revealed';
 
-const COLORING_PAGE_STATUS_ICON: Record<ColoringPagesStatusOptions, LucideIcon> = {
-  not_started: Circle,
-  palette_chosen: Palette,
-  in_progress: Clock3,
-  on_hold: PauseCircle,
-  completed: CheckCircle2,
+const COLORING_PAGE_STATUS_ICON: Record<ColoringPagesStatusOptions, IconSvgElement> = {
+  not_started: DashedLineCircleIcon,
+  palette_chosen: PaintBoardIcon,
+  in_progress: Clock01Icon,
+  on_hold: PauseCircleIcon,
+  completed: CheckmarkCircle02Icon,
 };
+
+export const COLORING_PAGE_STATUSES = Object.keys(
+  COLORING_PAGE_STATUS_ICON
+) as ColoringPagesStatusOptions[];
 
 const COLORING_PAGE_STATUS_EDGE: Record<ColoringPagesStatusOptions, string> = {
   not_started: 'border-b-muted-foreground/35',
@@ -32,8 +42,9 @@ const COLORING_PAGE_STATUS_TEXT: Record<ColoringPagesStatusOptions, string> = {
 
 export function getColoringPageStatusPresentation(status: ColoringPagesStatusOptions) {
   return {
+    value: status,
     label: getColoringPageStatusLabel(status),
-    Icon: COLORING_PAGE_STATUS_ICON[status],
+    icon: COLORING_PAGE_STATUS_ICON[status],
     edgeClassName: COLORING_PAGE_STATUS_EDGE[status],
     textClassName: COLORING_PAGE_STATUS_TEXT[status],
   };

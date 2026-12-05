@@ -23,6 +23,13 @@ import type {
 } from '@/types/stats';
 import { toExpandedProject, toProject, toProjectDTO } from '@/services/pocketbase/projectMappers';
 import { expectedRevisionOptions } from '@/services/pocketbase/expectedRevision';
+import { fetchProjectFile } from '@/services/pocketbase/projectFiles';
+import {
+  buildArchiveCurrentCover,
+  buildCoverAlbumUpdate,
+  type CoverAlbumCommand,
+  type CoverAlbumUpdate,
+} from '@/features/project-cover-album/coverAlbumCommands';
 import {
   buildProjectFilter,
   buildProjectQueryConfig,
@@ -515,6 +522,46 @@ export class ProjectsService {
       'Projects.updateWithCurrent'
     );
     return toProjectDTO(record);
+  }
+
+  /** Fields that copy the saved cover into the album, for a save that replaces or removes it. */
+  async buildCoverArchiveFields(
+    projectId: string,
+    fetchFile: (projectId: string, filename: string) => Promise<File> = fetchProjectFile
+  ): Promise<CoverAlbumUpdate> {
+    return ErrorHandler.handleAsync(async () => {
+      const current = await pb.collection('projects').getOne(projectId, {
+        fields: 'id,user,image,album',
+      });
+      verifyOwnership(current, 'update');
+      return buildArchiveCurrentCover(
+        { image: current.image ?? '', album: current.album ?? [] },
+        filename => fetchFile(projectId, filename)
+      );
+    }, 'Projects.buildCoverArchiveFields');
+  }
+
+  /** Apply a cover or album change against the current, ownership-checked record. */
+  async updateCoverAlbum(
+    projectId: string,
+    command: CoverAlbumCommand,
+    fetchFile: (projectId: string, filename: string) => Promise<File> = fetchProjectFile
+  ): Promise<ProjectDTO> {
+    return ErrorHandler.handleAsync(async () => {
+      const current = await pb.collection('projects').getOne(projectId, {
+        fields: 'id,user,image,album,revision',
+      });
+      verifyOwnership(current, 'update');
+      const update = await buildCoverAlbumUpdate(
+        command,
+        { image: current.image ?? '', album: current.album ?? [] },
+        filename => fetchFile(projectId, filename)
+      );
+      const record = await pb
+        .collection('projects')
+        .update(projectId, update, expectedRevisionOptions(current.revision ?? 0));
+      return toProjectDTO(record);
+    }, 'Projects.updateCoverAlbum');
   }
 
   /** Delete a project by ID. Verifies ownership (fail-closed). */

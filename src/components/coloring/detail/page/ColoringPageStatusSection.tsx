@@ -1,26 +1,12 @@
 import type { RefObject } from 'react';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useAriaDisabledSelect } from '@/hooks/useAriaDisabledSelect';
-import { cn } from '@/lib/utils';
-import {
-  ColoringPagesStatusOptions,
-  type ColoringPagesStatusOptions as ColoringPageStatus,
-} from '@/types/pocketbase.types';
-import { COLORING_PAGE_STATUS_FILL, getColoringPageStatusLabel } from '@/utils/statusColors';
+  COLORING_PAGE_STATUSES,
+  getColoringPageStatusPresentation,
+} from '@/components/coloring/coloringPagePresentation';
+import { StatusBar } from '@/components/shared/StatusBar';
+import type { ColoringPagesStatusOptions as ColoringPageStatus } from '@/types/pocketbase.types';
 
-const STATUS_OPTIONS: ColoringPageStatus[] = [
-  ColoringPagesStatusOptions.not_started,
-  ColoringPagesStatusOptions.palette_chosen,
-  ColoringPagesStatusOptions.in_progress,
-  ColoringPagesStatusOptions.on_hold,
-  ColoringPagesStatusOptions.completed,
-];
+const STATUS_OPTIONS = COLORING_PAGE_STATUSES.map(getColoringPageStatusPresentation);
 
 interface ColoringPageStatusSectionProps {
   status: ColoringPageStatus;
@@ -32,35 +18,17 @@ interface ColoringPageStatusSectionProps {
 export function ColoringPageStatusSection({
   status,
   triggerRef,
-  disabled = false,
+  disabled,
   onStatusChange,
 }: ColoringPageStatusSectionProps) {
-  const { selectProps, triggerProps } = useAriaDisabledSelect<ColoringPageStatus>(
-    disabled,
-    onStatusChange
-  );
   return (
-    <div>
-      <Select {...selectProps} value={status}>
-        <SelectTrigger
-          ref={triggerRef}
-          {...triggerProps}
-          aria-label="Change page status"
-          className={cn(
-            'h-11 min-h-11 w-auto min-w-36 rounded-full border-0 px-3 py-1.5 text-sm font-medium focus:ring-2 focus:ring-offset-0',
-            COLORING_PAGE_STATUS_FILL[status]
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="start">
-          {STATUS_OPTIONS.map(option => (
-            <SelectItem key={option} value={option}>
-              {getColoringPageStatusLabel(option)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <StatusBar
+      label="Page status"
+      options={STATUS_OPTIONS}
+      current={getColoringPageStatusPresentation(status)}
+      triggerRef={triggerRef}
+      disabled={disabled}
+      onValueChange={onStatusChange}
+    />
   );
 }

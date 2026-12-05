@@ -88,7 +88,7 @@ const ColoringPageDetail = () => {
   const lifecycleDates = useColoringPageLifecycleDates(page, userTimezone, commandExecutor);
   const photoManager = useColoringPagePhotoManager(page, commandExecutor);
   const mediumSelection = useColoringPageMediumSelection(page, commandExecutor);
-  const mysteryReveal = useColoringPageMysteryReveal(page, commandExecutor);
+  const mysteryReveal = useColoringPageMysteryReveal(page, commandExecutor, userTimezone);
 
   if (isLoading && !pageRetry.isRetrying) {
     return (
@@ -201,19 +201,6 @@ const ColoringPageDetail = () => {
               returnTo={dashboardPath}
               editOpen={editOpen}
               onEditOpenChange={setEditOpen}
-              onPhotos={() => {
-                const manager = document.getElementById(
-                  'page-photo-manager'
-                ) as HTMLDetailsElement | null;
-                if (manager) {
-                  manager.open = true;
-                  manager.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-                if (!page.photos.length)
-                  document
-                    .querySelector<HTMLInputElement>('input[aria-label="Add page photos"]')
-                    ?.click();
-              }}
             />
           </div>
           <div className="order-4 min-w-0 lg:col-start-1 lg:row-start-3">

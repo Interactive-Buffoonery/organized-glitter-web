@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -52,10 +52,17 @@ vi.mock('@/components/projects/form-sections/ProjectCoverImageSection', () => ({
   }) => (
     <>
       <img alt="Project preview" src={imageUrl || undefined} />
-      <input aria-label="Project image" type="file" onChange={onImageChange} />
-      <button type="button" onClick={onImageRemove}>
-        Remove image
-      </button>
+      <input
+        id="project-image-input"
+        aria-label="Project image"
+        type="file"
+        onChange={onImageChange}
+      />
+      {imageUrl ? (
+        <button type="button" onClick={onImageRemove}>
+          Remove image
+        </button>
+      ) : null}
       {isCropDialogOpen ? <div role="dialog">{cropFile?.name}</div> : null}
     </>
   ),
@@ -104,5 +111,65 @@ describe('ProjectFormSections image lifecycle', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
     expect(screen.getByRole('img', { name: 'Project preview' })).not.toHaveAttribute('src');
+  });
+  it.each([
+    ['Keep in album', true],
+    ['Delete photo', false],
+  ])('asks before removing a saved cover (%s)', async (choice, archive) => {
+    let latest: ProjectFormValues | undefined;
+
+    function Harness() {
+      const [formData, setFormData] = useState<ProjectFormValues>({
+        title: 'Project',
+        status: 'wishlist',
+        company: '',
+        artist: '',
+        imageUrl: 'https://example.test/cover.jpg',
+        imageRemoved: false,
+        tags: [],
+      });
+      latest = formData;
+      return (
+        <ProjectFormSections
+          formData={formData}
+          companies={[]}
+          artists={[]}
+          isSubmitting={false}
+          onChange={setFormData}
+        />
+      );
+    }
+
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
+    expect(latest?.imageRemoved).toBe(false);
+    fireEvent.click(await screen.findByRole('button', { name: choice }));
+    expect(latest).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });
+    await waitFor(() => expect(screen.getByLabelText('Project image')).toHaveFocus());
+  });
+
+  it('returns focus to the remove button when the cover dialog is cancelled', async () => {
+    render(
+      <ProjectFormSections
+        formData={{
+          title: 'Project',
+          status: 'wishlist',
+          company: '',
+          artist: '',
+          imageUrl: 'https://example.test/cover.jpg',
+          imageRemoved: false,
+          tags: [],
+        }}
+        companies={[]}
+        artists={[]}
+        isSubmitting={false}
+        onChange={() => {}}
+      />
+    );
+    const remove = screen.getByRole('button', { name: 'Remove image' });
+    remove.focus();
+    fireEvent.click(remove);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(remove).toHaveFocus());
   });
 });

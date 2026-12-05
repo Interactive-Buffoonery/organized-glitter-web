@@ -515,6 +515,7 @@ export const ProjectsDrillShapeOptions = {
 } as const
 export type ProjectsDrillShapeOptions = typeof ProjectsDrillShapeOptions[keyof typeof ProjectsDrillShapeOptions]
 export type ProjectsRecord = {
+	album?: FileNameString[]
 	artist?: RecordIdString
 	artist_name_sort?: string
 	artist_sort_order?: number

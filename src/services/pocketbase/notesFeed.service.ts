@@ -38,11 +38,19 @@ export interface NotesFeedLatestOptions {
   targets: NotesFeedLatestTarget[];
 }
 
+interface NotesFeedCoverFileDTO {
+  collectionName: typeof Collections.Projects | typeof Collections.ColoringBooks;
+  recordId: string;
+  filename: string;
+}
+
 interface NotesFeedSourceSummaryDTO {
   id: string;
   title: string;
   subtitle?: string;
   pageId?: string;
+  pageNumber?: number;
+  coverFile?: NotesFeedCoverFileDTO;
 }
 
 interface NotesFeedImageFileDTO {
@@ -141,6 +149,13 @@ const toDiamondFeedItem = (note: ProgressNoteListItem): NotesFeedItemDTO => {
       id: sourceId,
       title: note.project?.title || 'Untitled diamond painting',
       subtitle: subtitle || undefined,
+      coverFile: note.project?.imageFilename
+        ? {
+            collectionName: Collections.Projects,
+            recordId: sourceId,
+            filename: note.project.imageFilename,
+          }
+        : undefined,
     },
   };
 };
@@ -170,6 +185,14 @@ const toColoringFeedItem = (note: ColoringPageProgressNoteListItem): NotesFeedIt
       title: note.page?.bookTitle || 'Untitled coloring book',
       subtitle: subtitle || undefined,
       pageId: note.pageId,
+      pageNumber: note.page?.pageNumber,
+      coverFile: note.page?.bookCoverFilename
+        ? {
+            collectionName: Collections.ColoringBooks,
+            recordId: bookId,
+            filename: note.page.bookCoverFilename,
+          }
+        : undefined,
     },
   };
 };

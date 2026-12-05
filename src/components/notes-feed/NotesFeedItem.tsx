@@ -1,99 +1,172 @@
-import { PrivateFileImage } from '@/components/image/PrivateFileImage';
-import { formatLocalDate, parseTimestamp } from '@/utils/date/timezoneUtils';
+import { useState } from 'react';
 import { Gem, Palette } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import MarkdownContent from '@/components/notes/MarkdownContent';
-import { cn } from '@/lib/utils';
+import ImageGallery from '@/components/projects/ImageGallery';
+import { JournalEntryRow } from '@/components/shared/JournalEntryRow';
+import { textLinkActionClass } from '@/components/ui/variants';
 import type { NotesFeedItem as NotesFeedItemModel } from '@/hooks/queries/useNotesFeed';
+import { cn } from '@/lib/utils';
+import { formatNoteDate } from '@/utils/date/timezoneUtils';
+import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
-/**
- * Format a feed date as a self-contained weekday label, e.g. "Thu, May 28".
- *
- * A bare ordinal ("the 28th") reads as a fragment once the month heading has
- * scrolled away, so each note carries a complete date. The month repeats the
- * timeline group heading on purpose - that is what keeps a note legible alone.
- *
- * Date-only strings (`yyyy-MM-dd`) are constructed in local time so a note
- * logged on the 1st never drifts to the previous day via UTC parsing; full
- * ISO timestamps fall back to `parseTimestamp`.
- */
-function formatDateLabel(value: string): string {
-  if (!value) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [year, month, day] = value.split('-').map(Number);
-    return formatLocalDate(new Date(year, month - 1, day), 'EEE, MMM d');
-  }
-  return formatLocalDate(parseTimestamp(value), 'EEE, MMM d');
+const LONG_NOTE_THRESHOLD = 280;
+
+interface NotesFeedItemProps {
+  item: NotesFeedItemModel;
+  hideDate?: boolean;
+  nextIsSameDay?: boolean;
+  showCraftLabel?: boolean;
 }
 
-const craftConfig = {
-  diamond: {
-    Icon: Gem,
-    /** Diamond uses the dedicated diamond-* ramp; readable in both themes. */
-    nodeClass: 'bg-diamond-500 text-white',
-    label: 'Diamond painting note',
-  },
-  coloring: {
-    Icon: Palette,
-    /** No coloring-* ramp exists; the accent orchid is the closest token. */
-    nodeClass: 'bg-accent text-accent-foreground',
-    label: 'Coloring page note',
-  },
-} as const;
-
-/**
- * A single note as an entry on the journal timeline.
- *
- * The note hangs off the rail drawn by `NotesTimeline`: a craft-tinted node
- * sits on the spine, a quiet meta line carries the day and project context,
- * and the written note itself is the visual lead. The entry has no border or
- * card of its own - it takes its height from its content, so a one-line note
- * and a note with a photo read as genuinely different moments.
- */
-export function NotesFeedItem({ item }: { item: NotesFeedItemModel }) {
-  const dateLabel = formatDateLabel(item.date);
-  const { Icon, nodeClass, label } = craftConfig[item.kind];
+function SourceCover({ kind, coverUrl }: { kind: NotesFeedItemModel['kind']; coverUrl?: string }) {
+  const isDiamond = kind === 'diamond';
+  const Icon = isDiamond ? Gem : Palette;
 
   return (
-    <article className="relative pl-7">
-      {/* Craft node, centred on the rail. */}
-      <span
-        className={cn(
-          'border-background absolute top-0.5 left-0 grid size-3.5 -translate-x-px place-items-center rounded-full border-2',
-          nodeClass
-        )}
-      >
-        <Icon className="size-2" aria-hidden="true" strokeWidth={2.5} />
-        <span className="sr-only">{label}</span>
-      </span>
-
-      {/* Meta line: when, and which project the note belongs to. */}
-      <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-        <span className="text-foreground/70 font-mono">{dateLabel}</span>
-        <span aria-hidden="true">·</span>
-        <Link
-          to={item.source.detailUrl}
-          className="text-foreground hover:text-primary focus-visible:ring-ring rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-        >
-          {item.source.title}
-        </Link>
-        {item.source.subtitle ? <span>{item.source.subtitle}</span> : null}
-      </div>
-
-      {/* The note itself - the visual lead. */}
-      <div className="text-foreground mt-2 text-[15px] leading-6">
-        <MarkdownContent content={item.content} />
-      </div>
-
-      {/* A progress photo breaks the text column on sm+ for visual rhythm. */}
-      {item.imageUrl ? (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'bg-muted ring-border/60 relative inline-flex shrink-0 items-center justify-center overflow-hidden ring-1',
+        isDiamond ? 'size-7 rounded-md' : 'h-7 w-[21px] rounded-[3px]'
+      )}
+    >
+      {coverUrl ? (
         <PrivateFileImage
-          src={item.imageUrl}
-          alt={`Progress update from ${dateLabel}`}
-          className="bg-muted mt-3 aspect-[4/3] w-full rounded-xl object-cover sm:-mr-6 sm:w-[calc(100%+1.5rem)] md:-mr-8 md:w-[calc(100%+2rem)]"
+          src={coverUrl}
+          alt=""
           loading="lazy"
+          decoding="async"
+          className="size-full object-cover"
         />
-      ) : null}
-    </article>
+      ) : (
+        <Icon className="text-muted-foreground size-3.5" />
+      )}
+    </span>
+  );
+}
+
+export function NotesFeedItem({
+  item,
+  hideDate = false,
+  nextIsSameDay = false,
+  showCraftLabel = true,
+}: NotesFeedItemProps) {
+  const [expanded, setExpanded] = useState(false);
+
+  const dateLabel = formatNoteDate(item.date, 'MMM d');
+  const weekdayLabel = formatNoteDate(item.date, 'EEE');
+  const fullDateLabel = formatNoteDate(item.date, 'EEE, MMM d');
+  const visibleContent = extractVisibleNoteText(item.content);
+  const hasContent = visibleContent.length > 0;
+  const hasPhoto = Boolean(item.imageUrl);
+  const isStub = !hasContent && !hasPhoto;
+  const isLongNote = hasContent && !hasPhoto && visibleContent.length > LONG_NOTE_THRESHOLD;
+  const isDiamond = item.kind === 'diamond';
+  const craftText = isDiamond ? 'Diamond painting' : 'Coloring book';
+  const pageText = !isDiamond && item.source.pageNumber ? `Page ${item.source.pageNumber}` : null;
+
+  const nodeShape = isDiamond ? 'diamond' : 'circle';
+  const spacing = isStub ? 'stub' : nextIsSameDay ? 'tight' : 'default';
+
+  if (isStub) {
+    return (
+      <JournalEntryRow
+        dateTime={item.date.slice(0, 10)}
+        dateLabel={dateLabel}
+        dateSublabel={weekdayLabel}
+        hideDate={hideDate}
+        nodeShape={nodeShape}
+        nodeFilled={false}
+        nodeTone="subtle"
+        spacing={spacing}
+      >
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          Logged progress on{' '}
+          <Link
+            to={item.source.detailUrl}
+            className="text-foreground hover:text-link focus-visible:ring-ring/50 inline-flex items-center rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11"
+          >
+            {item.source.title}
+          </Link>
+          {pageText ? <span> · {pageText}</span> : null}
+          <span className="sr-only"> ({craftText})</span>
+        </p>
+      </JournalEntryRow>
+    );
+  }
+
+  const metaParts = showCraftLabel ? [craftText, pageText].filter(Boolean).join(' · ') : pageText;
+
+  const header = (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <SourceCover kind={item.kind} coverUrl={item.source.coverUrl} />
+      <Link
+        to={item.source.detailUrl}
+        className="text-foreground hover:text-link focus-visible:ring-ring/50 inline-flex items-center rounded-sm text-[15px] font-semibold underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11"
+      >
+        {item.source.title}
+      </Link>
+      {metaParts ? <span className="text-muted-foreground text-xs">{metaParts}</span> : null}
+      {!showCraftLabel ? <span className="sr-only">{craftText}</span> : null}
+    </div>
+  );
+
+  const photoAlt = `Progress update from ${fullDateLabel || item.source.title}`;
+
+  return (
+    <JournalEntryRow
+      dateTime={item.date.slice(0, 10)}
+      dateLabel={dateLabel}
+      dateSublabel={weekdayLabel}
+      hideDate={hideDate}
+      nodeShape={nodeShape}
+      nodeFilled={hasPhoto}
+      spacing={spacing}
+      header={header}
+    >
+      {hasPhoto && hasContent ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
+          <div className="w-full max-w-[340px] shrink-0 overflow-hidden rounded-xl sm:w-[220px] lg:w-[240px]">
+            <ImageGallery
+              imageUrl={item.imageUrl!}
+              alt={photoAlt}
+              previewFit="contain"
+              size="full"
+            />
+          </div>
+          <div className="text-foreground max-w-[60ch] min-w-0 text-[15px] leading-[1.6]">
+            <MarkdownContent content={item.content} />
+          </div>
+        </div>
+      ) : hasPhoto ? (
+        <div className="w-full max-w-[360px] overflow-hidden rounded-xl">
+          <ImageGallery imageUrl={item.imageUrl!} alt={photoAlt} previewFit="contain" size="full" />
+        </div>
+      ) : (
+        <div className="max-w-[60ch]">
+          <div
+            className={cn(
+              'text-foreground',
+              isLongNote ? 'text-base leading-[1.65]' : 'text-[15px] leading-[1.6]',
+              isLongNote && !expanded && 'line-clamp-6'
+            )}
+          >
+            <MarkdownContent content={item.content} />
+          </div>
+          {isLongNote ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(prev => !prev)}
+              className={cn(textLinkActionClass, 'mt-1')}
+            >
+              {expanded ? 'Show less' : 'Show more'}
+            </button>
+          ) : null}
+        </div>
+      )}
+    </JournalEntryRow>
   );
 }

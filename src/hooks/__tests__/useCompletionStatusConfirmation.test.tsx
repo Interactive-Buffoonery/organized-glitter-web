@@ -137,22 +137,6 @@ describe('completion status confirmation', () => {
       ),
       'Change project status',
     ],
-    [
-      'coloring page',
-      (
-        disabled: boolean,
-        onChange: () => void,
-        triggerRef: React.RefObject<HTMLButtonElement | null>
-      ) => (
-        <ColoringPageStatusSection
-          status="completed"
-          triggerRef={triggerRef}
-          onStatusChange={onChange}
-          disabled={disabled}
-        />
-      ),
-      'Change page status',
-    ],
   ])('%s status control during a slow save', (_name, control, label) => {
     const confirmAndSave = async () => {
       const save = vi.fn();
@@ -198,6 +182,53 @@ describe('completion status confirmation', () => {
       await user.keyboard('{Enter}');
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
       await user.keyboard('o');
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('coloring page status bar during a slow save', () => {
+    const confirmAndSave = async () => {
+      const save = vi.fn();
+      const Harness = () => {
+        const { confirm, dialog, triggerRef } = useCompletionStatusConfirmation();
+        const [saving, setSaving] = useState(false);
+        return (
+          <>
+            <ColoringPageStatusSection
+              status="completed"
+              triggerRef={triggerRef}
+              disabled={saving}
+              onStatusChange={() => {
+                void confirm().then(confirmed => {
+                  if (!confirmed) return;
+                  save();
+                  setSaving(true);
+                });
+              }}
+            />
+            {dialog}
+          </>
+        );
+      };
+      render(<Harness />);
+      const user = userEvent.setup();
+      const onHold = screen.getByRole('radio', { name: 'On hold' });
+      await user.click(onHold);
+      await user.click(await screen.findByRole('button', { name: 'Change status' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      return { save, onHold, user };
+    };
+
+    it('returns focus to the picked status', async () => {
+      const { onHold } = await confirmAndSave();
+      await waitFor(() => expect(onHold).toHaveFocus());
+      expect(onHold).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('ignores further changes until the save settles', async () => {
+      const { save, user } = await confirmAndSave();
+      await user.click(screen.getByRole('radio', { name: 'In progress' }));
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(save).toHaveBeenCalledTimes(1);
     });
   });

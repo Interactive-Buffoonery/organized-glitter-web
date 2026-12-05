@@ -25,4 +25,22 @@ describe('MarkdownContent', () => {
 
     expect(linkText.closest('a')).toBeNull();
   });
+
+  it.each([
+    '<p></p>',
+    '<p><br></p>',
+    '<p>Fake local progress note for app testing.</p>',
+    '<!-- hidden comment -->',
+  ])('returns null when raw HTML stripping leaves no visible text: %s', content => {
+    const { container } = render(<MarkdownContent content={content} />);
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('renders visible Markdown that follows a stripped HTML block after a blank line', () => {
+    render(<MarkdownContent content={'<p>Legacy paragraph</p>\n\nVisible markdown note'} />);
+
+    expect(screen.getByText('Visible markdown note')).toBeInTheDocument();
+    expect(screen.queryByText(/Legacy paragraph/)).not.toBeInTheDocument();
+  });
 });

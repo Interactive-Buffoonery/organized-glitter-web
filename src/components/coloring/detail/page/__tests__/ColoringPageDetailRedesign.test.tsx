@@ -47,11 +47,10 @@ function CommandPanel() {
       statusAction={useColoringPageStatusAction(page, executor)}
       lifecycleDates={useColoringPageLifecycleDates(page, userTimezone, executor)}
       mediumSelection={useColoringPageMediumSelection(page, executor)}
-      mysteryReveal={useColoringPageMysteryReveal(page, executor)}
+      mysteryReveal={useColoringPageMysteryReveal(page, executor, userTimezone)}
       returnTo="/coloring-books"
       editOpen={false}
       onEditOpenChange={vi.fn()}
-      onPhotos={vi.fn()}
     />
   );
 }

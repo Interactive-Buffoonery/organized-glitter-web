@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
-import { Loader2, Upload } from 'lucide-react';
+import { ImagePlus, Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
-import { useProjectUpdateUnified } from '@/hooks/mutations/useProjectUpdateUnified';
+import { useProjectCoverAlbum } from '@/hooks/mutations/useProjectCoverAlbum';
 import { useProjectImageCompression } from '@/hooks/useProjectImageCompression';
 import { notifyError, notifySuccess } from '@/lib/notifications/notify';
 import {
@@ -19,40 +19,28 @@ import { initialProjectImageState, transitionProjectImage } from './projectImage
 
 interface ProjectCoverImageEditorProps {
   project: ProjectType;
+  /** `album` adds a photo to the album without changing the cover. */
+  mode?: 'cover' | 'album';
 }
 
-const buildPassThroughInput = (project: ProjectType, croppedFile: File) => ({
-  projectId: project.id,
-  title: project.title,
-  status: project.status,
-  generalNotes: project.generalNotes,
-  sourceUrl: project.sourceUrl,
-  datePurchased: project.datePurchased,
-  dateStarted: project.dateStarted,
-  dateCompleted: project.dateCompleted,
-  dateReceived: project.dateReceived,
-  drillShape: project.drillShape,
-  kitCategory: project.kitCategory,
-  width: project.width,
-  height: project.height,
-  totalDiamonds: project.totalDiamonds,
-  imageFile: croppedFile,
-  imageRemoved: false,
-});
-
-const ProjectCoverImageEditor = ({ project }: ProjectCoverImageEditorProps) => {
+const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageEditorProps) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isProcessingRef = useRef(false);
   const [imageState, setImageState] = useState(initialProjectImageState);
   const cropFile = imageState.crop.phase === 'open' ? imageState.crop.file : null;
   const isCropDialogOpen = imageState.crop.phase === 'open';
   const [isProcessing, setIsProcessing] = useState(false);
-  const updateProject = useProjectUpdateUnified();
+  const coverAlbum = useProjectCoverAlbum(project.id);
   const { compressImage } = useProjectImageCompression();
 
   const hasImage = Boolean(project.imageUrl);
-  const isSubmitting = isProcessing || updateProject.isPending;
-  const buttonLabel = hasImage ? 'Replace cover image' : 'Add cover photo';
+  const isSubmitting = isProcessing || coverAlbum.isPending;
+  const isAlbum = mode === 'album';
+  const buttonLabel = isAlbum
+    ? 'Add photo to album'
+    : hasImage
+      ? 'Replace cover image'
+      : 'Add cover photo';
 
   const handleSelectFile = useCallback(() => {
     if (isSubmitting) return;
@@ -86,18 +74,28 @@ const ProjectCoverImageEditor = ({ project }: ProjectCoverImageEditorProps) => {
 
       try {
         const compressed = await compressImage(file);
-        await updateProject.mutateAsync(buildPassThroughInput(project, compressed));
-        notifySuccess('Cover image updated');
+        await coverAlbum.mutateAsync(
+          isAlbum
+            ? { type: 'add-photo', file: compressed }
+            : { type: 'replace-cover', file: compressed }
+        );
+        notifySuccess(
+          isAlbum
+            ? 'Photo added to album'
+            : hasImage
+              ? 'Cover updated. The previous cover is in the album.'
+              : 'Cover image updated'
+        );
         setImageState(state => transitionProjectImage(state, { type: 'close-crop' }));
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Please try again.';
-        notifyError('Failed to update cover image', message);
+        notifyError(isAlbum ? 'Failed to add photo' : 'Failed to update cover image', message);
       } finally {
         isProcessingRef.current = false;
         setIsProcessing(false);
       }
     },
-    [compressImage, project, updateProject]
+    [compressImage, coverAlbum, hasImage, isAlbum]
   );
 
   const handleCropComplete = useCallback(
@@ -116,19 +114,36 @@ const ProjectCoverImageEditor = ({ project }: ProjectCoverImageEditorProps) => {
 
   return (
     <>
-      <Button
-        type="button"
-        variant={hasImage ? 'glass' : 'default'}
-        size={hasImage ? 'icon-sm' : 'default'}
-        className={hasImage ? undefined : 'min-h-11'}
-        aria-label={hasImage ? buttonLabel : undefined}
-        title={hasImage ? buttonLabel : undefined}
-        disabled={isSubmitting}
-        onClick={handleSelectFile}
-      >
-        {isSubmitting && <Loader2 className="animate-spin" />}
-        {hasImage ? !isSubmitting && <Upload /> : buttonLabel}
-      </Button>
+      {isAlbum ? (
+        <button
+          type="button"
+          className="border-border text-muted-foreground hover:border-primary hover:text-primary focus-visible:ring-ring flex size-14 shrink-0 items-center justify-center rounded-lg border-2 border-dashed transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
+          aria-label={buttonLabel}
+          title={buttonLabel}
+          disabled={isSubmitting}
+          onClick={handleSelectFile}
+        >
+          {isSubmitting ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : (
+            <ImagePlus className="size-5" />
+          )}
+        </button>
+      ) : (
+        <Button
+          type="button"
+          variant={hasImage ? 'glass' : 'default'}
+          size={hasImage ? 'icon-sm' : 'default'}
+          className={hasImage ? undefined : 'min-h-11'}
+          aria-label={hasImage ? buttonLabel : undefined}
+          title={hasImage ? buttonLabel : undefined}
+          disabled={isSubmitting}
+          onClick={handleSelectFile}
+        >
+          {isSubmitting && <Loader2 className="animate-spin" />}
+          {hasImage ? !isSubmitting && <Upload /> : buttonLabel}
+        </Button>
+      )}
 
       <input
         ref={fileInputRef}
@@ -144,7 +159,7 @@ const ProjectCoverImageEditor = ({ project }: ProjectCoverImageEditorProps) => {
       <ImageCropDialog
         open={isCropDialogOpen}
         file={cropFile}
-        title="Crop project image"
+        title={isAlbum ? 'Crop album photo' : 'Crop project image'}
         aspect={4 / 3}
         outputWidth={1200}
         outputHeight={900}

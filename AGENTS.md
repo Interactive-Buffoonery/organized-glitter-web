@@ -35,6 +35,7 @@ React + TypeScript + Vite with a PocketBase backend.
 - Secrets stay server-side. Never commit `.env`, keys, dumps, or auth fixtures.
 - Imperative commit messages. No emojis.
 - No em dashes in product UI copy or repo documentation.
+- Before every push, including follow-up pushes to an open PR, run `pnpm format:check`, `pnpm lint`, and `pnpm test` on the changed areas. For copy changes, search tests for the old string first.
 
 ## Commands
 
@@ -111,13 +112,18 @@ Conventions: [`docs/agents/code-conventions.md`](./docs/agents/code-conventions.
 - Log with `createLogger('ModuleName')` from `@/utils/logger`.
 - Surface async errors through notifications or error boundaries.
 - Do not add `stores/` for server state.
-- Write tests before the code they verify when adding new behavior.
+- Before writing, changing, or reviewing tests, follow
+  [`.agents/skills/writing-tests/SKILL.md`](./.agents/skills/writing-tests/SKILL.md).
+  When new behavior needs a test, write the test first.
 - For date or CSV parsing changes, list the accepted formats and the time and
   zone rules in the PR body, and add tests for impossible dates, month names,
-  UTF-16, CR-only lines and ISO offsets before the first review.
+  UTF-16, CR-only lines and ISO offsets before the first review. Cases that
+  share an entry point and a behavior go in one table test.
 - For import, dedupe or match changes, list the match key and how each part is
   normalized (case, whitespace, accents, units, URL form) in the PR body, and
-  add tests for each, plus re-importing an export, before the first review.
+  add tests for each normalization, plus re-importing an export, before the
+  first review. Cases that share an entry point and a behavior go in one table
+  test.
 
 ## UI
 

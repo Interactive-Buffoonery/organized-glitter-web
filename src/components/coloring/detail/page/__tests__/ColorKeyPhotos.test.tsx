@@ -6,13 +6,14 @@ import { ColorKeyPhotos } from '../ColorKeyPhotos';
 type Kind = 'strip' | 'swatch';
 const state = vi.hoisted(() => ({
   references: {} as Partial<Record<'strip' | 'swatch', { notes: string; photos: string[] }>>,
+  pending: {} as Partial<Record<'strip' | 'swatch', boolean>>,
   save: vi.fn(),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
 vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
   useColorReference: (_pageId: string, _userId: string, kind: Kind) => ({
-    data: state.references[kind] ?? null,
-    isPending: false,
+    data: state.pending[kind] ? undefined : (state.references[kind] ?? null),
+    isPending: !!state.pending[kind],
     isError: false,
     refetch: vi.fn(),
   }),
@@ -41,6 +42,7 @@ const selectedTab = () => screen.getByRole('tab', { selected: true });
 
 beforeEach(() => {
   state.references = {};
+  state.pending = {};
   state.save.mockReset().mockResolvedValue(null);
 });
 
@@ -113,6 +115,34 @@ describe('Color key photos toggle', () => {
     state.references = { strip: { notes: '', photos: photos(1, 's') } };
     view.rerender(<ColorKeyPhotos pageId="page-1" />);
     expect(selectedTab()).toHaveAccessibleName('Swatches');
+  });
+
+  it.each([
+    {
+      name: 'waits for both kinds before choosing a tab',
+      first: { pending: { swatch: true }, references: {} },
+      then: { pending: {}, references: { swatch: { notes: '', photos: photos(1, 'w') } } },
+      expected: /^Swatches/,
+    },
+    {
+      name: 'stays on Swatches when its last photo goes away',
+      first: { pending: {}, references: { swatch: { notes: '', photos: photos(1, 'w') } } },
+      then: { pending: {}, references: { swatch: { notes: '', photos: [] } } },
+      expected: /^Swatches/,
+    },
+    {
+      name: 'stays on Color strip when a swatch arrives later',
+      first: { pending: {}, references: {} },
+      then: { pending: {}, references: { swatch: { notes: '', photos: photos(1, 'w') } } },
+      expected: /^Color strip/,
+    },
+  ])('$name', ({ first, then, expected }) => {
+    Object.assign(state, first);
+    const view = render(<ColorKeyPhotos pageId="page-1" />);
+    if (first.pending.swatch) expect(screen.queryByRole('tabpanel')).toBeNull();
+    Object.assign(state, then);
+    view.rerender(<ColorKeyPhotos pageId="page-1" />);
+    expect(selectedTab()).toHaveAccessibleName(expected);
   });
 
   it('saves to the kind in view', async () => {

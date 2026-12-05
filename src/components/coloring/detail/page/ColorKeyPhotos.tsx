@@ -18,15 +18,21 @@ export function ColorKeyPhotos({ pageId }: { pageId: string }) {
 }
 
 function ColorKeyPhotoTabs({ pageId, userId }: { pageId: string; userId: string }) {
+  const strip = useColorReference(pageId, userId, 'strip');
+  const swatch = useColorReference(pageId, userId, 'swatch');
   const counts: Record<ColorReferenceKind, number> = {
-    strip: useColorReference(pageId, userId, 'strip').data?.photos.length ?? 0,
-    swatch: useColorReference(pageId, userId, 'swatch').data?.photos.length ?? 0,
+    strip: strip.data?.photos.length ?? 0,
+    swatch: swatch.data?.photos.length ?? 0,
   };
-  // A manual pick lasts for this visit; otherwise open on whichever kind has photos.
-  const [picked, setPicked] = useState<ColorReferenceKind | null>(null);
-  const selected = picked ?? (counts.swatch ? 'swatch' : 'strip');
+  // Choose once both kinds load, then keep the tab so later count changes never
+  // unmount an editor the user is working in.
+  const [selected, setSelected] = useState<ColorReferenceKind | null>(null);
+  if (!selected && !strip.isPending && !swatch.isPending) {
+    setSelected(counts.swatch ? 'swatch' : 'strip');
+  }
+  if (!selected) return <p role="status">Loading photos…</p>;
   return (
-    <Tabs value={selected} onValueChange={value => setPicked(value as ColorReferenceKind)}>
+    <Tabs value={selected} onValueChange={value => setSelected(value as ColorReferenceKind)}>
       <TabsList aria-label="Color key photos" className="grid w-full grid-cols-2">
         {TABS.map(({ kind, label }) => (
           <TabsTrigger key={kind} value={kind} className="group h-11">

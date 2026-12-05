@@ -22,7 +22,7 @@ routerAdd(
     if (['photos', 'notes', 'remove', 'restore'].indexOf(body.action) === -1) {
       throw new BadRequestError('Invalid color reference action.');
     }
-    // Clients that predate swatch photos send no kind; they mean the strip.
+    // Clients that predate swatch photos send no kind (or an empty one); they mean the strip.
     const kind = body.kind || 'strip';
     if (kind !== 'strip' && kind !== 'swatch') {
       throw new BadRequestError('Invalid color reference kind.');

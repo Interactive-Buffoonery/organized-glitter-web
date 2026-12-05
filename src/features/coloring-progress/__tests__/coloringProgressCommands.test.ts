@@ -31,6 +31,9 @@ describe('coloring progress commands', () => {
       status: 'completed',
     });
     expect(
+      buildColoringPagePatch({ type: 'set-status', status: 'in_progress', completedAt: '' })
+    ).toEqual({ status: 'in_progress', completed_at: '' });
+    expect(
       buildColoringPagePatch({ type: 'set-completed-date', completedAt: '2026-04-20' })
     ).toEqual({
       completed_at: '2026-04-20',

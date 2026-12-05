@@ -8,6 +8,7 @@ import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('TimezoneUtils');
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MIDNIGHT_UTC_PATTERN = /^(\d{4}-\d{2}-\d{2})[T\s]00:00:00(?:\.\d+)?Z?$/;
 const DATE_ONLY_WITH_OPTIONAL_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/;
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -30,6 +31,8 @@ const PATTERN_FORMATTERS: Record<string, (date: Date) => string> = {
   'MMM yyyy': date => `${monthShort.format(date)} ${date.getFullYear()}`,
   'MMMM yyyy': date => `${monthLong.format(date)} ${date.getFullYear()}`,
   'MMMM d, yyyy': date => `${monthLong.format(date)} ${date.getDate()}, ${date.getFullYear()}`,
+  'MMM d': date => `${monthShort.format(date)} ${date.getDate()}`,
+  EEE: date => weekdayShort.format(date),
   'EEE, MMM d': date =>
     `${weekdayShort.format(date)}, ${monthShort.format(date)} ${date.getDate()}`,
   PPP: date => `${monthLong.format(date)} ${ordinal(date.getDate())}, ${date.getFullYear()}`,
@@ -223,6 +226,42 @@ export function formatDateOnlyForDisplay(
   if (!localDate) return '';
 
   return formatLocalDate(localDate, formatString);
+}
+
+/**
+ * Parses a progress-note date value into a local Date without UTC day-shift.
+ *
+ * Accepts YYYY-MM-DD date-only strings, PocketBase midnight UTC strings
+ * ("YYYY-MM-DD 00:00:00.000Z" / "YYYY-MM-DDT00:00:00.000Z"), and full ISO
+ * timestamps. Returns null for blank or impossible calendar dates.
+ */
+export function parseNoteDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  if (DATE_ONLY_PATTERN.test(trimmed)) {
+    return parseDateOnlyAsLocalDate(trimmed);
+  }
+
+  const midnightMatch = trimmed.match(MIDNIGHT_UTC_PATTERN);
+  if (midnightMatch) {
+    return parseDateOnlyAsLocalDate(midnightMatch[1]);
+  }
+
+  const parsed = parseTimestamp(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Formats a progress-note date value using `formatLocalDate`, returning an
+ * empty string when the date is missing or invalid.
+ */
+export function formatNoteDate(value: string | null | undefined, formatString: string): string {
+  const parsed = parseNoteDate(value);
+  if (!parsed) return '';
+  return formatLocalDate(parsed, formatString);
 }
 
 export function normalizeDateOnlyValue(value: string | null | undefined): string {

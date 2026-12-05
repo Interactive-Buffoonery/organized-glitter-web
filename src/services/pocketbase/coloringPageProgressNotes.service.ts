@@ -38,6 +38,7 @@ interface ExpandedEntityRecord {
 interface ExpandedColoringBookRecord {
   id: string;
   title?: string;
+  cover_image?: string;
   expand?: {
     publisher?: ExpandedEntityRecord;
     illustrator?: ExpandedEntityRecord;
@@ -63,6 +64,7 @@ export interface ColoringPageProgressNoteListItem extends ColoringPageProgressNo
     pageNumber?: number;
     bookId?: string;
     bookTitle?: string;
+    bookCoverFilename?: string;
     publisher?: string;
     illustrator?: string;
   };
@@ -146,6 +148,7 @@ function toColoringPageProgressNoteListItem(
           pageNumber: expandedPage.page_number,
           bookId: expandedBook?.id ?? expandedPage.book,
           bookTitle: expandedBook?.title,
+          bookCoverFilename: expandedBook?.cover_image || undefined,
           publisher: expandedBook?.expand?.publisher?.name,
           illustrator: expandedBook?.expand?.illustrator?.name,
         }

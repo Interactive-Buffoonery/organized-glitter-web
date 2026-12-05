@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ClientResponseError } from 'pocketbase';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -644,10 +644,24 @@ describe('Color key entry', () => {
     expect(screen.getAllByText('Strip photos')).toHaveLength(1);
   });
 
-  it.each(['pending', 'error'] as const)('hides the photos while the color key is %s', status => {
-    state.queryStatus = status;
+  it('hides the photos while the color key is pending', () => {
+    state.queryStatus = 'pending';
     render(<ColorKeySection pageId="page-1" photos={<p>Strip photos</p>} />);
     expect(screen.queryByText('Strip photos')).toBeNull();
+  });
+
+  it('keeps unsaved photo drafts when a color key refresh fails', () => {
+    const { rerender } = render(
+      <ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />
+    );
+    const note = screen.getByRole('textbox', { name: 'Strip note' });
+    fireEvent.change(note, { target: { value: 'draft' } });
+    state.queryStatus = 'error';
+    rerender(<ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />);
+    expect(screen.queryByRole('textbox', { name: 'Strip note' })).toBeNull();
+    state.queryStatus = 'success';
+    rerender(<ColorKeySection pageId="page-1" photos={<input aria-label="Strip note" />} />);
+    expect(screen.getByRole('textbox', { name: 'Strip note' })).toHaveValue('draft');
   });
 
   it('deletes a row after confirming', async () => {

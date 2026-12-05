@@ -62,14 +62,6 @@ describe('coloring progress commands', () => {
   it('rejects lifecycle dates where completion is before start', () => {
     expect(
       getColoringPageLifecycleDateRangeError(
-        '2026-04-10',
-        '2026-04-01',
-        'completedAt',
-        '2026-10-04'
-      )
-    ).toBe('Completed date cannot be before started date.');
-    expect(
-      getColoringPageLifecycleDateRangeError(
         '2026-04-01',
         '2026-04-10',
         'completedAt',

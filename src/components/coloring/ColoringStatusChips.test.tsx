@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -75,24 +76,20 @@ describe('coloring status chips', () => {
     expect(screen.queryByRole('button', { name: /Archived|Destashed/ })).not.toBeInTheDocument();
   });
 
-  it('adds up to All when both switches are on', async () => {
+  it('counts both opted-in statuses and keeps the switches on through selection and reset', async () => {
+    const user = userEvent.setup();
     renderChips('&includeArchived=true&includeDestashed=true');
-    expect(await chip('All 6')).toBeInTheDocument();
-    expect(await chip('Archived 2')).toBeInTheDocument();
+    expect(await chip('All 6')).toHaveAttribute('aria-pressed', 'true');
     expect(await chip('Destashed 1')).toBeInTheDocument();
-  });
-
-  it('keeps both switches when a chip is selected and returns to the same All', async () => {
-    renderChips('&includeArchived=true&includeDestashed=true');
-    fireEvent.click(await chip('Archived 2'));
+    await user.click(await chip('Archived 2'));
 
     expect(await chip('Archived 2')).toHaveAttribute('aria-pressed', 'true');
     expect(await chip('Destashed 1')).toBeInTheDocument();
-    const search = screen.getByLabelText('location').textContent ?? '';
-    expect(search).toContain('includeArchived=true');
-    expect(search).toContain('includeDestashed=true');
+    const search = new URLSearchParams(screen.getByLabelText('location').textContent ?? '');
+    expect(search.get('includeArchived')).toBe('true');
+    expect(search.get('includeDestashed')).toBe('true');
 
-    fireEvent.click(await chip('All 6'));
+    await user.click(await chip('All 6'));
     expect(await chip('All 6')).toHaveAttribute('aria-pressed', 'true');
     expect(await chip('Destashed 1')).toBeInTheDocument();
   });

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '@/hooks/queries/queryKeys';
@@ -92,18 +92,29 @@ describe('About this kit relations', () => {
     { loading: true, error: null, label: 'Saved company' },
     { loading: false, error: new Error('Could not load companies'), label: 'Saved company' },
     { loading: false, error: null, label: 'Unavailable company' },
-  ])('shows "$label" when loading is $loading and error is $error', ({ loading, error, label }) => {
-    mocks.metadata.mockReturnValue({
-      companies: [],
-      artists: [],
-      isLoading: { companies: loading, artists: false },
-      error: { companies: error, artists: null },
-    });
-    setup({ ...project, companyId: 'company-1', artist: 'Hannah Lynn', artistId: 'artist-2' });
+  ])(
+    'shows "$label" when loading is $loading and error is $error',
+    async ({ loading, error, label }) => {
+      mocks.metadata.mockReturnValue({
+        companies: [],
+        artists: [],
+        isLoading: { companies: loading, artists: false },
+        error: { companies: error, artists: null },
+      });
+      const user = setup({
+        ...project,
+        companyId: 'company-1',
+        artist: 'Hannah Lynn',
+        artistId: 'artist-2',
+      });
 
-    expect(screen.getByRole('combobox', { name: 'Company' })).toHaveTextContent(label);
-    expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Hannah Lynn');
-  });
+      const company = screen.getByRole('combobox', { name: 'Company' });
+      expect(company).toHaveTextContent(label);
+      expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Hannah Lynn');
+      await user.click(company);
+      expect(screen.getByRole('option', { name: label })).toHaveAttribute('aria-disabled', 'true');
+    }
+  );
 
   it('selects a saved company inline and clears it without writing the artist', async () => {
     const user = setup();
@@ -154,6 +165,23 @@ describe('About this kit relations', () => {
     expect(mocks.createArtist).toHaveBeenCalledTimes(1);
     expect(Object.fromEntries(mocks.update.mock.calls[1][1])).toEqual({ artist: 'new-artist' });
     expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Auclair Studio');
+  });
+
+  it('creates and attaches one artist when the form receives two submits before rendering', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Add artist' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add artist' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Auclair Studio');
+    const form = within(dialog).getByRole('button', { name: 'Save' }).closest('form')!;
+
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(mocks.createArtist).toHaveBeenCalledTimes(1);
+    expect(mocks.update).toHaveBeenCalledTimes(1);
   });
 
   it('creates a company with its website and selects it on the kit', async () => {

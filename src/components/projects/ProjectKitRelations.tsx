@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -59,6 +59,7 @@ function KitRelationRow({
   const [website, setWebsite] = useState('');
   const [created, setCreated] = useState<RelationOption | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const label = labels[field];
   const currentValue = savedId || (savedName ? nameOnlySelection : noSelection);
   const missingOption = currentValue !== noSelection && !options.some(o => o.id === currentValue);
@@ -68,9 +69,10 @@ function KitRelationRow({
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canSave) return;
+    if (!canSave || isSubmittingRef.current) return;
 
     const session = captureSessionIdentity();
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       const option = created ?? (await create(name.trim(), website.trim()));
@@ -81,6 +83,7 @@ function KitRelationRow({
     } catch {
       // The create and attach mutations report their own errors.
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };

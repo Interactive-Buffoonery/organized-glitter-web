@@ -4,7 +4,7 @@ import { ChevronLeft, Loader2 } from 'lucide-react';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailUnavailable } from '@/components/coloring/detail/ColoringDetailUnavailable';
-import { ColorReferenceSection } from '@/components/coloring/detail/page/ColorReferenceSection';
+import { ColorKeyPhotos } from '@/components/coloring/detail/page/ColorKeyPhotos';
 import { ColorKeySection } from '@/components/coloring/detail/page/colorKeys/ColorKeySection';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
@@ -113,7 +113,7 @@ const ColoringPageColors = () => {
         <ColorKeySection
           pageId={page.id}
           bookLabel={`${book.title}, page ${page.pageNumber}`}
-          photos={<ColorReferenceSection pageId={page.id} />}
+          photos={<ColorKeyPhotos pageId={page.id} />}
         />
       </section>
     </MainLayout>

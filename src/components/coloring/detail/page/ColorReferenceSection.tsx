@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -17,28 +17,58 @@ import {
   useColorReferenceImages,
 } from '@/hooks/queries/coloring/useColorReference';
 import { useSaveColorReference } from '@/hooks/mutations/coloring/useSaveColorReference';
+import type { ColorReferenceKind } from '@/services/pocketbase/colorReferences.service';
 import { notifyError, notifySuccess } from '@/lib/notifications';
 import { prepareColorReferenceImage } from '@/utils/image/colorReferenceImage';
 import { IMAGE_ACCEPT_ATTRIBUTE } from '@/utils/image/imagePolicy';
 import { ColorReferenceViewer } from './ColorReferenceViewer';
 
-const MAX_SWATCH_PHOTOS = 100;
+const MAX_PHOTOS = 100;
 const MAX_UPLOAD_BYTES = 190 * 1024 * 1024;
-const PHOTO_LIMIT_MESSAGE =
-  'A page can have up to 100 swatch photos. Remove a photo before adding more.';
 const UPLOAD_LIMIT_MESSAGE = 'Choose fewer photos for this upload, up to 190 MB at a time.';
-const PHOTO_TILE_HEIGHT = 'h-56 sm:h-72';
+const COPY = {
+  strip: { photo: 'strip photo', empty: 'No photo of the strip yet', hint: null },
+  swatch: {
+    photo: 'swatch photo',
+    empty: 'No swatch photo yet',
+    hint: 'Add a photo of your swatch sheet for this page.',
+  },
+} as const;
 
-export function ColorReferenceSection({ pageId }: { pageId: string }) {
+export function ColorReferenceSection({
+  pageId,
+  kind,
+}: {
+  pageId: string;
+  kind: ColorReferenceKind;
+}) {
   const { user } = useAuth();
   if (!user) return null;
-  return <ColorReferenceEditor key={`${user.id}:${pageId}`} pageId={pageId} userId={user.id} />;
+  return (
+    <ColorReferenceEditor
+      key={`${user.id}:${pageId}:${kind}`}
+      pageId={pageId}
+      userId={user.id}
+      kind={kind}
+    />
+  );
 }
 
-function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: string }) {
-  const query = useColorReference(pageId, userId);
+function ColorReferenceEditor({
+  pageId,
+  userId,
+  kind,
+}: {
+  pageId: string;
+  userId: string;
+  kind: ColorReferenceKind;
+}) {
+  const copy = COPY[kind];
+  const photoLimitMessage = `A page can have up to ${MAX_PHOTOS} ${copy.photo}s. Remove a photo before adding more.`;
+  const query = useColorReference(pageId, userId, kind);
   const images = useColorReferenceImages(query.data, userId);
-  const save = useSaveColorReference(pageId, userId);
+  const save = useSaveColorReference(pageId, userId, kind);
+  const [shown, setShown] = useState(0);
   const { confirmDelete, ConfirmationDialog } = useConfirmationDialog();
   const [editing, setEditing] = useState(false);
   const [notes, setNotes] = useState('');
@@ -75,12 +105,9 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
   };
   const chooseFiles = async (selected: File[]) => {
     if (busy.current || preparing || uploadNeedsRetry) return;
-    if (
-      (query.data?.photos.length ?? 0) + filesRef.current.length + selected.length >
-      MAX_SWATCH_PHOTOS
-    ) {
-      notifyError(PHOTO_LIMIT_MESSAGE);
-      setSaveError(PHOTO_LIMIT_MESSAGE);
+    if ((query.data?.photos.length ?? 0) + filesRef.current.length + selected.length > MAX_PHOTOS) {
+      notifyError(photoLimitMessage);
+      setSaveError(photoLimitMessage);
       return;
     }
     setSaveError(null);
@@ -120,8 +147,8 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
     if (busy.current || !active.current) return;
     setSaveError(null);
     if (change.action === 'photos' && !uploadNeedsRetry) {
-      if (change.files.length + (query.data?.photos.length ?? 0) > MAX_SWATCH_PHOTOS) {
-        const message = PHOTO_LIMIT_MESSAGE;
+      if (change.files.length + (query.data?.photos.length ?? 0) > MAX_PHOTOS) {
+        const message = photoLimitMessage;
         notifyError(message);
         setSaveError(message);
         return;
@@ -169,6 +196,9 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
   };
   const disabled = query.isPending || query.isError || save.isPending;
   const photoCount = query.data?.photos.length ?? 0;
+  const current = Math.max(0, Math.min(shown, photoCount - 1));
+  const currentFilename = query.data?.photos[current];
+  const currentImage = images.data?.find(image => image.filename === currentFilename);
   const addPhotoTrigger = (className?: string) => (
     <DialogTrigger asChild>
       <Button type="button" variant="outline" className={className} disabled={disabled}>
@@ -211,44 +241,78 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
         }}
       >
         {photoCount ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {images.data?.map((image, index) => (
-              <div key={image.filename} className="min-w-0 space-y-1">
-                <ColorReferenceViewer
-                  {...image}
-                  thumbnail={image.tile}
-                  index={index + 1}
-                  className={PHOTO_TILE_HEIGHT}
-                />
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="text-muted-foreground hover:text-destructive-text h-auto px-0"
-                  disabled={disabled}
-                  aria-label={`Remove swatch photo ${index + 1}`}
-                  onClick={async () => {
-                    if (await confirmDelete('Remove this swatch photo?')) {
-                      if (active.current)
-                        void runSave({ action: 'remove', filename: image.filename }, () => {});
-                    }
-                  }}
-                >
-                  Remove
-                </Button>
-              </div>
-            ))}
-            {addPhotoTrigger(`${PHOTO_TILE_HEIGHT} w-full border-dashed shadow-none`)}
+          <div className="space-y-2">
+            {currentImage ? (
+              <ColorReferenceViewer
+                {...currentImage}
+                thumbnail={currentImage.tile}
+                index={current + 1}
+                label={copy.photo}
+              />
+            ) : (
+              <div aria-hidden="true" className="bg-muted h-56 animate-pulse rounded-md" />
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="link"
+                className="text-muted-foreground hover:text-destructive-text min-h-11 px-0"
+                disabled={disabled || !currentFilename}
+                aria-label={`Remove ${copy.photo} ${current + 1}`}
+                onClick={async () => {
+                  if (!currentFilename) return;
+                  if (await confirmDelete(`Remove this ${copy.photo}?`)) {
+                    if (active.current)
+                      void runSave({ action: 'remove', filename: currentFilename }, () => {});
+                  }
+                }}
+              >
+                Remove
+              </Button>
+              {addPhotoTrigger()}
+              {photoCount > 1 ? (
+                <div className="ml-auto flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    aria-label="Previous photo"
+                    disabled={current === 0}
+                    onClick={() => setShown(current - 1)}
+                  >
+                    <ChevronLeft aria-hidden="true" />
+                  </Button>
+                  <span aria-live="polite" className="text-sm tabular-nums">
+                    {current + 1} of {photoCount}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    aria-label="Next photo"
+                    disabled={current === photoCount - 1}
+                    onClick={() => setShown(current + 1)}
+                  >
+                    <ChevronRight aria-hidden="true" />
+                  </Button>
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : !query.isPending && !query.isError ? (
           <div className="bg-muted/30 flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-6 text-center">
-            <p className="text-muted-foreground text-sm">No photo of the strip yet</p>
+            <div className="space-y-1">
+              <p className="text-muted-foreground text-sm">{copy.empty}</p>
+              {copy.hint ? <p className="text-muted-foreground text-sm">{copy.hint}</p> : null}
+            </div>
             {addPhotoTrigger()}
           </div>
         ) : null}
         <DialogContent className="max-h-[85dvh] overflow-y-auto [&>button:last-child]:size-11">
           <DialogHeader>
-            <DialogTitle>Add swatch photos</DialogTitle>
+            <DialogTitle>Add {copy.photo}s</DialogTitle>
             <DialogDescription>Choose photos to preview before saving.</DialogDescription>
           </DialogHeader>
           <input
@@ -257,7 +321,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
             accept={IMAGE_ACCEPT_ATTRIBUTE}
             multiple
             className="hidden"
-            aria-label="Choose swatch photos"
+            aria-label={`Choose ${copy.photo}s`}
             onChange={event => {
               void chooseFiles(Array.from(event.target.files ?? []));
               event.target.value = '';
@@ -269,7 +333,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
             accept={IMAGE_ACCEPT_ATTRIBUTE}
             capture="environment"
             className="hidden"
-            aria-label="Take a swatch photo"
+            aria-label={`Take a ${copy.photo}`}
             onChange={event => {
               void chooseFiles(Array.from(event.target.files ?? []));
               event.target.value = '';
@@ -299,7 +363,7 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
               <div key={item.url}>
                 <img
                   src={item.url}
-                  alt={`Selected swatch sheet ${index + 1}`}
+                  alt={`Selected ${copy.photo} ${index + 1}`}
                   className="h-40 w-full object-contain"
                 />
                 <Button
@@ -365,12 +429,12 @@ function ColorReferenceEditor({ pageId, userId }: { pageId: string; userId: stri
       )}
       {editing ? (
         <div className="space-y-2">
-          <label htmlFor="color-reference-notes" className="text-sm">
+          <label htmlFor={`color-reference-notes-${kind}`} className="text-sm">
             Color notes
           </label>
           <Textarea
             ref={noteInput}
-            id="color-reference-notes"
+            id={`color-reference-notes-${kind}`}
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}

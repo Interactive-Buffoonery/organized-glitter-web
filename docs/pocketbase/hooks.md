@@ -124,6 +124,8 @@ The client method is `ColoringService.setMainPagePhoto(pageId, filename)`.
 `POST /api/coloring/pages/{pageId}/color-reference`, a single transactional
 endpoint for all color reference mutations. The route requires authentication,
 derives ownership from the page's book, and runs inside `e.app.runInTransaction`.
+An optional `kind` (`strip` or `swatch`, default `strip`) scopes every lookup,
+create, and removal to that (page, kind) pair; any other value returns 400.
 
 The `action` field selects the mutation:
 
@@ -139,10 +141,10 @@ The `action` field selects the mutation:
   even after a removed-and-readded sheet.
 
 Empty content (no photos, no non-whitespace notes) deletes the record rather than
-saving an empty row. The body limit is 200 MB. The unique page index
-(`idx_color_reference_page`) prevents duplicate references.
+saving an empty row. The body limit is 200 MB. The unique (page, kind) index
+(`idx_color_reference_page_kind`) prevents duplicate references of one kind.
 
-Page reduction checks in `coloring.pb.js` protect pages that have swatch photos
+Page reduction checks in `coloring.pb.js` protect pages that have strip or swatch photos
 or meaningful color notes, including not-started pages.
 
 See [`../color-codes-and-swatches.md`](../color-codes-and-swatches.md) for the

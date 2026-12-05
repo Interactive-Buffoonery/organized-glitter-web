@@ -35,6 +35,7 @@ React + TypeScript + Vite with a PocketBase backend.
 - Secrets stay server-side. Never commit `.env`, keys, dumps, or auth fixtures.
 - Imperative commit messages. No emojis.
 - No em dashes in product UI copy or repo documentation.
+- Before every push, including follow-up pushes to an open PR, run `pnpm format:check`, `pnpm lint`, and `pnpm test` on the changed areas. For copy changes, search tests for the old string first.
 
 ## Commands
 

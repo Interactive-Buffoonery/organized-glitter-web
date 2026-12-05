@@ -148,7 +148,10 @@ describe('ProjectFormSections image lifecycle', () => {
     await waitFor(() => expect(screen.getByLabelText('Project image')).toHaveFocus());
   });
 
-  it('returns focus to the remove button when the cover dialog is cancelled', async () => {
+  it.each([
+    ['the button had focus', true],
+    ['the click did not focus the button, as in Safari', false],
+  ])('returns focus to the remove button on cancel when %s', async (_label, focusFirst) => {
     render(
       <ProjectFormSections
         formData={{
@@ -167,7 +170,7 @@ describe('ProjectFormSections image lifecycle', () => {
       />
     );
     const remove = screen.getByRole('button', { name: 'Remove image' });
-    remove.focus();
+    if (focusFirst) remove.focus();
     fireEvent.click(remove);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(remove).toHaveFocus());

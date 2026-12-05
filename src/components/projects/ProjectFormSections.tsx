@@ -175,12 +175,14 @@ const ProjectFormSections = ({
   const hasSavedCover = Boolean(formData.imageUrl);
   const [removeCoverDialogOpen, setRemoveCoverDialogOpen] = useState(false);
   const removeCoverOpener = useRef<HTMLElement | null>(null);
-  const handleImageRemove = useCallback(() => {
-    if (!hasSavedCover) return removeImage(false);
-    removeCoverOpener.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setRemoveCoverDialogOpen(true);
-  }, [hasSavedCover, removeImage]);
+  const handleImageRemove = useCallback(
+    (event?: React.MouseEvent<HTMLElement>) => {
+      if (!hasSavedCover) return removeImage(false);
+      removeCoverOpener.current = event?.currentTarget ?? null;
+      setRemoveCoverDialogOpen(true);
+    },
+    [hasSavedCover, removeImage]
+  );
 
   const handleOpenCropDialog = useCallback(async () => {
     const remoteCropVersion = transitionImage({ type: 'load-crop' }).revision;

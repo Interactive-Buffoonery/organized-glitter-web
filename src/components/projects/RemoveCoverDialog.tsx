@@ -27,7 +27,7 @@ export function RemoveCoverDialog({
       <AlertDialogContent
         onCloseAutoFocus={event => {
           const target = getReturnFocus();
-          if (!target) return;
+          if (!target?.isConnected) return;
           event.preventDefault();
           target.focus();
         }}

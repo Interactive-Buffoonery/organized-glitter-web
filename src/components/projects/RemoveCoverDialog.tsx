@@ -7,30 +7,29 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import type { RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 
 interface RemoveCoverDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRemove: (keepInAlbum: boolean) => void;
-  returnFocusRef: RefObject<HTMLElement | null>;
+  getReturnFocus: () => HTMLElement | null;
 }
 
 export function RemoveCoverDialog({
   open,
   onOpenChange,
   onRemove,
-  returnFocusRef,
+  getReturnFocus,
 }: RemoveCoverDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
         onCloseAutoFocus={event => {
-          const opener = returnFocusRef.current;
-          if (!opener?.isConnected) return;
+          const target = getReturnFocus();
+          if (!target) return;
           event.preventDefault();
-          opener.focus();
+          target.focus();
         }}
       >
         <AlertDialogHeader>

@@ -52,10 +52,17 @@ vi.mock('@/components/projects/form-sections/ProjectCoverImageSection', () => ({
   }) => (
     <>
       <img alt="Project preview" src={imageUrl || undefined} />
-      <input aria-label="Project image" type="file" onChange={onImageChange} />
-      <button type="button" onClick={onImageRemove}>
-        Remove image
-      </button>
+      <input
+        id="project-image-input"
+        aria-label="Project image"
+        type="file"
+        onChange={onImageChange}
+      />
+      {imageUrl ? (
+        <button type="button" onClick={onImageRemove}>
+          Remove image
+        </button>
+      ) : null}
       {isCropDialogOpen ? <div role="dialog">{cropFile?.name}</div> : null}
     </>
   ),
@@ -134,10 +141,13 @@ describe('ProjectFormSections image lifecycle', () => {
     }
 
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
+    const remove = screen.getByRole('button', { name: 'Remove image' });
+    remove.focus();
+    fireEvent.click(remove);
     expect(latest?.imageRemoved).toBe(false);
     fireEvent.click(await screen.findByRole('button', { name: choice }));
     expect(latest).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });
+    await waitFor(() => expect(screen.getByLabelText('Project image')).toHaveFocus());
   });
 
   it('returns focus to the remove button when the cover dialog is cancelled', async () => {

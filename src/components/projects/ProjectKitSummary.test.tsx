@@ -148,20 +148,33 @@ describe('About this kit relations', () => {
     expect(mocks.createArtist).not.toHaveBeenCalled();
   });
 
-  it('creates and attaches the new artist, and retries a failed attachment without creating twice', async () => {
-    mocks.update.mockRejectedValueOnce(new Error('Could not save project'));
+  it('retries a failed attachment after closing the add dialog without creating twice', async () => {
+    let failAttachment!: (error: Error) => void;
+    mocks.update.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        failAttachment = reject;
+      })
+    );
     const user = setup();
-    await user.click(screen.getByRole('button', { name: 'Add artist' }));
+    const addArtist = screen.getByRole('button', { name: 'Add artist' });
+    await user.click(addArtist);
     const dialog = screen.getByRole('dialog', { name: 'Add artist' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Auclair Studio');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Try saving again');
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
     expect(mocks.createArtist).toHaveBeenCalledWith({ name: 'Auclair Studio' });
     expect(Object.fromEntries(mocks.update.mock.calls[0][1])).toEqual({ artist: 'new-artist' });
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(dialog).not.toBeInTheDocument();
+    await act(async () => failAttachment(new Error('Could not save project')));
+    await waitFor(() => expect(addArtist).toHaveAttribute('aria-disabled', 'false'));
 
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await user.click(addArtist);
+    const retry = screen.getByRole('dialog', { name: 'Add artist' });
+    expect(within(retry).getByRole('alert')).toHaveTextContent('Try saving again');
+    await user.click(within(retry).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(retry).not.toBeInTheDocument());
     expect(mocks.createArtist).toHaveBeenCalledTimes(1);
     expect(Object.fromEntries(mocks.update.mock.calls[1][1])).toEqual({ artist: 'new-artist' });
     expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Auclair Studio');

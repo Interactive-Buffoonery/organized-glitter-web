@@ -83,6 +83,12 @@ function KitRelationRow({
   const saving = isSubmitting || update.isPending;
   const canSave = !saving && Boolean(name.trim());
 
+  const resetDraft = () => {
+    setName('');
+    setWebsite('');
+    setCreated(null);
+  };
+
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSave || isSubmittingRef.current) return;
@@ -95,6 +101,7 @@ function KitRelationRow({
       if (!isCurrentSessionIdentity(session)) return;
       setCreated(option);
       await select(option);
+      resetDraft();
       setOpen(false);
     } catch {
       // The create and attach mutations report their own errors.
@@ -142,12 +149,8 @@ function KitRelationRow({
         <Dialog
           open={open}
           onOpenChange={next => {
-            if (next) {
-              if (saving || isSubmittingRef.current) return;
-              setName('');
-              setWebsite('');
-              setCreated(null);
-            }
+            if (next && (saving || isSubmittingRef.current)) return;
+            if (!next && !isSubmitting && !isSubmittingRef.current) resetDraft();
             setOpen(next);
           }}
         >

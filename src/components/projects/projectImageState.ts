@@ -1,4 +1,8 @@
-export type ImageChange = { type: 'keep' } | { type: 'replace'; file: File } | { type: 'remove' };
+/** `archive` copies the saved cover into the album when the change is saved. */
+export type ImageChange =
+  | { type: 'keep' }
+  | { type: 'replace'; file: File; archive: boolean }
+  | { type: 'remove'; archive: boolean };
 
 export type CropDialogState =
   { phase: 'closed' } | { phase: 'loading'; id: number } | { phase: 'open'; file: File };
@@ -20,7 +24,7 @@ export const initialProjectImageState: ProjectImageState = {
 type ImageEvent =
   | { type: 'select' }
   | { type: 'selected'; id: number; file: File }
-  | { type: 'remove' }
+  | { type: 'remove'; archive: boolean }
   | { type: 'load-crop' }
   | { type: 'loaded-crop'; id: number; file: File }
   | { type: 'crop-failed'; id: number }
@@ -40,13 +44,17 @@ export function transitionProjectImage(
       return event.id === state.selection
         ? {
             ...state,
-            change: { type: 'replace', file: event.file },
+            change: {
+              type: 'replace',
+              file: event.file,
+              archive: state.change.type === 'keep' || state.change.archive,
+            },
             crop: { phase: 'open', file: event.file },
           }
         : state;
     case 'remove':
       return {
-        change: { type: 'remove' },
+        change: { type: 'remove', archive: event.archive },
         crop: { phase: 'closed' },
         selection: state.selection + 1,
         revision: state.revision + 1,
@@ -70,7 +78,11 @@ export function transitionProjectImage(
     case 'apply':
       return {
         ...state,
-        change: { type: 'replace', file: event.file },
+        change: {
+          type: 'replace',
+          file: event.file,
+          archive: state.change.type !== 'keep' && state.change.archive,
+        },
         crop: { phase: 'open', file: event.file },
       };
     case 'source-changed':
@@ -86,21 +98,28 @@ export function transitionProjectImage(
 export function imageChangeFromFields(fields: {
   imageRemoved?: boolean;
   imageFile?: File | null;
+  archivePreviousImage?: boolean;
 }): ImageChange {
+  const archive = Boolean(fields.archivePreviousImage);
   return fields.imageRemoved
-    ? { type: 'remove' }
+    ? { type: 'remove', archive }
     : fields.imageFile
-      ? { type: 'replace', file: fields.imageFile }
+      ? { type: 'replace', file: fields.imageFile, archive }
       : { type: 'keep' };
 }
 
 export function imageChangeFields(change: ImageChange) {
   switch (change.type) {
     case 'keep':
-      return { imageFile: null, imageRemoved: false };
+      return { imageFile: null, imageRemoved: false, archivePreviousImage: false };
     case 'replace':
-      return { imageFile: change.file, imageRemoved: false };
+      return { imageFile: change.file, imageRemoved: false, archivePreviousImage: change.archive };
     case 'remove':
-      return { imageFile: null, imageUrl: '', imageRemoved: true };
+      return {
+        imageFile: null,
+        imageUrl: '',
+        imageRemoved: true,
+        archivePreviousImage: change.archive,
+      };
   }
 }

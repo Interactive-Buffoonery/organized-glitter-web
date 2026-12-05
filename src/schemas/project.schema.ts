@@ -143,6 +143,7 @@ export const BaseProjectFormObjectSchema = z.object({
       `Accepted file types: ${ACCEPTED_IMAGE_TYPES.join(', ')}.`
     ),
   imageRemoved: z.boolean().optional(),
+  archivePreviousImage: z.boolean().optional(),
   tagIds: z
     .array(z.string().regex(/^[a-z0-9]{15}$/, 'Invalid Tag ID format'))
     .optional()
@@ -218,6 +219,7 @@ const FORM_FIELD_NAMES = new Set<keyof ProjectFormValues>([
   'height',
   'imageFile',
   'imageRemoved',
+  'archivePreviousImage',
   'imageUrl',
   'kitCategory',
   'sourceUrl',

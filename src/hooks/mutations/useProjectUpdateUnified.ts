@@ -40,6 +40,13 @@ export const useProjectUpdateUnified = () => {
         throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
       }
 
+      if (input.archivePreviousImage && (input.imageFile || input.imageRemoved)) {
+        const archive = await projectsService.buildCoverArchiveFields(input.projectId);
+        for (const [key, value] of Object.entries(archive)) {
+          for (const item of Array.isArray(value) ? value : [value]) formData.append(key, item);
+        }
+      }
+
       logFormData(formData, `Project Update: ${input.projectId}`);
       const project = await projectsService.update(
         input.projectId,

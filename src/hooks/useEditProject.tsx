@@ -118,6 +118,7 @@ const PROJECT_FORM_FIELDS = {
   imageUrl: true,
   imageFile: true,
   imageRemoved: true,
+  archivePreviousImage: true,
   tags: true,
   tagNames: true,
   tagIds: true,

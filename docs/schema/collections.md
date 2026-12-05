@@ -29,6 +29,7 @@ compatible clients. Color-reference photos are already protected.
 | ------------------------------ | ------------- | ------------------------ | ------------------- |
 | `users`                        | `avatar`      | 1                        | Profile image       |
 | `projects`                     | `image`       | 1                        | Project image       |
+| `projects`                     | `album`       | 20                       | Past cover photos   |
 | `progress_notes`               | `image`       | 1                        | Progress note image |
 | `coloring_books`               | `cover_image` | 1                        | Book cover          |
 | `coloring_pages`               | `photos`      | 99                       | Page photos         |
@@ -135,7 +136,7 @@ Selects:
 
 Relations: `user` cascades on user delete; optional `company`; optional `artist`.
 
-Files: `image` protected, max 1.
+Files: `image` protected, max 1. `album` protected, max 20; holds past cover photos.
 
 Rules: user-owned CRUD. Create rules require optional company and artist
 relations to share the owner. The update request hook enforces the submitted

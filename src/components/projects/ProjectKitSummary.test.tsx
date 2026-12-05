@@ -184,6 +184,33 @@ describe('About this kit relations', () => {
     expect(mocks.update).toHaveBeenCalledTimes(1);
   });
 
+  it('closes the add dialog during a save and attaches the artist when it finishes', async () => {
+    let finishCreate!: (artist: { id: string; name: string }) => void;
+    mocks.createArtist.mockReturnValueOnce(
+      new Promise(resolve => {
+        finishCreate = resolve;
+      })
+    );
+    const user = setup();
+    const addArtist = screen.getByRole('button', { name: 'Add artist' });
+    await user.click(addArtist);
+    const dialog = screen.getByRole('dialog', { name: 'Add artist' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Auclair Studio');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(dialog).not.toBeInTheDocument();
+    await waitFor(() => expect(addArtist).toHaveFocus());
+    await user.click(addArtist);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Artist' })).toBeDisabled();
+
+    await act(async () => finishCreate({ id: 'new-artist', name: 'Auclair Studio' }));
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Artist' })).toHaveTextContent('Auclair Studio')
+    );
+  });
+
   it('creates a company with its website and selects it on the kit', async () => {
     const user = setup();
     await user.click(screen.getByRole('button', { name: 'Add company' }));

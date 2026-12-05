@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -93,27 +94,26 @@ function KitRelationRow({
       <dt className="text-muted-foreground shrink-0">{label}</dt>
       <dd className="flex w-full max-w-54 min-w-0 items-center gap-1.5">
         <Select
+          disabled={saving}
           value={currentValue}
           onValueChange={value => {
-            if (isSaving) return;
+            if (saving || isSubmittingRef.current) return;
             const option = value === noSelection ? null : options.find(item => item.id === value);
             if (option !== undefined) void select(option).catch(() => {});
           }}
         >
-          <SelectTrigger aria-label={label} aria-busy={isSaving} className="min-h-11 min-w-0 gap-2">
+          <SelectTrigger aria-label={label} aria-busy={saving} className="min-h-11 min-w-0 gap-2">
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="max-w-[var(--radix-select-content-available-width)] animate-none!">
-            <SelectItem value={noSelection} disabled={isSaving}>
-              No {field}
-            </SelectItem>
+            <SelectItem value={noSelection}>No {field}</SelectItem>
             {missingOption && (
               <SelectItem value={currentValue} disabled>
                 {savedName || fallbackLabel}
               </SelectItem>
             )}
             {options.map(option => (
-              <SelectItem key={option.id} value={option.id} disabled={isSaving}>
+              <SelectItem key={option.id} value={option.id}>
                 {option.name}
               </SelectItem>
             ))}
@@ -127,8 +127,8 @@ function KitRelationRow({
         <Dialog
           open={open}
           onOpenChange={next => {
-            if (isSubmitting) return;
             if (next) {
+              if (saving || isSubmittingRef.current) return;
               setName('');
               setWebsite('');
               setCreated(null);
@@ -140,9 +140,9 @@ function KitRelationRow({
             <Button
               type="button"
               variant="ghost"
-              className="text-primary min-h-11 min-w-11 px-1.5"
+              className="text-primary min-h-11 min-w-11 px-1.5 aria-disabled:opacity-50"
               aria-label={`Add ${field}`}
-              disabled={isSaving && !open}
+              aria-disabled={saving}
             >
               Add
             </Button>
@@ -183,15 +183,11 @@ function KitRelationRow({
                 </p>
               )}
               <DialogFooter>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="min-h-11"
-                  onClick={() => setOpen(false)}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
+                <DialogClose asChild>
+                  <Button type="button" variant="ghost" className="min-h-11">
+                    {isSubmitting ? 'Close' : 'Cancel'}
+                  </Button>
+                </DialogClose>
                 <Button type="submit" className="min-h-11" disabled={!canSave}>
                   {saving ? 'Saving...' : 'Save'}
                 </Button>

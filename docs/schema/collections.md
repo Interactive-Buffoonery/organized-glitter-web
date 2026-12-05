@@ -360,9 +360,11 @@ these collections.
 Required owner `user` and page `page` relations both cascade on parent deletion.
 The unique `idx_color_reference_page` index enforces one record per page. Optional
 plain-text `notes` permits 100,000 characters. `photos` permits 100 JPEG, PNG, WebP,
-or GIF files, each up to 50 MB, with `320x320f`, `0x240` (iOS pinned strip), and `640x0` (web photo tiles) thumbnails. This new file field is
+or GIF files, each up to 50 MB, with `320x320f`, `0x240` (iOS pinned strip), and `640x0` (web photo tiles) thumbnails.
+`strip_photos` holds photos of the book's printed color strip with the same
+limits and `320x320f` and `640x0` thumbnails. Both file fields are
 **protected**, including originals and thumbnails; the older file-field policy
-above does not apply to it.
+above does not apply to them.
 
 Read rules require both direct ownership and ownership of `page.book`. Normal
 create/update/delete rules are locked; the authenticated transactional route

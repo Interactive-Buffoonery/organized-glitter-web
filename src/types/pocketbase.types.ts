@@ -370,6 +370,7 @@ export type ColoringPageColorReferencesRecord<Tupload_receipts = unknown> = {
 	page: RecordIdString
 	photos?: FileNameString[]
 	restore_key?: string
+	strip_photos?: FileNameString[]
 	updated: IsoAutoDateString
 	upload_receipts?: null | Tupload_receipts
 	user: RecordIdString

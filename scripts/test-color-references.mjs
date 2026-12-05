@@ -473,6 +473,143 @@ try {
       error => error.status === 400
     );
   });
+  await check('strip photos are stored apart from swatch photos', async () => {
+    const fixtureBook = await admin.collection('coloring_books').create({
+      title: 'Strip photo fixture',
+      user: user.id,
+      total_pages: 2,
+      status: 'in_progress',
+    });
+    const fixturePage = (
+      await admin
+        .collection('coloring_pages')
+        .getFullList({ filter: `book = '${fixtureBook.id}'`, sort: 'page_number' })
+    )[1];
+    let strip = (
+      await save(owner, fixturePage.id, 'photos', { requestId: 'strip-a', field: 'strip_photos' }, [
+        photo(),
+      ])
+    ).reference;
+    assert.equal(strip.strip_photos.length, 1);
+    assert.deepEqual(strip.photos, []);
+    strip = (
+      await save(owner, fixturePage.id, 'photos', { requestId: 'strip-a', field: 'strip_photos' }, [
+        photo(),
+      ])
+    ).reference;
+    assert.equal(strip.strip_photos.length, 1);
+    strip = (await save(owner, fixturePage.id, 'photos', { requestId: 'swatch-a' }, [photo()]))
+      .reference;
+    assert.equal(strip.strip_photos.length, 1);
+    assert.equal(strip.photos.length, 1);
+    const ownToken = await owner.files.getToken();
+    for (const thumb of ['', '320x320f', '640x0']) {
+      const filename = strip.strip_photos[0];
+      assert.equal(
+        (await fetch(owner.files.getURL(strip, filename, { thumb, token: ownToken }))).status,
+        200
+      );
+      assert.equal((await fetch(owner.files.getURL(strip, filename, { thumb }))).status, 404);
+    }
+    await assert.rejects(
+      save(owner, fixturePage.id, 'photos', { requestId: 'bad-field', field: 'notes' }, [photo()]),
+      error => error.status === 400
+    );
+    strip = (
+      await save(owner, fixturePage.id, 'remove', { filename: strip.photos[0], field: 'photos' })
+    ).reference;
+    assert.deepEqual(strip.photos, []);
+    assert.equal(strip.strip_photos.length, 1);
+    await assert.rejects(
+      owner.send(`/api/coloring/books/${fixtureBook.id}/reduce-pages`, {
+        method: 'POST',
+        body: { targetTotalPages: 1 },
+      }),
+      error => error.status === 400
+    );
+    assert.equal(
+      (
+        await save(owner, fixturePage.id, 'remove', {
+          filename: strip.strip_photos[0],
+          field: 'strip_photos',
+        })
+      ).reference,
+      null
+    );
+    assert.equal(
+      (await owner.collection(collection).getFullList({ filter: `page = '${fixturePage.id}'` }))
+        .length,
+      0
+    );
+    await admin.collection('coloring_books').delete(fixtureBook.id);
+  });
+  await check('archive restores place strip photos after swatch photos', async () => {
+    const fixtureBook = await admin.collection('coloring_books').create({
+      title: 'Strip restore fixture',
+      user: user.id,
+      total_pages: 1,
+      status: 'in_progress',
+    });
+    const fixturePage = (
+      await admin.collection('coloring_pages').getFullList({ filter: `book = '${fixtureBook.id}'` })
+    )[0];
+    const values = { notes: '', restoreKey: 'strip-restore' };
+    await save(owner, fixturePage.id, 'restore', values, [photo()]);
+    let result = await save(
+      owner,
+      fixturePage.id,
+      'restore',
+      { ...values, restoreOffset: 1, field: 'strip_photos' },
+      [photo()]
+    );
+    assert.equal(result.reference.photos.length, 1);
+    assert.equal(result.reference.strip_photos.length, 1);
+    assert.equal(result.addedPhotoCount, 1);
+    result = await save(
+      owner,
+      fixturePage.id,
+      'restore',
+      { ...values, restoreOffset: 1, field: 'strip_photos' },
+      [photo()]
+    );
+    assert.equal(result.reference.strip_photos.length, 1);
+    assert.equal(result.addedPhotoCount, 0);
+    await save(owner, fixturePage.id, 'remove', {
+      filename: result.reference.strip_photos[0],
+      field: 'strip_photos',
+    });
+    result = await save(
+      owner,
+      fixturePage.id,
+      'restore',
+      { ...values, restoreOffset: 1, field: 'strip_photos' },
+      [photo()]
+    );
+    assert.equal(result.reference.strip_photos.length, 1);
+    assert.equal(result.addedPhotoCount, 1);
+    const stripOnlyBook = await admin.collection('coloring_books').create({
+      title: 'Strip-only restore fixture',
+      user: user.id,
+      total_pages: 1,
+      status: 'in_progress',
+    });
+    const stripOnlyPage = (
+      await admin
+        .collection('coloring_pages')
+        .getFullList({ filter: `book = '${stripOnlyBook.id}'` })
+    )[0];
+    result = await save(
+      owner,
+      stripOnlyPage.id,
+      'restore',
+      { notes: '', restoreKey: 'strip-only', field: 'strip_photos' },
+      [photo()]
+    );
+    assert.deepEqual(result.reference.photos, []);
+    assert.equal(result.reference.strip_photos.length, 1);
+    await admin.collection('coloring_books').delete(fixtureBook.id);
+    await admin.collection('coloring_books').delete(stripOnlyBook.id);
+  });
   await check('book deletion cascades through references and files', async () => {
     const filePath = path.join(
       dataDir,

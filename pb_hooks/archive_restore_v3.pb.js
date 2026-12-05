@@ -12,6 +12,7 @@ routerAdd(
       'coloring-page-photo': ['coloring_pages', 'photos'],
       'coloring-page-progress-note': ['coloring_page_progress_notes', 'image'],
       'coloring-swatch-photo': ['coloring_page_color_references', 'photos'],
+      'coloring-strip-photo': ['coloring_page_color_references', 'strip_photos'],
     };
     const maxAssetBytesByRole = {};
     for (const role of Object.keys(roleFields)) {
@@ -72,6 +73,7 @@ routerAdd(
       'coloring-page-photo',
       'coloring-page-progress-note',
       'coloring-swatch-photo',
+      'coloring-strip-photo',
     ];
     const roleFields = {
       'project-cover': ['projects', 'image'],
@@ -80,6 +82,7 @@ routerAdd(
       'coloring-page-photo': ['coloring_pages', 'photos'],
       'coloring-page-progress-note': ['coloring_page_progress_notes', 'image'],
       'coloring-swatch-photo': ['coloring_page_color_references', 'photos'],
+      'coloring-strip-photo': ['coloring_page_color_references', 'strip_photos'],
     };
     const isId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9:._-]{0,254}$/.test(value);
     const isDigest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
@@ -422,7 +425,7 @@ routerAdd(
         'diamond-project-note': ['project-progress-note', 'image'],
         'coloring-book': ['coloring-book-cover', 'cover_image'],
         'coloring-page-note': ['coloring-page-progress-note', 'image'],
-        asset: [asset.role, 'photos'],
+        asset: [asset.role, asset.role === 'coloring-strip-photo' ? 'strip_photos' : 'photos'],
       }[item.kind];
       if (
         !isObject(asset) ||
@@ -445,7 +448,9 @@ routerAdd(
         (item.kind === 'asset' &&
           (!item.parent ||
             item.parent.kind !== 'coloring-page' ||
-            ['coloring-page-photo', 'coloring-swatch-photo'].indexOf(asset.role) === -1))
+            ['coloring-page-photo', 'coloring-swatch-photo', 'coloring-strip-photo'].indexOf(
+              asset.role
+            ) === -1))
       ) {
         throw new BadRequestError('Invalid archive asset descriptor.');
       }
@@ -1062,7 +1067,10 @@ routerAdd(
           collection = 'coloring_pages';
           target = parent;
           targetField = 'photos';
-        } else if (asset.role === 'coloring-swatch-photo' && item.parent.kind === 'coloring-page') {
+        } else if (
+          (asset.role === 'coloring-swatch-photo' || asset.role === 'coloring-strip-photo') &&
+          item.parent.kind === 'coloring-page'
+        ) {
           if (!isId(item.metadata.ownerItemId)) {
             throw new BadRequestError('Swatch photo is missing its color reference identity.');
           }
@@ -1071,7 +1079,7 @@ routerAdd(
           if (!target || target.getString('page') !== parent.id) {
             throw new ApiError(409, 'Restore the color reference notes before its photos.');
           }
-          targetField = 'photos';
+          targetField = asset.role === 'coloring-swatch-photo' ? 'photos' : 'strip_photos';
         } else {
           throw new BadRequestError('Photo role does not match its parent.');
         }

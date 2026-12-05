@@ -13,7 +13,8 @@ const workedPageSql = `
                   SELECT 1 FROM coloring_page_color_references cr
                   WHERE cr.page = cp.id
                     AND (trim(cr.notes, char(9) || char(10) || char(13) || ' ') != ''
-                      OR COALESCE(cr.photos, '') NOT IN ('', '[]', 'null'))
+                      OR COALESCE(cr.photos, '') NOT IN ('', '[]', 'null')
+                      OR COALESCE(cr.strip_photos, '') NOT IN ('', '[]', 'null'))
                 )
                 OR EXISTS (
                   SELECT 1

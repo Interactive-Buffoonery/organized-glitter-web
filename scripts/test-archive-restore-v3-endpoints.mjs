@@ -196,6 +196,7 @@ try {
     'coloring-page-photo': 10485760,
     'coloring-page-progress-note': 10485760,
     'coloring-swatch-photo': 52428800,
+    'coloring-strip-photo': 52428800,
   });
   assert.equal(capability.body.maxRestoreRequestChars, 500000);
   assert.equal(capability.body.maxMetadataStringChars, 100000);
@@ -1034,6 +1035,21 @@ try {
   const swatchResult = await created(swatch, 'coloring_page_color_references');
   assert.equal(swatchResult.record.id, referenceResult.record.id);
   assert.equal(swatchResult.record.photos.length, 1);
+
+  const strip = complete(
+    {
+      itemId: 'asset:strip',
+      kind: 'asset',
+      digest: digest('c'),
+      parent: pageItem,
+      metadata: { position: 0, ownerItemId: reference.itemId },
+    },
+    [asset('strip-photo', 'coloring-strip-photo', 'strip_photos')]
+  );
+  const stripResult = await created(strip, 'coloring_page_color_references');
+  assert.equal(stripResult.record.id, referenceResult.record.id);
+  assert.equal(stripResult.record.strip_photos.length, 1);
+  assert.equal(stripResult.record.photos.length, 1);
 
   assert.equal(
     (await getRecord('projects', projectResult.record.id, outsider.headers)).response.status,

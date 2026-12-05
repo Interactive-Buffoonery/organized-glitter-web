@@ -16,10 +16,14 @@ routerAdd(
       requestId: '',
       restoreKey: '',
       restoreOffset: 0,
+      field: 'photos',
     });
     e.bindBody(body);
     if (['photos', 'notes', 'remove', 'restore'].indexOf(body.action) === -1) {
       throw new BadRequestError('Invalid color reference action.');
+    }
+    if (['photos', 'strip_photos'].indexOf(body.field) === -1) {
+      throw new BadRequestError('Invalid color reference photo field.');
     }
     let files = [];
     if (body.action === 'photos' || body.action === 'restore') {
@@ -87,7 +91,8 @@ routerAdd(
         }
         return null;
       };
-      const isRestoreReceiptValid = (receipt, photos) => {
+      // Restore offsets run through swatch photos first, then strip photos.
+      const isRestoreReceiptValid = (receipt, photos, stripPhotos) => {
         if (!receipt) return false;
         const rest = receipt.slice('restore:'.length);
         const colonIndex = rest.indexOf(':');
@@ -96,7 +101,7 @@ routerAdd(
           return Number.isSafeInteger(offset) && photos.length > offset;
         }
         const filename = rest.slice(colonIndex + 1);
-        return photos.indexOf(filename) !== -1;
+        return photos.indexOf(filename) !== -1 || stripPhotos.indexOf(filename) !== -1;
       };
       const existingRestoreReceipt =
         body.action === 'restore' ? findRestoreReceipt(restoreOffsetNumber) : null;
@@ -104,7 +109,11 @@ routerAdd(
         body.action === 'restore' &&
         record &&
         record.getString('restore_key') === body.restoreKey &&
-        isRestoreReceiptValid(existingRestoreReceipt, record.getStringSlice('photos'))
+        isRestoreReceiptValid(
+          existingRestoreReceipt,
+          record.getStringSlice('photos'),
+          record.getStringSlice('strip_photos')
+        )
       ) {
         result = record;
         return;
@@ -135,7 +144,9 @@ routerAdd(
         if (
           record.getString('notes') === body.notes &&
           !record.isNew() &&
-          (record.getString('notes').trim() || record.getStringSlice('photos').length)
+          (record.getString('notes').trim() ||
+            record.getStringSlice('photos').length ||
+            record.getStringSlice('strip_photos').length)
         ) {
           result = record;
           return;
@@ -151,7 +162,7 @@ routerAdd(
         // Photo retries must not replay the notes phase, including a later clear.
         record.set('notes', body.notes);
       }
-      if (files.length) record.set('photos+', files);
+      if (files.length) record.set(body.field + '+', files);
       if (body.action === 'restore') {
         record.set('restore_key', body.restoreKey);
         // Drop any stale receipt for this exact offset (e.g. one left behind
@@ -183,22 +194,25 @@ routerAdd(
             ? value + ':' + previousPhotos[offset]
             : value;
         });
-        record.set('photos-', [body.filename]);
+        record.set(body.field + '-', [body.filename]);
         // A removed sheet may have come from a completed restore batch;
         // prune the receipts that pointed at it so a later restore retry
         // with the same restoreKey re-uploads it instead of no-op'ing.
         const remainingPhotos = record.getStringSlice('photos');
+        const remainingStripPhotos = record.getStringSlice('strip_photos');
         record.set(
           'upload_receipts',
           filenameReceipts.filter(
             value =>
-              value.indexOf('restore:') !== 0 || isRestoreReceiptValid(value, remainingPhotos)
+              value.indexOf('restore:') !== 0 ||
+              isRestoreReceiptValid(value, remainingPhotos, remainingStripPhotos)
           )
         );
       }
       if (
         !record.getString('notes').trim() &&
         !record.getStringSlice('photos').length &&
+        !record.getStringSlice('strip_photos').length &&
         !files.length
       ) {
         if (!record.isNew()) txApp.delete(record);

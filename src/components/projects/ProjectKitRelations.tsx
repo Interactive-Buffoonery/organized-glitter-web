@@ -230,7 +230,7 @@ export function ProjectKitRelations({ project }: { project: ProjectType }) {
         savedName={project.company}
         options={companies}
         optionsLoading={isLoading.companies}
-        optionsFailed={Boolean(error.companies)}
+        optionsFailed={Boolean(error?.companies)}
         isSaving={update.isPending}
         create={(name, website) =>
           createCompany.mutateAsync({ name, website_url: website || undefined })
@@ -243,7 +243,7 @@ export function ProjectKitRelations({ project }: { project: ProjectType }) {
         savedName={project.artist}
         options={artists}
         optionsLoading={isLoading.artists}
-        optionsFailed={Boolean(error.artists)}
+        optionsFailed={Boolean(error?.artists)}
         isSaving={update.isPending}
         create={name => createArtist.mutateAsync({ name })}
         select={option => update.mutateAsync({ projectId: project.id, field: 'artist', option })}

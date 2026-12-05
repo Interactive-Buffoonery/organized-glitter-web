@@ -279,6 +279,35 @@ export function formatDateInUserTimezone(
 }
 
 /**
+ * Converts a YYYY-MM-DD calendar day to an ISO timestamp at noon in the
+ * user's timezone, so the stored instant reads back as the same day there.
+ */
+export function dateOnlyToNoonInUserTimezone(value: string, userTimezone: string): string | null {
+  const localDate = parseDateOnlyAsLocalDate(value);
+  if (!localDate) return null;
+
+  const noonUtc = Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate(), 12);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: userTimezone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(new Date(noonUtc));
+  const get = (type: string) => Number(parts.find(part => part.type === type)?.value);
+  const wallClockAsUtc = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute')
+  );
+  return new Date(noonUtc - (wallClockAsUtc - noonUtc)).toISOString();
+}
+
+/**
  * Gets the current date as YYYY-MM-DD string in user's timezone
  * Useful for setting default values in date inputs
  *

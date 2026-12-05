@@ -215,7 +215,7 @@
     "@vitest/coverage-v8": "^4.1.11",
     "@vitest/ui": "^4.1.11",
     "astro": "^7.3.5",
-    "dotenv-cli": "^8.0.0",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-jsx-a11y": "^6.10.2",

@@ -285,11 +285,12 @@ Cancellation or a lost response can leave a write unconfirmed; retry the same
 part to learn its final outcome. Cache refresh is best effort after confirmed
 writes and cannot turn them into restore failures. An old server can still
 restore legacy v1/v2 ZIPs without color keys. V4 needs the color-key restore
-route, and a v3 restore requires the v3 capability response.
+route, v5 needs the album-aware project restore route, and a v3 restore requires
+the v3 capability response.
 Network and authorization errors stop the restore rather than suggesting that
 the server is outdated.
 
-### Legacy v1/v2/v4 restore
+### Legacy v1/v2/v4/v5 restore
 
 Behavior:
 
@@ -377,7 +378,7 @@ References:
 
 ## Color reference archive extension
 
-Archive exports use schema version 2, or version 4 when color keys are present.
+Archive exports use schema version 2, version 4 when color keys are present, or version 5 when kit cover albums are present.
 Version 1 remains importable; older
 application versions reject version 2 rather than silently losing color references.
 Each coloring page can contain `colorReference` with a portable reference, exact
@@ -458,3 +459,16 @@ Photo recovery uses the existing photo count, not per-photo receipts. Adding,
 deleting, or reordering page photos between attempts can invalidate that prefix
 and prevent safe count-based recovery. Keep the original ZIP and avoid photo edits
 until recovery finishes.
+
+## Kit cover album archive extension
+
+Legacy exports with any kit cover album photos use schema version 5, which also
+covers color keys. Older applications reject version 5 instead of silently
+dropping album photos. Each diamond project can contain `albumPhotoPaths`, in
+album order, with at most 20 entries. Album files use `project-album-photo` and
+`photos/projects/<project-id>/album/<n>.<ext>`.
+
+Restore sends the album photos in the same request as the project and its cover,
+so a project is created with its whole album or not at all. A project that
+matches an existing one keeps its current cover and album. Deploy the updated
+`archive_restore` hook before the client.

@@ -11,8 +11,13 @@ export function visibleItems(items: ColoringBookMetadataItem[]) {
 export function summarizeColoringBookDetails(items: ColoringBookMetadataItem[]) {
   return visibleItems(items)
     .map(({ value, href }) => {
-      const host = href && URL.canParse(href) ? new URL(href).hostname : '';
-      return host || (value ? String(value).trim() : '');
+      const label = value ? String(value).trim() : '';
+      if (!href) return label;
+      try {
+        return new URL(href).hostname || label;
+      } catch {
+        return label;
+      }
     })
     .filter(Boolean)
     .join(' · ');

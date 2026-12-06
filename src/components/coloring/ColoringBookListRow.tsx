@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
-import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
 import { getColoringBookMetadataLabel, getColoringProgressLabel } from './coloringBookPresentation';
@@ -66,7 +66,7 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
             {getColoringProgressLabel(book)}
           </p>
           <div className="flex shrink-0 items-center gap-2">
-            <StatusPill label={statusLabel} className={getColoringBookStatusColor(book.status)} />
+            <StatusPill label={statusLabel} dotClassName={COLORING_BOOK_STATUS_DOT[book.status]} />
           </div>
         </div>
       </div>

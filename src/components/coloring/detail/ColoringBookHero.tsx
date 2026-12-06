@@ -1,16 +1,19 @@
 import type { RefObject } from 'react';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
-import { ChevronDown } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { StatusPopover } from '@/components/shared/StatusPopover';
 import { Progress } from '@/components/ui/progress';
-import { cn } from '@/lib/utils';
 import type { ColoringBookDTO } from '@/services/pocketbase/coloring.service';
 import {
   ColoringBooksStatusOptions,
   type ColoringBooksStatusOptions as ColoringBookStatus,
 } from '@/types/pocketbase.types';
-import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
+
+const STATUS_OPTIONS = Object.values(ColoringBooksStatusOptions).map(value => ({
+  value,
+  label: getColoringBookStatusLabel(value),
+  dotClassName: COLORING_BOOK_STATUS_DOT[value],
+}));
 
 interface ColoringBookHeroProps {
   book: ColoringBookDTO;
@@ -44,49 +47,18 @@ export const ColoringBookHero = ({
       )}
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Popover>
-            <PopoverTrigger ref={triggerRef} asChild>
-              <Button
-                type="button"
-                aria-disabled={updatePending}
-                onClick={event => {
-                  if (updatePending) event.preventDefault();
-                }}
-                variant="ghost"
-                className={cn(
-                  'min-h-11 rounded-full px-3 text-xs font-semibold',
-                  getColoringBookStatusColor(book.status)
-                )}
-              >
-                {getColoringBookStatusLabel(book.status)}
-                <ChevronDown className="ml-1 size-3" aria-hidden="true" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-56 p-2">
-              <div className="space-y-1" aria-label="Change book status">
-                {Object.values(ColoringBooksStatusOptions).map(status => (
-                  <Button
-                    key={status}
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="w-full justify-start"
-                    onClick={() => onStatusChange(status)}
-                    disabled={updatePending}
-                  >
-                    <span
-                      className={cn(
-                        'mr-2 size-2.5 rounded-full',
-                        getColoringBookStatusColor(status).split(' ')[0]
-                      )}
-                      aria-hidden="true"
-                    />
-                    {getColoringBookStatusLabel(status)}
-                  </Button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <StatusPopover
+            label="Change book status"
+            options={STATUS_OPTIONS}
+            current={{
+              value: book.status,
+              label: getColoringBookStatusLabel(book.status),
+              dotClassName: COLORING_BOOK_STATUS_DOT[book.status],
+            }}
+            triggerRef={triggerRef}
+            pending={updatePending}
+            onChange={onStatusChange}
+          />
         </div>
         <Progress
           value={safeCompletionPct}

@@ -13,6 +13,7 @@ export interface RandomizerTarget {
   imageUrl?: string;
   href: string;
   statusLabel: string;
+  statusDotClassName?: string;
   selectedMetadata: Record<string, unknown>;
   width?: number;
   height?: number;

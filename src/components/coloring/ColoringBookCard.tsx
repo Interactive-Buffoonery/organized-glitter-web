@@ -4,7 +4,7 @@ import { BookOpen } from 'lucide-react';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
@@ -26,7 +26,6 @@ export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBoo
   const coverUrl = book.coverImage ? ColoringService.getCoverImageUrl(book) : '';
   const pct = book.completionPercentage ?? 0;
   const statusLabel = getColoringBookStatusLabel(book.status);
-  const statusColor = getColoringBookStatusColor(book.status);
   const returnTo = `${location.pathname}${location.search}`;
 
   return (
@@ -81,7 +80,7 @@ export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBoo
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <StatusPill label={statusLabel} className={statusColor} />
+            <StatusPill label={statusLabel} dotClassName={COLORING_BOOK_STATUS_DOT[book.status]} />
             <span className="text-muted-foreground text-xs tabular-nums">
               {getColoringCompletedPages(book)} of {book.totalPages}
             </span>

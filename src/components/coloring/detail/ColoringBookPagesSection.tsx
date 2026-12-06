@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ContactSheetCell } from '@/components/coloring/ContactSheetCell';
+import { ColoringBookPageStatus } from './ColoringBookPageStatus';
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,12 @@ export const ColoringBookPagesSection = ({
   const showPages = !accessFailed && (!error || hasLoadedData);
   const [filter, setFilter] = useState('All');
   const [expanded, setExpanded] = useState(false);
+  const [editedPageId, setEditedPageId] = useState<string | null>(null);
+  const featuredPage =
+    pages.find(page => page.id === editedPageId) ??
+    pages.find(page => page.status === 'in_progress') ??
+    pages.find(page => page.status === 'palette_chosen' || page.status === 'on_hold') ??
+    pages[0];
   const filters = ['All', 'In progress', 'Done', 'Not started'];
   const matches = (page: ColoringPageDTO, selected: string) =>
     selected === 'All' ||
@@ -52,6 +59,16 @@ export const ColoringBookPagesSection = ({
 
   return (
     <section className="space-y-4">
+      {showPages && !isLoading && featuredPage && (
+        <ColoringBookPageStatus
+          key={featuredPage.id}
+          book={book}
+          page={featuredPage}
+          photo={latestPhotos[featuredPage.id]}
+          returnTo={returnTo}
+          onEdit={() => setEditedPageId(featuredPage.id)}
+        />
+      )}
       <SectionHeading>Pages</SectionHeading>
       {showPages && (
         <p className="sr-only" aria-live="polite" aria-atomic="true">

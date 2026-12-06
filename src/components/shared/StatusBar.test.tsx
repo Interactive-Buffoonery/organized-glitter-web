@@ -15,16 +15,16 @@ const options: StatusBarOption<Status>[] = [
     value: 'todo',
     label: 'To do',
     icon: DashedLineCircleIcon,
-    textClassName: 'text-muted-foreground',
+    dotClassName: 'bg-muted-foreground',
   },
-  { value: 'doing', label: 'Doing', icon: Clock01Icon, textClassName: 'text-sky-600' },
-  { value: 'done', label: 'Done', icon: CheckmarkCircle02Icon, textClassName: 'text-emerald-600' },
+  { value: 'doing', label: 'Doing', icon: Clock01Icon, dotClassName: 'bg-sky-500' },
+  { value: 'done', label: 'Done', icon: CheckmarkCircle02Icon, dotClassName: 'bg-emerald-500' },
 ];
 const shelved: StatusBarOption<Status> = {
   value: 'shelved',
   label: 'Shelved',
   icon: DashedLineCircleIcon,
-  textClassName: 'text-muted-foreground',
+  dotClassName: 'bg-muted-foreground',
 };
 
 const renderBar = (props: Partial<Parameters<typeof StatusBar<Status>>[0]> = {}) => {
@@ -89,6 +89,7 @@ describe('StatusBar', () => {
     const todo = screen.getByRole('radio', { name: 'To do' });
     await user.click(todo);
     expect(todo).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Saving status');
     expect(onValueChange.mock.calls).toStrictEqual([['done']]);
   });
 

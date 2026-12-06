@@ -1,5 +1,5 @@
 import { StatusPill } from '@/components/shared/StatusPill';
-import { FILTER_STATUS_ACTIVE_FILL } from '@/utils/statusColors';
+import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React, { useCallback, useId } from 'react';
 import { cn } from '@/lib/utils';
 import { useProjectStatus } from '@/hooks/useProjectStatus';
@@ -80,7 +80,7 @@ const ProjectTableCardComponent = ({
         </div>
 
         <div className="flex-shrink-0">
-          <StatusPill label={statusLabel} className={FILTER_STATUS_ACTIVE_FILL[project.status]} />
+          <StatusPill label={statusLabel} dotClassName={PROJECT_STATUS_DOT[project.status]} />
         </div>
       </div>
     </button>

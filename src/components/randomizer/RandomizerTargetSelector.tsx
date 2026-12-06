@@ -1,6 +1,7 @@
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useId, useMemo, useRef, useState } from 'react';
-import { Check, Circle, Image as ImageIcon } from 'lucide-react';
+import { Check, Image as ImageIcon } from 'lucide-react';
+import { StatusPill } from '@/components/shared/StatusPill';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -156,9 +157,11 @@ export function RandomizerTargetSelector({
               <span className="text-muted-foreground block text-xs leading-relaxed break-words">
                 {target.subtitle}
               </span>
-              <span className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-                <Circle className="size-2" aria-hidden="true" />
-                {target.statusLabel}
+              <span className="mt-1 block">
+                <StatusPill
+                  label={target.statusLabel}
+                  dotClassName={target.statusDotClassName ?? 'bg-muted-foreground'}
+                />
               </span>
             </span>
 

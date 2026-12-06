@@ -3,6 +3,7 @@ import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import {
   useUpdateColoringPage,
   type ColoringPageCommand,
+  type ColoringPageMutationSurface,
 } from '@/hooks/mutations/coloring/useUpdateColoringPage';
 import { notify } from '@/lib/notifications';
 
@@ -20,8 +21,10 @@ export interface UseColoringPageCommandExecutorResult {
   ) => Promise<ColoringPageDTO | null>;
 }
 
-export function useColoringPageCommandExecutor(): UseColoringPageCommandExecutorResult {
-  const { mutateAsync, isPending } = useUpdateColoringPage();
+export function useColoringPageCommandExecutor(
+  surface?: ColoringPageMutationSurface
+): UseColoringPageCommandExecutorResult {
+  const { mutateAsync, isPending } = useUpdateColoringPage(surface);
 
   const execute = useCallback(
     async (

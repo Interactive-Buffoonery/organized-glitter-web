@@ -90,9 +90,12 @@ describe('unified item form layout', () => {
     if (layout === 'page') {
       expect(sidebar).toHaveClass('lg:col-start-2', 'lg:row-span-2');
     }
-    expect(
-      form.getByRole('combobox', { name: 'Status' }).querySelector('span.rounded-full')
-    ).toHaveClass(kind === 'project' ? 'bg-rose-700' : 'bg-sky-700', 'text-white');
+    const status = form.getByRole('combobox', { name: 'Status' });
+    expect(status).toHaveClass('bg-card', 'text-foreground');
+    expect(status).toHaveTextContent(kind === 'project' ? 'Wishlist' : 'Purchased');
+    expect(status.querySelector('[aria-hidden="true"].rounded-full')).toHaveClass(
+      kind === 'project' ? 'bg-rose-500' : 'bg-sky-500'
+    );
     const dates = form.getByRole('heading', { name: 'Dates' }).closest('section')!;
     for (const label of ['Purchased', 'Received', 'Started', 'Completed']) {
       expect(within(dates).getByLabelText(label)).toBeInTheDocument();

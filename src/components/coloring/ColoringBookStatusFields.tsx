@@ -1,18 +1,18 @@
 import type { RefObject } from 'react';
-import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select } from '@/components/ui/select';
+import { StatusSelect } from '@/components/shared/StatusSelect';
 import { COLORING_BOOK_STATUS_OPTIONS } from '@/constants/coloringBookMetadata';
 import type { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { Section } from './ColoringBookFormPrimitives';
 import type { ColoringBookFieldSectionProps } from './coloringBookFormTypes';
+
+const STATUS_OPTIONS = COLORING_BOOK_STATUS_OPTIONS.map(option => ({
+  ...option,
+  dotClassName: COLORING_BOOK_STATUS_DOT[option.value],
+}));
 
 export function ColoringBookStatusFields({
   values,
@@ -32,27 +32,17 @@ export function ColoringBookStatusFields({
           onValueChange={value => setField('status', value as ColoringBooksStatusOptions)}
           disabled={isSubmitting}
         >
-          <SelectTrigger
+          <StatusSelect
             ref={triggerRef}
-            className="min-h-11"
             id="coloring-status"
             aria-label="Status"
-          >
-            <SelectValue>
-              <span
-                className={`rounded-full px-2.5 py-1 text-xs font-medium ${getColoringBookStatusColor(values.status)}`}
-              >
-                {getColoringBookStatusLabel(values.status)}
-              </span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {COLORING_BOOK_STATUS_OPTIONS.map(status => (
-              <SelectItem key={status.value} value={status.value}>
-                {status.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
+            options={STATUS_OPTIONS}
+            current={{
+              value: values.status,
+              label: getColoringBookStatusLabel(values.status),
+              dotClassName: COLORING_BOOK_STATUS_DOT[values.status],
+            }}
+          />
         </Select>
 
         {completionDateHint && (

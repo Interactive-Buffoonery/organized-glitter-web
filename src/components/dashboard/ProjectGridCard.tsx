@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { ProjectType } from '@/types/project';
 import { formatKitMetadata, formatLibraryDate } from '@/components/shared/libraryPresentation';
 import { StatusPill } from '@/components/shared/StatusPill';
-import { FILTER_STATUS_ACTIVE_FILL, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
+import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import ProjectThumbnail from './ProjectThumbnail';
 
 interface ProjectGridCardProps {
@@ -72,7 +72,7 @@ const ProjectGridCardComponent = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StatusPill
               label={PROJECT_FILTER_STATUS_LABEL[project.status]}
-              className={FILTER_STATUS_ACTIVE_FILL[project.status]}
+              dotClassName={PROJECT_STATUS_DOT[project.status]}
             />
             <span className="text-muted-foreground text-xs" title="Last updated">
               {shortDate}

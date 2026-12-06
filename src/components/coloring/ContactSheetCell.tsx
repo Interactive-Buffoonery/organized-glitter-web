@@ -61,7 +61,11 @@ export function ContactSheetCell({
           </span>
         )}
         <StatusDot
-          dotClassName={COLORING_PAGE_STATUS_DOT[page.status]}
+          dotClassName={
+            page.status === 'not_started'
+              ? 'border-muted-foreground bg-card border'
+              : COLORING_PAGE_STATUS_DOT[page.status]
+          }
           className={cn(
             'ring-card absolute ring-2',
             featured ? 'top-1 right-1 size-2' : 'top-2 right-2'

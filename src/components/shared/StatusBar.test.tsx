@@ -89,6 +89,7 @@ describe('StatusBar', () => {
     const todo = screen.getByRole('radio', { name: 'To do' });
     await user.click(todo);
     expect(todo).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Saving status');
     expect(onValueChange.mock.calls).toStrictEqual([['done']]);
   });
 

@@ -7,6 +7,7 @@ import {
 import type { ArchiveColorKey } from './types';
 import {
   ColorReferencesService,
+  type ColorReferenceKind,
   type ColorReferenceRestoreResult,
 } from '@/services/pocketbase/colorReferences.service';
 import { normalizeImageFile } from '@/utils/image/imagePolicy';
@@ -147,6 +148,7 @@ export async function restoreArchivedColorReference(
   photoPaths: string[],
   loadPhoto: (path: string) => Promise<File>,
   restoreKey: string,
+  kind: ColorReferenceKind,
   assertSession: () => void = () => {}
 ): Promise<ColorReferenceRestoreResult> {
   let referenceId = '';
@@ -156,13 +158,12 @@ export async function restoreArchivedColorReference(
       const path = photoPaths[offset];
       const files = path ? [await loadPhoto(path)] : [];
       assertSession();
-      const restored = await ColorReferencesService.restore(pageId, userId, {
-        action: 'restore',
-        notes,
-        files,
-        restoreKey,
-        restoreOffset: offset,
-      });
+      const restored = await ColorReferencesService.restore(
+        pageId,
+        userId,
+        { action: 'restore', notes, files, restoreKey, restoreOffset: offset },
+        kind
+      );
       referenceId = restored.referenceId;
       addedPhotoCount += restored.addedPhotoCount;
     }
@@ -208,7 +209,8 @@ export interface ArchiveImportAdapter {
     notes: string,
     photoPaths: string[],
     loadPhoto: (path: string) => Promise<File>,
-    restoreKey: string
+    restoreKey: string,
+    kind: ColorReferenceKind
   ): Promise<ColorReferenceRestoreResult>;
   listExistingProjects(): Promise<Array<{ id: string; title: string; sourceUrl?: string }>>;
   createDiamondProject(
@@ -598,7 +600,7 @@ function createDefaultArchiveImportAdapter(
       assertSession();
       return ArchiveColorKeysService.restore(pageId, userId, pageRef, keys, archiveFingerprint);
     },
-    async restoreColorReference(pageId, notes, photoPaths, loadPhoto, restoreKey) {
+    async restoreColorReference(pageId, notes, photoPaths, loadPhoto, restoreKey, kind) {
       return restoreArchivedColorReference(
         pageId,
         userId,
@@ -606,6 +608,7 @@ function createDefaultArchiveImportAdapter(
         photoPaths,
         loadPhoto,
         restoreKey,
+        kind,
         assertSession
       );
     },
@@ -1313,14 +1316,15 @@ export async function importArchiveBundle(
           });
         }
 
-        if (
-          page.colorReference &&
-          (page.colorReference.notes.trim() || page.colorReference.photoPaths.length)
-        ) {
+        const archivedReferences = [
+          ['strip', page.colorReference],
+          ['swatch', page.swatchReference],
+        ] as const;
+        for (const [kind, reference] of archivedReferences) {
+          if (!reference || !(reference.notes.trim() || reference.photoPaths.length)) continue;
           try {
             if (!adapter.restoreColorReference)
               throw new Error('Color reference restore is unavailable.');
-            const reference = page.colorReference;
             const restored = await adapter.restoreColorReference(
               createdPage.id,
               reference.notes,
@@ -1336,7 +1340,9 @@ export async function importArchiveBundle(
                 );
                 return normalizeImageFile(new File([blob], path.split('/').pop()!));
               },
-              `${fingerprint}:${page.ref}`
+              // Strip keys stay as they were so retrying an older import resumes in place.
+              kind === 'strip' ? `${fingerprint}:${page.ref}` : `${fingerprint}:${page.ref}:swatch`,
+              kind
             );
             applyColorReferenceRestoreProgress(result, reference.ref, restored);
           } catch (error) {
@@ -1348,13 +1354,13 @@ export async function importArchiveBundle(
               failed_count: result.errors.length + 1,
               warning_count: warnings.length,
             });
-            if (error instanceof PartialColorReferenceRestoreError && page.colorReference) {
-              applyColorReferenceRestoreProgress(result, page.colorReference.ref, error);
+            if (error instanceof PartialColorReferenceRestoreError) {
+              applyColorReferenceRestoreProgress(result, reference.ref, error);
             }
             result.errors.push(
               error instanceof Error
                 ? `Page ${page.pageNumber} in ${book.title}: ${error.message}`
-                : `Could not restore color reference for page ${page.pageNumber} in ${book.title}`
+                : `Could not restore ${kind === 'strip' ? 'strip' : 'swatch'} photos for page ${page.pageNumber} in ${book.title}`
             );
           }
         }

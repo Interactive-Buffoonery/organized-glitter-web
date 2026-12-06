@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -15,19 +14,22 @@ export function ColorReferenceViewer({
   thumbnail,
   original,
   index,
-  className,
+  label,
 }: {
   thumbnail: string;
   original: string;
   index: number;
-  className?: string;
+  /** Lowercase photo name, such as "strip photo". */
+  label: string;
 }) {
   const [zoom, setZoom] = useState(1);
+  const title = `${label[0].toUpperCase()}${label.slice(1)} ${index}`;
   const names = {
-    open: `Open swatch photo ${index}`,
-    thumbnail: `Swatch sheet ${index}`,
-    title: `Swatch photo ${index}`,
-    full: `Full swatch sheet ${index}`,
+    open: `Open ${label} ${index}`,
+    thumbnail: title,
+    title,
+    full: `Full ${label} ${index}`,
+    pan: `${title}, scroll to pan`,
   };
   return (
     <Dialog onOpenChange={() => setZoom(1)}>
@@ -35,7 +37,7 @@ export function ColorReferenceViewer({
         <Button
           type="button"
           variant="ghost"
-          className={cn('h-24 w-full overflow-hidden rounded-md border p-0', className)}
+          className="block h-auto min-h-40 w-full overflow-hidden rounded-md border p-0"
           aria-label={names.open}
         >
           <PrivateFileImage
@@ -43,7 +45,7 @@ export function ColorReferenceViewer({
             loading="lazy"
             decoding="async"
             alt={names.thumbnail}
-            className="size-full object-cover"
+            className="max-h-[75vh] w-full object-contain"
           />
         </Button>
       </DialogTrigger>
@@ -94,7 +96,7 @@ export function ColorReferenceViewer({
             event.currentTarget.scrollLeft += offset[0];
             event.currentTarget.scrollTop += offset[1];
           }}
-          aria-label="Swatch photo, scroll to pan"
+          aria-label={names.pan}
           className="border-border focus-visible:ring-ring h-[60dvh] overflow-auto rounded-md border focus-visible:ring-2"
         >
           <PrivateFileImage

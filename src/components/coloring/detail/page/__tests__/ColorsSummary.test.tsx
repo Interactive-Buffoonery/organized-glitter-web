@@ -10,6 +10,9 @@ const state = vi.hoisted(() => ({
   keysError: false,
   referenceError: false,
   reference: null as null | { notes: string; photos: string[] },
+  swatch: null as null | { notes: string; photos: string[] },
+  swatchImages: undefined as
+    undefined | { filename: string; thumbnail: string; original: string }[],
   images: undefined as undefined | { filename: string; thumbnail: string; original: string }[],
   imagesError: false,
   refetch: vi.fn(),
@@ -27,14 +30,14 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
   useSymbolRequests: () => ({ data: {} }),
 }));
 vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
-  useColorReference: () => ({
-    data: state.referenceError ? undefined : state.reference,
+  useColorReference: (_pageId: string, _userId: string, kind: 'strip' | 'swatch') => ({
+    data: state.referenceError ? undefined : kind === 'strip' ? state.reference : state.swatch,
     isPending: false,
     isError: state.referenceError,
     refetch: state.refetch,
   }),
-  useColorReferenceImages: () => ({
-    data: state.images,
+  useColorReferenceImages: (reference: unknown) => ({
+    data: reference && reference === state.swatch ? state.swatchImages : state.images,
     isError: state.imagesError,
     refetch: state.refetch,
   }),
@@ -60,6 +63,8 @@ beforeEach(() => {
   state.keysError = false;
   state.referenceError = false;
   state.reference = null;
+  state.swatch = null;
+  state.swatchImages = undefined;
   state.images = undefined;
   state.imagesError = false;
   state.refetch.mockReset();
@@ -95,16 +100,46 @@ describe('Colors summary', () => {
     state.reference = { notes: '', photos: ['strip.jpg'] };
     state.images = [{ filename: 'strip.jpg', thumbnail: 'thumb.jpg', original: 'full.jpg' }];
     renderSummary();
-    expect(screen.getByRole('img', { name: 'Color photo 1' })).toHaveAttribute('src', 'thumb.jpg');
+    expect(screen.getByRole('img', { name: 'Strip photo 1' })).toHaveAttribute('src', 'thumb.jpg');
     expect(screen.getByRole('link', { name: 'Edit colors' })).toBeInTheDocument();
     expect(screen.queryByText(/filled in/)).toBeNull();
+  });
+
+  it('shows strip photos before swatch photos', () => {
+    state.reference = { notes: '', photos: ['strip.jpg'] };
+    state.images = [{ filename: 'strip.jpg', thumbnail: 'strip-thumb.jpg', original: '' }];
+    state.swatch = { notes: '', photos: ['sheet.jpg', 'sheet2.jpg'] };
+    state.swatchImages = state.swatch.photos.map(filename => ({
+      filename,
+      thumbnail: `${filename}-thumb`,
+      original: '',
+    }));
+    renderSummary();
+    const lists = screen.getAllByRole('list', { name: /photos$/ });
+    expect(lists.map(list => list.getAttribute('aria-label'))).toEqual([
+      'Strip photos',
+      'Swatch photos',
+    ]);
+    expect(screen.getByRole('img', { name: 'Swatch photo 2' })).toHaveAttribute(
+      'src',
+      'sheet2.jpg-thumb'
+    );
+  });
+
+  it('shows swatch photos alone when there is no strip', () => {
+    state.swatch = { notes: '', photos: ['sheet.jpg'] };
+    state.swatchImages = [{ filename: 'sheet.jpg', thumbnail: 't.jpg', original: '' }];
+    renderSummary();
+    expect(screen.queryByRole('list', { name: 'Strip photos' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Swatch photo 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Track the colors used for this page' })).toBeNull();
   });
 
   it('caps thumbnails at four and counts the rest', () => {
     state.reference = { notes: '', photos: photos(6) };
     state.images = photos(6).map(filename => ({ filename, thumbnail: filename, original: '' }));
     renderSummary();
-    const list = screen.getByRole('list', { name: 'Color photos' });
+    const list = screen.getByRole('list', { name: 'Strip photos' });
     expect(list.querySelectorAll('li')).toHaveLength(4);
     expect(screen.getByText('2 more photos')).toBeInTheDocument();
   });
@@ -112,7 +147,7 @@ describe('Colors summary', () => {
   it('holds a place for photos that are still loading', () => {
     state.reference = { notes: '', photos: photos(2) };
     renderSummary();
-    const list = screen.getByRole('list', { name: 'Color photos' });
+    const list = screen.getByRole('list', { name: 'Strip photos' });
     expect(list.querySelectorAll('li')).toHaveLength(2);
     expect(screen.queryByRole('img')).toBeNull();
   });

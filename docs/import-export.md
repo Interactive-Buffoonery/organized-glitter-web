@@ -383,6 +383,12 @@ application versions reject version 2 rather than silently losing color referenc
 Each coloring page can contain `colorReference` with a portable reference, exact
 plain-text `notes`, and `photoPaths`. Swatch files use `coloring-swatch-photo` and
 `photos/coloring-books/<book-id>/pages/<page-number>/swatches/<index>.<ext>`.
+`colorReference` always holds the page's strip photos, so older applications
+keep reading them. Swatch photos use an optional `swatchReference` with the same
+shape under `.../swatch-sheets/<index>.<ext>`. Older applications ignore it, and
+archives without it restore as strip only. A page cannot use the same reference
+`ref` for both. The v3 color reference metadata carries an optional `kind`
+(`strip` or `swatch`, default `strip`).
 
 Restore sends swatches through the color-reference service, separate from page
 photos and progress entries. Per-photo transactions and archive receipt ordinals

@@ -8,6 +8,7 @@ import {
   useColorReferenceImages,
 } from '@/hooks/queries/coloring/useColorReference';
 import { useAuth } from '@/hooks/useAuth';
+import type { ColorReference } from '@/services/pocketbase/colorReferences.service';
 import { getColoringPageColorsPath } from '@/pages/coloringBookNavigation';
 import { copyColorKeys } from './colorKeys/copyColorKeys';
 import { ColorKeyRowContent } from './colorKeys/ColorKeyRowContent';
@@ -21,7 +22,7 @@ interface ColorsSummaryProps {
   returnTo: string;
 }
 
-/** Read-only view of a page's color key and strip photos; editing lives on the colors page. */
+/** Read-only view of a page's color key, strip and swatch photos; editing lives on the colors page. */
 export function ColorsSummary(props: ColorsSummaryProps) {
   const { user } = useAuth();
   if (!user) return null;
@@ -35,26 +36,22 @@ function ColorsSummaryContent({
   userId,
 }: ColorsSummaryProps & { userId: string }) {
   const keys = useColorKeys(pageId, userId);
-  const reference = useColorReference(pageId, userId);
-  const images = useColorReferenceImages(reference.data, userId);
+  const strip = useColorReference(pageId, userId, 'strip');
+  const swatch = useColorReference(pageId, userId, 'swatch');
+  const references = [strip, swatch];
   const rows = keys.data ?? [];
   const requests = useSymbolRequests(
     userId,
     rows.map(row => row.symbol)
   ).data;
   const colorsPath = getColoringPageColorsPath(bookId, pageId, returnTo);
-  const photoCount = reference.data?.photos.length ?? 0;
-  const tileCount = Math.min(photoCount, MAX_THUMBNAILS);
-  const hiddenPhotos = photoCount - tileCount;
   const filled = rows.filter(row => row.code.trim()).length;
-  const hasError = keys.isError || reference.isError;
-  const isPending =
-    (keys.isPending && !keys.isError) || (reference.isPending && !reference.isError);
+  const hasError = keys.isError || references.some(reference => reference.isError);
+  const isPending = [keys, ...references].some(query => query.isPending && !query.isError);
   const isEmpty =
     !hasError &&
     rows.length === 0 &&
-    !reference.data?.photos.length &&
-    !reference.data?.notes.trim();
+    references.every(reference => !reference.data?.photos.length && !reference.data?.notes.trim());
 
   return (
     <Section variant="bordered" className="space-y-3" landmark={false}>
@@ -86,7 +83,9 @@ function ColorsSummaryContent({
             variant="link"
             onClick={() => {
               if (keys.isError) void keys.refetch();
-              if (reference.isError) void reference.refetch();
+              references.forEach(reference => {
+                if (reference.isError) void reference.refetch();
+              });
             }}
           >
             Try again
@@ -103,45 +102,8 @@ function ColorsSummaryContent({
         </Button>
       ) : (
         <>
-          {images.isError ? (
-            <p role="alert" className="text-sm">
-              Could not load photos.{' '}
-              <Button type="button" variant="link" onClick={() => void images.refetch()}>
-                Try again
-              </Button>
-            </p>
-          ) : tileCount ? (
-            <ul aria-label="Color photos" className="flex gap-2">
-              {Array.from({ length: tileCount }, (_, index) => {
-                const image = images.data?.[index];
-                const isLast = index === tileCount - 1;
-                return (
-                  <li key={image?.filename ?? index} className="relative size-14 shrink-0">
-                    {image ? (
-                      <PrivateFileImage
-                        src={image.thumbnail}
-                        loading="lazy"
-                        decoding="async"
-                        alt={`Color photo ${index + 1}`}
-                        className="border-border size-full rounded-md border object-cover"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="bg-muted block size-full animate-pulse rounded-md"
-                      />
-                    )}
-                    {isLast && hiddenPhotos > 0 ? (
-                      <span className="bg-background/80 absolute inset-0 flex items-center justify-center rounded-md text-sm font-medium">
-                        <span aria-hidden="true">+{hiddenPhotos}</span>
-                        <span className="sr-only">{hiddenPhotos} more photos</span>
-                      </span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
+          <SummaryPhotos reference={strip.data} userId={userId} label="Strip photo" />
+          <SummaryPhotos reference={swatch.data} userId={userId} label="Swatch photo" />
           {rows.length ? (
             <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
               {rows.map(row => {
@@ -185,5 +147,62 @@ function ColorsSummaryContent({
         </>
       )}
     </Section>
+  );
+}
+
+function SummaryPhotos({
+  reference,
+  userId,
+  label,
+}: {
+  reference: ColorReference | null | undefined;
+  userId: string;
+  label: string;
+}) {
+  const images = useColorReferenceImages(reference, userId);
+  const photoCount = reference?.photos.length ?? 0;
+  const tileCount = Math.min(photoCount, MAX_THUMBNAILS);
+  const hiddenPhotos = photoCount - tileCount;
+  if (!tileCount) return null;
+  if (images.isError)
+    return (
+      <p role="alert" className="text-sm">
+        Could not load photos.{' '}
+        <Button type="button" variant="link" onClick={() => void images.refetch()}>
+          Try again
+        </Button>
+      </p>
+    );
+  return (
+    <ul aria-label={`${label}s`} className="flex gap-2">
+      {Array.from({ length: tileCount }, (_, index) => {
+        const image = images.data?.[index];
+        const isLast = index === tileCount - 1;
+        return (
+          <li key={image?.filename ?? index} className="relative size-14 shrink-0">
+            {image ? (
+              <PrivateFileImage
+                src={image.thumbnail}
+                loading="lazy"
+                decoding="async"
+                alt={`${label} ${index + 1}`}
+                className="border-border size-full rounded-md border object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="bg-muted block size-full animate-pulse rounded-md"
+              />
+            )}
+            {isLast && hiddenPhotos > 0 ? (
+              <span className="bg-background/80 absolute inset-0 flex items-center justify-center rounded-md text-sm font-medium">
+                <span aria-hidden="true">+{hiddenPhotos}</span>
+                <span className="sr-only">{hiddenPhotos} more photos</span>
+              </span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

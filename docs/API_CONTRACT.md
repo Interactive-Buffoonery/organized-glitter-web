@@ -179,8 +179,11 @@ photo is no longer in the list. Returns the updated page record on success.
 ### Color Reference Route
 
 `POST /api/coloring/pages/{pageId}/color-reference` is a transactional endpoint
-for managing swatch photos and notes on a coloring page. It requires
-authentication and validates that the user owns the page's book. The `action`
+for managing strip photos, swatch photos, and notes on a coloring page. It requires
+authentication and validates that the user owns the page's book. The optional
+`kind` field (`strip` or `swatch`) picks which reference to change. A missing
+or empty `kind` means `strip`, so clients that do not send it keep their current
+behavior; any other value returns 400. Each kind is its own record. The `action`
 field selects the mutation: `photos` (append uploaded files), `notes` (save
 plain-text notes with baseline conflict detection), `remove` (delete one photo
 by filename), or `restore` (sequential archive restore with resumable receipts).

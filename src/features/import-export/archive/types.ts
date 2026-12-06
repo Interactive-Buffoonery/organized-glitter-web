@@ -107,7 +107,10 @@ export interface ArchiveColoringPage {
   ref: `coloring-page:${string}`;
   oldId: string;
   pageNumber: number;
+  /** The printed color strip. */
   colorReference?: ArchiveColorReference;
+  /** The user's own swatch sheet. Absent in archives from before swatch photos. */
+  swatchReference?: ArchiveColorReference;
   colorKeys?: ArchiveColorKey[];
   status: ColoringPagesStatusOptions;
   mediumRefs: Array<`coloring-medium:${string}`>;

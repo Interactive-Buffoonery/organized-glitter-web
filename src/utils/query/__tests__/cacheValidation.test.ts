@@ -22,7 +22,11 @@ describe('navigation cache cleanup', () => {
   it('preserves loaded coloring data when navigation cleanup runs after editing begins', () => {
     const bookKey = queryKeys.coloring.books.detail('abcdefghijklmno');
     const pageKey = queryKeys.coloring.pages.detail('pqrstuvwxyz0123');
-    const referenceKey = queryKeys.coloring.colorReferences.detail('owner', 'pqrstuvwxyz0123');
+    const referenceKey = queryKeys.coloring.colorReferences.detail(
+      'owner',
+      'pqrstuvwxyz0123',
+      'strip'
+    );
     for (const key of [bookKey, pageKey, referenceKey]) client.setQueryData(key, { saved: true });
     const records = client.getQueryCache().getAll();
 

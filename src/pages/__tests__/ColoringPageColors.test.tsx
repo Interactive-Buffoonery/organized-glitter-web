@@ -16,8 +16,8 @@ vi.mock('@/components/layout/MainLayout', () => ({
 vi.mock('@/hooks/coloring/useColoringPageDetailData', () => ({
   useColoringPageDetailData: () => state.data,
 }));
-vi.mock('@/components/coloring/detail/page/ColorReferenceSection', () => ({
-  ColorReferenceSection: ({ pageId }: { pageId: string }) => <div>Photos for {pageId}</div>,
+vi.mock('@/components/coloring/detail/page/ColorKeyPhotos', () => ({
+  ColorKeyPhotos: ({ pageId }: { pageId: string }) => <div>Photos for {pageId}</div>,
 }));
 vi.mock('@/components/coloring/detail/page/colorKeys/ColorKeySection', () => ({
   ColorKeySection: ({

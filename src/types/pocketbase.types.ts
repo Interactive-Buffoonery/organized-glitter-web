@@ -363,9 +363,15 @@ export type ColoringPageColorKeysRecord<Ttried = unknown> = {
 	user: RecordIdString
 }
 
+export const ColoringPageColorReferencesKindOptions = {
+	"strip": "strip",
+	"swatch": "swatch",
+} as const
+export type ColoringPageColorReferencesKindOptions = typeof ColoringPageColorReferencesKindOptions[keyof typeof ColoringPageColorReferencesKindOptions]
 export type ColoringPageColorReferencesRecord<Tupload_receipts = unknown> = {
 	created: IsoAutoDateString
 	id: string
+	kind: ColoringPageColorReferencesKindOptions
 	notes?: string
 	page: RecordIdString
 	photos?: FileNameString[]

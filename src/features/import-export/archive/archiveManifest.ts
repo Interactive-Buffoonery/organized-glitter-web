@@ -176,8 +176,8 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
           colorKeyRefs.add(key.ref);
         }
       }
-      if (page.colorReference !== undefined) {
-        const reference = page.colorReference;
+      for (const reference of [page.colorReference, page.swatchReference]) {
+        if (reference === undefined) continue;
         if (
           !reference ||
           typeof reference.notes !== 'string' ||
@@ -195,6 +195,8 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
           throw new Error('Archive contains invalid swatch photo paths');
         }
       }
+      if (page.colorReference && page.colorReference.ref === page.swatchReference?.ref)
+        throw new Error('Archive contains a duplicate color reference');
       assertArray(page.photoPaths, 'coloring page photoPaths');
       assertArray(page.progressNotes, 'coloring page progressNotes');
       page.mediumRefs.forEach(ref => {

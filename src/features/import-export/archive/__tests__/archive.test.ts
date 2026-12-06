@@ -163,6 +163,7 @@ import type {
   OrganizedGlitterArchiveManifestV1,
 } from '@/features/import-export/archive/types';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import type { ColorReference } from '@/services/pocketbase/colorReferences.service';
 
 const navigatorLocksDescriptor = Object.getOwnPropertyDescriptor(navigator, 'locks');
 Object.defineProperty(navigator, 'locks', {
@@ -1557,65 +1558,72 @@ describe('archive import', () => {
   });
 });
 
+function colorReferenceExportData(
+  page: ColoringPageDTO,
+  references: Array<Pick<ColorReference, 'id' | 'kind' | 'notes' | 'photos'>>
+): ArchiveExportSourceData {
+  return {
+    projects: [],
+    projectProgressNotes: [],
+    coloringMediums: [],
+    coloringPageProgressNotes: [],
+    coloringBooks: [
+      {
+        id: 'book-1',
+        userId: 'user-1',
+        title: 'Swatch fixture',
+        publisherId: '',
+        illustratorId: '',
+        series: '',
+        theme: '',
+        isbn: '',
+        edition: '',
+        language: '',
+        sourceUrl: '',
+        datePurchased: '',
+        dateReceived: '',
+        dateStarted: '',
+        dateCompleted: '',
+        bookFormat: '',
+        notes: '',
+        coverImage: '',
+        isMystery: false,
+        status: 'in_stash',
+        totalPages: 1,
+        createdAt: '',
+        updatedAt: '',
+      },
+    ],
+    coloringPagesByBookId: { 'book-1': [page] },
+    colorReferences: references.map(reference => ({
+      user: 'user-1',
+      page: page.id,
+      created: '',
+      updated: '',
+      collectionId: 'refs',
+      collectionName: 'coloring_page_color_references',
+      restore_key: '',
+      upload_receipts: null,
+      ...reference,
+    })),
+  };
+}
+
 describe('color reference archive round trips', () => {
-  it.each([
-    { notes: '', photos: ['one.png', 'two.png'], addedPhotoCount: 2 },
-    { notes: '', photos: ['one.png', 'two.png'], addedPhotoCount: 0 },
-    { notes: '  001\nBR 709 + RY 08  ', photos: [] },
-    { notes: '  001\nBR 709 + RY 08  ', photos: ['one.png', 'two.png'] },
-  ])(
+  it.each(
+    (['strip', 'swatch'] as const).flatMap(kind =>
+      [
+        { notes: '', photos: ['one.png', 'two.png'], addedPhotoCount: 2 },
+        { notes: '', photos: ['one.png', 'two.png'], addedPhotoCount: 0 },
+        { notes: '  001\nBR 709 + RY 08  ', photos: [] },
+        { notes: '  001\nBR 709 + RY 08  ', photos: ['one.png', 'two.png'] },
+      ].map(row => ({ kind, ...row }))
+    )
+  )(
     'round trips notes and sheets without page/progress photos: %j',
-    async ({ notes, photos, addedPhotoCount = photos.length }) => {
+    async ({ kind, notes, photos, addedPhotoCount = photos.length }) => {
       const page = makeColoringPage();
-      const data: ArchiveExportSourceData = {
-        projects: [],
-        projectProgressNotes: [],
-        coloringMediums: [],
-        coloringPageProgressNotes: [],
-        coloringBooks: [
-          {
-            id: 'book-1',
-            userId: 'user-1',
-            title: 'Swatch fixture',
-            publisherId: '',
-            illustratorId: '',
-            series: '',
-            theme: '',
-            isbn: '',
-            edition: '',
-            language: '',
-            sourceUrl: '',
-            datePurchased: '',
-            dateReceived: '',
-            dateStarted: '',
-            dateCompleted: '',
-            bookFormat: '',
-            notes: '',
-            coverImage: '',
-            isMystery: false,
-            status: 'in_stash',
-            totalPages: 1,
-            createdAt: '',
-            updatedAt: '',
-          },
-        ],
-        coloringPagesByBookId: { 'book-1': [page] },
-        colorReferences: [
-          {
-            id: 'reference-1',
-            page: page.id,
-            user: 'user-1',
-            notes,
-            photos,
-            created: '',
-            updated: '',
-            collectionId: 'refs',
-            collectionName: 'coloring_page_color_references',
-            restore_key: '',
-            upload_receipts: null,
-          },
-        ],
-      };
+      const data = colorReferenceExportData(page, [{ id: 'reference-1', kind, notes, photos }]);
       const { blob, manifest } = await createArchiveZipFromData(data, {
         fileToken: 'test-token',
         fetchImpl: vi.fn(
@@ -1652,13 +1660,17 @@ describe('color reference archive round trips', () => {
         notes,
         expect.any(Array),
         expect.any(Function),
-        'fixture-archive:coloring-page:page-1'
+        kind === 'strip'
+          ? 'fixture-archive:coloring-page:page-1'
+          : 'fixture-archive:coloring-page:page-1:swatch',
+        kind
       );
       const [, , restoredPhotoPaths, loadPhoto] = restore.mock.calls[0] as [
         string,
         string,
         string[],
         (path: string) => Promise<File>,
+        string,
         string,
       ];
       expect(restoredPhotoPaths).toHaveLength(photos.length);
@@ -1676,7 +1688,92 @@ describe('color reference archive round trips', () => {
       expect(adapter.createColoringPageProgressNote).not.toHaveBeenCalled();
     }
   );
+
+  it('keeps strip and swatch photos apart on one page', async () => {
+    const page = makeColoringPage();
+    const data = colorReferenceExportData(page, [
+      { id: 'strip-1', kind: 'swatch', notes: 'Picked', photos: ['sheet.png'] },
+      { id: 'strip-0', kind: 'strip', notes: 'Printed', photos: ['strip.png', 'strip2.png'] },
+    ]);
+    const { blob } = await createArchiveZipFromData(data, {
+      fileToken: 'test-token',
+      fetchImpl: vi.fn(
+        async () => new Response('bytes', { headers: { 'content-type': 'image/png' } })
+      ),
+    });
+    const zip = await JSZip.loadAsync(blob);
+    const manifest = validateArchiveManifest(
+      JSON.parse(await zip.file('manifest.json')!.async('string'))
+    );
+    const archivedPage = manifest.coloringBooks[0].pages[0];
+    expect(archivedPage.colorReference).toMatchObject({
+      ref: 'coloring-color-reference:strip-0',
+      notes: 'Printed',
+    });
+    expect(archivedPage.colorReference?.photoPaths).toHaveLength(2);
+    expect(archivedPage.swatchReference).toMatchObject({
+      ref: 'coloring-color-reference:strip-1',
+      notes: 'Picked',
+    });
+    expect(archivedPage.swatchReference?.photoPaths).toEqual([
+      expect.stringContaining('/swatch-sheets/1.png'),
+    ]);
+    const restore = vi
+      .fn()
+      .mockResolvedValueOnce({ referenceId: 'new-strip', addedPhotoCount: 2 })
+      .mockResolvedValueOnce({ referenceId: 'new-swatch', addedPhotoCount: 1 });
+    const adapter = makeImportAdapter({
+      createColoringBook: vi.fn().mockResolvedValue({ id: 'new-book' }),
+      listColoringPages: vi
+        .fn()
+        .mockResolvedValue([makeColoringPage({ id: 'new-page', bookId: 'new-book' })]),
+      restoreColorReference: restore,
+    });
+    const result = await importArchiveBundle(
+      { zip, manifest, warnings: [], archiveFingerprint: 'both' },
+      adapter
+    );
+    expect(result.errors).toEqual([]);
+    expect(restore.mock.calls.map(call => [call[1], call[4], call[5]])).toEqual([
+      ['Printed', 'both:coloring-page:page-1', 'strip'],
+      ['Picked', 'both:coloring-page:page-1:swatch', 'swatch'],
+    ]);
+    expect(result.refMap).toMatchObject({
+      'coloring-color-reference:strip-0': 'new-strip',
+      'coloring-color-reference:strip-1': 'new-swatch',
+    });
+    expect(result.importedPhotoCount).toBe(3);
+  });
+
+  it('rejects an archive whose strip and swatch share a reference', () => {
+    const reference = { ref: 'coloring-color-reference:same', notes: '', photoPaths: [] };
+    expect(() =>
+      validateArchiveManifest(
+        validManifest({
+          coloringBooks: [
+            {
+              ref: 'coloring-book:dup',
+              oldId: 'dup',
+              title: 'Dup',
+              isMystery: false,
+              status: 'in_stash',
+              totalPages: 1,
+              tags: [],
+              pages: [
+                {
+                  ...archiveColoringPage(1),
+                  colorReference: reference,
+                  swatchReference: reference,
+                },
+              ],
+            },
+          ],
+        })
+      )
+    ).toThrow('duplicate color reference');
+  });
 });
+
 describe('color key archives', () => {
   const key = {
     id: 'key000000000001',

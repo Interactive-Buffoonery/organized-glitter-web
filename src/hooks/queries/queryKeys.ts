@@ -15,6 +15,7 @@
  * @since 2025-07-02
  */
 
+import type { ColoringPageColorReferencesKindOptions } from '@/types/pocketbase.types';
 import type { ProjectFilterCriteria } from '@/types/projectFilters';
 import type { RandomizerEligibility, RandomizerMode } from '@/types/randomizer';
 import { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
@@ -313,10 +314,24 @@ export const queryKeys = {
     },
     colorReferences: {
       all: ['color-references'] as const,
-      detail: (userId: string, pageId: string) =>
-        [...queryKeys.coloring.colorReferences.all, createUserKeyHash(userId), pageId] as const,
-      images: (userId: string, pageId: string, revision: string) =>
-        [...queryKeys.coloring.colorReferences.detail(userId, pageId), 'images', revision] as const,
+      detail: (userId: string, pageId: string, kind: ColoringPageColorReferencesKindOptions) =>
+        [
+          ...queryKeys.coloring.colorReferences.all,
+          createUserKeyHash(userId),
+          pageId,
+          kind,
+        ] as const,
+      images: (
+        userId: string,
+        pageId: string,
+        kind: ColoringPageColorReferencesKindOptions,
+        revision: string
+      ) =>
+        [
+          ...queryKeys.coloring.colorReferences.detail(userId, pageId, kind),
+          'images',
+          revision,
+        ] as const,
     },
     books: {
       all: ['coloring-books'] as const,

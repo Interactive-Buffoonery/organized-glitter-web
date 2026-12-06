@@ -359,7 +359,10 @@ these collections.
 ### `coloring_page_color_references` (base)
 
 Required owner `user` and page `page` relations both cascade on parent deletion.
-The unique `idx_color_reference_page` index enforces one record per page. Optional
+Required select `kind` is `strip` (the printed color strip) or `swatch` (the
+user's own swatch sheet). The unique `idx_color_reference_page_kind` index
+enforces one record per page and kind, so each kind keeps its own photos and
+note. Optional
 plain-text `notes` permits 100,000 characters. `photos` permits 100 JPEG, PNG, WebP,
 or GIF files, each up to 50 MB, with `320x320f`, `0x240` (iOS pinned strip), and `640x0` (web photo tiles) thumbnails. This new file field is
 **protected**, including originals and thumbnails; the older file-field policy

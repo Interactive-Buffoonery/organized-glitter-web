@@ -17,6 +17,7 @@ import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProjectType, ProjectStatus, ProgressNote } from '@/types/project';
 import type { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
+import { useProjectKitRelations } from '@/hooks/mutations/useProjectKitRelations';
 import { ProjectCoverViewer } from '@/components/projects/ProjectCoverViewer';
 import ProjectCoverImageEditor from '@/components/projects/ProjectCoverImageEditor';
 import { ProjectByline } from './ProjectDetailFacts';
@@ -182,6 +183,7 @@ const ProjectDetailView = ({
   isSubmitting = false,
   user,
 }: ProjectDetailViewProps) => {
+  const relationEditors = useProjectKitRelations(project.id);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -307,7 +309,7 @@ const ProjectDetailView = ({
               />
             </div>
             <ProjectKitTags project={project} />
-            <ProjectKitAbout project={project} />
+            <ProjectKitAbout project={project} relationEditors={relationEditors} />
             {note}
           </div>
         </div>
@@ -338,7 +340,7 @@ const ProjectDetailView = ({
                 onStatusChange={onStatusChange}
                 disabled={isSubmitting}
               />
-              <ProjectKitAbout project={project} />
+              <ProjectKitAbout project={project} relationEditors={relationEditors} />
               <ProjectKitTags project={project} />
             </aside>
           </div>

@@ -128,6 +128,8 @@ export interface ColoringPageMetadata {
 }
 export interface ColorReferenceMetadata {
   notes: string;
+  /** Absent in archives from before swatch photos; those references are strips. */
+  kind?: 'strip' | 'swatch';
 }
 export interface AssetItemMetadata {
   position: number;

@@ -1,19 +1,35 @@
 # Color Codes & Swatches
 
-The color reference holds the color strip photos and notes shown inside the Color key
+Each page can hold two kinds of color reference, shown inside the Color key
 section on the page's colors screen (`/coloring/:bookId/pages/:pageId/colors`),
-between the heading and the color rows. The page detail
-panel shows a read-only Colors summary with up to four photo thumbnails and links
-to the colors screen. Photos are added and removed only on the colors screen.
+between the heading and the color rows:
 
-A reference can contain multiple full-sheet photos, one plain-text note, or both.
-With no photos, the section shows a single empty tile with Add photo; once photos
-exist, Add photo becomes the last tile in the photo grid. Either way, Add photo
-opens a preview dialog with Choose photos and Take photo. Compatible phones
-provide camera capture; desktop browsers can offer a file picker instead.
-Save photos does not require text. Edit note opens an inline Save/Cancel editor.
-Removing a sheet leaves other sheets and notes intact. Clearing the final content
-removes the reference and returns to the empty state.
+- **Strip photos** (`kind: strip`): photos of the printed color strip that came
+  with the page.
+- **Swatch photos** (`kind: swatch`): photos of the user's own swatch sheet for
+  the page.
+
+The two kinds are separate records and are never merged or relabeled. A Color
+strip | Swatches tab control picks which kind is shown. Each tab shows a photo
+count badge when that kind has photos, read as "Swatches, 2 photos". The screen
+opens on Swatches when swatch photos exist and on Color strip otherwise; a manual
+switch holds for the visit.
+
+The page detail panel shows a read-only Colors summary with up to four strip
+thumbnails followed by up to four swatch thumbnails, and links to the colors
+screen. Photos are added and removed only on the colors screen.
+
+Each reference can contain multiple full-sheet photos, one plain-text note, or
+both. Photos show one at a time at full width, up to about 75% of the viewport
+height and never cropped. With more than one photo, Previous and Next buttons
+step through them around a "1 of N" position, and Remove acts on the photo in
+view. With no photos, the tab shows its empty state ("No photo of the strip yet"
+or "No swatch photo yet") with Add photo. Add photo opens a preview dialog with
+Choose and Take photo. Compatible phones provide camera capture; desktop
+browsers can offer a file picker instead. Save photos does not require text.
+Edit note opens an inline Save/Cancel editor. Removing a sheet leaves other
+sheets and notes intact. Clearing the final content removes that kind's
+reference and returns it to the empty state.
 
 ## Images and notes
 
@@ -38,15 +54,19 @@ changes. The maximum note length is 100,000 characters.
 ## Storage and safety
 
 `coloring_page_color_references` has required `page` and `user` relations, multiple
-`photos`, optional `notes`, and normal IDs/timestamps. A unique page index permits
-only one reference per page. Empty references are removed by the mutation route.
+`photos`, optional `notes`, a required `kind` select (`strip` or `swatch`), and
+normal IDs/timestamps. A unique (page, kind) index permits one reference of each
+kind per page. Records created before the kind existed were migrated to `strip`. Empty references are removed by the mutation route.
 Whitespace-only notes with no sheets do not count as saved work.
 
 List/view rules require the authenticated owner and ownership of the page's book.
 Regular create/update/delete APIs are locked. The app-owned transaction route
 `POST /api/coloring/pages/{pageId}/color-reference` validates the page and book
-owner on every write and derives relations from that identity. References cannot
-be reassigned. Both originals and thumbnails are protected by PocketBase file
+owner on every write and derives relations from that identity. It accepts an
+optional `kind` (`strip` or `swatch`, default `strip`, so older clients keep
+writing strip photos) and rejects any other value. Every find, create, and
+remove is scoped to (page, kind), so a write to one kind never touches the
+other. References cannot be reassigned. Both originals and thumbnails are protected by PocketBase file
 tokens and the view rule; unauthenticated and other-account requests are denied.
 The web viewer keeps stable file references and adds the current account's file
 token when loading each image.
@@ -69,14 +89,14 @@ saved first. A notes conflict refreshes the saved reference without discarding
 the draft, so Cancel and reopen loads the current baseline.
 
 Service access lives in `src/services/pocketbase/colorReferences.service.ts`.
-Query/mutation hooks use account-and-page keys. The focused section remounts on
+Query/mutation hooks take a kind and use account, page, and kind keys. The focused section remounts on
 page/account changes, discarding drafts, and captures the original save target.
 Successful writes update cache immediately; refresh failure does not turn them
 into failed uploads. These mutations do not emit progress-note analytics or
 update page/book completion metrics.
 
 Both page-count reduction checks in `pb_hooks/coloring.pb.js` protect pages with
-swatch photos or meaningful color notes, including not-started pages.
+strip or swatch photos or meaningful color notes, including not-started pages.
 
 ## Archives
 
@@ -85,7 +105,12 @@ have their own file role and page-owned manifest reference. Export preserves
 notes and original files, without copying them into page or progress photos.
 Export and import share a 512MB ZIP ceiling. Photos that would push the archive
 over that ceiling are omitted with a warning so the backup stays restorable.
-Protected swatch downloads refresh the short-lived file token during long
+Strip photos stay in the page's `colorReference` under `swatches/`, so older
+apps still read them. Swatch photos use an optional `swatchReference` under
+`swatch-sheets/`; older apps ignore it. Archives without `swatchReference`
+restore as strip only. Restore keys add `:swatch` for the swatch kind. The v3
+asset metadata carries an optional `kind`, defaulting to `strip`.
+Protected photo downloads refresh the short-lived file token during long
 exports and retry authorization failures.
 
 Restore submits one sheet per transaction. Hidden `restore_key` and receipt

@@ -6,6 +6,7 @@ import { hasColorReferenceContent } from '@/schemas/colorReferenceSchema';
 import {
   ColorReferencesService,
   type ColorReference,
+  type ColorReferenceKind,
 } from '@/services/pocketbase/colorReferences.service';
 import JSZip from 'jszip';
 import {
@@ -142,8 +143,8 @@ function createArchiveManifestFromData(
 ): OrganizedGlitterArchiveManifestV1 {
   const files: ArchiveFileEntry[] = [];
   const notesByProject = new Map<string, ProgressNoteListItem[]>();
-  const referencesByPage = new Map(
-    data.colorReferences?.map(reference => [reference.page, reference])
+  const referencesByPageKind = new Map(
+    data.colorReferences?.map(reference => [`${reference.page}:${reference.kind}`, reference])
   );
   const keysByPage = new Map<string, ArchiveColorKeyRecord[]>();
   for (const key of data.colorKeys ?? []) {
@@ -280,14 +281,14 @@ function createArchiveManifestFromData(
     }
 
     const pages: ArchiveColoringPage[] = (data.coloringPagesByBookId[book.id] ?? []).map(page => {
-      const reference = referencesByPage.get(page.id);
-      const colorReference =
-        reference && hasColorReferenceContent(reference)
+      const archiveReference = (kind: ColorReferenceKind, folder: string) => {
+        const reference = referencesByPageKind.get(`${page.id}:${kind}`);
+        return reference && hasColorReferenceContent(reference)
           ? {
               ref: `coloring-color-reference:${reference.id}` as const,
               notes: reference.notes,
               photoPaths: reference.photos.map((filename, index) => {
-                const path = `photos/coloring-books/${book.id}/pages/${page.pageNumber}/swatches/${index + 1}.${getExtension(filename)}`;
+                const path = `photos/coloring-books/${book.id}/pages/${page.pageNumber}/${folder}/${index + 1}.${getExtension(filename)}`;
                 files.push(
                   fileEntry({
                     path,
@@ -301,6 +302,10 @@ function createArchiveManifestFromData(
               }),
             }
           : undefined;
+      };
+      // ponytail: the strip keeps its original `swatches/` folder so old and new exports match.
+      const colorReference = archiveReference('strip', 'swatches');
+      const swatchReference = archiveReference('swatch', 'swatch-sheets');
       const pageRef = `coloring-page:${page.id}` as const;
       const photoPaths = page.photos.map((photo, index) => {
         const path = makeColoringPagePhotoPath(book.id, page.pageNumber, index + 1, photo);
@@ -357,6 +362,7 @@ function createArchiveManifestFromData(
         completedAt: page.completedAt,
         photoPaths,
         colorReference,
+        swatchReference,
         colorKeys: keysByPage.get(page.id)?.map(key => ({
           ref: `coloring-color-key:${key.id}` as const,
           position: key.position,

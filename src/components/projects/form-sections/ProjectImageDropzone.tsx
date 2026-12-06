@@ -11,7 +11,7 @@ interface ProjectImageDropzoneProps {
   uploadError?: string | null;
   selectedFileName?: string;
   onImageChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onImageRemove: () => void;
+  onImageRemove: (event: React.MouseEvent<HTMLElement>) => void;
   onCropImage?: () => void;
 }
 

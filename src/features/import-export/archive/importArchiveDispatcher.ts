@@ -18,12 +18,12 @@ import { ArchiveRestoreV3Service } from '@/services/pocketbase/archiveRestoreV3.
 import type { ArchiveImportResult } from '@/features/import-export/archive/types';
 import {
   getArchiveSchemaVersion,
-  INVALID_ARCHIVE_SCHEMA_ERROR,
   parseArchiveManifestJson,
+  type LegacyArchiveSchemaVersion,
 } from '@/features/import-export/archive/archiveManifestJson';
 
 export type DispatchedArchiveImportResult =
-  | { schemaVersion: 1 | 2 | 4 | 5; result: ArchiveImportResult }
+  | { schemaVersion: LegacyArchiveSchemaVersion; result: ArchiveImportResult }
   | {
       schemaVersion: 3;
       result: Awaited<
@@ -31,7 +31,7 @@ export type DispatchedArchiveImportResult =
       >;
     };
 
-async function readSchemaVersion(file: File): Promise<1 | 2 | 3 | 4 | 5> {
+async function readSchemaVersion(file: File): Promise<LegacyArchiveSchemaVersion | 3> {
   assertImportExportZipWithinSizeLimit(file);
   await assertArchiveCentralDirectoryLimits(file);
   const zip = await JSZip.loadAsync(file);
@@ -65,13 +65,12 @@ export async function importOrganizedGlitterArchives(
 
   if (files.length === 1) {
     const schemaVersion = await readSchemaVersion(files[0]);
-    if (schemaVersion === 1 || schemaVersion === 2 || schemaVersion === 4 || schemaVersion === 5) {
+    if (schemaVersion !== 3) {
       return {
         schemaVersion,
         result: await importOrganizedGlitterArchive(files[0], session),
       };
     }
-    if (schemaVersion !== 3) throw new Error(INVALID_ARCHIVE_SCHEMA_ERROR);
   }
 
   const capabilities = await ArchiveRestoreV3Service.getCapabilities(options.signal);

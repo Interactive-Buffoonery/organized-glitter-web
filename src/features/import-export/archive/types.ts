@@ -6,6 +6,7 @@ import type {
   ColoringPagesStatusOptions,
 } from '@/types/pocketbase.types';
 import type { ColoringMediumType } from '@/types/coloringMedium';
+import type { LegacyArchiveSchemaVersion } from '@/features/import-export/archive/archiveManifestJson';
 
 type ArchiveRef =
   | `project:${string}`
@@ -166,7 +167,7 @@ export interface ArchiveColoringBook {
 }
 
 export interface OrganizedGlitterArchiveManifestV1 {
-  schemaVersion: 1 | 2 | 4 | 5;
+  schemaVersion: LegacyArchiveSchemaVersion;
   exportedAt: string;
   appVersion?: string;
   source: 'organized-glitter';

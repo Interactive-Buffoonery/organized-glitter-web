@@ -2,6 +2,7 @@ import { archiveColorKeySchema } from './colorKeySchema';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 import { ALBUM_LIMIT } from '@/features/project-cover-album/coverAlbumCommands';
 import { assertArchiveManifestRecordLimits } from '@/features/import-export/archive/archiveImportLimits';
+import { isLegacyArchiveSchemaVersion } from '@/features/import-export/archive/archiveManifestJson';
 import type {
   ArchiveWarning,
   OrganizedGlitterArchiveManifestV1,
@@ -22,6 +23,12 @@ function isSafeArchivePath(path: string): boolean {
   return parts.every(part => part !== '..' && part !== '');
 }
 
+function assertSafeArchivePath(path: unknown): void {
+  if (typeof path !== 'string' || !isSafeArchivePath(path)) {
+    throw new Error(`Archive contains an unsafe file path: ${String(path)}`);
+  }
+}
+
 function assertArray(value: unknown, name: string): asserts value is unknown[] {
   if (!Array.isArray(value)) {
     throw new Error(`Archive manifest is missing required ${name} array`);
@@ -36,12 +43,7 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
   const manifest = value as Partial<OrganizedGlitterArchiveManifestV1>;
   assertArchiveManifestRecordLimits(manifest);
 
-  if (
-    manifest.schemaVersion !== 1 &&
-    manifest.schemaVersion !== 2 &&
-    manifest.schemaVersion !== 4 &&
-    manifest.schemaVersion !== 5
-  ) {
+  if (!isLegacyArchiveSchemaVersion(manifest.schemaVersion)) {
     throw new Error(`Unsupported archive schema version: ${String(manifest.schemaVersion)}`);
   }
 
@@ -61,9 +63,7 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
     if (!file || typeof file !== 'object' || typeof file.path !== 'string') {
       throw new Error('Archive manifest contains an invalid file entry');
     }
-    if (!isSafeArchivePath(file.path)) {
-      throw new Error(`Archive contains an unsafe file path: ${file.path}`);
-    }
+    assertSafeArchivePath(file.path);
   }
 
   const diamondProjectRefs = new Set<string>();
@@ -90,24 +90,16 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
     }
     assertArray(project.tags, 'diamond project tags');
     assertArray(project.progressNotes, 'diamond project progressNotes');
-    if (project.coverPhotoPath && !isSafeArchivePath(project.coverPhotoPath)) {
-      throw new Error(`Archive contains an unsafe file path: ${project.coverPhotoPath}`);
-    }
+    if (project.coverPhotoPath) assertSafeArchivePath(project.coverPhotoPath);
     if (project.albumPhotoPaths !== undefined) {
       assertArray(project.albumPhotoPaths, 'diamond project albumPhotoPaths');
       if (project.albumPhotoPaths.length > ALBUM_LIMIT) {
         throw new Error(`Archive diamond project has more than ${ALBUM_LIMIT} album photos`);
       }
-      project.albumPhotoPaths.forEach(path => {
-        if (typeof path !== 'string' || !isSafeArchivePath(path)) {
-          throw new Error(`Archive contains an unsafe file path: ${String(path)}`);
-        }
-      });
+      project.albumPhotoPaths.forEach(assertSafeArchivePath);
     }
     project.progressNotes.forEach(note => {
-      if (note.imagePath && !isSafeArchivePath(note.imagePath)) {
-        throw new Error(`Archive contains an unsafe file path: ${note.imagePath}`);
-      }
+      if (note.imagePath) assertSafeArchivePath(note.imagePath);
     });
   }
 
@@ -157,9 +149,7 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
         'Archive coloring books above 500 pages must include every declared page exactly once'
       );
     }
-    if (book.coverPhotoPath && !isSafeArchivePath(book.coverPhotoPath)) {
-      throw new Error(`Archive contains an unsafe file path: ${book.coverPhotoPath}`);
-    }
+    if (book.coverPhotoPath) assertSafeArchivePath(book.coverPhotoPath);
     book.pages.forEach(page => {
       if (!Array.isArray(page.mediumRefs)) {
         page.mediumRefs = [];
@@ -204,15 +194,9 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
           throw new Error('Archive manifest contains an invalid coloring page medium reference');
         }
       });
-      page.photoPaths.forEach(path => {
-        if (!isSafeArchivePath(path)) {
-          throw new Error(`Archive contains an unsafe file path: ${path}`);
-        }
-      });
+      page.photoPaths.forEach(assertSafeArchivePath);
       page.progressNotes.forEach(note => {
-        if (note.imagePath && !isSafeArchivePath(note.imagePath)) {
-          throw new Error(`Archive contains an unsafe file path: ${note.imagePath}`);
-        }
+        if (note.imagePath) assertSafeArchivePath(note.imagePath);
       });
     });
   }

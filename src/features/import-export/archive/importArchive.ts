@@ -953,24 +953,28 @@ export async function importArchiveBundle(
         }
         claimedExistingProjectIds.add(existingProject.id);
       }
-      const coverFile = existingProject
-        ? undefined
-        : await loadPhotoFile(bundle.zip, project.coverPhotoPath, warnings, extractionBudget);
-      const albumFiles: File[] = [];
-      if (!existingProject) {
+      let created: { id: string } | undefined = existingProject;
+      let createdPhotoCount = 0;
+      if (!created) {
+        const coverFile = await loadPhotoFile(
+          bundle.zip,
+          project.coverPhotoPath,
+          warnings,
+          extractionBudget
+        );
+        const albumFiles: File[] = [];
         for (const path of project.albumPhotoPaths ?? []) {
           const file = await loadPhotoFile(bundle.zip, path, warnings, extractionBudget);
           if (file) albumFiles.push(file);
         }
+        created = await adapter.createDiamondProject(
+          project,
+          coverFile,
+          checkpoint.projectId || undefined,
+          albumFiles
+        );
+        createdPhotoCount = (coverFile ? 1 : 0) + albumFiles.length;
       }
-      const created = existingProject
-        ? existingProject
-        : await adapter.createDiamondProject(
-            project,
-            coverFile,
-            checkpoint.projectId || undefined,
-            albumFiles
-          );
       if (checkpoint.projectId && created.id !== checkpoint.projectId) {
         throw new Error(`Archive project ${project.ref} was created with an unexpected identity.`);
       }
@@ -988,7 +992,7 @@ export async function importArchiveBundle(
       result.refMap[project.ref] = created.id;
       if (wasCreated) {
         result.createdProjectCount += 1;
-        result.importedPhotoCount += (coverFile ? 1 : 0) + albumFiles.length;
+        result.importedPhotoCount += createdPhotoCount;
       } else {
         result.matchedExistingRecordCount += 1;
       }

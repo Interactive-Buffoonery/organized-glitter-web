@@ -13,7 +13,15 @@ export function parseArchiveManifestJson(text: string): Record<string, unknown> 
   return manifest as Record<string, unknown>;
 }
 
-export function getArchiveSchemaVersion(value: unknown): 1 | 2 | 3 | 4 | 5 {
-  if (value === 1 || value === 2 || value === 3 || value === 4 || value === 5) return value;
+const LEGACY_ARCHIVE_SCHEMA_VERSIONS = [1, 2, 4, 5] as const;
+
+export type LegacyArchiveSchemaVersion = (typeof LEGACY_ARCHIVE_SCHEMA_VERSIONS)[number];
+
+export function isLegacyArchiveSchemaVersion(value: unknown): value is LegacyArchiveSchemaVersion {
+  return LEGACY_ARCHIVE_SCHEMA_VERSIONS.some(version => version === value);
+}
+
+export function getArchiveSchemaVersion(value: unknown): LegacyArchiveSchemaVersion | 3 {
+  if (value === 3 || isLegacyArchiveSchemaVersion(value)) return value;
   throw new Error(INVALID_ARCHIVE_SCHEMA_ERROR);
 }

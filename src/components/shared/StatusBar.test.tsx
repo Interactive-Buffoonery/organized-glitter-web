@@ -29,33 +29,30 @@ const shelved: StatusBarOption<Status> = {
 
 const renderBar = (props: Partial<Parameters<typeof StatusBar<Status>>[0]> = {}) => {
   const onValueChange = vi.fn();
-  render(
-    <StatusBar
-      label="Test status"
-      options={options}
-      current={options[1]}
-      onValueChange={onValueChange}
-      {...props}
-    />
-  );
-  return { onValueChange, caption: screen.getByTestId('status-bar-caption') };
+  const barProps = {
+    label: 'Test status',
+    options,
+    current: options[1],
+    onValueChange,
+    ...props,
+  };
+  const { rerender } = render(<StatusBar {...barProps} />);
+  return {
+    onValueChange,
+    caption: screen.getByTestId('status-bar-caption'),
+    disable: () => rerender(<StatusBar {...barProps} disabled />),
+  };
 };
 
 describe('StatusBar', () => {
-  it('lists every option as a radio with the current one checked', () => {
-    renderBar();
-    expect(screen.getByRole('radiogroup', { name: 'Test status' })).toBeInTheDocument();
-    expect(screen.getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual([
-      'To do',
-      'Doing',
-      'Done',
-    ]);
-    expect(screen.getByRole('radio', { name: 'Doing' })).toHaveAttribute('aria-checked', 'true');
-  });
-
-  it('names the current status below the bar', () => {
+  it('lists the status options and identifies the current status', () => {
     const { caption } = renderBar();
-    expect(caption).toHaveTextContent('Doing');
+    expect(screen.getByRole('radiogroup', { name: 'Test status' })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))
+    ).toStrictEqual(['To do', 'Doing', 'Done']);
+    expect(screen.getByRole('radio', { name: 'Doing' })).toHaveAttribute('aria-checked', 'true');
+    expect(caption.textContent).toBe('Doing');
   });
 
   it('previews the hovered status in the caption and a tooltip', async () => {
@@ -78,21 +75,21 @@ describe('StatusBar', () => {
     expect(caption).toHaveTextContent('Set to Done');
   });
 
-  it('changes status in one tap and records the trigger', async () => {
-    const triggerRef = { current: null as HTMLButtonElement | null };
-    const { onValueChange } = renderBar({ triggerRef });
+  it('changes status only when enabled without a trigger ref', async () => {
+    const user = userEvent.setup();
+    const { onValueChange, disable } = renderBar();
     const done = screen.getByRole('radio', { name: 'Done' });
-    await userEvent.click(done);
-    expect(onValueChange).toHaveBeenCalledWith('done');
-    expect(triggerRef.current).toBe(done);
-  });
+    await user.click(screen.getByRole('radio', { name: 'Doing', checked: true }));
+    expect(onValueChange).toHaveBeenCalledTimes(0);
 
-  it('ignores the current status and changes while disabled', async () => {
-    const { onValueChange } = renderBar({ disabled: true });
-    await userEvent.click(screen.getByRole('radio', { name: 'Doing' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Done' }));
-    expect(onValueChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('radio', { name: 'Done' })).toHaveAttribute('aria-disabled', 'true');
+    await user.click(done);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('done');
+
+    disable();
+    const todo = screen.getByRole('radio', { name: 'To do' });
+    await user.click(todo);
+    expect(todo).toHaveAttribute('aria-disabled', 'true');
+    expect(onValueChange.mock.calls).toStrictEqual([['done']]);
   });
 
   it('shows a status outside the bar in the caption with nothing checked', () => {

@@ -246,45 +246,34 @@ describe('useEditProject', () => {
     );
   });
 
-  it.each([true, false])('keeps an untouched edit clean (page: %s)', async navigateOnSubmit => {
+  it.each([
+    { mode: 'page', notes: 'saved notes', noteText: 'Saved notes' },
+    { mode: 'page', notes: 'absent notes', noteText: '' },
+    { mode: 'drawer', notes: 'saved notes', noteText: 'Saved notes' },
+    { mode: 'drawer', notes: 'absent notes', noteText: '' },
+  ])('opens a clean $mode edit with $notes', async ({ mode, noteText }) => {
     delayedProject = {
       ...baseProject,
       status: 'completed',
       dateCompleted: '2026-03-01 12:00:00.000Z',
+      ...(noteText ? { generalNotes: `<p>${noteText}</p>` } : {}),
     };
-    const { result } = renderHook(() => useEditProject('project-123', { navigateOnSubmit }), {
-      wrapper,
-    });
-    await waitFor(() => expect(result.current.formData).not.toBeNull());
-    expect(navigationWarningState.isDirty).toBe(false);
-    expect(result.current.draft.dirty).toBe(false);
-  });
-
-  it.each([true, false])(
-    'keeps stored notes unchanged when opening an edit (page: %s)',
-    async navigateOnSubmit => {
-      delayedProject = {
-        ...baseProject,
-        status: 'completed',
-        dateCompleted: '2026-03-01 12:00:00.000Z',
-        generalNotes: '<p>Saved notes</p>',
-      };
-      function Editor() {
-        const edit = useEditProject('project-123', { navigateOnSubmit });
-        return edit.formData ? (
-          <RichTextEditor
-            value={edit.formData.generalNotes || ''}
-            onChange={generalNotes =>
-              edit.handleFormDataChange({ ...edit.formData!, generalNotes })
-            }
-          />
-        ) : null;
-      }
-      const view = render(<Editor />, { wrapper });
-      await waitFor(() => expect(view.getByRole('textbox')).toBeInTheDocument());
-      expect(navigationWarningState.isDirty).toBe(false);
+    let draftDirty: boolean | undefined;
+    function Editor() {
+      const edit = useEditProject('project-123', { navigateOnSubmit: mode === 'page' });
+      draftDirty = edit.draft.dirty;
+      return edit.formData ? (
+        <RichTextEditor
+          value={edit.formData.generalNotes || ''}
+          onChange={generalNotes => edit.handleFormDataChange({ ...edit.formData!, generalNotes })}
+        />
+      ) : null;
     }
-  );
+    const view = render(<Editor />, { wrapper });
+    expect((await view.findByRole('textbox')).textContent).toBe(noteText);
+    expect(draftDirty).toBe(false);
+    expect(navigationWarningState.isDirty).toBe(false);
+  });
 
   it('does not accept another project revision from a late recovery result', async () => {
     refetchProjectMock.mockResolvedValue({

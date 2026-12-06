@@ -220,6 +220,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
     if (!project || typeof project !== 'object') continue;
     if ('progressNotes' in project) addNested(project.progressNotes, 'progress notes');
     if ('tags' in project) addNested(project.tags, 'tags');
+    if ('albumPhotoPaths' in project) addNested(project.albumPhotoPaths, 'album photo paths');
   }
   for (const book of Array.isArray(manifest.coloringBooks) ? manifest.coloringBooks : []) {
     if (!book || typeof book !== 'object') continue;

@@ -224,14 +224,20 @@ routerAdd(
       'organized_glitter_archive_restore',
       true
     );
-    let imageFiles = [];
-    try {
-      imageFiles = e.findUploadedFiles('image');
-    } catch (_error) {
-      imageFiles = [];
-    }
+    const uploadedFiles = function (fieldName) {
+      try {
+        return e.findUploadedFiles(fieldName);
+      } catch (_error) {
+        return [];
+      }
+    };
+    const imageFiles = uploadedFiles('image');
     if (imageFiles.length > 1) {
       throw new BadRequestError('Archive diamond project has too many cover images.');
+    }
+    const albumFiles = uploadedFiles('album');
+    if (albumFiles.length > 20) {
+      throw new BadRequestError('Archive diamond project has too many album photos.');
     }
 
     let restoredId = '';
@@ -246,6 +252,31 @@ routerAdd(
       };
       assertOwnedRelation('companies', body.company);
       assertOwnedRelation('artists', body.artist);
+
+      let existing = null;
+      if (body.id) {
+        try {
+          existing = txApp.findRecordById('projects', body.id);
+        } catch (_error) {
+          existing = null;
+        }
+      }
+      if (existing) {
+        if (
+          existing.getString('user') !== authId ||
+          existing.getString('title') !== body.title ||
+          existing.getString('source_url') !== body.sourceUrl
+        ) {
+          throw new ApiError(
+            409,
+            'Archive diamond project identity conflicts with an existing record.'
+          );
+        }
+        // A replayed request resumes the project it already created.
+        restoredId = existing.id;
+        restoredStatus = existing.getString('status');
+        return;
+      }
 
       const project = new Record(txApp.findCollectionByNameOrId('projects'));
       if (body.id) project.set('id', body.id);
@@ -267,6 +298,7 @@ routerAdd(
       project.set('company', body.company);
       project.set('artist', body.artist);
       if (imageFiles.length) project.set('image', imageFiles);
+      if (albumFiles.length) project.set('album', albumFiles);
       txApp.saveWithContext(archiveContext, project);
       restoredId = project.id;
       restoredStatus = project.getString('status');
@@ -274,6 +306,8 @@ routerAdd(
 
     return e.json(200, { id: restoredId, status: restoredStatus });
   },
+  // A cover plus 20 album photos at the 10 MiB field limit, with room for form fields.
+  $apis.bodyLimit(212 * 1024 * 1024),
   $apis.requireAuth('users'),
   e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );

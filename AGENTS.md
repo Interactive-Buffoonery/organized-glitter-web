@@ -131,6 +131,13 @@ Read `PRODUCT.md`, `DESIGN.md`, and design-system docs before UI work.
 
 - Buttons need `type="button"` unless they submit or reset.
 - Check mobile Safari for forms, editors, uploads, and PWA changes.
+- Before saying a UI change is done or opening its PR, capture light and 320px
+  screenshots and attach them to the PR. Don't wait to be asked.
+
+## PR review
+
+Kody's retrigger is `@kody start-review` (not `@kody review`). It skips stacked
+PRs; post it after retargeting.
 
 ## Review checklist
 

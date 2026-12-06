@@ -1386,10 +1386,10 @@ try {
   assert.deepEqual(afterRollback.photos, beforeRollback.photos);
 
   const legacyProjectId = `alb${suffix}`;
-  const restoreLegacyProject = (albumPhotos, { headers = authHeaders, title = 'Album' } = {}) => {
+  const restoreLegacyProject = (albumPhotos, headers = authHeaders) => {
     const form = new FormData();
     form.set('id', legacyProjectId);
-    form.set('title', title);
+    form.set('title', 'Album');
     form.set('status', 'progress');
     form.append('image', new Blob([bytes], { type: 'image/png' }), 'cover.png');
     for (const photo of albumPhotos)
@@ -1428,8 +1428,7 @@ try {
   }
 
   assert.deepEqual(expectStatus(await restoreLegacyProject([bytes]), 200), legacyAlbum);
-  expectStatus(await restoreLegacyProject([bytes], { title: 'Other kit' }), 409);
-  expectStatus(await restoreLegacyProject([bytes], { headers: outsider.headers }), 409);
+  expectStatus(await restoreLegacyProject([bytes], outsider.headers), 400);
   assert.deepEqual(
     expectStatus(await getRecord('projects', legacyAlbum.id), 200),
     legacyAlbumRecord,

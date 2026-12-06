@@ -253,28 +253,18 @@ routerAdd(
       assertOwnedRelation('companies', body.company);
       assertOwnedRelation('artists', body.artist);
 
-      let existing = null;
-      if (body.id) {
-        try {
-          existing = txApp.findRecordById('projects', body.id);
-        } catch (_error) {
-          existing = null;
-        }
-      }
-      if (existing) {
-        if (
-          existing.getString('user') !== authId ||
-          existing.getString('title') !== body.title ||
-          existing.getString('source_url') !== body.sourceUrl
-        ) {
-          throw new ApiError(
-            409,
-            'Archive diamond project identity conflicts with an existing record.'
-          );
-        }
-        // A replayed request resumes the project it already created.
-        restoredId = existing.id;
-        restoredStatus = existing.getString('status');
+      // A replayed request resumes the project it already created.
+      const existing = txApp.findRecordsByFilter(
+        'projects',
+        'id = {:id} && user = {:user}',
+        '',
+        1,
+        0,
+        { id: body.id, user: authId }
+      );
+      if (existing.length) {
+        restoredId = existing[0].id;
+        restoredStatus = existing[0].getString('status');
         return;
       }
 

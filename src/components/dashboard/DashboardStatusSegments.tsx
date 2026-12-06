@@ -1,5 +1,5 @@
 import { usePostHog } from '@posthog/react';
-import { StatusChips } from '@/components/shared/StatusChips';
+import { LibraryStatusFilter } from '@/components/shared/LibraryStatusFilter';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import type { DashboardDisplayedStatusCounts } from '@/hooks/queries/useDashboardStatusCounts';
 import type { ProjectFilterStatus } from '@/types/project';
@@ -34,7 +34,7 @@ export default function DashboardStatusSegments({
 }: DashboardStatusSegmentsProps) {
   const posthog = usePostHog();
   return (
-    <StatusChips
+    <LibraryStatusFilter
       value={activeStatus}
       options={STATUS_SEGMENTS.map(status => ({
         value: status,

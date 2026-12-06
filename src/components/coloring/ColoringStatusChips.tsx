@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useColoringFilters, useColoringFilterHelpers } from '@/contexts/ColoringFilterContext';
-import { StatusChips } from '@/components/shared/StatusChips';
+import { LibraryStatusFilter } from '@/components/shared/LibraryStatusFilter';
 import { COLORING_BOOK_STATUS_LABEL } from '@/utils/statusColors';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import {
@@ -57,7 +57,7 @@ export function ColoringStatusChips({ userId }: { userId: string }) {
     }),
   });
   return (
-    <StatusChips
+    <LibraryStatusFilter
       value={filters.selectedStatuses.length ? filters.selectedStatuses : ['all']}
       options={statuses.map((status, index) => ({
         value: status,

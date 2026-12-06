@@ -9,7 +9,10 @@ import { ColoringDetailUnavailable } from '@/components/coloring/detail/Coloring
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
 import { ColoringBookDetailsSection } from '@/components/coloring/detail/ColoringBookDetailsSection';
-import type { ColoringBookMetadataItem } from '@/components/coloring/detail/coloringBookDetailData';
+import {
+  summarizeColoringBookDetails,
+  type ColoringBookMetadataItem,
+} from '@/components/coloring/detail/coloringBookDetailData';
 import { ColoringBookHero } from '@/components/coloring/detail/ColoringBookHero';
 import { ColoringBookNotesSection } from '@/components/coloring/detail/ColoringBookNotesSection';
 import { ColoringBookPagesSection } from '@/components/coloring/detail/ColoringBookPagesSection';
@@ -259,6 +262,7 @@ const ColoringBookDetail = () => {
     { label: 'Started', value: formatColoringBookDate(book.dateStarted) },
     { label: 'Completed', value: formatColoringBookDate(book.dateCompleted) },
   ];
+  const detailSummary = summarizeColoringBookDetails(detailItems);
 
   return (
     <MainLayout>
@@ -363,9 +367,8 @@ const ColoringBookDetail = () => {
             <div className="divide-border/60 lg:border-border/60 order-3 min-w-0 divide-y lg:space-y-6 lg:border-t lg:pt-6 [&>section+section]:lg:pt-6">
               <ColoringBookDisclosure
                 title="About this book"
-                summary={
-                  [publisherName, illustratorName].filter(Boolean).join(' · ') || 'Add details'
-                }
+                summary={detailSummary || 'Add details'}
+                summaryBelow={Boolean(detailSummary)}
               >
                 <ColoringBookDetailsSection
                   items={detailItems}

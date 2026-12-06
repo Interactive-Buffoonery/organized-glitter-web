@@ -371,17 +371,17 @@ function ColoringFilterSheetTrigger() {
           });
           setOpen(true);
         }}
-        aria-label={panelCount > 0 ? `Filters (${panelCount} active)` : 'Open filters'}
+        aria-label={panelCount === 0 ? 'Open filters' : undefined}
       >
         <SlidersHorizontal className="size-5" />
-        Filters
+        <span>Filters</span>
         {panelCount > 0 && (
-          <span
-            aria-hidden="true"
-            className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold"
-          >
-            {panelCount}
-          </span>
+          <>
+            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
+              {panelCount}
+            </span>
+            <span className="sr-only">active</span>
+          </>
         )}
       </Button>
 

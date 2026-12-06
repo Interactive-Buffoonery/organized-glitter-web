@@ -29,6 +29,7 @@ const DashboardFilterSheet = ({
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
+  const triggerDescriptionId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -39,8 +40,7 @@ const DashboardFilterSheet = ({
 
   const filterPanelSummary = getDashboardFilterPanelSummary(filters);
 
-  const triggerLabel =
-    filterPanelSummary.count > 0 ? filterPanelSummary.triggerLabel : 'Open filters';
+  const hasActiveFilters = filterPanelSummary.count > 0;
 
   const countLabel = isLoadingProjects
     ? 'Loading…'
@@ -53,22 +53,25 @@ const DashboardFilterSheet = ({
         variant="outline"
         className={cn(
           'relative min-h-11 shrink-0',
-          filterPanelSummary.count > 0 && 'border-primary text-primary'
+          hasActiveFilters && 'border-primary text-primary'
         )}
         onClick={() => setOpen(true)}
-        aria-label={triggerLabel}
+        aria-label={hasActiveFilters ? undefined : 'Open filters'}
+        aria-describedby={hasActiveFilters ? triggerDescriptionId : undefined}
       >
         <SlidersHorizontal className="size-5" />
-        Filters
-        {filterPanelSummary.count > 0 && (
-          <span
-            aria-hidden="true"
-            className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold"
-          >
+        <span>Filters</span>
+        {hasActiveFilters && (
+          <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
             {filterPanelSummary.count}
           </span>
         )}
       </Button>
+      {hasActiveFilters && (
+        <span id={triggerDescriptionId} className="sr-only">
+          {filterPanelSummary.activeText}
+        </span>
+      )}
 
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent

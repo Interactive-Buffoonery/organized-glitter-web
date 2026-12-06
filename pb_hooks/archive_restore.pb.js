@@ -224,21 +224,18 @@ routerAdd(
       'organized_glitter_archive_restore',
       true
     );
-    let imageFiles = [];
-    try {
-      imageFiles = e.findUploadedFiles('image');
-    } catch (_error) {
-      imageFiles = [];
-    }
+    const uploadedFiles = function (fieldName) {
+      try {
+        return e.findUploadedFiles(fieldName);
+      } catch (_error) {
+        return [];
+      }
+    };
+    const imageFiles = uploadedFiles('image');
     if (imageFiles.length > 1) {
       throw new BadRequestError('Archive diamond project has too many cover images.');
     }
-    let albumFiles = [];
-    try {
-      albumFiles = e.findUploadedFiles('album');
-    } catch (_error) {
-      albumFiles = [];
-    }
+    const albumFiles = uploadedFiles('album');
     if (albumFiles.length > 20) {
       throw new BadRequestError('Archive diamond project has too many album photos.');
     }
@@ -255,6 +252,31 @@ routerAdd(
       };
       assertOwnedRelation('companies', body.company);
       assertOwnedRelation('artists', body.artist);
+
+      let existing = null;
+      if (body.id) {
+        try {
+          existing = txApp.findRecordById('projects', body.id);
+        } catch (_error) {
+          existing = null;
+        }
+      }
+      if (existing) {
+        if (
+          existing.getString('user') !== authId ||
+          existing.getString('title') !== body.title ||
+          existing.getString('source_url') !== body.sourceUrl
+        ) {
+          throw new ApiError(
+            409,
+            'Archive diamond project identity conflicts with an existing record.'
+          );
+        }
+        // A replayed request resumes the project it already created.
+        restoredId = existing.id;
+        restoredStatus = existing.getString('status');
+        return;
+      }
 
       const project = new Record(txApp.findCollectionByNameOrId('projects'));
       if (body.id) project.set('id', body.id);

@@ -1385,33 +1385,56 @@ try {
   const afterRollback = expectStatus(await getRecord('coloring_pages', pageResult.record.id), 200);
   assert.deepEqual(afterRollback.photos, beforeRollback.photos);
 
-  const legacyProjectForm = albumCount => {
+  const legacyProjectId = `alb${suffix}`;
+  const restoreLegacyProject = (albumPhotos, { headers = authHeaders, title = 'Album' } = {}) => {
     const form = new FormData();
-    form.set('title', `Legacy album ${albumCount}`);
+    form.set('id', legacyProjectId);
+    form.set('title', title);
     form.set('status', 'progress');
     form.append('image', new Blob([bytes], { type: 'image/png' }), 'cover.png');
-    for (let index = 0; index < albumCount; index += 1)
-      form.append('album', new Blob([bytes], { type: 'image/png' }), `album-${index}.png`);
-    return form;
-  };
-  const restoreLegacyProject = form =>
-    json(
+    for (const photo of albumPhotos)
+      form.append('album', new Blob([photo], { type: 'image/png' }), 'album.png');
+    return json(
       fetch(`${baseUrl}/api/archive/restore-diamond-project`, {
         method: 'POST',
-        headers: authHeaders,
+        headers,
         body: form,
       })
     );
-  const legacyAlbum = expectStatus(await restoreLegacyProject(legacyProjectForm(2)), 200);
+  };
+  assert.equal((await restoreLegacyProject(Array(21).fill(bytes))).response.status, 400);
+
+  // Four 9 MiB photos exceed PocketBase's default 32 MiB body limit.
+  const albumPhotos = [1, 2, 3, 4].map(marker =>
+    Buffer.concat([bytes, Buffer.alloc(9 * 1024 * 1024, marker)])
+  );
+  const legacyAlbum = expectStatus(await restoreLegacyProject(albumPhotos), 200);
   const legacyAlbumRecord = expectStatus(await getRecord('projects', legacyAlbum.id), 200);
   assert.ok(legacyAlbumRecord.image, 'legacy restore keeps the cover');
-  assert.equal(legacyAlbumRecord.album.length, 2, 'legacy restore keeps every album photo');
-  assert.ok(
-    legacyAlbumRecord.album[0].startsWith('album_0') &&
-      legacyAlbumRecord.album[1].startsWith('album_1'),
-    'legacy restore keeps album order'
+  assert.equal(legacyAlbumRecord.album.length, albumPhotos.length);
+  const { token: fileToken } = expectStatus(
+    await json(fetch(`${baseUrl}/api/files/token`, { method: 'POST', headers: authHeaders })),
+    200
   );
-  assert.equal((await restoreLegacyProject(legacyProjectForm(21))).response.status, 400);
+  for (const [index, filename] of legacyAlbumRecord.album.entries()) {
+    const stored = await fetch(
+      `${baseUrl}/api/files/projects/${legacyAlbum.id}/${filename}?token=${fileToken}`
+    );
+    assert.equal(stored.status, 200);
+    assert.ok(
+      albumPhotos[index].equals(Buffer.from(await stored.arrayBuffer())),
+      'legacy restore keeps album order'
+    );
+  }
+
+  assert.deepEqual(expectStatus(await restoreLegacyProject([bytes]), 200), legacyAlbum);
+  expectStatus(await restoreLegacyProject([bytes], { title: 'Other kit' }), 409);
+  expectStatus(await restoreLegacyProject([bytes], { headers: outsider.headers }), 409);
+  assert.deepEqual(
+    expectStatus(await getRecord('projects', legacyAlbum.id), 200),
+    legacyAlbumRecord,
+    'replayed legacy restore leaves the project unchanged'
+  );
 } finally {
   for (const id of createdUserIds.reverse()) {
     const removed = await fetch(`${baseUrl}/api/collections/users/records/${id}`, {

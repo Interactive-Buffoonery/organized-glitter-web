@@ -190,7 +190,59 @@ describe('EditColoringBook page', () => {
     bookState.isLoading = false;
   });
 
-  it('omits unchanged page totals when saving a title edit', async () => {
+  const populatedBook = () => ({
+    ...bookState.data,
+    publisherId: 'pub-1',
+    illustratorId: 'ill-1',
+    series: 'Worlds',
+    theme: 'Fantasy',
+    isbn: '9781234567890',
+    publicationYear: 2024,
+    edition: 'First',
+    language: 'english',
+    sourceUrl: 'https://example.com/book',
+    datePurchased: '2026-01-02',
+    dateReceived: '2026-01-03',
+    dateStarted: '2026-01-04',
+    dateCompleted: '2026-01-05',
+    bookFormat: 'paperback',
+    notes: 'Keep this note',
+  });
+  const unchangedPatch = {
+    title: 'Worlds of Wonder',
+    status: 'purchased',
+    is_mystery: false,
+    series: 'Worlds',
+    theme: 'Fantasy',
+    isbn: '9781234567890',
+    publication_year: 2024,
+    edition: 'First',
+    source_url: 'https://example.com/book',
+    date_purchased: '2026-01-02',
+    date_received: '2026-01-03',
+    date_started: '2026-01-04',
+    date_completed: '2026-01-05',
+    notes: 'Keep this note',
+    book_format: 'paperback',
+    language: 'english',
+    publisher: 'pub-1',
+    illustrator: 'ill-1',
+  };
+
+  async function expectSingleUpdate(patch: Record<string, unknown>) {
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/coloring/book-123'));
+    expect(updateBookMutateAsync).toHaveBeenCalledTimes(1);
+    expect(updateBookMutateAsync.mock.calls[0][0]).toStrictEqual({
+      bookId: 'book-123',
+      patch: { ...patch, cover_image: undefined },
+      tagIds: undefined,
+      expectedRevision: 0,
+      onConfirmedSave: expect.any(Function),
+    });
+  }
+
+  it('preserves metadata and omits unchanged page totals when saving a title edit', async () => {
+    bookState.data = populatedBook();
     const user = userEvent.setup();
     const view = renderWithProviders(<EditColoringBook />);
     const form = within(view.container);
@@ -199,9 +251,7 @@ describe('EditColoringBook page', () => {
     await pasteIntoField(user, form.getByLabelText(/Title/), 'Updated Worlds');
     await user.click(form.getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() => expect(updateBookMutateAsync).toHaveBeenCalledTimes(1));
-    expect(updateBookMutateAsync.mock.calls[0][0].patch).not.toHaveProperty('total_pages');
-    expect(navigateMock).toHaveBeenCalledWith('/coloring/book-123');
+    await expectSingleUpdate({ ...unchangedPatch, title: 'Updated Worlds' });
   });
 
   it('clears an existing cover image when the user removes it', async () => {
@@ -229,85 +279,20 @@ describe('EditColoringBook page', () => {
     });
   });
 
-  describe('explicit clear values for existing optional metadata', () => {
-    const populatedBook = () => ({
-      ...bookState.data,
-      publisherId: 'pub-1',
-      illustratorId: 'ill-1',
-      series: 'Worlds',
-      theme: 'Fantasy',
-      isbn: '9781234567890',
-      publicationYear: 2024,
-      edition: 'First',
-      language: 'english',
-      sourceUrl: 'https://example.com/book',
-      datePurchased: '2026-01-02',
-      dateReceived: '2026-01-03',
-      dateStarted: '2026-01-04',
-      dateCompleted: '2026-01-05',
-      bookFormat: 'paperback',
-      notes: 'Keep this note',
-    });
-    const unchangedPatch = {
-      title: 'Worlds of Wonder',
-      status: 'purchased',
-      is_mystery: false,
-      series: 'Worlds',
-      theme: 'Fantasy',
-      isbn: '9781234567890',
-      publication_year: 2024,
-      edition: 'First',
-      source_url: 'https://example.com/book',
-      date_purchased: '2026-01-02',
-      date_received: '2026-01-03',
-      date_started: '2026-01-04',
-      date_completed: '2026-01-05',
-      notes: 'Keep this note',
-      book_format: 'paperback',
-      language: 'english',
-      publisher: 'pub-1',
-      illustrator: 'ill-1',
-    };
-
-    async function expectSingleUpdate(patch: Record<string, unknown>) {
-      await waitFor(() => expect(updateBookMutateAsync).toHaveBeenCalledTimes(1));
-      const [update] = updateBookMutateAsync.mock.calls[0];
-      expect(update).toEqual({
-        bookId: 'book-123',
-        patch,
-        expectedRevision: 0,
-        onConfirmedSave: expect.any(Function),
-      });
-      expect(update.tagIds).toBeUndefined();
-      expect(update.patch).not.toHaveProperty('total_pages');
-    }
-
-    async function clearFields(labels: string[]) {
-      const user = userEvent.setup();
-      bookState.data = populatedBook();
-
-      const view = renderWithProviders(<EditColoringBook />);
-      const form = within(view.container);
-
-      for (const label of labels) {
-        await user.clear(form.getByLabelText(label));
-      }
-      await user.click(form.getByRole('button', { name: 'Save changes' }));
-    }
-
-    it('submits empty text fields', async () => {
-      await clearFields([
-        'Series',
-        'Theme',
-        'ISBN',
-        'Publication year',
-        'Edition',
-        'Source URL',
-        'Notes',
-      ]);
-
-      await expectSingleUpdate({
-        ...unchangedPatch,
+  it.each([
+    {
+      group: 'text fields',
+      fields: [
+        ['Series', 'Worlds'],
+        ['Theme', 'Fantasy'],
+        ['ISBN', '9781234567890'],
+        ['Publication year', 2024],
+        ['Edition', 'First'],
+        ['Source URL', 'https://example.com/book'],
+        ['Notes', 'Keep this note'],
+      ],
+      selections: [],
+      cleared: {
         series: '',
         theme: '',
         isbn: '',
@@ -315,48 +300,59 @@ describe('EditColoringBook page', () => {
         edition: '',
         source_url: '',
         notes: '',
-      });
-    });
-
-    it('submits empty date fields', async () => {
-      await clearFields(['Purchased', 'Received', 'Started', 'Completed']);
-
-      await expectSingleUpdate({
-        ...unchangedPatch,
+      },
+    },
+    {
+      group: 'date fields',
+      fields: [
+        ['Purchased', '2026-01-02'],
+        ['Received', '2026-01-03'],
+        ['Started', '2026-01-04'],
+        ['Completed', '2026-01-05'],
+      ],
+      selections: [],
+      cleared: {
         date_purchased: '',
         date_received: '',
         date_started: '',
         date_completed: '',
-      });
-    });
-
-    it('submits empty dropdown selections', async () => {
-      const user = userEvent.setup();
+      },
+    },
+    {
+      group: 'dropdown selections',
+      fields: [],
+      selections: [
+        ['Format', 'Softcover', 'No format'],
+        ['Publisher', 'Penguin', 'No publisher'],
+        ['Illustrator', 'Jeremy Mariez', 'No illustrator'],
+        ['Language', 'English', 'No language'],
+      ],
+      cleared: { book_format: '', publisher: '', illustrator: '', language: '' },
+    },
+  ] as const)(
+    'saves explicit clears for $group and preserves other metadata',
+    async ({ fields, selections, cleared }) => {
       bookState.data = populatedBook();
-
+      const user = userEvent.setup();
       const view = renderWithProviders(<EditColoringBook />);
       const form = within(view.container);
 
-      for (const [label, option] of [
-        ['Format', 'No format'],
-        ['Publisher', 'No publisher'],
-        ['Illustrator', 'No illustrator'],
-        ['Language', 'No language'],
-      ]) {
-        const options = await openControlledPopup(user, form.getByLabelText(label));
-        await user.click(options.getByRole('option', { name: option }));
+      for (const [label, currentValue] of fields) {
+        const field = form.getByLabelText(label, { exact: true });
+        expect(field).toHaveValue(currentValue);
+        await user.clear(field);
+      }
+      for (const [label, currentText, option] of selections) {
+        const trigger = form.getByRole('combobox', { name: label, exact: true });
+        expect(trigger).toHaveTextContent(currentText);
+        const options = await openControlledPopup(user, trigger);
+        await user.click(options.getByRole('option', { name: option, exact: true }));
       }
       await user.click(form.getByRole('button', { name: 'Save changes' }));
 
-      await expectSingleUpdate({
-        ...unchangedPatch,
-        book_format: '',
-        language: '',
-        publisher: '',
-        illustrator: '',
-      });
-    });
-  });
+      await expectSingleUpdate({ ...unchangedPatch, ...cleared });
+    }
+  );
 
   it('does not carry a late recovery revision into a different book', async () => {
     const user = userEvent.setup();

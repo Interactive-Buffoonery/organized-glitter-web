@@ -56,10 +56,12 @@ const renderPages = (overrides = {}) =>
 // These checks isolate grid transitions and mystery privacy that broad browser
 // smoke journeys do not cover across all page-status and photo combinations.
 describe('Coloring book pages', () => {
-  it('counts every status and filters the complete book', async () => {
+  it('filters the complete book while the All view is capped until expanded', async () => {
     const user = userEvent.setup();
     renderPages();
-    expect(screen.getByRole('button', { name: 'All 24' })).toHaveAttribute('aria-pressed', 'true');
+    const allPages = screen.getByRole('button', { name: 'All 24' });
+    expect(allPages).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('link')).toHaveLength(18);
     await user.click(screen.getByRole('button', { name: 'In progress 3' }));
     expect(screen.getAllByRole('link')).toHaveLength(3);
     expect(screen.getByRole('link', { name: /page 2/i })).toBeInTheDocument();
@@ -68,11 +70,7 @@ describe('Coloring book pages', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Not started 20' }));
     expect(screen.getAllByRole('link')).toHaveLength(20);
-  });
-
-  it('limits All to 18 tiles and expands without restricting filters', async () => {
-    const user = userEvent.setup();
-    renderPages();
+    await user.click(allPages);
     expect(screen.getAllByRole('link')).toHaveLength(18);
     await user.click(screen.getByRole('button', { name: 'Show all 24 pages' }));
     expect(screen.getAllByRole('link')).toHaveLength(24);
@@ -89,28 +87,28 @@ describe('Coloring book pages', () => {
     expect(within(numberTile).getAllByText('2')).toHaveLength(1);
   });
 
-  it('keeps mystery photos hidden until revealed and includes known subjects', () => {
+  it('hides both photo sources for unrevealed mysteries and shows the revealed subject', () => {
     renderPages({
       book: { ...book, isMystery: true },
       latestPhotos: { 'page-1': '/hidden.jpg', 'page-2': '/revealed.jpg' },
-      pages: [pages[0], { ...pages[1], revealedSubject: 'Fox' }],
+      pages: [
+        pages[0],
+        { ...pages[1], revealedSubject: 'Fox' },
+        { ...pages[2], status: 'completed', photos: ['x.jpg'] },
+      ],
     });
-    expect(
-      screen.getByRole('link', { name: /page 1.*Mystery unrevealed/i }).querySelector('img')
-    ).toBeNull();
-    expect(
-      screen.getByRole('link', { name: /page 2.*Fox.*Palette chosen/i }).querySelector('img')
-    ).toHaveAttribute('src', '/revealed.jpg');
-  });
+    const withLatestPhoto = screen.getByRole('link', {
+      name: 'Open page 1. Status: Completed. Mystery unrevealed.',
+    });
+    const withPagePhoto = screen.getByRole('link', {
+      name: 'Open page 3. Status: Completed. Mystery unrevealed.',
+    });
+    const revealed = screen.getByRole('link', { name: 'Open page 2. Fox. Status: Palette chosen' });
 
-  it('hides the page photo of an unrevealed mystery page', () => {
-    renderPages({
-      book: { ...book, isMystery: true },
-      pages: [{ ...pages[0], photos: ['x.jpg'] }],
-    });
-    expect(
-      screen.getByRole('link', { name: /page 1.*Mystery unrevealed/i }).querySelector('img')
-    ).toBeNull();
+    // An empty alt can give an image a presentation role, so check for the element itself.
+    expect(withLatestPhoto.getElementsByTagName('img')).toHaveLength(0);
+    expect(withPagePhoto.getElementsByTagName('img')).toHaveLength(0);
+    expect(within(revealed).getByAltText('')).toHaveAttribute('src', '/revealed.jpg');
   });
 });
 

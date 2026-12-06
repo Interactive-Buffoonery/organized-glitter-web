@@ -3,9 +3,11 @@ import type { CSSProperties, ReactNode } from 'react';
 import { within } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
+  act,
   beforeEach,
   describe,
   expect,
+  fireEvent,
   it,
   renderWithProviders,
   screen,
@@ -335,90 +337,58 @@ describe('ColoringBookEditDrawer', () => {
     );
   });
 
-  it('archives the coloring book from the footer after confirmation', async () => {
+  it.each([
+    { action: 'Archive', prompt: 'Archive coloring book?' },
+    { action: 'Delete', prompt: 'Delete this coloring book?' },
+  ])('confirms $action and retires the saved local draft', async ({ action, prompt }) => {
     const user = userEvent.setup();
-
     renderWithProviders(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />);
     const drawer = within(openedDrawer());
 
-    const archiveButton = drawer.getByRole('button', { name: /archive coloring book/i });
-    await user.click(archiveButton);
-    const confirmation = await findOwnedDialog(
-      archiveButton,
-      'Archive coloring book?',
-      'alertdialog'
-    );
-    await user.click(confirmation.getByRole('button', { name: 'Archive' }));
-
-    await waitFor(() => {
-      expect(updateBookMutateAsync).toHaveBeenCalledWith({
-        bookId: 'book-123',
-        patch: { status: 'archived' },
+    // Advance the draft checkpoint without waiting for the autosave timer.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.change(drawer.getByLabelText('Notes'), {
+        target: { value: 'Unsaved private note' },
       });
-      expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring');
-    });
-  });
-
-  it('deletes the coloring book from the footer after confirmation', async () => {
-    const user = userEvent.setup();
-
-    renderWithProviders(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />);
-    const drawer = within(openedDrawer());
-
-    const deleteButton = drawer.getByRole('button', { name: /delete coloring book/i });
-    await user.click(deleteButton);
-    const confirmation = await findOwnedDialog(
-      deleteButton,
-      'Delete this coloring book?',
-      'alertdialog'
-    );
-    await user.click(confirmation.getByRole('button', { name: 'Delete' }));
-
-    await waitFor(() => {
-      expect(deleteBookMutateAsync).toHaveBeenCalledWith('book-123');
-      expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring');
-    });
-  });
-
-  it.each(['archive', 'delete'] as const)(
-    'removes an unfinished coloring draft after successful %s',
-    async action => {
-      const user = userEvent.setup();
-      renderWithProviders(
-        <ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />
-      );
-      const drawer = within(openedDrawer());
-      await pasteIntoField(user, drawer.getByLabelText('Notes'), 'Unsaved private note');
-      const identity = {
-        backendUrl: POCKETBASE_URL,
-        accountId: 'user-123',
-        kind: 'coloring-book-edit' as const,
-        recordId: 'book-123',
-      };
-      const generation = getDraftGeneration(identity)!;
-      await waitFor(
-        () =>
-          expect(
-            readFormDraft(identity, generation, isColoringBookDraftValues).draft
-          ).not.toBeNull(),
-        { timeout: 2000 }
-      );
-
-      const actionButton = drawer.getByRole('button', {
-        name: new RegExp(`${action} coloring book`, 'i'),
+      act(() => {
+        vi.advanceTimersByTime(2000);
       });
-      await user.click(actionButton);
-      const confirmation = await findOwnedDialog(
-        actionButton,
-        action === 'archive' ? 'Archive coloring book?' : 'Delete this coloring book?',
-        'alertdialog'
-      );
-      await user.click(
-        confirmation.getByRole('button', { name: action === 'archive' ? 'Archive' : 'Delete' })
-      );
-      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring'));
-
-      expect(readFormDraft(identity, generation, isColoringBookDraftValues).draft).toBeNull();
+    } finally {
+      vi.useRealTimers();
     }
-  );
+    const identity = {
+      backendUrl: POCKETBASE_URL,
+      accountId: 'user-123',
+      kind: 'coloring-book-edit' as const,
+      recordId: 'book-123',
+    };
+    const generation = getDraftGeneration(identity)!;
+    expect(
+      readFormDraft(identity, generation, isColoringBookDraftValues).draft?.values.fields.notes
+    ).toBe('Unsaved private note');
+
+    const actionButton = drawer.getByRole('button', { name: `${action} coloring book` });
+    await user.click(actionButton);
+    const confirmation = await findOwnedDialog(actionButton, prompt, 'alertdialog');
+    expect(updateBookMutateAsync).toHaveBeenCalledTimes(0);
+    expect(deleteBookMutateAsync).toHaveBeenCalledTimes(0);
+    expect(
+      readFormDraft(identity, generation, isColoringBookDraftValues).draft?.values.fields.notes
+    ).toBe('Unsaved private note');
+
+    await user.click(confirmation.getByRole('button', { name: action, exact: true }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring'));
+
+    if (action === 'Archive') {
+      expect(updateBookMutateAsync.mock.calls).toStrictEqual([
+        [{ bookId: 'book-123', patch: { status: 'archived' } }],
+      ]);
+      expect(deleteBookMutateAsync).toHaveBeenCalledTimes(0);
+    } else {
+      expect(deleteBookMutateAsync.mock.calls).toStrictEqual([['book-123']]);
+      expect(updateBookMutateAsync).toHaveBeenCalledTimes(0);
+    }
+    expect(readFormDraft(identity, generation, isColoringBookDraftValues).draft).toBeNull();
+  });
 });

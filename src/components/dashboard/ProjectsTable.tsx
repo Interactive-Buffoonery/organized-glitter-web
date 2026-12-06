@@ -1,5 +1,5 @@
 import { StatusPill } from '@/components/shared/StatusPill';
-import { FILTER_STATUS_ACTIVE_FILL } from '@/utils/statusColors';
+import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -195,7 +195,7 @@ const ProjectsTable = ({
                     <TableCell className="text-center">
                       <StatusPill
                         label={statusLabel}
-                        className={FILTER_STATUS_ACTIVE_FILL[project.status]}
+                        dotClassName={PROJECT_STATUS_DOT[project.status]}
                       />
                     </TableCell>
 

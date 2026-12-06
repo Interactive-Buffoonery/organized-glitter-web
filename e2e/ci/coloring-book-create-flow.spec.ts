@@ -19,6 +19,7 @@ interface ColoringPageRecord {
   id: string;
   page_number: number;
   started_at: string;
+  status: string;
 }
 
 const startedField = (page: Page) => page.locator('div.space-y-2:has(#coloring-page-started-at)');
@@ -210,5 +211,49 @@ test.describe('coloring book UI creation', () => {
             .started_at
       )
       .toContain('2026-04-03');
+  });
+
+  test('creates a book and edits only its active page from book detail', async ({ page }) => {
+    if (!pb) throw new Error('PocketBase E2E client was not initialized.');
+    const client = pb;
+    const book = await client.collection('coloring_books').create<ColoringBookRecord>({
+      user: userId,
+      title: `Browser QA active page ${randomUUID()}`,
+      total_pages: 2,
+      status: 'in_stash',
+    });
+
+    try {
+      const [first, active] = await client
+        .collection('coloring_pages')
+        .getFullList<ColoringPageRecord>({
+          filter: client.filter('book = {:bookId}', { bookId: book.id }),
+          sort: 'page_number',
+        });
+      await client.collection('coloring_pages').update(active.id, { status: 'in_progress' });
+
+      await page.goto(`/coloring/${book.id}`);
+      const changer = page.getByRole('button', { name: /^Change status for page 2:/i });
+      await expect(changer).toHaveText('In progress');
+      await changer.click();
+      await page.getByRole('button', { name: 'Completed', exact: true }).click();
+      await expect(changer).toHaveText('Completed');
+
+      const readStatuses = async () => {
+        const pages = await Promise.all(
+          [first.id, active.id].map(id =>
+            client.collection('coloring_pages').getOne<ColoringPageRecord>(id)
+          )
+        );
+        return pages.map(record => record.status);
+      };
+      await expect.poll(readStatuses).toStrictEqual(['not_started', 'completed']);
+
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await expect(changer).toHaveText('In progress');
+      await expect.poll(readStatuses).toStrictEqual(['not_started', 'in_progress']);
+    } finally {
+      await client.collection('coloring_books').delete(book.id);
+    }
   });
 });

@@ -8,7 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
-import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import type { ColoringSortDirection, ColoringSortField } from '@/contexts/ColoringFilterContext';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
@@ -164,7 +164,7 @@ function ColoringBooksTableComponent({
                   <TableCell className="text-center">
                     <StatusPill
                       label={getColoringBookStatusLabel(book.status)}
-                      className={getColoringBookStatusColor(book.status)}
+                      dotClassName={COLORING_BOOK_STATUS_DOT[book.status]}
                     />
                   </TableCell>
                   <TableCell>{getColoringBookFormatLabel(book)}</TableCell>

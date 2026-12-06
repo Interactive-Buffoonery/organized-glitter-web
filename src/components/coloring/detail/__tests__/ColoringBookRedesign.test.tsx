@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { renderWithProviders } from '@/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import { ColoringBookPagesSection } from '../ColoringBookPagesSection';
@@ -35,8 +36,8 @@ const pages = Array.from({ length: 24 }, (_, index) => ({
   revealedSubject: '',
 })) as ColoringPageDTO[];
 const renderPages = (overrides = {}) =>
-  render(
-    <MemoryRouter>
+  renderWithProviders(
+    <AuthProvider>
       <ColoringBookPagesSection
         book={book}
         pages={pages}
@@ -50,7 +51,7 @@ const renderPages = (overrides = {}) =>
         returnTo="/dashboard?craft=coloring"
         {...overrides}
       />
-    </MemoryRouter>
+    </AuthProvider>
   );
 
 // These checks isolate grid transitions and mystery privacy that broad browser
@@ -61,28 +62,28 @@ describe('Coloring book pages', () => {
     renderPages();
     const allPages = screen.getByRole('button', { name: 'All 24' });
     expect(allPages).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('link')).toHaveLength(18);
+    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(18);
     await user.click(screen.getByRole('button', { name: 'In progress 3' }));
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(3);
     expect(screen.getByRole('link', { name: /page 2/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /page 3/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Done 1' }));
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Not started 20' }));
-    expect(screen.getAllByRole('link')).toHaveLength(20);
+    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(20);
     await user.click(allPages);
-    expect(screen.getAllByRole('link')).toHaveLength(18);
+    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(18);
     await user.click(screen.getByRole('button', { name: 'Show all 24 pages' }));
-    expect(screen.getAllByRole('link')).toHaveLength(24);
+    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(24);
     expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
   });
 
   it('shows a latest photo with one number badge and a plain number otherwise', () => {
     renderPages({ latestPhotos: { 'page-1': '/latest.jpg' } });
-    const photoTile = screen.getByRole('link', { name: /page 1\./i });
+    const photoTile = screen.getByRole('link', { name: /^Open page 1\./i });
     expect(photoTile.querySelector('img')).toHaveAttribute('src', '/latest.jpg');
     expect(within(photoTile).getAllByText('1')).toHaveLength(1);
-    const numberTile = screen.getByRole('link', { name: /page 2\./i });
+    const numberTile = screen.getByRole('link', { name: /^Open page 2\./i });
     expect(numberTile.querySelector('img')).toBeNull();
     expect(within(numberTile).getAllByText('2')).toHaveLength(1);
   });

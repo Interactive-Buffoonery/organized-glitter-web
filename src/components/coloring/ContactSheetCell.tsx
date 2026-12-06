@@ -3,6 +3,8 @@ import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { cn } from '@/lib/utils';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
 import { ColoringService, type ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import StatusDot from '@/components/shared/StatusDot';
+import { COLORING_PAGE_STATUS_DOT } from '@/utils/statusColors';
 import { getColoringPageStatusAriaLabel } from './coloringPagePresentation';
 
 interface ContactSheetCellProps {
@@ -11,6 +13,7 @@ interface ContactSheetCellProps {
   returnTo: string;
   isMysteryBook?: boolean;
   latestPhoto?: string;
+  featured?: boolean;
 }
 
 export function ContactSheetCell({
@@ -19,6 +22,7 @@ export function ContactSheetCell({
   returnTo,
   isMysteryBook = false,
   latestPhoto,
+  featured = false,
 }: ContactSheetCellProps) {
   const hidden = isMysteryBook && !page.revealedSubject;
   const photo = hidden
@@ -27,32 +31,44 @@ export function ContactSheetCell({
   return (
     <Link
       to={getColoringPageDetailPath(bookId, page.id, returnTo)}
-      className="border-border/60 bg-card focus-visible:ring-ring relative block aspect-[3/4] min-h-11 min-w-11 overflow-hidden rounded-lg border focus-visible:ring-2 focus-visible:outline-none"
-      aria-label={`Open page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${hidden ? '. Mystery unrevealed.' : ''}`}
+      className={cn(
+        'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',
+        featured ? 'flex min-w-0 items-center gap-2.5' : 'block min-w-11'
+      )}
+      aria-label={`${featured ? 'View' : 'Open'} page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${hidden ? '. Mystery unrevealed.' : ''}`}
     >
-      {photo ? (
-        <PrivateFileImage src={photo} alt="" className="size-full object-cover" loading="lazy" />
-      ) : (
-        <span className="text-muted-foreground font-handwritten absolute inset-0 grid place-items-center text-4xl">
-          {page.pageNumber}
-        </span>
-      )}
-      {photo && (
-        <span className="bg-background/90 text-foreground absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-xs font-semibold">
-          {page.pageNumber}
-        </span>
-      )}
       <span
-        aria-hidden="true"
         className={cn(
-          'ring-card absolute top-2 right-2 size-2.5 rounded-full ring-2',
-          page.status === 'completed'
-            ? 'bg-emerald-600 dark:bg-emerald-300'
-            : page.status === 'not_started'
-              ? 'border-muted-foreground bg-card border'
-              : 'bg-accent'
+          'border-border/60 bg-card relative block aspect-[3/4] min-h-11 overflow-hidden rounded-lg border',
+          featured && 'w-10 shrink-0'
         )}
-      />
+      >
+        {photo ? (
+          <PrivateFileImage src={photo} alt="" className="size-full object-cover" loading="lazy" />
+        ) : (
+          <span
+            className={cn(
+              'text-muted-foreground font-handwritten absolute inset-0 grid place-items-center',
+              featured ? 'text-xl' : 'text-4xl'
+            )}
+          >
+            {page.pageNumber}
+          </span>
+        )}
+        {photo && (
+          <span className="bg-background/90 text-foreground absolute bottom-1 left-1 rounded px-1 py-0.5 text-xs font-semibold">
+            {page.pageNumber}
+          </span>
+        )}
+        <StatusDot
+          dotClassName={COLORING_PAGE_STATUS_DOT[page.status]}
+          className={cn(
+            'ring-card absolute ring-2',
+            featured ? 'top-1 right-1 size-2' : 'top-2 right-2'
+          )}
+        />
+      </span>
+      {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}
     </Link>
   );
 }

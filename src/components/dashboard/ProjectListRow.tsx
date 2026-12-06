@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { StatusPill } from '@/components/shared/StatusPill';
-import { FILTER_STATUS_ACTIVE_FILL, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
+import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { ProjectType } from '@/types/project';
 import { getLifecycleDate, getSizeAndShapeLabel } from './projectsTableUtils';
@@ -121,7 +121,7 @@ const ProjectListRowComponent = ({
           </div>
 
           <div className="flex-shrink-0">
-            <StatusPill label={statusLabel} className={FILTER_STATUS_ACTIVE_FILL[project.status]} />
+            <StatusPill label={statusLabel} dotClassName={PROJECT_STATUS_DOT[project.status]} />
           </div>
         </div>
       </a>

@@ -3,12 +3,14 @@ import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import StatusDot from './StatusDot';
+import { StatusLabel } from './StatusLabel';
 
 export interface StatusBarOption<T extends string> {
   value: T;
   label: string;
   icon: IconSvgElement;
-  textClassName: string;
+  dotClassName: string;
 }
 
 interface StatusBarProps<T extends string> {
@@ -64,7 +66,7 @@ export function StatusBar<T extends string>({
                 onFocus={() => setPreview(option)}
                 onBlur={() => clearPreview(option)}
                 className={cn(
-                  'text-muted-foreground h-11 min-w-0 flex-1 rounded-md p-0',
+                  'text-foreground relative h-11 min-w-0 flex-1 rounded-md p-0',
                   'hover:bg-muted/50 hover:text-foreground dark:hover:bg-muted/40',
                   'data-[state=on]:bg-muted data-[state=on]:text-foreground data-[state=on]:hover:bg-muted',
                   disabled && 'cursor-progress'
@@ -75,8 +77,14 @@ export function StatusBar<T extends string>({
                   size={20}
                   strokeWidth={1.8}
                   aria-hidden="true"
-                  className={cn('shrink-0', option.value === current.value && option.textClassName)}
+                  className="shrink-0"
                 />
+                {option.value === current.value && (
+                  <StatusDot
+                    dotClassName={option.dotClassName}
+                    className="absolute right-1.5 bottom-1.5 size-2"
+                  />
+                )}
               </ToggleGroupItem>
             </TooltipTrigger>
             <TooltipContent>{option.label}</TooltipContent>
@@ -92,22 +100,10 @@ export function StatusBar<T extends string>({
             previewing ? 'text-muted-foreground' : 'text-foreground'
           )}
         >
-          {previewing ? (
-            <span className="truncate">Set to {previewing.label}</span>
-          ) : (
-            <>
-              {!currentInBar && (
-                <HugeiconsIcon
-                  icon={current.icon}
-                  size={16}
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                  className={cn('shrink-0', current.textClassName)}
-                />
-              )}
-              <span className="truncate">{current.label}</span>
-            </>
-          )}
+          <StatusLabel
+            label={previewing ? `Set to ${previewing.label}` : current.label}
+            dotClassName={(previewing ?? current).dotClassName}
+          />
         </p>
         {trailing}
       </div>

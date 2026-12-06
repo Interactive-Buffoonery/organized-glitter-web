@@ -8,7 +8,7 @@ import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { ColoringBookHero } from './ColoringBookHero';
 
 describe('ColoringBookHero status pill', () => {
-  it('uses the library solid fill on the status trigger', () => {
+  it('shows the current label and library dot on a neutral trigger', () => {
     render(
       <ColoringBookHero
         book={{ status: 'in_stash', totalPages: 10 } as ColoringBookDTO}
@@ -20,12 +20,10 @@ describe('ColoringBookHero status pill', () => {
         onStatusChange={vi.fn()}
       />
     );
-    const trigger = screen.getByRole('button', { name: 'In library' });
-    expect(trigger).toHaveClass('bg-orange-700', 'text-white', 'dark:bg-orange-700');
+    const trigger = screen.getByRole('button', { name: 'Change book status: In library' });
+    expect(trigger).toHaveClass('bg-card', 'text-foreground');
+    expect(trigger.querySelector('span[aria-hidden="true"]')).toHaveClass('bg-orange-500');
     expect(trigger).toHaveClass('min-h-11', 'rounded-full');
-    expect(trigger).not.toHaveClass('bg-accent/10');
-    expect(trigger).not.toHaveClass('text-accent');
-    expect(trigger.getElementsByClassName('lucide-circle')).toHaveLength(0);
   });
 });
 
@@ -68,7 +66,7 @@ describe('ColoringBookHero completion prompt focus', () => {
         );
       };
       render(<Harness />);
-      const trigger = screen.getByRole('button', { name: 'Completed' });
+      const trigger = screen.getByRole('button', { name: 'Change book status: Completed' });
       await user.click(trigger);
       await user.click(screen.getByRole('button', { name: 'In progress' }));
       expect(await screen.findByRole('alertdialog')).toBeInTheDocument();

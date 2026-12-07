@@ -14,6 +14,13 @@ import type { KitRelationEditors } from '@/hooks/mutations/useProjectKitRelation
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
+const milestonePosition = {
+  datePurchased: 'col-start-1 row-start-1',
+  dateReceived: 'col-start-2 row-start-1',
+  dateStarted: 'col-start-1 row-start-2',
+  dateCompleted: 'col-start-2 row-start-2',
+} as const;
+
 export function ProjectStatusSummary({
   project,
   onStatusChange,
@@ -56,7 +63,10 @@ export function ProjectStatusSummary({
         className="text-muted-foreground mt-2 grid grid-cols-2 gap-x-3 text-sm"
       >
         {visibleDates.map(date => (
-          <span key={date.key} className="flex min-w-0 items-center">
+          <span
+            key={date.key}
+            className={`flex min-w-0 items-center ${milestonePosition[date.key]}`}
+          >
             {project[date.key] && <span className="w-[62px] shrink-0">{date.label}</span>}
             <TimelineDateEditor
               dateKey={date.key}

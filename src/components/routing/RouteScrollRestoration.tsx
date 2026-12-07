@@ -12,10 +12,31 @@ export function RouteScrollRestoration({
   const positions = useRef<Record<string, number>>({});
 
   useLayoutEffect(() => {
+    // Browsers can commit the reloaded entry before pagehide runs.
+    const storageKey = 'og-route-scroll-positions';
+    try {
+      const navigation = performance.getEntriesByType('navigation')[0] as
+        PerformanceNavigationTiming | undefined;
+      if (navigation?.type === 'reload' || navigation?.type === 'back_forward') {
+        Object.assign(positions.current, JSON.parse(sessionStorage.getItem(storageKey) ?? '{}'));
+      }
+    } catch {
+      // In-tab history still works when session storage is unavailable.
+    }
+    const saveOnPageHide = () => {
+      positions.current[router.state.location.key] = window.scrollY;
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(positions.current));
+      } catch {
+        // Storage can be disabled or full.
+      }
+    };
+    window.addEventListener('pagehide', saveOnPageHide);
     const mode = history.scrollRestoration;
     history.scrollRestoration = 'manual';
     const disable = router.enableScrollRestoration(positions.current, () => window.scrollY);
     return () => {
+      window.removeEventListener('pagehide', saveOnPageHide);
       disable();
       history.scrollRestoration = mode;
     };
@@ -24,7 +45,6 @@ export function RouteScrollRestoration({
   useLayoutEffect(() => {
     const from = previous.current;
     previous.current = location;
-    if (from === location) return;
     const saved = action === 'POP' ? positions.current[location.key] : undefined;
     if (saved === undefined && (location.hash || from.pathname === location.pathname)) return;
     const top = saved ?? 0;

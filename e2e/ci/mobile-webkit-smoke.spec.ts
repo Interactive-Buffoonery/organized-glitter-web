@@ -6,6 +6,27 @@ test.describe('mobile WebKit critical interactions', () => {
   // A service worker would answer the status request before page.route sees it.
   test.use({ serviceWorkers: 'block' });
 
+  test('restores scroll after account menu dismissal and navigation', async ({ page }) => {
+    await page.goto('/projects/localproject003');
+    await expect(page.getByRole('button', { name: 'Edit project' })).toBeVisible();
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    await page.evaluate(() => window.scrollTo({ top: 460, behavior: 'instant' }));
+    await expect.poll(scrollY).toBe(460);
+    const menu = page.getByRole('button', { name: 'Open account menu' });
+    for (const navigate of [false, true]) {
+      await menu.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      if (navigate) await page.getByRole('link', { name: 'Stats', exact: true }).click();
+      else await page.getByRole('button', { name: 'Close account menu' }).click();
+      await expect(page.getByRole('dialog')).toBeHidden();
+      if (!navigate) await expect.poll(scrollY).toBe(460);
+    }
+    await expect(page.getByRole('heading', { name: 'Stats', exact: true })).toBeVisible();
+    await expect.poll(scrollY).toBe(0);
+    await page.goBack();
+    await expect.poll(scrollY).toBe(460);
+  });
+
   test('opens the bottom add menu and coloring filters accessibly', async ({ page }) => {
     // The shared QA library has too few statuses to fill the status list.
     const statuses = ['wishlist', 'purchased', 'stash', 'kitted', 'progress', 'completed'];

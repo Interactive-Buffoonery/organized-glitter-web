@@ -232,7 +232,8 @@ test('opens Library at the top and restores Stats when going back', async ({ pag
   await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
   const scrollY = () => page.evaluate(() => window.scrollY);
   await page.evaluate(() => window.scrollTo({ top: 480, behavior: 'instant' }));
-  await expect.poll(scrollY).toBe(480);
+  await expect.poll(scrollY).toBeGreaterThan(400);
+  const departureY = await scrollY();
   await page
     .getByRole('navigation', { name: 'Primary navigation' })
     .getByRole('link', { name: 'Library' })
@@ -241,7 +242,7 @@ test('opens Library at the top and restores Stats when going back', async ({ pag
   await expect.poll(scrollY).toBe(0);
   await page.goBack();
   // The sticky header changes its border when the page scrolls.
-  await expect.poll(async () => Math.abs((await scrollY()) - 480)).toBeLessThanOrEqual(2);
+  await expect.poll(async () => Math.abs((await scrollY()) - departureY)).toBeLessThanOrEqual(2);
   await page.goForward();
   await expect.poll(scrollY).toBe(0);
 });

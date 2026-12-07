@@ -3,7 +3,22 @@ import { expect, test } from '@playwright/test';
 import { expectNoStructuralAxeViolations, pressEscape } from '../a11y/axe-test';
 
 test.describe('mobile WebKit critical interactions', () => {
+  // A service worker would answer the status request before page.route sees it.
+  test.use({ serviceWorkers: 'block' });
+
   test('opens the bottom add menu and coloring filters accessibly', async ({ page }) => {
+    // The shared QA library has too few statuses to fill the status list.
+    const statuses = ['wishlist', 'purchased', 'stash', 'kitted', 'progress', 'completed'];
+    await page.route(
+      url =>
+        /\/projects\/records$/.test(url.pathname) && url.searchParams.get('fields') === 'status',
+      route =>
+        route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: { items: statuses.map(status => ({ status })) },
+        })
+    );
+
     await page.goto('/overview');
     await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible({
       timeout: 15_000,
@@ -47,6 +62,42 @@ test.describe('mobile WebKit critical interactions', () => {
     await page.goto('/dashboard?craft=diamond');
     const diamondStatus = page.getByRole('combobox', { name: /^Status:/ });
     await expect(diamondStatus).toHaveAccessibleName(/^Status: All \d+$/);
+    // The status list opens upward on short screens and must never cut a row in half.
+    const options = page.getByRole('option');
+    const visibleRows = async () => {
+      const list = page.getByRole('listbox').getByRole('presentation').first();
+      const bounds = (await list.boundingBox())!;
+      const listPadding = 4;
+      const rows = await Promise.all((await options.all()).map(row => row.boundingBox()));
+      return rows.map(row => {
+        const top = Math.max(row!.y, bounds.y + listPadding);
+        const bottom = Math.min(row!.y + row!.height, bounds.y + bounds.height - listPadding);
+        return Number(Math.max(0, (bottom - top) / row!.height).toFixed(1));
+      });
+    };
+    const openWithRoomAbove = async (room: number) => {
+      await diamondStatus.evaluate((control, room) => {
+        document.body.style.paddingBlock = '600px';
+        window.scrollBy({ top: control.getBoundingClientRect().top - room, behavior: 'instant' });
+      }, room);
+      await diamondStatus.click();
+      await expect(page.getByRole('listbox')).toHaveAttribute('data-side', 'top');
+    };
+    const rowCount = statuses.length + 1;
+    await page.setViewportSize({ width: 320, height: rowCount * 44 + 180 });
+
+    const roomForEveryRow = rowCount * 44 + 16;
+    await openWithRoomAbove(roomForEveryRow);
+    await expect.poll(visibleRows).toEqual(Array(rowCount).fill(1));
+    await pressEscape(page);
+
+    await openWithRoomAbove(roomForEveryRow - 30);
+    const wholeRows = Array<number>(rowCount - 2).fill(1);
+    await expect.poll(visibleRows).toEqual([...wholeRows, 0, 0]);
+    await page.keyboard.press('End');
+    await expect.poll(visibleRows).toEqual([0, 0, ...wholeRows]);
+    await pressEscape(page);
+
     await diamondStatus.click();
     await page.getByRole('option', { name: /^In progress \d+$/ }).click();
     await expect(diamondStatus).toHaveAccessibleName(/^Status: In progress \d+$/);

@@ -852,3 +852,47 @@
     }
   }
 }
+
+/*
+ * Mobile Library status list. Shows every row when there is room. Otherwise it
+ * shows whole 44px rows, with scroll arrows in fixed gutters so they never cover
+ * a row. Unlayered to override the shared select height limits.
+ */
+.library-status-options {
+  --status-space: var(--radix-select-content-available-height);
+  max-height: var(--status-space);
+
+  & > [data-radix-select-viewport] {
+    scroll-padding-bottom: --spacing(1);
+  }
+
+  @supports (height: round(down, 1px, 1px)) {
+    --status-gutter: 16px;
+    --status-chrome: calc(--spacing(2) + 2px);
+    --status-full: calc(var(--status-rows) * --spacing(11) + var(--status-chrome));
+    /* The full list height when it fits, otherwise 0. */
+    --status-fit: round(down, var(--status-space), var(--status-full));
+    --status-scroll-chrome: calc(var(--status-chrome) + 2 * var(--status-gutter));
+
+    max-height: max(
+      var(--status-fit),
+      var(--status-scroll-chrome) +
+        round(down, var(--status-space) - var(--status-scroll-chrome), --spacing(11))
+    );
+    padding-block: max(0px, var(--status-gutter) - var(--status-fit));
+
+    & > [aria-hidden='true'] {
+      flex: none;
+      height: var(--status-gutter);
+      padding-block: 0;
+    }
+
+    & > [aria-hidden='true']:first-child {
+      margin-top: calc(-1 * var(--status-gutter));
+    }
+
+    & > [aria-hidden='true']:last-child {
+      margin-bottom: calc(-1 * var(--status-gutter));
+    }
+  }
+}

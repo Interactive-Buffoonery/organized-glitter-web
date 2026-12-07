@@ -25,3 +25,12 @@ export function formatLibraryDate(value: string, today = new Date()) {
   if (date.toDateString() === today.toDateString()) return 'Today';
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date);
 }
+
+export function formatKitCardDate(
+  project: Pick<ProjectType, 'status' | 'dateCompleted' | 'updatedAt' | 'createdAt'>
+) {
+  const completed = project.status === 'completed';
+  const value = completed ? project.dateCompleted : project.updatedAt || project.createdAt;
+  const formatted = value && formatLibraryDate(value);
+  return formatted ? `${completed ? 'Finished' : 'Last updated'} ${formatted}` : '';
+}

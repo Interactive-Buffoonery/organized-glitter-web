@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { StatusChips } from './StatusChips';
-import { formatKitMetadata, formatLibraryDate } from './libraryPresentation';
+import { formatKitCardDate, formatKitMetadata, formatLibraryDate } from './libraryPresentation';
 
 describe('library presentation', () => {
   it('keeps All, hides zero counts and wires the full status label', () => {
@@ -41,6 +41,15 @@ describe('library presentation', () => {
     expect(formatLibraryDate('2026-10-18', new Date(2026, 9, 20))).toBe('Oct 18');
     expect(formatLibraryDate('2026-10-20', new Date(2026, 9, 20))).toBe('Today');
     expect(formatLibraryDate('invalid')).toBe('');
+  });
+  it.each([
+    ['completed', '2024-09-30', 'Finished Sep 30'],
+    ['completed', undefined, ''],
+    ['progress', '2024-09-30', 'Last updated Oct 3'],
+  ] as const)('labels the card date for %s with finish date %s', (status, dateCompleted, label) => {
+    expect(
+      formatKitCardDate({ status, dateCompleted, updatedAt: '2024-10-03', createdAt: '2024-09-01' })
+    ).toBe(label);
   });
   it('joins only available kit metadata', () => {
     expect(

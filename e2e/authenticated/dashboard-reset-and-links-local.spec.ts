@@ -225,3 +225,23 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
     await pb.collection('projects').delete(project.id);
   }
 });
+
+test('opens Library at the top and restores Stats when going back', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 568 });
+  await page.goto('/stats');
+  await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  await page.evaluate(() => window.scrollTo({ top: 480, behavior: 'instant' }));
+  await expect.poll(scrollY).toBe(480);
+  await page
+    .getByRole('navigation', { name: 'Primary navigation' })
+    .getByRole('link', { name: 'Library' })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
+  await expect.poll(scrollY).toBe(0);
+  await page.goBack();
+  // The sticky header changes its border when the page scrolls.
+  await expect.poll(async () => Math.abs((await scrollY()) - 480)).toBeLessThanOrEqual(2);
+  await page.goForward();
+  await expect.poll(scrollY).toBe(0);
+});

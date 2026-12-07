@@ -238,15 +238,20 @@ const ProjectDetailView = ({
       <div className="bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md">
         <div
           className={cn(
-            'mx-auto flex items-center justify-between gap-4 py-3',
+            'mx-auto flex items-center justify-between gap-4 py-3 max-[360px]:gap-1',
             isMobile ? 'px-4' : 'max-w-[1200px] px-7'
           )}
         >
           {isFromRandomizer ? (
-            <Button asChild variant="ghost" size="sm" className="gap-1.5 pointer-coarse:min-h-11">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="min-w-11 shrink gap-1.5 max-[360px]:size-11 max-[360px]:p-0 pointer-coarse:min-h-11"
+            >
               <Link to={randomizerHref}>
                 <ChevronLeft className="size-4" />
-                {backLabel}
+                <span className="truncate max-[360px]:sr-only">{backLabel}</span>
               </Link>
             </Button>
           ) : (
@@ -255,10 +260,10 @@ const ProjectDetailView = ({
               onClick={handleBackToDashboard}
               variant="ghost"
               size="sm"
-              className="min-h-11 gap-1.5"
+              className="min-h-11 min-w-11 shrink gap-1.5 max-[360px]:size-11 max-[360px]:p-0"
             >
               <ChevronLeft className="size-4" />
-              {backLabel}
+              <span className="truncate max-[360px]:sr-only">{backLabel}</span>
             </Button>
           )}
           <div className="flex items-center gap-1.5">

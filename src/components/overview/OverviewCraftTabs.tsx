@@ -40,7 +40,7 @@ export function OverviewCraftTabs({
       variant="glass"
       ariaLabel="Filter active projects"
       className="w-fit max-w-full"
-      buttonClassName="min-h-9 flex-none px-2.5 whitespace-nowrap"
+      buttonClassName="min-h-9 flex-none pointer-coarse:min-w-11 px-2.5 whitespace-nowrap max-[360px]:flex-initial max-[360px]:px-0.5 max-[360px]:whitespace-normal"
       onValueChange={next => {
         onValueChange(next);
         if (next !== value) {

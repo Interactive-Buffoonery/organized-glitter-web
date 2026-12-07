@@ -110,7 +110,7 @@ const BottomNavigation = memo(() => {
         aria-label="Bottom navigation"
         className="border-border bg-background/90 fixed right-0 bottom-0 left-0 z-50 border-t-[length:var(--bottom-nav-border-width)] backdrop-blur-md"
       >
-        <div className="flex h-[var(--bottom-nav-content-height)] items-center justify-around px-2">
+        <div className="flex h-[var(--bottom-nav-content-height)] items-center justify-around px-2 max-[22.5rem]:[&_[data-slot=button]]:px-1.5">
           {NAVIGATION_ITEMS.slice(0, 2).map(({ label, icon: Icon, path, ariaLabel }) => {
             const isActive = isNavigationItemActive(path, location.pathname);
 

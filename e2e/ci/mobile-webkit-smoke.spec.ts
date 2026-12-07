@@ -85,6 +85,9 @@ test.describe('mobile WebKit critical interactions', () => {
     };
     const rowCount = statuses.length + 1;
     await page.setViewportSize({ width: 320, height: rowCount * 44 + 180 });
+    await expect(page.getByRole('button', { name: 'Open account menu' })).toBeInViewport({
+      ratio: 1,
+    });
 
     const roomForEveryRow = rowCount * 44 + 16;
     await openWithRoomAbove(roomForEveryRow);

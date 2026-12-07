@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -97,7 +97,11 @@ export function LibraryStatusFilter<T extends string>({
             >
               <SelectValue id={statusValueId}>{summary}</SelectValue>
             </SelectTrigger>
-            <SelectContent className="max-h-[min(60vh,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)]">
+            <SelectContent
+              collisionPadding={4}
+              className="library-status-options w-[var(--radix-select-trigger-width)]"
+              style={{ '--status-rows': visibleOptions.length } as CSSProperties}
+            >
               {visibleOptions.map(option => (
                 <SelectItem key={option.value} value={option.value} className={optionClassName}>
                   <StatusOptionLabel {...option} />

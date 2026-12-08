@@ -10,6 +10,7 @@ export const browserSpecInventory = {
     'authenticated/project-delete-atomic-local.spec.ts',
     'authenticated/project-field-clearing.spec.ts',
     'authenticated/session-expiry-local.spec.ts',
+    'authenticated/tag-tracker-access-local.spec.ts',
     'ci/coloring-book-create-flow.spec.ts',
     'ci/mobile-webkit-smoke.spec.ts',
     'pwa-safe-area.spec.ts',

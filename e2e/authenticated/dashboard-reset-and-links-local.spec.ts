@@ -414,6 +414,14 @@ test('returns from nested coloring pages to the original Library entry', async (
   await back.click();
   await expect(page).toHaveURL(url => url.pathname + url.search === library);
   await expect.poll(scrollY).toBe(0);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/overview');
+  await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+  await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
+  await navigation.getByRole('link', { name: title, exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
+  await expect(page).toHaveURL(/\/overview$/);
 });
 
 test('keeps a pending company edit open and allows retry after failure', async ({ page }) => {

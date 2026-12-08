@@ -173,6 +173,8 @@ function LeadReport({
   const leadLabel =
     timeScope.kind === 'year' ? `Completed in ${timeScope.year}` : 'Completed, all time';
   const leadTotal = timeScope.kind === 'year' ? total : queries.yearly.data?.total;
+  const completionCount = leadTotal ?? points.reduce((sum, point) => sum + point.count, 0);
+  const completionSummary = `${formatStatsNumber(completionCount)} ${countUnit(completionCount, unit)} ${completionCount === 1 ? 'was' : 'were'} completed`;
 
   const leadNumber = (
     <div className="space-y-3">
@@ -206,8 +208,8 @@ function LeadReport({
       title={`${title} completion chart`}
       summary={
         timeScope.kind === 'year'
-          ? `${title} has ${formatStatsNumber(leadTotal)} completions in ${timeScope.year}. Each point compares the month with the previous year.`
-          : `${title} has ${formatStatsNumber(leadTotal)} all-time completions by year.`
+          ? `${completionSummary} in ${timeScope.year}. Each point compares the month with the previous year.`
+          : `${completionSummary} across all years.`
       }
       points={points}
       scope={timeScope}

@@ -44,7 +44,12 @@ export function AddNoteCTA({ visibleTab, sourceId, verticals, target }: AddNoteC
 
   return (
     <>
-      <Button type="button" size="sm" onClick={openNoteComposer}>
+      <Button
+        type="button"
+        size="sm"
+        className="max-sm:min-h-11 pointer-coarse:min-h-11"
+        onClick={openNoteComposer}
+      >
         <Plus aria-hidden="true" className="size-4" />
         Add note
       </Button>

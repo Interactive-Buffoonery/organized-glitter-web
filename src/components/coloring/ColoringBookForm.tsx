@@ -1,3 +1,4 @@
+import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, RefObject } from 'react';
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
@@ -399,6 +400,8 @@ export function ColoringBookForm({
     await submitValues();
   };
 
+  const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLFormElement>();
+
   const submitValues = async () => {
     if (isSaving || submitLockRef.current || draftBlocked) return false;
 
@@ -406,7 +409,10 @@ export function ColoringBookForm({
       existingTotalPages: initialBook?.totalPages,
     });
     setFieldErrors(validation.fieldErrors);
-    if (!validation.isValid || !validation.values) return false;
+    if (!validation.isValid || !validation.values) {
+      focusInvalidField();
+      return false;
+    }
 
     submitLockRef.current = true;
     setIsSubmitLocked(true);
@@ -463,6 +469,7 @@ export function ColoringBookForm({
 
   return (
     <form
+      ref={fieldsRef}
       id={formId}
       onSubmit={handleSubmit}
       onReset={event => {

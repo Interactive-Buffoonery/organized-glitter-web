@@ -97,8 +97,16 @@ test.describe('coloring book UI creation', () => {
       timeout: 15_000,
     });
 
-    await page.getByRole('textbox', { name: 'Title *', exact: true }).fill(title);
-    await page.getByRole('spinbutton', { name: 'Pages *' }).fill('2');
+    const titleField = page.getByRole('textbox', { name: 'Title *', exact: true });
+    const pageCount = page.getByRole('spinbutton', { name: 'Pages *' });
+    await pageCount.fill('2');
+    await page.getByRole('button', { name: 'Add book', exact: true }).click();
+    await expect(titleField).toHaveAccessibleDescription('Title is required');
+    await expect(titleField).toBeFocused();
+    await expect(titleField).toBeInViewport({ ratio: 1 });
+    await expect(pageCount).toHaveValue('2');
+
+    await titleField.fill(title);
     await expect.poll(() => hasColoringBookDraft(page, title)).toBe(true);
     await page.getByRole('button', { name: 'Add book', exact: true }).click();
 

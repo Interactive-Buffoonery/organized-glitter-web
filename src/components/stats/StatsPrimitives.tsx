@@ -66,7 +66,7 @@ export function StatsScopeControl({
       value={value}
       onValueChange={onValueChange}
       className="w-full flex-wrap gap-1 sm:w-auto sm:min-w-[420px]"
-      buttonClassName="flex-auto whitespace-normal"
+      buttonClassName="flex-auto px-2 leading-tight whitespace-nowrap max-[360px]:whitespace-normal sm:px-3"
       options={options}
     />
   );
@@ -341,7 +341,8 @@ export function LeadCompletionChart({
       <div ref={svgRef} className="relative h-[220px] w-full md:h-[260px]">
         <svg
           role="group"
-          aria-labelledby={`${chartId}-title ${chartId}-summary`}
+          aria-labelledby={`${chartId}-title`}
+          aria-describedby={`${chartId}-summary`}
           viewBox={`0 0 ${width} ${height}`}
           className="size-full overflow-visible"
         >
@@ -706,7 +707,7 @@ function MostRepresentedSwitcher({ groups, value, onValueChange }: MostRepresent
           type="button"
           aria-pressed={value === group.key}
           className={cn(
-            'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+            'focus-visible:ring-ring rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none max-sm:min-h-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
             value === group.key
               ? 'bg-primary/10 text-primary'
               : 'text-muted-foreground hover:text-foreground'

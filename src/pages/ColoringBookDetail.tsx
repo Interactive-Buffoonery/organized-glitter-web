@@ -50,6 +50,7 @@ import type { Tag } from '@/types/tag';
 import {
   ColoringLibraryReturnContext,
   getColoringDashboardReturnPath,
+  OVERVIEW_PATH,
 } from './coloringBookNavigation';
 
 const ColoringBookDetail = () => {
@@ -233,7 +234,7 @@ const ColoringBookDetail = () => {
           kind="book"
           error={displayedBookError}
           backPath={dashboardPath}
-          backLabel="Back to coloring"
+          backLabel={dashboardPath === OVERVIEW_PATH ? 'Back to Overview' : 'Back to coloring'}
           onRetry={retryBook}
           isRetrying={bookRetry.isRetrying}
         />

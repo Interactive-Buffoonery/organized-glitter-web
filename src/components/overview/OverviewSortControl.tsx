@@ -90,7 +90,7 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
       type="button"
       variant="outline"
       size="sm"
-      className="h-10 gap-2"
+      className="h-10 gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
       aria-label={`Sort activity by ${selectedOption.label}`}
     >
       <ArrowUpDown className="size-4" aria-hidden="true" />
@@ -105,7 +105,7 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
           type="button"
           variant="outline"
           size="sm"
-          className="h-10 gap-2"
+          className="min-h-11 gap-2"
           aria-label={`Sort activity by ${selectedOption.label}`}
           onClick={() => setOpen(true)}
         >

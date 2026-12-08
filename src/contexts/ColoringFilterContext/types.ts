@@ -100,7 +100,6 @@ export function getColoringFilterPanelCount(filters: ColoringFilterState): numbe
   if (filters.mysteryOnly) count++;
   if (filters.selectedStatuses.length === 0 && filters.includeArchived) count++;
   if (filters.selectedStatuses.length === 0 && filters.includeDestashed) count++;
-  count += filters.selectedStatuses.length;
   count += filters.selectedPublishers.length;
   count += filters.selectedIllustrators.length;
   count += filters.selectedTags.length;
@@ -108,7 +107,11 @@ export function getColoringFilterPanelCount(filters: ColoringFilterState): numbe
 }
 
 export function getActiveColoringFilterCount(filters: ColoringFilterState): number {
-  return getColoringFilterPanelCount(filters) + Number(filters.searchTerm.trim() !== '');
+  return (
+    getColoringFilterPanelCount(filters) +
+    filters.selectedStatuses.length +
+    Number(filters.searchTerm.trim() !== '')
+  );
 }
 
 const ACTIVE_KEYS: Array<keyof ColoringFilterState> = [

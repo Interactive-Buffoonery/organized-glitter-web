@@ -1,5 +1,7 @@
 import { createContext } from 'react';
 
+export const OVERVIEW_PATH = '/overview';
+
 const COLORING_DASHBOARD_PATH = '/dashboard?craft=coloring';
 
 export const ColoringLibraryReturnContext = createContext<
@@ -7,6 +9,7 @@ export const ColoringLibraryReturnContext = createContext<
 >(() => null);
 
 export const getColoringDashboardReturnPath = (returnTo: unknown): string => {
+  if (returnTo === OVERVIEW_PATH) return OVERVIEW_PATH;
   if (typeof returnTo !== 'string') return COLORING_DASHBOARD_PATH;
   try {
     const parsed = new URL(returnTo, 'https://navigation.invalid');

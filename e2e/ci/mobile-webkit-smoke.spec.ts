@@ -68,6 +68,12 @@ test.describe('mobile WebKit critical interactions', () => {
     await menu.getByRole('menuitemcheckbox', { name: /^In progress \d+$/ }).click();
     await expect(page.getByRole('button', { name: /^Status: In progress \d+$/ })).toBeVisible();
     await expect(page).toHaveURL(/status=in_progress/);
+    await page.getByRole('button', { name: 'Open filters', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Filters' });
+    await panel.getByRole('checkbox', { name: 'Mystery books only' }).check();
+    await panel.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(panel.getByRole('checkbox', { name: 'Mystery books only' })).not.toBeChecked();
+    await expect(page).toHaveURL(/status=in_progress/);
     await expectNoStructuralAxeViolations(page);
   });
 

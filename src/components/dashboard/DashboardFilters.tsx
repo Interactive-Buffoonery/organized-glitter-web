@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { GlassPanel } from '@/components/ui/glass-panel';
 import { Label } from '@/components/ui/label';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
-import { getDashboardFilterPanelSummary } from '@/contexts/FilterContext/types';
+import { getDashboardFilterSummary } from '@/contexts/FilterContext/types';
 import { useAvailableYears } from '@/hooks/queries/useAvailableYears';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { AnalyticsEvent } from '@/services/analytics-events';
@@ -46,7 +46,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
       updateArtist,
       updateDrillShape,
       updateYearFinished,
-      clearActiveFilters,
+      clearPanelFilters,
       updateViewType,
       updateTags,
     } = useFilterHelpers();
@@ -87,7 +87,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
     const includeDestashed = filters.includeDestashed;
     const includeArchived = filters.includeArchived;
     const viewType = filters.viewType;
-    const filterPanelSummary = getDashboardFilterPanelSummary(filters);
+    const filterPanelSummary = getDashboardFilterSummary(filters);
 
     const content = (
       <>
@@ -220,7 +220,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
             <Button
               type="button"
               variant="outline"
-              onClick={clearActiveFilters}
+              onClick={clearPanelFilters}
               className="w-full"
               data-testid="reset-filters-button"
             >

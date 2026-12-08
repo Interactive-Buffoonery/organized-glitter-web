@@ -8,9 +8,9 @@ const ProjectNotFound = () => {
       <p className="text-muted-foreground mb-6">
         The project you're looking for doesn't exist or has been removed.
       </p>
-      <Link to="/dashboard">
-        <Button variant="glass">Return to Library</Button>
-      </Link>
+      <Button asChild variant="glass">
+        <Link to="/dashboard">Return to Library</Link>
+      </Button>
     </div>
   );
 };

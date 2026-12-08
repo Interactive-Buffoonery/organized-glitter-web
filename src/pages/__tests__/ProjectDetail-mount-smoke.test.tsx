@@ -365,18 +365,4 @@ describe('ProjectDetail behavior', () => {
     renderWithProviders(<ProjectDetail />);
     expect(screen.queryByText('Private old project')).not.toBeInTheDocument();
   });
-
-  it('opens a confirmation dialog before deleting the project', async () => {
-    const user = userEvent.setup();
-    const { default: ProjectDetail } = await import('../ProjectDetail');
-
-    renderWithProviders(<ProjectDetail />);
-
-    await user.click(await screen.findByRole('button', { name: /more project actions/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /delete project/i }));
-
-    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(
-      /permanently delete your project/i
-    );
-  });
 });

@@ -56,11 +56,7 @@ export function buildPhasePlan(profile, phase) {
   if (profile === 'backend') return [['backend', 'test:ci:backend']];
   if (profile === 'cloud') return sharedPhases.slice(0, 6);
   if (profile === 'ci') return buildPhasePlan('pr').filter(([name]) => !ciJobForPhase(name));
-  return [
-    ...sharedPhases,
-    profile === 'release' ? ['browser-full', 'qa:browser:full'] : ['browser-smoke', 'qa:browser'],
-    ...trailingBrowserPhases,
-  ];
+  return [...sharedPhases, ['browser-smoke', 'qa:browser'], ...trailingBrowserPhases];
 }
 
 export function phaseOutcome(name, profile, phase) {

@@ -52,20 +52,67 @@ describe('local validation orchestrator', () => {
       'utf8'
     );
     const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
-    const command = gate.match(/run: (.+)/)[1];
+    const command = gate.split('        run: |\n')[1];
     const success = {
       SCOPE_RESULT: 'success',
       BACKEND_RESULT: 'success',
       VALIDATION_RESULT: 'success',
+      REUSED_RUN: '',
     };
-    expect(spawnSync('sh', ['-c', command], { env: success }).status).toBe(0);
-    for (const phase of Object.keys(success)) {
+    expect(spawnSync('bash', ['-c', command], { env: success }).status).toBe(0);
+    for (const phase of ['SCOPE_RESULT', 'BACKEND_RESULT', 'VALIDATION_RESULT']) {
       for (const outcome of ['failure', 'cancelled', 'skipped', '']) {
         expect(
-          spawnSync('sh', ['-c', command], { env: { ...success, [phase]: outcome } }).status
+          spawnSync('bash', ['-c', command], { env: { ...success, [phase]: outcome } }).status
         ).not.toBe(0);
       }
     }
+  });
+
+  it('requires the dev push to match the merge queue proof before skipping validation', () => {
+    const workflow = readFileSync(
+      new URL('../../.github/workflows/ci.yml', import.meta.url),
+      'utf8'
+    );
+    const scope = workflow.split('  scope:')[1].split('  static-checks:')[0];
+    expect(scope).toContain("github.event_name == 'push' && github.ref == 'refs/heads/dev'");
+    expect(scope).toContain('!github.event.created && !github.event.forced');
+    expect(scope).toContain('CI_BASE_SHA: ${{ steps.scope.outputs.base_sha }}');
+    expect(workflow).toContain("github.event.merge_group.base_ref == 'refs/heads/dev'");
+    const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
+    expect(gate).toContain('REUSED_RUN: ${{ needs.scope.outputs.reused_run }}');
+    const command = gate.split('        run: |\n')[1];
+    const reuse = {
+      SCOPE_RESULT: 'success',
+      BACKEND_RESULT: 'skipped',
+      VALIDATION_RESULT: 'skipped',
+      REUSED_RUN: '42',
+    };
+    expect(spawnSync('bash', ['-c', command], { env: reuse }).status).toBe(0);
+    for (const run of ['', 'true', '0', '-42', '042']) {
+      expect(
+        spawnSync('bash', ['-c', command], { env: { ...reuse, REUSED_RUN: run } }).status
+      ).not.toBe(0);
+    }
+    for (const phase of ['SCOPE_RESULT', 'BACKEND_RESULT', 'VALIDATION_RESULT']) {
+      for (const outcome of ['failure', 'cancelled', 'skipped', 'success', '']) {
+        if (outcome === reuse[phase]) continue;
+        expect(
+          spawnSync('bash', ['-c', command], { env: { ...reuse, [phase]: outcome } }).status
+        ).not.toBe(0);
+      }
+    }
+  });
+
+  it('runs publication security even when other checks qualify for reuse', () => {
+    const workflow = readFileSync(
+      new URL('../../.github/workflows/ci.yml', import.meta.url),
+      'utf8'
+    );
+    const publication = workflow.split('  publication-security:')[1].split('  browser-image:')[0];
+    expect(publication).not.toContain('reused_run');
+    expect(publication).toContain('run: pnpm test:ci:build');
+    expect(publication).toContain('run: pnpm test:publication');
   });
 
   it('delegates built-app browser suites from cloud to complete PR validation', () => {

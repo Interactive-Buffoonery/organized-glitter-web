@@ -54,15 +54,22 @@ No branch protection or repository permissions are changed by this work.
 
 The `dev` merge queue runs the same workflow on `merge_group` events. Each queue
 run compares the queued commit with the queue base SHA, so it checks a PR
-together with `dev` and every PR ahead of it.
+together with `dev` and every PR ahead of it. A normal `dev` push can reuse a
+successful run of this workflow for the same head and comparison base. CI runs
+every check when the receipt is missing, expired, or differs from the push.
+Publication security always runs because it also scans fetched Git history.
+The push still reports its own `Complete PR validation`, `CI result`, and
+`Publication security`. The Spacefast preview gate verifies the last two
+checks on the exact current `dev` commit.
 
 Actions uses ordinary `pull_request` semantics, read-only contents permission,
 no persisted checkout credentials, bounded timeouts and cancellation of
-superseded PR runs. No privileged PR-code trigger or production service is
-used. Only the sanitized phase report is written to the job summary. **No
-artifacts are uploaded**, so databases, authentication state, traces, images,
-runtime logs and private files have no artifact retention. Keep local reports
-private unless reviewed for publication.
+superseded PR runs. The scope job also has read-only Actions permission to
+look up merge queue runs and receipts. No privileged PR-code trigger or production service is
+used. CI publishes sanitized phase summaries and a two-day merge queue receipt
+containing the branch name and two public commit IDs. Databases, authentication
+state, traces, images, runtime logs and private files stay on the runner. Keep
+local reports private unless reviewed for publication.
 
 `pnpm test:release` retains its broader local browser selection. After backend
 passes, local gates may write the advisory [native sync report](../native-sync-report.md);

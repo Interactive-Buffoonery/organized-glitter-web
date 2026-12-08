@@ -97,10 +97,20 @@ const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDi
     <Dialog
       open
       onOpenChange={open => {
-        if (!open) onClose();
+        if (!open && !isUpdatingRef.current) onClose();
       }}
     >
-      <DialogContent layout="keyboard-safe" onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent
+        layout="keyboard-safe"
+        showCloseButton={!isUpdatePending}
+        onCloseAutoFocus={onCloseAutoFocus}
+        onEscapeKeyDown={event => {
+          if (isUpdatingRef.current) event.preventDefault();
+        }}
+        onInteractOutside={event => {
+          if (isUpdatingRef.current) event.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Edit Company</DialogTitle>
           <DialogDescription>

@@ -10,7 +10,7 @@ export function RouteScrollRestoration({
   const action = useNavigationType();
   const previous = useRef(location);
   const positions = useRef<Record<string, number>>({});
-  const libraryFocus = useRef(new Map<string, string>());
+  const returnFocus = useRef(new Map<string, string>());
   const pendingRestore = useRef<{ top: number; focusId?: string } | null>(null);
 
   useLayoutEffect(() => {
@@ -39,8 +39,14 @@ export function RouteScrollRestoration({
     const disable = router.enableScrollRestoration(positions.current, () => {
       const { location: leaving } = router.state;
       const focused = document.activeElement;
-      if (leaving.pathname === '/dashboard' && focused?.id.startsWith('library-item-')) {
-        libraryFocus.current.set(leaving.key, focused.id);
+      const focusPrefix =
+        leaving.pathname === '/dashboard'
+          ? 'library-item-'
+          : leaving.pathname === '/overview'
+            ? 'overview-item-'
+            : undefined;
+      if (focusPrefix && focused?.id.startsWith(focusPrefix)) {
+        returnFocus.current.set(leaving.key, focused.id);
       }
       return window.scrollY;
     });
@@ -68,7 +74,7 @@ export function RouteScrollRestoration({
       return;
     const restoration = carried ?? {
       top: saved ?? 0,
-      focusId: action === 'POP' ? libraryFocus.current.get(location.key) : undefined,
+      focusId: action === 'POP' ? returnFocus.current.get(location.key) : undefined,
     };
     const restore = () => {
       if (window.scrollY !== restoration.top)

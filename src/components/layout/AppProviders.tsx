@@ -10,6 +10,7 @@ import { PrivateFileTokenProvider } from '@/contexts/PrivateFileTokenContext';
 import { MetadataProvider } from '@/contexts/MetadataContext';
 import FeedbackDialogProvider from '@/components/FeedbackDialogProvider';
 import { AnalyticsProvider } from '@/components/AnalyticsProvider';
+import { RouteScrollRestoration } from '@/components/routing/RouteScrollRestoration';
 import { AppRouterError } from '@/components/routing/AppRouterError';
 import { AccountThemeSync } from '@/components/theme/AccountThemeSync';
 import { ThemeClassSync } from '@/components/theme/ThemeClassSync';
@@ -41,6 +42,7 @@ const AppProviderContents: React.FC = () => {
   const children = useContext(AppContentContext);
   return (
     <>
+      <RouteScrollRestoration router={router} />
       <CacheCleanupHandler />
       <DeletionBootstrap>
         <AuthProvider>

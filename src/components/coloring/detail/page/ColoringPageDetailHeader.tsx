@@ -22,7 +22,7 @@ export function ColoringPageNavigation({
 }) {
   return (
     <nav aria-label="Coloring page" className="flex items-center justify-between gap-2">
-      <Button asChild variant="ghost" size="touch" className="min-w-0 px-2">
+      <Button asChild variant="ghost" size="touch" className="min-w-0 shrink justify-start px-2">
         <Link to={getColoringBookDetailPath(book.id, returnTo)}>
           <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate">{book.title}</span>

@@ -11,6 +11,7 @@ export function RouteScrollRestoration({
   const previous = useRef(location);
   const positions = useRef<Record<string, number>>({});
   const libraryFocus = useRef(new Map<string, string>());
+  const pendingRestore = useRef<{ top: number; focusId?: string } | null>(null);
 
   useLayoutEffect(() => {
     // Browsers can commit the reloaded entry before pagehide runs.
@@ -54,31 +55,49 @@ export function RouteScrollRestoration({
     const from = previous.current;
     previous.current = location;
     const saved = action === 'POP' ? positions.current[location.key] : undefined;
-    if (saved === undefined && (location.hash || from.pathname === location.pathname)) return;
-    const top = saved ?? 0;
-    let focusId = action === 'POP' ? libraryFocus.current.get(location.key) : undefined;
+    // Library settings can replace the URL with the same value while the
+    // returned page is still loading. Finish restoring against the new key.
+    const sameUrlReplacement =
+      action === 'REPLACE' &&
+      from.pathname === location.pathname &&
+      from.search === location.search &&
+      from.hash === location.hash;
+    const carried = sameUrlReplacement ? pendingRestore.current : null;
+    pendingRestore.current = null;
+    if (!carried && saved === undefined && (location.hash || from.pathname === location.pathname))
+      return;
+    const restoration = carried ?? {
+      top: saved ?? 0,
+      focusId: action === 'POP' ? libraryFocus.current.get(location.key) : undefined,
+    };
     const restore = () => {
-      if (window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' });
-      if (!focusId || document.activeElement !== document.body) return;
-      const target = document.getElementById(focusId);
+      if (window.scrollY !== restoration.top)
+        window.scrollTo({ top: restoration.top, behavior: 'instant' });
+      if (!restoration.focusId || document.activeElement !== document.body) return;
+      const target = document.getElementById(restoration.focusId);
       if (target?.getClientRects().length) {
         target.focus({ preventScroll: true });
-        focusId = undefined;
+        restoration.focusId = undefined;
       }
     };
     restore();
-    if (top === 0 && !focusId) return;
+    if (restoration.top === 0 && !restoration.focusId) return;
 
     // Loading views can grow, shrink, and grow again as route data arrives.
+    pendingRestore.current = restoration;
     const observer = new ResizeObserver(restore);
     const stop = () => {
       observer.disconnect();
-      for (const event of interactions) window.removeEventListener(event, stop, true);
+      for (const event of interactions) window.removeEventListener(event, cancel, true);
+    };
+    const cancel = () => {
+      pendingRestore.current = null;
+      stop();
     };
     const interactions = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
     observer.observe(document.body);
     for (const event of interactions)
-      window.addEventListener(event, stop, { capture: true, passive: true });
+      window.addEventListener(event, cancel, { capture: true, passive: true });
     return stop;
   }, [action, location]);
   return null;

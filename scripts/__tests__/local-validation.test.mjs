@@ -39,6 +39,11 @@ describe('local validation orchestrator', () => {
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
     expect(browser).toContain('image: ${{ needs.browser-image.outputs.image }}');
+    const trustCheckout = 'run: git config --global --add safe.directory "$GITHUB_WORKSPACE"';
+    expect(browser).toContain(trustCheckout);
+    expect(browser.indexOf(trustCheckout)).toBeLessThan(
+      browser.indexOf('uses: ./.github/actions/setup-project')
+    );
     expect(browser).not.toMatch(/playwright install(?:-deps)?/);
     expect(workflow).toContain('run: node scripts/resolve-playwright-image.mjs');
     expect(workflow).toContain('needs: [scope, backend-validation, validation-phase]');

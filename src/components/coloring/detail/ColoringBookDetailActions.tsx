@@ -22,6 +22,7 @@ import { buttonVariants } from '@/components/ui/variants';
 
 interface ColoringBookDetailActionsProps {
   dashboardPath: string;
+  onLibraryBack?: () => void;
   updatePending: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -29,13 +30,29 @@ interface ColoringBookDetailActionsProps {
 
 export const ColoringBookDetailActions = ({
   dashboardPath,
+  onLibraryBack,
   updatePending,
   onEdit,
   onDelete,
 }: ColoringBookDetailActionsProps) => (
   <div className="flex items-center justify-between gap-3">
     <Button asChild variant="ghost" size="sm" className="pointer-coarse:min-h-11">
-      <Link to={dashboardPath}>
+      <Link
+        to={dashboardPath}
+        onClick={event => {
+          if (
+            !onLibraryBack ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.shiftKey
+          )
+            return;
+          event.preventDefault();
+          onLibraryBack();
+        }}
+      >
         <ChevronLeft className="mr-2 size-4" />
         Coloring books
       </Link>

@@ -16,7 +16,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProjectType, ProjectStatus, ProgressNote } from '@/types/project';
-import type { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
 import { useProjectKitRelations } from '@/hooks/mutations/useProjectKitRelations';
 import { ProjectCoverViewer } from '@/components/projects/ProjectCoverViewer';
 import ProjectCoverImageEditor from '@/components/projects/ProjectCoverImageEditor';
@@ -55,8 +54,6 @@ interface ProjectDetailViewProps {
       selectedProjects: string[];
       shareUrl: string;
     };
-    /** Forwarded from the dashboard so the back button can restore filters. */
-    dashboardContext?: DashboardFilterContext;
   };
   onStatusChange: (status: ProjectStatus) => void;
   statusTriggerRef?: RefObject<HTMLButtonElement | null>;
@@ -209,13 +206,12 @@ const ProjectDetailView = ({
     navigationState?.from === 'randomizer' && Boolean(navigationState?.randomizerState);
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
   const backLabel = isFromRandomizer ? 'Back to Randomizer' : 'Back to Library';
-  const dashboardContext = navigationState?.dashboardContext;
+  const fromLibrary = navigationState?.from === 'library';
 
   const handleBackToDashboard = useCallback(() => {
-    navigate('/dashboard', {
-      state: dashboardContext ? { navigationContext: dashboardContext } : null,
-    });
-  }, [navigate, dashboardContext]);
+    if (fromLibrary) navigate(-1);
+    else navigate('/dashboard');
+  }, [navigate, fromLibrary]);
 
   const note = (
     <section className="group/notes border-border/60 border-t pt-6">

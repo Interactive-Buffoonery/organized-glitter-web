@@ -277,3 +277,69 @@ test('opens Library at the top and restores history across reload', async ({ pag
   await page.goForward();
   await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
 });
+
+test('kit Back returns to the scrolled Library entry and direct links open at the top', async ({
+  page,
+}) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library kit history' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const fixtureIds: string[] = [];
+
+  try {
+    for (const title of ['History kit A', 'History kit B', 'History kit C', 'History kit D']) {
+      const project = await pb.collection('projects').create({
+        user: user.id,
+        title,
+        status: 'completed',
+        company: 'localcompany001',
+        kit_category: 'full',
+        drill_shape: 'square',
+        date_completed: '2024-12-12',
+      });
+      fixtureIds.push(project.id);
+    }
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'grid'));
+    const library = '/dashboard?status=completed&sort=kit_name&dir=asc';
+    await page.goto(library);
+    const card = page.getByRole('button', { name: /Open project History kit D/ });
+    await card.evaluate(element =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' })
+    );
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const previousY = await scrollY();
+    expect(previousY).toBeGreaterThan(200);
+    const detail = `/projects/${fixtureIds.at(-1)}`;
+    const back = page.getByRole('button', { name: 'Back to Library' });
+
+    await card.focus();
+    await card.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${detail}$`));
+    await back.click();
+    await expect(page).toHaveURL(new RegExp(`${library.replace('?', '\\?')}$`));
+    await expect(card).toBeInViewport();
+    await expect(card).toBeFocused();
+    const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+    if (screenshots) await page.screenshot({ path: `${screenshots}/library-back-320.png` });
+    await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+
+    await page.goForward();
+    await expect(back).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeInViewport();
+    await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+
+    await page.goto(detail);
+    await back.click();
+    await expect(page.getByTestId('library-page-heading')).toBeVisible();
+    await expect.poll(scrollY).toBe(0);
+  } finally {
+    for (const id of fixtureIds) await pb.collection('projects').delete(id);
+  }
+});

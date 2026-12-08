@@ -22,8 +22,9 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
 
   return (
     <Link
+      id={`library-item-book-row-${book.id}`}
       to={getColoringBookDetailPath(book.id, returnTo)}
-      state={{ returnTo }}
+      state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
       role="listitem"
       className="glow-hover text-card-foreground focus-visible:ring-ring group border-border bg-card hover:border-primary/20 flex w-full overflow-hidden rounded-xl border text-left shadow-sm transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:outline-none"
     >

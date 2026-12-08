@@ -87,9 +87,9 @@ const ColoringBookDetail = () => {
       ? hasSessionDraft(sessionDraftKeys.coloringBookEdit(id, 'drawer'), user.id)
       : false
   );
-  const requestedReturnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const returnState = location.state as { returnTo?: unknown; fromLibrary?: boolean } | null;
   const dashboardPath = getColoringDashboardReturnPath(
-    requestedReturnTo ?? new URLSearchParams(location.search).get('returnTo')
+    returnState?.returnTo ?? new URLSearchParams(location.search).get('returnTo')
   );
   // Dismiss splash on mount; book detail still uses in-app loading UI.
   useAppReady();
@@ -274,6 +274,7 @@ const ColoringBookDetail = () => {
       <section className="container mx-auto space-y-6 px-4 py-6 lg:py-8">
         <ColoringBookDetailActions
           dashboardPath={dashboardPath}
+          onLibraryBack={returnState?.fromLibrary ? () => navigate(-1) : undefined}
           updatePending={updateBook.isPending}
           onEdit={() => setEditDrawerOpen(true)}
           onDelete={handleDelete}

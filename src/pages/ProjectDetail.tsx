@@ -42,7 +42,6 @@ import { useProjectDetailQuery } from '@/hooks/queries/useProjectDetailQuery';
 import type { NavigationContext } from '@/hooks/useNavigateToProject';
 import ProjectEditDrawer from '@/components/projects/ProjectEditDrawer';
 import { hasSessionDraft } from '@/services/auth/sessionRecovery';
-import type { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
 import { ProjectStatus, ProjectType } from '@/types/project';
 
 import LoadingState from '@/components/projects/LoadingState';
@@ -96,8 +95,6 @@ const ProjectDetail = () => {
     projectData?: ProjectType;
     timestamp?: number;
     navigationContext?: NavigationContext;
-    /** Snapshot of the dashboard view at navigation time. Forwarded back. */
-    dashboardContext?: DashboardFilterContext;
     from?: string;
     randomizerState?: {
       selectedProjects: string[];
@@ -271,7 +268,6 @@ const ProjectDetail = () => {
                 ? {
                     from: navigationState.from,
                     randomizerState: navigationState.randomizerState,
-                    dashboardContext: navigationState.dashboardContext,
                   }
                 : undefined
             }

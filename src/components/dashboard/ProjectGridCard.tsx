@@ -35,6 +35,7 @@ const ProjectGridCardComponent = ({
 
   return (
     <button
+      id={`library-item-kit-card-${project.id}`}
       type="button"
       onClick={handleClick}
       className={cn(

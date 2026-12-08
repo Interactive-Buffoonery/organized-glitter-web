@@ -10,6 +10,7 @@ export function RouteScrollRestoration({
   const action = useNavigationType();
   const previous = useRef(location);
   const positions = useRef<Record<string, number>>({});
+  const libraryFocus = useRef(new Map<string, string>());
 
   useLayoutEffect(() => {
     // Browsers can commit the reloaded entry before pagehide runs.
@@ -34,7 +35,14 @@ export function RouteScrollRestoration({
     window.addEventListener('pagehide', saveOnPageHide);
     const mode = history.scrollRestoration;
     history.scrollRestoration = 'manual';
-    const disable = router.enableScrollRestoration(positions.current, () => window.scrollY);
+    const disable = router.enableScrollRestoration(positions.current, () => {
+      const { location: leaving } = router.state;
+      const focused = document.activeElement;
+      if (leaving.pathname === '/dashboard' && focused?.id.startsWith('library-item-')) {
+        libraryFocus.current.set(leaving.key, focused.id);
+      }
+      return window.scrollY;
+    });
     return () => {
       window.removeEventListener('pagehide', saveOnPageHide);
       disable();
@@ -48,14 +56,21 @@ export function RouteScrollRestoration({
     const saved = action === 'POP' ? positions.current[location.key] : undefined;
     if (saved === undefined && (location.hash || from.pathname === location.pathname)) return;
     const top = saved ?? 0;
-    const restore = () => window.scrollTo({ top, behavior: 'instant' });
+    let focusId = action === 'POP' ? libraryFocus.current.get(location.key) : undefined;
+    const restore = () => {
+      if (window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' });
+      if (!focusId || document.activeElement !== document.body) return;
+      const target = document.getElementById(focusId);
+      if (target?.getClientRects().length) {
+        target.focus({ preventScroll: true });
+        focusId = undefined;
+      }
+    };
     restore();
-    if (top === 0) return;
+    if (top === 0 && !focusId) return;
 
     // Loading views can grow, shrink, and grow again as route data arrives.
-    const observer = new ResizeObserver(() => {
-      if (window.scrollY !== top) restore();
-    });
+    const observer = new ResizeObserver(restore);
     const stop = () => {
       observer.disconnect();
       for (const event of interactions) window.removeEventListener(event, stop, true);

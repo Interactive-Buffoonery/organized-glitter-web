@@ -374,16 +374,16 @@ test('returns from nested coloring pages to the original Library entry', async (
 
   let pageUrl = '';
   let libraryY = 0;
-  await page.goto(library);
   for (const { width, target } of cases) {
     await page.setViewportSize({ width, height: 480 });
-    await book.evaluate(element =>
-      element.scrollIntoView({ block: 'center', behavior: 'instant' })
-    );
+    await page.goto(library);
+    await book.evaluate(element => {
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      element.focus({ preventScroll: true });
+    });
     libraryY = await scrollY();
     expect(libraryY).toBeGreaterThan(0);
-    await book.focus();
-    await book.press('Enter');
+    await page.keyboard.press('Enter');
     await page.getByRole('link', { name: /^Open page 1\./ }).click();
     await page.getByRole('link', { name: 'Next coloring page, page 2' }).click();
     await expect(page.getByRole('heading', { name: 'Page 2', exact: true })).toBeVisible();

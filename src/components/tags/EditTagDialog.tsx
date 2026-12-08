@@ -8,6 +8,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { CompactRowActions } from '@/components/manage-lists/CompactRowActions';
+import { restoreRowActionFocus } from '@/components/manage-lists/restoreRowActionFocus';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Loader2, Pencil } from 'lucide-react';
 import FormField from '@/components/projects/form/FormField';
@@ -21,6 +24,7 @@ import { logger } from '@/utils/logger';
 
 interface EditTagDialogProps {
   tag: Tag;
+  onCompactDelete?: (trigger: HTMLButtonElement) => void;
   vocabulary?: 'diamond' | 'coloring';
 }
 
@@ -43,10 +47,11 @@ interface EditTagDialogProps {
  * appropriate UI state management (dialog remains open for retry on errors).
  */
 
-const EditTagDialog = ({ tag, vocabulary = 'diamond' }: EditTagDialogProps) => {
+const EditTagDialog = ({ tag, vocabulary = 'diamond', onCompactDelete }: EditTagDialogProps) => {
   const [tagName, setTagName] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const compactTrigger = useRef<HTMLButtonElement>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const initialTagRef = useRef(tag);
@@ -123,17 +128,37 @@ const EditTagDialog = ({ tag, vocabulary = 'diamond' }: EditTagDialogProps) => {
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+      {onCompactDelete && (
+        <CompactRowActions
+          name={tag.name}
+          onEdit={trigger => {
+            compactTrigger.current = trigger;
+            handleOpenChange(true);
+          }}
+          onDelete={onCompactDelete}
+        />
+      )}
       <DialogTrigger asChild>
         <Button
+          type="button"
+          onClick={() => {
+            compactTrigger.current = null;
+          }}
           variant="ghost"
           size="sm"
-          className="text-primary hover:bg-primary/10 hover:text-primary"
+          className={cn(
+            'text-primary hover:bg-primary/10 hover:text-primary',
+            onCompactDelete && 'hidden sm:inline-flex'
+          )}
         >
           <Pencil className="size-4" />
           <span className="sr-only">Edit {tag.name}</span>
         </Button>
       </DialogTrigger>
-      <DialogContent layout="keyboard-safe">
+      <DialogContent
+        layout="keyboard-safe"
+        onCloseAutoFocus={event => restoreRowActionFocus(event, compactTrigger.current)}
+      >
         <DialogHeader>
           <DialogTitle>Edit Tag</DialogTitle>
           <DialogDescription>Update the name and color of this tag.</DialogDescription>

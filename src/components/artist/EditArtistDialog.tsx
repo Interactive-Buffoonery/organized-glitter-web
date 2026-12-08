@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { CompactRowActions } from '@/components/manage-lists/CompactRowActions';
+import { restoreRowActionFocus } from '@/components/manage-lists/restoreRowActionFocus';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Pencil } from 'lucide-react';
@@ -15,15 +17,17 @@ import FormField from '@/components/projects/form/FormField';
 import { useUpdateArtist } from '@/hooks/mutations/useArtistMutations';
 
 interface EditArtistDialogProps {
+  onCompactDelete: (trigger: HTMLButtonElement) => void;
   artist: {
     id: string;
     name: string;
   };
 }
 
-const EditArtistDialog = ({ artist }: EditArtistDialogProps) => {
+const EditArtistDialog = ({ artist, onCompactDelete }: EditArtistDialogProps) => {
   const [artistName, setArtistName] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const compactTrigger = useRef<HTMLButtonElement>(null);
   const updateArtistMutation = useUpdateArtist();
 
   const handleOpenChange = (open: boolean) => {
@@ -52,17 +56,32 @@ const EditArtistDialog = ({ artist }: EditArtistDialogProps) => {
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+      <CompactRowActions
+        name={artist.name}
+        onEdit={trigger => {
+          compactTrigger.current = trigger;
+          handleOpenChange(true);
+        }}
+        onDelete={onCompactDelete}
+      />
       <DialogTrigger asChild>
         <Button
+          type="button"
+          onClick={() => {
+            compactTrigger.current = null;
+          }}
           variant="ghost"
           size="sm"
-          className="text-primary hover:bg-primary/10 hover:text-primary"
+          className="text-primary hover:bg-primary/10 hover:text-primary hidden sm:inline-flex"
         >
           <Pencil className="size-4" />
           <span className="sr-only">Edit</span>
         </Button>
       </DialogTrigger>
-      <DialogContent layout="keyboard-safe">
+      <DialogContent
+        layout="keyboard-safe"
+        onCloseAutoFocus={event => restoreRowActionFocus(event, compactTrigger.current)}
+      >
         <DialogHeader>
           <DialogTitle>Edit Artist</DialogTitle>
           <DialogDescription>Update the name of this artist.</DialogDescription>

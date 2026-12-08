@@ -114,11 +114,9 @@ describe('TagTable dashboard link', () => {
       </MemoryRouter>
     );
 
-    const link = screen.getByRole('link', { name: /projects?$/i });
-    const href = link.getAttribute('href') || '';
-
-    expect(href).toBe('/dashboard?tag=tag-id-xyz');
-    expect(href).not.toContain('landscape');
+    for (const link of screen.getAllByRole('link', { name: /projects?$/i })) {
+      expect(link).toHaveAttribute('href', '/dashboard?tag=tag-id-xyz');
+    }
   });
 
   it('allows deleting coloring tags that are assigned to books after warning', () => {

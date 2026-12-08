@@ -50,12 +50,11 @@ export function RouteScrollRestoration({
     const top = saved ?? 0;
     const restore = () => window.scrollTo({ top, behavior: 'instant' });
     restore();
-    if (window.scrollY >= top) return;
+    if (top === 0) return;
 
-    // The loading view can be shorter than the screen we are returning to.
+    // Loading views can grow, shrink, and grow again as route data arrives.
     const observer = new ResizeObserver(() => {
-      restore();
-      if (window.scrollY >= top) stop();
+      if (window.scrollY !== top) restore();
     });
     const stop = () => {
       observer.disconnect();

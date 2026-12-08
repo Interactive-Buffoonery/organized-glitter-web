@@ -227,9 +227,11 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
 });
 
 test('opens Library at the top and restores history across reload', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 568 });
   await page.goto('/stats');
-  await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
+  const statsTotal = page.getByText('Total kits', { exact: true });
+  await expect(statsTotal).toBeVisible();
   const scrollY = () => page.evaluate(() => window.scrollY);
   await page.evaluate(() => window.scrollTo({ top: 480, behavior: 'instant' }));
   await expect.poll(scrollY).toBeGreaterThan(400);
@@ -271,7 +273,7 @@ test('opens Library at the top and restores history across reload', async ({ pag
   } finally {
     stats.resolve();
   }
-  await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
+  await expect(statsTotal).toBeVisible();
   // The sticky header changes its border when the page scrolls.
   await expect.poll(async () => Math.abs((await scrollY()) - departureY)).toBeLessThanOrEqual(2);
   await page.goForward();

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
@@ -47,12 +47,16 @@ import {
   getColoringBookLanguageLabel,
 } from '@/components/coloring/coloringBookPresentation';
 import type { Tag } from '@/types/tag';
-import { getColoringDashboardReturnPath } from './coloringBookNavigation';
+import {
+  ColoringLibraryReturnContext,
+  getColoringDashboardReturnPath,
+} from './coloringBookNavigation';
 
 const ColoringBookDetail = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const getLibraryReturnOffset = useContext(ColoringLibraryReturnContext);
   const { user } = useAuth();
 
   const bookQuery = useColoringBook(id);
@@ -87,7 +91,7 @@ const ColoringBookDetail = () => {
       ? hasSessionDraft(sessionDraftKeys.coloringBookEdit(id, 'drawer'), user.id)
       : false
   );
-  const returnState = location.state as { returnTo?: unknown; fromLibrary?: boolean } | null;
+  const returnState = location.state as { returnTo?: unknown } | null;
   const dashboardPath = getColoringDashboardReturnPath(
     returnState?.returnTo ?? new URLSearchParams(location.search).get('returnTo')
   );
@@ -274,7 +278,12 @@ const ColoringBookDetail = () => {
       <section className="container mx-auto space-y-6 px-4 py-6 lg:py-8">
         <ColoringBookDetailActions
           dashboardPath={dashboardPath}
-          onLibraryBack={returnState?.fromLibrary ? () => navigate(-1) : undefined}
+          onLibraryBack={() => {
+            const offset = getLibraryReturnOffset(dashboardPath, location.key);
+            if (offset === null) return false;
+            navigate(offset);
+            return true;
+          }}
           updatePending={updateBook.isPending}
           onEdit={() => setEditDrawerOpen(true)}
           onDelete={handleDelete}

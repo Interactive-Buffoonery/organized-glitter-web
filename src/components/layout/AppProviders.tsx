@@ -11,6 +11,7 @@ import { MetadataProvider } from '@/contexts/MetadataContext';
 import FeedbackDialogProvider from '@/components/FeedbackDialogProvider';
 import { AnalyticsProvider } from '@/components/AnalyticsProvider';
 import { RouteScrollRestoration } from '@/components/routing/RouteScrollRestoration';
+import { ColoringLibraryHistory } from '@/components/routing/ColoringLibraryHistory';
 import { AppRouterError } from '@/components/routing/AppRouterError';
 import { AccountThemeSync } from '@/components/theme/AccountThemeSync';
 import { ThemeClassSync } from '@/components/theme/ThemeClassSync';
@@ -41,7 +42,7 @@ const AppContentContext = createContext<React.ReactNode>(null);
 const AppProviderContents: React.FC = () => {
   const children = useContext(AppContentContext);
   return (
-    <>
+    <ColoringLibraryHistory>
       <RouteScrollRestoration router={router} />
       <CacheCleanupHandler />
       <DeletionBootstrap>
@@ -61,7 +62,7 @@ const AppProviderContents: React.FC = () => {
           </PrivateFileTokenProvider>
         </AuthProvider>
       </DeletionBootstrap>
-    </>
+    </ColoringLibraryHistory>
   );
 };
 

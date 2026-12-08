@@ -22,7 +22,7 @@ import { buttonVariants } from '@/components/ui/variants';
 
 interface ColoringBookDetailActionsProps {
   dashboardPath: string;
-  onLibraryBack?: () => void;
+  onLibraryBack: () => boolean;
   updatePending: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -41,7 +41,6 @@ export const ColoringBookDetailActions = ({
         to={dashboardPath}
         onClick={event => {
           if (
-            !onLibraryBack ||
             event.button !== 0 ||
             event.metaKey ||
             event.ctrlKey ||
@@ -49,8 +48,7 @@ export const ColoringBookDetailActions = ({
             event.shiftKey
           )
             return;
-          event.preventDefault();
-          onLibraryBack();
+          if (onLibraryBack()) event.preventDefault();
         }}
       >
         <ChevronLeft className="mr-2 size-4" />

@@ -280,12 +280,22 @@ test.describe('coloring book UI creation', () => {
         await expect(completed).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(changer).toHaveText('Completed');
-        await expect(changer).toBeFocused();
-        await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
-        await expect(bookChanger).toHaveText('In library');
       };
       const [, , initialPage] = await readRecords();
       await completeWithKeyboard();
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await expect(changer).toHaveText('In progress');
+      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'in_progress']);
+      await expect
+        .poll(async () => (await readRecords())[2].completed_at)
+        .toBe(initialPage.completed_at);
+
+      await completeWithKeyboard();
+      await expect(changer).toBeFocused();
+      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
+      await expect(bookChanger).toHaveText('In library');
+      const [, , completedPage] = await readRecords();
+      expect(completedPage.completed_at).toBeTruthy();
 
       const changeFromCompleted = async () => {
         await changer.click();
@@ -300,16 +310,6 @@ test.describe('coloring book UI creation', () => {
       await expect(changer).toBeFocused();
       await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
 
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await expect(changer).toHaveText('In progress');
-      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'in_progress']);
-      await expect
-        .poll(async () => (await readRecords())[2].completed_at)
-        .toBe(initialPage.completed_at);
-
-      await completeWithKeyboard();
-      const [, , completedPage] = await readRecords();
-      expect(completedPage.completed_at).toBeTruthy();
       const acceptConfirmation = await changeFromCompleted();
       await acceptConfirmation.getByRole('button', { name: 'Change status' }).click();
       await expect(acceptConfirmation).toBeHidden();

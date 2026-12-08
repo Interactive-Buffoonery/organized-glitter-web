@@ -209,6 +209,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 0
+      - name: Allow Git access to the mounted checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: ./.github/actions/setup-project
       - name: Run isolated validation phase
         run: pnpm test:pr:ci --phase=${{ matrix.phase }}

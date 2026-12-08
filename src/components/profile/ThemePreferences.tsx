@@ -69,14 +69,14 @@ export function ThemePreferences({ currentThemePreference, onThemeUpdate }: Them
               onClick={() => handleSelect(value)}
               className={cn(
                 'relative flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all pointer-coarse:min-h-11',
-                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none max-[360px]:min-w-0 max-[360px]:px-0',
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 isSelected
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <HugeiconsIcon icon={Icon} className="size-4" aria-hidden />
+              <HugeiconsIcon icon={Icon} className="size-4 max-[360px]:hidden" aria-hidden />
               {option.label}
             </button>
           );

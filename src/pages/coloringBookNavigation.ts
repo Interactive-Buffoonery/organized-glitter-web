@@ -1,4 +1,10 @@
+import { createContext } from 'react';
+
 const COLORING_DASHBOARD_PATH = '/dashboard?craft=coloring';
+
+export const ColoringLibraryReturnContext = createContext<
+  (dashboardPath: string, currentKey: string) => number | null
+>(() => null);
 
 export const getColoringDashboardReturnPath = (returnTo: unknown): string => {
   if (typeof returnTo !== 'string') return COLORING_DASHBOARD_PATH;

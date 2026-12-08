@@ -173,6 +173,7 @@ const ProjectsTable = ({
 
                     <TableCell>
                       <button
+                        id={`library-item-kit-table-row-${project.id}`}
                         type="button"
                         onClick={event => {
                           event.stopPropagation();

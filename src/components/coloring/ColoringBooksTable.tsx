@@ -128,8 +128,9 @@ function ColoringBooksTableComponent({
                 <TableRow key={book.id} className="cursor-pointer">
                   <TableCell>
                     <Link
+                      id={`library-item-book-table-cover-${book.id}`}
                       to={getColoringBookDetailPath(book.id, returnTo)}
-                      state={{ returnTo }}
+                      state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
                       aria-label={`Open coloring book ${book.title}`}
                       className="bg-muted focus-visible:ring-ring block h-12 w-10 overflow-hidden rounded-md focus-visible:ring-2 focus-visible:outline-none"
                     >
@@ -149,8 +150,9 @@ function ColoringBooksTableComponent({
                   </TableCell>
                   <TableCell>
                     <Link
+                      id={`library-item-book-table-title-${book.id}`}
                       to={getColoringBookDetailPath(book.id, returnTo)}
-                      state={{ returnTo }}
+                      state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
                       className="focus-visible:ring-ring block focus-visible:ring-2 focus-visible:outline-none"
                     >
                       <span className="line-clamp-1 font-medium">{book.title}</span>

@@ -277,3 +277,208 @@ test('opens Library at the top and restores history across reload', async ({ pag
   await page.goForward();
   await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
 });
+
+test('kit Back returns to the scrolled Library entry and direct links open at the top', async ({
+  page,
+}) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library kit history' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const fixtureIds: string[] = [];
+
+  try {
+    for (const title of ['History kit A', 'History kit B', 'History kit C', 'History kit D']) {
+      const project = await pb.collection('projects').create({
+        user: user.id,
+        title,
+        status: 'completed',
+        company: 'localcompany001',
+        kit_category: 'full',
+        drill_shape: 'square',
+        date_completed: '2024-12-12',
+      });
+      fixtureIds.push(project.id);
+    }
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'grid'));
+    const library = '/dashboard?status=completed&sort=kit_name&dir=asc';
+    await page.goto(library);
+    const card = page.getByRole('button', { name: /Open project History kit D/ });
+    await card.evaluate(element =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' })
+    );
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const previousY = await scrollY();
+    expect(previousY).toBeGreaterThan(200);
+    const detail = `/projects/${fixtureIds.at(-1)}`;
+    const back = page.getByRole('button', { name: 'Back to Library' });
+
+    await card.focus();
+    await card.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${detail}$`));
+    await back.click();
+    await expect(page).toHaveURL(new RegExp(`${library.replace('?', '\\?')}$`));
+    await expect(card).toBeInViewport();
+    await expect(card).toBeFocused();
+    const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+    if (screenshots) await page.screenshot({ path: `${screenshots}/library-back-320.png` });
+    await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+
+    await page.goForward();
+    await expect(back).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeInViewport();
+    await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+
+    await page.goto(detail);
+    await back.click();
+    await expect(page.getByTestId('library-page-heading')).toBeVisible();
+    await expect.poll(scrollY).toBe(0);
+  } finally {
+    for (const id of fixtureIds) await pb.collection('projects').delete(id);
+  }
+});
+
+test('returns from nested coloring pages to the original Library entry', async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('coloring-dashboard-view-type', 'grid'));
+  const library = '/dashboard?craft=coloring&sort=title&dir=asc&includeArchived=true';
+  const title = 'Local Garden Coloring Book';
+  const book = page.getByRole('link', { name: new RegExp(title) }).first();
+  const navigation = page.getByRole('navigation', { name: 'Coloring page' });
+  const back = page.getByRole('link', { name: 'Coloring books', exact: true });
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const cases = [{ width: 320, target: navigation }];
+  if (browserName === 'chromium') {
+    cases.push(
+      {
+        width: 1280,
+        target: page.locator('header').filter({
+          has: page.getByRole('heading', { name: 'Page 2', exact: true }),
+        }),
+      },
+      {
+        width: 1280,
+        target: page.getByRole('complementary', { name: 'Page details' }),
+      }
+    );
+  }
+
+  let pageUrl = '';
+  let libraryY = 0;
+  for (const { width, target } of cases) {
+    await page.setViewportSize({ width, height: 480 });
+    await page.goto(library);
+    await book.evaluate(element => {
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      element.focus({ preventScroll: true });
+    });
+    libraryY = await scrollY();
+    expect(libraryY).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
+    await page.getByRole('link', { name: /^Open page 1\./ }).click();
+    await page.getByRole('link', { name: 'Next coloring page, page 2' }).click();
+    await expect(page.getByRole('heading', { name: 'Page 2', exact: true })).toBeVisible();
+    pageUrl = page.url();
+    await target.getByRole('link', { name: title, exact: true }).click();
+    await back.click();
+    await expect(page).toHaveURL(url => url.pathname + url.search === library);
+    await expect(book).toBeFocused();
+    await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
+  }
+
+  await page.goForward();
+  await expect(back).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname + url.search === library);
+  await expect(book).toBeFocused();
+
+  await page.goForward();
+  await expect(back).toBeVisible();
+  await page.reload();
+  await back.click();
+  await expect(page).toHaveURL(url => url.pathname + url.search === library);
+  await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
+
+  // A copied page URL carries the filters but has no Library entry to restore.
+  await page.goto(pageUrl);
+  await navigation.getByRole('link', { name: title, exact: true }).click();
+  await back.click();
+  await expect(page).toHaveURL(url => url.pathname + url.search === library);
+  await expect.poll(scrollY).toBe(0);
+});
+
+test('keeps a pending company edit open and allows retry after failure', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Company edit dismissal' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const company = await pb
+    .collection('companies')
+    .create({ user: user.id, name: 'Pending edit company' });
+  const updatePath = `**/api/collections/companies/records/${company.id}`;
+  let attempts = 0;
+  let saveStarted!: () => void;
+  let releaseSave!: () => void;
+  const started = new Promise<void>(resolve => {
+    saveStarted = resolve;
+  });
+  const pending = new Promise<void>(resolve => {
+    releaseSave = resolve;
+  });
+
+  try {
+    await page.route(updatePath, async route => {
+      if (route.request().method() !== 'PATCH') return route.continue();
+      attempts += 1;
+      if (attempts > 1) return route.continue();
+      saveStarted();
+      await pending;
+      await route.fulfill({
+        status: 400,
+        json: { code: 400, message: 'Save rejected', data: {} },
+      });
+    });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/options/companies');
+    await page.getByRole('button', { name: `Actions for ${company.name}` }).click();
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit Company' });
+    const name = editor.getByRole('textbox', { name: /Company Name/ });
+    const save = editor.getByRole('button', { name: 'Update Company' });
+    const draft = 'Company after retry';
+    await name.fill(draft);
+    await save.click();
+    await started;
+
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeVisible();
+    await page.mouse.click(10, 10);
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole('button', { name: 'Close', exact: true })).toBeHidden();
+    await expect(save).toBeDisabled();
+    expect(attempts).toBe(1);
+
+    releaseSave();
+    await expect(name).toHaveValue(draft);
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(editor).toBeHidden();
+    await expect(page.getByRole('row').filter({ hasText: draft })).toBeVisible();
+    expect(attempts).toBe(2);
+  } finally {
+    releaseSave();
+    await page.unrouteAll({ behavior: 'wait' });
+    await pb.collection('companies').delete(company.id);
+  }
+});

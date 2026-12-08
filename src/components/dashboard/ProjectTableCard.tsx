@@ -42,6 +42,7 @@ const ProjectTableCardComponent = ({
 
   return (
     <button
+      id={`library-item-kit-table-card-${project.id}`}
       type="button"
       onClick={openProject}
       className={cn(

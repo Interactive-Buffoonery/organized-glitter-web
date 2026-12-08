@@ -76,6 +76,7 @@ const ProjectListRowComponent = ({
   return (
     <div role="listitem">
       <a
+        id={`library-item-kit-row-${project.id}`}
         href={`/projects/${project.id}`}
         aria-label={linkLabel}
         onClick={handleProjectClick}

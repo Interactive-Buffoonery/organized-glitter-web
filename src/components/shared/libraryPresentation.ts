@@ -23,14 +23,19 @@ export function formatLibraryDate(value: string, today = new Date()) {
     : parseTimestamp(value);
   if (!date || Number.isNaN(date.getTime())) return '';
   if (date.toDateString() === today.toDateString()) return 'Today';
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: date.getFullYear() < today.getFullYear() ? 'numeric' : undefined,
+  }).format(date);
 }
 
 export function formatKitCardDate(
-  project: Pick<ProjectType, 'status' | 'dateCompleted' | 'updatedAt' | 'createdAt'>
+  project: Pick<ProjectType, 'status' | 'dateCompleted' | 'updatedAt' | 'createdAt'>,
+  today = new Date()
 ) {
   const completed = project.status === 'completed';
   const value = completed ? project.dateCompleted : project.updatedAt || project.createdAt;
-  const formatted = value && formatLibraryDate(value);
-  return formatted ? `${completed ? 'Finished' : 'Last updated'} ${formatted}` : '';
+  const formatted = value && formatLibraryDate(value, today);
+  return formatted ? { label: completed ? 'Finished' : 'Last updated', date: formatted } : null;
 }

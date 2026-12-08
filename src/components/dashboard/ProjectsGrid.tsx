@@ -20,7 +20,6 @@ import { useNavigateToProject } from '@/hooks/useNavigateToProject';
 import { useRecentlyEdited } from '@/contexts/RecentlyEditedContext';
 import { useDashboardEmptyState } from '@/hooks/useDashboardEmptyState';
 import { AnalyticsEvent } from '@/services/analytics-events';
-import { getPageScrollY } from '@/utils/scrollPosition';
 import { PROJECTS_TABLE_COLUMNS } from '@/features/dashboard/table-columns';
 import { setDiamondDashboardParams } from '@/contexts/FilterContext/urlHydration';
 
@@ -119,38 +118,12 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   const handleProjectNavigate = React.useCallback(
     (projectId: string) => {
       const position = projects.findIndex(project => project.id === projectId);
-      const scrollPosition = getPageScrollY();
       navigateToProject(projectId, {
+        fromLibrary: true,
         analytics: {
           fromSort: sortField,
           fromStatus: filters.activeStatus,
           position: position >= 0 ? position + 1 : undefined,
-        },
-        // Snapshot the live filter/sort/pagination state so the detail page's
-        // back button can restore the same view. Mirrors the auto-save shape
-        // (see DashboardFilterContext) so a single helper rehydrates either.
-        dashboardContext: {
-          filters: {
-            status: filters.activeStatus,
-            company: filters.selectedCompany,
-            artist: filters.selectedArtist,
-            drillShape: filters.selectedDrillShape,
-            yearFinished: filters.selectedYearFinished,
-            includeMiniKits: filters.includeMiniKits,
-            includeDestashed: filters.includeDestashed,
-            includeArchived: filters.includeArchived,
-            searchTerm: filters.searchTerm,
-            searchAllFields: filters.searchAllFields,
-            selectedTags: filters.selectedTags,
-          },
-          sortField: filters.sortField,
-          sortDirection: filters.sortDirection,
-          currentPage: filters.currentPage,
-          pageSize: filters.pageSize,
-          preservationContext: {
-            scrollPosition,
-            timestamp: Date.now(),
-          },
         },
       });
     },

@@ -15,6 +15,7 @@ import {
 } from '@/services/pocketbase/notesFeed.service';
 import type { VerticalToggles } from '@/services/pocketbase/dashboardSettings.service';
 import { toExpandedProject } from '@/services/pocketbase/projectMappers';
+import { detectUserTimezone, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 
 export type OverviewCraftFilter = 'all' | 'diamond' | 'coloring';
 
@@ -41,7 +42,8 @@ export interface OverviewFeedItem {
 export interface OverviewSnapshot {
   diamondActiveCount: number;
   coloringPageInProgressCount: number;
-  completedThisMonthCount: number;
+  diamondCompletedThisMonthCount: number;
+  coloringPageCompletedThisMonthCount: number;
 }
 
 export interface OverviewData {
@@ -79,7 +81,8 @@ const EMPTY_OVERVIEW_DATA: OverviewData = {
   snapshot: {
     diamondActiveCount: 0,
     coloringPageInProgressCount: 0,
-    completedThisMonthCount: 0,
+    diamondCompletedThisMonthCount: 0,
+    coloringPageCompletedThisMonthCount: 0,
   },
 };
 
@@ -98,21 +101,12 @@ const formatMonthDay = (value: string): string => {
   return MONTH_DAY_FORMATTER.format(date);
 };
 
-const formatLocalDate = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const getCurrentMonthRange = () => {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  return {
-    start: formatLocalDate(start),
-    end: formatLocalDate(end),
-  };
+const getCurrentMonthRange = (timezone: string) => {
+  const today = getCurrentDateInUserTimezone(timezone) || getCurrentDateInUserTimezone();
+  const start = `${today.slice(0, 7)}-01`;
+  const end = new Date(`${start}T00:00:00Z`);
+  end.setUTCMonth(end.getUTCMonth() + 1);
+  return { start, end: end.toISOString().slice(0, 10) };
 };
 
 const getProjectSubtitle = (company?: string, artist?: string) => {
@@ -295,7 +289,11 @@ export class OverviewService {
     }, 'Overview.getPagesForBook');
   }
 
-  static async getOverviewData(userId: string, verticals?: VerticalToggles): Promise<OverviewData> {
+  static async getOverviewData(
+    userId: string,
+    verticals?: VerticalToggles,
+    timezone = detectUserTimezone()
+  ): Promise<OverviewData> {
     if (!userId) {
       return this.empty();
     }
@@ -303,7 +301,7 @@ export class OverviewService {
     return ErrorHandler.handleAsync(async () => {
       const canUseDiamond = verticals?.diamond_painting ?? true;
       const canUseColoring = verticals?.coloring_books ?? true;
-      const monthRange = getCurrentMonthRange();
+      const monthRange = getCurrentMonthRange(timezone);
       const activeProjectFilter = pb.filter('user = {:userId} && status = {:progress}', {
         userId,
         progress: 'progress',
@@ -426,7 +424,8 @@ export class OverviewService {
         snapshot: {
           diamondActiveCount: projects.length,
           coloringPageInProgressCount: activePages.length,
-          completedThisMonthCount: completedProjects.totalItems + completedPages.totalItems,
+          diamondCompletedThisMonthCount: completedProjects.totalItems,
+          coloringPageCompletedThisMonthCount: completedPages.totalItems,
         },
       };
     }, 'Overview.getOverviewData');

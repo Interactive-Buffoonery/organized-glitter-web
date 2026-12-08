@@ -5,7 +5,6 @@ import { showUserReportDialog } from '@/components/FeedbackDialogStore';
 import { GlassPanel } from '@/components/ui/glass-panel';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { OverviewSnapshot } from '@/services/pocketbase/overview.service';
-import { countUnit } from '@/utils/countUnit';
 
 interface OverviewRightRailProps {
   snapshot: OverviewSnapshot;
@@ -20,21 +19,18 @@ export function OverviewRightRail({
   canUseColoring,
   isLoading,
 }: OverviewRightRailProps) {
-  const snapshotRows = [
-    canUseDiamond
-      ? {
-          label: `Diamond ${countUnit(snapshot.diamondActiveCount, 'painting')}`,
-          value: snapshot.diamondActiveCount,
-        }
-      : null,
-    canUseColoring
-      ? {
-          label: `Coloring ${countUnit(snapshot.coloringPageInProgressCount, 'page')}`,
-          value: snapshot.coloringPageInProgressCount,
-        }
-      : null,
-    { label: 'Completed this month', value: snapshot.completedThisMonthCount },
-  ].filter(row => row !== null);
+  const snapshotGroups = [
+    {
+      title: 'In progress',
+      diamond: snapshot.diamondActiveCount,
+      coloring: snapshot.coloringPageInProgressCount,
+    },
+    {
+      title: 'Completed this month',
+      diamond: snapshot.diamondCompletedThisMonthCount,
+      coloring: snapshot.coloringPageCompletedThisMonthCount,
+    },
+  ];
 
   return (
     <GlassPanel
@@ -49,17 +45,31 @@ export function OverviewRightRail({
         >
           Library snapshot
         </h2>
-        <div className="border-border/60 mt-5 divide-y">
-          {snapshotRows.map(row => (
-            <div key={row.label} className="flex items-center justify-between gap-4 py-3">
-              <span className="text-muted-foreground text-sm">{row.label}</span>
-              {isLoading ? (
-                <Skeleton className="h-5 w-8" />
-              ) : (
-                <span className="text-foreground text-base font-semibold tabular-nums">
-                  {row.value}
-                </span>
-              )}
+        <div className="mt-5 space-y-4">
+          {snapshotGroups.map(group => (
+            <div key={group.title}>
+              <h3 className="text-foreground pt-3 text-sm font-semibold">{group.title}</h3>
+              <dl className="divide-border/60 divide-y">
+                {[
+                  { label: 'Diamond painting', value: group.diamond, enabled: canUseDiamond },
+                  { label: 'Coloring pages', value: group.coloring, enabled: canUseColoring },
+                ]
+                  .filter(row => row.enabled)
+                  .map(row => (
+                    <div key={row.label} className="flex items-center justify-between gap-4 py-3">
+                      <dt className="text-muted-foreground text-sm">{row.label}</dt>
+                      <dd>
+                        {isLoading ? (
+                          <Skeleton className="h-5 w-8" />
+                        ) : (
+                          <span className="text-foreground text-base font-semibold tabular-nums">
+                            {row.value}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
             </div>
           ))}
         </div>

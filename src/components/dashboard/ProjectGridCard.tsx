@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { ProjectType } from '@/types/project';
-import { formatKitMetadata, formatLibraryDate } from '@/components/shared/libraryPresentation';
+import { formatKitCardDate, formatKitMetadata } from '@/components/shared/libraryPresentation';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import ProjectThumbnail from './ProjectThumbnail';
@@ -31,8 +31,7 @@ const ProjectGridCardComponent = ({
   }, [onClick, onNavigate, project.id]);
 
   const metadata = formatKitMetadata(project);
-  const date = project.updatedAt || project.createdAt;
-  const shortDate = date ? formatLibraryDate(date) : '';
+  const cardDate = formatKitCardDate(project);
 
   return (
     <button
@@ -74,9 +73,7 @@ const ProjectGridCardComponent = ({
               label={PROJECT_FILTER_STATUS_LABEL[project.status]}
               dotClassName={PROJECT_STATUS_DOT[project.status]}
             />
-            <span className="text-muted-foreground text-xs" title="Last updated">
-              {shortDate}
-            </span>
+            {cardDate && <span className="text-muted-foreground text-xs">{cardDate}</span>}
           </div>
         </div>
       </div>

@@ -14,6 +14,13 @@ import type { KitRelationEditors } from '@/hooks/mutations/useProjectKitRelation
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
+const milestonePosition = {
+  datePurchased: 'col-start-1 row-start-1',
+  dateReceived: 'col-start-2 row-start-1',
+  dateStarted: 'col-start-1 row-start-2',
+  dateCompleted: 'col-start-2 row-start-2',
+} as const;
+
 export function ProjectStatusSummary({
   project,
   onStatusChange,
@@ -53,12 +60,14 @@ export function ProjectStatusSummary({
       <ProjectSpecStrip project={project} onEdit={setField} disabled={disabled} />
       <div
         aria-label="Project dates"
-        className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-1 text-xs leading-relaxed"
+        className="text-muted-foreground mt-2 grid grid-cols-2 gap-x-3 text-sm"
       >
-        {visibleDates.map((date, index) => (
-          <span key={date.key} className="inline-flex items-center gap-1">
-            {index > 0 && <span aria-hidden="true">·</span>}
-            {project[date.key] && <span>{date.label}</span>}
+        {visibleDates.map(date => (
+          <span
+            key={date.key}
+            className={`flex min-w-0 items-center ${milestonePosition[date.key]}`}
+          >
+            {project[date.key] && <span className="w-[62px] shrink-0">{date.label}</span>}
             <TimelineDateEditor
               dateKey={date.key}
               label={date.label}
@@ -70,7 +79,7 @@ export function ProjectStatusSummary({
                 project[date.key] ? formatKitDate(project[date.key]!, timezone) : ''
               }
               emptyDisplay={date.addLabel}
-              className="min-h-11 not-italic"
+              className="min-h-11 min-w-11 not-italic"
               editorState={dateEditorState}
               onEditorStateChange={setDateEditorState}
             />

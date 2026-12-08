@@ -44,12 +44,18 @@ describe('TimelineDateEditor', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each([
-    { value: null, isSet: false, formattedDisplay: '', visibleText: 'Not set' },
+    { value: null, isSet: false, formattedDisplay: null, visibleText: 'Not set' },
     {
       value: '2026-09-20',
       isSet: true,
-      formattedDisplay: 'Sep 20, 2026',
-      visibleText: 'Sep 20, 2026',
+      formattedDisplay: { day: 'Sep 20' },
+      visibleText: 'Sep 20',
+    },
+    {
+      value: '2025-09-20',
+      isSet: true,
+      formattedDisplay: { day: 'Sep 20', year: 2025 },
+      visibleText: 'Sep 20, 2025',
     },
   ])('includes the visible date in the trigger name: $visibleText', props => {
     render(
@@ -79,7 +85,7 @@ describe('TimelineDateEditor', () => {
         value={null}
         projectId="project-123"
         isSet={false}
-        formattedDisplay=""
+        formattedDisplay={null}
       />
     );
 
@@ -115,7 +121,7 @@ describe('TimelineDateEditor', () => {
         value={null}
         projectId="project-123"
         isSet={false}
-        formattedDisplay=""
+        formattedDisplay={null}
       />
     );
     await user.click(screen.getByRole('button', { name: 'Edit Completed date: Not set' }));
@@ -148,7 +154,7 @@ describe('TimelineDateEditor', () => {
       label: 'Completed',
       value: null,
       isSet: false,
-      formattedDisplay: '',
+      formattedDisplay: null,
     };
     const { rerender } = render(<TimelineDateEditorHarness {...props} projectId="project-a" />);
     await user.click(screen.getByRole('button', { name: 'Edit Completed date: Not set' }));

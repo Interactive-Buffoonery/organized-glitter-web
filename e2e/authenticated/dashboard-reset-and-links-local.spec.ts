@@ -374,9 +374,9 @@ test('returns from nested coloring pages to the original Library entry', async (
 
   let pageUrl = '';
   let libraryY = 0;
+  await page.goto(library);
   for (const { width, target } of cases) {
     await page.setViewportSize({ width, height: 480 });
-    await page.goto(library);
     await book.evaluate(element =>
       element.scrollIntoView({ block: 'center', behavior: 'instant' })
     );

@@ -24,7 +24,7 @@ interface TimelineDateEditorProps {
   projectId: string;
   currentStatus?: ProjectStatus;
   isSet: boolean;
-  formattedDisplay: string;
+  formattedDisplay: { day: string; year?: number } | null;
   className?: string;
   emptyDisplay?: string;
   editorState: TimelineDateEditorState | null;
@@ -105,10 +105,11 @@ const TimelineDateEditor = ({
     return () => media.removeEventListener('change', update);
   }, [open]);
 
+  const dateLabel = [formattedDisplay?.day, formattedDisplay?.year].filter(Boolean).join(', ');
   const trigger = (
     <button
       type="button"
-      aria-label={`Edit ${label} date: ${isSet ? formattedDisplay : emptyDisplay}`}
+      aria-label={`Edit ${label} date: ${isSet ? dateLabel : emptyDisplay}`}
       className={cn(
         'cursor-pointer rounded-sm text-left transition-colors',
         'decoration-border underline-offset-4 hover:underline',
@@ -119,7 +120,21 @@ const TimelineDateEditor = ({
         className
       )}
     >
-      {isSet ? formattedDisplay : emptyDisplay}
+      {isSet ? (
+        <span className="whitespace-nowrap">
+          {formattedDisplay?.day}
+          {formattedDisplay?.year && (
+            <>
+              <span className="hidden sm:inline">, </span>
+              <span className="text-muted-foreground block text-xs leading-tight sm:inline sm:text-sm sm:text-inherit">
+                {formattedDisplay.year}
+              </span>
+            </>
+          )}
+        </span>
+      ) : (
+        emptyDisplay
+      )}
     </button>
   );
 

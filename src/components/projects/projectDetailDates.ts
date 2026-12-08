@@ -1,4 +1,4 @@
-import { formatDateInUserTimezone } from '@/utils/date/timezoneUtils';
+import { formatDateInUserTimezone, toUserDateString } from '@/utils/date/timezoneUtils';
 import type { ProjectType } from '@/types/project';
 import type { DateFieldKey } from '@/hooks/mutations/projectCommands';
 import { getDateFieldSelectedDate } from '@/components/ui/date-field-utils';
@@ -15,12 +15,14 @@ export function getVisibleProjectDates(project: ProjectType) {
   return PROJECT_DATES.filter(date => project[date.key] || date === nextMissing);
 }
 
-export function formatKitDate(value: string, timezone: string) {
+export function formatKitDate(value: string, timezone: string, today = new Date()) {
   const date = getDateFieldSelectedDate(formatDateInUserTimezone(value, timezone, 'yyyy-MM-dd'));
-  if (!date) return '';
-  return new Intl.DateTimeFormat('en-US', {
+  if (!date) return null;
+  const currentYear = Number(toUserDateString(today, timezone)?.slice(0, 4) ?? today.getFullYear());
+  const day = new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
+  return { day, year: date.year < currentYear ? date.year : undefined };
 }

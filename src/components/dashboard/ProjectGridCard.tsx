@@ -69,12 +69,16 @@ const ProjectGridCardComponent = ({
             {metadata}
           </p>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col items-start gap-2">
             <StatusPill
               label={PROJECT_FILTER_STATUS_LABEL[project.status]}
               dotClassName={PROJECT_STATUS_DOT[project.status]}
             />
-            {cardDate && <span className="text-muted-foreground text-xs">{cardDate}</span>}
+            {cardDate && (
+              <p className="text-muted-foreground text-xs">
+                {cardDate.label} <span className="whitespace-nowrap">{cardDate.date}</span>
+              </p>
+            )}
           </div>
         </div>
       </div>

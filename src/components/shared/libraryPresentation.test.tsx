@@ -43,14 +43,19 @@ describe('library presentation', () => {
     expect(formatLibraryDate('invalid')).toBe('');
   });
   it.each([
-    ['completed', '2024-09-30', 'Finished Sep 30'],
+    ['completed', '2024-09-30', 'Finished Sep 30, 2024'],
     ['completed', undefined, ''],
-    ['progress', '2024-09-30', 'Last updated Oct 3'],
-  ] as const)('labels the card date for %s with finish date %s', (status, dateCompleted, label) => {
-    expect(
-      formatKitCardDate({ status, dateCompleted, updatedAt: '2024-10-03', createdAt: '2024-09-01' })
-    ).toBe(label);
-  });
+    ['progress', '2024-09-30', 'Last updated Oct 3, 2024'],
+  ] as const)(
+    'labels the card date for %s with finish date %s',
+    (status, dateCompleted, expected) => {
+      const result = formatKitCardDate(
+        { status, dateCompleted, updatedAt: '2024-10-03', createdAt: '2024-09-01' },
+        new Date(2026, 9, 20)
+      );
+      expect(result ? `${result.label} ${result.date}` : '').toBe(expected);
+    }
+  );
   it('joins only available kit metadata', () => {
     expect(
       formatKitMetadata({ company: 'Company', width: 50, height: 70, drillShape: 'round' })

@@ -76,7 +76,7 @@ export function ProjectStatusSummary({
               currentStatus={project.status}
               isSet={Boolean(project[date.key])}
               formattedDisplay={
-                project[date.key] ? formatKitDate(project[date.key]!, timezone) : ''
+                project[date.key] ? formatKitDate(project[date.key]!, timezone) : null
               }
               emptyDisplay={date.addLabel}
               className="min-h-11 min-w-11 not-italic"

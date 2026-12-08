@@ -10,7 +10,7 @@
  * @since 2024-06-29
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Table,
   TableBody,
@@ -19,8 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Trash2, ExternalLink, Loader2, FileText } from 'lucide-react';
+import { Trash2, ExternalLink, Loader2, FileText, MoreHorizontal, Pencil } from 'lucide-react';
 import { CompaniesService } from '@/services/pocketbase/companies.service';
 import { createLogger } from '@/utils/logger';
 import { useAuth } from '@/hooks/useAuth';
@@ -54,39 +60,101 @@ interface CompanyTableProps {
   loading: boolean;
 }
 
-/**
- * CompanyTable Component
- *
- * Renders a data table displaying user companies with management functionality.
- * Features include project count display, editing capabilities, and secure deletion.
- *
- * Key Features:
- * - Displays company name, project count, and management actions
- * - Uses user-scoped service queries for project counting
- * - Provides edit and delete functionality with confirmation dialogs
- * - Handles loading states and error scenarios gracefully
- *
- * Security Features:
- * - Uses parameterized PocketBase queries
- * - Prevents SQL injection through parameterized filtering
- * - Ensures user-scoped data access only
- *
- * @component
- * @param {CompanyTableProps} props - Component properties
- * @returns {JSX.Element} Rendered company management table
- *
- * @example
- * ```tsx
- * <CompanyTable companies={companiesData} loading={false} />
- * ```
- */
+function CompanyActions({
+  name,
+  onEdit,
+  onDelete,
+}: {
+  name: string;
+  onEdit: (trigger: HTMLButtonElement) => void;
+  onDelete: (trigger: HTMLButtonElement) => void;
+}) {
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const selectedAction = useRef<typeof onEdit | null>(null);
+
+  return (
+    <>
+      <div className="sm:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              ref={menuTrigger}
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`Actions for ${name}`}
+              className="text-primary size-11"
+            >
+              <MoreHorizontal aria-hidden="true" className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            onCloseAutoFocus={event => {
+              const action = selectedAction.current;
+              selectedAction.current = null;
+              if (!action || !menuTrigger.current) return;
+              event.preventDefault();
+              action(menuTrigger.current);
+            }}
+          >
+            <DropdownMenuItem
+              className="min-h-11 gap-2"
+              onSelect={() => {
+                selectedAction.current = onEdit;
+              }}
+            >
+              <Pencil aria-hidden="true" className="size-4" />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="text-destructive-text focus:text-destructive-text min-h-11 gap-2"
+              onSelect={() => {
+                selectedAction.current = onDelete;
+              }}
+            >
+              <Trash2 aria-hidden="true" className="size-4" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="hidden gap-x-1 sm:flex">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={event => onEdit(event.currentTarget)}
+          className="text-primary hover:bg-primary/10 hover:text-primary"
+        >
+          <Pencil aria-hidden="true" className="size-4" />
+          <span className="sr-only">Edit</span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={event => onDelete(event.currentTarget)}
+          className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
+        >
+          <Trash2 aria-hidden="true" className="size-4" />
+          <span className="sr-only">Delete</span>
+        </Button>
+      </div>
+    </>
+  );
+}
+
 const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
   const [projectCounts, setProjectCounts] = useState<Record<string, number>>({});
   const [loadingCounts, setLoadingCounts] = useState(true);
   const [countsError, setCountsError] = useState(false);
   const [countsRefreshKey, setCountsRefreshKey] = useState(0);
-  const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
-  const [companyToDelete, setCompanyToDelete] = useState<CompanyListItem | null>(null);
+  const [dialog, setDialog] = useState<{
+    action: 'edit' | 'delete';
+    company: CompanyListItem;
+    trigger: HTMLButtonElement;
+  } | null>(null);
   const { user, isAuthenticated } = useAuth();
   const deleteCompanyMutation = useDeleteCompany();
 
@@ -154,23 +222,17 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
     };
   }, [companies, countsRefreshKey, isAuthenticated, user?.id]);
 
-  const handleDeleteCompany = (company: CompanyListItem) => {
-    setCompanyToDelete(company);
-    setShowDeleteConfirmDialog(true);
+  const closeDialog = () => setDialog(current => (current === dialog ? null : current));
+
+  const restoreDialogFocus = (event: Event) => {
+    if (!dialog?.trigger.isConnected) return;
+    event.preventDefault();
+    dialog.trigger.focus({ preventScroll: true });
   };
 
-  const confirmDeleteCompany = async () => {
-    if (!companyToDelete) return;
-
-    deleteCompanyMutation.mutate(
-      { id: companyToDelete.id },
-      {
-        onSettled: () => {
-          setShowDeleteConfirmDialog(false);
-          setCompanyToDelete(null);
-        },
-      }
-    );
+  const confirmDeleteCompany = () => {
+    if (!dialog) return;
+    deleteCompanyMutation.mutate({ id: dialog.company.id }, { onSettled: closeDialog });
   };
 
   if (loading) {
@@ -212,87 +274,95 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
           <TableRow>
             <TableHead>Company Name</TableHead>
             <TableHead className="hidden sm:table-cell">Website</TableHead>
-            <TableHead>Projects</TableHead>
-            <TableHead className="w-24">Actions</TableHead>
+            <TableHead className="hidden sm:table-cell">Projects</TableHead>
+            <TableHead className="w-16 sm:w-24">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {companies.map(company => (
-            <TableRow key={company.id}>
-              <TableCell className="font-medium">{company.name}</TableCell>
-              <TableCell className="hidden sm:table-cell">
-                {getSafeHref(company.website_url) ? (
-                  <a
-                    href={getSafeHref(company.website_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-link flex items-center hover:underline"
-                  >
-                    <ExternalLink aria-hidden="true" className="mr-1 size-4 shrink-0" />
-                    {company.website_url}
-                  </a>
-                ) : (
-                  <span className="text-muted-foreground text-sm">No website provided</span>
-                )}
-              </TableCell>
-              <TableCell>
-                {loadingCounts ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : countsError ? (
-                  <span className="text-muted-foreground text-sm">Unavailable</span>
-                ) : projectCounts[company.id] ? (
-                  <Link
-                    to={`/dashboard?company=${encodeURIComponent(company.id)}`}
-                    className="text-link flex items-center hover:underline"
-                  >
-                    <FileText className="mr-1 size-4" />
-                    {projectCounts[company.id]}{' '}
-                    {projectCounts[company.id] === 1 ? 'project' : 'projects'}
-                  </Link>
-                ) : (
-                  <span className="text-muted-foreground text-sm">No projects</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <div className="flex gap-x-1">
-                  <EditCompanyDialog company={company} />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDeleteCompany(company)}
-                    className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
-                  >
-                    <Trash2 className="size-4" />
-                    <span className="sr-only">Delete</span>
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
+          {companies.map(company => {
+            const count = loadingCounts ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : countsError ? (
+              <span className="text-muted-foreground text-sm">Unavailable</span>
+            ) : projectCounts[company.id] ? (
+              <Link
+                to={`/dashboard?company=${encodeURIComponent(company.id)}`}
+                className="text-link inline-flex items-center hover:underline"
+              >
+                <FileText aria-hidden="true" className="mr-1 size-4 max-sm:hidden" />
+                {projectCounts[company.id]}{' '}
+                {projectCounts[company.id] === 1 ? 'project' : 'projects'}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground text-sm">No projects</span>
+            );
+
+            return (
+              <TableRow key={company.id}>
+                <TableCell className="font-medium wrap-anywhere whitespace-normal">
+                  {company.name}
+                  <div className="mt-1 font-normal sm:hidden">{count}</div>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  {getSafeHref(company.website_url) ? (
+                    <a
+                      href={getSafeHref(company.website_url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-link flex items-center hover:underline"
+                    >
+                      <ExternalLink aria-hidden="true" className="mr-1 size-4 shrink-0" />
+                      {company.website_url}
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground text-sm">No website provided</span>
+                  )}
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">{count}</TableCell>
+                <TableCell>
+                  <CompanyActions
+                    name={company.name}
+                    onEdit={trigger => setDialog({ action: 'edit', company, trigger })}
+                    onDelete={trigger => setDialog({ action: 'delete', company, trigger })}
+                  />
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
-      {companyToDelete && (
-        <AlertDialog open={showDeleteConfirmDialog} onOpenChange={setShowDeleteConfirmDialog}>
-          <AlertDialogContent>
+      {dialog?.action === 'edit' && (
+        <EditCompanyDialog
+          key={dialog.company.id}
+          company={dialog.company}
+          onClose={closeDialog}
+          onCloseAutoFocus={restoreDialogFocus}
+        />
+      )}
+      {dialog?.action === 'delete' && (
+        <AlertDialog
+          open
+          onOpenChange={open => {
+            if (!open && !deleteCompanyMutation.isPending) closeDialog();
+          }}
+        >
+          <AlertDialogContent onCloseAutoFocus={restoreDialogFocus}>
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently deletes "{companyToDelete.name}". A company that is still used by a
+                This permanently deletes "{dialog.company.name}". A company that is still used by a
                 project cannot be deleted; remove it from those projects first.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel
-                onClick={() => {
-                  setCompanyToDelete(null);
-                  setShowDeleteConfirmDialog(false);
-                }}
-              >
+              <AlertDialogCancel disabled={deleteCompanyMutation.isPending}>
                 Cancel
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={confirmDeleteCompany}
+                onClick={event => {
+                  event.preventDefault();
+                  confirmDeleteCompany();
+                }}
                 disabled={deleteCompanyMutation.isPending}
               >
                 {deleteCompanyMutation.isPending && (

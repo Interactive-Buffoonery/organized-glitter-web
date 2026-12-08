@@ -69,7 +69,9 @@ export function ColoringSortControl({
         aria-label={`Sort coloring books. Current sort: ${label}`}
       >
         <ArrowUpDown className="size-4" aria-hidden="true" />
-        <span className="text-muted-foreground">Sort:</span>
+        <span className="text-muted-foreground">
+          Sort<span className="hidden sm:inline">:</span>
+        </span>
         <span className="hidden sm:inline">{label}</span>
       </Button>
       {isMobile ? (

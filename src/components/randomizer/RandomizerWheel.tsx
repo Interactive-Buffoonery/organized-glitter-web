@@ -1,3 +1,4 @@
+import { countUnit } from '@/utils/countUnit';
 /**
  * @fileoverview Interactive Randomizer Wheel Component
  *
@@ -101,8 +102,8 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
 
   const actionAriaLabel =
     spinLabel === 'Spin'
-      ? `Spin the wheel to randomly select from ${itemCount} items`
-      : `${spinLabel} from ${itemCount} items`;
+      ? `Spin the wheel to randomly select from ${itemCount} ${countUnit(itemCount, 'item')}`
+      : `${spinLabel} from ${itemCount} ${countUnit(itemCount, 'item')}`;
   /** Whether the wheel is currently spinning */
   const [isSpinning, setIsSpinning] = useState(false);
   /** Current rotation angle in degrees */
@@ -250,7 +251,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
         case 'H':
           event.preventDefault();
           announce(
-            `Randomizer wheel help: ${itemCount} items available. Use Enter or Space to spin. Use F1 for detailed instructions.`
+            `Randomizer wheel help: ${itemCount} ${countUnit(itemCount, 'item')} available. Use Enter or Space to spin. Use F1 for detailed instructions.`
           );
           break;
         case 'r':
@@ -263,7 +264,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
               .join(', ');
             const moreText = itemCount > 5 ? ` and ${itemCount - 5} more` : '';
             announce(
-              `${itemCount} items selected: ${projectListPreview}${moreText}. Press Enter to spin.`
+              `${itemCount} ${countUnit(itemCount, 'item')} selected: ${projectListPreview}${moreText}. Press Enter to spin.`
             );
           } else {
             announce('No items selected for randomizer. Please select items from the list below.');
@@ -339,7 +340,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
         <div
           className="focus-visible:ring-ring/50 rounded-full focus-visible:ring-[3px] focus-visible:outline-none"
           role="button"
-          aria-label={`Randomizer wheel with ${itemCount} items`}
+          aria-label={`Randomizer wheel with ${itemCount} ${countUnit(itemCount, 'item')}`}
           aria-describedby="wheel-description wheel-instructions project-alternatives"
           aria-disabled={disabled || isSpinning}
           tabIndex={0}

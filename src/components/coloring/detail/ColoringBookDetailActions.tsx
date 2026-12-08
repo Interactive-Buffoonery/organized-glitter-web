@@ -18,6 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { OVERVIEW_PATH } from '@/pages/coloringBookNavigation';
 import { buttonVariants } from '@/components/ui/variants';
 
 interface ColoringBookDetailActionsProps {
@@ -52,7 +53,7 @@ export const ColoringBookDetailActions = ({
         }}
       >
         <ChevronLeft className="mr-2 size-4" />
-        Coloring books
+        {dashboardPath === OVERVIEW_PATH ? 'Overview' : 'Coloring books'}
       </Link>
     </Button>
 

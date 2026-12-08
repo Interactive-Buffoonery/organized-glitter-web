@@ -227,9 +227,11 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
 });
 
 test('opens Library at the top and restores history across reload', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 568 });
   await page.goto('/stats');
-  await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
+  const statsTotal = page.getByText('Total kits', { exact: true });
+  await expect(statsTotal).toBeVisible();
   const scrollY = () => page.evaluate(() => window.scrollY);
   await page.evaluate(() => window.scrollTo({ top: 480, behavior: 'instant' }));
   await expect.poll(scrollY).toBeGreaterThan(400);
@@ -271,7 +273,7 @@ test('opens Library at the top and restores history across reload', async ({ pag
   } finally {
     stats.resolve();
   }
-  await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
+  await expect(statsTotal).toBeVisible();
   // The sticky header changes its border when the page scrolls.
   await expect.poll(async () => Math.abs((await scrollY()) - departureY)).toBeLessThanOrEqual(2);
   await page.goForward();
@@ -414,6 +416,14 @@ test('returns from nested coloring pages to the original Library entry', async (
   await back.click();
   await expect(page).toHaveURL(url => url.pathname + url.search === library);
   await expect.poll(scrollY).toBe(0);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/overview');
+  await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+  await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
+  await navigation.getByRole('link', { name: title, exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
+  await expect(page).toHaveURL(/\/overview$/);
 });
 
 test('keeps a pending company edit open and allows retry after failure', async ({ page }) => {

@@ -63,7 +63,7 @@ export function ColoringFilterPanel({
     updateMysteryOnly,
     updateIncludeArchived,
     updateIncludeDestashed,
-    clearActiveFilters,
+    clearPanelFilters,
   } = useColoringFilterHelpers();
 
   const publisherOptions = useMemo(
@@ -95,8 +95,8 @@ export function ColoringFilterPanel({
       surface: 'coloring_books',
       active_filter_count: panelCount,
     });
-    clearActiveFilters();
-  }, [panelCount, clearActiveFilters, posthog]);
+    clearPanelFilters();
+  }, [panelCount, clearPanelFilters, posthog]);
   const handleViewChange = useCallback(
     (nextView: typeof viewType) => {
       setViewType(nextView);
@@ -349,7 +349,7 @@ function ColoringFilterSheetTrigger() {
   const posthog = usePostHog();
   const { filters } = useColoringFilters();
   const panelCount = getColoringFilterPanelCount(filters);
-  const { clearActiveFilters } = useColoringFilterHelpers();
+  const { clearPanelFilters } = useColoringFilterHelpers();
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -430,7 +430,7 @@ function ColoringFilterSheetTrigger() {
                     surface: 'coloring_books',
                     active_filter_count: panelCount,
                   });
-                  clearActiveFilters();
+                  clearPanelFilters();
                 }}
                 disabled={panelCount === 0}
               >

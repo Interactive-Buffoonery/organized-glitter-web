@@ -43,6 +43,7 @@ const EditProjectSession = () => {
     companies,
     artists,
     formData,
+    fieldsRef,
     fieldErrors,
     conflict,
     draft,
@@ -195,6 +196,7 @@ const EditProjectSession = () => {
         )}
         {photoChoicePending && <DraftPhotoReminder onContinue={continueWithoutPhoto} />}
         <div
+          ref={fieldsRef}
           {...(draft.pending ? { inert: true } : {})}
           className="grid grid-cols-1 gap-x-12 pb-6 lg:grid-cols-[minmax(0,1fr)_320px]"
         >

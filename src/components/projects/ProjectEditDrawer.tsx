@@ -43,6 +43,7 @@ const ProjectEditDrawer = ({
     companies,
     artists,
     formData,
+    fieldsRef,
     fieldErrors,
     conflict,
     draft,
@@ -122,7 +123,7 @@ const ProjectEditDrawer = ({
         )}
         {photoChoicePending && <DraftPhotoReminder onContinue={continueWithoutPhoto} />}
         {formData ? (
-          <div {...(draft.pending ? { inert: true } : {})} className="space-y-8">
+          <div ref={fieldsRef} {...(draft.pending ? { inert: true } : {})} className="space-y-8">
             <ProjectFormSections
               formData={formData}
               companies={companies}

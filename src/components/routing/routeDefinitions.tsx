@@ -315,7 +315,7 @@ export const APP_ROUTES: RouteDef[] = [
   {
     path: '/options/tags',
     element: TagList,
-    verticalAccess: 'diamond_painting',
+    verticalAccess: 'shared',
     metadata: { title: 'Tags | Organized Glitter' },
     protected: true,
     suspense: 'layout',
@@ -361,7 +361,7 @@ export const APP_ROUTES: RouteDef[] = [
   {
     path: '/tags',
     element: () => <Navigate to="/options/tags" replace />,
-    verticalAccess: 'diamond_painting',
+    verticalAccess: 'shared',
     metadata: { title: 'Tags | Organized Glitter' },
     protected: true,
   },

@@ -5,7 +5,7 @@ import { ColoringTagService } from '@/services/pocketbase/coloringTags.service';
 import { isServiceResponseError } from '@/types/shared';
 import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 
-export function useColoringTags() {
+export function useColoringTags(enabled = true) {
   const { user } = useAuth();
 
   return useQuery({
@@ -17,7 +17,7 @@ export function useColoringTags() {
       }
       return result.data;
     },
-    enabled: Boolean(user?.id),
+    enabled: enabled && Boolean(user?.id),
     ...queryFreshness('frequent'),
   });
 }

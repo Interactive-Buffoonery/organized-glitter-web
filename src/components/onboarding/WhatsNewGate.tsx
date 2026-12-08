@@ -20,7 +20,7 @@ const CHANGES = [
   'Diamond painting kits and coloring books are in one place now, under Library. You can still filter by type, and you can still turn one craft off if you only diamond paint or only color.',
   'The diamond painting kits, coloring books, and coloring pages show your photos first. There are now progress journals for all of them.',
   'Coloring pages have a new Colors section for mystery coloring. Pick the symbols your color strip uses, then save the marker code you used for each one, plus any codes you tried and notes.',
-  "I'm testing out a crafting streak option. You can turn it on in Profile, under Preferences.",
+  "I'm testing out a crafting streak option. You can turn it on in Settings, under Preferences.",
 ];
 
 const ALLOWED_PATHS = new Set(['/overview', '/dashboard']);

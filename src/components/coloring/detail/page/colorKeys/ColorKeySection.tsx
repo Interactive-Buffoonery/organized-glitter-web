@@ -324,7 +324,7 @@ function ColorKeyEditor({
           <Button
             type="button"
             variant="link"
-            className="px-0"
+            className="px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             disabled={!online || sorting || setup.isPending || createKey.isPending}
             onPointerEnter={() => void loadSortPanel().catch(() => {})}
             onClick={() => void openSort()}
@@ -399,7 +399,7 @@ function ColorKeyEditor({
                       aria-label={colorKeyLabel(row, request)}
                       disabled={sorting}
                       onClick={() => void goTo(rowTarget(row))}
-                      className="hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left disabled:opacity-60"
+                      className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
                     >
                       <ColorKeyRowContent row={row} request={request} />
                     </button>
@@ -419,7 +419,7 @@ function ColorKeyEditor({
               id={`color-keys-${pageId}-add-symbol`}
               type="button"
               variant="link"
-              className="px-0"
+              className="px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               disabled={sorting}
               onClick={() => setPicker('add')}
             >
@@ -429,7 +429,7 @@ function ColorKeyEditor({
               <Button
                 type="button"
                 variant="link"
-                className="px-0"
+                className="px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 onClick={() => setSkipped(false)}
               >
                 Set up symbols
@@ -442,7 +442,7 @@ function ColorKeyEditor({
                 <Button
                   type="button"
                   variant="link"
-                  className="ml-auto px-0"
+                  className="ml-auto px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                   onClick={() => void copyColorKeys(rows, requests)}
                 >
                   Copy

@@ -1,3 +1,4 @@
+import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
 import { useProjectFormState, type ProjectFormUpdate } from '@/hooks/useProjectFormState';
 import { notify } from '@/lib/notifications';
 
@@ -212,6 +213,8 @@ const NewProject = () => {
     changeFormData(update);
   };
 
+  const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLDivElement>();
+
   const handleSubmit = async (data: ProjectFormValues) => {
     if (draft.pending || photoChoicePending) return;
     if (!user?.id) {
@@ -233,6 +236,7 @@ const NewProject = () => {
     );
     setFieldErrors(validation.fieldErrors);
     if (!validation.isValid) {
+      focusInvalidField();
       return;
     }
 
@@ -528,6 +532,7 @@ const NewProject = () => {
         {draft.storageFailed && <DraftStorageError />}
         {photoChoicePending && <DraftPhotoReminder onContinue={() => setMissingPhoto(false)} />}
         <div
+          ref={fieldsRef}
           {...(draft.pending ? { inert: true } : {})}
           className="grid grid-cols-1 gap-x-12 pb-6 lg:grid-cols-[minmax(0,1fr)_320px]"
         >

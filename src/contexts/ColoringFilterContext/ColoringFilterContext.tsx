@@ -536,6 +536,15 @@ export const useColoringFilterHelpers = () => {
       updatePageSize: (pageSize: number) => setPageSize(pageSize),
       resetFilters: () => setFilters(getDefaultColoringFilters()),
       clearActiveFilters: () => setFilters(getActiveColoringFilterResetPatch()),
+      clearPanelFilters: () =>
+        setFilters(current => ({
+          ...getActiveColoringFilterResetPatch(),
+          selectedStatuses: current.selectedStatuses,
+          ...(current.selectedStatuses.length > 0 && {
+            includeArchived: current.includeArchived,
+            includeDestashed: current.includeDestashed,
+          }),
+        })),
     }),
     [setCurrentPage, setFilters, setPageSize]
   );

@@ -77,7 +77,6 @@ export interface FilterState {
 export const getDashboardFilterPanelCount = (filters: FilterState): number => {
   let count = 0;
 
-  if (filters.activeStatus !== 'everything') count++;
   if (filters.selectedCompany !== 'all') count++;
   if (filters.selectedArtist !== 'all') count++;
   if (filters.selectedDrillShape !== 'all') count++;
@@ -92,10 +91,14 @@ export const getDashboardFilterPanelCount = (filters: FilterState): number => {
 };
 
 export const getActiveFilterCount = (filters: FilterState): number =>
-  getDashboardFilterPanelCount(filters) + Number(Boolean(filters.searchTerm));
+  getDashboardFilterPanelCount(filters) +
+  Number(filters.activeStatus !== 'everything') +
+  Number(Boolean(filters.searchTerm));
 
-export const getDashboardFilterPanelSummary = (filters: FilterState) => {
-  const count = getDashboardFilterPanelCount(filters);
+export const getDashboardFilterSummary = (filters: FilterState, includeStatus = false) => {
+  const count =
+    getDashboardFilterPanelCount(filters) +
+    Number(includeStatus && filters.activeStatus !== 'everything');
   const tagCount = filters.selectedTags.length;
   const nonTagCount = count - tagCount;
 

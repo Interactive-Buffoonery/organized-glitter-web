@@ -27,13 +27,13 @@ the evidence and mark it blocked; the draft may obtain hosted proof. Backend
 source changes still require running and reporting the local backend profile
 before a draft. `pnpm test:pr` and `pnpm pr:create` remain strict.
 
-The hosted job installs Node from `.nvmrc` (24.x), pnpm from `packageManager`
+Hosted jobs install Node from `.nvmrc` (24.x), pnpm from `packageManager`
 (11.1.3), and frozen lockfile dependencies with the existing setup action and
-provenance policy. `pnpm exec playwright install --with-deps chromium webkit`
-installs browsers matching that lockfile plus Ubuntu system libraries. The job
-uses no production credentials and boots checksum-verified disposable local
-PocketBase through the existing backend and browser harnesses, with synthetic
-fixtures. The strict gate executes, in order:
+provenance policy. Browser jobs use the official Playwright image resolved by
+digest for the locked Playwright version. The image already includes Chromium,
+WebKit, and their system libraries. The backend phase runs directly on Ubuntu.
+Validation extracts the checksum-verified PocketBase binary with Node and
+boots a disposable instance with synthetic fixtures. The strict local gate executes, in order:
 
 1. Backend, including schema, migrations, baseline upgrade and runtime suites.
 2. Static, unit/server, changed-source React, build/budget and publication checks.

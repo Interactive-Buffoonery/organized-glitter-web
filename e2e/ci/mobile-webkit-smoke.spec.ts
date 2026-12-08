@@ -28,18 +28,6 @@ test.describe('mobile WebKit critical interactions', () => {
   });
 
   test('opens the bottom add menu and coloring filters accessibly', async ({ page }) => {
-    // The shared QA library has too few statuses to fill the status list.
-    const statuses = ['wishlist', 'purchased', 'stash', 'kitted', 'progress', 'completed'];
-    await page.route(
-      url =>
-        /\/projects\/records$/.test(url.pathname) && url.searchParams.get('fields') === 'status',
-      route =>
-        route.fulfill({
-          headers: { 'access-control-allow-origin': '*' },
-          json: { items: statuses.map(status => ({ status })) },
-        })
-    );
-
     await page.goto('/overview');
     await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible({
       timeout: 15_000,
@@ -79,6 +67,20 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect(page.getByRole('button', { name: /^Status: In progress \d+$/ })).toBeVisible();
     await expect(page).toHaveURL(/status=in_progress/);
     await expectNoStructuralAxeViolations(page);
+  });
+
+  test('shows whole diamond status rows on short screens', async ({ page }) => {
+    // The shared QA library has too few statuses to fill the status list.
+    const statuses = ['wishlist', 'purchased', 'stash', 'kitted', 'progress', 'completed'];
+    await page.route(
+      url =>
+        /\/projects\/records$/.test(url.pathname) && url.searchParams.get('fields') === 'status',
+      route =>
+        route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: { items: statuses.map(status => ({ status })) },
+        })
+    );
 
     await page.goto('/dashboard?craft=diamond');
     const diamondStatus = page.getByRole('combobox', { name: /^Status:/ });

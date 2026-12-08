@@ -76,9 +76,8 @@ function CompanyActions({
     <>
       <div className="sm:hidden">
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger asChild ref={menuTrigger}>
             <Button
-              ref={menuTrigger}
               type="button"
               variant="ghost"
               size="icon"

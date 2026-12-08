@@ -27,7 +27,7 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect.poll(scrollY).toBe(460);
   });
 
-  test('opens the bottom add menu and coloring filters accessibly', async ({ page }) => {
+  test('opens the bottom add menu accessibly', async ({ page }) => {
     await page.goto('/overview');
     await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible({
       timeout: 15_000,
@@ -38,7 +38,9 @@ test.describe('mobile WebKit critical interactions', () => {
     await expectNoStructuralAxeViolations(page, { include: '[role="menu"]' });
     await pressEscape(page);
     await expectNoStructuralAxeViolations(page);
+  });
 
+  test('opens coloring filters accessibly', async ({ page }) => {
     await page.goto('/dashboard?craft=coloring');
     await expect(page.getByRole('searchbox', { name: 'Search coloring books' })).toBeVisible({
       timeout: 15_000,

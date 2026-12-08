@@ -112,7 +112,7 @@ function SortRow({
         type="button"
         onPointerDown={event => event.stopPropagation()}
         aria-label={colorKeyLabel(row, request)}
-        className="text-muted-foreground hover:bg-muted flex size-11 shrink-0 cursor-grab items-center justify-center rounded-md select-none [-webkit-touch-callout:none]"
+        className="text-muted-foreground hover:bg-muted focus-visible:ring-ring flex size-11 shrink-0 cursor-grab items-center justify-center rounded-md select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:outline-none"
       >
         <GripVertical aria-hidden="true" className="size-5" />
       </button>

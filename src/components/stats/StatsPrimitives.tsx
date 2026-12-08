@@ -699,6 +699,7 @@ function MostRepresentedSwitcher({ groups, value, onValueChange }: MostRepresent
   return (
     <div
       className="bg-muted inline-flex flex-wrap gap-1 rounded-lg p-1"
+      role="group"
       aria-label="Most represented group"
     >
       {groups.map(group => (

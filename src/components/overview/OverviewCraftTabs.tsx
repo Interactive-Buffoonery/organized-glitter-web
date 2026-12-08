@@ -39,8 +39,8 @@ export function OverviewCraftTabs({
       options={visibleOptions}
       variant="glass"
       ariaLabel="Filter active projects"
-      className="w-fit max-w-full"
-      buttonClassName="min-h-9 flex-none px-2.5 whitespace-nowrap"
+      className="w-fit max-w-full max-[360px]:grid max-[360px]:w-full max-[360px]:grid-cols-[auto_minmax(0,6.5rem)_auto]"
+      buttonClassName="min-h-9 flex-none pointer-coarse:min-w-11 px-2.5 whitespace-nowrap max-[360px]:whitespace-normal"
       onValueChange={next => {
         onValueChange(next);
         if (next !== value) {

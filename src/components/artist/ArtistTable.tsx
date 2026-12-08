@@ -4,7 +4,7 @@
  * @created 2025-01-09
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Table,
   TableBody,
@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { restoreRowActionFocus } from '@/components/manage-lists/restoreRowActionFocus';
 import { Button } from '@/components/ui/button';
 import { Trash2, FileText, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -48,10 +49,12 @@ interface ArtistTableProps {
 const ArtistTable = ({ artists, loading }: ArtistTableProps) => {
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
   const [artistToDelete, setArtistToDelete] = useState<ArtistListItem | null>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
   const deleteArtistMutation = useDeleteArtist();
   const projectCounts = useArtistProjectCounts();
 
-  const handleDeleteArtist = (artist: ArtistListItem) => {
+  const handleDeleteArtist = (artist: ArtistListItem, trigger: HTMLButtonElement) => {
+    deleteTrigger.current = trigger;
     setArtistToDelete(artist);
     setShowDeleteConfirmDialog(true);
   };
@@ -103,58 +106,68 @@ const ArtistTable = ({ artists, loading }: ArtistTableProps) => {
         <TableHeader>
           <TableRow>
             <TableHead>Artist Name</TableHead>
-            <TableHead>Projects</TableHead>
-            <TableHead className="w-24">Actions</TableHead>
+            <TableHead className="hidden sm:table-cell">Projects</TableHead>
+            <TableHead className="w-16 sm:w-24">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {artists.map(artist => (
-            <TableRow key={artist.id}>
-              <TableCell className="font-medium">{artist.name}</TableCell>
-              <TableCell>
-                {projectCounts.isLoading ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : projectCounts.isError ? (
-                  <span className="text-muted-foreground text-sm">Unavailable</span>
-                ) : projectCounts.data?.[artist.id] ? (
-                  <Link
-                    to={`/dashboard?artist=${encodeURIComponent(artist.id)}`}
-                    className="text-link flex items-center hover:underline"
-                  >
-                    <FileText className="mr-1 size-4" />
-                    {projectCounts.data[artist.id]}{' '}
-                    {projectCounts.data[artist.id] === 1 ? 'project' : 'projects'}
-                  </Link>
-                ) : (
-                  <span className="text-muted-foreground text-sm">No projects</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <div className="flex gap-x-1">
-                  <EditArtistDialog artist={artist} />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDeleteArtist(artist)}
-                    className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
-                  >
-                    <Trash2 className="size-4" />
-                    <span className="sr-only">Delete</span>
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
+          {artists.map(artist => {
+            const count = projectCounts.isLoading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : projectCounts.isError ? (
+              <span className="text-muted-foreground text-sm">Unavailable</span>
+            ) : projectCounts.data?.[artist.id] ? (
+              <Link
+                to={`/dashboard?artist=${encodeURIComponent(artist.id)}`}
+                className="text-link flex items-center hover:underline"
+              >
+                <FileText className="mr-1 size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
+                {projectCounts.data[artist.id]}{' '}
+                {projectCounts.data[artist.id] === 1 ? 'project' : 'projects'}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground text-sm">No projects</span>
+            );
+
+            return (
+              <TableRow key={artist.id}>
+                <TableCell className="font-medium max-sm:wrap-anywhere max-sm:whitespace-normal">
+                  {artist.name}
+                  <div className="mt-1 font-normal sm:hidden">{count}</div>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">{count} </TableCell>
+                <TableCell>
+                  <div className="flex gap-x-1">
+                    <EditArtistDialog
+                      artist={artist}
+                      onCompactDelete={trigger => handleDeleteArtist(artist, trigger)}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={event => handleDeleteArtist(artist, event.currentTarget)}
+                      className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text hidden sm:inline-flex"
+                    >
+                      <Trash2 className="size-4" />
+                      <span className="sr-only">Delete</span>
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
 
       {artistToDelete && (
         <AlertDialog open={showDeleteConfirmDialog} onOpenChange={setShowDeleteConfirmDialog}>
-          <AlertDialogContent>
+          <AlertDialogContent
+            onCloseAutoFocus={event => restoreRowActionFocus(event, deleteTrigger.current)}
+          >
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogDescription className="max-sm:wrap-anywhere">
                 This permanently deletes "{artistToDelete.name}". An artist that is still used by a
                 project cannot be deleted; remove it from those projects first.
               </AlertDialogDescription>

@@ -422,8 +422,8 @@ export function parseListedTestCount(output) {
 }
 
 const managedInventory = {
-  smoke: { files: 14, tests: 52 },
-  full: { files: 14, tests: 52 },
+  smoke: { files: 14, tests: 62 },
+  full: { files: 14, tests: 62 },
 };
 
 export function parseListedInventory(output, suite) {

@@ -4,7 +4,7 @@
  * @created 2025-01-09
  */
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   Table,
   TableBody,
@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { restoreRowActionFocus } from '@/components/manage-lists/restoreRowActionFocus';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Trash2, FileText, Loader2 } from 'lucide-react';
@@ -79,25 +80,25 @@ const TagTableRowSkeleton = () => (
         <Skeleton className="h-4 w-24" />
       </div>
     </TableCell>
-    <TableCell>
+    <TableCell className="hidden sm:table-cell">
       <Skeleton className="h-4 w-24" />
     </TableCell>
-    <TableCell>
+    <TableCell className="hidden sm:table-cell">
       <div className="flex items-center gap-2">
         <Skeleton className="size-6 rounded border" />
         <Skeleton className="h-4 w-16" />
       </div>
     </TableCell>
-    <TableCell>
+    <TableCell className="hidden sm:table-cell">
       <ProjectCountSkeleton />
     </TableCell>
-    <TableCell>
+    <TableCell className="hidden sm:table-cell">
       <Skeleton className="h-4 w-20" />
     </TableCell>
     <TableCell>
       <div className="flex gap-x-1">
-        <Skeleton className="size-8" />
-        <Skeleton className="size-8" />
+        <Skeleton className="size-11 sm:size-8" />
+        <Skeleton className="hidden size-8 sm:block" />
       </div>
     </TableCell>
   </TableRow>
@@ -130,6 +131,7 @@ const UsageErrorAlert = ({ message, retryLabel, onRetry }: UsageErrorAlertProps)
 const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTableProps) => {
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
   const [tagToDelete, setTagToDelete] = useState<TagTableEntry | null>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
   const deleteTagMutation = useDeleteTag();
   const deleteColoringTagMutation = useDeleteColoringTag();
 
@@ -168,10 +170,14 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
     }
   }, [coloringStatsError]);
 
-  const handleDeleteTag = useCallback((tag: Tag, vocabulary: TagVocabulary) => {
-    setTagToDelete({ tag, vocabulary });
-    setShowDeleteConfirmDialog(true);
-  }, []);
+  const handleDeleteTag = useCallback(
+    (tag: Tag, vocabulary: TagVocabulary, trigger: HTMLButtonElement) => {
+      deleteTrigger.current = trigger;
+      setTagToDelete({ tag, vocabulary });
+      setShowDeleteConfirmDialog(true);
+    },
+    []
+  );
 
   const closeDeleteDialog = useCallback(() => {
     setShowDeleteConfirmDialog(false);
@@ -205,11 +211,11 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
           <TableHeader>
             <TableRow>
               <TableHead>Tag Name</TableHead>
-              <TableHead>Vocabulary</TableHead>
-              <TableHead>Color</TableHead>
-              <TableHead>Usage</TableHead>
-              <TableHead>Created Date</TableHead>
-              <TableHead className="w-24">Actions</TableHead>
+              <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
+              <TableHead className="hidden sm:table-cell">Color</TableHead>
+              <TableHead className="hidden sm:table-cell">Usage</TableHead>
+              <TableHead className="hidden sm:table-cell">Created Date</TableHead>
+              <TableHead className="w-16 sm:w-24">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -251,11 +257,11 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
         <TableHeader>
           <TableRow>
             <TableHead>Tag Name</TableHead>
-            <TableHead>Vocabulary</TableHead>
-            <TableHead>Color</TableHead>
-            <TableHead>Usage</TableHead>
-            <TableHead>Created Date</TableHead>
-            <TableHead className="w-24">Actions</TableHead>
+            <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
+            <TableHead className="hidden sm:table-cell">Color</TableHead>
+            <TableHead className="hidden sm:table-cell">Usage</TableHead>
+            <TableHead className="hidden sm:table-cell">Created Date</TableHead>
+            <TableHead className="w-16 sm:w-24">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -265,72 +271,83 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
             const isUsageLoading = vocabulary === 'diamond' ? loadingCounts : loadingColoringCounts;
             const usageError = vocabulary === 'diamond' ? statsError : coloringStatsError;
 
+            const vocabularyLabel =
+              vocabulary === 'diamond' ? 'Diamond projects' : 'Coloring books';
+            const color = tag.color.toUpperCase();
+            const created = formatProjectDate(tag.createdAt);
+            const usage = isUsageLoading ? (
+              <ProjectCountSkeleton />
+            ) : usageError ? (
+              <span className="text-muted-foreground text-sm">Unavailable</span>
+            ) : vocabulary === 'diamond' && diamondProjectCount > 0 ? (
+              <div className="flex flex-col items-start gap-1">
+                <Link
+                  to={`/dashboard?tag=${encodeURIComponent(tag.id)}`}
+                  className="text-link flex items-center transition-colors hover:underline"
+                >
+                  <FileText className="mr-1 size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
+                  {diamondProjectCount}{' '}
+                  {diamondProjectCount === 1 ? 'diamond project' : 'diamond projects'}
+                </Link>
+              </div>
+            ) : vocabulary === 'coloring' && coloringBookCount > 0 ? (
+              <div className="flex flex-col items-start gap-1">
+                <Link
+                  to={`/dashboard?craft=coloring&tags=${encodeURIComponent(tag.id)}`}
+                  className="text-link flex items-center transition-colors hover:underline"
+                >
+                  <FileText className="mr-1 size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
+                  {coloringBookCount} {coloringBookCount === 1 ? 'coloring book' : 'coloring books'}
+                </Link>
+              </div>
+            ) : (
+              <span className="text-muted-foreground text-sm">No usage</span>
+            );
+
             return (
               <TableRow key={`${vocabulary}-${tag.id}`}>
-                <TableCell className="font-medium">
+                <TableCell className="font-medium max-sm:wrap-anywhere max-sm:whitespace-normal">
                   <div className="flex items-center gap-2">
-                    <div className="size-3 rounded-full" style={{ backgroundColor: tag.color }} />
+                    <div
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: tag.color }}
+                    />
                     {tag.name}
                   </div>
-                </TableCell>
-                <TableCell>
-                  <span className="text-muted-foreground text-sm">
-                    {vocabulary === 'diamond' ? 'Diamond projects' : 'Coloring books'}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <div className="size-6 rounded border" style={{ backgroundColor: tag.color }} />
-                    <span className="text-muted-foreground font-mono text-sm">
-                      {tag.color.toUpperCase()}
-                    </span>
+                  <div className="text-muted-foreground mt-1 space-y-1 text-sm font-normal sm:hidden">
+                    <div>
+                      {vocabularyLabel} · <span className="font-mono">{color}</span>
+                    </div>
+                    <div>{usage}</div>
+                    <div>Created {created}</div>
                   </div>
                 </TableCell>
-                <TableCell>
-                  {isUsageLoading ? (
-                    <ProjectCountSkeleton />
-                  ) : usageError ? (
-                    <span className="text-muted-foreground text-sm">Unavailable</span>
-                  ) : vocabulary === 'diamond' && diamondProjectCount > 0 ? (
-                    <div className="flex flex-col items-start gap-1">
-                      <Link
-                        to={`/dashboard?tag=${encodeURIComponent(tag.id)}`}
-                        className="text-link flex items-center transition-colors hover:underline"
-                      >
-                        <FileText className="mr-1 size-4" />
-                        {diamondProjectCount}{' '}
-                        {diamondProjectCount === 1 ? 'diamond project' : 'diamond projects'}
-                      </Link>
-                    </div>
-                  ) : vocabulary === 'coloring' && coloringBookCount > 0 ? (
-                    <div className="flex flex-col items-start gap-1">
-                      <Link
-                        to={`/dashboard?craft=coloring&tags=${encodeURIComponent(tag.id)}`}
-                        className="text-link flex items-center transition-colors hover:underline"
-                      >
-                        <FileText className="mr-1 size-4" />
-                        {coloringBookCount}{' '}
-                        {coloringBookCount === 1 ? 'coloring book' : 'coloring books'}
-                      </Link>
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground text-sm">No usage</span>
-                  )}
+                <TableCell className="hidden sm:table-cell">
+                  <span className="text-muted-foreground text-sm">{vocabularyLabel}</span>
                 </TableCell>
-                <TableCell>
-                  <span className="text-muted-foreground text-sm">
-                    {formatProjectDate(tag.createdAt)}
-                  </span>
+                <TableCell className="hidden sm:table-cell">
+                  <div className="flex items-center gap-2">
+                    <div className="size-6 rounded border" style={{ backgroundColor: tag.color }} />
+                    <span className="text-muted-foreground font-mono text-sm">{color}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">{usage}</TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  <span className="text-muted-foreground text-sm">{created}</span>
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-x-1">
-                    <EditTagDialog tag={tag} vocabulary={vocabulary} />
+                    <EditTagDialog
+                      tag={tag}
+                      vocabulary={vocabulary}
+                      onCompactDelete={trigger => handleDeleteTag(tag, vocabulary, trigger)}
+                    />
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleDeleteTag(tag, vocabulary)}
-                      className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
+                      onClick={event => handleDeleteTag(tag, vocabulary, event.currentTarget)}
+                      className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text hidden sm:inline-flex"
                     >
                       <Trash2 className="size-4" />
                       <span className="sr-only">Delete {tag.name}</span>
@@ -344,10 +361,14 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
       </Table>
       {tagToDelete && (
         <AlertDialog open={showDeleteConfirmDialog} onOpenChange={setShowDeleteConfirmDialog}>
-          <AlertDialogContent>
+          <AlertDialogContent
+            onCloseAutoFocus={event => restoreRowActionFocus(event, deleteTrigger.current)}
+          >
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription>{getDeleteDescription(tagToDelete)}</AlertDialogDescription>
+              <AlertDialogDescription className="max-sm:wrap-anywhere">
+                {getDeleteDescription(tagToDelete)}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel

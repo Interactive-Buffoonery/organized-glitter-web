@@ -24,7 +24,7 @@ export const webkitFlowInventory = [
 export const chromiumFullInventory = chromiumSmokeInventory;
 
 const mobileWebkitFlows =
-  /opens Library at the top|returns from nested coloring pages|keeps a pending company edit|restores scroll after account menu|opens the bottom add menu|opens coloring filters accessibly|shows whole diamond status rows|creates a book and edits|reverifies the same proof|explains a disabled coloring tracker at \/projects\/new/i;
+  /opens Library at the top|returns from nested coloring pages|keeps a pending company edit|opens the compact row actions|restores scroll after account menu|opens the bottom add menu|opens coloring filters accessibly|shows whole diamond status rows|creates a book and edits|reverifies the same proof|explains a disabled coloring tracker at \/projects\/new/i;
 
 const setupProject: Project = {
   name: 'setup',

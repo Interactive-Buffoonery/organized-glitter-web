@@ -482,3 +482,121 @@ test('keeps a pending company edit open and allows retry after failure', async (
     await pb.collection('companies').delete(company.id);
   }
 });
+
+const managedLists = [
+  {
+    path: 'tags',
+    collection: 'tags',
+    edit: 'Edit Tag',
+    fields: { color: '#417596', slug: 'compact-row-tag' },
+  },
+  {
+    path: 'tags',
+    collection: 'coloring_tags',
+    edit: 'Edit Tag',
+    fields: { color: '#6A548A', slug: 'compact-row-coloring-tag' },
+  },
+  { path: 'artists', collection: 'artists', edit: 'Edit Artist', fields: {} },
+  {
+    path: 'coloring-mediums',
+    collection: 'coloring_mediums',
+    edit: 'Edit coloring medium',
+    fields: { type: 'colored_pencil', brand: 'Studio Collection', color_count: 72 },
+  },
+  {
+    path: 'illustrators',
+    collection: 'book_illustrators',
+    edit: 'Edit book illustrator',
+    fields: {},
+  },
+];
+
+for (const entry of managedLists) {
+  test(`opens the compact row actions for ${entry.collection} and restores focus`, async ({
+    page,
+  }, testInfo) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Compact row actions' });
+    const email = process.env.E2E_TEST_EMAIL;
+    const password = process.env.E2E_TEST_PASSWORD;
+    if (!email || !password) throw new Error('Missing local E2E credentials.');
+    const pb = new PocketBase(pocketBaseUrl);
+    const { record: user } = await pb.collection('users').authWithPassword(email, password);
+    const collection = pb.collection(entry.collection);
+    const name = 'AReallyLongNameForCheckingPhoneRows';
+    const updatedName = 'RenamedLongNameForCheckingPhoneRows';
+    const record = await collection.create({ user: user.id, name, ...entry.fields });
+    let deleted = false;
+
+    try {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto(`/options/${entry.path}`);
+      const row = page.getByRole('row').filter({ hasText: name });
+      await expect(row).toBeVisible();
+      const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+      if (screenshots) {
+        for (const width of [320, 390, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+            await page.screenshot({
+              path: `${screenshots}/${testInfo.project.name}-${entry.collection}-${width}-${colorScheme}.png`,
+              animations: 'disabled',
+              scale: 'css',
+            });
+          }
+        }
+        await page.setViewportSize({ width: 320, height: 700 });
+      }
+
+      const rowTrigger = (recordName: string) =>
+        page.getByRole('button', { name: `Actions for ${recordName}`, exact: true });
+      const trigger = rowTrigger(name);
+      await expect(trigger).toBeVisible();
+      await expect(row.getByRole('button')).toHaveCount(1);
+      const box = await trigger.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect((box?.x ?? 320) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+      expect(
+        await page.getByRole('table').evaluate(element => {
+          const container = element.parentElement!;
+          return container.scrollWidth <= container.clientWidth;
+        })
+      ).toBe(true);
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeFocused();
+      await page.keyboard.press('Enter');
+      const editor = page.getByRole('dialog', { name: entry.edit, exact: true });
+      await expect(editor.getByRole('textbox').first()).toHaveValue(name);
+      await page.keyboard.press('Escape');
+      await expect(editor).toBeHidden();
+      await expect(trigger).toBeFocused();
+
+      await trigger.click();
+      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+      await editor.getByRole('textbox').first().fill(updatedName);
+      await editor.getByRole('button', { name: /^(Update Tag|Update Artist|Save)$/ }).click();
+      await expect(editor).toBeHidden();
+      const updatedTrigger = rowTrigger(updatedName);
+      await expect(updatedTrigger).toBeFocused();
+
+      await updatedTrigger.click();
+      await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+      const confirm = page.getByRole('alertdialog');
+      await expect(confirm.getByText(new RegExp(updatedName))).toBeVisible();
+      await confirm.getByRole('button', { name: 'Cancel' }).click();
+      await expect(updatedTrigger).toBeFocused();
+
+      await updatedTrigger.click();
+      await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+      await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(confirm).toBeHidden();
+      await expect(page.getByText(updatedName, { exact: true })).toBeHidden();
+      deleted = true;
+    } finally {
+      if (!deleted) await collection.delete(record.id);
+    }
+  });
+}

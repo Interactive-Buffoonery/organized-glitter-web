@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { Edit2, Loader2, Plus, Trash2 } from 'lucide-react';
+import { CompactRowActions } from '@/components/manage-lists/CompactRowActions';
+import { restoreRowActionFocus } from '@/components/manage-lists/restoreRowActionFocus';
 import { ManageListHeader, ManageListsLayout } from '@/components/manage-lists/ManageListsLayout';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,14 +49,17 @@ export default function ColoringMediumList() {
   >();
   const [mediumToDelete, setMediumToDelete] = useState<ColoringMediumRecord | null>(null);
   const [isSavingLocally, setIsSavingLocally] = useState(false);
+  const editTrigger = useRef<HTMLButtonElement>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
   const isSavingRef = useRef(false);
   const editSessionRef = useRef(0);
 
   const isSaving = isSavingLocally || createMedium.isPending || updateMedium.isPending;
   const isEditorLocked = isSaving || mediumsQuery.isFetching;
 
-  const openEdit = (medium: ColoringMediumRecord) => {
+  const openEdit = (medium: ColoringMediumRecord, trigger: HTMLButtonElement) => {
     if (isEditorLocked || isSavingRef.current) return;
+    editTrigger.current = trigger;
     editSessionRef.current += 1;
     setEditing({
       id: medium.id,
@@ -68,8 +73,9 @@ export default function ColoringMediumList() {
     });
   };
 
-  const openCreate = () => {
+  const openCreate = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (isEditorLocked || isSavingRef.current) return;
+    editTrigger.current = event.currentTarget;
     editSessionRef.current += 1;
     setEditing({});
   };
@@ -109,6 +115,11 @@ export default function ColoringMediumList() {
     }
   };
 
+  const openDelete = (medium: ColoringMediumRecord, trigger: HTMLButtonElement) => {
+    deleteTrigger.current = trigger;
+    setMediumToDelete(medium);
+  };
+
   const handleConfirmDelete = () => {
     if (!mediumToDelete) return;
 
@@ -140,28 +151,44 @@ export default function ColoringMediumList() {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Type</TableHead>
+              <TableHead className="hidden sm:table-cell">Type</TableHead>
               <TableHead className="hidden sm:table-cell">Brand</TableHead>
               <TableHead className="hidden sm:table-cell">Colors</TableHead>
-              <TableHead className="w-32 text-right">Actions</TableHead>
+              <TableHead className="w-16 text-right sm:w-32">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {mediumsQuery.data.items.map(medium => (
               <TableRow key={medium.id}>
-                <TableCell className="font-medium">{medium.name}</TableCell>
-                <TableCell>{MEDIUM_TYPE_LABELS[medium.type]}</TableCell>
+                <TableCell className="font-medium max-sm:wrap-anywhere max-sm:whitespace-normal">
+                  {medium.name}
+                  <div className="text-muted-foreground mt-1 text-sm font-normal sm:hidden">
+                    {MEDIUM_TYPE_LABELS[medium.type]}
+                    {medium.brand && ` · ${medium.brand}`}
+                    {medium.colorCount ? ` · ${medium.colorCount} colors` : null}
+                  </div>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  {MEDIUM_TYPE_LABELS[medium.type]}
+                </TableCell>
                 <TableCell className="hidden sm:table-cell">{medium.brand || 'No brand'}</TableCell>
                 <TableCell className="hidden sm:table-cell">
                   {medium.colorCount || 'Not recorded'}
                 </TableCell>
                 <TableCell>
-                  <div className="flex justify-end gap-2">
+                  <CompactRowActions
+                    name={medium.name}
+                    onEdit={trigger => openEdit(medium, trigger)}
+                    onDelete={trigger => openDelete(medium, trigger)}
+                    editDisabled={isEditorLocked}
+                    deleteDisabled={deleteMedium.isPending}
+                  />
+                  <div className="hidden justify-end gap-2 sm:flex">
                     <Button
                       type="button"
                       variant="outline"
                       size="icon-sm"
-                      onClick={() => openEdit(medium)}
+                      onClick={event => openEdit(medium, event.currentTarget)}
                       disabled={isEditorLocked}
                       aria-label={`Edit ${medium.name}`}
                     >
@@ -171,7 +198,7 @@ export default function ColoringMediumList() {
                       type="button"
                       variant="outline"
                       size="icon-sm"
-                      onClick={() => setMediumToDelete(medium)}
+                      onClick={event => openDelete(medium, event.currentTarget)}
                       disabled={deleteMedium.isPending}
                       aria-label={`Delete ${medium.name}`}
                     >
@@ -195,9 +222,13 @@ export default function ColoringMediumList() {
           if (!open) setMediumToDelete(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={event => restoreRowActionFocus(event, deleteTrigger.current)}
+        >
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {mediumToDelete?.name}?</AlertDialogTitle>
+            <AlertDialogTitle className="max-sm:wrap-anywhere">
+              Delete {mediumToDelete?.name}?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               This permanently deletes the coloring medium. A medium that is still used by a
               coloring page cannot be deleted; remove it from those pages first.
@@ -218,7 +249,9 @@ export default function ColoringMediumList() {
       </AlertDialog>
 
       <Dialog open={Boolean(editing)} onOpenChange={open => !open && closeEditor()}>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={event => restoreRowActionFocus(event, editTrigger.current)}
+        >
           <DialogHeader>
             <DialogTitle>
               {editing?.id ? 'Edit coloring medium' : 'Add coloring medium'}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Edit2, Loader2, Plus, Trash2 } from 'lucide-react';
@@ -46,6 +46,9 @@ import { BookIllustratorsService } from '@/services/pocketbase/bookIllustrators.
 import { BookPublishersService } from '@/services/pocketbase/bookPublishers.service';
 import { getSafeHref } from '@/utils/ui/urlSanitizer';
 import { createLogger } from '@/utils/logger';
+import { cn } from '@/lib/utils';
+import { CompactRowActions } from '@/components/manage-lists/CompactRowActions';
+import { restoreRowActionFocus } from '@/components/manage-lists/restoreRowActionFocus';
 import { ManageListHeader } from '@/components/manage-lists/ManageListsLayout';
 
 const logger = createLogger('BookTaxonomyListTab');
@@ -83,6 +86,9 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
   const createPublisher = useCreateBookPublisher();
   const createIllustrator = useCreateBookIllustrator();
   const [editing, setEditing] = useState<EditingState | null>(null);
+  const [deletingIllustratorId, setDeletingIllustratorId] = useState<string | null>(null);
+  const editTrigger = useRef<HTMLButtonElement>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -111,7 +117,17 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
     });
   };
 
-  const openNewDialog = () => setEditing({ name: '', websiteUrl: '' });
+  const isIllustrators = kind === 'illustrators';
+
+  const openNewDialog = () => {
+    editTrigger.current = null;
+    setEditing({ name: '', websiteUrl: '' });
+  };
+
+  const openEditor = (item: EditingState, trigger: HTMLButtonElement | null) => {
+    editTrigger.current = trigger;
+    setEditing(item);
+  };
 
   const handleSave = async (event: FormEvent) => {
     event.preventDefault();
@@ -209,13 +225,22 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
               {kind === 'publishers' && (
                 <TableHead className="hidden sm:table-cell">Website</TableHead>
               )}
-              <TableHead className="w-32 text-right">Actions</TableHead>
+              <TableHead className={cn('w-32 text-right', isIllustrators && 'max-sm:w-16')}>
+                Actions
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {items.map(item => (
               <TableRow key={item.id}>
-                <TableCell className="font-medium">{item.name}</TableCell>
+                <TableCell
+                  className={cn(
+                    'font-medium',
+                    isIllustrators && 'max-sm:wrap-anywhere max-sm:whitespace-normal'
+                  )}
+                >
+                  {item.name}
+                </TableCell>
                 {kind === 'publishers' && (
                   <TableCell className="hidden sm:table-cell">
                     {getSafeHref(item.websiteUrl) ? (
@@ -233,36 +258,67 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
                   </TableCell>
                 )}
                 <TableCell>
-                  <div className="flex justify-end gap-2">
+                  {isIllustrators && (
+                    <CompactRowActions
+                      name={item.name}
+                      onEdit={trigger => openEditor(item, trigger)}
+                      onDelete={trigger => {
+                        deleteTrigger.current = trigger;
+                        setDeletingIllustratorId(item.id);
+                      }}
+                      deleteDisabled={isDeleting}
+                    />
+                  )}
+                  <div className={cn('flex justify-end gap-2', isIllustrators && 'max-sm:hidden')}>
                     <Button
                       type="button"
                       variant="outline"
                       size="icon-sm"
-                      onClick={() =>
-                        setEditing({
-                          id: item.id,
-                          name: item.name,
-                          websiteUrl: item.websiteUrl,
-                        })
-                      }
+                      onClick={() => openEditor(item, null)}
                       aria-label={`Edit ${item.name}`}
                     >
                       <Edit2 className="size-4" />
                     </Button>
-                    <AlertDialog>
+                    <AlertDialog
+                      open={isIllustrators ? deletingIllustratorId === item.id : undefined}
+                      onOpenChange={
+                        isIllustrators
+                          ? open => {
+                              setDeletingIllustratorId(open ? item.id : null);
+                            }
+                          : undefined
+                      }
+                    >
                       <AlertDialogTrigger asChild>
                         <Button
                           type="button"
                           variant="outline"
                           size="icon-sm"
+                          onClick={
+                            isIllustrators
+                              ? () => {
+                                  deleteTrigger.current = null;
+                                }
+                              : undefined
+                          }
                           aria-label={`Delete ${item.name}`}
                         >
                           <Trash2 className="size-4" />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent>
+                      <AlertDialogContent
+                        onCloseAutoFocus={
+                          isIllustrators
+                            ? event => restoreRowActionFocus(event, deleteTrigger.current)
+                            : undefined
+                        }
+                      >
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Delete {item.name}?</AlertDialogTitle>
+                          <AlertDialogTitle
+                            className={isIllustrators ? 'max-sm:wrap-anywhere' : undefined}
+                          >
+                            Delete {item.name}?
+                          </AlertDialogTitle>
                           <AlertDialogDescription>
                             This permanently deletes the {strings.singular}. An item that is still
                             used by a coloring book cannot be deleted; remove it from those books
@@ -294,7 +350,11 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
       )}
 
       <Dialog open={Boolean(editing)} onOpenChange={open => !open && setEditing(null)}>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={
+            isIllustrators ? event => restoreRowActionFocus(event, editTrigger.current) : undefined
+          }
+        >
           <DialogHeader>
             <DialogTitle>
               {editing?.id ? 'Edit' : 'Add'} book {strings.singular}

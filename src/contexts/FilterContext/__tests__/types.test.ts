@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  getActiveFilterResetPatch,
-  getDefaultFilters,
-  getDashboardFilterPanelSummary,
-} from '../types';
+import { getActiveFilterResetPatch, getDefaultFilters, getDashboardFilterSummary } from '../types';
 
 describe('getActiveFilterResetPatch', () => {
   it('clears active filters while preserving search text and dashboard presentation settings', () => {
@@ -55,25 +51,25 @@ describe('dashboard filter panel search scope', () => {
   it('counts destashed and archived kits only under All', () => {
     const flags = { includeDestashed: true, includeArchived: true };
 
-    expect(getDashboardFilterPanelSummary({ ...getDefaultFilters(), ...flags }).count).toBe(2);
+    expect(getDashboardFilterSummary({ ...getDefaultFilters(), ...flags }).count).toBe(2);
     expect(
-      getDashboardFilterPanelSummary({
+      getDashboardFilterSummary({
         ...getDefaultFilters(),
         ...flags,
         activeStatus: 'wishlist',
       }).count
-    ).toBe(1);
+    ).toBe(0);
   });
 
   it('counts broader search and excludes search text from the filter panel', () => {
-    const summary = getDashboardFilterPanelSummary({
+    const summary = getDashboardFilterSummary({
       ...getDefaultFilters(),
       searchTerm: 'garden',
       searchAllFields: true,
     });
-    expect(
-      getDashboardFilterPanelSummary({ ...getDefaultFilters(), searchTerm: 'garden' }).count
-    ).toBe(0);
+    expect(getDashboardFilterSummary({ ...getDefaultFilters(), searchTerm: 'garden' }).count).toBe(
+      0
+    );
     expect(summary.count).toBe(1);
     expect(summary.triggerLabel).toBe('Open filters. 1 filter active');
   });

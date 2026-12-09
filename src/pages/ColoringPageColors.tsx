@@ -88,7 +88,7 @@ const ColoringPageColors = () => {
     <MainLayout>
       {announcements}
       <section className="container mx-auto max-w-3xl space-y-6 px-4 py-6 lg:py-8">
-        <Button asChild variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm" className="pointer-coarse:min-h-11">
           <Link to={getColoringPageDetailPath(book.id, page.id, returnTo)}>
             <ChevronLeft className="mr-2 size-4 shrink-0" aria-hidden="true" />
             Page {page.pageNumber}

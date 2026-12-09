@@ -1,3 +1,4 @@
+import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
 import { useProjectFormState, type ProjectFormUpdate } from '@/hooks/useProjectFormState';
 /**
  * @fileoverview React Query-based project editing hook with proper authentication dependencies
@@ -369,6 +370,8 @@ export const useEditProject = (
     return true;
   }, [projectId, refetchProject, user?.id]);
 
+  const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLDivElement>();
+
   // Submit handler with unified mutation
   const handleSubmit = useCallback(
     async (data: ProjectFormValues) => {
@@ -388,6 +391,7 @@ export const useEditProject = (
       );
       setFieldErrors(validation.fieldErrors);
       if (!validation.isValid) {
+        focusInvalidField();
         const firstError = Object.values(validation.fieldErrors)[0];
         notifyError(
           'Could not save project',
@@ -507,6 +511,7 @@ export const useEditProject = (
       }
     },
     [
+      focusInvalidField,
       userTimezone,
       project,
       updateProjectMutation,
@@ -575,6 +580,7 @@ export const useEditProject = (
     companies: companiesList,
     artists: artistsList,
     formData: initialFormData ? formData : null,
+    fieldsRef,
     fieldErrors,
     conflict,
     draft,

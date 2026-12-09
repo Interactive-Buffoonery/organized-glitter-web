@@ -142,7 +142,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
       size="sm"
       onClick={isMobile ? () => setOpen(true) : undefined}
       className={cn(
-        'gap-1.5',
+        'gap-1.5 max-sm:min-h-11 pointer-coarse:min-h-11',
         filters.activePopoverFilterCount > 0
           ? 'text-foreground font-semibold'
           : 'text-muted-foreground'
@@ -167,7 +167,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
                 aria-label={option.label}
                 onClick={() => filters.onCraftChange(option.value)}
                 className={cn(
-                  'focus-visible:ring-ring/50 rounded-md px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
+                  'focus-visible:ring-ring/50 rounded-md px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                   isActive
                     ? 'bg-primary/12 text-foreground font-semibold'
                     : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'

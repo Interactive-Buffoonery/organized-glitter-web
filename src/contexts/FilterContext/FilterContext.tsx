@@ -150,6 +150,15 @@ export const useFilterHelpers = () => {
         resetSearchDraft();
       },
       clearActiveFilters: () => setFilters(getActiveFilterResetPatch()),
+      clearPanelFilters: () =>
+        setFilters(current => ({
+          ...getActiveFilterResetPatch(),
+          activeStatus: current.activeStatus,
+          ...(current.activeStatus !== 'everything' && {
+            includeArchived: current.includeArchived,
+            includeDestashed: current.includeDestashed,
+          }),
+        })),
     }),
     [setFilters, setPage, setPageSize, resetSearchDraft]
   );

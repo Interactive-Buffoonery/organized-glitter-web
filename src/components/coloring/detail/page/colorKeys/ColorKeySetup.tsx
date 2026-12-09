@@ -47,7 +47,7 @@ export function ColorKeySetup({
               disabled={saving}
               onClick={() => onToggle(symbol)}
               className={cn(
-                'flex size-11 items-center justify-center rounded-md border text-lg transition-colors',
+                'focus-visible:ring-ring flex size-11 items-center justify-center rounded-md border text-lg transition-colors focus-visible:ring-2 focus-visible:outline-none',
                 isOn
                   ? 'border-primary bg-primary/10 text-foreground'
                   : 'border-muted-foreground text-muted-foreground line-through'
@@ -65,7 +65,7 @@ export function ColorKeySetup({
           aria-label="Add symbols after z"
           disabled={saving}
           onClick={onAddSymbol}
-          className="border-border text-muted-foreground hover:bg-muted flex size-11 items-center justify-center rounded-md border border-dashed"
+          className="border-border text-muted-foreground hover:bg-muted focus-visible:ring-ring flex size-11 items-center justify-center rounded-md border border-dashed focus-visible:ring-2 focus-visible:outline-none"
         >
           <Plus aria-hidden="true" className="size-5" />
         </button>

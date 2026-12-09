@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 import { expectNoStructuralAxeViolations, pressEscape } from '../a11y/axe-test';
 
@@ -40,6 +40,41 @@ test.describe('mobile WebKit critical interactions', () => {
     await expectNoStructuralAxeViolations(page);
   });
 
+  test('keeps primary touch targets at least 44 pixels wide and tall', async ({ page }) => {
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const expectTouchTarget = async (control: Locator) => {
+      await expect(control).toBeVisible();
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+    };
+
+    await page.goto('/overview');
+    await expectTouchTarget(page.getByRole('button', { name: /^Sort activity by/ }));
+    await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+    await page.getByRole('link', { name: 'Track the colors used for this page' }).click();
+    await expectTouchTarget(page.getByRole('link', { name: 'Page 1', exact: true }));
+    await expectTouchTarget(page.getByRole('tab', { name: 'Color strip', exact: true }));
+    await expectTouchTarget(page.getByRole('tab', { name: 'Swatches', exact: true }));
+    for (const name of ['Add photo', 'Add note', 'One', 'Start', 'Skip']) {
+      await expectTouchTarget(page.getByRole('button', { name, exact: true }));
+    }
+
+    await page.goto('/notes');
+    for (const name of ['Add note', 'Filter', 'All', 'Diamond paintings', 'Coloring pages']) {
+      await expectTouchTarget(page.getByRole('button', { name, exact: true }));
+    }
+
+    await page.setViewportSize({ width: 375, height: 700 });
+    await page.goto('/stats');
+    const breakdown = page.getByRole('group', { name: 'Most represented group' });
+    await expectTouchTarget(breakdown.getByRole('button', { name: 'Companies', exact: true }));
+    for (const tags of await breakdown.getByRole('button', { name: 'Tags', exact: true }).all()) {
+      await expectTouchTarget(tags);
+    }
+  });
+
   test('opens coloring filters accessibly', async ({ page }) => {
     await page.goto('/dashboard?craft=coloring');
     await expect(page.getByRole('searchbox', { name: 'Search coloring books' })).toBeVisible({
@@ -67,6 +102,12 @@ test.describe('mobile WebKit critical interactions', () => {
     await status.click();
     await menu.getByRole('menuitemcheckbox', { name: /^In progress \d+$/ }).click();
     await expect(page.getByRole('button', { name: /^Status: In progress \d+$/ })).toBeVisible();
+    await expect(page).toHaveURL(/status=in_progress/);
+    await page.getByRole('button', { name: 'Open filters', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Filters' });
+    await panel.getByRole('checkbox', { name: 'Mystery books only' }).check();
+    await panel.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(panel.getByRole('checkbox', { name: 'Mystery books only' })).not.toBeChecked();
     await expect(page).toHaveURL(/status=in_progress/);
     await expectNoStructuralAxeViolations(page);
   });

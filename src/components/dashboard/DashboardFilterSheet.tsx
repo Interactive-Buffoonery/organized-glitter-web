@@ -4,7 +4,7 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
-import { getDashboardFilterPanelSummary } from '@/contexts/FilterContext/types';
+import { getDashboardFilterSummary } from '@/contexts/FilterContext/types';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import DashboardFilters from '@/components/dashboard/DashboardFilters';
@@ -24,7 +24,7 @@ const DashboardFilterSheet = ({
 }: DashboardFilterSheetProps) => {
   const isMobile = useIsMobile();
   const { filters } = useFilters();
-  const { clearActiveFilters } = useFilterHelpers();
+  const { clearPanelFilters } = useFilterHelpers();
   const posthog = usePostHog();
   const [open, setOpen] = useState(false);
   const titleId = useId();
@@ -38,7 +38,7 @@ const DashboardFilterSheet = ({
 
   if (!isMobile) return null;
 
-  const filterPanelSummary = getDashboardFilterPanelSummary(filters);
+  const filterPanelSummary = getDashboardFilterSummary(filters);
 
   const hasActiveFilters = filterPanelSummary.count > 0;
 
@@ -119,7 +119,7 @@ const DashboardFilterSheet = ({
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={clearActiveFilters}
+                onClick={clearPanelFilters}
                 disabled={filterPanelSummary.count === 0}
               >
                 Reset

@@ -6,7 +6,7 @@ import ResultsSummaryBar from '@/components/dashboard/ResultsSummaryBar';
 import { useDashboardStatusCounts } from '@/hooks/queries/useDashboardStatusCounts';
 import { useAuth } from '@/hooks/useAuth';
 import { useFilterHelpers, useFilters } from '@/contexts/FilterContext';
-import { getDashboardFilterPanelSummary } from '@/contexts/FilterContext/types';
+import { getDashboardFilterSummary } from '@/contexts/FilterContext/types';
 import { useDashboardPerformance } from '@/hooks/useDashboardPerformance';
 import { useAppReady } from '@/hooks/useAppReady';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
@@ -30,7 +30,7 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
   const { user } = useAuth();
   const { filters } = useFilters();
   const { updateStatus, clearActiveFilters } = useFilterHelpers();
-  const filterSummary = getDashboardFilterPanelSummary(filters);
+  const filterSummary = getDashboardFilterSummary(filters, true);
 
   const statusCounts = useDashboardStatusCounts(user?.id, filters);
 

@@ -205,13 +205,14 @@ const ProjectDetailView = ({
   const isFromRandomizer =
     navigationState?.from === 'randomizer' && Boolean(navigationState?.randomizerState);
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
-  const backLabel = isFromRandomizer ? 'Back to Randomizer' : 'Back to Library';
-  const fromLibrary = navigationState?.from === 'library';
+  const fromOverview = navigationState?.from === 'overview';
+  const hasReturnEntry = fromOverview || navigationState?.from === 'library';
+  const backLabel = `Back to ${isFromRandomizer ? 'Randomizer' : fromOverview ? 'Overview' : 'Library'}`;
 
-  const handleBackToDashboard = useCallback(() => {
-    if (fromLibrary) navigate(-1);
+  const handleBack = useCallback(() => {
+    if (hasReturnEntry) navigate(-1);
     else navigate('/dashboard');
-  }, [navigate, fromLibrary]);
+  }, [hasReturnEntry, navigate]);
 
   const note = (
     <section className="group/notes border-border/60 border-t pt-6">
@@ -253,7 +254,7 @@ const ProjectDetailView = ({
           ) : (
             <Button
               type="button"
-              onClick={handleBackToDashboard}
+              onClick={handleBack}
               variant="ghost"
               size="sm"
               className="min-h-11 min-w-11 shrink gap-1.5 max-[360px]:size-11 max-[360px]:p-0"

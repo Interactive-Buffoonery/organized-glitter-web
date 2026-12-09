@@ -1,3 +1,4 @@
+import { countUnit } from '@/utils/countUnit';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useRef } from 'react';
 import type { ChangeEvent, Ref } from 'react';
@@ -134,12 +135,12 @@ export function ColoringPagePhotoSection({
 
       {pagePhotoUrls.length > 0 ? (
         <details id="page-photo-manager" className="scroll-mt-24 px-4 lg:px-0">
-          <summary className="decoration-primary/50 flex min-h-11 cursor-pointer items-center text-sm underline decoration-2 underline-offset-4">
-            Manage {page.photos.length} photos
+          <summary className="decoration-primary/50 focus-visible:ring-ring flex min-h-11 cursor-pointer items-center rounded-sm text-sm underline decoration-2 underline-offset-4 focus-visible:ring-2 focus-visible:outline-none">
+            Manage {page.photos.length} {countUnit(page.photos.length, 'photo')}
           </summary>
           <Section className="space-y-4" landmark={false}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <SectionHeading>Manage photos</SectionHeading>
+              <SectionHeading>Manage {countUnit(page.photos.length, 'photo')}</SectionHeading>
               <Button
                 type="button"
                 variant="ghost"

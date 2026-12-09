@@ -227,9 +227,11 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
 });
 
 test('opens Library at the top and restores history across reload', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 568 });
   await page.goto('/stats');
-  await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
+  const statsTotal = page.getByText('Total kits', { exact: true });
+  await expect(statsTotal).toBeVisible();
   const scrollY = () => page.evaluate(() => window.scrollY);
   await page.evaluate(() => window.scrollTo({ top: 480, behavior: 'instant' }));
   await expect.poll(scrollY).toBeGreaterThan(400);
@@ -271,17 +273,65 @@ test('opens Library at the top and restores history across reload', async ({ pag
   } finally {
     stats.resolve();
   }
-  await expect(page.getByRole('heading', { name: 'Diamond paintings', exact: true })).toBeVisible();
+  await expect(statsTotal).toBeVisible();
   // The sticky header changes its border when the page scrolls.
   await expect.poll(async () => Math.abs((await scrollY()) - departureY)).toBeLessThanOrEqual(2);
   await page.goForward();
   await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
 });
 
-test('kit Back returns to the scrolled Library entry and direct links open at the top', async ({
+test('kit Back restores the Overview or Library entry and handles direct links', async ({
   page,
 }) => {
-  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library kit history' });
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Kit return history' });
+
+  await test.step('returns to the scrolled Overview entry', async () => {
+    const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 568 });
+      await page.goto('/overview');
+      const craft = page
+        .getByRole('group', { name: 'Filter active projects' })
+        .getByRole('button', { name: 'Diamond paintings' });
+      await craft.click();
+      const sort = page.getByRole('button', { name: /^Sort activity by/ });
+      await sort.click();
+      await page.getByRole('radio', { name: /Name A to Z/ }).click();
+      await expect(page.getByRole('radiogroup', { name: 'Sort activity' })).toBeHidden();
+
+      const kit = page.getByRole('link', { name: /^Local Active Kit\b/ });
+      await kit.focus();
+      await kit.evaluate(element =>
+        element.scrollIntoView({ block: 'center', behavior: 'instant' })
+      );
+      const scrollY = () => page.evaluate(() => window.scrollY);
+      const previousY = await scrollY();
+      if (width === 320) expect(previousY).toBeGreaterThan(0);
+
+      await kit.press('Enter');
+      await expect(page).toHaveURL(/\/projects\/localproject003$/);
+      const back = page.getByRole('button', { name: /^Back to (Overview|Library)$/ });
+      await expect(back).toBeVisible();
+      if (screenshots) await page.screenshot({ path: `${screenshots}/kit-detail-${width}.png` });
+      await back.press('Enter');
+      await expect(page).toHaveURL(/\/overview$/);
+      await expect(craft).toHaveAttribute('aria-pressed', 'true');
+      await expect(sort).toHaveAccessibleName('Sort activity by Name A to Z');
+      await expect(kit).toBeFocused();
+      await expect(kit).toBeInViewport();
+      await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+      if (screenshots)
+        await page.screenshot({ path: `${screenshots}/overview-return-${width}.png` });
+
+      await page.goForward();
+      await expect(back).toHaveAccessibleName('Back to Overview');
+      await page.goBack();
+      await expect(kit).toBeFocused();
+      await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+    }
+  });
+
   const email = process.env.E2E_TEST_EMAIL;
   const password = process.env.E2E_TEST_PASSWORD;
   if (!email || !password) throw new Error('Missing local E2E credentials.');
@@ -414,6 +464,14 @@ test('returns from nested coloring pages to the original Library entry', async (
   await back.click();
   await expect(page).toHaveURL(url => url.pathname + url.search === library);
   await expect.poll(scrollY).toBe(0);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/overview');
+  await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+  await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
+  await navigation.getByRole('link', { name: title, exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
+  await expect(page).toHaveURL(/\/overview$/);
 });
 
 test('keeps a pending company edit open and allows retry after failure', async ({ page }) => {

@@ -24,10 +24,14 @@ concurrency:
 jobs:
   scope:
     name: Select CI scope
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       base_sha: ${{ steps.scope.outputs.base_sha }}
+      reused_run: ${{ steps.reuse.outputs.reused_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,9 +49,18 @@ jobs:
           CI_HEAD_SHA: ${{ github.sha }}
           CI_TARGET_BRANCH: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         run: node scripts/ci-scope.mjs
+      - name: Reuse merge queue validation
+        id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && !github.event.created && !github.event.forced
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_BASE_SHA: ${{ steps.scope.outputs.base_sha }}
+        run: node scripts/ci-merge-group-proof.mjs
 
   static-checks:
     name: Static checks
+    needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -61,6 +74,8 @@ jobs:
 
   unit-tests:
     name: Unit and server tests
+    needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -75,6 +90,7 @@ jobs:
   react-doctor:
     name: React review
     needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -113,6 +129,8 @@ jobs:
 
   browser-image:
     name: Resolve Playwright image
+    needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -130,6 +148,7 @@ jobs:
   backend-validation:
     name: Validate backend
     needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -170,6 +189,7 @@ jobs:
           - protected-file-browser
           - blog-browser
     needs: [scope, browser-image]
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     container:
       image: ${{ needs.browser-image.outputs.image }}
@@ -216,7 +236,15 @@ jobs:
           SCOPE_RESULT: ${{ needs.scope.result }}
           BACKEND_RESULT: ${{ needs.backend-validation.result }}
           VALIDATION_RESULT: ${{ needs.validation-phase.result }}
-        run: test "$SCOPE_RESULT" = success && test "$BACKEND_RESULT" = success && test "$VALIDATION_RESULT" = success
+          REUSED_RUN: ${{ needs.scope.outputs.reused_run }}
+        shell: bash
+        run: |
+          expected=success
+          if [[ -n "$REUSED_RUN" ]]; then
+            [[ "$REUSED_RUN" =~ ^[1-9][0-9]*$ ]] || exit 1
+            expected=skipped
+          fi
+          test "$SCOPE_RESULT" = success && test "$BACKEND_RESULT" = "$expected" && test "$VALIDATION_RESULT" = "$expected"
 
   result:
     name: CI result
@@ -232,3 +260,19 @@ jobs:
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: node scripts/ci-result.mjs
+      - name: Write merge queue comparison receipt
+        id: receipt
+        if: github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/dev'
+        continue-on-error: true
+        env:
+          CI_BASE_SHA: ${{ needs.scope.outputs.base_sha }}
+        run: node scripts/ci-merge-group-proof.mjs write
+      - name: Save merge queue comparison receipt
+        if: steps.receipt.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-merge-group-receipt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-merge-group-receipt.json
+          if-no-files-found: error
+          retention-days: 2

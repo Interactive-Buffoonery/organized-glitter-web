@@ -121,6 +121,10 @@ tests already in `src/pages/__tests__/` are not a pattern to copy.
   of three to six rows, one row per distinct outcome.
 - Don't wait for real time to pass. Use `findBy*` or `waitFor` for UI, and
   fake timers for code that depends on time.
+- In Playwright, wait for the page's data before you assert scroll position,
+  and act on a toast in the same step that waits for it to appear. Its
+  timeout can close it before a later step runs. Both caused WebKit-only
+  failures on [#309](https://github.com/Interactive-Buffoonery/organized-glitter-web/pull/309).
 - Don't commit `it.skip` or `it.todo`. Delete the test, or fix it.
 - Don't read app source and match its implementation text. Two exceptions
   are fine: the `test/pb-hooks` harness, which loads hook files into `node:vm`

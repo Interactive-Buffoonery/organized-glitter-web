@@ -31,12 +31,24 @@ describe('local validation orchestrator', () => {
       new URL('../../.github/workflows/ci.yml', import.meta.url),
       'utf8'
     );
-    for (const [phase] of buildPhasePlan('ci')) expect(workflow).toContain(`- ${phase}`);
-    expect(workflow).toContain('fail-fast: false');
-    expect(workflow).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
-    expect(workflow).toContain('needs: [scope, validation-phase]');
+    const backend = workflow.split('  backend-validation:')[1]?.split('  validation-phase:')[0];
+    const browser = workflow.split('  validation-phase:')[1]?.split('  complete-pr:')[0];
+    expect(backend).toContain('run: pnpm test:pr:ci --phase=backend');
+    expect(backend).not.toContain('container:');
+    for (const [phase] of buildPhasePlan('ci').slice(1)) expect(browser).toContain(`- ${phase}`);
+    expect(browser).toContain('fail-fast: false');
+    expect(browser).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
+    expect(browser).toContain('image: ${{ needs.browser-image.outputs.image }}');
+    const trustCheckout = 'run: git config --global --add safe.directory "$GITHUB_WORKSPACE"';
+    expect(browser).toContain(trustCheckout);
+    expect(browser.indexOf(trustCheckout)).toBeLessThan(
+      browser.indexOf('uses: ./.github/actions/setup-project')
+    );
+    expect(browser).not.toMatch(/playwright install(?:-deps)?/);
+    expect(workflow).toContain('run: node scripts/resolve-playwright-image.mjs');
+    expect(workflow).toContain('needs: [scope, backend-validation, validation-phase]');
+    expect(workflow).toContain('BACKEND_RESULT: ${{ needs.backend-validation.result }}');
     expect(workflow).toContain('VALIDATION_RESULT: ${{ needs.validation-phase.result }}');
-    expect(workflow).toContain('test "$VALIDATION_RESULT" = success');
   });
 
   it('rejects every incomplete matrix outcome at the required gate', () => {
@@ -46,12 +58,17 @@ describe('local validation orchestrator', () => {
     );
     const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
     const command = gate.match(/run: (.+)/)[1];
-    for (const scope of ['success', 'failure', 'cancelled', 'skipped', '']) {
-      for (const matrix of ['success', 'failure', 'cancelled', 'skipped', '']) {
-        const result = spawnSync('sh', ['-c', command], {
-          env: { SCOPE_RESULT: scope, VALIDATION_RESULT: matrix },
-        });
-        expect(result.status === 0).toBe(scope === 'success' && matrix === 'success');
+    const success = {
+      SCOPE_RESULT: 'success',
+      BACKEND_RESULT: 'success',
+      VALIDATION_RESULT: 'success',
+    };
+    expect(spawnSync('sh', ['-c', command], { env: success }).status).toBe(0);
+    for (const phase of Object.keys(success)) {
+      for (const outcome of ['failure', 'cancelled', 'skipped', '']) {
+        expect(
+          spawnSync('sh', ['-c', command], { env: { ...success, [phase]: outcome } }).status
+        ).not.toBe(0);
       }
     }
   });
@@ -155,7 +172,7 @@ describe('local validation orchestrator', () => {
         .map(([name]) => ciJobForPhase(name))
         .filter(Boolean)
     );
-    for (const job of [...jobs, 'validation-phase']) {
+    for (const job of [...jobs, 'browser-image', 'backend-validation', 'validation-phase']) {
       const block = workflow.split(`\n  ${job}:\n`)[1]?.split(/\n  [a-z-]+:\n/)[0];
       expect(block, job).toContain(headRef);
     }

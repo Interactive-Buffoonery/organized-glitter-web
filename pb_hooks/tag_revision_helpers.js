@@ -45,7 +45,13 @@ function guardedUpdate(e, { collection, conflictMessage, alwaysTransaction = fal
             ? null
             : prepareTagSync(txApp, collection, current.id, current.getString('user'), tagIds);
         e.next();
-        if (prepared) syncTags(txApp, e.context, current.id, prepared);
+        if (prepared)
+          syncTags(
+            txApp,
+            require(`${__hooks}/app_context.js`).eventContext(e),
+            current.id,
+            prepared
+          );
         return;
       }
       e.next();
@@ -148,18 +154,22 @@ function syncTags(app, requestContext, parentId, prepared) {
   const context = new Context(requestContext, 'organized_glitter_guarded_tag_sync', true);
   const collection = app.findCollectionByNameOrId(prepared.relation.joins);
   for (let i = 0; i < prepared.removed.length; i += 1) {
-    app.deleteWithContext(context, prepared.removed[i]);
+    require(`${__hooks}/app_context.js`).deleteWithContext(app, context, prepared.removed[i]);
   }
   for (let i = 0; i < prepared.added.length; i += 1) {
     const join = new Record(collection);
     join.set(prepared.relation.parentField, parentId);
     join.set('tag', prepared.added[i]);
-    app.saveWithContext(context, join);
+    require(`${__hooks}/app_context.js`).saveWithContext(app, context, join);
   }
 }
 
 function reviseTagParent(e, relation, action) {
-  if (e.context.value('organized_glitter_guarded_tag_sync') === true) {
+  if (
+    require(`${__hooks}/app_context.js`)
+      .eventContext(e)
+      .value('organized_glitter_guarded_tag_sync') === true
+  ) {
     e.next();
     return;
   }

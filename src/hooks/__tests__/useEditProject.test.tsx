@@ -23,6 +23,7 @@ const {
   cropOutputState,
   navigationWarningState,
   refetchProjectMock,
+  captureMock,
 } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
   navigateToProjectMock: vi.fn(() => ({ success: true })),
@@ -50,7 +51,10 @@ const {
     isDirty: false,
   },
   refetchProjectMock: vi.fn(),
+  captureMock: vi.fn(),
 }));
+
+vi.mock('@/services/analytics-escape-hatch', () => ({ capture: captureMock }));
 
 const baseProject: ProjectType = {
   id: 'project-123',
@@ -224,6 +228,7 @@ describe('useEditProject', () => {
     cropOutputState.file = null;
     navigationWarningState.isDirty = false;
     refetchProjectMock.mockReset();
+    captureMock.mockReset();
   });
 
   it('does not accept another project revision from a late recovery result', async () => {
@@ -325,5 +330,31 @@ describe('useEditProject', () => {
       "We couldn't confirm whether your changes were saved. Check the project before saving again."
     );
     expect(navigateToProjectMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      name: 'reports a rejected update',
+      arrange: () => updateMutateAsync.mockRejectedValue({ status: 400, message: 'Bad' }),
+      reported: true,
+    },
+    {
+      name: 'does not report an error thrown after the update saved',
+      arrange: () =>
+        navigateToProjectMock.mockImplementation(() => {
+          throw new Error('navigation broke');
+        }),
+      reported: false,
+    },
+  ])('$name', async ({ arrange, reported }) => {
+    arrange();
+    const { result } = renderHook(() => useEditProject('project-123'), { wrapper });
+    await waitFor(() => expect(result.current.formData).not.toBeNull());
+    await act(async () => {
+      await result.current.handleSubmit(result.current.formData!);
+    });
+    expect(
+      captureMock.mock.calls.filter(([event]) => event === 'project_save_failed')
+    ).toHaveLength(reported ? 1 : 0);
   });
 });

@@ -4,6 +4,8 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { appContext, hookGlobals } from './appContext.js';
+
 class MockRecord {
   constructor(collectionOrData = {}) {
     this.collection = collectionOrData?.name ? collectionOrData : null;
@@ -92,6 +94,7 @@ function loadHook() {
     readFileSync(resolve(process.cwd(), 'pb_hooks/tag_revision_helpers.js'), 'utf8'),
     {
       module,
+      ...hookGlobals,
       ApiError: MockApiError,
       BadRequestError: MockApiError,
       Context: MockContext,
@@ -103,9 +106,14 @@ function loadHook() {
   const lifecycle = { exports: {} };
   vm.runInNewContext(readFileSync(resolve(process.cwd(), 'pb_hooks/lifecycle_status.js'), 'utf8'), {
     module: lifecycle,
+    ...hookGlobals,
   });
   vm.runInNewContext(code, {
-    require: path => (path.endsWith('/lifecycle_status.js') ? lifecycle.exports : module.exports),
+    require: path => {
+      if (path.endsWith('/lifecycle_status.js')) return lifecycle.exports;
+      if (path.endsWith('/app_context.js')) return appContext;
+      return module.exports;
+    },
     __hooks: '',
     ApiError: MockApiError,
     BadRequestError: MockApiError,
@@ -181,7 +189,11 @@ describe.each(['coloring_books', 'coloring_pages'])('%s lifecycle wiring', colle
       expect(() =>
         handler({
           record,
-          context: { value: key => key === 'organized_glitter_archive_restore' && restore },
+          app: {
+            context: () => ({
+              value: key => key === 'organized_glitter_archive_restore' && restore,
+            }),
+          },
           next: () => {
             throw saved;
           },

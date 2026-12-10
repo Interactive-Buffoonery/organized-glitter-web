@@ -1,5 +1,7 @@
 import { normalizeError, type ServiceError } from '@/services/errors';
 import { isSessionChangedError } from '@/services/auth/sessionRecovery';
+import { AnalyticsEvent } from '@/services/analytics-events';
+import { capture } from '@/services/analytics-escape-hatch';
 
 /** A failed relationship lookup means the project write has not started. */
 export class ProjectRelationLookupError extends Error implements ServiceError {
@@ -60,4 +62,29 @@ export function getProjectSaveErrorMessage(error: unknown): string {
   }
 
   return "We couldn't save your project. Your changes are still here. Please try saving again.";
+}
+
+const SERVER_FIELD_NAME = /^[a-z_]{1,40}$/;
+
+/** Sends only status, type and schema field names: never messages or values. */
+export function reportProjectSaveFailure(
+  operation: 'create' | 'update',
+  error: unknown,
+  context: { hasImage: boolean; hasTagChange: boolean }
+): void {
+  if (isSessionChangedError(error)) return;
+  const normalized = normalizeError(error);
+  capture(AnalyticsEvent.PROJECT_SAVE_FAILED, {
+    operation,
+    outcome: isUncertainProjectSaveError(error) ? 'uncertain' : 'failed',
+    status: normalized.status ?? 0,
+    error_type: normalized.type,
+    reason:
+      error instanceof ProjectRelationLookupError ? `relation_lookup_${error.relation}` : undefined,
+    field_names: Object.keys(normalized.fieldErrors ?? {})
+      .filter(name => SERVER_FIELD_NAME.test(name))
+      .sort(),
+    has_image: context.hasImage,
+    has_tag_change: context.hasTagChange,
+  });
 }

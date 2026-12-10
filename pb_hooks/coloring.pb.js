@@ -121,12 +121,12 @@ routerAdd(
       );
 
       for (let i = 0; i < batch.length; i += 1) {
-        txApp.deleteWithContext(cleanupContext, batch[i]);
+        require(`${__hooks}/app_context.js`).deleteWithContext(txApp, cleanupContext, batch[i]);
       }
 
       if (nextTotalPages !== currentTotalPages) {
         book.set('total_pages', nextTotalPages);
-        txApp.saveWithContext(reductionContext, book);
+        require(`${__hooks}/app_context.js`).saveWithContext(txApp, reductionContext, book);
       }
 
       const remainingPages = Math.max(0, Number(summary.extraPages) - batch.length);
@@ -207,7 +207,10 @@ routerAdd(
 
 onRecordCreate(e => {
   const maximumGeneratedPages = 500;
-  const isArchiveRestore = e.context.value('organized_glitter_archive_restore') === true;
+  const isArchiveRestore =
+    require(`${__hooks}/app_context.js`)
+      .eventContext(e)
+      .value('organized_glitter_archive_restore') === true;
   const requestedTotalPages = Number(e.record.get('total_pages'));
   if (
     !Number.isSafeInteger(requestedTotalPages) ||
@@ -269,8 +272,14 @@ onRecordCreate(e => {
 
 onRecordUpdate(e => {
   const maximumGeneratedPages = 500;
-  const isArchiveRestore = e.context.value('organized_glitter_archive_restore') === true;
-  const isBatchedReduction = e.context.value('organized_glitter_page_reduction') === true;
+  const isArchiveRestore =
+    require(`${__hooks}/app_context.js`)
+      .eventContext(e)
+      .value('organized_glitter_archive_restore') === true;
+  const isBatchedReduction =
+    require(`${__hooks}/app_context.js`)
+      .eventContext(e)
+      .value('organized_glitter_page_reduction') === true;
   const completionDate = e.record.getString('date_completed');
   const incomingStatus = e.record.getString('status');
   if (
@@ -415,7 +424,11 @@ onRecordUpdate(e => {
   }
 
   if (!isBatchedReduction && nextTotalPages < previousTotalPages) {
-    const cleanupContext = new Context(e.context, 'organized_glitter_page_reduction_cleanup', true);
+    const cleanupContext = new Context(
+      require(`${__hooks}/app_context.js`).eventContext(e),
+      'organized_glitter_page_reduction_cleanup',
+      true
+    );
     const extraPages = e.app.findRecordsByFilter(
       'coloring_pages',
       'book = {:bookId} && page_number > {:nextTotalPages}',
@@ -425,13 +438,16 @@ onRecordUpdate(e => {
       { bookId: e.record.id, nextTotalPages }
     );
     for (let i = 0; i < extraPages.length; i += 1) {
-      e.app.deleteWithContext(cleanupContext, extraPages[i]);
+      require(`${__hooks}/app_context.js`).deleteWithContext(e.app, cleanupContext, extraPages[i]);
     }
   }
 }, 'coloring_books');
 
 onRecordCreate(e => {
-  const isArchiveRestore = e.context.value('organized_glitter_archive_restore') === true;
+  const isArchiveRestore =
+    require(`${__hooks}/app_context.js`)
+      .eventContext(e)
+      .value('organized_glitter_archive_restore') === true;
   if (!e.record.getString('status')) {
     e.record.set('status', 'not_started');
   }
@@ -495,7 +511,10 @@ onRecordCreate(e => {
 }, 'coloring_pages');
 
 onRecordUpdate(e => {
-  const isArchiveRestore = e.context.value('organized_glitter_archive_restore') === true;
+  const isArchiveRestore =
+    require(`${__hooks}/app_context.js`)
+      .eventContext(e)
+      .value('organized_glitter_archive_restore') === true;
   const completionDate = e.record.getString('completed_at');
   if (
     !isArchiveRestore &&
@@ -562,7 +581,9 @@ onRecordUpdate(e => {
 
 onRecordDelete(e => {
   const isPageReductionCleanup =
-    e.context.value('organized_glitter_page_reduction_cleanup') === true;
+    require(`${__hooks}/app_context.js`)
+      .eventContext(e)
+      .value('organized_glitter_page_reduction_cleanup') === true;
   const bookId = e.record.getString('book');
   const now = new Date().toISOString();
 

@@ -19,7 +19,7 @@ import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const POCKETBASE_VERSION = '0.40.5';
+export const POCKETBASE_VERSION = '0.43.0';
 export const POCKETBASE_BASELINE_VERSION = '0.40.1';
 
 const BASELINE_ARCHIVES = {
@@ -47,6 +47,29 @@ const BASELINE_ARCHIVES = {
 
 export const POCKETBASE_ARCHIVES = {
   'darwin-arm64': {
+    archive: 'pocketbase_0.43.0_darwin_arm64.zip',
+    sha256: '461701ff53515564bf15d43feb7d172b92dfa4659be677c085914c442f61655f',
+    binarySha256: 'ece5768140a09d010c028e26128e11a156604aba2cbb147e3bddfe4848bd4b60',
+  },
+  'darwin-x64': {
+    archive: 'pocketbase_0.43.0_darwin_amd64.zip',
+    sha256: '001f4bc226e71781495b82a1db4e54c924672ffff4507fe340889a24b518b5ae',
+    binarySha256: '3f5052176f211b485b64b5dee2d6003f599db62d4cccf483eb3631cf4cd8bbc4',
+  },
+  'linux-arm64': {
+    archive: 'pocketbase_0.43.0_linux_arm64.zip',
+    sha256: '81c07246885c3f257f6b325b65fb9658341e576bbb638cc0eedc1059849a169b',
+    binarySha256: 'e9bea9e099eb19660f12792c84084945ae63e5849bd0ded56a55e97f519ba626',
+  },
+  'linux-x64': {
+    archive: 'pocketbase_0.43.0_linux_amd64.zip',
+    sha256: 'ee919171755ee3fadec1dbf127010263157b6390fb4b1158902a5b1d8a816156',
+    binarySha256: '9dbec256955736d0196d5159ce2b7c9c50279860b9d0f0852240ffcd84ac6ae8',
+  },
+};
+
+const LEGACY_ARCHIVES = {
+  'darwin-arm64': {
     archive: 'pocketbase_0.40.5_darwin_arm64.zip',
     sha256: 'd9a176e0491bc825fff88c2a4edffb07307f785ac2bd9710e82c5d223669fc17',
     binarySha256: '420d4c192368646c2209ba67c6b741de4a47b2550576dd6676228f6d5c97374c',
@@ -68,7 +91,11 @@ export const POCKETBASE_ARCHIVES = {
   },
 };
 
-const RELEASES = { '0.40.1': BASELINE_ARCHIVES, '0.40.5': POCKETBASE_ARCHIVES };
+const RELEASES = {
+  '0.40.1': BASELINE_ARCHIVES,
+  '0.40.5': LEGACY_ARCHIVES,
+  '0.43.0': POCKETBASE_ARCHIVES,
+};
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -172,7 +199,10 @@ export async function installPocketBase({
   const release = resolveArchive(platform, arch, version);
   if (hasVerifiedCachedBinary(destination, release)) return destination;
 
-  const downloadUrl = `https://github.com/pocketbase/pocketbase/releases/download/v${version}/${release.archive}`;
+  // Releases after 0.40 are published only on the new PocketBase host.
+  const downloadUrl = version.startsWith('0.40.')
+    ? `https://github.com/pocketbase/pocketbase/releases/download/v${version}/${release.archive}`
+    : `https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${version}/${release.archive}`;
   const archiveBytes = await downloadPocketBaseArchive(downloadUrl, { fetchFn, sleepFn });
 
   const temporaryDir = mkdtempSync(path.join(tmpdir(), 'organized-glitter-pocketbase-'));

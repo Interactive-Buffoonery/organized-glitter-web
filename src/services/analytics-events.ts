@@ -13,6 +13,7 @@ export const AnalyticsEvent = {
   // Projects
   PROJECT_CREATED: 'project_created',
   PROJECT_UPDATED: 'project_updated',
+  PROJECT_SAVE_FAILED: 'project_save_failed',
   PROJECT_DELETED: 'project_deleted',
   PROJECT_ARCHIVED: 'project_archived',
   PROJECT_STATUS_CHANGED: 'project_status_changed',

@@ -4,7 +4,6 @@ import { LoaderCircle } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import StatusDot from './StatusDot';
 import { StatusLabel } from './StatusLabel';
 
 export interface StatusBarOption<T extends string> {
@@ -12,6 +11,7 @@ export interface StatusBarOption<T extends string> {
   label: string;
   icon: IconSvgElement;
   dotClassName: string;
+  iconClassName?: string;
 }
 
 interface StatusBarProps<T extends string> {
@@ -78,14 +78,8 @@ export function StatusBar<T extends string>({
                   size={20}
                   strokeWidth={1.8}
                   aria-hidden="true"
-                  className="shrink-0"
+                  className={cn('shrink-0', option.value === current.value && option.iconClassName)}
                 />
-                {option.value === current.value && (
-                  <StatusDot
-                    dotClassName={option.dotClassName}
-                    className="absolute right-1.5 bottom-1.5 size-2"
-                  />
-                )}
               </ToggleGroupItem>
             </TooltipTrigger>
             <TooltipContent>{option.label}</TooltipContent>

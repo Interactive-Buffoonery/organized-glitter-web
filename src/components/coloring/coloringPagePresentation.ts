@@ -8,7 +8,11 @@ import {
 import type { IconSvgElement } from '@hugeicons/react';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import type { ColoringPagesStatusOptions } from '@/types/pocketbase.types';
-import { COLORING_PAGE_STATUS_DOT, getColoringPageStatusLabel } from '@/utils/statusColors';
+import {
+  COLORING_PAGE_STATUS_DOT,
+  COLORING_PAGE_STATUS_ICON_TEXT,
+  getColoringPageStatusLabel,
+} from '@/utils/statusColors';
 
 export type ContactSheetCellVariant = 'photo' | 'empty' | 'mystery-unrevealed' | 'mystery-revealed';
 
@@ -30,6 +34,7 @@ export function getColoringPageStatusPresentation(status: ColoringPagesStatusOpt
     label: getColoringPageStatusLabel(status),
     icon: COLORING_PAGE_STATUS_ICON[status],
     dotClassName: COLORING_PAGE_STATUS_DOT[status],
+    iconClassName: COLORING_PAGE_STATUS_ICON_TEXT[status],
   };
 }
 

@@ -24,7 +24,13 @@ const options: StatusBarOption<Status>[] = [
     dotClassName: 'bg-sky-500',
     iconClassName: 'text-sky-600',
   },
-  { value: 'done', label: 'Done', icon: CheckmarkCircle02Icon, dotClassName: 'bg-emerald-500' },
+  {
+    value: 'done',
+    label: 'Done',
+    icon: CheckmarkCircle02Icon,
+    dotClassName: 'bg-emerald-500',
+    iconClassName: 'text-emerald-600',
+  },
 ];
 const shelved: StatusBarOption<Status> = {
   value: 'shelved',

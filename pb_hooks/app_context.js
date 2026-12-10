@@ -2,9 +2,8 @@
 
 // PocketBase 0.43 removed the hook event `context` field and the app
 // `*WithContext` methods in favor of `app.context()` and
-// `app.withContext(ctx)`. Production runs 0.43 while local validation still
-// pins 0.40, so these helpers support both.
-// ponytail: drop the 0.40 branches once the pinned binary reaches 0.43.
+// `app.withContext(ctx)`. The fallbacks keep older binaries, such as the
+// 0.40.1 upgrade baseline, working.
 
 function eventContext(e) {
   return typeof e.app.context === 'function' ? e.app.context() : e.context;

@@ -285,13 +285,12 @@ try {
   await check('the auth-rule change invalidates pre-existing unverified tokens', async () => {
     const stale = new PocketBase(url);
     stale.authStore.save(preMigrationToken, unverified);
-    // Rotating users.authToken.secret invalidates the JWT. Collection create
-    // then evaluates the guest create rule and returns 400; custom routes that
-    // call RequireAuth return 401.
+    // Rotating users.authToken.secret invalidates the JWT. PocketBase 0.42+
+    // rejects invalid tokens with 401 before any collection rule runs.
     await assert.rejects(
       stale.collection('companies').create({ name: 'Stale token company', user: unverified.id }),
       error => {
-        assert.equal(error.status, 400);
+        assert.equal(error.status, 401);
         return true;
       }
     );

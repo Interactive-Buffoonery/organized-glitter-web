@@ -26,7 +26,9 @@ function syncProject(e, isUpdate) {
     const completionDate = record.getString('date_completed');
     const incomingStatus = record.getString('status');
     if (
-      e.context.value('organized_glitter_archive_restore') !== true &&
+      require(`${__hooks}/app_context.js`)
+        .eventContext(e)
+        .value('organized_glitter_archive_restore') !== true &&
       completionDate &&
       (!isUpdate || completionDate !== record.original().getString('date_completed')) &&
       incomingStatus !== 'archived' &&

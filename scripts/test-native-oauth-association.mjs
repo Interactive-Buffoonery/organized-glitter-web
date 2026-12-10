@@ -96,10 +96,9 @@ try {
   assert.deepEqual(await response.json(), {
     webcredentials: { apps: configured ? ['AAAAAAAAAA.test.example.app'] : [] },
   });
-  // The web callback keeps its existing missing-state failure redirect.
+  // PocketBase 0.43 rejects a web callback without state instead of redirecting.
   const callback = await fetch(`${baseURL}/api/oauth2-redirect`, { redirect: 'manual' });
-  assert.equal(callback.status, 307);
-  assert.match(callback.headers.get('location'), /oauth2-redirect-failure$/);
+  assert.equal(callback.status, 400);
   console.log(`Native association HTTP checks passed (${mode ?? 'environment'})`);
 } finally {
   if (socket?.listening) await new Promise(resolve => socket.close(resolve));

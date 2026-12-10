@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
+import { hookGlobals } from './appContext.js';
+
 const module = { exports: {} };
-vm.runInNewContext(readFileSync('pb_hooks/lifecycle_status.js', 'utf8'), { module });
+vm.runInNewContext(readFileSync('pb_hooks/lifecycle_status.js', 'utf8'), {
+  module,
+  ...hookGlobals,
+});
 const { applyCompletionStatus } = module.exports;
 
 // Pin changed dates, historical dates, clearing, exemptions and restore separately.
@@ -20,7 +25,7 @@ describe.each(['date_completed', 'completed_at'])('%s lifecycle', field => {
   ])('preserves lifecycle policy %#', (isUpdate, saved, date, status, restore, expected) => {
     const data = { [field]: date, status };
     const e = {
-      context: { value: () => restore },
+      app: { context: () => ({ value: () => restore }) },
       record: {
         getString: key => data[key] || '',
         original: () => ({ getString: () => saved }),

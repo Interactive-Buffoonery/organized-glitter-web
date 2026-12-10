@@ -141,7 +141,7 @@ routerAdd(
       page.set('revealed_at', intended.revealedAt);
       page.set('started_at', intended.startedAt);
       page.set('completed_at', intended.completedAt);
-      txApp.saveWithContext(archiveContext, page);
+      require(`${__hooks}/app_context.js`).saveWithContext(txApp, archiveContext, page);
       const savedPage = txApp.findRecordById('coloring_pages', body.pageId);
       if (!metadataMatches(snapshotRecord(savedPage), intended)) {
         throw new Error('Archive page metadata did not persist exactly.');
@@ -289,7 +289,7 @@ routerAdd(
       project.set('artist', body.artist);
       if (imageFiles.length) project.set('image', imageFiles);
       if (albumFiles.length) project.set('album', albumFiles);
-      txApp.saveWithContext(archiveContext, project);
+      require(`${__hooks}/app_context.js`).saveWithContext(txApp, archiveContext, project);
       restoredId = project.id;
       restoredStatus = project.getString('status');
     });
@@ -444,7 +444,7 @@ routerAdd(
         if (coverFiles.length > 0) {
           book.set('cover_image', coverFiles);
         }
-        txApp.saveWithContext(archiveContext, book);
+        require(`${__hooks}/app_context.js`).saveWithContext(txApp, archiveContext, book);
         created = true;
       }
 
@@ -473,7 +473,7 @@ routerAdd(
           page.set('book', bookId);
           page.set('page_number', pageNumber);
           page.set('status', 'not_started');
-          txApp.saveWithContext(archiveContext, page);
+          require(`${__hooks}/app_context.js`).saveWithContext(txApp, archiveContext, page);
           pagesByNumber[pageNumber] = page;
         }
       }
@@ -557,7 +557,7 @@ routerAdd(
           : Math.round(Math.min(100, Math.max(0, (completedPages / totalPages) * 100)));
       book.set('completed_pages', completedPages);
       book.set('completion_percentage', completionPercentage);
-      txApp.saveWithContext(archiveContext, book);
+      require(`${__hooks}/app_context.js`).saveWithContext(txApp, archiveContext, book);
 
       const savedBook = txApp.findRecordById('coloring_books', body.bookId);
       if (

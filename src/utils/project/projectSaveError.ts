@@ -61,7 +61,18 @@ export function getProjectSaveErrorMessage(error: unknown): string {
     return "We couldn't confirm whether your changes were saved. Check the project before saving again.";
   }
 
+  const reason = getServerRejectionReason(normalized);
+  if (reason) return `${reason} Your changes are still here.`;
+
   return "We couldn't save your project. Your changes are still here. Please try saving again.";
+}
+
+/** PocketBase hooks reject with plain 400s whose message is the only explanation. */
+function getServerRejectionReason(normalized: ServiceError): string | null {
+  if (normalized.status === 403 || normalized.status === 404) return normalized.message;
+  if (normalized.status !== 400) return null;
+  if (normalized.fieldErrors) return normalized.message;
+  return normalized.cause instanceof Error ? normalized.cause.message.trim() || null : null;
 }
 
 const SERVER_FIELD_NAME = /^[a-z_]{1,40}$/;

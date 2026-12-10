@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { capture } from '@/services/analytics-escape-hatch';
 import {
+  getProjectSaveErrorMessage,
   isUncertainProjectSaveError,
   ProjectRelationLookupError,
   reportProjectSaveFailure,
@@ -17,6 +18,45 @@ describe('project save outcome classification', () => {
     expect(
       isUncertainProjectSaveError({ type, status, retryable: true, message: 'Save rejected' })
     ).toBe(false);
+  });
+});
+
+describe('getProjectSaveErrorMessage', () => {
+  it.each([
+    [
+      'a hook rejection without field details',
+      {
+        type: 'validation',
+        status: 400,
+        retryable: false,
+        message: 'Please check your input and try again.',
+        cause: new Error('Invalid tag selection.'),
+      },
+      'Invalid tag selection. Your changes are still here.',
+    ],
+    [
+      'an unmapped field error',
+      {
+        type: 'validation',
+        status: 400,
+        retryable: false,
+        message: 'Source URL: Must be a valid url.',
+        fieldErrors: { source_url: 'Must be a valid url.' },
+      },
+      'Source URL: Must be a valid url. Your changes are still here.',
+    ],
+    [
+      'a permission rejection',
+      {
+        type: 'permission',
+        status: 403,
+        retryable: false,
+        message: "You don't have permission to perform this action.",
+      },
+      "You don't have permission to perform this action. Your changes are still here.",
+    ],
+  ] as const)('shows the server reason for %s', (_, error, expected) => {
+    expect(getProjectSaveErrorMessage(error)).toBe(expected);
   });
 });
 

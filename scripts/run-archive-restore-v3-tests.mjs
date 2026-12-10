@@ -79,6 +79,7 @@ try {
     'archive_restore.pb.js',
     'color_keys.pb.js',
     'color_keys.js',
+    'app_context.js',
     'archive_color_keys.js',
     'crafting_activity.js',
   ]) {

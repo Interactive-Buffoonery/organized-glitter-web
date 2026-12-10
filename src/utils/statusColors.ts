@@ -47,6 +47,14 @@ export const COLORING_PAGE_STATUS_DOT: Record<ColoringPagesStatusOptions, string
   completed: PROJECT_STATUS_DOT.completed,
 };
 
+export const COLORING_PAGE_STATUS_ICON_TEXT: Record<ColoringPagesStatusOptions, string> = {
+  not_started: 'text-foreground',
+  palette_chosen: 'text-sky-600 dark:text-sky-400',
+  in_progress: 'text-diamond-600 dark:text-diamond-400',
+  on_hold: 'text-amber-600 dark:text-amber-400',
+  completed: 'text-emerald-600 dark:text-emerald-400',
+};
+
 export const COLORING_BOOK_STATUS_LABEL: Record<ColoringBooksStatusOptions, string> = {
   wishlist: 'Wishlist',
   purchased: 'Purchased',

@@ -213,7 +213,6 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
             </button>
           ))}
         <ProjectCoverImageEditor project={project} mode="album" />
-        {!hasAlbum && <p className="text-muted-foreground text-sm">Past covers are saved here.</p>}
       </div>
     </div>
   );

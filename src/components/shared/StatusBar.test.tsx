@@ -17,8 +17,20 @@ const options: StatusBarOption<Status>[] = [
     icon: DashedLineCircleIcon,
     dotClassName: 'bg-muted-foreground',
   },
-  { value: 'doing', label: 'Doing', icon: Clock01Icon, dotClassName: 'bg-sky-500' },
-  { value: 'done', label: 'Done', icon: CheckmarkCircle02Icon, dotClassName: 'bg-emerald-500' },
+  {
+    value: 'doing',
+    label: 'Doing',
+    icon: Clock01Icon,
+    dotClassName: 'bg-sky-500',
+    iconClassName: 'text-sky-600',
+  },
+  {
+    value: 'done',
+    label: 'Done',
+    icon: CheckmarkCircle02Icon,
+    dotClassName: 'bg-emerald-500',
+    iconClassName: 'text-emerald-600',
+  },
 ];
 const shelved: StatusBarOption<Status> = {
   value: 'shelved',
@@ -53,6 +65,13 @@ describe('StatusBar', () => {
     ).toStrictEqual(['To do', 'Doing', 'Done']);
     expect(screen.getByRole('radio', { name: 'Doing' })).toHaveAttribute('aria-checked', 'true');
     expect(caption.textContent).toBe('Doing');
+  });
+
+  it('tints only the current status icon', () => {
+    renderBar();
+    const icon = (name: string) => screen.getByRole('radio', { name }).querySelector('svg');
+    expect(icon('Doing')).toHaveClass('text-sky-600');
+    expect(icon('Done')).not.toHaveClass('text-emerald-600');
   });
 
   it('previews the hovered status in the caption and a tooltip', async () => {

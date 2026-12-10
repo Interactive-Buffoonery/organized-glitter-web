@@ -167,7 +167,7 @@ const ColoringPageDetail = () => {
           />
         )}
 
-        <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-14 lg:gap-y-8">
+        <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-14 lg:gap-y-8">
           <div className="order-2 lg:order-first lg:col-span-2">
             <ColoringPageDetailHeader book={book} page={page} returnTo={dashboardPath} />
           </div>

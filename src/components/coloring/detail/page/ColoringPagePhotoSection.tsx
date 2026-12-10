@@ -182,9 +182,7 @@ export function ColoringPagePhotoSection({
                     </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      {isMainImage ? (
-                        <span className="text-muted-foreground text-sm">Shown above</span>
-                      ) : (
+                      {isMainImage ? null : (
                         <Button
                           type="button"
                           variant="outline"

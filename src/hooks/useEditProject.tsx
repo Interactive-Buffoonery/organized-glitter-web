@@ -402,6 +402,7 @@ export const useEditProject = (
       }
 
       let hasTagChange = false;
+      let saveSettled = false;
       try {
         setSubmitting(true);
         logger.debug('🚀 Starting project update', {
@@ -440,6 +441,7 @@ export const useEditProject = (
             allowLeave();
           },
         });
+        saveSettled = true;
         logger.info('✅ Mutation completed successfully', {
           projectId: project.id,
           resultId: result?.id,
@@ -478,10 +480,12 @@ export const useEditProject = (
           setConflict(true);
           return false;
         }
-        reportProjectSaveFailure('update', error, {
-          hasImage: Boolean(data.imageFile),
-          hasTagChange,
-        });
+        if (!saveSettled) {
+          reportProjectSaveFailure('update', error, {
+            hasImage: Boolean(data.imageFile),
+            hasTagChange,
+          });
+        }
         logger.error('❌ Error updating project', {
           error: error instanceof Error ? error.message : error,
           projectId: project.id,

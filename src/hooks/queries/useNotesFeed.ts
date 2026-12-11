@@ -155,7 +155,7 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
   const archive = useQuery({
     queryKey: [...queryKeys.notesFeed.list(userId || 'anonymous', filters), 'archive'],
     queryFn: async () =>
-      (await NotesFeedService.archive(userId!, filters.craft ?? 'all')).map(toFeedItem),
+      (await NotesFeedService.archive({ userId: userId!, ...filters })).map(toFeedItem),
     enabled: !!userId && enabled && feed.hasNextPage,
   });
   return { ...feed, archive: feed.hasNextPage ? archive : undefined };

@@ -60,7 +60,10 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
   const [start, setStart] = useState(0);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [jump, setJump] = useState<string | null>(null);
-  const feed = useNotesFeed({ craft }, { enabled: diamond || coloring });
+  const feed = useNotesFeed(
+    { craft, hasImage: photosOnly || undefined },
+    { enabled: diamond || coloring }
+  );
   const items = useMemo(
     () => feed.archive?.data ?? feed.data?.pages.flatMap(page => page.items) ?? [],
     [feed.data, feed.archive?.data]
@@ -300,15 +303,33 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
           >
             <DialogTitle className="pr-5 wrap-anywhere">{history.source.title}</DialogTitle>
             <div className="overflow-y-auto">
-              {items
-                .filter(note => note.kind === history.kind && note.source.id === history.source.id)
-                .map(note => (
-                  <NotesFeedItem key={note.id} item={note} scoped />
-                ))}
+              <ProjectHistory note={history} />
             </div>
           </DialogContent>
         )}
       </Dialog>
     </div>
+  );
+}
+
+function ProjectHistory({ note }: { note: Note }) {
+  const query = useNotesFeed({ craft: note.kind, sourceId: note.source.id });
+  const entries = query.archive?.data ?? query.data?.pages.flatMap(page => page.items) ?? [];
+  return (
+    <>
+      {entries.map(entry => (
+        <NotesFeedItem key={entry.id} item={entry} scoped />
+      ))}
+      {(query.isLoading || query.archive?.isLoading) && <Skeleton className="h-40" />}
+      {(query.isError || query.archive?.isError) && (
+        <button
+          type="button"
+          className={textLinkActionClass}
+          onClick={() => (query.archive?.isError ? query.archive.refetch() : query.refetch())}
+        >
+          Retry loading history
+        </button>
+      )}
+    </>
   );
 }

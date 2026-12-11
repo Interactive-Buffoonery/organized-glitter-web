@@ -381,12 +381,22 @@ const listMergedFeed = async (
 };
 
 export class NotesFeedService {
-  static async archive(userId: string, craft: NotesFeedCraftFilter) {
+  static async archive({
+    userId,
+    craft,
+    sourceId,
+    projectId,
+    year,
+    hasImage,
+  }: Omit<NotesFeedListOptions, 'page'>) {
+    const common = { userId, year, hasImage, feedOnly: true };
     const [paintings, pages] = await Promise.all([
-      craft === 'coloring' ? [] : ProgressNotesService.listAllForUser({ userId, feedOnly: true }),
+      craft === 'coloring'
+        ? []
+        : ProgressNotesService.listAllForUser({ ...common, projectId: projectId ?? sourceId }),
       craft === 'diamond'
         ? []
-        : ColoringPageProgressNotesService.listAllForUser({ userId, feedOnly: true }),
+        : ColoringPageProgressNotesService.listAllForUser({ ...common, sourceId }),
     ]);
     return sortFeedItems([...paintings.map(toDiamondFeedItem), ...pages.map(toColoringFeedItem)]);
   }

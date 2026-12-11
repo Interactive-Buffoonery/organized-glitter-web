@@ -67,7 +67,7 @@ export function NotesFeedItem({
       size="full"
     />
   );
-  if (grid) return photo;
+  if (grid) return <div className="min-w-0">{photo}</div>;
   return (
     <article
       data-node-shape={diamond ? 'diamond' : 'circle'}
@@ -84,8 +84,9 @@ export function NotesFeedItem({
             {source.title}
           </Link>
           <div className="text-muted-foreground mt-0.5 text-[13px] sm:text-sm">
-            <time dateTime={item.date.slice(0, 10)}>{dateLabel}</time> ·{' '}
-            {diamond ? 'Diamond painting' : 'Coloring'}
+            <time dateTime={item.date.slice(0, 10)}>{dateLabel}</time>{' '}
+            <span className="sr-only">{diamond ? 'Diamond painting' : 'Coloring book'}</span>
+            <span aria-hidden> · {diamond ? 'Diamond painting' : 'Coloring'}</span>
             {!diamond && source.pageNumber ? (
               <>
                 {' '}

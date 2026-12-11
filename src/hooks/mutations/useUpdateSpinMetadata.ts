@@ -11,6 +11,7 @@ export function useUpdateSpinMetadata() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'spin_metadata_update' },
     mutationFn: ({
       spinId,
       metadata,

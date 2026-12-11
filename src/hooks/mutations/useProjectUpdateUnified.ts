@@ -25,6 +25,7 @@ export const useProjectUpdateUnified = () => {
   const userTimezone = useUserTimezone();
 
   return useMutation({
+    meta: { label: 'project_update' },
     mutationFn: async (input: UpdateProjectMutationInput): Promise<ProjectDTO> => {
       if (!user?.id) {
         throw Object.assign(new Error('User not authenticated'), {

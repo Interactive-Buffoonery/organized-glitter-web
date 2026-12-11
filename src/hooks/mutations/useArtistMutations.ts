@@ -73,6 +73,7 @@ export function useCreateArtist({ notifyOnSuccess = true }: { notifyOnSuccess?: 
   type Variables = { data: CreateArtistData; sessionIdentity: SessionIdentity };
   type Callbacks = MutateOptions<ArtistDTO, Error, CreateArtistData>;
   const mutation = useMutation<ArtistDTO, Error, Variables, SessionIdentity>({
+    meta: { label: 'artist_create' },
     onMutate: variables => variables.sessionIdentity,
     mutationFn: async ({ data, sessionIdentity }): Promise<ArtistDTO> => {
       if (!isCurrentSessionIdentity(sessionIdentity)) throw new SessionChangedError();
@@ -128,6 +129,7 @@ export function useUpdateArtist() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'artist_update' },
     mutationFn: async ({
       id,
       data,
@@ -168,6 +170,7 @@ export function useDeleteArtist() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'artist_delete' },
     mutationFn: async ({ id }: { id: string }): Promise<void> => {
       return ArtistsService.delete(id);
     },

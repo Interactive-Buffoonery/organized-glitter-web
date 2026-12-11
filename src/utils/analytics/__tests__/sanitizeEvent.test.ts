@@ -67,6 +67,10 @@ describe('sanitizeAnalyticsEvent', () => {
       'api_request_failed',
       { status: 400, method: 'POST', route_label: '/api/', has_field_errors: false },
     ],
+    [
+      'mutation_failed',
+      { mutation_label: 'tag_update', error_type: 'ClientResponseError', status: 400 },
+    ],
   ])('keeps only the allowed %s properties', (name, allowed) => {
     const event: CaptureResult = {
       uuid: 'event-id',

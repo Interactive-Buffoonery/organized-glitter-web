@@ -13,6 +13,7 @@ const logger = createLogger('ColorReference');
 export function useSaveColorReference(pageId: string, userId: string, kind: ColorReferenceKind) {
   const client = useQueryClient();
   return useMutation({
+    meta: { label: 'color_reference_save' },
     mutationFn: (change: ColorReferenceChange) =>
       ColorReferencesService.save(pageId, userId, change, kind),
     onSuccess: reference => {

@@ -23,6 +23,7 @@ export interface CreateColoringBookVariables {
 export function useCreateColoringBook() {
   const queryClient = useQueryClient();
   return useMutation<SaveBookWithTagsResult, Error, CreateColoringBookVariables>({
+    meta: { label: 'coloring_book_create' },
     mutationFn: ({ input, tagIds, onConfirmedSave }) =>
       onConfirmedSave
         ? ColoringService.createBookWithTags(input, tagIds, onConfirmedSave)

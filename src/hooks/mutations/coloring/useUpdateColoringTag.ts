@@ -33,6 +33,7 @@ export function useUpdateColoringTag() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'coloring_tag_update' },
     mutationFn: (data: UpdateColoringTagData) => {
       requireAuthenticatedUser(user);
       return updateColoringTag(data);

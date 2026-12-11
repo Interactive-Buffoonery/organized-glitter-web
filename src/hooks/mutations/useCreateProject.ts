@@ -154,6 +154,7 @@ export const useCreateProject = ({
   const navigateToProject = useNavigateToProject();
 
   const mutation = useMutation<ProjectCreationResult, Error, SessionCreateInput, SessionIdentity>({
+    meta: { label: 'project_create' },
     onMutate: variables => variables.sessionIdentity,
     mutationFn: ({ input, sessionIdentity }) =>
       createProject(input, sessionIdentity, onConfirmedSave),

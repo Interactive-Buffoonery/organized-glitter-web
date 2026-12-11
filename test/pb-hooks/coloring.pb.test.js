@@ -4,6 +4,8 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { appContext, hookGlobals } from './appContext.js';
+
 class MockRecord {
   constructor(collectionOrData = {}) {
     this.collection = collectionOrData?.name ? collectionOrData : null;
@@ -92,6 +94,7 @@ function loadHook() {
     readFileSync(resolve(process.cwd(), 'pb_hooks/tag_revision_helpers.js'), 'utf8'),
     {
       module,
+      ...hookGlobals,
       ApiError: MockApiError,
       BadRequestError: MockApiError,
       Context: MockContext,
@@ -101,7 +104,7 @@ function loadHook() {
   );
 
   vm.runInNewContext(code, {
-    require: () => module.exports,
+    require: path => (path.endsWith('/app_context.js') ? appContext : module.exports),
     __hooks: '',
     ApiError: MockApiError,
     BadRequestError: MockApiError,

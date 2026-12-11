@@ -38,6 +38,7 @@ import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { toUpdateProjectInput } from '@/hooks/mutations/projectCommands';
 import {
   getProjectSaveErrorMessage,
+  reportProjectSaveFailure,
   isUncertainProjectSaveError,
 } from '@/utils/project/projectSaveError';
 import { hasErrorStatus, isImageMimeRejection, normalizeError } from '@/services/errors';
@@ -425,6 +426,8 @@ export const useEditProject = (
         return false;
       }
 
+      let hasTagChange = false;
+      let saveSettled = false;
       try {
         setSubmitting(true);
         logger.debug('🚀 Starting project update', {
@@ -442,6 +445,7 @@ export const useEditProject = (
           selectedTagIds.some(tagId => !openingTagIds.includes(tagId))
         ) {
           formWithFile.tagIds = selectedTagIds;
+          hasTagChange = true;
         }
         logger.debug('🔄 Calling mutation with data', {
           projectId: project.id,
@@ -462,6 +466,7 @@ export const useEditProject = (
             allowLeave();
           },
         });
+        saveSettled = true;
         logger.info('✅ Mutation completed successfully', {
           projectId: project.id,
           resultId: result?.id,
@@ -499,6 +504,12 @@ export const useEditProject = (
         if (hasErrorStatus(error, 409)) {
           setConflict(true);
           return false;
+        }
+        if (!saveSettled) {
+          reportProjectSaveFailure('update', error, {
+            hasImage: Boolean(data.imageFile),
+            hasTagChange,
+          });
         }
         logger.error('❌ Error updating project', {
           error: error instanceof Error ? error.message : error,

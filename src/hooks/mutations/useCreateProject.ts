@@ -34,6 +34,7 @@ import {
   getProjectSaveErrorMessage,
   isUncertainProjectSaveError,
   ProjectRelationLookupError,
+  reportProjectSaveFailure,
 } from '@/utils/project/projectSaveError';
 
 import { buildCreateProjectFormData } from './projectMutationAdapters';
@@ -257,6 +258,10 @@ export const useCreateProject = ({
     onError: (error, { input: variables }, sessionIdentity) => {
       if (isSessionChangedError(error)) return;
       if (sessionIdentity && !isCurrentSessionIdentity(sessionIdentity)) return;
+      reportProjectSaveFailure('create', error, {
+        hasImage: Boolean(variables.imageFile),
+        hasTagChange: Boolean(variables.tagIds?.length),
+      });
       const normalized = normalizeError(error, 'Project creation');
       logger.error('Project creation failed', {
         type: normalized.type,

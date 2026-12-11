@@ -738,7 +738,7 @@ routerAdd(
         record.set('source_url', m.sourceUrl || '');
         record.set('company', getOrCreateNamed('companies', m.company));
         record.set('artist', getOrCreateNamed('artists', m.artist));
-        txApp.saveWithContext(context, record);
+        require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, record);
         restoreTags(m.tags, 'tags', 'project_tags', 'project', record.id);
         return record;
       };
@@ -781,7 +781,7 @@ routerAdd(
         record.set('completed_pages', m.completedPages || 0);
         record.set('completion_percentage', m.completionPercentage || 0);
         record.set('last_activity_at', m.lastActivityAt || '');
-        txApp.saveWithContext(context, record);
+        require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, record);
         restoreTags(m.tags, 'coloring_tags', 'coloring_book_tags', 'book', record.id);
         return record;
       };
@@ -853,7 +853,7 @@ routerAdd(
               return medium.id;
             });
             record.set('mediums', mediumIds);
-            txApp.saveWithContext(context, record);
+            require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, record);
             const previousPercentage =
               totalPages > 0
                 ? Math.round(Math.min(100, (previousCompleted / totalPages) * 100))
@@ -874,7 +874,7 @@ routerAdd(
                 'completion_percentage',
                 totalPages > 0 ? Math.round(Math.min(100, (completed / totalPages) * 100)) : 0
               );
-              txApp.saveWithContext(context, ancestor);
+              require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, ancestor);
             }
           }
         }
@@ -951,7 +951,7 @@ routerAdd(
           target.set('brand', m.brand || '');
           target.set('color_count', m.colorCount || 0);
           target.set('notes', m.notes || '');
-          txApp.saveWithContext(context, target);
+          require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, target);
         }
       } else if (item.kind === 'coloring-page') {
         if (!item.parent || item.parent.kind !== 'coloring-book') {
@@ -986,7 +986,7 @@ routerAdd(
           target.set('project', parent.id);
           target.set('content', m.content);
           target.set('date', m.date);
-          txApp.saveWithContext(context, target);
+          require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, target);
         }
       } else if (item.kind === 'coloring-page-note') {
         if (!item.parent || item.parent.kind !== 'coloring-page') {
@@ -1007,7 +1007,7 @@ routerAdd(
           target.set('page', parent.id);
           target.set('content', m.content);
           target.set('date', m.date);
-          txApp.saveWithContext(context, target);
+          require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, target);
         }
       } else if (item.kind === 'coloring-color-key') {
         if (!item.parent || item.parent.kind !== 'coloring-page')
@@ -1046,7 +1046,7 @@ routerAdd(
           target.set('page', parent.id);
           target.set('notes', item.metadata.notes);
           target.set('restore_key', $security.sha256(request.backupId + ':' + item.itemId));
-          txApp.saveWithContext(context, target);
+          require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, target);
         }
       } else if (item.kind === 'asset') {
         if (
@@ -1118,7 +1118,7 @@ routerAdd(
         target.set(targetField + (targetField === 'photos' ? '+' : ''), [
           uploadedById[asset.assetId],
         ]);
-        txApp.saveWithContext(context, target);
+        require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, target);
       }
       receipt = saveReceipt(
         item,
@@ -1174,7 +1174,7 @@ routerAdd(
         const ordered = restored.concat(userFiles);
         if (!userChangedOrder && ordered.some((name, index) => name !== live[index])) {
           target.set('photos', ordered);
-          txApp.saveWithContext(context, target);
+          require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, target);
         }
       }
       response = {

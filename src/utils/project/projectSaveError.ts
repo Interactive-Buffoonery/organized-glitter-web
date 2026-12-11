@@ -1,5 +1,7 @@
 import { normalizeError, type ServiceError } from '@/services/errors';
 import { isSessionChangedError } from '@/services/auth/sessionRecovery';
+import { AnalyticsEvent } from '@/services/analytics-events';
+import { capture } from '@/services/analytics-escape-hatch';
 
 /** A failed relationship lookup means the project write has not started. */
 export class ProjectRelationLookupError extends Error implements ServiceError {
@@ -59,5 +61,41 @@ export function getProjectSaveErrorMessage(error: unknown): string {
     return "We couldn't confirm whether your changes were saved. Check the project before saving again.";
   }
 
+  const reason = getServerRejectionReason(normalized);
+  if (reason) return `${reason} Your changes are still here.`;
+
   return "We couldn't save your project. Your changes are still here. Please try saving again.";
+}
+
+/** PocketBase hooks reject with plain 400s whose message is the only explanation. */
+function getServerRejectionReason(normalized: ServiceError): string | null {
+  if (normalized.status === 403 || normalized.status === 404) return normalized.message;
+  if (normalized.status !== 400) return null;
+  if (normalized.fieldErrors) return normalized.message;
+  return normalized.cause instanceof Error ? normalized.cause.message.trim() || null : null;
+}
+
+const SERVER_FIELD_NAME = /^[a-z_]{1,40}$/;
+
+/** Sends only status, type and schema field names: never messages or values. */
+export function reportProjectSaveFailure(
+  operation: 'create' | 'update',
+  error: unknown,
+  context: { hasImage: boolean; hasTagChange: boolean }
+): void {
+  if (isSessionChangedError(error)) return;
+  const normalized = normalizeError(error);
+  capture(AnalyticsEvent.PROJECT_SAVE_FAILED, {
+    operation,
+    outcome: isUncertainProjectSaveError(error) ? 'uncertain' : 'failed',
+    status: normalized.status ?? 0,
+    error_type: normalized.type,
+    reason:
+      error instanceof ProjectRelationLookupError ? `relation_lookup_${error.relation}` : undefined,
+    field_names: Object.keys(normalized.fieldErrors ?? {})
+      .filter(name => SERVER_FIELD_NAME.test(name))
+      .sort(),
+    has_image: context.hasImage,
+    has_tag_change: context.hasTagChange,
+  });
 }

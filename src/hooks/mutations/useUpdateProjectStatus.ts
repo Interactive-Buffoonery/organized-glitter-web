@@ -21,6 +21,7 @@ export const useUpdateProjectStatus = () => {
   const { user } = useAuth();
 
   return useMutation<ProjectDTO, Error, ChangeProjectStatusInput, MutationContext>({
+    meta: { label: 'project_status_update' },
     mutationFn: async ({
       projectId,
       nextStatus,

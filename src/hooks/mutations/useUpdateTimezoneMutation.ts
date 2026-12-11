@@ -29,6 +29,7 @@ export const useUpdateTimezoneMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'timezone_update' },
     mutationFn: async ({ userId, timezone }: UpdateTimezoneParams) => {
       // Validate timezone before sending to server
       if (!isValidTimezone(timezone)) {

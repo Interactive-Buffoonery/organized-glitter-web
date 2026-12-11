@@ -32,6 +32,7 @@ export function useDeleteTag() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'tag_delete' },
     mutationFn: (data: DeleteTagData) => {
       requireAuthenticatedUser(user);
       return deleteTag(data);

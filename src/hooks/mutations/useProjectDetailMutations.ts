@@ -137,6 +137,7 @@ export const useAddProgressNoteMutation = () => {
   const userTimezone = useUserTimezone();
 
   return useMutation({
+    meta: { label: 'progress_note_add' },
     mutationFn: async ({
       projectId,
       noteData,
@@ -196,6 +197,7 @@ export const useUpdateProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'progress_note_update' },
     mutationFn: async ({
       noteId,
       content,
@@ -228,6 +230,7 @@ export const useDeleteProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'progress_note_delete' },
     mutationFn: async ({ noteId, projectId }: { noteId: string; projectId?: string }) => {
       logger.debug('Deleting progress note:', { noteId, projectId });
       return await ProgressNotesService.delete(noteId);
@@ -270,6 +273,7 @@ export const useDeleteProgressNoteImageMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'progress_note_image_delete' },
     mutationFn: async ({ noteId, projectId: _ }: { noteId: string; projectId: string }) => {
       return await ProgressNotesService.removeImage(noteId);
     },
@@ -296,6 +300,7 @@ export const useArchiveProjectMutation = () => {
   const { user } = useAuth();
 
   return useMutation({
+    meta: { label: 'project_archive' },
     mutationFn: async ({ projectId }: { projectId: string }) => {
       logger.debug('Archiving project:', { projectId });
       return await projectsService.update(projectId, { status: PROJECT_STATUS.ARCHIVED });
@@ -340,6 +345,7 @@ export const useDeleteProjectMutation = () => {
   const { user } = useAuth();
 
   return useMutation({
+    meta: { label: 'project_delete' },
     mutationFn: async ({ projectId, title }: { projectId: string; title?: string }) => {
       logger.debug('Deleting project:', { projectId, title });
 

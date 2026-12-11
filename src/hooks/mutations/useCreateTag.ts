@@ -30,6 +30,7 @@ export function useCreateTag() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'tag_create' },
     mutationFn: (data: TagFormValues) => {
       requireAuthenticatedUser(user);
       return createTag(data);

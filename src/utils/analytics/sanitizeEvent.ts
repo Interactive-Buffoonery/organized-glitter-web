@@ -18,6 +18,7 @@ const failureEventProperties: Partial<Record<string, ReadonlySet<string>>> = {
     'route_label',
     'has_field_errors',
   ]),
+  [AnalyticsEvent.MUTATION_FAILED]: new Set(['mutation_label', 'error_type', 'status']),
 };
 
 const isSdkProperty = (key: string) =>

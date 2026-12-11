@@ -20,6 +20,7 @@ interface Context {
 export function useDeleteColoringBook() {
   const queryClient = useQueryClient();
   return useMutation<void, Error, string, Context>({
+    meta: { label: 'coloring_book_delete' },
     mutationFn: (bookId: string) => ColoringService.deleteBook(bookId),
     onMutate: bookId => {
       const previousBook = getCachedColoringBook(queryClient, bookId);

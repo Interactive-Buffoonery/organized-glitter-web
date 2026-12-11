@@ -5,163 +5,90 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { loadReporter, sentPayloads } from './posthogReporter.js';
 
-function loadMiddleware(send) {
+// Hook crashes, validation, rule denials and hook rejections are covered
+// against the real binary in scripts/test-server-failure-reporting-pocketbase.mjs.
+const HOOKS = [
+  'onRecordCreateRequest',
+  'onRecordUpdateRequest',
+  'onRecordDeleteRequest',
+  'onRecordsListRequest',
+  'onRecordViewRequest',
+];
+
+function loadHooks({ send, reporterLoads = true } = {}) {
   const { reporter, send: sender } = loadReporter({ send });
-  const middlewares = [];
-  vm.runInNewContext(readFileSync('pb_hooks/observability.pb.js', 'utf8'), {
+  const registered = {};
+  const context = {
     __hooks: '/hooks',
-    routerUse: handler => middlewares.push(handler),
     require: path => {
-      if (path === '/hooks/posthog_reporter.js') return reporter;
-      throw new Error(`Unexpected require: ${path}`);
+      if (path !== '/hooks/posthog_reporter.js') throw new Error(`Unexpected require: ${path}`);
+      if (!reporterLoads) throw new SyntaxError('reporter failed to load');
+      return reporter;
     },
-  });
-  expect(middlewares).toHaveLength(1);
-  return { middleware: middlewares[0], send: sender };
+  };
+  for (const name of HOOKS) context[name] = handler => (registered[name] = handler);
+  vm.runInNewContext(readFileSync('pb_hooks/observability.pb.js', 'utf8'), context);
+  return { registered, hook: registered.onRecordCreateRequest, send: sender };
 }
 
-function requestEvent({ next = vi.fn(), status = 200, collection = 'projects' } = {}) {
+function recordEvent({ next = vi.fn(), status = 200 } = {}) {
   return {
     app: {},
     next,
     status: () => status,
-    request: {
-      pattern: 'POST /api/collections/{collection}/records',
-      pathValue: name => (name === 'collection' ? collection : ''),
-    },
+    collection: { name: 'projects' },
+    requestEvent: { request: { pattern: 'POST /api/collections/{collection}/records' } },
   };
 }
 
-// PocketBase 0.43 hands middleware a GoError whose `value` is the ApiError.
-function apiError(status, { data = {}, cause = null } = {}) {
-  return { value: { status, data, message: 'Failed to create record.', rawData: () => cause } };
-}
+const throwing = error => () => {
+  throw error;
+};
 
-function run(middleware, event) {
+// PocketBase 0.43 hands request hooks a GoError whose `value` is the ApiError.
+const apiError = status => ({ value: { status, data: {}, rawData: () => null } });
+
+function run(hook, event) {
   try {
-    middleware(event);
+    hook(event);
   } catch (error) {
     return error;
   }
   return undefined;
 }
 
-describe('server request failure middleware', () => {
-  it('reports a hook crash once and re-throws the original error', () => {
-    const { middleware, send } = loadMiddleware();
-    const original = apiError(400, {
-      cause: new TypeError("Cannot read property 'value' of undefined (title: Secret kit)"),
-    });
-
-    const thrown = run(
-      middleware,
-      requestEvent({
-        next: () => {
-          throw original;
-        },
-      })
-    );
-
-    expect(thrown).toBe(original);
-    expect(send).toHaveBeenCalledOnce();
-    const [payload] = sentPayloads(send);
-    expect(payload.event).toBe('server_request_failed');
-    expect(payload.distinct_id).toBe('server');
-    expect(payload.properties).toEqual({
-      route: 'POST /api/collections/{collection}/records',
-      collection: 'projects',
-      status: 400,
-      error_class: 'TypeError',
-      environment: 'production',
-      $process_person_profile: false,
-      $geoip_disable: true,
-    });
-    expect(send.mock.calls[0][0].body).not.toMatch(/Secret kit|Cannot read/);
+describe('record request failure hooks', () => {
+  it('registers on every record request hook', () => {
+    expect(Object.keys(loadHooks().registered)).toEqual(HOOKS);
   });
 
-  it.each([
-    ['field validation', apiError(400, { data: { title: { code: 'validation_required' } } })],
-    ['a hook BadRequestError', apiError(400)],
-    ['a forbidden request', apiError(403)],
-    ['a missing record', apiError(404)],
-  ])('ignores %s', (_label, original) => {
-    const { middleware, send } = loadMiddleware();
+  it('still runs the request when the reporter fails to load', () => {
+    const { hook } = loadHooks({ reporterLoads: false });
+    const next = vi.fn();
 
-    const thrown = run(
-      middleware,
-      requestEvent({
-        next: () => {
-          throw original;
-        },
-      })
-    );
+    hook(recordEvent({ next }));
 
-    expect(thrown).toBe(original);
-    expect(send).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledOnce();
   });
 
-  it('reports thrown 5xx errors', () => {
-    const { middleware, send } = loadMiddleware();
+  it('reports thrown and written 5xx responses only', () => {
+    const { hook, send } = loadHooks();
 
-    run(
-      middleware,
-      requestEvent({
-        next: () => {
-          throw apiError(500);
-        },
-      })
-    );
+    run(hook, recordEvent({ next: throwing(apiError(500)) }));
+    run(hook, recordEvent({ status: 502 }));
+    run(hook, recordEvent({ status: 200 }));
+    run(hook, recordEvent({ next: throwing(apiError(403)) }));
 
-    expect(sentPayloads(send)[0].properties.status).toBe(500);
-  });
-
-  it('reports an unwrapped error from a custom route as a 400', () => {
-    const { middleware, send } = loadMiddleware();
-    const original = new TypeError('boom');
-
-    const thrown = run(
-      middleware,
-      requestEvent({
-        collection: '',
-        next: () => {
-          throw original;
-        },
-      })
-    );
-
-    expect(thrown).toBe(original);
-    const [payload] = sentPayloads(send);
-    expect(payload.properties.status).toBe(400);
-    expect(payload.properties.error_class).toBe('TypeError');
-    expect(payload.properties).not.toHaveProperty('collection');
-  });
-
-  it('reports 5xx responses written without throwing', () => {
-    const { middleware, send } = loadMiddleware();
-
-    run(middleware, requestEvent({ status: 502 }));
-    run(middleware, requestEvent({ status: 200 }));
-
-    expect(sentPayloads(send).map(payload => payload.properties.status)).toEqual([502]);
+    expect(sentPayloads(send).map(payload => payload.properties)).toEqual([
+      expect.objectContaining({ status: 500, collection: 'projects', error_class: 'Error' }),
+      expect.objectContaining({ status: 502, route: 'POST /api/collections/{collection}/records' }),
+    ]);
   });
 
   it('re-throws the original error when reporting fails', () => {
-    const { middleware } = loadMiddleware(
-      vi.fn(() => {
-        throw new Error('timeout');
-      })
-    );
+    const { hook } = loadHooks({ send: throwing(new Error('timeout')) });
     const original = apiError(500);
 
-    expect(
-      run(
-        middleware,
-        requestEvent({
-          next: () => {
-            throw original;
-          },
-        })
-      )
-    ).toBe(original);
+    expect(run(hook, recordEvent({ next: throwing(original) }))).toBe(original);
   });
 });

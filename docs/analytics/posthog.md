@@ -124,21 +124,25 @@ only; the recovery UI must not render `#error-details` or raw exception text.
 PocketBase hooks report failures that never reach the browser's error handlers. Code:
 `pb_hooks/posthog_reporter.js`, `pb_hooks/observability.pb.js`.
 
-| Event                         | Sent when                                                                                                                                  | Properties                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `server_request_failed`       | A request ends with a 5xx, or a hook crash that PocketBase returns as a 400 without field errors (for example "Failed to create record."). | `route`, `collection`, `status`, `error_class` |
-| `server_cron_failed`          | `account_deletion_posthog`, `apple_grant_revocation` or `completed_account_deletion_retention` throws.                                     | `job`, `error_class`                           |
-| `account_deletion_unresolved` | The account deletion worker raises its daily unresolved-cleanup alert. One event per reason.                                               | `reason`, `count`                              |
+| Event                         | Sent when                                                                                                                             | Properties                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `server_request_failed`       | A record API request ends with a 5xx, or with a hook crash that PocketBase returns as a 400 (for example "Failed to create record."). | `route`, `collection`, `status`, `error_class` |
+| `server_cron_failed`          | `account_deletion_posthog`, `apple_grant_revocation` or `completed_account_deletion_retention` throws.                                | `job`, `error_class`                           |
+| `account_deletion_unresolved` | The account deletion worker raises its daily unresolved-cleanup alert. One event per reason.                                          | `reason`, `count`                              |
 
 Every event also carries `environment` (`production`, `preview`, `local` or `other`). `route` is
 the matched pattern, such as `POST /api/collections/{collection}/records`, never the request
-path. `error_class` is the leading class name (`TypeError`, `GoError`) or `Error`; messages are
-never sent. `reason` comes from the worker's fixed list. Events use `distinct_id: "server"`
+path. `collection` is the resolved collection name. `error_class` is a standard script error
+class (`TypeError`, `GoError` and so on) or `Error`; messages are never sent. `reason` comes from the worker's fixed list. Events use `distinct_id: "server"`
 with `$process_person_profile: false` and GeoIP disabled, so they carry no user, record,
 email or request data and are not linked to any person.
 
-Validation failures, hook rejections (`BadRequestError`), 401, 403 and 404 responses are not
-reported. Record `onRecordAfter*Error` hooks are not used: in PocketBase 0.43 they fire for
+Requests are observed from the record create, update, delete, list and view request hooks.
+A global `routerUse` middleware is not used because it would hold a JS VM for every open
+realtime connection. Custom routes, auth and file requests are not covered.
+
+A 400 is reported only when its cause is a script exception. Validation failures, rule
+denials, hook rejections (`BadRequestError`), 401, 403 and 404 responses are not reported. Record `onRecordAfter*Error` hooks are not used: in PocketBase 0.43 they fire for
 every failed save, including validation, and would report a crash twice. Reporting never
 throws, waits at most 3 seconds, and always re-throws the original request error.
 

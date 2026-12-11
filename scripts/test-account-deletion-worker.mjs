@@ -28,6 +28,7 @@ routerAdd('POST', '/api/test/posthog/alert-crash', e => {
   let emitted = 0;
   const facade = {
     runInTransaction: callback => e.app.runInTransaction(callback),
+    dataDir: () => e.app.dataDir(),
     logger: () => ({ warn: (...args) => {
       attempts++;
       if (e.requestInfo().body.beforeEmit) throw new Error('Synthetic stop before emission.');

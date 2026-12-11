@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CaptureResult } from 'posthog-js';
 import { isAllowedAnalyticsEvent, sanitizeAnalyticsEvent } from '../sanitizeEvent';
-import { sanitizeAnalyticsPath } from '../sanitizePath';
 
 describe('sanitizeAnalyticsEvent', () => {
   it('removes record IDs from SDK URLs, paths and person properties', () => {

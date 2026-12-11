@@ -1,5 +1,8 @@
 {
   "$schema": "https://spacefast.com/schemas/sf.json",
+  "superpowers": {
+    "enabled": false,
+  },
   "runtime": {
     "kind": "functions",
     "entry": "spacefast/handler.js",

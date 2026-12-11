@@ -81,6 +81,7 @@ try {
     'color_keys.js',
     'app_context.js',
     'archive_color_keys.js',
+    'record_request_observer.js',
   ]) {
     copyFileSync(path.join(root, 'pb_hooks', name), path.join(hooksDir, name));
   }

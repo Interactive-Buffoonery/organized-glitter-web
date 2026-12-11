@@ -104,6 +104,19 @@ describe('record request failure hooks', () => {
     ]);
   });
 
+  it('skips Go errors PocketBase answers with 404', () => {
+    const { hook, send } = loadHooks();
+    const goError = message => ({ value: {}, toString: () => `GoError: ${message}` });
+
+    run(hook, recordEvent({ next: throwing(goError('sql: no rows in result set')) }));
+    run(hook, recordEvent({ next: throwing(goError('open x: no such file or directory')) }));
+    run(hook, recordEvent({ next: throwing(goError('database is locked')) }));
+
+    expect(sentPayloads(send).map(payload => payload.properties)).toEqual([
+      expect.objectContaining({ status: 400, error_class: 'GoError' }),
+    ]);
+  });
+
   it('re-throws the original error when reporting fails', () => {
     const { hook } = loadHooks({ send: throwing(new Error('timeout')) });
     const original = apiError(500);

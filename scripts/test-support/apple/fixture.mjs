@@ -129,6 +129,7 @@ export async function startAppleFixture({ extraHooks = [], testEnv = {} } = {}) 
       'apple_grant_store.js',
       'apple_web_grant.js',
       'apple_revocation.js',
+      'record_request_observer.js',
     ]) {
       copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
     }

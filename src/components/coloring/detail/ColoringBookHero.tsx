@@ -16,6 +16,7 @@ interface ColoringBookHeroProps {
   inProgressPages: number | undefined;
   safeCompletedPages: number;
   updatePending: boolean;
+  savingStatus?: boolean;
   onStatusChange: (status: ColoringBookStatus) => void;
 }
 
@@ -26,6 +27,7 @@ export const ColoringBookHero = ({
   inProgressPages,
   safeCompletedPages,
   updatePending,
+  savingStatus = false,
   onStatusChange,
 }: ColoringBookHeroProps) => (
   <div className="space-y-3">
@@ -36,6 +38,7 @@ export const ColoringBookHero = ({
       current={getColoringBookStatusPresentation(book.status)}
       triggerRef={triggerRef}
       disabled={updatePending}
+      saving={savingStatus}
       onValueChange={onStatusChange}
     />
     <div className="flex items-center gap-3">

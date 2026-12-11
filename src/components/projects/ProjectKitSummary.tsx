@@ -24,11 +24,13 @@ export function ProjectStatusSummary({
   onStatusChange,
   statusTriggerRef,
   disabled = false,
+  savingStatus,
 }: {
   project: ProjectType;
   onStatusChange: (status: ProjectStatus) => void;
   statusTriggerRef?: RefObject<HTMLButtonElement | null>;
   disabled?: boolean;
+  savingStatus: boolean;
 }) {
   const [field, setField] = useState<KitField | null>(null);
   const [dateEditorState, setDateEditorState] = useState<TimelineDateEditorState | null>(null);
@@ -49,6 +51,7 @@ export function ProjectStatusSummary({
           current={getProjectStatusPresentation(project.status)}
           triggerRef={statusTriggerRef}
           disabled={disabled}
+          saving={savingStatus}
           onValueChange={onStatusChange}
         />
       </div>

@@ -28,6 +28,7 @@ interface StatusBarProps<T extends string> {
   current: StatusBarOption<T>;
   triggerRef?: RefObject<HTMLButtonElement | null>;
   disabled?: boolean;
+  saving?: boolean;
   trailing?: ReactNode;
   onValueChange: (value: T) => void | Promise<unknown>;
 }
@@ -39,6 +40,7 @@ export function StatusBar<T extends string>({
   current,
   triggerRef,
   disabled = false,
+  saving = disabled,
   trailing,
   onValueChange,
 }: StatusBarProps<T>) {
@@ -111,7 +113,7 @@ export function StatusBar<T extends string>({
         </p>
         <div className="flex items-center gap-2">
           <span role="status" className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            {disabled && (
+            {saving && (
               <>
                 <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
                 Saving status…

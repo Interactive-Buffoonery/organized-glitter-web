@@ -368,6 +368,9 @@ const ColoringBookDetail = () => {
                 safeCompletedPages={safeCompletedPages}
                 inProgressPages={inProgressPages}
                 updatePending={updateBook.isPending}
+                savingStatus={
+                  updateBook.isPending && updateBook.variables?.patch.status !== undefined
+                }
                 triggerRef={triggerRef}
                 onStatusChange={handleStatusChange}
               />

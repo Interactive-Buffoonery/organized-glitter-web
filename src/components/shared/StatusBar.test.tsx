@@ -52,7 +52,7 @@ const renderBar = (props: Partial<Parameters<typeof StatusBar<Status>>[0]> = {})
   return {
     onValueChange,
     caption: screen.getByTestId('status-bar-caption'),
-    disable: () => rerender(<StatusBar {...barProps} disabled />),
+    disable: (saving?: boolean) => rerender(<StatusBar {...barProps} disabled saving={saving} />),
   };
 };
 
@@ -110,6 +110,10 @@ describe('StatusBar', () => {
     expect(todo).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Saving status');
     expect(onValueChange.mock.calls).toStrictEqual([['done']]);
+
+    disable(false);
+    expect(todo).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('shows a status outside the bar in the caption with nothing checked', () => {

@@ -108,9 +108,7 @@ export const useProjectUpdateUnified = () => {
         projectId: input.projectId,
       };
     },
-    onSuccess: (data, _input, context) => {
-      const projectId = context?.projectId || data.id;
-
+    onSuccess: data => {
       try {
         capture(AnalyticsEvent.PROJECT_UPDATED, {
           surface: 'edit_project',
@@ -125,7 +123,6 @@ export const useProjectUpdateUnified = () => {
       }
 
       try {
-        queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(projectId) });
         queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
         invalidateStatsQueries(queryClient, 'diamond');
       } catch (error) {

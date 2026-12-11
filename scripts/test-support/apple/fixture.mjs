@@ -129,6 +129,7 @@ export async function startAppleFixture({ extraHooks = [], testEnv = {} } = {}) 
       'apple_grant_store.js',
       'apple_web_grant.js',
       'apple_revocation.js',
+      'record_request_observer.js',
     ]) {
       copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
     }
@@ -137,6 +138,7 @@ export async function startAppleFixture({ extraHooks = [], testEnv = {} } = {}) 
       'apple_config_backup.pb.js',
       'hook_settings.js',
       'private_json.js',
+      'posthog_reporter.js',
     ]) {
       copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
     }
@@ -205,6 +207,7 @@ export async function startAppleFixture({ extraHooks = [], testEnv = {} } = {}) 
           POSTHOG_ERASURE_HOST: '',
           POSTHOG_ERASURE_PROJECT_ID: '',
           POSTHOG_ERASURE_API_KEY: '',
+          POSTHOG_PROJECT_KEY: '',
           ...testEnv,
           TEST_APPLE_OAUTH_URL: oauthUrl,
           APPLE_NATIVE_CLIENT_ID: '',

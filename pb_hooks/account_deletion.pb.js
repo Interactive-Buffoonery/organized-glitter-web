@@ -1,5 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+require(`${__hooks}/record_request_observer.js`);
+
 routerAdd(
   'POST',
   '/api/account/delete',
@@ -46,7 +48,18 @@ routerAdd(
 );
 
 cronAdd('completed_account_deletion_retention', '15 * * * *', () => {
-  require(`${__hooks}/account_deletion.js`).maintainRetention($app);
+  try {
+    require(`${__hooks}/account_deletion.js`).maintainRetention($app);
+  } catch (error) {
+    try {
+      const reporter = require(`${__hooks}/posthog_reporter.js`);
+      reporter.report($app, 'server_cron_failed', {
+        job: 'completed_account_deletion_retention',
+        error_class: reporter.errorClass(error),
+      });
+    } catch (_) {}
+    throw error;
+  }
 });
 
 onRecordDeleteRequest(e => {
@@ -76,7 +89,14 @@ onRecordDelete(e => {
 cronAdd('account_deletion_posthog', '*/5 * * * *', () => {
   try {
     require(`${__hooks}/account_deletion_posthog.js`).processPending($app);
-  } catch (_) {
+  } catch (error) {
     $app.logger().warn('Account deletion worker failed.', 'reason', 'worker_failure');
+    try {
+      const reporter = require(`${__hooks}/posthog_reporter.js`);
+      reporter.report($app, 'server_cron_failed', {
+        job: 'account_deletion_posthog',
+        error_class: reporter.errorClass(error),
+      });
+    } catch (_) {}
   }
 });

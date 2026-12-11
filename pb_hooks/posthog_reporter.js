@@ -74,7 +74,14 @@ function observeRequest(e) {
     try {
       const api =
         error && error.value && typeof error.value.status === 'number' ? error.value : null;
-      const status = api ? api.status : 400;
+      // ponytail: matches Go error text, the only signal JS gets for the
+      // sql.ErrNoRows and fs.ErrNotExist errors PocketBase turns into a 404.
+      const notFound =
+        !api &&
+        /sql: no rows in result set|no such file or directory|file does not exist/.test(
+          String(error)
+        );
+      const status = api ? api.status : notFound ? 404 : 400;
       const thrown = exceptionClass(api ? api.rawData() : error);
       if (status >= 500) failure = { status, errorClass: thrown || 'Error' };
       else if (status === 400 && thrown) failure = { status, errorClass: thrown };

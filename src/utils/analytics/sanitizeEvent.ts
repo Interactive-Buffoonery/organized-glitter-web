@@ -11,6 +11,18 @@ const allowedEvents = new Set<string>([
   '$set',
 ]);
 
+const failureEventProperties: Partial<Record<string, ReadonlySet<string>>> = {
+  [AnalyticsEvent.API_REQUEST_FAILED]: new Set([
+    'status',
+    'method',
+    'route_label',
+    'has_field_errors',
+  ]),
+};
+
+const isSdkProperty = (key: string) =>
+  key.startsWith('$') || key === 'token' || key === 'distinct_id';
+
 export function isAllowedAnalyticsEvent(name: string): boolean {
   return allowedEvents.has(name);
 }
@@ -42,6 +54,12 @@ function sanitizeProperty(value: unknown): unknown {
 
 export function sanitizeAnalyticsEvent(event: CaptureResult): CaptureResult {
   const properties = sanitizeProperty(event.properties) as CaptureResult['properties'];
+  const allowedProperties = failureEventProperties[event.event];
+  if (allowedProperties) {
+    for (const key of Object.keys(properties)) {
+      if (!isSdkProperty(key) && !allowedProperties.has(key)) delete properties[key];
+    }
+  }
   if (event.event === AnalyticsEvent.PAGE_VIEW) {
     delete properties.title;
     delete properties.$title;

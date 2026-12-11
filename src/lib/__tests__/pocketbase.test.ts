@@ -206,4 +206,69 @@ describe('src/lib/pocketbase', () => {
       activateSessionToken('old-token');
     });
   });
+  describe('afterSend: api_request_failed', () => {
+    let pb: PocketBase;
+    const failedResponse = (status: number, path: string) => {
+      const response = new Response('{}', { status });
+      Object.defineProperty(response, 'url', {
+        value: `https://example.test${path}?filter=secret-query`,
+      });
+      return response;
+    };
+    const failedEvents = () =>
+      mockCapture.mock.calls.filter(([event]) => event === 'api_request_failed');
+
+    beforeEach(async () => {
+      pb = (await import('@/lib/pocketbase')).pb;
+      mockCapture.mockClear();
+    });
+
+    it('captures one event for a 500 without ids, URLs or messages', () => {
+      pb.afterSend!(
+        failedResponse(500, '/api/collections/projects/records/private-record-id'),
+        { status: 500, message: 'secret server message', data: {} },
+        { method: 'patch' }
+      );
+
+      expect(failedEvents()).toEqual([
+        [
+          'api_request_failed',
+          {
+            status: 500,
+            method: 'PATCH',
+            route_label: '/api/collections/:collection/records/:id',
+            has_field_errors: false,
+          },
+        ],
+      ]);
+      expect(JSON.stringify(failedEvents())).not.toMatch(/private-record-id|secret|example\.test/);
+    });
+
+    it('marks a 400 with an empty data body as having no field errors', () => {
+      pb.afterSend!(
+        failedResponse(400, '/api/collections/projects/records'),
+        { status: 400, message: 'Something went wrong.', data: {} },
+        { method: 'POST' }
+      );
+
+      expect(failedEvents()[0]?.[1]).toMatchObject({ status: 400, has_field_errors: false });
+    });
+
+    it('marks a 400 with field errors', () => {
+      pb.afterSend!(
+        failedResponse(400, '/api/collections/projects/records'),
+        { status: 400, message: 'Failed', data: { title: { code: 'validation_required' } } },
+        { method: 'POST' }
+      );
+
+      expect(failedEvents()[0]?.[1]).toMatchObject({ status: 400, has_field_errors: true });
+    });
+
+    it.each([401, 404, 429])('does not capture api_request_failed for %i', status => {
+      pb.afterSend!(failedResponse(status, '/api/collections/projects/records'), {}, {});
+      if (status === 429) pb.afterSend!(new Response('{}', { status: 200 }), {});
+
+      expect(failedEvents()).toEqual([]);
+    });
+  });
 });

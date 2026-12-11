@@ -41,6 +41,7 @@ export const AnalyticsEvent = {
 
   // API health
   API_RATE_LIMITED: 'api_rate_limited',
+  API_REQUEST_FAILED: 'api_request_failed',
 
   // Auth
   REGISTRATION_STARTED: 'registration_started',

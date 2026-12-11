@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CaptureResult } from 'posthog-js';
-import { sanitizeAnalyticsEvent } from '../sanitizeEvent';
+import { isAllowedAnalyticsEvent, sanitizeAnalyticsEvent } from '../sanitizeEvent';
+import { sanitizeAnalyticsPath } from '../sanitizePath';
 
 describe('sanitizeAnalyticsEvent', () => {
   it('removes record IDs from SDK URLs, paths and person properties', () => {
@@ -54,4 +55,32 @@ describe('sanitizeAnalyticsEvent', () => {
       expect(event.properties.$pathname).toBe(path);
     }
   );
+
+  it.each([
+    [
+      'api_request_failed',
+      { status: 400, method: 'POST', route_label: '/api/', has_field_errors: false },
+    ],
+  ])('keeps only the allowed %s properties', (name, allowed) => {
+    const event: CaptureResult = {
+      uuid: 'event-id',
+      event: name,
+      properties: {
+        ...allowed,
+        token: 'project-token',
+        distinct_id: 'anon-id',
+        $lib: 'web',
+        message: 'user text',
+        url: 'https://example.test/api/collections/projects/records/private-id',
+      },
+    };
+
+    expect(sanitizeAnalyticsEvent(event).properties).toEqual({
+      ...allowed,
+      token: 'project-token',
+      distinct_id: 'anon-id',
+      $lib: 'web',
+    });
+    expect(isAllowedAnalyticsEvent(name)).toBe(true);
+  });
 });

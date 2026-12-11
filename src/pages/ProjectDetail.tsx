@@ -58,6 +58,11 @@ import {
 import { useUpdateProjectStatus } from '@/hooks/mutations/useUpdateProjectStatus';
 import { notify } from '@/lib/notifications';
 import { AnalyticsEvent } from '@/services/analytics-events';
+import { runPostWriteEffect } from '@/hooks/mutations/runPostWriteEffect';
+import { createLogger } from '@/utils/logger';
+import { PROJECT_STATUS_LABEL } from '@/utils/statusColors';
+
+const logger = createLogger('ProjectDetail');
 
 /**
  * ProjectDetail Component
@@ -137,11 +142,16 @@ const ProjectDetail = () => {
           nextStatus: newStatus,
           currentStatus: project.status,
         });
-        posthog.capture(AnalyticsEvent.PROJECT_STATUS_CHANGED, { new_status: newStatus });
+        runPostWriteEffect(logger, 'Project status analytics failed after save', () => {
+          posthog.capture(AnalyticsEvent.PROJECT_STATUS_CHANGED, {
+            new_status: newStatus,
+            surface: 'project_detail',
+          });
+        });
         notify({
           kind: 'info',
           title: 'Status Updated',
-          description: `Project status changed to ${newStatus}`,
+          description: `Kit status changed to ${PROJECT_STATUS_LABEL[newStatus]}`,
         });
         return true;
       } catch (error) {

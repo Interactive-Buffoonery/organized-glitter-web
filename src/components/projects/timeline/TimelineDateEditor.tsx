@@ -165,6 +165,18 @@ const TimelineDateEditor = ({
           )}
       </div>
       <div className="bg-popover flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3">
+        {!isSet && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            disabled={updateDates.isPending}
+            onClick={() => submit(formatDateInUserTimezone(new Date(), userTimezone, 'yyyy-MM-dd'))}
+          >
+            Today
+          </Button>
+        )}
         {isSet && (
           <Button
             type="button"
@@ -172,7 +184,7 @@ const TimelineDateEditor = ({
             size="sm"
             onClick={() => submit(null)}
             disabled={updateDates.isPending}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground min-h-11"
           >
             Clear
           </Button>
@@ -180,6 +192,7 @@ const TimelineDateEditor = ({
         <Button
           type="button"
           variant="default"
+          className="min-h-11"
           size="sm"
           onClick={() => submit(draft)}
           disabled={updateDates.isPending || draft === inputValue}

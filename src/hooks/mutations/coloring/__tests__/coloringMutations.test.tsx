@@ -188,6 +188,32 @@ describe('coloring mutation hooks', () => {
     expect(reads[coloringKeys.length]).toHaveBeenCalledTimes(1);
   });
 
+  it('separates failed book status writes from notes and reports only confirmed changes', async () => {
+    const client = makeClient();
+    const { result } = renderHook(() => useUpdateColoringBook('coloring_book_status_update'), {
+      wrapper: makeWrapper(client),
+    });
+    const change = { bookId: book.id, patch: { status: 'completed' as const } };
+    coloringMock.updateBookWithTags.mockRejectedValueOnce(new Error('private input'));
+    await act(async () => {
+      await expect(result.current.mutateAsync(change)).rejects.toThrow('private input');
+    });
+    expect(client.getMutationCache().getAll()[0].meta?.label).toBe('coloring_book_status_update');
+    expect(captureMock.mock.calls).toStrictEqual([]);
+    coloringMock.updateBookWithTags.mockResolvedValueOnce({
+      book: { ...book, status: 'completed' },
+    });
+    await act(async () => {
+      await result.current.mutateAsync(change);
+    });
+    const events = captureMock.mock.calls.filter(
+      ([event]) => event === 'coloring_book_status_changed'
+    );
+    expect(events).toHaveLength(1);
+    expect(events[0][1]).toMatchObject({ surface: 'coloring_book_detail', status: 'completed' });
+    expect(JSON.stringify(events)).not.toContain(book.id);
+  });
+
   it('refetches books and pages when a batched coloring book update fails', async () => {
     const client = makeClient();
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries');

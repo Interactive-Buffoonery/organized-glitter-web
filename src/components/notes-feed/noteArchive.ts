@@ -5,6 +5,12 @@ export function noteSourceKey(item: NotesFeedItem) {
   return `${item.kind}:${item.source.id}`;
 }
 
+export function noteScope(note: NotesFeedItem) {
+  return note.kind === 'diamond'
+    ? ({ craft: 'diamond', projectId: note.source.id } as const)
+    : ({ craft: 'coloring', sourceId: note.source.id } as const);
+}
+
 export function selectNotes(
   items: NotesFeedItem[],
   filters: {

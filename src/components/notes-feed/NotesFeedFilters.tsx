@@ -12,7 +12,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { textLinkActionClass } from '@/components/ui/variants';
-import type { NotesFeedItem } from '@/hooks/queries/useNotesFeed';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { MonthIndex, NotesSearch, type ArchiveControls } from './NotesArchiveNav';
@@ -26,14 +25,14 @@ export interface NotesFeedFilterState extends ArchiveControls {
   canUseDiamond: boolean;
   canUseColoring: boolean;
   year: string;
-  sourceId: string;
+  sourceKey: string;
   photosOnly: boolean;
-  sources: Array<Pick<NotesFeedItem['source'], 'id' | 'title'>>;
+  sources: Array<{ key: string; title: string }>;
   hasActiveFilters: boolean;
   activePopoverFilterCount: number;
   onCraftChange: (craft: NotesFeedTab) => void;
   onYearChange: (year: string) => void;
-  onSourceChange: (sourceId: string) => void;
+  onSourceChange: (sourceKey: string) => void;
   onPhotosOnlyChange: (photosOnly: boolean) => void;
   onClearFilters: () => void;
 }
@@ -53,7 +52,7 @@ const CRAFT_OPTIONS: ReadonlyArray<{
 
 function NotesFeedFilterFields({
   year,
-  sourceId,
+  sourceKey,
   photosOnly,
   sources,
   hasActiveFilters,
@@ -65,7 +64,7 @@ function NotesFeedFilterFields({
 }: Pick<
   NotesFeedFilterState,
   | 'year'
-  | 'sourceId'
+  | 'sourceKey'
   | 'photosOnly'
   | 'sources'
   | 'hasActiveFilters'
@@ -92,14 +91,14 @@ function NotesFeedFilterFields({
         </SelectContent>
       </Select>
 
-      <Select value={sourceId} onValueChange={onSourceChange}>
+      <Select value={sourceKey} onValueChange={onSourceChange}>
         <SelectTrigger aria-label="Filter notes by project or book">
           <SelectValue placeholder="Project or book" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All projects and books</SelectItem>
           {sources.map(source => (
-            <SelectItem key={source.id} value={source.id}>
+            <SelectItem key={source.key} value={source.key}>
               {source.title}
             </SelectItem>
           ))}
@@ -215,7 +214,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
                     </div>
                     <NotesFeedFilterFields
                       year={filters.year}
-                      sourceId={filters.sourceId}
+                      sourceKey={filters.sourceKey}
                       photosOnly={filters.photosOnly}
                       sources={filters.sources}
                       hasActiveFilters={filters.hasActiveFilters}
@@ -246,7 +245,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
             <PopoverContent align="end" className="max-h-[75dvh] w-72 overflow-y-auto">
               <NotesFeedFilterFields
                 year={filters.year}
-                sourceId={filters.sourceId}
+                sourceKey={filters.sourceKey}
                 photosOnly={filters.photosOnly}
                 sources={filters.sources}
                 hasActiveFilters={filters.hasActiveFilters}

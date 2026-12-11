@@ -3,7 +3,12 @@ import { ArrowUpRight } from 'lucide-react';
 import { SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import { InlineTagManager } from '@/components/tags/InlineTagManager';
-import StatusDropdown from './StatusDropdown';
+import { StatusBar } from '@/components/shared/StatusBar';
+import {
+  getProjectStatusPresentation,
+  PROJECT_STATUS_BAR,
+  PROJECT_STATUS_MORE,
+} from './projectStatusPresentation';
 import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
 import { ProjectSpecStrip, StatusDatePrompt, type KitField } from './ProjectDetailFacts';
 import KitFieldEditor from './KitFieldEditor';
@@ -14,23 +19,18 @@ import type { KitRelationEditors } from '@/hooks/mutations/useProjectKitRelation
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
-const milestonePosition = {
-  datePurchased: 'col-start-1 row-start-1',
-  dateReceived: 'col-start-2 row-start-1',
-  dateStarted: 'col-start-1 row-start-2',
-  dateCompleted: 'col-start-2 row-start-2',
-} as const;
-
 export function ProjectStatusSummary({
   project,
   onStatusChange,
   statusTriggerRef,
   disabled = false,
+  savingStatus,
 }: {
   project: ProjectType;
   onStatusChange: (status: ProjectStatus) => void;
   statusTriggerRef?: RefObject<HTMLButtonElement | null>;
   disabled?: boolean;
+  savingStatus: boolean;
 }) {
   const [field, setField] = useState<KitField | null>(null);
   const [dateEditorState, setDateEditorState] = useState<TimelineDateEditorState | null>(null);
@@ -43,13 +43,16 @@ export function ProjectStatusSummary({
     : dates;
   return (
     <div>
-      <div className="mb-4 flex min-h-11 items-center">
-        <StatusDropdown
+      <div className="mb-4">
+        <StatusBar
+          label="Project status"
+          options={PROJECT_STATUS_BAR}
+          more={PROJECT_STATUS_MORE}
+          current={getProjectStatusPresentation(project.status)}
           triggerRef={statusTriggerRef}
-          currentStatus={project.status}
-          onStatusChange={onStatusChange}
-          variant="pill"
           disabled={disabled}
+          saving={savingStatus}
+          onValueChange={onStatusChange}
         />
       </div>
       <StatusDatePrompt
@@ -58,33 +61,33 @@ export function ProjectStatusSummary({
         onPickDate={key => setDateEditorState({ projectId: project.id, dateKey: key, draft: '' })}
       />
       <ProjectSpecStrip project={project} onEdit={setField} disabled={disabled} />
-      <div
-        aria-label="Project dates"
-        className="text-muted-foreground mt-2 grid grid-cols-2 gap-x-3 text-sm"
-      >
-        {visibleDates.map(date => (
-          <span
-            key={date.key}
-            className={`flex min-w-0 items-center ${milestonePosition[date.key]}`}
-          >
-            {project[date.key] && <span className="w-[62px] shrink-0">{date.label}</span>}
-            <TimelineDateEditor
-              dateKey={date.key}
-              label={date.label}
-              value={project[date.key]}
-              projectId={project.id}
-              currentStatus={project.status}
-              isSet={Boolean(project[date.key])}
-              formattedDisplay={
-                project[date.key] ? formatKitDate(project[date.key]!, timezone) : null
-              }
-              emptyDisplay={date.addLabel}
-              className="min-h-11 min-w-11 not-italic"
-              editorState={dateEditorState}
-              onEditorStateChange={setDateEditorState}
-            />
-          </span>
-        ))}
+      {/* ponytail: same clipped dot gutter as ColoringPageDateLine, so a wrapped line never starts with a dot */}
+      <div aria-label="Project dates" className="mt-2 overflow-x-clip">
+        <div className="text-muted-foreground -ml-3 flex flex-wrap items-center text-sm">
+          {visibleDates.map(date => (
+            <span key={date.key} className="relative inline-flex items-center pl-3">
+              <span aria-hidden="true" className="absolute left-0 w-3 text-center">
+                ·
+              </span>
+              {project[date.key] && <span className="pl-1">{date.label}</span>}
+              <TimelineDateEditor
+                dateKey={date.key}
+                label={date.label}
+                value={project[date.key]}
+                projectId={project.id}
+                currentStatus={project.status}
+                isSet={Boolean(project[date.key])}
+                formattedDisplay={
+                  project[date.key] ? formatKitDate(project[date.key]!, timezone) : null
+                }
+                emptyDisplay={date.addLabel}
+                className="min-h-11 min-w-11 px-1 not-italic"
+                editorState={dateEditorState}
+                onEditorStateChange={setDateEditorState}
+              />
+            </span>
+          ))}
+        </div>
       </div>
       {field && (
         <KitFieldEditor

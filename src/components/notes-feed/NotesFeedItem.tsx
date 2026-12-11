@@ -17,7 +17,6 @@ interface NotesFeedItemProps {
   item: NotesFeedItemModel;
   hideDate?: boolean;
   nextIsSameDay?: boolean;
-  showCraftLabel?: boolean;
 }
 
 function SourceCover({ kind, coverUrl }: { kind: NotesFeedItemModel['kind']; coverUrl?: string }) {
@@ -51,7 +50,6 @@ export function NotesFeedItem({
   item,
   hideDate = false,
   nextIsSameDay = false,
-  showCraftLabel = true,
 }: NotesFeedItemProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -97,8 +95,6 @@ export function NotesFeedItem({
     );
   }
 
-  const metaParts = showCraftLabel ? [craftText, pageText].filter(Boolean).join(' · ') : pageText;
-
   const header = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <SourceCover kind={item.kind} coverUrl={item.source.coverUrl} />
@@ -108,8 +104,8 @@ export function NotesFeedItem({
       >
         {item.source.title}
       </Link>
-      {metaParts ? <span className="text-muted-foreground text-xs">{metaParts}</span> : null}
-      {!showCraftLabel ? <span className="sr-only">{craftText}</span> : null}
+      {pageText ? <span className="text-muted-foreground text-xs">{pageText}</span> : null}
+      <span className="sr-only">{craftText}</span>
     </div>
   );
 
@@ -126,23 +122,22 @@ export function NotesFeedItem({
       spacing={spacing}
       header={header}
     >
-      {hasPhoto && hasContent ? (
+      {hasPhoto ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
-          <div className="w-full max-w-[340px] shrink-0 overflow-hidden rounded-xl sm:w-[220px] lg:w-[240px]">
+          <div className="w-full max-w-[340px] shrink-0 overflow-hidden rounded-xl sm:w-60">
             <ImageGallery
               imageUrl={item.imageUrl!}
               alt={photoAlt}
-              previewFit="contain"
+              instagramStyle
+              previewFit="cover"
               size="full"
             />
           </div>
-          <div className="text-foreground max-w-[60ch] min-w-0 text-[15px] leading-[1.6]">
-            <MarkdownContent content={item.content} />
-          </div>
-        </div>
-      ) : hasPhoto ? (
-        <div className="w-full max-w-[360px] overflow-hidden rounded-xl">
-          <ImageGallery imageUrl={item.imageUrl!} alt={photoAlt} previewFit="contain" size="full" />
+          {hasContent ? (
+            <div className="text-foreground max-w-[60ch] min-w-0 text-[15px] leading-[1.55] sm:text-base sm:leading-[1.6]">
+              <MarkdownContent content={item.content} />
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="max-w-[60ch]">

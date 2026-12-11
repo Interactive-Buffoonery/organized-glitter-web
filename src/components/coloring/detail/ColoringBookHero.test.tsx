@@ -7,29 +7,43 @@ import type { ColoringBookDTO } from '@/services/pocketbase/coloring.service';
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { ColoringBookHero } from './ColoringBookHero';
 
-describe('ColoringBookHero status pill', () => {
-  it('shows the current label and library dot on a neutral trigger', () => {
+describe('ColoringBookHero status bar', () => {
+  it('shows everyday statuses as icons and keeps Archived and Destashed in More', async () => {
+    const user = userEvent.setup();
     render(
       <ColoringBookHero
         book={{ status: 'in_stash', totalPages: 10 } as ColoringBookDTO}
         coverUrl=""
         inProgressPages={0}
         safeCompletedPages={0}
-        safeCompletionPct={0}
         updatePending={false}
         onStatusChange={vi.fn()}
       />
     );
-    const trigger = screen.getByRole('button', { name: 'Change book status: In library' });
-    expect(trigger).toHaveClass('bg-card', 'text-foreground');
-    expect(trigger.querySelector('span[aria-hidden="true"]')).toHaveClass('bg-orange-500');
-    expect(trigger).toHaveClass('min-h-11', 'rounded-full');
+    expect(screen.getByRole('radiogroup', { name: 'Book status' })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual([
+      'Wishlist',
+      'Purchased',
+      'In library',
+      'In progress',
+      'Completed',
+    ]);
+    expect(screen.getByRole('radio', { name: 'In library' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More statuses' }));
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
+      'Archived',
+      'Destashed',
+    ]);
   });
 });
 
 describe('ColoringBookHero completion prompt focus', () => {
   it.each(['Escape', 'Keep Completed', 'Change status'])(
-    'returns focus to the status trigger after %s',
+    'returns focus to the clicked status after %s',
     async action => {
       const user = userEvent.setup();
       let finishSave: (() => void) | undefined;
@@ -49,7 +63,6 @@ describe('ColoringBookHero completion prompt focus', () => {
               coverUrl=""
               inProgressPages={0}
               safeCompletedPages={10}
-              safeCompletionPct={100}
               triggerRef={triggerRef}
               updatePending={pending}
               onStatusChange={async next => {
@@ -66,23 +79,20 @@ describe('ColoringBookHero completion prompt focus', () => {
         );
       };
       render(<Harness />);
-      const trigger = screen.getByRole('button', { name: 'Change book status: Completed' });
-      await user.click(trigger);
-      await user.click(screen.getByRole('button', { name: 'In progress' }));
+      const completed = screen.getByRole('radio', { name: 'Completed' });
+      const inProgress = screen.getByRole('radio', { name: 'In progress' });
+      await user.click(inProgress);
       expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
-      expect(trigger).toHaveAttribute('aria-expanded', 'false');
       if (action === 'Escape') await user.keyboard('{Escape}');
       else await user.click(screen.getByRole('button', { name: action }));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(inProgress).toHaveFocus());
       if (action === 'Change status') {
-        expect(trigger).toHaveAttribute('aria-disabled', 'true');
-        await user.keyboard('{Enter}');
-        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        expect(inProgress).toHaveAttribute('aria-disabled', 'true');
         await act(async () => finishSave?.());
-        expect(trigger).toHaveTextContent('In progress');
-        expect(trigger).toHaveFocus();
-      } else expect(trigger).toHaveTextContent('Completed');
+        expect(inProgress).toHaveAttribute('aria-checked', 'true');
+        expect(inProgress).toHaveFocus();
+      } else expect(completed).toHaveAttribute('aria-checked', 'true');
     }
   );
 });

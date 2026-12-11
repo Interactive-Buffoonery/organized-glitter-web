@@ -1,5 +1,4 @@
 import { NotesFeedItem } from '@/components/notes-feed/NotesFeedItem';
-import type { NotesFeedTab } from '@/components/notes-feed/NotesFeedFilters';
 import {
   getNotesMonthAnchorId,
   type NotesFeedMonthGroup,
@@ -9,18 +8,15 @@ import { formatNoteDate } from '@/utils/date/timezoneUtils';
 
 interface NotesTimelineProps {
   groups: NotesFeedMonthGroup[];
-  activeCraft: NotesFeedTab;
 }
 
 function dayKey(date: string): string {
   return formatNoteDate(date, 'yyyy-MM-dd') || date.slice(0, 10);
 }
 
-export function NotesTimeline({ groups, activeCraft }: NotesTimelineProps) {
-  const showCraftLabel = activeCraft === 'all';
-
+export function NotesTimeline({ groups }: NotesTimelineProps) {
   return (
-    <div className="space-y-10">
+    <JournalThreadSpine className="gap-10">
       {groups.map(group => (
         <section
           key={group.key}
@@ -30,32 +26,29 @@ export function NotesTimeline({ groups, activeCraft }: NotesTimelineProps) {
         >
           <h2
             id={`${getNotesMonthAnchorId(group.key)}-heading`}
-            className="text-muted-foreground mb-5 text-sm font-semibold tracking-tight"
+            className="text-muted-foreground mb-5 pl-7 text-xs font-semibold tracking-[0.08em] uppercase lg:pl-[124px]"
           >
             {group.label}
           </h2>
 
-          <JournalThreadSpine>
-            {group.items.map((item, index) => {
-              const currentDay = dayKey(item.date);
-              const previousItem = group.items[index - 1];
-              const nextItem = group.items[index + 1];
-              const hideDate = Boolean(previousItem && dayKey(previousItem.date) === currentDay);
-              const nextIsSameDay = Boolean(nextItem && dayKey(nextItem.date) === currentDay);
+          {group.items.map((item, index) => {
+            const currentDay = dayKey(item.date);
+            const previousItem = group.items[index - 1];
+            const nextItem = group.items[index + 1];
+            const hideDate = Boolean(previousItem && dayKey(previousItem.date) === currentDay);
+            const nextIsSameDay = Boolean(nextItem && dayKey(nextItem.date) === currentDay);
 
-              return (
-                <NotesFeedItem
-                  key={item.id}
-                  item={item}
-                  hideDate={hideDate}
-                  nextIsSameDay={nextIsSameDay}
-                  showCraftLabel={showCraftLabel}
-                />
-              );
-            })}
-          </JournalThreadSpine>
+            return (
+              <NotesFeedItem
+                key={item.id}
+                item={item}
+                hideDate={hideDate}
+                nextIsSameDay={nextIsSameDay}
+              />
+            );
+          })}
         </section>
       ))}
-    </div>
+    </JournalThreadSpine>
   );
 }

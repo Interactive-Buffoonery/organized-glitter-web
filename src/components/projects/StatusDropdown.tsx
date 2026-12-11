@@ -3,7 +3,7 @@ import type { ProjectStatus } from '@/types/project';
 import { Select } from '@/components/ui/select';
 import { StatusSelect } from '@/components/shared/StatusSelect';
 import { useAriaDisabledSelect } from '@/hooks/useAriaDisabledSelect';
-import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
+import { PROJECT_STATUS_DOT, PROJECT_STATUS_LABEL } from '@/utils/statusColors';
 
 interface StatusDropdownProps {
   currentStatus: ProjectStatus;
@@ -13,17 +13,7 @@ interface StatusDropdownProps {
   disabled?: boolean;
 }
 
-const STATUS_LABELS: Record<ProjectStatus, string> = {
-  wishlist: 'Wishlist',
-  purchased: 'Purchased - Not Received',
-  stash: 'In Stash',
-  kitted: 'Kitted Up, Not Started',
-  progress: 'In Progress',
-  onhold: 'On Hold',
-  completed: 'Completed',
-  archived: 'Archived',
-  destashed: 'Destashed',
-};
+const STATUS_LABELS = PROJECT_STATUS_LABEL;
 
 const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as ProjectStatus[]).map(value => ({
   value,

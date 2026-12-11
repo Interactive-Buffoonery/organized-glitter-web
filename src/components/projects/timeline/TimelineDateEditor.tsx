@@ -123,14 +123,7 @@ const TimelineDateEditor = ({
       {isSet ? (
         <span className="whitespace-nowrap">
           {formattedDisplay?.day}
-          {formattedDisplay?.year && (
-            <>
-              <span className="hidden sm:inline">, </span>
-              <span className="text-muted-foreground block text-xs leading-tight sm:inline sm:text-sm sm:text-inherit">
-                {formattedDisplay.year}
-              </span>
-            </>
-          )}
+          {formattedDisplay?.year && `, ${formattedDisplay.year}`}
         </span>
       ) : (
         emptyDisplay

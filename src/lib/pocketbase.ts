@@ -218,7 +218,18 @@ pb.afterSend = function (
       consecutiveRateLimits = 0;
     }
   } else if (response.status >= 400) {
-    // Log client/server errors for debugging
+    if (response.status !== 401 && response.status !== 404) {
+      const fieldErrors = (data as { data?: unknown } | null)?.data;
+      capture(AnalyticsEvent.API_REQUEST_FAILED, {
+        status: response.status,
+        method: method ?? 'GET',
+        route_label: getRateLimitRouteLabel(response.url),
+        has_field_errors:
+          typeof fieldErrors === 'object' &&
+          fieldErrors !== null &&
+          Object.keys(fieldErrors).length > 0,
+      });
+    }
     pbLogger.warn(`Request failed with status ${response.status}:`, {
       url: response.url,
       status: response.status,

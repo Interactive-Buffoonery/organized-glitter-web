@@ -20,7 +20,7 @@ const EXCEPTION_CLASSES = [
 
 function exceptionClass(error) {
   try {
-    const match = /^([A-Za-z]{1,40}Error)(?::|$)/.exec(String(error));
+    const match = /^([A-Za-z]{0,40}Error)(?::|$)/.exec(String(error));
     return match && EXCEPTION_CLASSES.includes(match[1]) ? match[1] : null;
   } catch (_) {
     return null;
@@ -81,16 +81,18 @@ function observeRequest(e) {
     } catch (_) {}
     throw error;
   } finally {
-    if (failure) {
-      try {
+    try {
+      // Batch subrequests have no route and run inside the batch transaction.
+      const route = failure && e.requestEvent.request.pattern;
+      if (route) {
         report(e.app, 'server_request_failed', {
-          route: e.requestEvent.request.pattern,
+          route,
           collection: e.collection ? e.collection.name : undefined,
           status: failure.status,
           error_class: failure.errorClass,
         });
-      } catch (_) {}
-    }
+      }
+    } catch (_) {}
   }
 }
 

@@ -1,5 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+require(`${__hooks}/record_request_observer.js`);
+
 routerAdd(
   'POST',
   '/api/coloring/color-keys/setup',

@@ -18,6 +18,7 @@ const password = 'server-failures-password-123';
 const adminEmail = 'server-failures-admin@example.test';
 const crashTitle = 'Crash this private kit title';
 const rejectTitle = 'Reject this private kit title';
+const guardCrashTitle = 'Guard crash private kit title';
 const schema = JSON.parse(readFileSync('docs/pocketbase/collections.schema.json', 'utf8'));
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
@@ -28,19 +29,26 @@ const hooksDir = path.join(directory, 'hooks');
 mkdirSync(path.join(directory, 'migrations'), { recursive: true });
 cpSync(path.join(root, 'pb_hooks'), hooksDir, { recursive: true });
 // Mirrors the 0.43 incident: a project hook reading a removed event field.
+// The update hook throws a plain Error, and the request hook crashes before
+// e.next(), which only the observer bound ahead of it can see.
 writeFileSync(
   path.join(hooksDir, 'zz_forced_failure.pb.js'),
-  ['onRecordCreate', 'onRecordUpdate']
-    .map(
-      hook => `${hook}(e => {
+  `require(\`\${__hooks}/record_request_observer.js\`);
+onRecordCreateRequest(e => {
+  if (e.record.getString('title') === ${JSON.stringify(guardCrashTitle)}) throw new Error('guard failed');
+  e.next();
+}, 'projects');
+onRecordCreate(e => {
   const title = e.record.getString('title');
   if (title === ${JSON.stringify(crashTitle)}) e.removedContext.value('x');
   if (title === ${JSON.stringify(rejectTitle)}) throw new BadRequestError('Choose another title.');
   e.next();
 }, 'projects');
+onRecordUpdate(e => {
+  if (e.record.getString('title') === ${JSON.stringify(crashTitle)}) throw new Error('save failed');
+  e.next();
+}, 'projects');
 `
-    )
-    .join('')
 );
 const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
   encoding: 'utf8',
@@ -145,52 +153,59 @@ try {
     'successes, hook rejections, validation and create-rule denials stay unreported'
   );
 
+  const create = 'POST /api/collections/{collection}/records';
+  const update = 'PATCH /api/collections/{collection}/records/{id}';
   const crashes = [
-    [() => projects.create(project(crashTitle)), 'POST', 'Failed to create record.'],
-    [() => projects.update(saved.id, { title: crashTitle }), 'PATCH', 'Failed to update record.'],
+    [
+      'create hook TypeError',
+      () => projects.create(project(crashTitle)),
+      create,
+      'Failed to create record.',
+      'TypeError',
+    ],
+    [
+      'update hook Error',
+      () => projects.update(saved.id, { title: crashTitle }),
+      update,
+      'Failed to update record.',
+      'Error',
+    ],
+    [
+      'request guard Error',
+      () => projects.create(project(guardCrashTitle)),
+      create,
+      'Something went wrong while processing your request.',
+      'Error',
+    ],
   ];
-  for (const [attempt, method, message] of crashes) {
+  for (const [label, attempt, route, message, errorClass] of crashes) {
     captured.length = 0;
     await assert.rejects(attempt(), error => {
-      assert.equal(error.status, 400, `PocketBase ${POCKETBASE_VERSION} status for a hook crash`);
+      assert.equal(error.status, 400, `PocketBase ${POCKETBASE_VERSION} status for a ${label}`);
       assert.equal(error.response.message, message);
       assert.deepEqual(error.response.data, {});
       return true;
     });
     await settle();
-    assert.equal(captured.length, 1, `exactly one report for a ${method} crash`);
+    assert.equal(captured.length, 1, `exactly one report for a ${label}`);
     const [report] = captured;
     assert.equal(report.method, 'POST');
     assert.equal(report.url, '/i/v0/e/');
-    const payload = JSON.parse(report.body);
-    assert.deepEqual(payload, {
+    assert.deepEqual(JSON.parse(report.body), {
       api_key: 'phc_disposable_public_key',
       event: 'server_request_failed',
       distinct_id: 'server',
       properties: {
-        route:
-          method === 'POST'
-            ? 'POST /api/collections/{collection}/records'
-            : 'PATCH /api/collections/{collection}/records/{id}',
+        route,
         collection: 'projects',
         status: 400,
-        error_class: 'TypeError',
+        error_class: errorClass,
         environment: 'local',
         $process_person_profile: false,
         $geoip_disable: true,
       },
     });
-    for (const secret of [
-      user.id,
-      user.email,
-      user.username,
-      saved.id,
-      crashTitle,
-      'Cannot read',
-    ]) {
-      assert.ok(!report.body.includes(secret), `report must not include ${secret}`);
-    }
-    console.log(`${method} project crash: one server_request_failed report without user data`);
+    console.log(`${label}: one server_request_failed report without user data`);
   }
 } finally {
   if (server.exitCode === null) {

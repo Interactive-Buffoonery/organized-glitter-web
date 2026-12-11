@@ -1,5 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+require(`${__hooks}/record_request_observer.js`);
+
 const CRAFTING_TRACKED_COLLECTIONS = require(`${__hooks}/crafting_activity.js`).TRACKED_COLLECTIONS;
 
 onRecordCreateRequest(

@@ -128,7 +128,7 @@ PocketBase hooks report failures that never reach the browser's error handlers. 
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `server_request_failed`       | A record API request ends with a 5xx, or with a hook crash that PocketBase returns as a 400 (for example "Failed to create record."). | `route`, `collection`, `status`, `error_class` |
 | `server_cron_failed`          | `account_deletion_posthog`, `apple_grant_revocation` or `completed_account_deletion_retention` throws.                                | `job`, `error_class`                           |
-| `account_deletion_unresolved` | The account deletion worker raises its daily unresolved-cleanup alert. One event per reason.                                          | `reason`, `count`                              |
+| `account_deletion_unresolved` | The account deletion worker raises its daily unresolved-cleanup alert. One event per alert.                                           | `count`, `categories`                          |
 
 Every event also carries `environment` (`production`, `preview`, `local` or `other`). `route` is
 the matched pattern, such as `POST /api/collections/{collection}/records`, never the request

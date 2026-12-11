@@ -109,9 +109,11 @@ function alertUnresolved(app) {
   // Report after the acknowledgement commits: an HTTP call must not hold the
   // write transaction open. The log line above stays the durable signal.
   try {
-    const reporter = require(`${__hooks}/posthog_reporter.js`);
-    for (const reason of Object.keys(counts)) {
-      reporter.report(app, 'account_deletion_unresolved', { reason, count: counts[reason] });
+    if (total) {
+      require(`${__hooks}/posthog_reporter.js`).report(app, 'account_deletion_unresolved', {
+        count: total,
+        categories: JSON.stringify(counts),
+      });
     }
   } catch (_) {}
   return total;

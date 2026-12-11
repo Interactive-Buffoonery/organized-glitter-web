@@ -223,7 +223,8 @@ Missing-person jobs remain blocked and visible without a daily
 per-job message flood. The oldest due alert is considered first; 24 hours is
 suppression/eligibility, not guaranteed notification cadence. A valid year-long
 vendor rate limit does not delay alerts or cause an earlier vendor request.
-After suppression commits, each reason count is also sent to PostHog as
+After suppression commits, one summary with the total and per-reason counts is
+also sent to PostHog as
 `account_deletion_unresolved` when server failure reporting is configured. That
 send is best effort; the log warning stays the durable signal. See
 [Server failure signals](../analytics/posthog.md#server-failure-signals).

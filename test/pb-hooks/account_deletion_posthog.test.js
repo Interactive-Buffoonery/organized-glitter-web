@@ -58,19 +58,21 @@ function appWithUnresolvedJobs(lastErrors, order = []) {
 }
 
 describe('account deletion unresolved alerts', () => {
-  it('reports each unresolved reason after the alert commits', () => {
+  it('reports one unresolved summary after the alert commits', () => {
     const order = [];
     const { worker, send } = loadWorker(order);
     const { app } = appWithUnresolvedJobs(['transport', 'transport', 'owner@example.test'], order);
 
     worker.processPending(app, null);
 
-    expect(order).toEqual(['commit', 'log', 'commit', 'send', 'send']);
+    expect(order).toEqual(['commit', 'log', 'commit', 'send']);
     expect(sentPayloads(send).map(payload => [payload.event, payload.properties])).toEqual([
-      ['account_deletion_unresolved', expect.objectContaining({ reason: 'transport', count: 2 })],
       [
         'account_deletion_unresolved',
-        expect.objectContaining({ reason: 'worker_failure', count: 1 }),
+        expect.objectContaining({
+          count: 3,
+          categories: JSON.stringify({ transport: 2, worker_failure: 1 }),
+        }),
       ],
     ]);
     expect(JSON.stringify(send.mock.calls)).not.toContain('owner@example.test');

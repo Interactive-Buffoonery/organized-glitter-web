@@ -54,6 +54,7 @@ vi.mock('@/features/import-export/archive/importInvalidation', () => ({
 }));
 
 import { useProjectImport } from '@/hooks/useProjectImport';
+import { pb } from '@/lib/pocketbase';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -74,6 +75,7 @@ async function importTag(...tagNames: string[]) {
 describe('CSV import tags', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    pb.authStore.save('test-token', { id: 'user-1' });
     mocks.createProject.mockResolvedValue({});
   });
 

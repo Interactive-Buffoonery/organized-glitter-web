@@ -40,6 +40,7 @@ vi.mock('@/features/import-export/archive/importInvalidation', () => ({
 }));
 
 import { useImportCreateProject } from '@/hooks/useImportCreateProject';
+import { pb } from '@/lib/pocketbase';
 
 const project: ProjectCreateDTO = { title: 'Galaxy Cat', userId: 'user-1' };
 
@@ -48,6 +49,7 @@ const project: ProjectCreateDTO = { title: 'Galaxy Cat', userId: 'user-1' };
 describe('CSV project relation resolution', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    pb.authStore.save('test-token', { id: 'user-1' });
     mocks.company.findByName.mockReset();
     mocks.artist.findByName.mockReset();
     mocks.isAuthenticated.mockReturnValue(true);

@@ -40,7 +40,9 @@ vi.mock('@/features/import-export/archive/importInvalidation', () => ({
   refreshImportExportQueriesBestEffort: vi.fn(async () => undefined),
 }));
 
+import { captureImportExportEvent } from '@/features/import-export/importExportTelemetry';
 import { useProjectImport } from '@/hooks/useProjectImport';
+import { pb } from '@/lib/pocketbase';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -63,10 +65,28 @@ const importedTitles = () => mocks.createProject.mock.calls.map(([project]) => p
 describe('Organized Glitter CSV import', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    pb.authStore.save('test-token', { id: 'user-1' });
     mocks.createProject.mockResolvedValue({ id: 'created' });
     mocks.listUserTags.mockResolvedValue([]);
     mocks.createTag.mockImplementation(async ({ name }) => ({ id: `tag-${name}`, name }));
     mocks.getLibraryMatchFields.mockResolvedValue([]);
+  });
+
+  it('reports a rejected CSV without sending the unrecognized header or cell data', async () => {
+    await importCsv('Private column,Notes\nPrivate kit,Private note\n');
+    expect(vi.mocked(captureImportExportEvent).mock.calls).toStrictEqual([
+      ['import_started', { source: 'organized_csv' }],
+      [
+        'import_completed',
+        {
+          source: 'organized_csv',
+          status: 'failed',
+          reason: 'invalid_columns',
+          errors: 1,
+          duration_ms: 0,
+        },
+      ],
+    ]);
   });
 
   it('skips rows that match a kit already in the library and reports them', async () => {
@@ -152,7 +172,8 @@ describe('Organized Glitter CSV import', () => {
 
     expect(mocks.createTag.mock.calls.map(([tag]) => tag.name)).toEqual(['New Tag']);
     expect(mocks.createProject).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Sun Owl', tagIds: ['tag-cats', 'tag-New Tag'] })
+      expect.objectContaining({ title: 'Sun Owl', tagIds: ['tag-cats', 'tag-New Tag'] }),
+      expect.objectContaining({ accountId: 'user-1' })
     );
   });
 

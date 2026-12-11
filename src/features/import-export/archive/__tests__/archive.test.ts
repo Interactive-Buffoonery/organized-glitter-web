@@ -816,6 +816,80 @@ describe('archive import', () => {
     expect(adapter.createDiamondProject).not.toHaveBeenCalled();
   });
 
+  it('defers a project with a missing album photo until a repaired archive is retried', async () => {
+    const albumPhotoPaths = ['photos/album/first.jpg', 'photos/album/second.jpg'];
+    const affected = archiveDiamondProject({
+      ref: 'project:incomplete-album',
+      title: 'Incomplete album',
+      albumPhotoPaths,
+    });
+    const valid = archiveDiamondProject({ ref: 'project:valid-album', title: 'Valid album' });
+    const existing = archiveDiamondProject({
+      ref: 'project:existing-album',
+      title: 'Existing album',
+      albumPhotoPaths: ['photos/album/existing-missing.jpg'],
+    });
+    const manifest = validManifest({
+      schemaVersion: 5,
+      diamondProjects: [affected, valid, existing],
+    });
+    const zip = new JSZip();
+    zip.file(albumPhotoPaths[0], new Blob(['first photo']));
+    const projects = [{ id: 'existing-project', title: 'Existing album', album: ['saved photo'] }];
+    const adapter = makeImportAdapter({
+      listExistingProjects: async () => projects,
+      createDiamondProject: async (project, _cover, id, album = []) => {
+        const created = {
+          id: id || project.oldId,
+          title: project.title,
+          album: await Promise.all(album.map(file => file.text())),
+        };
+        projects.push(created);
+        return created;
+      },
+    });
+    const recoveryStore = createArchiveImportRecoveryStore('user-1', 'missing-album-photo', null);
+
+    const first = await importArchiveBundle(
+      { zip, manifest, warnings: [] },
+      adapter,
+      recoveryStore
+    );
+
+    expect(first.success).toBe(false);
+    expect(first.createdProjectCount).toBe(1);
+    expect(mockCaptureException).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Error),
+      expect.objectContaining({
+        operation: 'restore_project_album_photo',
+        archive_schema_version: 5,
+      })
+    );
+    expect(JSON.stringify(mockCaptureException.mock.calls)).not.toContain('second.jpg');
+    expect(first.errors).toStrictEqual([
+      'Album photo is missing from this archive: photos/album/second.jpg. Repair the archive and retry this project.',
+    ]);
+    expect(projects.map(project => project.title)).toStrictEqual(['Existing album', 'Valid album']);
+    expect(recoveryStore.getProject(affected.ref)?.creationConfirmed).toBe(false);
+
+    zip.file(albumPhotoPaths[1], new Blob(['second photo']));
+    const retry = await importArchiveBundle(
+      { zip, manifest, warnings: [] },
+      adapter,
+      recoveryStore
+    );
+
+    expect(retry.errors).toStrictEqual([]);
+    expect(retry.createdProjectCount).toBe(1);
+    expect(retry.importedPhotoCount).toBe(2);
+    expect(projects.map(({ title, album }) => ({ title, album }))).toStrictEqual([
+      { title: 'Existing album', album: ['saved photo'] },
+      { title: 'Valid album', album: [] },
+      { title: 'Incomplete album', album: ['first photo', 'second photo'] },
+    ]);
+    expect(recoveryStore.getProject(affected.ref)?.creationConfirmed).toBe(true);
+  });
+
   it('appends only missing archive page photos on retry', async () => {
     const manifest = validManifest({
       coloringBooks: [

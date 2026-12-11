@@ -247,12 +247,14 @@ test.describe('coloring book UI creation', () => {
 
       await page.goto(`/coloring/${book.id}`);
       const changer = page.getByRole('button', { name: /^Change status for page 2:/i });
-      const bookChanger = page.getByRole('button', { name: /^Change book status:/i });
+      const bookInLibrary = page
+        .getByRole('radiogroup', { name: 'Book status' })
+        .getByRole('radio', { name: 'In library' });
       const menu = page.getByRole('dialog', { name: 'Change status for page 2' });
       const notStarted = menu.getByRole('button', { name: 'Not started', exact: true });
       const completed = menu.getByRole('button', { name: 'Completed', exact: true });
       await expect(changer).toHaveText('In progress');
-      await expect(bookChanger).toHaveText('In library');
+      await expect(bookInLibrary).toHaveAttribute('aria-checked', 'true');
       await expect(
         page.getByRole('link', { name: 'Open page 1. Status: Not started' })
       ).toBeVisible();
@@ -293,7 +295,7 @@ test.describe('coloring book UI creation', () => {
       await completeWithKeyboard();
       await expect(changer).toBeFocused();
       await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
-      await expect(bookChanger).toHaveText('In library');
+      await expect(bookInLibrary).toHaveAttribute('aria-checked', 'true');
       const [, , completedPage] = await readRecords();
       expect(completedPage.completed_at).toBeTruthy();
 
@@ -315,7 +317,7 @@ test.describe('coloring book UI creation', () => {
       await expect(acceptConfirmation).toBeHidden();
       await expect(changer).toBeFocused();
       await expect(changer).toHaveText('On hold');
-      await expect(bookChanger).toHaveText('In library');
+      await expect(bookInLibrary).toHaveAttribute('aria-checked', 'true');
       await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'on_hold']);
       await expect
         .poll(async () => (await readRecords())[2].completed_at)

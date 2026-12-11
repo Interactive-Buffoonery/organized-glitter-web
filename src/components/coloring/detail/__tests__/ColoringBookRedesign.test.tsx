@@ -120,7 +120,6 @@ describe('Coloring book sidebar', () => {
         book={book}
         coverUrl=""
         safeCompletedPages={1}
-        safeCompletionPct={4}
         inProgressPages={3}
         updatePending={false}
         onStatusChange={vi.fn()}

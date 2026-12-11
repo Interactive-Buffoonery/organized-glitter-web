@@ -123,4 +123,23 @@ describe('StatusBar', () => {
     ).toBe(true);
     expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
   });
+
+  it('offers statuses outside the bar from the More menu', async () => {
+    const user = userEvent.setup();
+    const { onValueChange, caption } = renderBar({ more: [shelved] });
+    await user.click(screen.getByRole('button', { name: 'More statuses' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Shelved' }));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('shelved');
+    expect(caption).toHaveTextContent('Doing');
+  });
+
+  it('marks the current More status and does not reselect it', async () => {
+    const user = userEvent.setup();
+    const { onValueChange } = renderBar({ current: shelved, more: [shelved] });
+    await user.click(screen.getByRole('button', { name: 'More statuses' }));
+    const item = screen.getByRole('menuitem', { name: /Shelved/ });
+    expect(item).toContainElement(screen.getByLabelText('Current status'));
+    await user.click(item);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
 });

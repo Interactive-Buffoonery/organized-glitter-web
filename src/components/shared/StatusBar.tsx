@@ -1,6 +1,13 @@
 import { useState, type ReactNode, type RefObject } from 'react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import { LoaderCircle } from 'lucide-react';
+import { Check, ChevronDown, LoaderCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -17,6 +24,7 @@ export interface StatusBarOption<T extends string> {
 interface StatusBarProps<T extends string> {
   label: string;
   options: StatusBarOption<T>[];
+  more?: StatusBarOption<T>[];
   current: StatusBarOption<T>;
   triggerRef?: RefObject<HTMLButtonElement | null>;
   disabled?: boolean;
@@ -27,6 +35,7 @@ interface StatusBarProps<T extends string> {
 export function StatusBar<T extends string>({
   label,
   options,
+  more,
   current,
   triggerRef,
   disabled = false,
@@ -109,6 +118,50 @@ export function StatusBar<T extends string>({
               </>
             )}
           </span>
+          {more?.length ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="More statuses"
+                  aria-disabled={disabled || undefined}
+                  onClick={event => {
+                    if (triggerRef) triggerRef.current = event.currentTarget;
+                  }}
+                  className="text-muted-foreground min-h-11 gap-1 px-2"
+                >
+                  More
+                  <ChevronDown className="size-3.5" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {more.map(option => (
+                  <DropdownMenuItem
+                    key={option.value}
+                    disabled={disabled}
+                    onSelect={() => {
+                      if (option.value !== current.value) void onValueChange(option.value);
+                    }}
+                    className="min-h-11 gap-2"
+                  >
+                    <HugeiconsIcon
+                      icon={option.icon}
+                      size={18}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                      className={option.iconClassName}
+                    />
+                    <span className="flex-1">{option.label}</span>
+                    {option.value === current.value && (
+                      <Check className="size-4" aria-label="Current status" />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
           {trailing}
         </div>
       </div>

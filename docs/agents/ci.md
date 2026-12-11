@@ -72,8 +72,8 @@ containing the branch name and two public commit IDs. Databases, authentication
 state, traces, images, runtime logs and private files stay on the runner. Keep
 local reports private unless reviewed for publication.
 
-`pnpm test:release` retains its broader local browser selection. After backend
-passes, local gates may write the advisory [native sync report](../native-sync-report.md);
+`pnpm test:release` and `pnpm test:pr` run the same managed browser suite.
+After backend passes, local gates may write the advisory [native sync report](../native-sync-report.md);
 it is skipped in CI. Passing these checks does not deploy, release, certify
 provider settings or validate hosted production hooks and migrations.
 

@@ -105,7 +105,7 @@ const deleteProjectFromDetail = async (page: Page) => {
   await page.getByRole('button', { name: 'More project actions' }).click();
   await page.getByRole('menuitem', { name: 'Delete project' }).click();
   const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleDescription(/permanently delete your project/i);
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
 };
 

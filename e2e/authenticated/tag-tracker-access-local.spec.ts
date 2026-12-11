@@ -41,48 +41,6 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
       user: user.id,
       vertical_enabled: { diamond_painting: false, coloring_books: true },
     });
-    // TEMP-DIAG(#331): remove before merge.
-    const diagEvents: string[] = [];
-    const diagStart = Date.now();
-    const stamp = () => `+${Date.now() - diagStart}ms`;
-    page.on('request', request => {
-      if (request.url().includes('/api/'))
-        diagEvents.push(`${stamp()} -> ${request.method()} ${new URL(request.url()).pathname}`);
-    });
-    page.on('response', response => {
-      if (response.url().includes('/api/'))
-        diagEvents.push(
-          `${stamp()} <- ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`
-        );
-    });
-    page.on('console', message =>
-      diagEvents.push(`${stamp()} console.${message.type()}: ${message.text().slice(0, 300)}`)
-    );
-    page.on('framenavigated', frame => {
-      if (frame === page.mainFrame())
-        diagEvents.push(`${stamp()} nav ${new URL(frame.url()).pathname}`);
-    });
-    const dumpDiagnostics = async (name: string) => {
-      const [diamondTags, coloringTags] = await Promise.all([
-        admin
-          .collection('tags')
-          .getFullList({ filter: admin.filter('user = {:userId}', { userId: user.id }) }),
-        admin
-          .collection('coloring_tags')
-          .getFullList({ filter: admin.filter('user = {:userId}', { userId: user.id }) }),
-      ]);
-      console.log(`[TEMP-DIAG] missing "${name}" at ${stamp()} url=${page.url()}`);
-      console.log(
-        `[TEMP-DIAG] server tags=${JSON.stringify(diamondTags.map(tag => tag.name))} coloring_tags=${JSON.stringify(coloringTags.map(tag => tag.name))}`
-      );
-      console.log(
-        `[TEMP-DIAG] aria:\n${await page
-          .locator('body')
-          .ariaSnapshot()
-          .catch(error => String(error))}`
-      );
-      console.log(`[TEMP-DIAG] events:\n${diagEvents.join('\n')}`);
-    };
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill(email);
@@ -102,12 +60,7 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
       await dialog.getByRole('textbox', { name: /tag name/i }).fill(name);
       await dialog.getByRole('button', { name: 'Add tag', exact: true }).click();
       await expect(dialog).toBeHidden();
-      try {
-        await expect(page.getByText(name, { exact: true })).toBeVisible();
-      } catch (error) {
-        await dumpDiagnostics(name);
-        throw error;
-      }
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
     };
 
     await page.goto('/options');

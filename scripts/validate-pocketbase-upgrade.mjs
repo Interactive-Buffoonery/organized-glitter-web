@@ -178,7 +178,8 @@ export function readBaseMigrations({ baseCommit, gitFn = git }) {
 // `$inventoryThroughMigration`. Any other base-schema index is kept only when
 // replaying the newer base-commit migrations (`replayIndexEvidence`) leaves
 // that exact definition on the same collection; otherwise the inventory is
-// stale.
+// stale. A production index the base schema lacks is carried over unless the
+// replay ran for that collection and a newer migration dropped it.
 export function applyIndexInventory(schema, inventory = {}, { replayedIndexes = {} } = {}) {
   const inventoryThrough = inventory.$inventoryThroughMigration ?? '';
 
@@ -198,7 +199,12 @@ export function applyIndexInventory(schema, inventory = {}, { replayedIndexes = 
       return index;
     });
     const schemaNames = new Set(schemaIndexes.map(indexName));
-    const productionOnly = productionIndexes.filter(index => !schemaNames.has(indexName(index)));
+    const replayRan = Object.hasOwn(replayedIndexes, collection.name);
+    const replayedNames = new Set(replayed.map(indexName));
+    const productionOnly = productionIndexes.filter(
+      index =>
+        !schemaNames.has(indexName(index)) && (!replayRan || replayedNames.has(indexName(index)))
+    );
     return { ...collection, indexes: [...indexes, ...productionOnly].map(stripIndexTerminator) };
   });
 }
@@ -407,18 +413,23 @@ const readCollectionIndexes = dataDir => {
 // `migrate up`, and returns, per collection, the indexes whose metadata and
 // SQLite definition then exist. PocketBase rewrites index SQL canonically, so
 // the expected SQLite definition comes from importing the base schema as is.
+// Indexes the base schema lacks have no reference and are returned whenever
+// they survive, so production-only indexes a newer migration drops are absent.
 export async function replayIndexEvidence({ schema, inventory, migrations, binary, workDir }) {
   const inventoryThrough = inventory.$inventoryThroughMigration;
-  const unexplained = schema.some(collection =>
-    (collection.indexes ?? []).some(
-      index =>
-        !(inventory[collection.name] ?? []).some(known => indexName(known) === indexName(index))
-    )
-  );
+  const namesDiffer = (left, right) =>
+    left.some(index => !right.some(other => indexName(other) === indexName(index)));
+  const indexesDiffer = schema.some(collection => {
+    const schemaIndexes = collection.indexes ?? [];
+    const productionIndexes = inventory[collection.name] ?? [];
+    return (
+      namesDiffer(schemaIndexes, productionIndexes) || namesDiffer(productionIndexes, schemaIndexes)
+    );
+  });
   const newer = migrations.filter(
     migration => inventoryThrough && migration.name > inventoryThrough
   );
-  if (!unexplained || newer.length === 0) return {};
+  if (!indexesDiffer || newer.length === 0) return {};
 
   const migrationDir = path.join(workDir, 'migrations');
   const dataDir = path.join(workDir, 'data');
@@ -470,7 +481,10 @@ export async function replayIndexEvidence({ schema, inventory, migrations, binar
         name,
         indexes.filter(index => {
           const key = `${name}.${indexName(index)}`;
-          return replayedSql.has(key) && replayedSql.get(key) === referenceSql.get(key);
+          return (
+            replayedSql.has(key) &&
+            (!referenceSql.has(key) || replayedSql.get(key) === referenceSql.get(key))
+          );
         }),
       ])
     );

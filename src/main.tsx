@@ -20,7 +20,6 @@ import { createRoot } from 'react-dom/client';
 import { StrictMode, lazy, Suspense, type ComponentType } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
-import { observeNotesLoads } from './hooks/queries/notesTelemetry';
 import { initializeUser } from './utils/auth/userInitialization';
 import {
   handleFatalError,
@@ -44,9 +43,6 @@ import '@fontsource/caveat/700.css';
 /**
  * Main application bootstrap and initialization
  */
-
-const stopNotesTelemetry = observeNotesLoads(queryClient);
-if (import.meta.hot) import.meta.hot.dispose(stopNotesTelemetry);
 
 const shouldEnableReactQueryDevtools = import.meta.env.DEV && __APP_TEST_ENV__ !== 'test';
 

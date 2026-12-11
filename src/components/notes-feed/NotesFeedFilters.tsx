@@ -145,7 +145,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
       size="sm"
       onClick={isMobile ? () => setOpen(true) : undefined}
       className={cn(
-        'gap-1 px-1 max-[365px]:text-xs max-sm:min-h-11 pointer-coarse:min-h-11 max-[365px]:[&_svg]:hidden',
+        'gap-1 px-1 max-sm:min-h-11 pointer-coarse:min-h-11',
         filters.activePopoverFilterCount > 0
           ? 'text-foreground font-semibold'
           : 'text-muted-foreground'
@@ -166,7 +166,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
         <div
           role="group"
           aria-label="Filter notes by craft"
-          className="flex items-center gap-1 max-[365px]:gap-0"
+          className="notes-crafts flex items-center gap-1"
         >
           {CRAFT_OPTIONS.map(option => {
             const isActive = filters.craft === option.value;
@@ -178,7 +178,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
                 aria-label={option.label}
                 onClick={() => filters.onCraftChange(option.value)}
                 className={cn(
-                  'focus-visible:ring-ring/50 -mb-px min-h-11 border-b-2 px-1 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none max-[365px]:text-[13px] max-sm:min-h-11 max-sm:min-w-11 sm:px-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                  'focus-visible:ring-ring/50 -mb-px min-h-11 border-b-2 px-1 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none max-sm:min-h-11 max-sm:min-w-11 sm:px-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                   isActive
                     ? 'border-primary text-link font-bold'
                     : 'text-muted-foreground hover:text-foreground border-transparent'
@@ -198,7 +198,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
         <span />
       )}
 
-      <div className="flex items-center gap-2 max-[365px]:gap-0">
+      <div className="notes-actions flex items-center gap-2">
         {isMobile ? (
           <>
             {filterTrigger}
@@ -264,7 +264,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
         )}
         <button
           type="button"
-          className="text-muted-foreground hover:text-link flex min-h-11 min-w-11 items-center justify-center gap-1 text-sm font-medium max-[365px]:text-xs max-[365px]:[&_svg]:hidden"
+          className="text-muted-foreground hover:text-link flex min-h-11 min-w-11 items-center justify-center gap-1 text-sm font-medium"
           onClick={filters.onGrid}
         >
           {filters.grid ? (

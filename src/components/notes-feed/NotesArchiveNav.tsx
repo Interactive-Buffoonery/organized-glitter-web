@@ -63,7 +63,7 @@ export function MonthIndex({ groups, onJump }: Pick<ArchiveControls, 'groups' | 
               type="button"
               aria-label={label}
               aria-current={active === key ? 'location' : undefined}
-              className="text-muted-foreground hover:text-link aria-[current=location]:text-link border-border aria-[current=location]:before:bg-primary relative block min-h-9 w-full border-l pl-4 text-left text-[15px] aria-[current=location]:font-bold aria-[current=location]:before:absolute aria-[current=location]:before:top-1/2 aria-[current=location]:before:-left-1 aria-[current=location]:before:size-2 aria-[current=location]:before:-translate-y-1/2 aria-[current=location]:before:rounded-full pointer-coarse:min-h-11"
+              className="notes-month text-muted-foreground hover:text-link border-border relative block min-h-9 w-full border-l pl-4 text-left pointer-coarse:min-h-11"
               onClick={() => onJump(key)}
             >
               {label.replace(year, '').trim()}

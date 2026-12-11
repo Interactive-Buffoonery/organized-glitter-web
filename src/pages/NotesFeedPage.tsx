@@ -21,6 +21,12 @@ import { useNotesFeed, type NotesFeedItem as Note } from '@/hooks/queries/useNot
 import { useAppReady } from '@/hooks/useAppReady';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
+import { queryClient } from '@/lib/queryClient';
+import { observeNotesLoads } from '@/hooks/queries/notesTelemetry';
+import './NotesFeedPage.css';
+
+const stopNotesTelemetry = observeNotesLoads(queryClient);
+if (import.meta.hot) import.meta.hot.dispose(stopNotesTelemetry);
 
 const PAGE_SIZE = 30;
 
@@ -296,8 +302,8 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
           </>
         )}
       </div>
-      <aside className="absolute inset-y-6 left-[3%] hidden w-[17%] lg:block xl:left-[5%]">
-        <div className="sticky top-[calc(var(--site-header-total-height,76px)+1rem)] max-h-[calc(100dvh-var(--site-header-total-height,76px)-2rem)] overflow-y-auto px-1 py-1">
+      <aside className="notes-sidebar absolute inset-y-6 hidden lg:block">
+        <div className="notes-sidebar-content sticky overflow-y-auto px-1 py-1">
           <NotesSearch {...controls} />
           <MonthIndex {...controls} />
         </div>

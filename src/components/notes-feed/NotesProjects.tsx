@@ -110,20 +110,17 @@ export function ProjectStrip({ projects, selected, onSelect }: ProjectProps) {
   return (
     <div className="relative">
       {edges.prev && arrow(true)}
-      <div
-        ref={ref}
-        className="flex snap-x [scrollbar-width:none] gap-2 overflow-x-auto overscroll-x-contain py-4 motion-safe:scroll-smooth sm:gap-4"
-      >
+      <div ref={ref} className="notes-projects flex gap-2 overflow-x-auto py-4 sm:gap-4">
         {projects.map(item => (
           <button
             type="button"
             key={noteSourceKey(item)}
             title={item.source.title}
             aria-pressed={noteSourceKey(item) === selected}
-            className="group aria-pressed:text-link flex w-[70px] shrink-0 snap-start flex-col items-center gap-2 text-xs font-medium sm:w-[82px] sm:text-[13px]"
+            className="aria-pressed:text-link flex shrink-0 flex-col items-center gap-2 font-medium"
             onClick={() => onSelect(noteSourceKey(item) === selected ? 'all' : noteSourceKey(item))}
           >
-            <span className="group-hover:ring-primary group-aria-pressed:ring-primary ring-offset-background inline-flex rounded-full ring-offset-2 group-hover:ring-2 group-aria-pressed:ring-2">
+            <span className="notes-cover inline-flex rounded-full">
               <SourceCover item={item} large />
             </span>
             <span className="w-full truncate">{item.source.title}</span>

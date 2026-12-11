@@ -187,6 +187,7 @@ export function useCreateCompany({ notifyOnSuccess = true }: { notifyOnSuccess?:
   type Variables = { data: CreateCompanyData; sessionIdentity: SessionIdentity };
   type Callbacks = MutateOptions<CompanyDTO, Error, CreateCompanyData>;
   const mutation = useMutation<CompanyDTO, Error, Variables, SessionIdentity>({
+    meta: { label: 'company_create' },
     onMutate: variables => variables.sessionIdentity,
     mutationFn: async ({ data, sessionIdentity }): Promise<CompanyDTO> => {
       if (!isCurrentSessionIdentity(sessionIdentity)) throw new SessionChangedError();
@@ -237,6 +238,7 @@ export function useUpdateCompany() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'company_update' },
     mutationFn: async ({
       id,
       data,
@@ -278,6 +280,7 @@ export function useDeleteCompany() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'company_delete' },
     mutationFn: async ({ id }: { id: string }): Promise<void> => {
       return CompaniesService.delete(id);
     },

@@ -7,6 +7,7 @@ import { AnalyticsEvent } from '@/services/analytics-events';
 export function useCreateBookIllustrator() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { label: 'book_illustrator_create' },
     mutationFn: (input: { name: string }) => BookIllustratorsService.createIfNotExists(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.coloring.illustrators.all });

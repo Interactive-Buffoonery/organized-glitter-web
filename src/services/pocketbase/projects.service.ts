@@ -21,7 +21,7 @@ import type {
   MonthInReviewResponse,
   StatsSummaryResponse,
 } from '@/types/stats';
-import { toExpandedProject, toProject, toProjectDTO } from '@/services/pocketbase/projectMappers';
+import { toExpandedProject, toProjectDTO } from '@/services/pocketbase/projectMappers';
 import { expectedRevisionOptions } from '@/services/pocketbase/expectedRevision';
 import { fetchProjectFile } from '@/services/pocketbase/projectFiles';
 import {
@@ -168,11 +168,7 @@ export class ProjectsService {
   /**
    * Get projects with optimized query patterns
    */
-  async getProjects(
-    options: ProjectQueryOptions,
-    companyMap?: Map<string, string>,
-    artistMap?: Map<string, string>
-  ): Promise<ProjectQueryResult> {
+  async getProjects(options: ProjectQueryOptions): Promise<ProjectQueryResult> {
     const startTime = this.config.enablePerformanceLogging ? performance.now() : 0;
 
     try {
@@ -227,9 +223,7 @@ export class ProjectsService {
       const queryEndTime = performance.now();
       const queryDuration = queryEndTime - queryStartTime;
 
-      const projects = result.items.map((record: ProjectsResponse) =>
-        toProject(record, companyMap, artistMap)
-      );
+      const projects = result.items.map(toExpandedProject);
 
       // PocketBase returns totalItems === -1 when skipTotal is set (see above).
       // Derive a displayable count from items.length. If the page is full we

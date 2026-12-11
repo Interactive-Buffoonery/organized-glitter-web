@@ -83,21 +83,6 @@ function toProjectBase(record: ProjectsResponse): Omit<Project, 'company' | 'art
   };
 }
 
-export function toProject(
-  record: ProjectsResponse,
-  companyMap?: Map<string, string>,
-  artistMap?: Map<string, string>
-): Project {
-  const recordExpand = record.expand as Record<string, unknown> | undefined;
-
-  return {
-    ...toProjectBase(record),
-    company: record.company ? companyMap?.get(record.company) : undefined,
-    artist: record.artist ? artistMap?.get(record.artist) : undefined,
-    tags: mapExpandedTags(recordExpand),
-  };
-}
-
 export function toExpandedProject(record: ProjectsResponse): Project {
   const recordExpand = record.expand as Record<string, unknown> | undefined;
   const companyExpand = recordExpand?.company as Record<string, unknown> | undefined;

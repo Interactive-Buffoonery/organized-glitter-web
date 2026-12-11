@@ -196,7 +196,7 @@ describe('NotesFeedPage', () => {
     // Stub row collapses to a single quiet line
     expect(screen.getByText(/logged progress on/i)).toBeInTheDocument();
 
-    // Every non-stub row keeps its own linked project/book title and craft label
+    // Every non-stub row keeps its own linked title; the craft is named for screen readers only
     const projectLinks = screen.getAllByRole('link', { name: 'Midnight Conservatory' });
     expect(projectLinks.length).toBe(3);
     expect(projectLinks[0]).toHaveAttribute('href', '/projects/proj-1');
@@ -204,7 +204,10 @@ describe('NotesFeedPage', () => {
       'href',
       '/coloring/book-1/pages/page-14'
     );
-    expect(screen.getByText(/coloring book · page 14/i)).toBeInTheDocument();
+    expect(screen.getByText('Page 14')).toBeVisible();
+    for (const craft of screen.getAllByText(/^(Diamond painting|Coloring book)$/)) {
+      expect(craft).toHaveClass('sr-only');
+    }
 
     // Craft + photo node shapes on articles
     const articles = screen.getAllByRole('article');

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectCreateDTO } from '@/types/project';
 
@@ -40,16 +40,18 @@ vi.mock('@/features/import-export/archive/importInvalidation', () => ({
 }));
 
 import { useImportCreateProject } from '@/hooks/useImportCreateProject';
-import { pb } from '@/lib/pocketbase';
+import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
 
 const project: ProjectCreateDTO = { title: 'Galaxy Cat', userId: 'user-1' };
 
 // These isolated failures cover rejected lookup/create requests, which successful
 // backend import fixtures cannot reproduce deterministically.
 describe('CSV project relation resolution', () => {
+  afterEach(clearTestSession);
+
   beforeEach(() => {
     vi.clearAllMocks();
-    pb.authStore.save('test-token', { id: 'user-1' });
+    signInForTest('user-1');
     mocks.company.findByName.mockReset();
     mocks.artist.findByName.mockReset();
     mocks.isAuthenticated.mockReturnValue(true);

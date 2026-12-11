@@ -19,14 +19,9 @@ vi.mock('@/lib/pocketbase', async () => {
   return { pb };
 });
 
-import { pb } from '@/lib/pocketbase';
+import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
 import { useProjectImport } from '@/hooks/useProjectImport';
 import { useImportCreateProject } from '@/hooks/useImportCreateProject';
-
-function signIn(accountId: string) {
-  const payload = btoa(JSON.stringify({ id: accountId, exp: 4102444800 }));
-  pb.authStore.save(`header.${payload}.signature`, { id: accountId });
-}
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -35,12 +30,12 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 describe('CSV import session ownership', () => {
   beforeEach(() => {
     network.create.mockReset();
-    signIn('user-1');
+    signInForTest('user-1');
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    pb.authStore.clear();
+    clearTestSession();
   });
 
   it.each([
@@ -48,7 +43,7 @@ describe('CSV import session ownership', () => {
     ['dac', 'Products,Date\nFirst kit,2026-01-01\nSecond kit,2026-01-02\n'],
   ] as const)('stops the %s import when the account changes between rows', async (kind, csv) => {
     network.create.mockImplementation(async (_collection, data) => {
-      signIn('user-2');
+      signInForTest('user-2');
       return { id: 'project-1', ...data };
     });
     const { result } = renderHook(() => useProjectImport(), { wrapper });
@@ -72,8 +67,8 @@ describe('CSV import session ownership', () => {
 
   it('stops before importing projects when the session changes during tag creation', async () => {
     network.create.mockImplementation(async () => {
-      pb.authStore.clear();
-      signIn('user-1');
+      clearTestSession();
+      signInForTest('user-1');
       throw new Error('Connection closed');
     });
     const { result } = renderHook(() => useProjectImport(), { wrapper });
@@ -111,7 +106,7 @@ describe('CSV import session ownership', () => {
       network.create.mock.calls.map(([collection, data]) => [collection, data.user, data.title])
     ).toStrictEqual([['projects', 'user-1', 'Private kit']]);
 
-    signIn('user-2');
+    signInForTest('user-2');
     await act(async () => {
       await vi.runAllTimersAsync();
       await expect(outcome).resolves.toMatchObject({ reason: 'session_changed' });

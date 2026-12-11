@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import posthog from 'posthog-js';
-import { pb } from '@/lib/pocketbase';
+import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
 import { ColorReferenceSection } from '../ColorReferenceSection';
 
 const state = vi.hoisted(() => ({
@@ -144,7 +144,7 @@ describe('Color strip photos', () => {
   it('reports a failed photo selection once without sharing filenames or error messages', async () => {
     // Stop at the analytics SDK boundary so no event leaves the test.
     const capture = vi.spyOn(posthog, 'capture').mockImplementation(() => undefined);
-    pb.authStore.save('test-token', { id: 'owner' });
+    signInForTest('owner');
     try {
       state.prepare.mockRejectedValue(new Error('Could not read private.jpg'));
       const user = userEvent.setup();
@@ -161,7 +161,7 @@ describe('Color strip photos', () => {
       });
     } finally {
       capture.mockRestore();
-      pb.authStore.clear();
+      clearTestSession();
     }
   });
 

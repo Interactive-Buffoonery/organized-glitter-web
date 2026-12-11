@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   createProject: vi.fn(),
@@ -42,7 +42,7 @@ vi.mock('@/features/import-export/archive/importInvalidation', () => ({
 
 import { captureImportExportEvent } from '@/features/import-export/importExportTelemetry';
 import { useProjectImport } from '@/hooks/useProjectImport';
-import { pb } from '@/lib/pocketbase';
+import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -63,9 +63,11 @@ const shortenedTitle = `${'x'.repeat(197)}...`;
 const importedTitles = () => mocks.createProject.mock.calls.map(([project]) => project.title);
 
 describe('Organized Glitter CSV import', () => {
+  afterEach(clearTestSession);
+
   beforeEach(() => {
     vi.clearAllMocks();
-    pb.authStore.save('test-token', { id: 'user-1' });
+    signInForTest('user-1');
     mocks.createProject.mockResolvedValue({ id: 'created' });
     mocks.listUserTags.mockResolvedValue([]);
     mocks.createTag.mockImplementation(async ({ name }) => ({ id: `tag-${name}`, name }));

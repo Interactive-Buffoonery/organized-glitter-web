@@ -85,6 +85,8 @@ const ColoringBookDetail = () => {
     subject: 'book',
   });
   const updateBook = useUpdateColoringBook();
+  const updateStatus = useUpdateColoringBook('coloring_book_status_update');
+  const updatePending = updateBook.isPending || updateStatus.isPending;
   const deleteBook = useDeleteColoringBook();
   const syncBookTags = useSyncColoringBookTags();
   const [editDrawerOpen, setEditDrawerOpen] = useState(() =>
@@ -112,9 +114,6 @@ const ColoringBookDetail = () => {
   const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
   const tags = book?.tags?.length ? book.tags : (tagsQuery.data ?? []);
 
-  const completedPages = book?.completedPages ?? 0;
-  const safeCompletedPages = book ? Math.max(0, Math.min(completedPages, book.totalPages)) : 0;
-
   const publisherName = useMemo(() => {
     if (!book?.publisherId) return book?.publisherName ?? '';
     return (
@@ -140,7 +139,7 @@ const ColoringBookDetail = () => {
     if (!book || status === book.status) return;
     return requestChange(book.status, status, book.dateCompleted, async () => {
       try {
-        await updateBook.mutateAsync({ bookId: book.id, patch: { status } });
+        await updateStatus.mutateAsync({ bookId: book.id, patch: { status } });
       } catch (error) {
         notify({
           kind: 'error',
@@ -243,9 +242,6 @@ const ColoringBookDetail = () => {
   const publisherUrl = publishersQuery.data?.items.find(
     publisher => publisher.id === book.publisherId
   )?.website_url;
-  const inProgressPages = pagesQuery.data
-    ? pages.filter(page => page.status !== 'completed' && page.status !== 'not_started').length
-    : undefined;
   const detailItems: ColoringBookMetadataItem[] = [
     { label: 'Publisher', value: publisherName },
     { label: 'Illustrator', value: illustratorName },
@@ -283,7 +279,7 @@ const ColoringBookDetail = () => {
             navigate(offset);
             return true;
           }}
-          updatePending={updateBook.isPending}
+          updatePending={updatePending}
           onEdit={() => setEditDrawerOpen(true)}
           onDelete={handleDelete}
         />
@@ -365,12 +361,8 @@ const ColoringBookDetail = () => {
               <ColoringBookHero
                 book={book}
                 coverUrl={coverUrl}
-                safeCompletedPages={safeCompletedPages}
-                inProgressPages={inProgressPages}
-                updatePending={updateBook.isPending}
-                savingStatus={
-                  updateBook.isPending && updateBook.variables?.patch.status !== undefined
-                }
+                updatePending={updatePending}
+                savingStatus={updateStatus.isPending}
                 triggerRef={triggerRef}
                 onStatusChange={handleStatusChange}
               />
@@ -394,7 +386,7 @@ const ColoringBookDetail = () => {
                   <SectionHeading>Tags</SectionHeading>
                   <ColoringBookTagManager
                     selectedTags={tags}
-                    disabled={updateBook.isPending || syncBookTags.isPending}
+                    disabled={updatePending || syncBookTags.isPending}
                     onTagsChange={handleTagsChange}
                     withSection={false}
                     emptyText="No tags yet."
@@ -407,7 +399,7 @@ const ColoringBookDetail = () => {
                   accountId={user?.id}
                   notes={book.notes || ''}
                   onSave={handleNotesSave}
-                  readOnly={updateBook.isPending}
+                  readOnly={updatePending}
                 />
               </ColoringBookDisclosure>
             </div>

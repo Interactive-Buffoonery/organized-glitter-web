@@ -58,7 +58,16 @@ export const ColoringBookPagesSection = ({
   const pageCountLabel = `${pages.length} ${countUnit(pages.length, 'page')}`;
 
   return (
-    <section className="space-y-4">
+    <section className="border-border/60 space-y-4 border-t pt-5 lg:border-0 lg:pt-0">
+      <div className="flex items-center justify-between gap-2">
+        <SectionHeading>Pages</SectionHeading>
+        {showPages && (
+          <span className="text-muted-foreground text-sm">
+            {Math.max(0, Math.min(book.completedPages ?? 0, book.totalPages))} of {book.totalPages}{' '}
+            done
+          </span>
+        )}
+      </div>
       {showPages && !isLoading && featuredPage && (
         <ColoringBookPageStatus
           key={featuredPage.id}
@@ -69,7 +78,7 @@ export const ColoringBookPagesSection = ({
           onEdit={() => setEditedPageId(featuredPage.id)}
         />
       )}
-      <SectionHeading>Pages</SectionHeading>
+
       {showPages && (
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {pageCountLabel}
@@ -97,7 +106,10 @@ export const ColoringBookPagesSection = ({
       )}
 
       {showPages && !isLoading && (
-        <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter pages">
+        <div
+          className="grid grid-cols-2 gap-2 min-[390px]:flex min-[390px]:flex-wrap"
+          aria-label="Filter pages"
+        >
           {filters.map(label => (
             <Button
               key={label}
@@ -123,7 +135,7 @@ export const ColoringBookPagesSection = ({
           <span className="sr-only">Loading pages</span>
         </div>
       ) : (
-        <div className="grid grid-cols-4 gap-2 lg:grid-cols-6 lg:gap-2.5">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 lg:gap-2.5">
           {displayed.map(page => (
             <ContactSheetCell
               key={page.id}

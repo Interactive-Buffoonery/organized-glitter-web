@@ -20,7 +20,7 @@ import { pb } from '@/lib/pocketbase';
 import { Tag, TagFormValues, TagFilterOptions } from '@/types/tag';
 import { ServiceResponse, createSuccessResponse, createErrorResponse } from '@/types/shared';
 import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
-import { Collections, ProjectTagsResponse, TagsResponse } from '@/types/pocketbase.types';
+import { Collections, TagsResponse } from '@/types/pocketbase.types';
 import { isAuthenticated, getCurrentUserId } from '@/services/auth';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import { createLogger } from '@/utils/logger';
@@ -156,60 +156,6 @@ export class TagService {
       } catch (error) {
         logger.error('Unexpected error during tag creation:', error);
 
-        return createErrorResponse(error as Error);
-      }
-    });
-  }
-
-  /**
-   * Get tags for specific project with security validation
-   */
-  static async getProjectTags(projectId: string): Promise<ServiceResponse<Tag[]>> {
-    logger.debug('Attempting to fetch tags for project:', { projectId });
-    return withAuthentication(async (userId: string) => {
-      try {
-        // Verify the current user has access to this project
-        try {
-          const project = await pb.collection(Collections.Projects).getOne(projectId, {
-            fields: 'id,user',
-          });
-
-          if (project.user !== userId) {
-            return createErrorResponse(new Error('Unauthorized access to project'));
-          }
-        } catch (error) {
-          logger.error('Error verifying project access:', error);
-          return createErrorResponse(new Error('Project not found or access denied'));
-        }
-
-        // Get project tags with expanded tag data
-        interface ProjectTagWithExpand extends ProjectTagsResponse {
-          expand?: {
-            tag?: TagsResponse;
-          };
-        }
-
-        const projectTags = await pb
-          .collection(Collections.ProjectTags)
-          .getList<ProjectTagWithExpand>(1, 200, {
-            filter: pb.filter('project = {:projectId}', { projectId }),
-            expand: 'tag',
-          });
-
-        const tags: Tag[] = [];
-        projectTags.items.forEach(pt => {
-          if (pt.expand?.tag) {
-            tags.push(transformPbTagToTag(pt.expand.tag));
-          }
-        });
-
-        logger.debug('Successfully fetched tags for project:', {
-          projectId,
-          tagCount: tags.length,
-        });
-        return createSuccessResponse(tags);
-      } catch (error) {
-        logger.error('Error fetching project tags:', error);
         return createErrorResponse(error as Error);
       }
     });
@@ -367,39 +313,6 @@ export class TagService {
         return createSuccessResponse(undefined);
       } catch (error) {
         logger.error('Error removing tag from project:', error);
-        return createErrorResponse(error as Error);
-      }
-    });
-  }
-
-  /**
-   * Get tag statistics including project count
-   */
-  static async getTagStats(tagId: string): Promise<ServiceResponse<{ projectCount: number }>> {
-    return withAuthentication(async (userId: string) => {
-      try {
-        // Verify the tag belongs to the current user
-        try {
-          const tag = await pb.collection(Collections.Tags).getOne(tagId, {
-            fields: 'id,user',
-          });
-
-          if (tag.user !== userId) {
-            return createErrorResponse(new Error('Unauthorized access to tag'));
-          }
-        } catch (_error) {
-          return createErrorResponse(new Error('Tag not found or access denied'));
-        }
-
-        // Count projects using this tag
-        const projectTags = await pb.collection(Collections.ProjectTags).getList(1, 1, {
-          filter: pb.filter('tag = {:tagId}', { tagId }),
-          fields: 'id',
-        });
-
-        return createSuccessResponse({ projectCount: projectTags.totalItems });
-      } catch (error) {
-        logger.error('Error getting tag stats:', error);
         return createErrorResponse(error as Error);
       }
     });

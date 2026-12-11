@@ -257,6 +257,20 @@ describe('NotesFeedPage', () => {
     expect(screen.getByRole('article')).toHaveTextContent(painting.source.title);
   });
 
+  it('requests painting history with its project ID and book history with its book ID', async () => {
+    const user = userEvent.setup();
+    renderNotesPage();
+    for (const [title, scope] of [
+      ['Midnight Conservatory', { craft: 'diamond', projectId: 'proj-1' }],
+      ['World of Flowers', { craft: 'coloring', sourceId: 'book-1' }],
+    ] as const) {
+      await user.click(screen.getByRole('button', { name: title, pressed: false }));
+      await user.click(screen.getAllByRole('button', { name: 'History' })[0]);
+      expect(useNotesFeedMock).toHaveBeenCalledWith(scope, undefined);
+      await user.keyboard('{Escape}');
+    }
+  });
+
   it('keeps a text-only book selected when the photo filter hides its notes', async () => {
     const user = userEvent.setup();
     renderNotesPage();

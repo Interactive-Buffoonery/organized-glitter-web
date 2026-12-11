@@ -61,7 +61,8 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [jump, setJump] = useState<string | null>(null);
   const feed = useNotesFeed(
-    { craft, hasImage: photosOnly || undefined },
+    // Keep the selected project available to the composer even if it has no photos.
+    { craft, hasImage: (photosOnly && sourceId === 'all') || undefined },
     { enabled: diamond || coloring }
   );
   const items = useMemo(

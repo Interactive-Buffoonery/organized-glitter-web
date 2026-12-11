@@ -240,6 +240,18 @@ describe('NotesFeedPage', () => {
     );
   });
 
+  it('keeps a text-only book selected when the photo filter hides its notes', async () => {
+    const user = userEvent.setup();
+    renderNotesPage();
+    await user.click(screen.getByRole('button', { name: 'World of Flowers', pressed: false }));
+    await user.click(screen.getByRole('button', { name: /^filter/i }));
+    await user.click(await screen.findByRole('checkbox', { name: /with photos only/i }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByText('No notes match these filters.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'World of Flowers', pressed: true })).toBeVisible();
+  });
+
   it('opens the Filter popover to toggle photos-only and clears filtered empty states', async () => {
     const user = userEvent.setup();
     renderNotesPage();

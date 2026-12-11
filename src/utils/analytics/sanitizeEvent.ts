@@ -46,7 +46,7 @@ function sanitizeProperty(value: unknown): unknown {
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => !/^(?:\$initial_)?utm_/i.test(key))
+        .filter(([key]) => !/^(?:\$initial_|\$session_entry_)?utm_/i.test(key))
         .map(([key, property]) => [key, sanitizeProperty(property)])
     );
   }

@@ -80,6 +80,7 @@ describe('sanitizeAnalyticsEvent', () => {
         token: 'project-token',
         distinct_id: 'anon-id',
         $lib: 'web',
+        $session_entry_utm_content: 'private-record-id',
         message: 'user text',
         url: 'https://example.test/api/collections/projects/records/private-id',
       },
@@ -92,5 +93,18 @@ describe('sanitizeAnalyticsEvent', () => {
       $lib: 'web',
     });
     expect(isAllowedAnalyticsEvent(name)).toBe(true);
+  });
+
+  it('drops campaign values PostHog copies into session entry properties', () => {
+    const event: CaptureResult = {
+      uuid: 'event-id',
+      event: '$pageview',
+      properties: {
+        $session_entry_utm_content: 'private-record-id',
+        $set_once: { $initial_utm_content: 'private-record-id' },
+      },
+    };
+
+    expect(JSON.stringify(sanitizeAnalyticsEvent(event))).not.toContain('private-record-id');
   });
 });

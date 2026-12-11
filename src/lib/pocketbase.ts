@@ -218,7 +218,7 @@ pb.afterSend = function (
       consecutiveRateLimits = 0;
     }
   } else if (response.status >= 400) {
-    if (response.status !== 401 && response.status !== 404) {
+    if (identityIsCurrent && response.status !== 401 && response.status !== 404) {
       const fieldErrors = (data as { data?: unknown } | null)?.data;
       capture(AnalyticsEvent.API_REQUEST_FAILED, {
         status: response.status,

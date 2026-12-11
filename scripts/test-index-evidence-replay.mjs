@@ -163,6 +163,29 @@ assert.deepEqual(
   'a collection created after the boundary'
 );
 
+// A production index the base schema lacks is carried into the previous
+// schema only while the newer base migrations leave it in place.
+const legacyIndex = 'CREATE INDEX idx_notes_legacy ON notes (status)';
+const productionOnlyAfter = source =>
+  checkSchemaIndexes({
+    schema: [{ ...notes, indexes: [] }],
+    inventory: { $inventoryThroughMigration: boundary, notes: [legacyIndex] },
+    migrations: [{ name: '1800000000_case.js', source }],
+  });
+assert.deepEqual(
+  await productionOnlyAfter(
+    migration(`    notes.indexes = notes.indexes.filter(index => !index.includes('idx_notes_legacy'));
+    app.save(notes);`)
+  ),
+  [{ ...notes, indexes: [] }],
+  'a newer base migration drops a production-only index'
+);
+assert.deepEqual(
+  await productionOnlyAfter(migration('')),
+  [{ ...notes, indexes: [legacyIndex] }],
+  'a production-only index survives the newer base migrations'
+);
+
 // Production can apply a migration before it reaches the base branch, which
 // puts the inventory boundary ahead of the base schema.
 const priorityIndex = 'CREATE INDEX idx_notes_priority ON notes (priority)';

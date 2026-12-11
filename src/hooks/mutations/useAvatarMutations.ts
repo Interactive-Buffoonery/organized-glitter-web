@@ -11,6 +11,7 @@ export const useUploadAvatarMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'avatar_upload' },
     mutationFn: async ({ userId, avatarFile }: { userId: string; avatarFile: File }) => {
       return await UsersService.uploadAvatar(userId, avatarFile);
     },
@@ -81,6 +82,7 @@ export const useRemoveAvatarMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'avatar_remove' },
     mutationFn: async ({ userId }: { userId: string }) => {
       return await UsersService.removeAvatar(userId);
     },

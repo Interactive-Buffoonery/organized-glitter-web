@@ -19,6 +19,7 @@ export const useUpdateThemePreferenceMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'theme_preference_update' },
     mutationFn: async ({ userId, themePreference }: UpdateThemePreferenceParams) => {
       if (!isAppTheme(themePreference)) {
         throw new Error(`Invalid theme preference: ${themePreference}`);

@@ -30,6 +30,7 @@ export function useDeleteColoringTag() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'coloring_tag_delete' },
     mutationFn: (data: DeleteColoringTagData) => {
       requireAuthenticatedUser(user);
       return deleteColoringTag(data);

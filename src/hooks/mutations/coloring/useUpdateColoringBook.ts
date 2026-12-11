@@ -34,6 +34,7 @@ interface Context {
 export function useUpdateColoringBook() {
   const queryClient = useQueryClient();
   return useMutation<SaveBookWithTagsResult, Error, UpdateColoringBookVariables, Context>({
+    meta: { label: 'coloring_book_update' },
     mutationFn: ({ bookId, patch, tagIds, onConfirmedSave, expectedRevision }) => {
       if (expectedRevision !== undefined) {
         return ColoringService.updateBookWithTags(

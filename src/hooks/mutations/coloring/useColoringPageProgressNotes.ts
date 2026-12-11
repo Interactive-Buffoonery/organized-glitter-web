@@ -47,6 +47,7 @@ export const useAddColoringPageProgressNoteMutation = () => {
   const userTimezone = useUserTimezone();
 
   return useMutation({
+    meta: { label: 'coloring_progress_note_add' },
     mutationFn: async ({
       pageId,
       noteData,
@@ -94,6 +95,7 @@ export const useUpdateColoringPageProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'coloring_progress_note_update' },
     mutationFn: async ({
       noteId,
       content,
@@ -124,6 +126,7 @@ export const useDeleteColoringPageProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'coloring_progress_note_delete' },
     mutationFn: async ({ noteId }: { noteId: string; pageId: string }) => {
       return ColoringPageProgressNotesService.delete(noteId);
     },
@@ -147,6 +150,7 @@ export const useDeleteColoringPageProgressNoteImageMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'coloring_progress_note_image_delete' },
     mutationFn: async ({ noteId }: { noteId: string; pageId: string }) => {
       return ColoringPageProgressNotesService.removeImage(noteId);
     },

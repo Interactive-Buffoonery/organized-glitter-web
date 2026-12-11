@@ -4,6 +4,8 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { hookGlobals } from './appContext.js';
+
 class BadRequestError extends Error {}
 
 class ApiError extends Error {
@@ -18,7 +20,7 @@ function loadHelpers() {
   const module = { exports: {} };
   vm.runInNewContext(
     readFileSync(resolve(process.cwd(), 'pb_hooks/tag_revision_helpers.js'), 'utf8'),
-    { module, ApiError, BadRequestError }
+    { module, ApiError, BadRequestError, ...hookGlobals }
   );
   return module.exports;
 }
@@ -50,6 +52,7 @@ function event({
     saved.revision += 1;
   });
   const app = {
+    context: () => ({ value: () => guarded }),
     findRecordById,
     save,
     runInTransaction: vi.fn(callback => callback(app)),
@@ -57,7 +60,6 @@ function event({
   const next = vi.fn();
   const e = {
     app,
-    context: { value: () => guarded },
     record: record({ project: 'project-1', tag: 'tag-1' }),
     next,
   };
@@ -77,6 +79,7 @@ describe('tag revision helper', () => {
       getString: field => (field === 'user' ? 'owner-1' : ''),
     };
     const app = {
+      context: () => ({ value: () => undefined }),
       findRecordById: vi.fn(() => current),
       runInTransaction: vi.fn(callback => callback(app)),
     };
@@ -84,7 +87,6 @@ describe('tag revision helper', () => {
     const e = {
       app,
       auth,
-      context: {},
       next,
       record: { id: current.id },
       requestInfo: () => ({

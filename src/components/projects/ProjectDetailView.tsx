@@ -62,6 +62,7 @@ interface ProjectDetailViewProps {
   onDelete: () => void;
   navigateToEdit: () => void;
   isSubmitting?: boolean;
+  savingStatus?: boolean;
   user: PocketBaseUser | null;
 }
 
@@ -178,6 +179,7 @@ const ProjectDetailView = ({
   onDelete,
   navigateToEdit,
   isSubmitting = false,
+  savingStatus = false,
   user,
 }: ProjectDetailViewProps) => {
   const relationEditors = useProjectKitRelations(project.id);
@@ -302,6 +304,7 @@ const ProjectDetailView = ({
               statusTriggerRef={statusTriggerRef}
               onStatusChange={onStatusChange}
               disabled={isSubmitting}
+              savingStatus={savingStatus}
             />
             <div ref={progressRegionRef}>
               <ProjectProgressNotes
@@ -341,6 +344,7 @@ const ProjectDetailView = ({
                 statusTriggerRef={statusTriggerRef}
                 onStatusChange={onStatusChange}
                 disabled={isSubmitting}
+                savingStatus={savingStatus}
               />
               <ProjectKitAbout project={project} relationEditors={relationEditors} />
               <ProjectKitTags project={project} />

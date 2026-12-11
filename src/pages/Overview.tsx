@@ -25,7 +25,6 @@ import type { OverviewCraftFilter, OverviewFeedItem } from '@/services/pocketbas
 import { OverviewService } from '@/services/pocketbase/overview.service';
 import { logger } from '@/utils/logger';
 import { AlertCircle } from 'lucide-react';
-import { CraftingStreak } from '@/features/crafting-streak/CraftingStreak';
 import { SectionHeading } from '@/components/shared/Section';
 
 const ACTIVE_CRAFT_STORAGE_KEY = 'og.overview.activeCraftFilter';
@@ -209,7 +208,6 @@ const Overview = () => {
 
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
             <div className="min-w-0">
-              <CraftingStreak />
               <section aria-labelledby="in-progress-heading">
                 <div className="mb-6 flex flex-col items-start gap-5">
                   <SectionHeading id="in-progress-heading" className="m-0">

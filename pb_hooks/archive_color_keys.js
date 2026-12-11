@@ -34,7 +34,7 @@ function saveKey(app, record, metadata, context) {
   }
   const created = new Date(metadata.created).toISOString().replace('T', ' ');
   const updated = new Date(metadata.updated).toISOString().replace('T', ' ');
-  app.saveWithContext(context, record);
+  require(`${__hooks}/app_context.js`).saveWithContext(app, context, record);
   // Autodate fields overwrite supplied dates during save, after validation hooks.
   app
     .db()

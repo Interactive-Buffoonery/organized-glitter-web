@@ -278,6 +278,7 @@ const ProjectDetail = () => {
             onDelete={handleDelete}
             navigateToEdit={navigateToEdit}
             isSubmitting={submitting}
+            savingStatus={updateStatusMutation.isPending}
             user={user}
           />
         </ProjectContentErrorBoundary>

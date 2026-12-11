@@ -4,6 +4,7 @@ import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
 import { waitForScreenshotReady } from '../screen-review/assertions';
 
 test.use({ serviceWorkers: 'block' });
+test.skip(true, 'The crafting streak is hidden from the app until it is ready.');
 
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';

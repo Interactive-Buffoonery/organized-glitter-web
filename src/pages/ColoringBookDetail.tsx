@@ -113,9 +113,7 @@ const ColoringBookDetail = () => {
   const tags = book?.tags?.length ? book.tags : (tagsQuery.data ?? []);
 
   const completedPages = book?.completedPages ?? 0;
-  const completionPct = book?.completionPercentage ?? 0;
   const safeCompletedPages = book ? Math.max(0, Math.min(completedPages, book.totalPages)) : 0;
-  const safeCompletionPct = Math.max(0, Math.min(completionPct, 100));
 
   const publisherName = useMemo(() => {
     if (!book?.publisherId) return book?.publisherName ?? '';
@@ -368,9 +366,11 @@ const ColoringBookDetail = () => {
                 book={book}
                 coverUrl={coverUrl}
                 safeCompletedPages={safeCompletedPages}
-                safeCompletionPct={safeCompletionPct}
                 inProgressPages={inProgressPages}
                 updatePending={updateBook.isPending}
+                savingStatus={
+                  updateBook.isPending && updateBook.variables?.patch.status !== undefined
+                }
                 triggerRef={triggerRef}
                 onStatusChange={handleStatusChange}
               />

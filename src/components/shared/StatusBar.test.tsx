@@ -52,7 +52,7 @@ const renderBar = (props: Partial<Parameters<typeof StatusBar<Status>>[0]> = {})
   return {
     onValueChange,
     caption: screen.getByTestId('status-bar-caption'),
-    disable: () => rerender(<StatusBar {...barProps} disabled />),
+    disable: (saving?: boolean) => rerender(<StatusBar {...barProps} disabled saving={saving} />),
   };
 };
 
@@ -110,6 +110,10 @@ describe('StatusBar', () => {
     expect(todo).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Saving status');
     expect(onValueChange.mock.calls).toStrictEqual([['done']]);
+
+    disable(false);
+    expect(todo).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('shows a status outside the bar in the caption with nothing checked', () => {
@@ -122,5 +126,24 @@ describe('StatusBar', () => {
       screen.getAllByRole('radio').every(radio => radio.getAttribute('aria-checked') === 'false')
     ).toBe(true);
     expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
+  });
+
+  it('offers statuses outside the bar from the More menu', async () => {
+    const user = userEvent.setup();
+    const { onValueChange, caption } = renderBar({ more: [shelved] });
+    await user.click(screen.getByRole('button', { name: 'More statuses' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Shelved' }));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('shelved');
+    expect(caption).toHaveTextContent('Doing');
+  });
+
+  it('marks the current More status and does not reselect it', async () => {
+    const user = userEvent.setup();
+    const { onValueChange } = renderBar({ current: shelved, more: [shelved] });
+    await user.click(screen.getByRole('button', { name: 'More statuses' }));
+    const item = screen.getByRole('menuitem', { name: /Shelved/ });
+    expect(item).toContainElement(screen.getByLabelText('Current status'));
+    await user.click(item);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });

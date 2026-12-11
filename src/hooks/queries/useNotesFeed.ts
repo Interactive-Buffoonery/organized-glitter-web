@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getFileUrl } from '@/lib/pocketbase';
 import {
@@ -134,7 +134,7 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
   const { enabled = true } = options;
   const isMergedFeed = !filters.craft || filters.craft === 'all';
 
-  return useInfiniteQuery<NotesFeedPageResult>({
+  const feed = useInfiniteQuery<NotesFeedPageResult>({
     queryKey: queryKeys.notesFeed.list(userId || 'anonymous', filters),
     queryFn: ({ pageParam }) =>
       fetchNotesFeedPage({ userId: userId!, pageParam: pageParam as NotesFeedPageParam, filters }),
@@ -149,4 +149,14 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
       return lastPage.page < lastPage.totalPages ? { page: lastPage.page + 1 } : undefined;
     },
   });
+
+  // Keep first paint paginated. Only longer journals need a second, reduced-field
+  // query to find projects, months and text beyond the visible page.
+  const archive = useQuery({
+    queryKey: [...queryKeys.notesFeed.list(userId || 'anonymous', filters), 'archive'],
+    queryFn: async () =>
+      (await NotesFeedService.archive(userId!, filters.craft ?? 'all')).map(toFeedItem),
+    enabled: !!userId && enabled && feed.hasNextPage,
+  });
+  return { ...feed, archive: feed.hasNextPage ? archive : undefined };
 }

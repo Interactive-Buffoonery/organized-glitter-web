@@ -1,46 +1,35 @@
 import { useState } from 'react';
-import { Gem, Palette } from 'lucide-react';
+import { Gem, History, Palette } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import MarkdownContent from '@/components/notes/MarkdownContent';
 import ImageGallery from '@/components/projects/ImageGallery';
-import { JournalEntryRow } from '@/components/shared/JournalEntryRow';
 import { textLinkActionClass } from '@/components/ui/variants';
-import type { NotesFeedItem as NotesFeedItemModel } from '@/hooks/queries/useNotesFeed';
+import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { cn } from '@/lib/utils';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
 import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
-const LONG_NOTE_THRESHOLD = 280;
-
-interface NotesFeedItemProps {
-  item: NotesFeedItemModel;
-  hideDate?: boolean;
-  nextIsSameDay?: boolean;
-}
-
-function SourceCover({ kind, coverUrl }: { kind: NotesFeedItemModel['kind']; coverUrl?: string }) {
-  const isDiamond = kind === 'diamond';
-  const Icon = isDiamond ? Gem : Palette;
-
+export function SourceCover({ item, large = false }: { item: Note; large?: boolean }) {
+  const Icon = item.kind === 'diamond' ? Gem : Palette;
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'bg-muted ring-border/60 relative inline-flex shrink-0 items-center justify-center overflow-hidden ring-1',
-        isDiamond ? 'size-7 rounded-md' : 'h-7 w-[21px] rounded-[3px]'
+        'bg-muted ring-border/60 inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-1',
+        large ? 'size-[60px] sm:size-[72px]' : 'size-10'
       )}
     >
-      {coverUrl ? (
+      {item.source.coverUrl ? (
         <PrivateFileImage
-          src={coverUrl}
+          src={item.source.coverUrl}
           alt=""
           loading="lazy"
           decoding="async"
           className="size-full object-cover"
         />
       ) : (
-        <Icon className="text-muted-foreground size-3.5" />
+        <Icon className="text-muted-foreground size-5" />
       )}
     </span>
   );
@@ -48,120 +37,94 @@ function SourceCover({ kind, coverUrl }: { kind: NotesFeedItemModel['kind']; cov
 
 export function NotesFeedItem({
   item,
-  hideDate = false,
-  nextIsSameDay = false,
-}: NotesFeedItemProps) {
+  scoped = false,
+  onHistory,
+  sameDay = false,
+  grid = false,
+}: {
+  item: Note;
+  scoped?: boolean;
+  onHistory?: (note: Note) => void;
+  sameDay?: boolean;
+  grid?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
-
-  const dateLabel = formatNoteDate(item.date, 'MMM d');
-  const weekdayLabel = formatNoteDate(item.date, 'EEE');
-  const fullDateLabel = formatNoteDate(item.date, 'EEE, MMM d');
-  const visibleContent = extractVisibleNoteText(item.content);
-  const hasContent = visibleContent.length > 0;
-  const hasPhoto = Boolean(item.imageUrl);
-  const isStub = !hasContent && !hasPhoto;
-  const isLongNote = hasContent && !hasPhoto && visibleContent.length > LONG_NOTE_THRESHOLD;
-  const isDiamond = item.kind === 'diamond';
-  const craftText = isDiamond ? 'Diamond painting' : 'Coloring book';
-  const pageText = !isDiamond && item.source.pageNumber ? `Page ${item.source.pageNumber}` : null;
-
-  const nodeShape = isDiamond ? 'diamond' : 'circle';
-  const spacing = isStub ? 'stub' : nextIsSameDay ? 'tight' : 'default';
-
-  if (isStub) {
-    return (
-      <JournalEntryRow
-        dateTime={item.date.slice(0, 10)}
-        dateLabel={dateLabel}
-        dateSublabel={weekdayLabel}
-        hideDate={hideDate}
-        nodeShape={nodeShape}
-        nodeFilled={false}
-        nodeTone="subtle"
-        spacing={spacing}
-      >
-        <p className="text-muted-foreground text-sm leading-relaxed">
-          Logged progress on{' '}
-          <Link
-            to={item.source.detailUrl}
-            className="text-foreground hover:text-link focus-visible:ring-ring/50 inline-flex items-center rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11"
-          >
-            {item.source.title}
-          </Link>
-          {pageText ? <span> · {pageText}</span> : null}
-          <span className="sr-only"> ({craftText})</span>
-        </p>
-      </JournalEntryRow>
-    );
-  }
-
-  const header = (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <SourceCover kind={item.kind} coverUrl={item.source.coverUrl} />
-      <Link
-        to={item.source.detailUrl}
-        className="text-foreground hover:text-link focus-visible:ring-ring/50 inline-flex items-center rounded-sm text-[15px] font-semibold underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11"
-      >
-        {item.source.title}
-      </Link>
-      {pageText ? <span className="text-muted-foreground text-xs">{pageText}</span> : null}
-      <span className="sr-only">{craftText}</span>
-    </div>
+  const { source, imageUrl } = item;
+  const text = extractVisibleNoteText(item.content);
+  const long = !imageUrl && text.length > 280;
+  const dateLabel = formatNoteDate(
+    item.date,
+    !onHistory ? 'MMMM d, yyyy' : sameDay ? 'EEE, MMM d' : 'MMM d'
   );
-
-  const photoAlt = `Progress update from ${fullDateLabel || item.source.title}`;
-
+  const diamond = item.kind === 'diamond';
+  const photo = imageUrl && (
+    <ImageGallery
+      imageUrl={imageUrl}
+      alt={source.title + ' · ' + formatNoteDate(item.date, 'MMMM d, yyyy')}
+      naturalPreview={!grid}
+      instagramStyle={grid}
+      previewFit="cover"
+      size="full"
+    />
+  );
+  if (grid) return photo;
   return (
-    <JournalEntryRow
-      dateTime={item.date.slice(0, 10)}
-      dateLabel={dateLabel}
-      dateSublabel={weekdayLabel}
-      hideDate={hideDate}
-      nodeShape={nodeShape}
-      nodeFilled={hasPhoto}
-      spacing={spacing}
-      header={header}
+    <article
+      data-node-shape={diamond ? 'diamond' : 'circle'}
+      data-node-filled={Boolean(imageUrl)}
+      className="border-border/70 space-y-3 border-b py-4 last:border-0"
     >
-      {hasPhoto ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
-          <div className="w-full max-w-[340px] shrink-0 overflow-hidden rounded-xl sm:w-60">
-            <ImageGallery
-              imageUrl={item.imageUrl!}
-              alt={photoAlt}
-              instagramStyle
-              previewFit="cover"
-              size="full"
-            />
-          </div>
-          {hasContent ? (
-            <div className="text-foreground max-w-[60ch] min-w-0 text-[15px] leading-[1.55] sm:text-base sm:leading-[1.6]">
-              <MarkdownContent content={item.content} />
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className="max-w-[60ch]">
-          <div
-            className={cn(
-              'text-foreground',
-              isLongNote ? 'text-base leading-[1.65]' : 'text-[15px] leading-[1.6]',
-              isLongNote && !expanded && 'line-clamp-6'
-            )}
+      <div className="flex items-center gap-2.5">
+        {!scoped && <SourceCover item={item} />}
+        <div className="min-w-0 flex-1">
+          <Link
+            to={source.detailUrl}
+            className="hover:text-link line-clamp-2 w-fit max-w-full text-base leading-tight font-bold wrap-anywhere hover:underline sm:text-lg"
           >
+            {source.title}
+          </Link>
+          <div className="text-muted-foreground mt-0.5 text-[13px] sm:text-sm">
+            <time dateTime={item.date.slice(0, 10)}>{dateLabel}</time> ·{' '}
+            {diamond ? 'Diamond painting' : 'Coloring'}
+            {!diamond && source.pageNumber ? (
+              <>
+                {' '}
+                · <span>Page {source.pageNumber}</span>
+              </>
+            ) : null}
+          </div>
+        </div>
+        {onHistory && (
+          <button
+            type="button"
+            onClick={() => onHistory(item)}
+            className="text-muted-foreground hover:text-link flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium"
+          >
+            <History className="size-4" />
+            History
+          </button>
+        )}
+      </div>
+      {photo}
+      {text ? (
+        <div className={cn('wrap-anywhere', imageUrl ? 'text-base' : 'text-lg leading-relaxed')}>
+          <div className={cn(long && !expanded && 'line-clamp-6')}>
             <MarkdownContent content={item.content} />
           </div>
-          {isLongNote ? (
+          {long && (
             <button
               type="button"
               aria-expanded={expanded}
-              onClick={() => setExpanded(prev => !prev)}
-              className={cn(textLinkActionClass, 'mt-1')}
+              onClick={() => setExpanded(!expanded)}
+              className={textLinkActionClass}
             >
               {expanded ? 'Show less' : 'Show more'}
             </button>
-          ) : null}
+          )}
         </div>
-      )}
-    </JournalEntryRow>
+      ) : !photo ? (
+        <p className="text-muted-foreground text-sm">Logged progress on {source.title}</p>
+      ) : null}
+    </article>
   );
 }

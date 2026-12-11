@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Grid2X2, List, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
@@ -15,10 +15,13 @@ import { textLinkActionClass } from '@/components/ui/variants';
 import type { NotesFeedItem } from '@/hooks/queries/useNotesFeed';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import { MonthIndex, NotesSearch, type ArchiveControls } from './NotesArchiveNav';
 
 export type NotesFeedTab = 'all' | 'diamond' | 'coloring';
 
-export interface NotesFeedFilterState {
+export interface NotesFeedFilterState extends ArchiveControls {
+  grid: boolean;
+  onGrid: () => void;
   craft: NotesFeedTab;
   canUseDiamond: boolean;
   canUseColoring: boolean;
@@ -142,19 +145,23 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
       size="sm"
       onClick={isMobile ? () => setOpen(true) : undefined}
       className={cn(
-        'gap-1.5 max-sm:min-h-11 pointer-coarse:min-h-11',
+        'gap-1 px-1 max-sm:min-h-11 pointer-coarse:min-h-11',
         filters.activePopoverFilterCount > 0
           ? 'text-foreground font-semibold'
           : 'text-muted-foreground'
       )}
     >
       <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-      <span>{filterButtonLabel}</span>
+      <span className="sr-only">{filterButtonLabel}</span>
+      <span aria-hidden>
+        Filters
+        {filters.activePopoverFilterCount ? ' (' + filters.activePopoverFilterCount + ')' : ''}
+      </span>
     </Button>
   );
 
   return (
-    <div className="mb-8 flex flex-wrap items-center justify-between gap-2">
+    <div className="border-border flex flex-wrap items-center justify-between gap-1 border-b">
       {showCraftFilter ? (
         <div role="group" aria-label="Filter notes by craft" className="flex items-center gap-1">
           {CRAFT_OPTIONS.map(option => {
@@ -167,10 +174,10 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
                 aria-label={option.label}
                 onClick={() => filters.onCraftChange(option.value)}
                 className={cn(
-                  'focus-visible:ring-ring/50 rounded-md px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                  'focus-visible:ring-ring/50 -mb-px min-h-11 border-b-2 px-1 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none max-sm:min-h-11 max-sm:min-w-11 sm:px-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                   isActive
-                    ? 'bg-primary/12 text-foreground font-semibold'
-                    : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
+                    ? 'border-primary text-link font-bold'
+                    : 'text-muted-foreground hover:text-foreground border-transparent'
                 )}
               >
                 <span aria-hidden="true" className="sm:hidden">
@@ -187,59 +194,88 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
         <span />
       )}
 
-      {isMobile ? (
-        <>
-          {filterTrigger}
-          <Drawer open={open} onOpenChange={setOpen}>
-            <DrawerContent className="h-[70dvh]">
-              <DrawerTitle className="sr-only">Filter notes</DrawerTitle>
-              <div className="flex h-full flex-col">
-                <header className="border-border/60 border-b px-4 pt-2 pb-3">
-                  <h2 className="text-foreground text-base font-semibold">Filter notes</h2>
-                </header>
-                <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                  <NotesFeedFilterFields
-                    year={filters.year}
-                    sourceId={filters.sourceId}
-                    photosOnly={filters.photosOnly}
-                    sources={filters.sources}
-                    hasActiveFilters={filters.hasActiveFilters}
-                    onYearChange={filters.onYearChange}
-                    onSourceChange={filters.onSourceChange}
-                    onPhotosOnlyChange={filters.onPhotosOnlyChange}
-                    onClearFilters={() => {
-                      filters.onClearFilters();
-                      setOpen(false);
-                    }}
-                    idPrefix="mobile-notes"
-                  />
+      <div className="flex items-center gap-2">
+        {isMobile ? (
+          <>
+            {filterTrigger}
+            <Drawer open={open} onOpenChange={setOpen}>
+              <DrawerContent className="h-[70dvh]">
+                <DrawerTitle className="sr-only">Filter notes</DrawerTitle>
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <header className="border-border/60 border-b px-4 pt-2 pb-3">
+                    <h2 className="text-foreground text-base font-semibold">Filter notes</h2>
+                  </header>
+                  <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <div className="mb-4">
+                      <NotesSearch {...filters} />
+                    </div>
+                    <NotesFeedFilterFields
+                      year={filters.year}
+                      sourceId={filters.sourceId}
+                      photosOnly={filters.photosOnly}
+                      sources={filters.sources}
+                      hasActiveFilters={filters.hasActiveFilters}
+                      onYearChange={filters.onYearChange}
+                      onSourceChange={filters.onSourceChange}
+                      onPhotosOnlyChange={filters.onPhotosOnlyChange}
+                      onClearFilters={() => {
+                        filters.onClearFilters();
+                        setOpen(false);
+                      }}
+                      idPrefix="mobile-notes"
+                    />
+                    <MonthIndex
+                      groups={filters.groups}
+                      onJump={key => {
+                        setOpen(false);
+                        filters.onJump(key);
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
-            </DrawerContent>
-          </Drawer>
-        </>
-      ) : (
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>{filterTrigger}</PopoverTrigger>
-          <PopoverContent align="end" className="w-72">
-            <NotesFeedFilterFields
-              year={filters.year}
-              sourceId={filters.sourceId}
-              photosOnly={filters.photosOnly}
-              sources={filters.sources}
-              hasActiveFilters={filters.hasActiveFilters}
-              onYearChange={filters.onYearChange}
-              onSourceChange={filters.onSourceChange}
-              onPhotosOnlyChange={filters.onPhotosOnlyChange}
-              onClearFilters={() => {
-                filters.onClearFilters();
-                setOpen(false);
-              }}
-              idPrefix="desktop-notes"
-            />
-          </PopoverContent>
-        </Popover>
-      )}
+              </DrawerContent>
+            </Drawer>
+          </>
+        ) : (
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>{filterTrigger}</PopoverTrigger>
+            <PopoverContent align="end" className="max-h-[75dvh] w-72 overflow-y-auto">
+              <NotesFeedFilterFields
+                year={filters.year}
+                sourceId={filters.sourceId}
+                photosOnly={filters.photosOnly}
+                sources={filters.sources}
+                hasActiveFilters={filters.hasActiveFilters}
+                onYearChange={filters.onYearChange}
+                onSourceChange={filters.onSourceChange}
+                onPhotosOnlyChange={filters.onPhotosOnlyChange}
+                onClearFilters={() => {
+                  filters.onClearFilters();
+                  setOpen(false);
+                }}
+                idPrefix="desktop-notes"
+              />
+            </PopoverContent>
+          </Popover>
+        )}
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-link flex min-h-11 items-center gap-1 text-sm font-medium"
+          onClick={filters.onGrid}
+        >
+          {filters.grid ? (
+            <>
+              <List className="size-4" />
+              Feed
+            </>
+          ) : (
+            <>
+              <Grid2X2 className="size-4" />
+              Grid
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

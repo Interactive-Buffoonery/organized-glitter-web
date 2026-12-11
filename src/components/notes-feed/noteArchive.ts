@@ -1,0 +1,24 @@
+import { extractVisibleNoteText } from '@/utils/progressNoteContent';
+import type { NotesFeedItem } from '@/hooks/queries/useNotesFeed';
+
+export function selectNotes(
+  items: NotesFeedItem[],
+  filters: {
+    sourceId: string;
+    year: string;
+    photosOnly: boolean;
+    search: string;
+  }
+) {
+  const term = filters.search.trim().toLowerCase();
+  return items.filter(item => {
+    if (filters.sourceId !== 'all' && item.source.id !== filters.sourceId) return false;
+    if (filters.year !== 'all' && !item.date.startsWith(filters.year)) return false;
+    if (filters.photosOnly && !item.imageUrl) return false;
+    return (
+      !term ||
+      item.source.title.toLowerCase().includes(term) ||
+      extractVisibleNoteText(item.content).toLowerCase().includes(term)
+    );
+  });
+}

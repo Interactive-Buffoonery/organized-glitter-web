@@ -127,9 +127,6 @@ export function StatusBar<T extends string>({
                   size="sm"
                   aria-label="More statuses"
                   aria-disabled={disabled || undefined}
-                  onClick={event => {
-                    if (triggerRef) triggerRef.current = event.currentTarget;
-                  }}
                   className="text-muted-foreground min-h-11 gap-1 px-2"
                 >
                   More

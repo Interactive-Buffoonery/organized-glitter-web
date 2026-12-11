@@ -68,8 +68,6 @@ export interface ProjectQueryOptions {
   pageSize: number;
   /** Whether to expand related data */
   expand?: ProjectExpandOptions;
-  /** Whether to include status counts */
-  includeStatusCounts?: boolean;
 }
 
 /**
@@ -102,8 +100,6 @@ export interface ProjectQueryResult {
   currentPage: number;
   /** Items per page */
   pageSize: number;
-  /** Status breakdown counts */
-  statusCounts?: StatusBreakdown;
 }
 
 /**
@@ -133,20 +129,4 @@ export interface BatchStatusCountResult {
   queryDuration?: number;
   /** Optimization method used */
   optimization?: string;
-}
-
-/**
- * Project service configuration
- */
-export interface ProjectServiceConfig {
-  /** Default page size */
-  defaultPageSize: number;
-  /** Default sort field */
-  defaultSortField: DashboardValidSortField;
-  /** Default sort direction */
-  defaultSortDirection: 'asc' | 'desc';
-  /** Default expand options */
-  defaultExpand: ProjectExpandOptions;
-  /** Enable performance logging */
-  enablePerformanceLogging: boolean;
 }

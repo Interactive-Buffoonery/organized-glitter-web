@@ -250,6 +250,7 @@ export function useUpdateCompany() {
     },
     onSuccess: (updated, { id }) => {
       invalidateStatsQueries(queryClient, 'diamond');
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       capture(AnalyticsEvent.COMPANY_UPDATED);
       const listPatch = companyDtoToListPatch(updated);
       queryClient.setQueriesData({ queryKey: queryKeys.companies.all }, cached =>
@@ -286,6 +287,7 @@ export function useDeleteCompany() {
     },
     onSuccess: (_, { id }) => {
       invalidateStatsQueries(queryClient, 'diamond');
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       capture(AnalyticsEvent.COMPANY_DELETED);
       queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.companies.detail(id) });

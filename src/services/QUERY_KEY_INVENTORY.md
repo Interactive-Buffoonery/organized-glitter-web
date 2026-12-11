@@ -40,7 +40,8 @@ Source: `src/hooks/queries/queryKeys.ts` + `randomizerQueryKeys` in `useSpinHist
 
 **Invalidated by:**
 
-- CRUD via `useEntityCRUD` -> `companies.lists()`, `companies.detail(id)`
+- Create company -> `companies.all`
+- Update or delete company -> `companies.all`, `projects.lists()`
 - Create project (if new company) -> `companies.lists()`
 
 ### artists
@@ -54,7 +55,8 @@ Source: `src/hooks/queries/queryKeys.ts` + `randomizerQueryKeys` in `useSpinHist
 
 **Invalidated by:**
 
-- CRUD via `useEntityCRUD` -> `artists.lists()`, `artists.detail(id)`
+- Create artist -> `artists.all`
+- Update or delete artist -> `artists.all`, `projects.lists()`
 - Create project (if new artist) -> `artists.lists()`
 
 ### tags

@@ -11,7 +11,8 @@ const allowedEvents = new Set<string>([
   '$set',
 ]);
 
-const failureEventProperties: Partial<Record<string, ReadonlySet<string>>> = {
+const mutationContext = ['operation', 'surface', 'reference_kind'];
+const eventPropertyAllowlists: Partial<Record<string, ReadonlySet<string>>> = {
   [AnalyticsEvent.API_REQUEST_FAILED]: new Set([
     'status',
     'method',
@@ -19,7 +20,12 @@ const failureEventProperties: Partial<Record<string, ReadonlySet<string>>> = {
     'has_field_errors',
   ]),
   [AnalyticsEvent.MUTATION_FAILED]: new Set(['mutation_label', 'error_type', 'status']),
+  [AnalyticsEvent.MUTATION_SUCCEEDED]: new Set(['mutation_label', ...mutationContext]),
+  [AnalyticsEvent.IMPORT_STARTED]: new Set(['surface', 'source']),
+  [AnalyticsEvent.PHOTO_PREPARATION_FAILED]: new Set(['surface', 'partial']),
 };
+
+const mutationFailureContext = new Set([...mutationContext, 'reason']);
 
 const isSdkProperty = (key: string) =>
   key.startsWith('$') || key === 'token' || key === 'distinct_id';
@@ -55,9 +61,12 @@ function sanitizeProperty(value: unknown): unknown {
 
 export function sanitizeAnalyticsEvent(event: CaptureResult): CaptureResult {
   const properties = sanitizeProperty(event.properties) as CaptureResult['properties'];
-  const allowedProperties = failureEventProperties[event.event];
+  const allowedProperties = eventPropertyAllowlists[event.event];
   if (allowedProperties) {
+    const hasOperation =
+      event.event === AnalyticsEvent.MUTATION_FAILED && typeof properties.operation === 'string';
     for (const key of Object.keys(properties)) {
+      if (hasOperation && mutationFailureContext.has(key)) continue;
       if (!isSdkProperty(key) && !allowedProperties.has(key)) delete properties[key];
     }
   }

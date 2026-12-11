@@ -10,7 +10,6 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { DashboardSettingsService } from '@/services/pocketbase/dashboardSettings.service';
-import { onAuthChange } from '@/services/auth';
 import { createLogger } from '@/utils/logger';
 // Dashboard filter context for persistence
 export interface DashboardFilterContext {
@@ -38,33 +37,6 @@ export interface DashboardFilterContext {
 }
 
 const logger = createLogger('useSaveNavigationContext');
-// Cache settings record id per user to avoid redundant lookups on each save
-const CACHE_MAX_SIZE = 100; // Adjust based on expected concurrent users/sessions
-const settingsIdCache = new Map<string, string>();
-
-// Simple LRU-like eviction when cache exceeds max size
-const setCacheEntry = (userId: string, id: string) => {
-  if (settingsIdCache.size >= CACHE_MAX_SIZE && !settingsIdCache.has(userId)) {
-    const firstKey = settingsIdCache.keys().next().value as string | undefined;
-    if (firstKey) settingsIdCache.delete(firstKey);
-  }
-  settingsIdCache.set(userId, id);
-};
-
-// Track last authenticated user to clear only relevant cache entry on auth changes
-let lastUserId: string | null = null;
-
-// Clear cache entry on logout or user switch; keep cache on token refresh for same user
-onAuthChange((_token, record) => {
-  const currentId = record?.id ?? null;
-
-  if (lastUserId && currentId !== lastUserId) {
-    // User switched or logged out: remove the previous user's cached id
-    settingsIdCache.delete(lastUserId);
-  }
-
-  lastUserId = currentId;
-}, true);
 
 /**
  * Parameters for saving navigation context
@@ -93,19 +65,11 @@ const saveNavigationContext = async ({
   const startTime = performance.now();
 
   try {
-    const cachedId = settingsIdCache.get(userId);
-    const recordId = await DashboardSettingsService.saveNavigationContext(
-      userId,
-      navigationContext,
-      cachedId
-    );
-    setCacheEntry(userId, recordId);
+    await DashboardSettingsService.saveNavigationContext(userId, navigationContext);
 
     const endTime = performance.now();
     logger.info(`✅ Navigation context save completed in ${Math.round(endTime - startTime)}ms`);
   } catch (error) {
-    // If cache was stale, clear it so next attempt does a fresh lookup
-    settingsIdCache.delete(userId);
     logger.error('Error saving navigation context:', error);
     throw error;
   }

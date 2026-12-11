@@ -198,6 +198,13 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
             onClearFilters: clear,
           }}
         />
+        {feed.loadArchive && (
+          <ArchivePrompt
+            loaded={items.length}
+            total={feed.data?.pages[0]?.totalItems}
+            onLoad={feed.loadArchive}
+          />
+        )}
         {selected && (
           <button
             type="button"
@@ -317,11 +324,39 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
   );
 }
 
+function ArchivePrompt({
+  loaded,
+  total,
+  onLoad,
+}: {
+  loaded: number;
+  total?: number;
+  onLoad: () => void;
+}) {
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-2 text-sm">
+      <span>
+        {total && total > 0 ? `${loaded} of ${total} notes loaded` : `${loaded} notes loaded`}
+      </span>
+      <button type="button" className={textLinkActionClass} onClick={onLoad}>
+        Load all notes
+      </button>
+    </div>
+  );
+}
+
 function ProjectHistory({ note }: { note: Note }) {
   const query = useNotesFeed({ craft: note.kind, sourceId: note.source.id });
   const entries = query.archive?.data ?? query.data?.pages.flatMap(page => page.items) ?? [];
   return (
     <>
+      {query.loadArchive && (
+        <ArchivePrompt
+          loaded={entries.length}
+          total={query.data?.pages[0]?.totalItems}
+          onLoad={query.loadArchive}
+        />
+      )}
       {entries.map(entry => (
         <NotesFeedItem key={entry.id} item={entry} scoped />
       ))}

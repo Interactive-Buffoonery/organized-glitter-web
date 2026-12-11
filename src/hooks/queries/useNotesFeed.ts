@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getFileUrl } from '@/lib/pocketbase';
@@ -128,14 +129,18 @@ async function fetchNotesFeedPage({
   };
 }
 
+const AUTO_ARCHIVE_LIMIT = 300;
+
 export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFeedOptions = {}) {
   const { user } = useAuth();
   const userId = user?.id;
   const { enabled = true } = options;
   const isMergedFeed = !filters.craft || filters.craft === 'all';
 
+  const queryKey = queryKeys.notesFeed.list(userId || 'anonymous', filters);
+  const [requestedArchive, setRequestedArchive] = useState<string>();
   const feed = useInfiniteQuery<NotesFeedPageResult>({
-    queryKey: queryKeys.notesFeed.list(userId || 'anonymous', filters),
+    queryKey,
     meta: { notesSurface: filters.sourceId ? 'history' : 'feed' },
     queryFn: ({ pageParam }) =>
       fetchNotesFeedPage({ userId: userId!, pageParam: pageParam as NotesFeedPageParam, filters }),
@@ -151,14 +156,21 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
     },
   });
 
-  // Keep first paint paginated. Only longer journals need a second, reduced-field
-  // query to find projects, months and text beyond the visible page.
+  const total = feed.data?.pages[0]?.totalItems;
+  const scope = JSON.stringify(queryKey);
+  const autoLoad = total !== undefined && total > 0 && total <= AUTO_ARCHIVE_LIMIT;
+  const loadFullArchive = autoLoad || requestedArchive === scope;
   const archive = useQuery({
-    queryKey: [...queryKeys.notesFeed.list(userId || 'anonymous', filters), 'archive'],
+    queryKey: [...queryKey, 'archive'],
     meta: { notesSurface: filters.sourceId ? 'history_archive' : 'archive' },
     queryFn: async () =>
       (await NotesFeedService.archive({ userId: userId!, ...filters })).map(toFeedItem),
-    enabled: !!userId && enabled && feed.hasNextPage,
+    enabled: !!userId && enabled && feed.hasNextPage && loadFullArchive,
   });
-  return { ...feed, archive: feed.hasNextPage ? archive : undefined };
+  return {
+    ...feed,
+    archive: feed.hasNextPage && loadFullArchive ? archive : undefined,
+    loadArchive:
+      feed.hasNextPage && !loadFullArchive ? () => setRequestedArchive(scope) : undefined,
+  };
 }

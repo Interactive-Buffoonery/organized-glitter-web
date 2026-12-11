@@ -101,10 +101,9 @@ async function main() {
   });
   copyFileSync(cachedBinary, binary);
   chmodSync(binary, 0o755);
-  copyFileSync(
-    path.join(rootDir, 'pb_hooks', 'auth_sign_in_methods.pb.js'),
-    path.join(hooksDir, 'auth_sign_in_methods.pb.js')
-  );
+  for (const file of ['auth_sign_in_methods.pb.js', 'record_request_observer.js']) {
+    copyFileSync(path.join(rootDir, 'pb_hooks', file), path.join(hooksDir, file));
+  }
   upsertLocalPocketBaseSuperuser({
     pocketbaseBinary: binary,
     localDir: dataDir,

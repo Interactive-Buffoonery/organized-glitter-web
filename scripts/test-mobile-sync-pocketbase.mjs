@@ -42,7 +42,10 @@ const server = spawn(
     `--hooksDir=${hooksDir}`,
     '--automigrate=false',
   ],
-  { stdio: ['ignore', 'pipe', 'pipe'] }
+  {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, POSTHOG_PROJECT_KEY: '' },
+  }
 );
 server.stdout.on('data', chunk => (output += chunk.toString()));
 server.stderr.on('data', chunk => (output += chunk.toString()));

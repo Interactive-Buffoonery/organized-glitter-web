@@ -106,6 +106,16 @@ function alertUnresolved(app) {
       tx.save(job);
     }
   });
+  // Report after the acknowledgement commits: an HTTP call must not hold the
+  // write transaction open. The log line above stays the durable signal.
+  try {
+    if (total) {
+      require(`${__hooks}/posthog_reporter.js`).report(app, 'account_deletion_unresolved', {
+        count: total,
+        categories: JSON.stringify(counts),
+      });
+    }
+  } catch (_) {}
   return total;
 }
 

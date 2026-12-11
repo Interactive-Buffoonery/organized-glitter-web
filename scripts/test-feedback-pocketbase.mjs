@@ -69,7 +69,7 @@ const server = spawn(
   ],
   {
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, FEEDBACK_TO_EMAIL: fromFile ? '' : recipient },
+    env: { ...process.env, POSTHOG_PROJECT_KEY: '', FEEDBACK_TO_EMAIL: fromFile ? '' : recipient },
   }
 );
 server.stdout.on('data', chunk => (output += chunk.toString()));

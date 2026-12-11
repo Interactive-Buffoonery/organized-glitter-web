@@ -119,6 +119,46 @@ behind a module resource error.
 Do not route this through `analytics-escape-hatch` or `posthog-js`. Keep stacks in `console.error`
 only; the recovery UI must not render `#error-details` or raw exception text.
 
+## Server failure signals
+
+PocketBase hooks report failures that never reach the browser's error handlers. Code:
+`pb_hooks/posthog_reporter.js`, `pb_hooks/record_request_observer.js`.
+
+| Event                         | Sent when                                                                                                                             | Properties                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `server_request_failed`       | A record API request ends with a 5xx, or with a hook crash that PocketBase returns as a 400 (for example "Failed to create record."). | `route`, `collection`, `status`, `error_class` |
+| `server_cron_failed`          | `account_deletion_posthog`, `apple_grant_revocation` or `completed_account_deletion_retention` throws.                                | `job`, `error_class`                           |
+| `account_deletion_unresolved` | The account deletion worker raises its daily unresolved-cleanup alert. One event per alert.                                           | `count`, `categories`                          |
+
+Every event also carries `environment` (`production`, `preview`, `local` or `other`). `route` is
+the matched pattern, such as `POST /api/collections/{collection}/records`, never the request
+path. `collection` is the resolved collection name. `error_class` is a standard script error
+class (`TypeError`, `GoError` and so on) or `Error`; messages are never sent. `categories` is a JSON object of counts keyed by the worker's fixed reason list. Events use `distinct_id: "server"`
+with `$process_person_profile: false` and GeoIP disabled, so they carry no user, record,
+email or request data and are not linked to any person.
+
+Requests are observed from the record create, update, delete, list and view request hooks.
+A global `routerUse` middleware is not used because it would hold a JS VM for every open
+realtime connection. Custom routes, auth, file and batch requests are not covered.
+
+PocketBase loads hook files in no fixed order, and handlers run in the order they were bound.
+Every hook file that binds a record request hook must start with
+``require(`${__hooks}/record_request_observer.js`)`` so the observer runs before every other
+record request hook and also sees their crashes. `test/pb-hooks/observability.pb.test.js`
+enforces this.
+
+A 400 is reported only when its cause is a script exception. Validation failures, rule
+denials, hook rejections (`BadRequestError`), 401, 403 and 404 responses are not reported. Record `onRecordAfter*Error` hooks are not used: in PocketBase 0.43 they fire for
+every failed save, including validation, and would report a crash twice. Reporting never
+throws, waits at most 3 seconds, and always re-throws the original request error.
+
+Settings, read from the PocketBase environment or `hook-settings-private/config.json`:
+
+- `POSTHOG_PROJECT_KEY`: the public project key, the same value as `VITE_PUBLIC_POSTHOG_KEY`.
+  Reporting is off without it.
+- `POSTHOG_ENVIRONMENT`: `production`, `preview` or `local`. Other values report `other`.
+- `POSTHOG_HOST`: optional, defaults to `https://us.i.posthog.com`.
+
 ## Coverage map
 
 | Area               | Current coverage                                                                                  | Notes                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -139,6 +179,7 @@ only; the recovery UI must not render `#error-details` or raw exception text.
 | Profile/settings   | vertical preference updates                                                                       | Theme and account changes are pageview-only unless a product question justifies more.                                                                                                                                                                                                                                                                                                              |
 | Public/legal pages | pageviews only                                                                                    | No explicit action events.                                                                                                                                                                                                                                                                                                                                                                         |
 | Support page       | `tip_link_clicked`, `support_alternative_clicked`, pageviews of `/support` and `/support/success` | `amount` is the preset (2, 3, 5, 10) or `custom`; `action` is `feedback` or `app_store_review`. Sent by beacon because each link leaves the page. Stripe owns payment amounts and receipts, so no payment details, emails, or Stripe IDs.                                                                                                                                                          |
+| Server health      | `server_request_failed`, `server_cron_failed`, `account_deletion_unresolved`                      | Sent by PocketBase hooks with fixed labels only. See [Server failure signals](#server-failure-signals).                                                                                                                                                                                                                                                                                            |
 | Errors             | `$exception` via app and route error handlers                                                     | Manual exceptions carry platform, environment, and validated release for deploy filtering. Do not include user-entered content in error properties.                                                                                                                                                                                                                                                |
 
 ## Manual exception privacy

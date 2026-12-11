@@ -14,6 +14,6 @@ it('searches past the first page while respecting the selected source and photo 
     imageUrl: index === 31 ? undefined : '/photo.jpg',
     content: (index >= 30 ? 'Pink **clouds**' : 'Water') as MarkdownString,
   }));
-  const filters = { sourceId: 'kit', year: 'all', photosOnly: true, search: ' CLOUDS ' };
+  const filters = { sourceKey: 'diamond:kit', year: 'all', photosOnly: true, search: ' CLOUDS ' };
   expect(selectNotes(notes, filters).map(note => note.id)).toEqual(['32']);
 });

@@ -4,6 +4,7 @@ import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { noteSourceKey } from './noteArchive';
 import { SourceCover } from './NotesFeedItem';
 
 interface ProjectProps {
@@ -47,10 +48,10 @@ export function ProjectPicker({ projects, selected, onSelect }: ProjectProps) {
           {matches.map(item => (
             <button
               type="button"
-              key={item.source.id}
-              aria-pressed={item.source.id === selected}
+              key={noteSourceKey(item)}
+              aria-pressed={noteSourceKey(item) === selected}
               onClick={() => {
-                onSelect(item.source.id);
+                onSelect(noteSourceKey(item));
                 setOpen(false);
                 setTerm('');
               }}
@@ -116,11 +117,11 @@ export function ProjectStrip({ projects, selected, onSelect }: ProjectProps) {
         {projects.map(item => (
           <button
             type="button"
-            key={item.source.id}
+            key={noteSourceKey(item)}
             title={item.source.title}
-            aria-pressed={item.source.id === selected}
+            aria-pressed={noteSourceKey(item) === selected}
             className="group aria-pressed:text-link flex w-[70px] shrink-0 snap-start flex-col items-center gap-2 text-xs font-medium sm:w-[82px] sm:text-[13px]"
-            onClick={() => onSelect(item.source.id === selected ? 'all' : item.source.id)}
+            onClick={() => onSelect(noteSourceKey(item) === selected ? 'all' : noteSourceKey(item))}
           >
             <span className="group-hover:ring-primary group-aria-pressed:ring-primary ring-offset-background inline-flex rounded-full ring-offset-2 group-hover:ring-2 group-aria-pressed:ring-2">
               <SourceCover item={item} large />

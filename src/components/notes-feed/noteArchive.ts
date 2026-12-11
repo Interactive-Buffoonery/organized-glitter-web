@@ -1,10 +1,14 @@
 import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 import type { NotesFeedItem } from '@/hooks/queries/useNotesFeed';
 
+export function noteSourceKey(item: NotesFeedItem) {
+  return `${item.kind}:${item.source.id}`;
+}
+
 export function selectNotes(
   items: NotesFeedItem[],
   filters: {
-    sourceId: string;
+    sourceKey: string;
     year: string;
     photosOnly: boolean;
     search: string;
@@ -12,7 +16,7 @@ export function selectNotes(
 ) {
   const term = filters.search.trim().toLowerCase();
   return items.filter(item => {
-    if (filters.sourceId !== 'all' && item.source.id !== filters.sourceId) return false;
+    if (filters.sourceKey !== 'all' && noteSourceKey(item) !== filters.sourceKey) return false;
     if (filters.year !== 'all' && !item.date.startsWith(filters.year)) return false;
     if (filters.photosOnly && !item.imageUrl) return false;
     return (

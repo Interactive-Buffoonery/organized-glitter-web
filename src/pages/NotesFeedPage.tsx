@@ -8,7 +8,7 @@ import { NotesTimeline } from '@/components/notes-feed/NotesTimeline';
 import { NotesFeedItem } from '@/components/notes-feed/NotesFeedItem';
 import { ProjectPicker, ProjectStrip } from '@/components/notes-feed/NotesProjects';
 import { MonthIndex, NotesSearch } from '@/components/notes-feed/NotesArchiveNav';
-import { selectNotes } from '@/components/notes-feed/noteArchive';
+import { noteSourceKey, selectNotes } from '@/components/notes-feed/noteArchive';
 import {
   groupItemsByMonth,
   getNotesMonthAnchorId,
@@ -51,7 +51,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
   const [tab, setTab] = useState<NotesFeedTab>('all');
   const craft = diamond && coloring ? tab : diamond ? 'diamond' : coloring ? 'coloring' : 'all';
   const [year, setYear] = useState('all');
-  const [sourceId, setSource] = useState('all');
+  const [sourceKey, setSource] = useState('all');
   const [photosOnly, setPhotos] = useState(false);
   const [search, setSearch] = useState('');
   const term = useDeferredValue(search);
@@ -62,7 +62,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
   const [jump, setJump] = useState<string | null>(null);
   const feed = useNotesFeed(
     // Keep the selected project available to the composer even if it has no photos.
-    { craft, hasImage: (photosOnly && sourceId === 'all') || undefined },
+    { craft, hasImage: (photosOnly && sourceKey === 'all') || undefined },
     { enabled: diamond || coloring }
   );
   const items = useMemo(
@@ -71,17 +71,21 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
   );
   const projects = useMemo(() => {
     const unique = new Map<string, Note>();
-    for (const note of items) if (!unique.has(note.source.id)) unique.set(note.source.id, note);
+    for (const note of items)
+      if (!unique.has(noteSourceKey(note))) unique.set(noteSourceKey(note), note);
     return [...unique.values()];
   }, [items]);
   const sources = useMemo(
-    () => projects.map(note => note.source).sort((a, b) => a.title.localeCompare(b.title)),
+    () =>
+      projects
+        .map(note => ({ id: noteSourceKey(note), title: note.source.title }))
+        .sort((a, b) => a.title.localeCompare(b.title)),
     [projects]
   );
-  const selected = projects.find(note => note.source.id === sourceId);
+  const selected = projects.find(note => noteSourceKey(note) === sourceKey);
   const matches = useMemo(
-    () => selectNotes(items, { sourceId, search: term, photosOnly: grid || photosOnly, year }),
-    [items, sourceId, term, grid, photosOnly, year]
+    () => selectNotes(items, { sourceKey, search: term, photosOnly: grid || photosOnly, year }),
+    [items, sourceKey, term, grid, photosOnly, year]
   );
   const groups = useMemo(() => groupItemsByMonth(matches), [matches]);
   const offset = start < matches.length ? start : 0;
@@ -90,7 +94,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
     [matches, offset, limit]
   );
   const unavailable = feed.hasNextPage && !feed.archive?.data;
-  const count = Number(year !== 'all') + Number(sourceId !== 'all') + Number(photosOnly);
+  const count = Number(year !== 'all') + Number(sourceKey !== 'all') + Number(photosOnly);
   const filtered = count > 0 || tab !== 'all' || !!search.trim() || grid;
 
   function resetWindow() {
@@ -132,7 +136,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
     });
     return () => cancelAnimationFrame(frame);
   }, [jump]);
-  const projectProps = { projects, selected: sourceId, onSelect: choose };
+  const projectProps = { projects, selected: sourceKey, onSelect: choose };
   const controls = { search, onSearch, groups, onJump };
   return (
     <div className="relative mx-auto max-w-[1280px] px-3 py-5 sm:px-6">
@@ -145,7 +149,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
             {projects.length > 0 && <ProjectPicker {...projectProps} />}
             <AddNoteCTA
               visibleTab={selected?.kind ?? craft}
-              sourceId={sourceId}
+              sourceId={selected?.source.id ?? 'all'}
               verticals={{ diamond_painting: diamond, coloring_books: coloring }}
               target={
                 selected?.kind === 'diamond'
@@ -173,7 +177,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
             canUseDiamond: diamond,
             canUseColoring: coloring,
             year,
-            sourceId,
+            sourceId: sourceKey,
             photosOnly,
             sources,
             hasActiveFilters: filtered,

@@ -240,6 +240,23 @@ describe('NotesFeedPage', () => {
     );
   });
 
+  it('separates a book and a painting with the same record ID', async () => {
+    const user = userEvent.setup();
+    const painting = sampleItems[1];
+    const book = sampleItems[2];
+    useNotesFeedMock.mockReturnValue(
+      makeQueryResult([painting, { ...book, source: { ...book.source, id: painting.source.id } }])
+    );
+    renderNotesPage();
+
+    await user.click(screen.getByRole('button', { name: book.source.title, pressed: false }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('article')).toHaveTextContent(book.source.title);
+    await user.click(screen.getByRole('button', { name: painting.source.title, pressed: false }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('article')).toHaveTextContent(painting.source.title);
+  });
+
   it('keeps a text-only book selected when the photo filter hides its notes', async () => {
     const user = userEvent.setup();
     renderNotesPage();

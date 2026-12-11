@@ -386,12 +386,19 @@ try {
   } finally {
     legacyDb.close();
   }
+  await assert.rejects(
+    ownerProjects.update(poisoned.id, { title: 'Blocked legacy edit' }),
+    error => error.status === 404,
+    'web edits of a legacy foreign relation are rejected before cleanup'
+  );
   const migrationsDir = path.join(directory, 'migrations');
   mkdirSync(migrationsDir);
-  copyFileSync(
-    path.join(root, 'pb_migrations', '1792400000_clear_foreign_taxonomy_sort_names.js'),
-    path.join(migrationsDir, '1792400000_clear_foreign_taxonomy_sort_names.js')
-  );
+  for (const migration of [
+    '1792400000_clear_foreign_taxonomy_sort_names.js',
+    '1796500000_clear_foreign_project_relations.js',
+  ]) {
+    copyFileSync(path.join(root, 'pb_migrations', migration), path.join(migrationsDir, migration));
+  }
   const dateMigration = '1795269700_backfill_project_date_sort_sentinels.js';
   copyFileSync(
     path.join(root, 'pb_migrations', dateMigration),
@@ -458,9 +465,17 @@ try {
   }
   await assertFinishDateCounts();
   await ownerProjects.delete(datedProject.id);
-  assertNoForeignSortNames(
-    await admin.collection('projects').getOne(poisoned.id),
-    'after legacy cleanup migration'
+  const cleanedLegacy = await admin.collection('projects').getOne(poisoned.id);
+  assertNoForeignSortNames(cleanedLegacy, 'after legacy cleanup migration');
+  assert.deepEqual([cleanedLegacy.company, cleanedLegacy.artist], ['', '']);
+  assert.equal(
+    (await ownerProjects.update(poisoned.id, { title: 'Editable legacy' })).title,
+    'Editable legacy'
+  );
+  assert.equal(
+    (await admin.collection('projects').getOne(ownedSortProject.id)).company,
+    sortCompany.id,
+    'owned relations survive the cleanup'
   );
   assert.equal(
     (await admin.collection('projects').getOne(ownedSortProject.id)).company_name_sort,

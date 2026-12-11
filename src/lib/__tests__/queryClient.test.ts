@@ -4,6 +4,11 @@ import { ClientResponseError } from 'pocketbase';
 
 const { mockCapture } = vi.hoisted(() => ({ mockCapture: vi.fn() }));
 vi.mock('@/services/analytics-escape-hatch', () => ({ capture: mockCapture }));
+const session = vi.hoisted(() => ({ current: 1 }));
+vi.mock('@/services/auth/sessionIdentity', () => ({
+  captureSessionIdentity: () => ({ epoch: session.current }),
+  isCurrentSessionIdentity: ({ epoch }: { epoch: number }) => epoch === session.current,
+}));
 
 import { queryClient } from '@/lib/queryClient';
 
@@ -62,4 +67,18 @@ describe('queryClient mutation_failed', () => {
       expect(failedEvents()).toEqual([]);
     }
   );
+
+  it('skips a failure that lands after the account changed', async () => {
+    await new MutationObserver(queryClient, {
+      mutationFn: () => {
+        session.current += 1;
+        return Promise.reject(new Error('x'));
+      },
+      meta: { label: 'tag_update' },
+    })
+      .mutate()
+      .catch(() => undefined);
+
+    expect(failedEvents()).toEqual([]);
+  });
 });

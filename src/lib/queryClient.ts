@@ -2,6 +2,11 @@ import { MutationCache, QueryClient, type Mutation } from '@tanstack/react-query
 import { ClientResponseError } from 'pocketbase';
 import { capture } from '@/services/analytics-escape-hatch';
 import { AnalyticsEvent } from '@/services/analytics-events';
+import {
+  captureSessionIdentity,
+  isCurrentSessionIdentity,
+  type SessionIdentity,
+} from '@/services/auth/sessionIdentity';
 import { isSessionChangedError } from '@/services/auth/sessionRecovery';
 import { isNonRetryableError, normalizeError } from '@/services/errors';
 import { createLogger } from '@/utils/logger';
@@ -21,22 +26,26 @@ export const defaultQueryRetry = (failureCount: number, error: unknown): boolean
   return failureCount < 2;
 };
 
+type AnyMutation = Mutation<unknown, unknown, unknown>;
+
 /** Project create and update already report through project_save_failed. */
 const PROJECT_SAVE_LABELS = new Set(['project_create', 'project_update']);
 
-function getMutationLabel(mutation: Mutation<unknown, unknown, unknown>): string {
+function getMutationLabel(mutation: AnyMutation): string {
   const label = mutation.meta?.label;
   if (typeof label === 'string') return label;
   const key = mutation.options.mutationKey?.[0];
   return typeof key === 'string' ? key : 'unknown';
 }
 
+/** A failure that lands after an account switch belongs to the previous account. */
+const mutationSessions = new WeakMap<AnyMutation, SessionIdentity>();
+
 /** Sends a stable label, error class and status only: messages can hold user text. */
-function reportMutationFailure(
-  error: unknown,
-  mutation: Mutation<unknown, unknown, unknown>
-): void {
+function reportMutationFailure(error: unknown, mutation: AnyMutation): void {
   const label = getMutationLabel(mutation);
+  const session = mutationSessions.get(mutation);
+  if (session && !isCurrentSessionIdentity(session)) return;
   if (PROJECT_SAVE_LABELS.has(label) || isSessionChangedError(error)) return;
   const status = normalizeError(error).status;
   capture(AnalyticsEvent.MUTATION_FAILED, {
@@ -53,6 +62,9 @@ function reportMutationFailure(
 
 export const queryClient = new QueryClient({
   mutationCache: new MutationCache({
+    onMutate: (_variables, mutation) => {
+      mutationSessions.set(mutation, captureSessionIdentity());
+    },
     onError: (error, _variables, _onMutateResult, mutation) =>
       reportMutationFailure(error, mutation),
   }),

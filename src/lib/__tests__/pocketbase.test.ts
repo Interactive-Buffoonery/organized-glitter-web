@@ -264,6 +264,22 @@ describe('src/lib/pocketbase', () => {
       expect(failedEvents()[0]?.[1]).toMatchObject({ status: 400, has_field_errors: true });
     });
 
+    it('does not report a failure from a session that has since changed', async () => {
+      pb.authStore.save('token-a', { id: 'account-a', collectionName: 'users' });
+      Object.defineProperty(pb.authStore, 'isValid', { configurable: true, get: () => true });
+      const options: SendOptions = { method: 'PATCH' };
+      await pb.beforeSend!('https://example.test/api/collections/projects/records/id', options);
+      pb.authStore.save('token-b', { id: 'account-b', collectionName: 'users' });
+
+      try {
+        pb.afterSend!(failedResponse(500, '/api/collections/projects/records/id'), {}, options);
+        expect(failedEvents()).toEqual([]);
+      } finally {
+        pb.authStore.clear();
+        Reflect.deleteProperty(pb.authStore, 'isValid');
+      }
+    });
+
     it.each([401, 404, 429])('does not capture api_request_failed for %i', status => {
       pb.afterSend!(failedResponse(status, '/api/collections/projects/records'), {}, {});
       if (status === 429) pb.afterSend!(new Response('{}', { status: 200 }), {});

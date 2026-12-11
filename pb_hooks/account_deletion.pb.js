@@ -49,11 +49,13 @@ cronAdd('completed_account_deletion_retention', '15 * * * *', () => {
   try {
     require(`${__hooks}/account_deletion.js`).maintainRetention($app);
   } catch (error) {
-    const reporter = require(`${__hooks}/posthog_reporter.js`);
-    reporter.report($app, 'server_cron_failed', {
-      job: 'completed_account_deletion_retention',
-      error_class: reporter.errorClass(error),
-    });
+    try {
+      const reporter = require(`${__hooks}/posthog_reporter.js`);
+      reporter.report($app, 'server_cron_failed', {
+        job: 'completed_account_deletion_retention',
+        error_class: reporter.errorClass(error),
+      });
+    } catch (_) {}
     throw error;
   }
 });
@@ -87,10 +89,12 @@ cronAdd('account_deletion_posthog', '*/5 * * * *', () => {
     require(`${__hooks}/account_deletion_posthog.js`).processPending($app);
   } catch (error) {
     $app.logger().warn('Account deletion worker failed.', 'reason', 'worker_failure');
-    const reporter = require(`${__hooks}/posthog_reporter.js`);
-    reporter.report($app, 'server_cron_failed', {
-      job: 'account_deletion_posthog',
-      error_class: reporter.errorClass(error),
-    });
+    try {
+      const reporter = require(`${__hooks}/posthog_reporter.js`);
+      reporter.report($app, 'server_cron_failed', {
+        job: 'account_deletion_posthog',
+        error_class: reporter.errorClass(error),
+      });
+    } catch (_) {}
   }
 });

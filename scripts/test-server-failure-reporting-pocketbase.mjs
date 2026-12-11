@@ -1,6 +1,7 @@
 // Boots the pinned PocketBase binary with the real hooks and a loopback
 // capture server. Pins how 0.43 surfaces a crashing record hook (400 with no
-// field data) and that the middleware reports it exactly once, without user data.
+// field data) and that the record request hooks report it exactly once, without
+// user data.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -108,6 +109,13 @@ try {
     passwordConfirm: password,
     verified: true,
   });
+  const stranger = await admin.collection('users').create({
+    email: 'server-failures-stranger@example.test',
+    username: 'serverfailuresstranger',
+    password,
+    passwordConfirm: password,
+    verified: true,
+  });
   const client = new PocketBase(url);
   client.autoCancellation(false);
   await client.collection('users').authWithPassword(user.email, password);
@@ -126,8 +134,16 @@ try {
     assert.ok(error.response.data.status, 'validation failures carry field data');
     return true;
   });
+  await assert.rejects(projects.create({ ...project('Not mine'), user: stranger.id }), error => {
+    assert.equal(error.status, 400);
+    return true;
+  });
   await settle();
-  assert.deepEqual(captured, [], 'successes, hook rejections and validation stay unreported');
+  assert.deepEqual(
+    captured,
+    [],
+    'successes, hook rejections, validation and create-rule denials stay unreported'
+  );
 
   const crashes = [
     [() => projects.create(project(crashTitle)), 'POST', 'Failed to create record.'],

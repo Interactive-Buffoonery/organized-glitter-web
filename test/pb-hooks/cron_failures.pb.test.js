@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { loadReporter, sentPayloads } from './posthogReporter.js';
 
-function loadCrons(file, workers) {
+function loadCrons(file, workers, { reporterLoads = true } = {}) {
   const { reporter, send } = loadReporter();
   const crons = {};
   const warn = vi.fn();
@@ -19,7 +19,10 @@ function loadCrons(file, workers) {
     onRecordDelete: vi.fn(),
     onRecordDeleteRequest: vi.fn(),
     require: path => {
-      if (path === '/hooks/posthog_reporter.js') return reporter;
+      if (path === '/hooks/posthog_reporter.js') {
+        if (reporterLoads) return reporter;
+        throw new SyntaxError('reporter failed to load');
+      }
       const name = path.replace('/hooks/', '');
       if (workers[name]) return workers[name];
       throw new Error(`Unexpected require: ${path}`);
@@ -74,6 +77,16 @@ describe('cron failure reporting', () => {
         }),
       }),
     ]);
+  });
+
+  it('keeps the original cron error when the reporter fails to load', () => {
+    const { crons } = loadCrons(
+      'account_deletion.pb.js',
+      { 'account_deletion.js': { maintainRetention: failing } },
+      { reporterLoads: false }
+    );
+
+    expect(() => crons.completed_account_deletion_retention()).toThrow(TypeError);
   });
 
   it('stays quiet when cron jobs succeed', () => {

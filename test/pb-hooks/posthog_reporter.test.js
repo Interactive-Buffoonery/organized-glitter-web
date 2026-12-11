@@ -96,6 +96,8 @@ describe('errorClass', () => {
     ['an exception string', 'ReferenceError: secret is not defined', 'ReferenceError'],
     ['a Go error string', 'sql: no rows in result set', 'Error'],
     ['a class name mid-message', 'Note: TypeError in the middle', 'Error'],
+    ['a rule denial', 'create rule failure: sql: no rows in result set', 'Error'],
+    ['an unknown class-like prefix', 'SecretTokenError: abc', 'Error'],
     ['a worker outcome object', { reason: 'transport' }, 'Error'],
     ['null', null, 'Error'],
     [

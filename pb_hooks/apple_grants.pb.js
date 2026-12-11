@@ -87,10 +87,12 @@ cronAdd('apple_grant_revocation', '*/5 * * * *', () => {
     $app
       .logger()
       .warn('Apple revocation worker failed.', 'reason', 'apple_revocation_worker_failed');
-    const reporter = require(`${__hooks}/posthog_reporter.js`);
-    reporter.report($app, 'server_cron_failed', {
-      job: 'apple_grant_revocation',
-      error_class: reporter.errorClass(error),
-    });
+    try {
+      const reporter = require(`${__hooks}/posthog_reporter.js`);
+      reporter.report($app, 'server_cron_failed', {
+        job: 'apple_grant_revocation',
+        error_class: reporter.errorClass(error),
+      });
+    } catch (_) {}
   }
 });

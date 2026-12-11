@@ -187,6 +187,7 @@ export const useCreateSpin = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'spin_create' },
     mutationFn: async (
       params: CreateSpinMutationParams
     ): Promise<RandomizerSpinsResponse<RandomizerSpinMetadata | null, string[]>> => {

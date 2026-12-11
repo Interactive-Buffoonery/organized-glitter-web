@@ -102,6 +102,7 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
   const userTimezone = useUserTimezone();
 
   return useMutation({
+    meta: { label: 'project_field_update' },
     scope: config.scope,
     mutationFn: async (input: TInput) => {
       if (!user?.id) {

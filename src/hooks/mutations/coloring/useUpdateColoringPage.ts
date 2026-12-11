@@ -50,6 +50,7 @@ export function useUpdateColoringPage(
   const queryClient = useQueryClient();
   const userTimezone = useUserTimezone();
   return useMutation<ColoringPageDTO, Error, UpdateColoringPageVariables, Context>({
+    meta: { label: 'coloring_page_update' },
     mutationFn: ({ pageId, command }) => {
       const currentPage = getCachedColoringPage(queryClient, pageId);
       assertColoringPageLifecycleDateRange(

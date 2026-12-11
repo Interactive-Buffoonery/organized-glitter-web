@@ -33,6 +33,7 @@ const getColoringMediumAnalyticsProperties = (medium: ColoringMediumRecord) => (
 export function useCreateColoringMedium() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { label: 'coloring_medium_create' },
     mutationFn: (input: ColoringMediumFormValues) =>
       ColoringMediumsService.createColoringMedium(input),
     onSuccess: medium => {
@@ -45,6 +46,7 @@ export function useCreateColoringMedium() {
 export function useUpdateColoringMedium() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { label: 'coloring_medium_update' },
     mutationFn: ({ id, input }: { id: string; input: Partial<ColoringMediumFormValues> }) =>
       ColoringMediumsService.updateColoringMedium(id, input),
     onSuccess: medium => {
@@ -62,6 +64,7 @@ export function useUpdateColoringMedium() {
 export function useDeleteColoringMedium() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { label: 'coloring_medium_delete' },
     mutationFn: (id: string) => ColoringMediumsService.deleteColoringMedium(id),
     onSuccess: () => {
       capture(AnalyticsEvent.COLORING_MEDIUM_DELETED);

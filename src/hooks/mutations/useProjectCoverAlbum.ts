@@ -8,6 +8,7 @@ export function useProjectCoverAlbum(projectId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { label: 'project_cover_album' },
     mutationFn: (command: CoverAlbumCommand) =>
       projectsService.updateCoverAlbum(projectId, command),
     onSettled: () =>

@@ -7,6 +7,7 @@ import { AnalyticsEvent } from '@/services/analytics-events';
 export function useCreateBookPublisher() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { label: 'book_publisher_create' },
     mutationFn: (input: { name: string; website_url?: string }) =>
       BookPublishersService.createIfNotExists(input),
     onSuccess: (_data, variables) => {

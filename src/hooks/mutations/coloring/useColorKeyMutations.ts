@@ -35,6 +35,7 @@ function settle(
 export function useCreateColorKey(pageId: string, userId: string) {
   const client = useQueryClient();
   return useMutation({
+    meta: { label: 'color_key_create' },
     mutationFn: (input: ColorKeyInput) => ColorKeysService.create(pageId, userId, input),
     onSuccess: created =>
       settle(client, userId, pageId, {
@@ -48,6 +49,7 @@ export function useCreateColorKey(pageId: string, userId: string) {
 export function useUpdateColorKey(pageId: string, userId: string) {
   const client = useQueryClient();
   return useMutation({
+    meta: { label: 'color_key_update' },
     mutationFn: ({ id, input }: { id: string; input: Partial<ColorKeyInput> }) =>
       ColorKeysService.update(id, userId, input),
     onSuccess: saved => {
@@ -68,6 +70,7 @@ export function useDeleteColorKey(pageId: string, userId: string) {
   const client = useQueryClient();
   const key = colorKeysKey(userId, pageId);
   return useMutation({
+    meta: { label: 'color_key_delete' },
     mutationFn: (id: string) => ColorKeysService.remove(id, userId),
     onMutate: async id => {
       await client.cancelQueries({ queryKey: key });
@@ -91,6 +94,7 @@ export function useReorderColorKeys(pageId: string, userId: string) {
   const client = useQueryClient();
   const key = colorKeysKey(userId, pageId);
   return useMutation({
+    meta: { label: 'color_key_reorder' },
     mutationFn: async (ordered: ColorKey[]) => {
       const saved: ColorKey[] = [];
       try {
@@ -135,6 +139,7 @@ export function useReorderColorKeys(pageId: string, userId: string) {
 export function useSetupColorKeys(pageId: string, userId: string) {
   const client = useQueryClient();
   return useMutation({
+    meta: { label: 'color_key_setup' },
     mutationFn: (symbols: string[]) => ColorKeysService.setup(pageId, userId, symbols),
     onSuccess: created => settle(client, userId, pageId, { update: () => created }),
     onError: () => settle(client, userId, pageId),
@@ -145,6 +150,7 @@ export function useSetupColorKeys(pageId: string, userId: string) {
 // ponytail: no invalidation; nothing cached lists requests, and the r: row it may add refreshes its own page.
 export function useCreateSymbolRequest(userId: string) {
   return useMutation({
+    meta: { label: 'symbol_request_create' },
     mutationFn: (input: SymbolRequestInput) => ColorKeysService.createRequest(userId, input),
     retry: false,
   });

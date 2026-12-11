@@ -1,5 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+require(`${__hooks}/record_request_observer.js`);
+
 // Authorization guard for the coloring_pages.mediums relation.
 //
 // The coloring_pages API rule authorizes writes on book.user == @request.auth.id

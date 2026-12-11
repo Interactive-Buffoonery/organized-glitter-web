@@ -23,6 +23,7 @@ function loadCrons(file, workers, { reporterLoads = true } = {}) {
         if (reporterLoads) return reporter;
         throw new SyntaxError('reporter failed to load');
       }
+      if (path === '/hooks/record_request_observer.js') return {};
       const name = path.replace('/hooks/', '');
       if (workers[name]) return workers[name];
       throw new Error(`Unexpected require: ${path}`);

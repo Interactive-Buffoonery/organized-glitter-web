@@ -206,6 +206,7 @@ export async function startAppleFixture({ extraHooks = [], testEnv = {} } = {}) 
           POSTHOG_ERASURE_HOST: '',
           POSTHOG_ERASURE_PROJECT_ID: '',
           POSTHOG_ERASURE_API_KEY: '',
+          POSTHOG_PROJECT_KEY: '',
           ...testEnv,
           TEST_APPLE_OAUTH_URL: oauthUrl,
           APPLE_NATIVE_CLIENT_ID: '',

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -27,17 +27,21 @@ function loadHooks({ send, reporterLoads = true } = {}) {
     },
   };
   for (const name of HOOKS) context[name] = handler => (registered[name] = handler);
-  vm.runInNewContext(readFileSync('pb_hooks/observability.pb.js', 'utf8'), context);
+  vm.runInNewContext(readFileSync('pb_hooks/record_request_observer.js', 'utf8'), context);
   return { registered, hook: registered.onRecordCreateRequest, send: sender };
 }
 
-function recordEvent({ next = vi.fn(), status = 200 } = {}) {
+function recordEvent({
+  next = vi.fn(),
+  status = 200,
+  pattern = 'POST /api/collections/{collection}/records',
+} = {}) {
   return {
     app: {},
     next,
     status: () => status,
     collection: { name: 'projects' },
-    requestEvent: { request: { pattern: 'POST /api/collections/{collection}/records' } },
+    requestEvent: { request: { pattern } },
   };
 }
 
@@ -58,6 +62,20 @@ function run(hook, event) {
 }
 
 describe('record request failure hooks', () => {
+  it('binds before every other record request hook', () => {
+    const binding = /\bon(Record(Create|Update|Delete|View)Request|RecordsListRequest)\(/;
+    const observer = 'require(`${__hooks}/record_request_observer.js`);';
+    const late = readdirSync('pb_hooks')
+      .filter(file => file.endsWith('.pb.js'))
+      .filter(file => {
+        const source = readFileSync(`pb_hooks/${file}`, 'utf8');
+        const first = source.search(binding);
+        const required = source.indexOf(observer);
+        return first !== -1 && (required === -1 || required > first);
+      });
+    expect(late).toEqual([]);
+  });
+
   it('registers on every record request hook', () => {
     expect(Object.keys(loadHooks().registered)).toEqual(HOOKS);
   });
@@ -71,13 +89,14 @@ describe('record request failure hooks', () => {
     expect(next).toHaveBeenCalledOnce();
   });
 
-  it('reports thrown and written 5xx responses only', () => {
+  it('reports thrown and written 5xx responses outside batches only', () => {
     const { hook, send } = loadHooks();
 
     run(hook, recordEvent({ next: throwing(apiError(500)) }));
     run(hook, recordEvent({ status: 502 }));
     run(hook, recordEvent({ status: 200 }));
     run(hook, recordEvent({ next: throwing(apiError(403)) }));
+    run(hook, recordEvent({ status: 500, pattern: '' }));
 
     expect(sentPayloads(send).map(payload => payload.properties)).toEqual([
       expect.objectContaining({ status: 500, collection: 'projects', error_class: 'Error' }),

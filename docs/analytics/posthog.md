@@ -122,7 +122,7 @@ only; the recovery UI must not render `#error-details` or raw exception text.
 ## Server failure signals
 
 PocketBase hooks report failures that never reach the browser's error handlers. Code:
-`pb_hooks/posthog_reporter.js`, `pb_hooks/observability.pb.js`.
+`pb_hooks/posthog_reporter.js`, `pb_hooks/record_request_observer.js`.
 
 | Event                         | Sent when                                                                                                                             | Properties                                     |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -139,7 +139,13 @@ email or request data and are not linked to any person.
 
 Requests are observed from the record create, update, delete, list and view request hooks.
 A global `routerUse` middleware is not used because it would hold a JS VM for every open
-realtime connection. Custom routes, auth and file requests are not covered.
+realtime connection. Custom routes, auth, file and batch requests are not covered.
+
+PocketBase loads hook files in no fixed order, and handlers run in the order they were bound.
+Every hook file that binds a record request hook must start with
+``require(`${__hooks}/record_request_observer.js`)`` so the observer runs before every other
+record request hook and also sees their crashes. `test/pb-hooks/observability.pb.test.js`
+enforces this.
 
 A 400 is reported only when its cause is a script exception. Validation failures, rule
 denials, hook rejections (`BadRequestError`), 401, 403 and 404 responses are not reported. Record `onRecordAfter*Error` hooks are not used: in PocketBase 0.43 they fire for

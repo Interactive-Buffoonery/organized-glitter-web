@@ -1,5 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+require(`${__hooks}/record_request_observer.js`);
+
 onRecordCreateRequest(e => {
   // Identity fields must always be server-asserted, so this hook does not
   // bypass for superusers the way the ownership and deletion guards do.

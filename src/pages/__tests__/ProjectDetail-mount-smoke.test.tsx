@@ -10,8 +10,6 @@
  * Scope:
  * - Catches mount-time crashes and error-boundary fallbacks on the detail
  *   page.
- * - Does NOT exercise the status-select change path (that's a full user
- *   flow, not a smoke test).
  */
 
 import '@testing-library/jest-dom/vitest';
@@ -312,6 +310,24 @@ afterEach(() => {
 describe('ProjectDetail behavior', () => {
   // ponytail: pay the cold page import once, outside the per-test timeout
   beforeAll(() => import('../ProjectDetail'), 60000);
+
+  it('identifies a saved kit status without sending project details', async () => {
+    const user = userEvent.setup();
+    const { default: ProjectDetail } = await import('../ProjectDetail');
+    renderWithProviders(<ProjectDetail />);
+    await user.click(await screen.findByRole('button', { name: 'Kit status: In Progress' }));
+    await user.click(screen.getByRole('button', { name: 'On Hold' }));
+    expect(notifyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Status Updated',
+        description: 'Kit status changed to On Hold',
+      })
+    );
+    expect(captureMock).toHaveBeenCalledWith('project_status_changed', {
+      new_status: 'onhold',
+      surface: 'project_detail',
+    });
+  });
 
   it.each(['loading', 'error'] as const)(
     'scrolls to the progress section when notes are %s',

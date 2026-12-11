@@ -16,6 +16,7 @@ const book = {
   id: 'book',
   title: 'Garden',
   totalPages: 24,
+  completedPages: 1,
   status: 'in_progress',
 } as ColoringBookDTO;
 const pages = Array.from({ length: 24 }, (_, index) => ({
@@ -60,6 +61,7 @@ describe('Coloring book pages', () => {
   it('filters the complete book while the All view is capped until expanded', async () => {
     const user = userEvent.setup();
     renderPages();
+    expect(screen.getByText('1 of 24 done')).toBeVisible();
     const allPages = screen.getByRole('button', { name: 'All 24' });
     expect(allPages).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(18);
@@ -116,21 +118,10 @@ describe('Coloring book pages', () => {
 describe('Coloring book sidebar', () => {
   it('renders no cover box for a book without a cover', () => {
     render(
-      <ColoringBookHero
-        book={book}
-        coverUrl=""
-        safeCompletedPages={1}
-        inProgressPages={3}
-        updatePending={false}
-        onStatusChange={vi.fn()}
-      />
+      <ColoringBookHero book={book} coverUrl="" updatePending={false} onStatusChange={vi.fn()} />
     );
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByText('No cover')).not.toBeInTheDocument();
-    expect(screen.queryByText('1 of 24 done')).not.toBeInTheDocument();
-    expect(
-      within(screen.getByText('done').parentElement!).getByRole('definition')
-    ).toHaveTextContent('1');
   });
 
   it('offers an Add action for each empty value and opens the existing edit flow', async () => {

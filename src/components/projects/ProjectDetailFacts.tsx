@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SpecStrip } from '@/components/shared/SpecStrip';
-import { useUpdateProjectDatesSectionMutation } from '@/hooks/mutations/useProjectDetailMutations';
+import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
+import { getVisibleProjectDates, PROJECT_DATES, formatKitDate } from './projectDetailDates';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import { formatDateInUserTimezone } from '@/utils/date/timezoneUtils';
-import type { DateFieldKey } from '@/hooks/mutations/projectCommands';
 import type { ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
@@ -36,7 +34,7 @@ export function ProjectByline({ project }: { project: ProjectType }) {
   );
 }
 
-export function ProjectSpecStrip({
+export function ProjectSpecs({
   project,
   onEdit,
   disabled = false,
@@ -45,89 +43,102 @@ export function ProjectSpecStrip({
   onEdit: (field: KitField) => void;
   disabled?: boolean;
 }) {
+  const items: { key: KitField; label: string; value?: string }[] = [
+    {
+      key: 'drillShape',
+      label: 'drill shape',
+      value: project.drillShape
+        ? project.drillShape[0].toUpperCase() + project.drillShape.slice(1)
+        : undefined,
+    },
+    {
+      key: 'size',
+      label: 'size',
+      value:
+        project.width || project.height
+          ? `${project.width ?? '?'} × ${project.height ?? '?'} cm`
+          : undefined,
+    },
+    { key: 'totalDiamonds', label: 'drills', value: project.totalDiamonds?.toLocaleString() },
+    { key: 'colorCount', label: 'colors', value: project.colorCount?.toLocaleString() },
+  ];
   return (
-    <SpecStrip
-      items={[
-        {
-          key: 'size',
-          label: 'size',
-          value:
-            project.width || project.height
-              ? `${project.width ?? '?'} × ${project.height ?? '?'} cm`
-              : undefined,
-        },
-        { key: 'totalDiamonds', label: 'drills', value: project.totalDiamonds?.toLocaleString() },
-        {
-          key: 'drillShape',
-          label: 'drill shape',
-          value: project.drillShape
-            ? project.drillShape[0].toUpperCase() + project.drillShape.slice(1)
-            : undefined,
-        },
-        { key: 'colorCount', label: 'colors', value: project.colorCount?.toLocaleString() },
-      ].map(item => ({ ...item, disabled, onEdit: () => onEdit(item.key as KitField) }))}
-    />
+    <dl className="text-sm">
+      {items.map(({ key, label, value }) => (
+        <div
+          key={key}
+          className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b"
+        >
+          <dt className="text-muted-foreground first-letter:uppercase">{label}</dt>
+          <dd className="min-w-0 text-right">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={disabled}
+              onClick={() => onEdit(key)}
+              aria-label={value ? `Edit ${value} ${label}` : `Add ${label}`}
+              className="h-auto min-h-11 max-w-full min-w-11 justify-end px-0 text-right whitespace-normal"
+            >
+              {value || <span className="text-primary">Add</span>}
+            </Button>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-export function StatusDatePrompt({
+export function ProjectDateRows({
   project,
-  onPickDate,
-  disabled = false,
+  primary = false,
 }: {
   project: ProjectType;
-  onPickDate: (key: DateFieldKey) => void;
-  disabled?: boolean;
+  primary?: boolean;
 }) {
-  const updateDates = useUpdateProjectDatesSectionMutation();
   const timezone = useUserTimezone();
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const key =
+  const [editor, setEditor] = useState<TimelineDateEditorState | null>(null);
+  const activeKey =
     project.status === 'completed'
       ? 'dateCompleted'
-      : project.status === 'progress'
+      : project.status === 'progress' || project.status === 'onhold'
         ? 'dateStarted'
         : null;
-  const identity = `${project.id}:${project.status}`;
-  if (!key || project[key] || dismissed === identity) return null;
+  const visible = getVisibleProjectDates(project);
+  const dates = PROJECT_DATES.filter(date =>
+    primary
+      ? date.key === activeKey
+      : date.key !== activeKey &&
+        (date.key === 'datePurchased' || date.key === 'dateReceived' || visible.includes(date))
+  );
+  if (!dates.length) return null;
   return (
-    <div className="border-border/60 bg-card my-3 rounded-xl border p-3 text-sm">
-      <p>{key === 'dateCompleted' ? 'Did you finish it today?' : 'Did you start it today?'}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-1">
-        <Button
-          type="button"
-          size="sm"
-          className="min-h-11"
-          disabled={disabled || updateDates.isPending}
-          onClick={() =>
-            updateDates.mutate({
-              projectId: project.id,
-              [key]: formatDateInUserTimezone(new Date(), timezone, 'yyyy-MM-dd'),
-            })
-          }
-        >
-          Yes, today
-        </Button>
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          className="min-h-11"
-          disabled={disabled || updateDates.isPending}
-          onClick={() => onPickDate(key)}
-        >
-          Pick a date
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground min-h-11"
-          onClick={() => setDismissed(identity)}
-        >
-          Not now
-        </Button>
-      </div>
-    </div>
+    <dl className="text-sm">
+      {dates.map(date => {
+        const value = project[date.key];
+        return (
+          <div
+            key={date.key}
+            className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b last:border-b-0"
+          >
+            <dt className="text-muted-foreground">{date.label}</dt>
+            <dd>
+              <TimelineDateEditor
+                dateKey={date.key}
+                label={date.label}
+                value={value}
+                projectId={project.id}
+                currentStatus={project.status}
+                isSet={Boolean(value)}
+                formattedDisplay={value ? formatKitDate(value, timezone) : null}
+                emptyDisplay={date.addLabel}
+                className="text-foreground decoration-primary/60 min-h-11 min-w-11 font-medium underline first-letter:uppercase"
+                editorState={editor}
+                onEditorStateChange={setEditor}
+              />
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }

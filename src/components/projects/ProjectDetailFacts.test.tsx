@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ProjectByline, ProjectSpecStrip, StatusDatePrompt } from './ProjectDetailFacts';
+import { ProjectByline, ProjectSpecs, ProjectDateRows } from './ProjectDetailFacts';
 import { getVisibleProjectDates } from './projectDetailDates';
 import type { ProjectType } from '@/types/project';
 
@@ -21,7 +21,7 @@ const project: ProjectType = {
 describe('project detail facts', () => {
   it('keeps all four empty specs and opens only the selected field', () => {
     const edit = vi.fn();
-    render(<ProjectSpecStrip project={project} onEdit={edit} />);
+    render(<ProjectSpecs project={project} onEdit={edit} />);
     expect(screen.getAllByText('Add')).toHaveLength(4);
     fireEvent.click(screen.getByRole('button', { name: 'Add drill shape' }));
     expect(edit).toHaveBeenCalledExactlyOnceWith('drillShape');
@@ -30,7 +30,7 @@ describe('project detail facts', () => {
     expect(screen.getByText('colors')).toBeVisible();
   });
   it('keeps a saved spec value in its accessible name', () => {
-    render(<ProjectSpecStrip project={{ ...project, colorCount: 58 }} onEdit={vi.fn()} />);
+    render(<ProjectSpecs project={{ ...project, colorCount: 58 }} onEdit={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Edit 58 colors' })).toBeVisible();
   });
   it('links the company to the kit and credits the artist', () => {
@@ -73,27 +73,27 @@ describe('project detail facts', () => {
       }).at(-1)?.addLabel
     ).toBe('add finish date');
   });
-  it('prompts for a missing finish date and lets the user defer it', () => {
-    render(<StatusDatePrompt project={{ ...project, status: 'completed' }} onPickDate={vi.fn()} />);
-    expect(screen.getByText('Did you finish it today?')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(screen.queryByText('Did you finish it today?')).not.toBeInTheDocument();
+  it.each([
+    ['progress', 'Started', 'dateStarted'],
+    ['onhold', 'Started', 'dateStarted'],
+    ['completed', 'Finished', 'dateCompleted'],
+  ] as const)('saves today to the relevant date for %s', async (status, label, key) => {
+    mutate.mockClear();
+    render(<ProjectDateRows project={{ ...project, status }} primary />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp('Edit ' + label + ' date') }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Today' }));
+    expect(mutate).toHaveBeenCalledWith(
+      { projectId: 'kit', [key]: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+      expect.anything()
+    );
   });
-  it('saves today only to the implied missing date', () => {
-    render(<StatusDatePrompt project={{ ...project, status: 'completed' }} onPickDate={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, today' }));
-    expect(mutate).toHaveBeenCalledWith({
-      projectId: 'kit',
-      dateCompleted: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    });
-  });
-  it('never prompts over an existing finish date', () => {
+  it('keeps a saved finish date editable after completion', () => {
     render(
-      <StatusDatePrompt
+      <ProjectDateRows
         project={{ ...project, status: 'completed', dateCompleted: '2026-03-18' }}
-        onPickDate={vi.fn()}
+        primary
       />
     );
-    expect(screen.queryByText('Did you finish it today?')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit Finished date: Mar 18/ })).toBeVisible();
   });
 });

@@ -261,7 +261,7 @@ export default function NotesFeedPage() {
             />
           ) : (
             <>
-              <NotesTimeline groups={monthGroups} activeCraft={visibleTab} />
+              <NotesTimeline groups={monthGroups} />
               {notesQuery.hasNextPage ? (
                 <div className="mt-10 flex justify-center">
                   <button

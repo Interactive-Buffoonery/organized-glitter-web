@@ -51,11 +51,10 @@ const ProgressNoteItem = React.memo(
             onDeleteNote={onDeleteNote}
             onDeleteImage={onDeleteImage}
             disabled={disabled}
-            instagramStyle={false}
-            previewFit="contain"
-            contentLayoutClassName="lg:flex lg:items-start lg:gap-4"
-            imageContainerClassName="w-full shrink-0 lg:mb-0 lg:w-[min(240px,45%)]"
-            textClassName="text-[15px] leading-relaxed"
+            instagramStyle={true}
+            contentLayoutClassName="lg:flex lg:items-start lg:gap-5"
+            imageContainerClassName="lg:mb-0 lg:w-60 lg:shrink-0"
+            textClassName="text-[15px] leading-[1.55] sm:text-base sm:leading-[1.6]"
           />
         </JournalEntryRow>
       );

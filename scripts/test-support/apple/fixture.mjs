@@ -137,6 +137,7 @@ export async function startAppleFixture({ extraHooks = [], testEnv = {} } = {}) 
       'apple_config_backup.pb.js',
       'hook_settings.js',
       'private_json.js',
+      'posthog_reporter.js',
     ]) {
       copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
     }

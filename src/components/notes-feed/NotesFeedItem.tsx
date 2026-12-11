@@ -125,7 +125,13 @@ export function NotesFeedItem({
       {hasPhoto ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
           <div className="w-full max-w-[340px] shrink-0 overflow-hidden rounded-xl sm:w-60">
-            <ImageGallery imageUrl={item.imageUrl!} alt={photoAlt} instagramStyle size="full" />
+            <ImageGallery
+              imageUrl={item.imageUrl!}
+              alt={photoAlt}
+              instagramStyle
+              previewFit="cover"
+              size="full"
+            />
           </div>
           {hasContent ? (
             <div className="text-foreground max-w-[60ch] min-w-0 text-[15px] leading-[1.55] sm:text-base sm:leading-[1.6]">

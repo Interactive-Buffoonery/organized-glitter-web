@@ -186,7 +186,7 @@ describe('NotesFeedPage', () => {
     });
   });
 
-  it('renders journal thread entries with covers, every-row titles, craft+photo node shapes, and uncropped photos', () => {
+  it('renders journal thread entries with covers, every-row titles, craft+photo node shapes, and square photo tiles', () => {
     renderNotesPage();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Notes' })).toBeInTheDocument();
@@ -221,9 +221,9 @@ describe('NotesFeedPage', () => {
     // Same-day entries (May 28) only render one visible date label
     expect(screen.getAllByText('May 28')).toHaveLength(1);
 
-    // Photos stay uncropped through ImageGallery
+    // Photos fill a square tile, like the coloring journal
     const gallery = screen.getByTestId('note-gallery');
-    expect(gallery).toHaveAttribute('data-preview-fit', 'contain');
+    expect(gallery).toHaveAttribute('data-preview-fit', 'cover');
   });
 
   it('folds long notes behind an accessible Show more / Show less toggle', async () => {

@@ -136,6 +136,7 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
 
   const feed = useInfiniteQuery<NotesFeedPageResult>({
     queryKey: queryKeys.notesFeed.list(userId || 'anonymous', filters),
+    meta: { notesSurface: filters.sourceId ? 'history' : 'feed' },
     queryFn: ({ pageParam }) =>
       fetchNotesFeedPage({ userId: userId!, pageParam: pageParam as NotesFeedPageParam, filters }),
     enabled: !!userId && enabled,
@@ -154,6 +155,7 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
   // query to find projects, months and text beyond the visible page.
   const archive = useQuery({
     queryKey: [...queryKeys.notesFeed.list(userId || 'anonymous', filters), 'archive'],
+    meta: { notesSurface: filters.sourceId ? 'history_archive' : 'archive' },
     queryFn: async () =>
       (await NotesFeedService.archive({ userId: userId!, ...filters })).map(toFeedItem),
     enabled: !!userId && enabled && feed.hasNextPage,

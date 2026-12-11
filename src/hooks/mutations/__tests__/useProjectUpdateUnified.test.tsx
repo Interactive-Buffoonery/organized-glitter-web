@@ -8,6 +8,7 @@ import {
   renderHookWithProviders,
   waitFor,
 } from '@/test-utils';
+import { QueryObserver } from '@tanstack/react-query';
 import { vi } from 'vitest';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 
@@ -152,6 +153,26 @@ describe('useProjectUpdateUnified', () => {
     diamondKeys.forEach((_, index) => expect(reads[index]).toHaveBeenCalledTimes(2));
     expect(reads[diamondKeys.length]).toHaveBeenCalledTimes(1);
   });
+
+  it('refetches the open project once after a save', async () => {
+    const queryClient = createTestQueryClient();
+    const readDetail = vi.fn().mockResolvedValue({ id: 'project-abc' });
+    const unsubscribe = new QueryObserver(queryClient, {
+      queryKey: queryKeys.projects.detail('project-abc'),
+      queryFn: readDetail,
+    }).subscribe(() => {});
+    await waitFor(() => expect(readDetail).toHaveBeenCalledTimes(1));
+    mockUpdate.mockResolvedValue({ id: 'project-abc', status: 'completed' });
+
+    const { result } = renderHookWithProviders(() => useProjectUpdateUnified(), { queryClient });
+    await act(async () => {
+      await result.current.mutateAsync({ projectId: 'project-abc', title: 'Updated' });
+    });
+
+    await waitFor(() => expect(readDetail).toHaveBeenCalledTimes(2));
+    unsubscribe();
+  });
+
   it('archives the saved cover into the album in the same update', async () => {
     const oldCover = new File(['old'], 'cover.jpg', { type: 'image/jpeg' });
     mockBuildCoverArchiveFields.mockResolvedValue({

@@ -133,7 +133,7 @@ PocketBase hooks report failures that never reach the browser's error handlers. 
 Every event also carries `environment` (`production`, `preview`, `local` or `other`). `route` is
 the matched pattern, such as `POST /api/collections/{collection}/records`, never the request
 path. `collection` is the resolved collection name. `error_class` is a standard script error
-class (`TypeError`, `GoError` and so on) or `Error`; messages are never sent. `reason` comes from the worker's fixed list. Events use `distinct_id: "server"`
+class (`TypeError`, `GoError` and so on) or `Error`; messages are never sent. `categories` is a JSON object of counts keyed by the worker's fixed reason list. Events use `distinct_id: "server"`
 with `$process_person_profile: false` and GeoIP disabled, so they carry no user, record,
 email or request data and are not linked to any person.
 

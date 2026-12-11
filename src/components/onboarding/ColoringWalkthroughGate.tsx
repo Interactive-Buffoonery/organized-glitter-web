@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import RouteErrorBoundary from '@/components/error/RouteErrorBoundary';
 import { useAuth } from '@/hooks/useAuth';
-import { ColoringWalkthroughDialog } from './ColoringWalkthroughDialog';
+
+const ColoringWalkthroughDialog = lazy(() =>
+  import('./ColoringWalkthroughDialog').then(module => ({
+    default: module.ColoringWalkthroughDialog,
+  }))
+);
 
 const ALLOWED_PATHS = new Set(['/overview', '/dashboard']);
 
@@ -29,5 +35,11 @@ export function ColoringWalkthroughGate() {
 
   if (!shouldShow && !open) return null;
 
-  return <ColoringWalkthroughDialog open={open} onClose={() => setOpen(false)} />;
+  return (
+    <RouteErrorBoundary routeName="Coloring walkthrough">
+      <Suspense fallback={null}>
+        <ColoringWalkthroughDialog open={open} onClose={() => setOpen(false)} />
+      </Suspense>
+    </RouteErrorBoundary>
+  );
 }

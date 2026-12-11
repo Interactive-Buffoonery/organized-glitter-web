@@ -16,7 +16,7 @@
 
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders, screen } from '../../test-utils';
 import { installRenderLoopGuard } from '../../test-utils/renderLoopGuard';
@@ -310,6 +310,9 @@ afterEach(() => {
 });
 
 describe('ProjectDetail behavior', () => {
+  // ponytail: pay the cold page import once, outside the per-test timeout
+  beforeAll(() => import('../ProjectDetail'), 60000);
+
   it.each(['loading', 'error'] as const)(
     'scrolls to the progress section when notes are %s',
     async state => {

@@ -6,7 +6,6 @@ import { projectsService } from '@/services/pocketbase/projects.service';
 import { ProjectFilterStatus } from '@/types/project';
 import { StatusBreakdown } from '@/types/dashboard';
 import {
-  buildProjectStatusCountFilters,
   buildProjectStatusCountServiceFilters,
   buildProjectStatusCountsQueryKey,
 } from './projectCollectionQuery';
@@ -24,8 +23,6 @@ const EMPTY_STATUS_COUNTS: StatusBreakdown = {
 };
 
 export type DashboardDisplayedStatusCounts = Record<ProjectFilterStatus, number>;
-
-export const buildStatusCountFilters = buildProjectStatusCountFilters;
 
 export const buildDisplayedStatusCounts = (
   rawCounts: StatusBreakdown,

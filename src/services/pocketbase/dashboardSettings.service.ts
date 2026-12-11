@@ -161,6 +161,44 @@ async function createSettingsRowOrRecover(
   }
 }
 
+function saveSettingsField(
+  userId: string,
+  field:
+    | 'navigation_context'
+    | 'coloring_navigation_context'
+    | 'randomizer_next_up'
+    | 'vertical_enabled',
+  value: unknown,
+  cachedRecordId?: string
+): Promise<string> {
+  return ErrorHandler.handleAsync(async () => {
+    const settings = pb.collection('user_dashboard_settings');
+    const patch = { [field]: value };
+
+    if (cachedRecordId) {
+      try {
+        await settings.update(cachedRecordId, patch);
+        return cachedRecordId;
+      } catch (error) {
+        const handled = ErrorHandler.handleError(error, 'DashboardSettings.updateCached');
+        if (handled.type !== 'not_found') throw handled;
+      }
+    }
+
+    let record: UserDashboardSettingsResponse;
+    try {
+      record = await settings.getFirstListItem(pb.filter('user = {:userId}', { userId }));
+    } catch (error) {
+      const handled = ErrorHandler.handleError(error, 'DashboardSettings.lookup');
+      if (handled.type !== 'not_found') throw handled;
+      return createSettingsRowOrRecover(userId, patch, field);
+    }
+
+    await settings.update(record.id, patch);
+    return record.id;
+  }, `DashboardSettings.save.${field}`);
+}
+
 export class DashboardSettingsService {
   /**
    * Load the persisted navigation context for a user. Returns `null` when no
@@ -194,53 +232,7 @@ export class DashboardSettingsService {
     navigationContext: unknown,
     cachedRecordId?: string
   ): Promise<string> {
-    return ErrorHandler.handleAsync(async () => {
-      // Fast path: update using cached record ID
-      if (cachedRecordId) {
-        try {
-          await pb.collection('user_dashboard_settings').update(cachedRecordId, {
-            navigation_context: navigationContext,
-          });
-          return cachedRecordId;
-        } catch (err) {
-          const handled = ErrorHandler.handleError(err, 'DashboardSettings.updateCached');
-          if (handled.type === 'not_found') {
-            logger.warn('Cached settings id invalidated; falling back to lookup');
-          } else {
-            throw handled;
-          }
-        }
-      }
-
-      // Lookup existing record or create a new one
-      let record: UserDashboardSettingsResponse | undefined;
-      try {
-        record = await pb
-          .collection('user_dashboard_settings')
-          .getFirstListItem(pb.filter('user = {:userId}', { userId }));
-      } catch (error) {
-        const handled = ErrorHandler.handleError(error, 'DashboardSettings.lookup');
-        if (handled.type !== 'not_found') {
-          throw handled;
-        }
-      }
-
-      if (record) {
-        await pb.collection('user_dashboard_settings').update(record.id, {
-          navigation_context: navigationContext,
-        });
-        logger.info(`Updated existing navigation context for user ${userId}`);
-        return record.id;
-      } else {
-        const recordId = await createSettingsRowOrRecover(
-          userId,
-          { navigation_context: navigationContext },
-          'navigation_context'
-        );
-        logger.info(`Created new navigation context for user ${userId}`);
-        return recordId;
-      }
-    }, 'DashboardSettings.saveNavigationContext');
+    return saveSettingsField(userId, 'navigation_context', navigationContext, cachedRecordId);
   }
 
   /**
@@ -277,51 +269,12 @@ export class DashboardSettingsService {
     coloringNavigationContext: unknown,
     cachedRecordId?: string
   ): Promise<string> {
-    return ErrorHandler.handleAsync(async () => {
-      if (cachedRecordId) {
-        try {
-          await pb.collection('user_dashboard_settings').update(cachedRecordId, {
-            coloring_navigation_context: coloringNavigationContext,
-          });
-          return cachedRecordId;
-        } catch (err) {
-          const handled = ErrorHandler.handleError(err, 'DashboardSettings.updateCachedColoring');
-          if (handled.type === 'not_found') {
-            logger.warn('Cached settings id invalidated; falling back to lookup');
-          } else {
-            throw handled;
-          }
-        }
-      }
-
-      let record: UserDashboardSettingsResponse | undefined;
-      try {
-        record = await pb
-          .collection('user_dashboard_settings')
-          .getFirstListItem(pb.filter('user = {:userId}', { userId }));
-      } catch (error) {
-        const handled = ErrorHandler.handleError(error, 'DashboardSettings.lookupColoring');
-        if (handled.type !== 'not_found') {
-          throw handled;
-        }
-      }
-
-      if (record) {
-        await pb.collection('user_dashboard_settings').update(record.id, {
-          coloring_navigation_context: coloringNavigationContext,
-        });
-        logger.info(`Updated coloring navigation context for user ${userId}`);
-        return record.id;
-      } else {
-        const recordId = await createSettingsRowOrRecover(
-          userId,
-          { coloring_navigation_context: coloringNavigationContext },
-          'coloring_navigation_context'
-        );
-        logger.info(`Created coloring navigation context for user ${userId}`);
-        return recordId;
-      }
-    }, 'DashboardSettings.saveColoringNavigationContext');
+    return saveSettingsField(
+      userId,
+      'coloring_navigation_context',
+      coloringNavigationContext,
+      cachedRecordId
+    );
   }
 
   /**
@@ -381,61 +334,16 @@ export class DashboardSettingsService {
     randomizerNextUp: RandomizerNextUpPreferences,
     cachedRecordId?: string
   ): Promise<string> {
-    return ErrorHandler.handleAsync(async () => {
-      const normalized = normalizeRandomizerNextUp(randomizerNextUp);
-
-      if (cachedRecordId) {
-        try {
-          await pb.collection('user_dashboard_settings').update(cachedRecordId, {
-            randomizer_next_up: normalized,
-          });
-          return cachedRecordId;
-        } catch (err) {
-          const handled = ErrorHandler.handleError(
-            err,
-            'DashboardSettings.updateCachedRandomizerNextUp'
-          );
-          if (handled.type === 'not_found') {
-            logger.warn('Cached settings id invalidated; falling back to lookup');
-          } else {
-            throw handled;
-          }
-        }
-      }
-
-      let record: UserDashboardSettingsResponse | undefined;
-      try {
-        record = await pb
-          .collection('user_dashboard_settings')
-          .getFirstListItem(pb.filter('user = {:userId}', { userId }));
-      } catch (error) {
-        const handled = ErrorHandler.handleError(error, 'DashboardSettings.lookupRandomizerNextUp');
-        if (handled.type !== 'not_found') {
-          throw handled;
-        }
-      }
-
-      if (record) {
-        await pb.collection('user_dashboard_settings').update(record.id, {
-          randomizer_next_up: normalized,
-        });
-        logger.info('Updated randomizer next-up preferences');
-        return record.id;
-      }
-
-      const recordId = await createSettingsRowOrRecover(
-        userId,
-        { randomizer_next_up: normalized },
-        'randomizer_next_up'
-      );
-      logger.info('Created randomizer next-up preferences');
-      return recordId;
-    }, 'DashboardSettings.saveRandomizerNextUp');
+    return saveSettingsField(
+      userId,
+      'randomizer_next_up',
+      normalizeRandomizerNextUp(randomizerNextUp),
+      cachedRecordId
+    );
   }
 
   /**
    * Save vertical-toggle preferences (upsert). Returns the record ID for caching.
-   * Mirrors the cache-aware upsert in `saveNavigationContext`.
    */
   static async saveVerticalToggles(
     userId: string,
@@ -444,52 +352,6 @@ export class DashboardSettingsService {
   ): Promise<string> {
     assertAtLeastOneVerticalEnabled(verticals);
 
-    return ErrorHandler.handleAsync(async () => {
-      // Fast path: update using cached record ID
-      if (cachedRecordId) {
-        try {
-          await pb.collection('user_dashboard_settings').update(cachedRecordId, {
-            vertical_enabled: verticals,
-          });
-          return cachedRecordId;
-        } catch (err) {
-          const handled = ErrorHandler.handleError(err, 'DashboardSettings.updateCachedVerticals');
-          if (handled.type === 'not_found') {
-            logger.warn('Cached settings id invalidated; falling back to lookup');
-          } else {
-            throw handled;
-          }
-        }
-      }
-
-      // Lookup existing record or create a new one
-      let record: UserDashboardSettingsResponse | undefined;
-      try {
-        record = await pb
-          .collection('user_dashboard_settings')
-          .getFirstListItem(pb.filter('user = {:userId}', { userId }));
-      } catch (error) {
-        const handled = ErrorHandler.handleError(error, 'DashboardSettings.lookupVerticals');
-        if (handled.type !== 'not_found') {
-          throw handled;
-        }
-      }
-
-      if (record) {
-        await pb.collection('user_dashboard_settings').update(record.id, {
-          vertical_enabled: verticals,
-        });
-        logger.info(`Updated vertical toggles for user ${userId}`);
-        return record.id;
-      } else {
-        const recordId = await createSettingsRowOrRecover(
-          userId,
-          { vertical_enabled: verticals },
-          'vertical_enabled'
-        );
-        logger.info(`Created vertical toggles for user ${userId}`);
-        return recordId;
-      }
-    }, 'DashboardSettings.saveVerticalToggles');
+    return saveSettingsField(userId, 'vertical_enabled', verticals, cachedRecordId);
   }
 }

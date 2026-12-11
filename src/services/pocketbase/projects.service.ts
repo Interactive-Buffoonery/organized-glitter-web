@@ -40,7 +40,6 @@ import {
   ProjectQueryResult,
   StatusBreakdown,
   BatchStatusCountResult,
-  ProjectServiceConfig,
 } from '@/types/projectFilters';
 
 const logger = createLogger('ProjectsService');
@@ -68,22 +67,6 @@ function verifyOwnership(record: { user: string }, action: string): void {
     );
   }
 }
-
-/**
- * Default service configuration
- */
-const DEFAULT_CONFIG: ProjectServiceConfig = {
-  defaultPageSize: 20,
-  defaultSortField: 'last_updated',
-  defaultSortDirection: 'desc',
-  defaultExpand: {
-    tags: true,
-    company: false,
-    artist: false,
-    user: false,
-  },
-  enablePerformanceLogging: import.meta.env.DEV,
-};
 
 const DASHBOARD_PROJECT_FIELDS = [
   'id',
@@ -159,17 +142,17 @@ function withStatusOrder<T extends FormData | Record<string, unknown>>(data: T):
  * projects service with structured filters and optimized queries
  */
 export class ProjectsService {
-  private config: ProjectServiceConfig;
+  private readonly enablePerformanceLogging: boolean;
 
-  constructor(config: Partial<ProjectServiceConfig> = {}) {
-    this.config = { ...DEFAULT_CONFIG, ...config };
+  constructor({ enablePerformanceLogging = import.meta.env.DEV } = {}) {
+    this.enablePerformanceLogging = enablePerformanceLogging;
   }
 
   /**
    * Get projects with optimized query patterns
    */
   async getProjects(options: ProjectQueryOptions): Promise<ProjectQueryResult> {
-    const startTime = this.config.enablePerformanceLogging ? performance.now() : 0;
+    const startTime = this.enablePerformanceLogging ? performance.now() : 0;
 
     try {
       const { filter, sort, expand } = buildProjectQueryConfig(options.filters, {
@@ -188,7 +171,6 @@ export class ProjectsService {
           page,
           pageSize,
           status: options.filters.status,
-          includeStatusCounts: options.includeStatusCounts,
         });
       }
 
@@ -235,17 +217,7 @@ export class ProjectsService {
       const totalItemsIsEstimate = rawTotal === -1 && pageIsFull;
       const totalPages = rawTotal === -1 ? (pageIsFull ? page + 1 : page) : result.totalPages;
 
-      // Get status counts if requested
-      let statusCounts: StatusBreakdown | undefined;
-      let statusCountDuration = 0;
-      if (options.includeStatusCounts) {
-        const statusStartTime = performance.now();
-        const statusResult = await this.getBatchStatusCounts(options.filters);
-        statusCounts = statusResult.counts;
-        statusCountDuration = performance.now() - statusStartTime;
-      }
-
-      if (this.config.enablePerformanceLogging) {
+      if (this.enablePerformanceLogging) {
         const endTime = performance.now();
         const totalDuration = endTime - startTime;
 
@@ -254,16 +226,13 @@ export class ProjectsService {
           logger.info('✅ [DASHBOARD] ProjectsService: Query completed', {
             totalDuration: `${Math.round(totalDuration)}ms`,
             queryDuration: `${Math.round(queryDuration)}ms`,
-            statusCountDuration: `${Math.round(statusCountDuration)}ms`,
             itemsReturned: projects.length,
             totalItems,
             totalItemsIsEstimate,
             totalPages,
-            hasStatusCounts: !!statusCounts,
             performanceBreakdown: {
               query: `${Math.round(queryDuration)}ms`,
-              statusCounts: statusCounts ? `${Math.round(statusCountDuration)}ms` : 'skipped',
-              transformation: `${Math.round(totalDuration - queryDuration - statusCountDuration)}ms`,
+              transformation: `${Math.round(totalDuration - queryDuration)}ms`,
             },
           });
         } else {
@@ -282,7 +251,6 @@ export class ProjectsService {
         totalPages,
         currentPage: page,
         pageSize,
-        statusCounts,
       };
     } catch (error) {
       logger.error('Failed to fetch projects', error);
@@ -300,7 +268,7 @@ export class ProjectsService {
     baseFilters: ProjectFilters,
     options?: { skipStatusExclusionCheckboxes?: boolean }
   ): Promise<BatchStatusCountResult> {
-    const startTime = this.config.enablePerformanceLogging ? performance.now() : 0;
+    const startTime = this.enablePerformanceLogging ? performance.now() : 0;
     const batchId = batchApiLogger.startBatchOperation(
       'status-counts-single-optimized',
       1,
@@ -374,7 +342,7 @@ export class ProjectsService {
           queryDuration < 200 ? 'excellent' : queryDuration < 500 ? 'good' : 'needs-optimization',
       });
 
-      if (this.config.enablePerformanceLogging) {
+      if (this.enablePerformanceLogging) {
         const endTime = performance.now();
         batchApiLogger.endBatchOperation(batchId, total, {
           totalCounts: total,

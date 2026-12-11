@@ -15,6 +15,7 @@ function getNotificationDuration(notification: AppNotification): number {
 export function notify(notification: AppNotification): void {
   const duration = getNotificationDuration(notification);
   const options = {
+    ...(notification.id && { id: notification.id }),
     description: notification.description,
     duration,
     action: notification.action,
@@ -74,8 +75,9 @@ export function notifyInfo(title: string, description?: string, durationMs?: num
   });
 }
 
-export function notifyStatusChanged(statusLabel: string, undo: () => void): void {
+export function notifyStatusChanged(statusLabel: string, undo: () => void, pageId?: string): void {
   notify({
+    id: pageId ? `coloring-page-status-${pageId}` : undefined,
     kind: 'info',
     title: `Status set to ${statusLabel}`,
     action: { label: 'Undo', onClick: undo },

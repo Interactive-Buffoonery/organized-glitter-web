@@ -50,7 +50,7 @@ export function useUpdateColoringPage(
   const queryClient = useQueryClient();
   const userTimezone = useUserTimezone();
   return useMutation<ColoringPageDTO, Error, UpdateColoringPageVariables, Context>({
-    meta: { label: 'coloring_page_update' },
+    meta: { label: 'coloring_page_update', surface },
     mutationFn: ({ pageId, command }) => {
       const currentPage = getCachedColoringPage(queryClient, pageId);
       assertColoringPageLifecycleDateRange(
@@ -61,7 +61,11 @@ export function useUpdateColoringPage(
       if (command.type === 'set-main-photo') {
         return ColoringService.setMainPagePhoto(pageId, command.filename);
       }
-      return ColoringService.updatePage(pageId, buildColoringPagePatch(command));
+      const patch = buildColoringPagePatch(command);
+      if (command.type === 'set-status' && command.undoOf !== undefined) {
+        return ColoringService.updatePage(pageId, patch, command.undoOf);
+      }
+      return ColoringService.updatePage(pageId, patch);
     },
     onMutate: async ({ pageId, command }) => {
       const patch = command.type === 'set-main-photo' ? undefined : buildColoringPagePatch(command);

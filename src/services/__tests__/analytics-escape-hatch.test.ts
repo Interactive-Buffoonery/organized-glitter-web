@@ -1,4 +1,4 @@
-import { captureException } from '@/services/analytics-escape-hatch';
+import { capture, captureException } from '@/services/analytics-escape-hatch';
 import { installBuildGraph, removeBuildGraph } from '@/test-utils/buildGraph';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,6 +20,14 @@ describe('analytics-escape-hatch', () => {
   });
 
   afterEach(removeBuildGraph);
+
+  it('allows a CSV import to proceed when the SDK throws at startup', () => {
+    mockCapture.mockImplementationOnce(() => {
+      throw new Error('SDK unavailable');
+    });
+    expect(() => capture('import_started', { source: 'dac_csv' })).not.toThrow();
+    expect(mockCapture).toHaveBeenCalledOnce();
+  });
 
   describe('captureException', () => {
     it.each(['v8', 'safari'])('passes build-listed lazy locations to the SDK (%s)', format => {

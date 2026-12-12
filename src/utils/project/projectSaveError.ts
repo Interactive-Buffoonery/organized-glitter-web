@@ -2,6 +2,7 @@ import { normalizeError, type ServiceError } from '@/services/errors';
 import { isSessionChangedError } from '@/services/auth/sessionRecovery';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { capture } from '@/services/analytics-escape-hatch';
+import { AlbumFullError } from '@/features/project-cover-album/coverAlbumCommands';
 
 /** A failed relationship lookup means the project write has not started. */
 export class ProjectRelationLookupError extends Error implements ServiceError {
@@ -39,6 +40,7 @@ export function isUncertainProjectSaveError(error: unknown): boolean {
 }
 
 export function getProjectSaveErrorMessage(error: unknown): string {
+  if (error instanceof AlbumFullError) return `${error.message} Your changes are still here.`;
   if (isSessionChangedError(error)) {
     return 'Your session changed while this save completed. Check your library before trying again.';
   }
@@ -91,7 +93,11 @@ export function reportProjectSaveFailure(
     status: normalized.status ?? 0,
     error_type: normalized.type,
     reason:
-      error instanceof ProjectRelationLookupError ? `relation_lookup_${error.relation}` : undefined,
+      error instanceof AlbumFullError
+        ? 'album_full'
+        : error instanceof ProjectRelationLookupError
+          ? `relation_lookup_${error.relation}`
+          : undefined,
     field_names: Object.keys(normalized.fieldErrors ?? {})
       .filter(name => SERVER_FIELD_NAME.test(name))
       .sort(),

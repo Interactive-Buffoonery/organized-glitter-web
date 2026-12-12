@@ -5,6 +5,7 @@ import {
   type ColoringPageCommand,
   type ColoringPageMutationSurface,
 } from '@/hooks/mutations/coloring/useUpdateColoringPage';
+import { hasErrorStatus } from '@/services/errors';
 import { notify } from '@/lib/notifications';
 
 interface ColoringPageCommandFailureOptions {
@@ -38,7 +39,14 @@ export function useColoringPageCommandExecutor(
         notify({
           kind: 'error',
           title: failureTitle,
-          description: error instanceof Error ? error.message : fallbackDescription,
+          description:
+            command.type === 'set-status' &&
+            command.undoOf !== undefined &&
+            hasErrorStatus(error, 409)
+              ? 'This page changed since you set the status. Your newer edits were kept.'
+              : error instanceof Error
+                ? error.message
+                : fallbackDescription,
         });
         return null;
       }

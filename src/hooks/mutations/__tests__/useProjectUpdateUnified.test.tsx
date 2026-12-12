@@ -157,11 +157,14 @@ describe('useProjectUpdateUnified', () => {
     const oldCover = new File(['old'], 'cover.jpg', { type: 'image/jpeg' });
     mockBuildCoverArchiveFields.mockResolvedValue({
       'album+': [oldCover],
-      'album-': ['oldest.jpg'],
     });
     mockUpdate.mockResolvedValue({ id: 'project-123' });
 
-    const { result } = renderHookWithProviders(() => useProjectUpdateUnified());
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({ queries: { gcTime: Infinity, staleTime: Infinity } });
+    const feed = queryKeys.notesFeed.list('user-123', {});
+    queryClient.setQueryData(feed, { cover: 'cover.jpg' });
+    const { result } = renderHookWithProviders(() => useProjectUpdateUnified(), { queryClient });
     await act(async () => {
       await result.current.mutateAsync({
         projectId: 'project-123',
@@ -174,7 +177,8 @@ describe('useProjectUpdateUnified', () => {
     const sent = mockUpdate.mock.calls[0][1] as FormData;
     expect(mockBuildCoverArchiveFields).toHaveBeenCalledWith('project-123');
     expect(sent.getAll('album+')).toEqual([expect.any(File)]);
-    expect(sent.getAll('album-')).toEqual(['oldest.jpg']);
+    expect(sent.getAll('album-')).toStrictEqual([]);
+    expect(queryClient.getQueryState(feed)?.isInvalidated).toBe(true);
   });
 
   it('does not archive when the user chose to delete the cover', async () => {

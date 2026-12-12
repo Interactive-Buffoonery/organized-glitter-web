@@ -55,7 +55,14 @@ function ColorKeyPhotoTabs({ pageId, userId }: { pageId: string; userId: string 
         ))}
       </TabsList>
       {TABS.map(({ kind, label }) => (
-        <TabsContent key={kind} value={kind} aria-label={label} className="mt-3">
+        <TabsContent
+          key={kind}
+          value={kind}
+          aria-label={label}
+          forceMount
+          hidden={kind !== selected}
+          className="mt-3"
+        >
           <ColorReferenceSection pageId={pageId} kind={kind} />
         </TabsContent>
       ))}

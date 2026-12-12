@@ -632,12 +632,19 @@ export class ColoringService {
 
   static async updatePage(
     pageId: string,
-    patch: UpdateColoringPageInput
+    patch: UpdateColoringPageInput,
+    expectedUpdatedAt?: string
   ): Promise<ColoringPageDTO> {
     return ErrorHandler.handleAsync(async () => {
       const nextPatch = { ...patch };
       const payload = toPayload(nextPatch as Record<string, unknown>);
-      const record = await pb.collection(Collections.ColoringPages).update(pageId, payload);
+      const pages = pb.collection(Collections.ColoringPages);
+      const record =
+        expectedUpdatedAt === undefined
+          ? await pages.update(pageId, payload)
+          : await pages.update(pageId, payload, {
+              headers: { 'X-OG-Expected-Page-Updated': expectedUpdatedAt },
+            });
       return toPageDTO(record);
     }, 'Coloring.updatePage');
   }

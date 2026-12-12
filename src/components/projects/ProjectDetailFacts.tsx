@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useMetadata } from '@/contexts/MetadataContext';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
@@ -11,9 +10,14 @@ import { safeKitUrl } from './projectDetailUrl';
 export type KitField =
   'size' | 'totalDiamonds' | 'drillShape' | 'colorCount' | 'kitCategory' | 'sourceUrl';
 
-export function ProjectByline({ project }: { project: ProjectType }) {
-  const { companies } = useMetadata();
-  const href = safeKitUrl(companies.find(company => company.id === project.companyId)?.website_url);
+export function ProjectByline({
+  project,
+  companyWebsite,
+}: {
+  project: ProjectType;
+  companyWebsite?: string;
+}) {
+  const href = safeKitUrl(companyWebsite);
   return (
     <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-1.5 text-sm">
       {project.company &&

@@ -188,18 +188,19 @@ export function ArtworkPhotos({
       title={
         <span className="flex items-center gap-2">
           {selected && (
-            <Button
+            <button
               ref={back}
               type="button"
               aria-label="Back to photos"
-              variant="ghost"
-              size="icon-touch"
               disabled={busy}
               onClick={showGrid}
-              className="-ml-2 sm:hidden"
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'icon-touch' }),
+                '-ml-2 sm:hidden'
+              )}
             >
               <ChevronLeft />
-            </Button>
+            </button>
           )}
           {selected && <span className="sm:hidden">Preview</span>}
           <span className={selected ? 'max-sm:hidden' : undefined}>

@@ -1,3 +1,4 @@
+import { useMetadata } from '@/contexts/MetadataContext';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { ArtworkActions, type PhotoRequest } from '@/components/shared/ArtworkActions';
 import { lazy, Suspense, useState, useCallback, useRef, type RefObject } from 'react';
@@ -146,22 +147,26 @@ const ProjectHeroImage = ({
   </div>
 );
 
-const ProjectTitleBlock = ({ project }: { project: ProjectType }) => (
-  <div className="min-w-0 flex-1">
-    <h1
-      className={cn(
-        'font-handwritten text-foreground m-0 leading-[1.05] tracking-tight break-words',
-        'text-3xl md:text-4xl'
+const ProjectTitleBlock = ({ project }: { project: ProjectType }) => {
+  const { companies } = useMetadata();
+  const website = companies.find(company => company.id === project.companyId)?.website_url;
+  return (
+    <div className="min-w-0 flex-1">
+      <h1
+        className={cn(
+          'font-handwritten text-foreground m-0 leading-[1.05] tracking-tight break-words',
+          'text-3xl md:text-4xl'
+        )}
+      >
+        {project.title || 'Untitled Project'}
+      </h1>
+      {!project.title && (
+        <p className="text-destructive-text mt-1 text-xs">Warning: Project title is missing</p>
       )}
-    >
-      {project.title || 'Untitled Project'}
-    </h1>
-    {!project.title && (
-      <p className="text-destructive-text mt-1 text-xs">Warning: Project title is missing</p>
-    )}
-    <ProjectByline project={project} />
-  </div>
-);
+      <ProjectByline project={project} companyWebsite={website} />
+    </div>
+  );
+};
 
 const ProjectDetailView = ({
   project,

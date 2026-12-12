@@ -5,11 +5,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-const shortMonthFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  timeZone: 'UTC',
-});
-
 export function editorialDate(value) {
   const parts =
     typeof value === 'string'
@@ -35,13 +30,4 @@ export function editorialDate(value) {
 
 export function formatEditorialDate(value) {
   return dateFormat.format(new Date(`${value}T00:00:00Z`));
-}
-
-export function formatFeaturedDate(value) {
-  const date = new Date(`${value}T00:00:00Z`);
-  const month = shortMonthFormat.format(date);
-  const day = date.getUTCDate();
-  const suffix =
-    day % 100 >= 11 && day % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][day % 10] || 'th';
-  return `${month === 'Sep' ? 'Sept' : month} ${day}${suffix}`;
 }

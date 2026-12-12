@@ -22,10 +22,8 @@ test.describe('static updates archive', () => {
     const indexResponse = await page.goto('/updates/');
     expect(indexResponse?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1, name: heroHeading })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Recent updates' })).toBeVisible();
-
     const postLink = page
-      .getByRole('heading', { name: 'A Glitter & Tea Update' })
+      .getByRole('heading', { level: 2, name: 'A Glitter & Tea Update' })
       .getByRole('link');
     await expect(postLink).toBeVisible();
     await postLink.click();

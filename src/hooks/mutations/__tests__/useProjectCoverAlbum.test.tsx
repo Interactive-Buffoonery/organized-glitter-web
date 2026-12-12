@@ -20,10 +20,14 @@ vi.mock('@/lib/pocketbase', () => ({
 }));
 
 describe('useProjectCoverAlbum', () => {
-  it('marks cached overview and notes thumbnails stale after replacing a cover', async () => {
+  it('marks cached overview, monthly finish and notes thumbnails stale after replacing a cover', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setDefaultOptions({ queries: { gcTime: Infinity, staleTime: Infinity } });
-    const keys = [queryKeys.stats.overview('user-123'), queryKeys.notesFeed.list('user-123', {})];
+    const keys = [
+      queryKeys.stats.overview('user-123'),
+      queryKeys.stats.completedKitsInMonth('user-123', 2026, 10),
+      queryKeys.notesFeed.list('user-123', {}),
+    ];
     keys.forEach(key => queryClient.setQueryData(key, { cover: 'old.jpg' }));
     const { result } = renderHookWithProviders(() => useProjectCoverAlbum('project-123'), {
       queryClient,

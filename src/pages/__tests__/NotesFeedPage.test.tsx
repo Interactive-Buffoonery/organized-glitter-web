@@ -186,6 +186,21 @@ describe('NotesFeedPage', () => {
     });
   });
 
+  it('opens the written note from a grid photo and returns focus to that photo', async () => {
+    const user = userEvent.setup();
+    renderNotesPage();
+    await user.click(screen.getByRole('button', { name: 'Grid' }));
+    const photo = screen.getByRole('button', { name: /Open note.*Midnight Conservatory/ });
+    await user.click(photo);
+
+    const detail = within(screen.getByRole('dialog', { name: 'Midnight Conservatory' }));
+    expect(detail.getByText('May 28, 2026')).toBeVisible();
+    expect(detail.getByText('Finished the lower greenhouse window.')).toBeVisible();
+    expect(detail.getByRole('img')).toHaveAttribute('src', sampleItems[1].imageUrl);
+    await user.click(detail.getByRole('button', { name: 'Close' }));
+    expect(photo).toHaveFocus();
+  });
+
   it('renders journal thread entries with covers, every-row titles, craft+photo node shapes, and square photo tiles', () => {
     renderNotesPage();
 

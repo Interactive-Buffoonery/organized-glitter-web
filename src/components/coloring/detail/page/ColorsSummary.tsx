@@ -9,7 +9,11 @@ import {
   useColorReferenceImages,
 } from '@/hooks/queries/coloring/useColorReference';
 import { useAuth } from '@/hooks/useAuth';
-import type { ColorReference } from '@/services/pocketbase/colorReferences.service';
+import type { ColorKey } from '@/services/pocketbase/colorKeys.service';
+import type {
+  ColorReference,
+  ColorReferenceKind,
+} from '@/services/pocketbase/colorReferences.service';
 import { getColoringPageColorsPath } from '@/pages/coloringBookNavigation';
 import { copyColorKeys } from './colorKeys/copyColorKeys';
 import { ColorKeyRowContent } from './colorKeys/ColorKeyRowContent';
@@ -40,12 +44,12 @@ function ColorsSummaryContent({
   returnTo,
   userId,
 }: ColorsSummaryProps & { userId: string }) {
-  const [editor, setEditor] = useState<'strip' | 'swatch' | 'colors' | null>(null);
-  const openEditor = (event: MouseEvent, tab: 'strip' | 'swatch' | 'colors' = 'colors') => {
+  const [editor, setEditor] = useState<{ kind?: ColorReferenceKind; row?: ColorKey } | null>(null);
+  const openEditor = (event: MouseEvent, target: NonNullable<typeof editor> = {}) => {
     if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
       return;
     event.preventDefault();
-    setEditor(tab);
+    setEditor(target);
   };
   const keys = useColorKeys(pageId, userId);
   const strip = useColorReference(pageId, userId, 'strip');
@@ -72,7 +76,8 @@ function ColorsSummaryContent({
           <ColorsDrawer
             pageId={pageId}
             bookLabel={bookLabel ?? ''}
-            initialKind={editor === 'colors' ? undefined : editor}
+            initialKind={editor.kind}
+            initialRow={editor.row}
             onClose={() => setEditor(null)}
           />
         </Suspense>
@@ -143,7 +148,7 @@ function ColorsSummaryContent({
                   <Link
                     className="block min-h-11 py-2 text-sm font-medium after:absolute after:inset-0"
                     to={colorsPath}
-                    onClick={event => openEditor(event, kind)}
+                    onClick={event => openEditor(event, { kind })}
                   >
                     <span className="block">{label}</span>
                   </Link>
@@ -165,7 +170,7 @@ function ColorsSummaryContent({
                     <Link
                       to={colorsPath}
                       className="hover:bg-muted/60 focus-visible:ring-ring/50 flex min-h-11 items-center gap-2 rounded-md px-1 focus-visible:ring-2"
-                      onClick={event => openEditor(event)}
+                      onClick={event => openEditor(event, { row })}
                       aria-label={`Edit ${colorKeyLabel(row, request)}`}
                     >
                       <ColorKeyRowContent

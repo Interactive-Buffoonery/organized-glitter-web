@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { ColorKey } from '@/services/pocketbase/colorKeys.service';
+import { renderWithProviders } from '@/test-utils';
 import { ColorsSummary } from '../ColorsSummary';
 
 const state = vi.hoisted(() => ({
@@ -94,6 +95,17 @@ describe('Colors summary', () => {
       expect.stringContaining('/coloring/book-1/pages/page-1/colors')
     );
     expect(screen.queryByRole('link', { name: 'Track the colors used for this page' })).toBeNull();
+  });
+
+  it('opens the selected color for editing from the page summary', async () => {
+    const user = userEvent.setup();
+    state.rows = [key(1, 'u:0031', '450'), key(2, 'u:0032', '453')];
+    renderWithProviders(
+      <ColorsSummary bookId="book-1" pageId="page-1" returnTo="/dashboard?craft=coloring" />
+    );
+
+    await user.click(screen.getByRole('link', { name: /^Edit .*453/ }));
+    expect(await screen.findByDisplayValue('453')).toBeVisible();
   });
 
   it('shows photos even before any symbols are set up', () => {

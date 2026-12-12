@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import type { ColorKey } from '@/services/pocketbase/colorKeys.service';
 import type { ColorReferenceKind } from '@/services/pocketbase/colorReferences.service';
 import { ColorKeyPhotos } from './ColorKeyPhotos';
 import { ColorKeySection } from './colorKeys/ColorKeySection';
@@ -18,10 +19,12 @@ export default function ColorsDrawer({
   pageId,
   bookLabel,
   initialKind,
+  initialRow,
   onClose,
 }: {
   pageId: string;
   bookLabel: string;
+  initialRow?: ColorKey;
   initialKind?: ColorReferenceKind;
   onClose: () => void;
 }) {
@@ -45,6 +48,7 @@ export default function ColorsDrawer({
     >
       <div ref={editor}>
         <ColorKeySection
+          initialRow={initialRow}
           pageId={pageId}
           bookLabel={bookLabel}
           photos={<ColorKeyPhotos pageId={pageId} initialKind={initialKind} />}

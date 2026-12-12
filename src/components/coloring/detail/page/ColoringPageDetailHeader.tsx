@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
@@ -22,6 +22,7 @@ export function ColoringPageNavigation({
   onEdit: () => void;
   onLogProgress: () => void;
 }) {
+  const { state } = useLocation();
   return (
     <nav
       aria-label="Coloring page"
@@ -33,7 +34,10 @@ export function ColoringPageNavigation({
         size="sm"
         className="min-h-11 min-w-11 shrink max-[480px]:size-11 max-[480px]:p-0"
       >
-        <Link to={getColoringBookDetailPath(book.id, returnTo)}>
+        <Link
+          to={getColoringBookDetailPath(book.id, returnTo)}
+          state={{ bookGrid: state?.bookGrid }}
+        >
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate max-[480px]:sr-only">Back to {book.title}</span>
         </Link>
@@ -49,6 +53,7 @@ export function ColoringPageNavigation({
             <Button key={label} asChild variant="ghost" size="icon-touch">
               <Link
                 to={getColoringPageDetailPath(book.id, page.id, returnTo)}
+                state={{ bookGrid: state?.bookGrid }}
                 aria-label={`${label} coloring page, page ${page.pageNumber}`}
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -98,6 +103,7 @@ export function ColoringPageDetailHeader({
   page: ColoringPageDTO;
   returnTo?: string;
 }) {
+  const { state } = useLocation();
   return (
     <header className="min-w-0 space-y-2">
       <h1 className="font-handwritten text-foreground m-0 text-3xl leading-[1.05] tracking-tight break-words md:text-4xl">
@@ -106,6 +112,7 @@ export function ColoringPageDetailHeader({
       <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-sm [overflow-wrap:anywhere]">
         <Link
           to={getColoringBookDetailPath(book.id, returnTo)}
+          state={{ bookGrid: state?.bookGrid }}
           className="text-foreground decoration-primary/50 inline-flex min-h-11 min-w-0 items-center font-semibold underline decoration-2 underline-offset-4"
         >
           {book.title}

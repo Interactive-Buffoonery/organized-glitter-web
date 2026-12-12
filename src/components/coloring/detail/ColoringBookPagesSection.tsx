@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -40,6 +40,12 @@ const matches = (page: ColoringPageDTO, filter: PageFilter) =>
       ? page.status === 'not_started'
       : page.status !== 'completed' && page.status !== 'not_started');
 
+function focusPage(pageId: string) {
+  const tile = document.getElementById(`book-grid-page-${pageId}`);
+  tile?.scrollIntoView?.({ block: 'center' });
+  tile?.focus({ preventScroll: true });
+}
+
 export const ColoringBookPagesSection = ({
   book,
   pages,
@@ -58,7 +64,21 @@ export const ColoringBookPagesSection = ({
   const showPages = !accessFailed && (!error || hasLoadedData);
   const location = useLocation();
   const entry = accountId ? `${accountId}:${location.key}:${book.id}` : undefined;
-  const savedView = entry && lastGridView?.entry === entry ? lastGridView : undefined;
+  const grid = location.state?.bookGrid as { key: string; pageId: string } | undefined;
+  const returning =
+    accountId && grid && lastGridView?.entry === `${accountId}:${grid.key}:${book.id}`;
+  const savedView =
+    returning || (entry && lastGridView?.entry === entry) ? lastGridView : undefined;
+  const returnPage = useRef(returning ? grid.pageId : undefined);
+  useLayoutEffect(() => {
+    const id = returnPage.current;
+    if (!id || isLoading || !showPages || !pages.length) return;
+    const frame = requestAnimationFrame(() => {
+      returnPage.current = undefined;
+      focusPage(id);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isLoading, showPages, pages.length]);
   const [filter, setFilter] = useState<PageFilter>(savedView?.filter ?? 'All');
   const [expanded, setExpanded] = useState(savedView?.expanded ?? false);
   useLayoutEffect(() => {
@@ -170,9 +190,7 @@ export const ColoringBookPagesSection = ({
                   setFilter('All');
                   setExpanded(true);
                 });
-                const tile = document.getElementById(`book-grid-page-${pageId}`);
-                tile?.scrollIntoView?.({ block: 'center' });
-                tile?.focus({ preventScroll: true });
+                focusPage(pageId);
               }}
             >
               <option value="">Go to page</option>

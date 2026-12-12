@@ -12,7 +12,7 @@ import { getDateFieldSelectedDate } from '@/components/ui/date-field-utils';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { Textarea } from '@/components/ui/textarea';
+import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
 import { useAuth } from '@/hooks/useAuth';
 import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
 import { useDirtyFormGuard } from '@/hooks/useDirtyFormGuard';
@@ -166,13 +166,12 @@ export function ProgressNoteEditDrawer({
             error={form.errors.date}
           />
           <div className="space-y-2">
-            <Label htmlFor={captionId}>Progress note</Label>
-            <Textarea
-              id={captionId}
+            <Label id={captionId}>Progress note</Label>
+            <RichTextEditor
+              ariaLabelledBy={captionId}
               value={content}
-              onChange={event => form.handleContentChange(event.target.value)}
+              onChange={form.handleContentChange}
               disabled={disabled}
-              className="min-h-28"
             />
           </div>
           <div className="space-y-2">

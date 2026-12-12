@@ -100,6 +100,17 @@ describe('Colors summary', () => {
     expect(screen.queryByRole('link', { name: 'Track the colors used for this page' })).toBeNull();
   });
 
+  it('reveals the rest of a long palette without opening the editor', async () => {
+    const user = userEvent.setup();
+    state.rows = Array.from({ length: 7 }, (_, i) => key(i, `u:003${i + 1}`, String(450 + i)));
+    renderSummary();
+    expect(screen.queryByText('456')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show all 7 colors' }));
+    expect(screen.getByRole('link', { name: /^Edit .*456/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Show less' }));
+    expect(screen.queryByText('456')).toBeNull();
+  });
+
   it('opens the selected color for editing from the page summary', async () => {
     const user = userEvent.setup();
     await import('../ColorsDrawer');

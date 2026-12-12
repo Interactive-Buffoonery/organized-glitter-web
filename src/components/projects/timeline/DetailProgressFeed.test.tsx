@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 
+import { AuthProvider } from '@/contexts/AuthContext';
+import { renderWithProviders } from '@/test-utils';
 import { DetailProgressFeed } from './DetailProgressFeed';
 import type { ProgressNote } from '@/types/project';
 
@@ -41,4 +43,22 @@ it('sends the selected progress attachment to the parent cover flow', async () =
   await user.click(screen.getByRole('button', { name: 'Entry actions for November 30, 2026' }));
   await user.click(screen.getByRole('menuitem', { name: 'Set as cover' }));
   expect(screen.getByRole('status')).toHaveTextContent('photo');
+});
+
+it('opens formatted progress text for editing without exposing Markdown syntax', async () => {
+  const user = userEvent.setup();
+  await import('@/components/notes/RichTextEditor');
+  renderWithProviders(
+    <AuthProvider>
+      <DetailProgressFeed
+        progressNotes={[{ ...entry, content: 'Finished the **border**.' }]}
+        onUpdateProgressNote={async () => {}}
+      />
+    </AuthProvider>
+  );
+  await user.click(screen.getByRole('button', { name: /Entry actions for/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Edit progress note' }));
+  const editor = await screen.findByRole('textbox', { name: 'Progress note' });
+  expect(editor).toHaveTextContent('Finished the border.');
+  expect(editor.querySelector('strong')).toHaveTextContent('border');
 });

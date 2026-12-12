@@ -22,6 +22,7 @@ import { colorKeyLabel, requestFor } from './colorKeys/symbolName';
 const ColorsDrawer = lazy(() => import('./ColorsDrawer'));
 
 const MAX_THUMBNAILS = 4;
+const PREVIEW_COLORS = 6;
 
 interface ColorsSummaryProps {
   bookId: string;
@@ -44,6 +45,7 @@ function ColorsSummaryContent({
   returnTo,
   userId,
 }: ColorsSummaryProps & { userId: string }) {
+  const [expanded, setExpanded] = useState(false);
   const [editor, setEditor] = useState<{ kind?: ColorReferenceKind; row?: ColorKey } | null>(null);
   const openEditor = (event: MouseEvent, target: NonNullable<typeof editor> = {}) => {
     if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
@@ -56,6 +58,7 @@ function ColorsSummaryContent({
   const swatch = useColorReference(pageId, userId, 'swatch');
   const references = [strip, swatch];
   const rows = keys.data ?? [];
+  const visibleRows = expanded ? rows : rows.slice(0, PREVIEW_COLORS);
   const requests = useSymbolRequests(
     userId,
     rows.map(row => row.symbol)
@@ -158,7 +161,7 @@ function ColorsSummaryContent({
           </div>
           {rows.length ? (
             <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-              {rows.slice(0, 6).map(row => {
+              {visibleRows.map(row => {
                 const request = requestFor(row.symbol, requests);
                 return (
                   <li
@@ -196,6 +199,17 @@ function ColorsSummaryContent({
                 {filled} of {rows.length} filled in
               </span>
             ) : null}
+            {rows.length > PREVIEW_COLORS && (
+              <Button
+                type="button"
+                variant="link"
+                className="min-h-11 px-0"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? 'Show less' : `Show all ${rows.length} colors`}
+              </Button>
+            )}
           </div>
         </>
       )}

@@ -112,12 +112,22 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
     <>
       {projectCounts.isError ? (
         <div
-          className="border-border bg-muted/30 mb-3 flex items-center justify-between gap-3 rounded-md border px-3 py-2"
+          className="border-border bg-muted/30 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2"
           role="alert"
         >
-          <span className="text-muted-foreground text-sm">Project counts are unavailable.</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => projectCounts.refetch()}>
-            Retry project counts
+          <span className="text-muted-foreground text-sm">
+            {projectCounts.data
+              ? 'Showing the last known project counts.'
+              : 'Project counts are unavailable.'}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={projectCounts.isFetching}
+            onClick={() => projectCounts.refetch()}
+          >
+            {projectCounts.isFetching ? 'Retrying…' : 'Retry project counts'}
           </Button>
         </div>
       ) : null}
@@ -135,7 +145,7 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
             const total = projectCounts.data?.[company.id] ?? 0;
             const count = projectCounts.isLoading ? (
               <Loader2 className="size-4 animate-spin" />
-            ) : projectCounts.isError ? (
+            ) : projectCounts.isError && !projectCounts.data ? (
               <span className="text-muted-foreground text-sm">Unavailable</span>
             ) : total ? (
               <Link

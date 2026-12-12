@@ -190,7 +190,7 @@ Berry Cream uses a fixed `.page-atmosphere` behind the app.
 - **Light:** a top-to-bottom blush-to-lilac wash (`hsl(340 79% 96%)` through `hsl(308 52% 94%)` to `hsl(259 74% 93%)`).
 - **Dark:** the navy `--background` stage with a quiet lavender bloom at `50% 118%` (`hsl(271 28% 52% / 0.45)` to `hsl(270 26% 34% / 0.22)`, then transparent). The bloom stays below the saturation of the grape iOS hotspot so it reads as atmosphere, not a spotlight.
 
-The geometry stays with the viewport. Content height must not move or stretch it. On mobile the optional palettes show the page atmosphere through a transparent header at the top. After scrolling, the sticky header uses the same translucent fill and blur as the bottom navigation. `/links` adds `utility-register` on `<html>` so `.page-atmosphere` drops its image and `.mobile-app-container` paints `bg-background`, covering safe-area padding that would otherwise leak wash or bloom. Do not put matching gradients on buttons, panels, chips, headers, or hover states.
+The geometry stays with the viewport. Content height must not move or stretch it. The optional palettes show the page atmosphere through the header and detail toolbar at the top of the page. Both rows gain a translucent fill and blur as content scrolls underneath. `/links` adds `utility-register` on `<html>` so `.page-atmosphere` drops its image and `.mobile-app-container` paints `bg-background`, covering safe-area padding that would otherwise leak wash or bloom. Do not put matching gradients on buttons, panels, chips, headers, or hover states.
 
 ### Aurora Tint (deprecated)
 

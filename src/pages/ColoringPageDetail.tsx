@@ -150,7 +150,7 @@ const ColoringPageDetail = () => {
         primary={pageRetry.announcement}
         secondary={pagesRetry.announcement}
       />
-      <div className="bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md">
+      <div className="detail-toolbar bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
         <ColoringPageNavigation
           book={book}
           previousPage={previousPage}

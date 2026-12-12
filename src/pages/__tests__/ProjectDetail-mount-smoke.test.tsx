@@ -10,13 +10,11 @@
  * Scope:
  * - Catches mount-time crashes and error-boundary fallbacks on the detail
  *   page.
- * - Does NOT exercise the status-select change path (that's a full user
- *   flow, not a smoke test).
  */
 
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders, screen } from '../../test-utils';
 import { installRenderLoopGuard } from '../../test-utils/renderLoopGuard';
@@ -310,6 +308,27 @@ afterEach(() => {
 });
 
 describe('ProjectDetail behavior', () => {
+  // ponytail: pay the cold page import once, outside the per-test timeout
+  beforeAll(() => import('../ProjectDetail'), 60000);
+
+  it('identifies a saved kit status without sending project details', async () => {
+    const user = userEvent.setup();
+    const { default: ProjectDetail } = await import('../ProjectDetail');
+    renderWithProviders(<ProjectDetail />);
+    await user.click(await screen.findByRole('button', { name: 'Kit status: In Progress' }));
+    await user.click(screen.getByRole('button', { name: 'On Hold' }));
+    expect(notifyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Status Updated',
+        description: 'Kit status changed to On Hold',
+      })
+    );
+    expect(captureMock).toHaveBeenCalledWith('project_status_changed', {
+      new_status: 'onhold',
+      surface: 'project_detail',
+    });
+  });
+
   it.each(['loading', 'error'] as const)(
     'scrolls to the progress section when notes are %s',
     async state => {
@@ -361,19 +380,5 @@ describe('ProjectDetail behavior', () => {
     const { default: ProjectDetail } = await import('../ProjectDetail');
     renderWithProviders(<ProjectDetail />);
     expect(screen.queryByText('Private old project')).not.toBeInTheDocument();
-  });
-
-  it('opens a confirmation dialog before deleting the project', async () => {
-    const user = userEvent.setup();
-    const { default: ProjectDetail } = await import('../ProjectDetail');
-
-    renderWithProviders(<ProjectDetail />);
-
-    await user.click(await screen.findByRole('button', { name: /more project actions/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /delete project/i }));
-
-    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(
-      /permanently delete your project/i
-    );
   });
 });

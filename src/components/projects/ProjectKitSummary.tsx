@@ -3,18 +3,11 @@ import { ArrowUpRight } from 'lucide-react';
 import { SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import { InlineTagManager } from '@/components/tags/InlineTagManager';
-import { StatusBar } from '@/components/shared/StatusBar';
-import {
-  getProjectStatusPresentation,
-  PROJECT_STATUS_BAR,
-  PROJECT_STATUS_MORE,
-} from './projectStatusPresentation';
-import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
-import { ProjectSpecStrip, StatusDatePrompt, type KitField } from './ProjectDetailFacts';
+import { StatusPopover } from '@/components/shared/StatusPopover';
+import { getProjectStatusPresentation, PROJECT_STATUS_OPTIONS } from './projectStatusPresentation';
+import { ProjectSpecs, ProjectDateRows, type KitField } from './ProjectDetailFacts';
 import KitFieldEditor from './KitFieldEditor';
 import { ProjectKitRelations } from './ProjectKitRelations';
-import { getVisibleProjectDates, PROJECT_DATES, formatKitDate } from './projectDetailDates';
-import { useUserTimezone } from '@/hooks/useUserTimezone';
 import type { KitRelationEditors } from '@/hooks/mutations/useProjectKitRelations';
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
@@ -32,71 +25,22 @@ export function ProjectStatusSummary({
   disabled?: boolean;
   savingStatus: boolean;
 }) {
-  const [field, setField] = useState<KitField | null>(null);
-  const [dateEditorState, setDateEditorState] = useState<TimelineDateEditorState | null>(null);
-  const timezone = useUserTimezone();
-  const dates = getVisibleProjectDates(project);
-  const editingHiddenDate =
-    dateEditorState && !dates.some(date => date.key === dateEditorState.dateKey);
-  const visibleDates = editingHiddenDate
-    ? PROJECT_DATES.filter(date => dates.includes(date) || date.key === dateEditorState.dateKey)
-    : dates;
   return (
     <div>
-      <div className="mb-4">
-        <StatusBar
-          label="Project status"
-          options={PROJECT_STATUS_BAR}
-          more={PROJECT_STATUS_MORE}
+      <div className="flex items-center justify-between gap-3">
+        <span className="shrink-0 font-semibold">Kit status</span>
+        <StatusPopover
+          label="Kit status"
+          align="end"
+          options={PROJECT_STATUS_OPTIONS}
           current={getProjectStatusPresentation(project.status)}
           triggerRef={statusTriggerRef}
-          disabled={disabled}
+          pending={disabled}
           saving={savingStatus}
-          onValueChange={onStatusChange}
+          onChange={onStatusChange}
         />
       </div>
-      <StatusDatePrompt
-        project={project}
-        disabled={disabled}
-        onPickDate={key => setDateEditorState({ projectId: project.id, dateKey: key, draft: '' })}
-      />
-      <ProjectSpecStrip project={project} onEdit={setField} disabled={disabled} />
-      {/* ponytail: same clipped dot gutter as ColoringPageDateLine, so a wrapped line never starts with a dot */}
-      <div aria-label="Project dates" className="mt-2 overflow-x-clip">
-        <div className="text-muted-foreground -ml-3 flex flex-wrap items-center text-sm">
-          {visibleDates.map(date => (
-            <span key={date.key} className="relative inline-flex items-center pl-3">
-              <span aria-hidden="true" className="absolute left-0 w-3 text-center">
-                ·
-              </span>
-              {project[date.key] && <span className="pl-1">{date.label}</span>}
-              <TimelineDateEditor
-                dateKey={date.key}
-                label={date.label}
-                value={project[date.key]}
-                projectId={project.id}
-                currentStatus={project.status}
-                isSet={Boolean(project[date.key])}
-                formattedDisplay={
-                  project[date.key] ? formatKitDate(project[date.key]!, timezone) : null
-                }
-                emptyDisplay={date.addLabel}
-                className="min-h-11 min-w-11 px-1 not-italic"
-                editorState={dateEditorState}
-                onEditorStateChange={setDateEditorState}
-              />
-            </span>
-          ))}
-        </div>
-      </div>
-      {field && (
-        <KitFieldEditor
-          key={`${project.id}:${field}`}
-          project={project}
-          field={field}
-          onClose={() => setField(null)}
-        />
-      )}
+      <ProjectDateRows project={project} primary />
     </div>
   );
 }
@@ -104,9 +48,11 @@ export function ProjectStatusSummary({
 export function ProjectKitAbout({
   project,
   relationEditors,
+  disabled,
 }: {
   project: ProjectType;
   relationEditors: KitRelationEditors;
+  disabled: boolean;
 }) {
   const [field, setField] = useState<KitField | null>(null);
   const href = safeKitUrl(project.sourceUrl);
@@ -126,7 +72,9 @@ export function ProjectKitAbout({
   return (
     <section className="border-border/60 border-t pt-6">
       <SectionHeading className="mb-3">About this kit</SectionHeading>
-      <dl className="text-sm">
+      <ProjectSpecs project={project} onEdit={setField} disabled={disabled} />
+      <ProjectDateRows project={project} />
+      <dl className="border-border/40 border-t text-sm">
         <ProjectKitRelations project={project} editors={relationEditors} />
         {rows.map(row => (
           <div

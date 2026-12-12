@@ -113,5 +113,6 @@ export const AnalyticsEvent = {
   CSV_EXPORT_COMPLETED: 'csv_export_completed',
 
   // Progress notes
+  NOTES_LOAD_RESULT: 'notes_load_result',
   PROGRESS_NOTE_ADDED: 'progress_note_added',
 } as const;

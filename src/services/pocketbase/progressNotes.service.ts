@@ -287,7 +287,7 @@ export class ProgressNotesService {
   }
 
   static async listAllForUser(
-    options: Omit<ProgressNotesListOptions, 'page' | 'perPage'>
+    options: Omit<ProgressNotesListOptions, 'page' | 'perPage'> & { feedOnly?: boolean }
   ): Promise<ProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
       const filters = [pb.filter('project.user = {:userId}', { userId: options.userId })];
@@ -309,7 +309,13 @@ export class ProgressNotesService {
         .getFullList<ProgressNoteRecordWithExpand>({
           filter: filters.filter(Boolean).join(' && '),
           sort: '-date,-created',
-          expand: 'project,project.company,project.artist',
+          ...(options.feedOnly
+            ? {
+                fields:
+                  'id,date,created,updated,content,image,project,expand.project.id,expand.project.title,expand.project.image',
+              }
+            : {}),
+          expand: options.feedOnly ? 'project' : 'project,project.company,project.artist',
         });
 
       return notes.map(toProgressNoteListItem);

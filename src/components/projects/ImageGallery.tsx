@@ -29,6 +29,7 @@ interface ImageGalleryProps {
   imageUrl: string;
   alt: string;
   instagramStyle?: boolean;
+  naturalPreview?: boolean;
   /**
    * Controls how the preview image sits inside the preview box. `instagramStyle`
    * chooses the box ratio, while `previewFit` chooses crop versus letterbox.
@@ -43,6 +44,7 @@ const ImageGallery = ({
   imageUrl,
   alt,
   instagramStyle = false,
+  naturalPreview = false,
   previewFit = 'cover',
   size = 'medium',
   overlay,
@@ -63,6 +65,7 @@ const ImageGallery = ({
         canOpenInNewTab={privateImageUrl === imageUrl}
         alt={alt}
         instagramStyle={instagramStyle}
+        naturalPreview={naturalPreview}
         previewFit={previewFit}
         size={size}
         overlay={overlay}
@@ -75,7 +78,7 @@ const ImageGallery = ({
 };
 
 type ImageGalleryBodyProps = Required<
-  Pick<ImageGalleryProps, 'instagramStyle' | 'previewFit' | 'size'>
+  Pick<ImageGalleryProps, 'instagramStyle' | 'naturalPreview' | 'previewFit' | 'size'>
 > &
   Pick<ImageGalleryProps, 'imageUrl' | 'alt' | 'overlay'> & {
     canOpenInNewTab: boolean;
@@ -89,6 +92,7 @@ const ImageGalleryBody = ({
   canOpenInNewTab,
   alt,
   instagramStyle,
+  naturalPreview,
   previewFit,
   size,
   overlay,
@@ -98,7 +102,8 @@ const ImageGalleryBody = ({
 }: ImageGalleryBodyProps) => {
   const [previewStatus, setPreviewStatus] = useState<RenderedImageLoadStatus>('loading');
   const [modalStatus, setModalStatus] = useState<RenderedImageLoadStatus>('loading');
-  const previewRatio = instagramStyle ? 1 : 4 / 3;
+  const [photoRatio, setPhotoRatio] = useState(1);
+  const previewRatio = naturalPreview ? Math.max(4 / 5, photoRatio) : instagramStyle ? 1 : 4 / 3;
 
   const shouldUseFallback =
     !imageUrl || imageUrl.includes('example.com') || isPlaceholderImage(imageUrl);
@@ -144,7 +149,12 @@ const ImageGalleryBody = ({
                       overlay={overlay}
                       status={previewImageLoadStatus}
                       onRetry={onRetry}
-                      onLoad={() => setPreviewStatus('loaded')}
+                      onLoad={event => {
+                        const { naturalWidth, naturalHeight } = event.currentTarget;
+                        if (naturalPreview && naturalHeight)
+                          setPhotoRatio(naturalWidth / naturalHeight);
+                        setPreviewStatus('loaded');
+                      }}
                       onError={() => handleImageError('preview')}
                     />
                   </div>
@@ -259,7 +269,7 @@ interface ImageContentProps {
   overlay?: ReactNode;
   status: ImageLoadStatus;
   onRetry: () => void;
-  onLoad: () => void;
+  onLoad: React.ReactEventHandler<HTMLImageElement>;
   onError: () => void;
 }
 

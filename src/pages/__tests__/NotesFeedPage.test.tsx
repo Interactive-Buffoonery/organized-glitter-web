@@ -240,6 +240,49 @@ describe('NotesFeedPage', () => {
     );
   });
 
+  it('separates a book and a painting with the same record ID', async () => {
+    const user = userEvent.setup();
+    const painting = sampleItems[1];
+    const book = sampleItems[2];
+    useNotesFeedMock.mockReturnValue(
+      makeQueryResult([painting, { ...book, source: { ...book.source, id: painting.source.id } }])
+    );
+    renderNotesPage();
+
+    await user.click(screen.getByRole('button', { name: book.source.title, pressed: false }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('article')).toHaveTextContent(book.source.title);
+    await user.click(screen.getByRole('button', { name: painting.source.title, pressed: false }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('article')).toHaveTextContent(painting.source.title);
+  });
+
+  it('requests painting history with its project ID and book history with its book ID', async () => {
+    const user = userEvent.setup();
+    renderNotesPage();
+    for (const [title, scope] of [
+      ['Midnight Conservatory', { craft: 'diamond', projectId: 'proj-1' }],
+      ['World of Flowers', { craft: 'coloring', sourceId: 'book-1' }],
+    ] as const) {
+      await user.click(screen.getByRole('button', { name: title, pressed: false }));
+      await user.click(screen.getAllByRole('button', { name: 'History' })[0]);
+      expect(useNotesFeedMock).toHaveBeenCalledWith(scope, undefined);
+      await user.keyboard('{Escape}');
+    }
+  });
+
+  it('keeps a text-only book selected when the photo filter hides its notes', async () => {
+    const user = userEvent.setup();
+    renderNotesPage();
+    await user.click(screen.getByRole('button', { name: 'World of Flowers', pressed: false }));
+    await user.click(screen.getByRole('button', { name: /^filter/i }));
+    await user.click(await screen.findByRole('checkbox', { name: /with photos only/i }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByText('No notes match these filters.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'World of Flowers', pressed: true })).toBeVisible();
+  });
+
   it('opens the Filter popover to toggle photos-only and clears filtered empty states', async () => {
     const user = userEvent.setup();
     renderNotesPage();

@@ -15,7 +15,6 @@ export const MEDIUM_TYPE_LABELS: Record<ColoringMediumType, string> = {
 
 export const mediumCopy = {
   title: 'Coloring mediums',
-  done: 'Done',
   close: 'Close',
   loading: 'Loading your coloring mediums…',
   empty: 'No coloring mediums yet. You can add them on this page.',

@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { DetailSpecStrip } from '../DetailSpecStrip';
 import { ColoringPageDateLine } from '../ColoringPageDateLine';
 import DetailJournalThread from '../DetailJournalThread';
 import { FinishDatePrompt } from '../FinishDatePrompt';
@@ -18,15 +18,17 @@ import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/col
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({ useColorKeys: () => ({}) }));
 
+const selectedIds = ['pencil'];
 const noMediums: string[] = [];
 
-function CommandPanel() {
+function CommandPanel({ mediumIds = selectedIds }: { mediumIds?: string[] }) {
+  const [editOpen, setEditOpen] = useState(false);
   const page: ColoringPageDTO = {
     id: 'page',
     bookId: 'book',
     pageNumber: 7,
     photos: [],
-    mediumIds: noMediums,
+    mediumIds,
     revealedSubject: '',
     revealedAt: '',
     createdAt: '',
@@ -41,7 +43,19 @@ function CommandPanel() {
     <ColoringPageCommandPanel
       page={page}
       book={{ id: 'book', title: 'Book', totalPages: 30 } as ColoringBookDTO}
-      mediums={[]}
+      mediums={[
+        {
+          id: 'pencil',
+          userId: 'user',
+          name: 'Prismacolor',
+          type: 'colored_pencil',
+          brand: '',
+          colorCount: 0,
+          notes: '',
+          createdAt: '',
+          updatedAt: '',
+        },
+      ]}
       isMediumsLoading={false}
       userTimezone={userTimezone}
       statusAction={useColoringPageStatusAction(page, executor)}
@@ -49,65 +63,40 @@ function CommandPanel() {
       mediumSelection={useColoringPageMediumSelection(page, executor)}
       mysteryReveal={useColoringPageMysteryReveal(page, executor, userTimezone)}
       returnTo="/coloring-books"
-      editOpen={false}
-      onEditOpenChange={vi.fn()}
+      editOpen={editOpen}
+      onEditOpenChange={setEditOpen}
     />
   );
 }
 
 describe('Coloring page detail redesign', () => {
-  it('expands the medium picker inline under the medium cell', async () => {
-    const user = userEvent.setup();
+  function renderPanel(mediumIds = selectedIds) {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <CommandPanel />
+          <CommandPanel mediumIds={mediumIds} />
         </MemoryRouter>
       </QueryClientProvider>
     );
-    const cell = screen.getByRole('button', { name: /add coloring mediums$/i });
-    expect(cell).toHaveAttribute('aria-expanded', 'false');
+  }
 
-    await user.click(cell);
+  it('shows selected mediums as facts and edits them in the page drawer', async () => {
+    renderPanel();
+    expect(screen.getByText('Coloring mediums')).toHaveRole('term');
+    expect(screen.getByText('Prismacolor')).toHaveRole('definition');
+    expect(screen.queryByRole('button', { name: 'Add details' })).toBeNull();
 
-    expect(cell).toHaveAttribute('aria-expanded', 'true');
-    expect(cell).toHaveAttribute('aria-controls', 'coloring-page-mediums');
-    expect(screen.getByRole('textbox', { name: /name/i })).toHaveFocus();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edit page details' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Edit page' });
+    expect(
+      within(drawer).getByRole('button', { name: 'Prismacolor', pressed: true })
+    ).toBeVisible();
   });
 
-  it('offers Add for every empty spec and invokes its action', async () => {
-    const action = vi.fn();
-    render(
-      <DetailSpecStrip
-        items={['medium', 'colors', 'photos'].map(label => ({
-          id: label,
-          label,
-          onClick: action,
-        }))}
-      />
-    );
-    expect(screen.getAllByText('Add')).toHaveLength(3);
-    await userEvent.click(screen.getByRole('button', { name: 'Add medium' }));
-    expect(action).toHaveBeenCalledOnce();
-  });
-
-  it('keeps keyboard focus on the photo spec as the count changes', async () => {
-    const onClick = vi.fn();
-    const { rerender } = render(
-      <DetailSpecStrip items={[{ id: 'photos', label: 'photo', value: '1', onClick }]} />
-    );
-    const button = screen.getByRole('button', { name: '1 photo' });
-    await userEvent.tab();
-    expect(button).toHaveFocus();
-
-    rerender(<DetailSpecStrip items={[{ id: 'photos', label: 'photos', value: '2', onClick }]} />);
-    expect(screen.getByRole('button', { name: '2 photos' })).toBe(button);
-    expect(button).toHaveFocus();
-
-    rerender(<DetailSpecStrip items={[{ id: 'photos', label: 'photo', value: '1', onClick }]} />);
-    expect(screen.getByRole('button', { name: '1 photo' })).toBe(button);
-    expect(button).toHaveFocus();
+  it('opens the page drawer from Add details when no mediums are selected', async () => {
+    renderPanel(noMediums);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add details' }));
+    expect(await screen.findByRole('dialog', { name: 'Edit page' })).toBeVisible();
   });
 
   it.each([

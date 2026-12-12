@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ColorsSummary } from './ColorsSummary';
-import { DetailSpecStrip } from './DetailSpecStrip';
+import { BookFields } from '../ColoringBookDetailsSection';
+import { Button } from '@/components/ui/button';
 import { ColoringPageDateLine } from './ColoringPageDateLine';
 import { FinishDatePrompt } from './FinishDatePrompt';
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
@@ -51,11 +52,11 @@ export function ColoringPageCommandPanel({
     subject: 'page',
   });
   const [isDatesOpen, setIsDatesOpen] = useState(false);
-  const [isMediumsOpen, setIsMediumsOpen] = useState(false);
   const selectedMediums = mediums.filter(medium =>
     mediumSelection.selectedMediumIds.includes(medium.id)
   );
   const today = getCurrentDateInUserTimezone(userTimezone);
+  const editPage = () => onEditOpenChange(true);
   const editDate = () => setIsDatesOpen(true);
   return (
     <aside
@@ -96,35 +97,29 @@ export function ColoringPageCommandPanel({
           }
         />
       </div>
-      <div className="order-4 min-w-0 space-y-6">
+      <div className="border-border/60 divide-border/60 order-4 min-w-0 divide-y border-t pt-6 *:py-6 *:first:pt-0 *:last:pb-0">
         <section>
-          <SectionHeading className="mb-3">About this page</SectionHeading>
-          <DetailSpecStrip
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <SectionHeading>About this page</SectionHeading>
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              aria-label="Edit page details"
+              onClick={editPage}
+            >
+              Edit
+            </Button>
+          </div>
+          <BookFields
             items={[
               {
-                id: 'medium',
-                label: 'coloring mediums',
-                value: selectedMediums.length
-                  ? selectedMediums.map(medium => medium.name).join(', ')
-                  : undefined,
-                onClick: () => setIsMediumsOpen(open => !open),
-                expanded: isMediumsOpen,
-                controls: 'coloring-page-mediums',
+                label: 'Coloring mediums',
+                value: selectedMediums.map(medium => medium.name).join(', '),
               },
             ]}
+            onEdit={editPage}
           />
-          {isMediumsOpen && (
-            <div className="border-border bg-card/60 rounded-lg border p-4">
-              <MediumPickerInline
-                key={page.id}
-                id="coloring-page-mediums"
-                mediums={mediums}
-                isLoading={isMediumsLoading}
-                selection={mediumSelection}
-                onDone={() => setIsMediumsOpen(false)}
-              />
-            </div>
-          )}
         </section>
         <div id="page-colors" className="scroll-mt-[calc(var(--site-header-total-height)+5.5rem)]">
           <ColorsSummary

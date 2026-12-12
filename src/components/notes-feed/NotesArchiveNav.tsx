@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { getNotesMonthAnchorId, type NotesFeedMonthGroup } from './groupItemsByMonth';
@@ -23,6 +23,53 @@ export function NotesSearch({ search, onSearch }: Pick<ArchiveControls, 'search'
         onChange={e => onSearch(e.target.value)}
       />
     </div>
+  );
+}
+
+export function NotesSidebar(controls: ArchiveControls) {
+  const sidebar = useRef<HTMLElement>(null);
+  const months = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const rail = sidebar.current;
+    const viewport = months.current;
+    const list = content.current;
+    if (!rail || !viewport || !list || typeof ResizeObserver === 'undefined') return;
+
+    // Reserve enough page travel for every month, even with a short filtered feed.
+    const observer = new ResizeObserver(() => {
+      rail.style.minHeight = `${viewport.offsetTop + list.offsetHeight}px`;
+    });
+    observer.observe(list);
+
+    // Native scrollTop clamps at both edges and keeps tabbed-to months reachable.
+    let previous = Math.max(0, window.scrollY);
+    const followPage = () => {
+      const current = Math.max(0, window.scrollY);
+      if (viewport.clientHeight) viewport.scrollTop += current - previous;
+      previous = current;
+    };
+    window.addEventListener('scroll', followPage, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', followPage);
+    };
+  }, []);
+
+  return (
+    <aside ref={sidebar} className="notes-sidebar relative col-start-1 row-start-1 hidden lg:block">
+      <div className="notes-sidebar-content sticky flex flex-col pt-2">
+        <div className="shrink-0 px-1 pb-1">
+          <NotesSearch {...controls} />
+        </div>
+        <div ref={months} className="overflow-hidden">
+          <div ref={content} className="flow-root px-1 pb-1">
+            <MonthIndex {...controls} />
+          </div>
+        </div>
+      </div>
+    </aside>
   );
 }
 

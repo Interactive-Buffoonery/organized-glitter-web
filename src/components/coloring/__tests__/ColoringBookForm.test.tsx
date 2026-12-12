@@ -347,6 +347,53 @@ describe('ColoringBookForm', () => {
     expect(form.getByText('choose a file')).toBeInTheDocument();
   });
 
+  it('shows replacements even when publisher names and comma-separated tag labels match', async () => {
+    const user = userEvent.setup();
+    const tag = (name: string) => ({
+      id: name,
+      name,
+      userId: 'user-1',
+      color: '#abcdef',
+      slug: name,
+      createdAt: '2026-01-01',
+      updatedAt: '2026-01-01',
+    });
+    const book = {
+      ...coloringBook(),
+      revision: 1,
+      publisherId: 'pub-1',
+      tags: ['Birds', 'Flowers', 'Other'].map(tag),
+    };
+    const view = renderWithProviders(<ColoringBookForm {...baseProps} initialBook={book} />);
+    await user.click(view.getByRole('button', { name: 'Remove Other tag' }));
+
+    view.rerender(
+      <ColoringBookForm
+        {...baseProps}
+        initialBook={{
+          ...book,
+          revision: 2,
+          publisherId: 'pub-2',
+          publisherName: 'Penguin Random House',
+          tags: [tag('Birds, Flowers')],
+        }}
+        onKeepDraft={async () => true}
+      />
+    );
+
+    const comparison = within(view.getByRole('alert'));
+    const [saved, draft, ...tagLists] = comparison.getAllByRole('definition');
+    expect(saved).toHaveTextContent('Penguin Random House');
+    expect(draft).toHaveTextContent('Penguin Random House (different entry)');
+    expect(
+      tagLists.map(column =>
+        within(column)
+          .getAllByRole('listitem')
+          .map(item => item.textContent)
+      )
+    ).toEqual([['Birds, Flowers'], ['Birds', 'Flowers']]);
+  });
+
   it('keeps the original server timestamp when the edit query refreshes', async () => {
     const book = coloringBook();
     const view = renderWithProviders(<ColoringBookForm {...baseProps} initialBook={book} />);

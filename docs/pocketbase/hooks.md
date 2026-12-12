@@ -72,14 +72,14 @@ deletes.
 
 ## Stats Route Hooks
 
-Keep `pb_hooks/stats.pb.js` self-contained. Future stats hook splits may move
-complete `routerAdd` blocks by vertical, such as diamond routes and coloring
-routes, but route callbacks must not depend on top-level helper functions or
-shared callback utilities.
+Deploy `pb_hooks/stats_helpers.js` and `pb_hooks/stats.pb.js` together.
+The summary, monthly completion and bulk count routes load the helper inside
+their callbacks. A missing helper can leave the server running while requests
+to those routes fail. Keep authentication and SQL in each route.
 
 ### Bulk Count Endpoints
 
-Three bulk count endpoints aggregate record relationships server-side so list
+Four bulk count endpoints aggregate record relationships server-side so list
 views avoid N+1 per-item queries:
 
 - `GET /api/stats/company-project-counts`: project counts by company.
@@ -244,11 +244,12 @@ response may only say:
 { "data": {}, "message": "Something went wrong while processing your request.", "status": 400 }
 ```
 
-After editing repo-root hooks while PocketBase is already running, copy the
-changed hook into `local-pb-db/pb_hooks/` and let the local server restart:
+If PocketBase is already running, copy the edited hooks and their helper
+modules into `local-pb-db/pb_hooks/`. For Stats, copy both files and let the
+local server restart.
 
 ```bash
-cp pb_hooks/stats.pb.js local-pb-db/pb_hooks/stats.pb.js
+cp pb_hooks/stats_helpers.js pb_hooks/stats.pb.js local-pb-db/pb_hooks/
 ```
 
 Avoid symlinking `local-pb-db/pb_hooks` back to repo-root `pb_hooks/`. On macOS
@@ -256,20 +257,24 @@ the PocketBase hook watcher can restart repeatedly through that symlink.
 
 ## Production Hook Uploads
 
-Upload only the hook files needed for the current change:
+Upload the changed hooks and the modules they require from the same revision.
+For Stats, back up the current files and upload the helper first.
 
 ```bash
-scp -P 22 pb_hooks/stats.pb.js USER@HOST:hooks/
+scp -P 22 pb_hooks/stats_helpers.js pb_hooks/stats.pb.js USER@HOST:hooks/
 ```
 
 Then restart PocketBase from the host UI and verify the real endpoints.
+For Stats, use a verified account to check the summary, monthly completions
+and company project counts. If a check fails, restore the previous Stats
+files as a set and restart PocketBase.
 
 Do not leave temporary diagnostic hooks in production. If a temporary endpoint is
 unavoidable, make it authenticated, remove it immediately after diagnosis, and
 restart PocketBase again.
 
-If a hook upload causes `502` responses, remove the last uploaded hook file from
-`hooks/` over SFTP and restart PocketBase.
+If a standalone hook upload causes `502` responses, remove the last uploaded
+hook file from `hooks/` over SFTP and restart PocketBase.
 
 ## Apple Shared Modules
 

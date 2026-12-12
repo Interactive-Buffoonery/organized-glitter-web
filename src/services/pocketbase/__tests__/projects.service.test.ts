@@ -112,7 +112,6 @@ describe('ProjectsService', () => {
         sort: { field: 'last_updated', direction: 'desc' },
         page: 1,
         pageSize: 25,
-        includeStatusCounts: false,
       });
 
       expect(result.projects).toMatchObject([
@@ -147,7 +146,6 @@ describe('ProjectsService', () => {
         sort: { field: 'last_updated', direction: 'desc' },
         page: 999,
         pageSize: 25,
-        includeStatusCounts: false,
       });
 
       expect(pbMock.collectionMethods.getList).toHaveBeenCalledTimes(2);
@@ -172,7 +170,6 @@ describe('ProjectsService', () => {
         sort: { field: 'last_updated', direction: 'desc' },
         page: 1,
         pageSize: 20,
-        includeStatusCounts: false,
       });
 
       const opts = pbMock.collectionMethods.getList.mock.calls[0][2];

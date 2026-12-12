@@ -12,14 +12,7 @@ import {
   useSaveColoringNavigationContext,
 } from '../useSaveColoringNavigationContext';
 
-const { onAuthChangeMock, saveColoringNavigationContextMock } = vi.hoisted(() => ({
-  onAuthChangeMock: vi.fn(),
-  saveColoringNavigationContextMock: vi.fn(),
-}));
-
-vi.mock('@/services/auth', () => ({
-  onAuthChange: onAuthChangeMock,
-}));
+const saveColoringNavigationContextMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/services/pocketbase/dashboardSettings.service', () => ({
   DashboardSettingsService: {

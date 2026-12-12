@@ -14,6 +14,7 @@ const diamondProjections = new Set([
   'completionTimes',
   'collection',
   'artistProjectCounts',
+  'companyProjectCounts',
 ]);
 
 const coloringProjections = new Set([

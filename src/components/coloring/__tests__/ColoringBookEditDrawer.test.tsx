@@ -308,23 +308,84 @@ describe('ColoringBookEditDrawer', () => {
     }
   );
 
-  it('recovers a stale edit and retries with the accepted revision', async () => {
+  it('compares a stale draft and retries only with the reviewed revision', async ({
+    onTestFinished,
+  }) => {
+    const original = bookState.data;
+    onTestFinished(() => {
+      bookState.data = original;
+    });
     const user = userEvent.setup();
     updateBookMutateAsync
       .mockRejectedValueOnce({ status: 409 })
       .mockResolvedValueOnce({ book: { ...bookState.data, revision: 8 } });
 
-    renderWithProviders(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />);
+    const onOpenChange = vi.fn();
+    const view = renderWithProviders(
+      <ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />
+    );
     const drawer = within(openedDrawer());
+    fireEvent.change(drawer.getByLabelText(/Title/), { target: { value: 'Spring Garden' } });
 
     await user.click(drawer.getByRole('button', { name: 'Save changes' }));
-    expect(await drawer.findByRole('alert')).toHaveFocus();
+    const panel = await drawer.findByRole('alert');
+    expect(panel).toHaveFocus();
+    expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(within(panel).queryByText('Latest saved title')).not.toBeInTheDocument();
+    // A refresh can finish while the user is pressing Load saved book.
+    within(panel).getByRole('button', { name: 'Load saved book' }).focus();
+    await user.keyboard('[Space>]');
+    bookState.data = { ...original, title: 'Spring Garden, Vol. 2', revision: 6 };
+    view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
+    await user.keyboard('[/Space]');
+    expect(panel).toHaveFocus();
+    expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    const comparison = within(panel);
+    expect(comparison.getAllByRole('term').map(term => term.textContent)).toStrictEqual([
+      'Latest saved title',
+      'Your unsaved draft',
+    ]);
+    expect(comparison.getAllByRole('definition').map(value => value.textContent)).toStrictEqual([
+      'Spring Garden, Vol. 2',
+      'Spring Garden',
+    ]);
     expect(updateBookMutateAsync).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({ bookId: 'book-123', expectedRevision: 0 })
     );
 
-    await user.click(drawer.getByRole('button', { name: 'Keep my edits for a new save' }));
+    refetchBookMock.mockResolvedValueOnce({
+      isError: false,
+      data: { ...bookState.data, id: 'different-book', revision: 12 },
+    });
+    await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
+    await waitFor(() =>
+      expect(notifyMock).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not load latest coloring book' })
+      )
+    );
+    expect(drawer.getByRole('alert')).toBeInTheDocument();
+
+    await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
+    const title = drawer.getByLabelText(/Title/);
+    await user.click(title);
+    // The refetch found revision 7 while the user was reviewing revision 6.
+    bookState.data = {
+      ...original,
+      revision: 7,
+      title: 'Spring Garden, Vol. 3',
+      notes: 'Last saved note',
+    };
+    view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
+    expect(title).toHaveFocus();
+    expect(comparison.getAllByRole('definition').map(value => value.textContent)).toStrictEqual([
+      'Spring Garden, Vol. 3',
+      'Spring Garden',
+      'Last saved note',
+      'Empty',
+    ]);
+    expect(updateBookMutateAsync).toHaveBeenCalledTimes(1);
+    await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
     await waitFor(() => expect(drawer.queryByRole('alert')).not.toBeInTheDocument());
     await waitFor(() => expect(drawer.getByRole('button', { name: 'Save changes' })).toHaveFocus());
 

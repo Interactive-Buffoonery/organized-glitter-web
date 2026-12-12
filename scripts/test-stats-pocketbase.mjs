@@ -16,7 +16,9 @@ const hooksDir = path.join(directory, 'hooks');
 const migrationsDir = path.join(directory, 'migrations');
 mkdirSync(hooksDir);
 mkdirSync(migrationsDir);
-copyFileSync(path.join(root, 'pb_hooks/stats.pb.js'), path.join(hooksDir, 'stats.pb.js'));
+for (const file of ['stats.pb.js', 'stats_helpers.js']) {
+  copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
+}
 
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),

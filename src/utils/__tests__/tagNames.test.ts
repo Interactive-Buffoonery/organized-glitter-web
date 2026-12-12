@@ -1,31 +1,19 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createErrorResponse, createSuccessResponse } from '@/types/shared';
-import {
-  createTagOrReuseMatch,
-  findTagByName,
-  planImportTags,
-  resolveTagIds,
-  tagNameKey,
-} from '../tagNames';
+import { createTagOrReuseMatch, findTagByName, planImportTags, resolveTagIds } from '../tagNames';
 
 const cats = { id: 'tag-cats', name: 'cats' };
 const capitalCats = { id: 'tag-capital-cats', name: 'Cats' };
 
-describe('tagNameKey', () => {
-  it('ignores any surrounding whitespace, case, and Unicode composition', () => {
-    expect(tagNameKey('\tcats\n')).toBe('cats');
-    expect(tagNameKey('Étoiles')).toBe(tagNameKey('étoiles'));
-    expect(tagNameKey('Étoiles')).toBe(tagNameKey('étoiles'));
-  });
-});
-
 describe('planImportTags', () => {
-  it('reuses existing tags regardless of case and whitespace', () => {
-    const plan = planImportTags([cats], ['CATS', ' Cats ', '\tcats']);
+  it('reuses tags across case, whitespace and Unicode composition', () => {
+    const stars = { id: 'tag-stars', name: '\tétoiles\n' };
+    const plan = planImportTags([cats, stars], ['CATS', ' Cats ', '\tcats', 'E\u0301TOILES']);
 
-    expect(plan.namesToCreate).toEqual([]);
-    expect(plan.resolveTagId('CATS')).toBe('tag-cats');
-    expect(plan.resolveTagId('\tcats')).toBe('tag-cats');
+    expect(plan.namesToCreate).toStrictEqual([]);
+    expect(plan.resolveTagId('CATS')).toBe(cats.id);
+    expect(plan.resolveTagId('\tcats')).toBe(cats.id);
+    expect(plan.resolveTagId('E\u0301TOILES')).toBe(stars.id);
   });
 
   it('creates one tag for CSV names that differ only by case', () => {
@@ -53,9 +41,8 @@ describe('findTagByName', () => {
   it('prefers an exact match, then the same case-insensitive match in any order', () => {
     expect(findTagByName([capitalCats, cats], 'cats')).toBe(cats);
     expect(findTagByName([cats, capitalCats], 'Cats')).toBe(capitalCats);
-    expect(findTagByName([cats, capitalCats], 'CATS')).toBe(
-      findTagByName([capitalCats, cats], 'CATS')
-    );
+    expect(findTagByName([cats, capitalCats], 'CATS')).toBe(capitalCats);
+    expect(findTagByName([capitalCats, cats], 'CATS')).toBe(capitalCats);
   });
 
   it('prefers the raw spelling over another Unicode composition of it', () => {
@@ -94,42 +81,21 @@ describe('createTagOrReuseMatch', () => {
   });
 });
 
-describe('resolveTagIds', () => {
-  it('reuses an existing tag with surrounding whitespace instead of creating one', async () => {
-    const create = vi.fn();
+it('resolves each tag once in input order and creates only missing names', async () => {
+  const created: string[] = [];
+  const ids = await resolveTagIds(
+    ['cats', 'Dogs', 'CATS', 'dogs', 'fish'],
+    async () =>
+      createSuccessResponse([
+        { id: 'tag-fish', name: 'fish' },
+        { id: 'tag-padded', name: ' cats ' },
+      ]),
+    async ({ name }) => {
+      created.push(name);
+      return createSuccessResponse({ id: `tag-${name}`, name });
+    }
+  );
 
-    const ids = await resolveTagIds(
-      ['cats', 'CATS'],
-      async () => createSuccessResponse([{ id: 'tag-padded', name: ' cats ' }]),
-      create
-    );
-
-    expect(ids).toEqual(['tag-padded']);
-    expect(create).not.toHaveBeenCalled();
-  });
-
-  it('creates missing tags once and reuses them for later names', async () => {
-    const create = vi.fn(async ({ name }: { name: string }) =>
-      createSuccessResponse({ id: `tag-${name}`, name })
-    );
-
-    const ids = await resolveTagIds(
-      ['Dogs', 'dogs'],
-      async () => createSuccessResponse([]),
-      create
-    );
-
-    expect(ids).toEqual(['tag-Dogs']);
-    expect(create).toHaveBeenCalledOnce();
-  });
-
-  it('returns each tag id once, in first-seen order', async () => {
-    const ids = await resolveTagIds(
-      ['cats', 'dogs', 'Cats'],
-      async () => createSuccessResponse([cats, { id: 'tag-dogs', name: 'dogs' }]),
-      vi.fn()
-    );
-
-    expect(ids).toEqual(['tag-cats', 'tag-dogs']);
-  });
+  expect(created).toStrictEqual(['Dogs']);
+  expect(ids).toStrictEqual(['tag-padded', 'tag-Dogs', 'tag-fish']);
 });

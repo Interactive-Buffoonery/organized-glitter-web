@@ -376,19 +376,23 @@ describe('Color key entry', () => {
     expect(state.update).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the last row tapped once a slow save finishes', async () => {
-    const user = userEvent.setup();
-    state.rows = [key('a', 0, 'u:0031'), key('b', 1, 'u:0032'), key('c', 2, 'u:0033')];
-    let resolve: (value: unknown) => void = () => {};
-    state.update.mockReturnValueOnce(new Promise(done => (resolve = done)));
-    render(<ColorKeySection pageId="page-1" />);
-    await user.click(screen.getByRole('button', { name: /^One,/ }));
-    await user.type(screen.getByRole('combobox', { name: 'Code' }), '654');
-    await user.click(screen.getByRole('button', { name: /^Two,/ }));
-    await user.click(screen.getByRole('button', { name: /^Three,/ }));
-    resolve(key('a', 0, 'u:0031', { code: '654' }));
-    expect(await screen.findByRole('form', { name: 'Edit color: Three' })).toBeInTheDocument();
-  });
+  it.each([/^Two,/, /^Save and next/])(
+    'opens the last row tapped while %s saves',
+    async firstAction => {
+      const user = userEvent.setup();
+      state.rows = [key('a', 0, 'u:0031'), key('b', 1, 'u:0032'), key('c', 2, 'u:0033')];
+      let resolve: (value: unknown) => void = () => {};
+      state.update.mockReturnValueOnce(new Promise(done => (resolve = done)));
+      render(<ColorKeySection pageId="page-1" />);
+      await user.click(screen.getByRole('button', { name: /^One,/ }));
+      await user.type(screen.getByRole('combobox', { name: 'Code' }), '654');
+      await user.click(screen.getByRole('button', { name: firstAction }));
+      await user.click(screen.getByRole('button', { name: /^Three,/ }));
+      resolve(key('a', 0, 'u:0031', { code: '654' }));
+      expect(await screen.findByRole('form', { name: 'Edit color: Three' })).toBeInTheDocument();
+      expect(state.update).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('locks the draft while it saves, keeping focus where it was', async () => {
     const user = userEvent.setup();
@@ -733,21 +737,6 @@ describe('Color key entry', () => {
     );
     expect(screen.getByRole('form', { name: 'Add a color: One' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Code' })).toHaveValue('654');
-  });
-
-  it('opens the row tapped while a Save was still finishing', async () => {
-    const user = userEvent.setup();
-    state.rows = [key('a', 0, 'u:0031'), key('b', 1, 'u:0032'), key('c', 2, 'u:0033')];
-    let resolve: (value: unknown) => void = () => {};
-    state.update.mockReturnValueOnce(new Promise(done => (resolve = done)));
-    render(<ColorKeySection pageId="page-1" />);
-    await user.click(screen.getByRole('button', { name: /^One,/ }));
-    await user.type(screen.getByRole('combobox', { name: 'Code' }), '654');
-    await user.click(screen.getByRole('button', { name: /^Save and next/ }));
-    await user.click(screen.getByRole('button', { name: /^Three,/ }));
-    resolve(key('a', 0, 'u:0031', { code: '654' }));
-    expect(await screen.findByRole('form', { name: 'Edit color: Three' })).toBeInTheDocument();
-    expect(state.update).toHaveBeenCalledTimes(1);
   });
 
   it('closes only the symbol picker on Escape, keeping the draft open', async () => {

@@ -27,7 +27,11 @@ export const browserSpecInventory = {
     'pwa-fail-open.spec.ts',
     'pwa-navigation.spec.ts',
   ],
-  manualVisual: ['overview-layout.spec.ts', 'screen-review/screen-review.spec.ts'],
+  manualVisual: [
+    'overview-layout.spec.ts',
+    'screen-review/examples.spec.ts',
+    'screen-review/screen-review.spec.ts',
+  ],
   hostedDeployment: [
     'hosted/authenticated.spec.ts',
     'hosted/mobile.spec.ts',

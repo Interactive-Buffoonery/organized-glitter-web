@@ -26,11 +26,19 @@ export const createTestQueryClient = (): QueryClient => {
 
 interface ProviderOptions {
   queryClient?: QueryClient;
+  initialRoute?: string;
 }
 
-function createWrapper({ queryClient = createTestQueryClient() }: ProviderOptions = {}) {
+function createWrapper({
+  queryClient = createTestQueryClient(),
+  initialRoute,
+}: ProviderOptions = {}) {
   return function Wrapper({ children }: { children: ReactNode }) {
-    return <TestWrapper queryClient={queryClient}>{children}</TestWrapper>;
+    return (
+      <TestWrapper queryClient={queryClient} initialRoute={initialRoute}>
+        {children}
+      </TestWrapper>
+    );
   };
 }
 

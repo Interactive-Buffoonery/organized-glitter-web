@@ -5,7 +5,8 @@ Follow the [testing guide](../../.agents/skills/writing-tests/SKILL.md) when cho
 Use `renderWithProviders(component)` or `renderHookWithProviders(hook)` from
 `@/test-utils` when a test needs React Query and a memory router. Each render
 gets a fresh query client with retries disabled. Pass `{ queryClient }` from
-`createTestQueryClient()` to seed or inspect the cache.
+`createTestQueryClient()` to seed or inspect the cache. Pass
+`{ initialRoute: '/overview' }` to start on a specific page.
 
 `createMockProject(overrides)` and `createMockUser(overrides)` return fixture data.
 Import `within` from `@testing-library/react`.

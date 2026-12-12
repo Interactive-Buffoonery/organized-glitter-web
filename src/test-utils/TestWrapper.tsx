@@ -9,8 +9,13 @@ const TestContents = () => useContext(TestContentContext);
 const TestWrapper: React.FC<{
   children: React.ReactNode;
   queryClient: QueryClient;
-}> = ({ children, queryClient }) => {
-  const [router] = useState(() => createMemoryRouter([{ path: '*', element: <TestContents /> }]));
+  initialRoute?: string;
+}> = ({ children, queryClient, initialRoute = '/' }) => {
+  const [router] = useState(() =>
+    createMemoryRouter([{ path: '*', element: <TestContents /> }], {
+      initialEntries: [initialRoute],
+    })
+  );
   return (
     <QueryClientProvider client={queryClient}>
       <TestContentContext.Provider value={children}>

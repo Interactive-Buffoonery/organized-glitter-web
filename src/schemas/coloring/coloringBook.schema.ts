@@ -9,7 +9,7 @@ import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 
 const optionalYearField = z.union([
   z.coerce
-    .number()
+    .number<number>()
     .int()
     .min(1000, 'Publication year must be four digits')
     .max(9999, 'Publication year must be four digits'),

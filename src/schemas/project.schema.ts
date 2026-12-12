@@ -73,7 +73,7 @@ export const BaseProjectFormObjectSchema = z.object({
   width: z.preprocess(
     val => (val === '' || val === undefined || val === null ? undefined : Number(val)),
     z
-      .number({ invalid_type_error: 'Width must be a number' })
+      .number({ error: 'Width must be a number' })
       .positive('Width must be a positive number')
       .optional()
       .nullable()
@@ -81,7 +81,7 @@ export const BaseProjectFormObjectSchema = z.object({
   height: z.preprocess(
     val => (val === '' || val === undefined || val === null ? undefined : Number(val)),
     z
-      .number({ invalid_type_error: 'Height must be a number' })
+      .number({ error: 'Height must be a number' })
       .positive('Height must be a positive number')
       .optional()
       .nullable()
@@ -111,7 +111,7 @@ export const BaseProjectFormObjectSchema = z.object({
       return Number(val);
     },
     z
-      .number({ invalid_type_error: 'Total diamonds must be a number' })
+      .number({ error: 'Total diamonds must be a number' })
       .int('Total diamonds must be an integer')
       .positive('Total diamonds must be positive')
       .optional()
@@ -123,7 +123,7 @@ export const BaseProjectFormObjectSchema = z.object({
       return Number(val);
     },
     z
-      .number({ invalid_type_error: '# of colors must be a number' })
+      .number({ error: '# of colors must be a number' })
       .int('# of colors must be an integer')
       .positive('# of colors must be positive')
       .optional()

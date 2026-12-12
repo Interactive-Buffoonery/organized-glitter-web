@@ -1,7 +1,7 @@
 import { useMemo, type Ref } from 'react';
 import { SectionHeading } from '@/components/shared/Section';
 
-import DetailJournalThread from './detail/page/DetailJournalThread';
+import { DetailProgressFeed } from '@/components/projects/timeline/DetailProgressFeed';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useAddColoringPageProgressNoteMutation,
@@ -12,7 +12,7 @@ import {
 import { useColoringPageProgressNotes } from '@/hooks/queries/coloring/useColoringPageProgressNotes';
 import ProgressNoteForm from '@/components/projects/ProgressNoteForm';
 import type { MarkdownString } from '@/types/markdown';
-import type { ProgressNote } from '@/types/project';
+import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('ColoringPageProgressNotes');
@@ -20,12 +20,14 @@ const COLORING_PROGRESS_NOTE_SKELETON_KEYS = ['first', 'second', 'third'];
 
 interface ColoringPageProgressNotesProps {
   pageId: string;
+  onChoosePhoto?: (noteId: string) => void;
   composerInputRef?: Ref<HTMLTextAreaElement>;
 }
 
 export function ColoringPageProgressNotes({
   pageId,
   composerInputRef,
+  onChoosePhoto,
 }: ColoringPageProgressNotesProps) {
   const { data: pageNotes = [], isLoading, error } = useColoringPageProgressNotes(pageId);
   const addNote = useAddColoringPageProgressNoteMutation();
@@ -61,9 +63,9 @@ export function ColoringPageProgressNotes({
     }
   };
 
-  const handleUpdateNote = async (noteId: string, content: MarkdownString) => {
+  const handleUpdateNote = async (noteId: string, changes: ProgressNoteChanges) => {
     try {
-      await updateNote.mutateAsync({ noteId, pageId, content });
+      await updateNote.mutateAsync({ noteId, pageId, changes });
     } catch (error) {
       logger.error('Error updating coloring page progress note:', error);
       throw error;
@@ -128,7 +130,11 @@ export function ColoringPageProgressNotes({
             </p>
           )}
           {progressNotes.length > 0 && (
-            <DetailJournalThread
+            <DetailProgressFeed
+              craft="coloring"
+              choosePhoto={
+                onChoosePhoto ? { label: 'Set as main photo', onChoose: onChoosePhoto } : undefined
+              }
               progressNotes={progressNotes}
               onUpdateProgressNote={handleUpdateNote}
               onDeleteProgressNote={handleDeleteNote}

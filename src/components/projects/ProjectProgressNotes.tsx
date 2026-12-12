@@ -8,8 +8,8 @@ import {
   useUpdateProgressNoteMutation,
 } from '@/hooks/mutations/useProjectDetailMutations';
 import { useProgressNotesQuery } from '@/hooks/queries/useProgressNotes';
-import { ProjectType } from '@/types/project';
-import ProgressNotesList from './timeline/ProgressNotesList';
+import type { ProgressNoteChanges, ProjectType } from '@/types/project';
+import { DetailProgressFeed } from './timeline/DetailProgressFeed';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ const logger = createLogger('ProjectProgressNotes');
 
 interface ProjectProgressNotesProps {
   project: ProjectType;
+  onChoosePhoto?: (noteId: string) => void;
   composerInputRef?: React.Ref<HTMLTextAreaElement>;
 }
 
@@ -30,6 +31,7 @@ const PROGRESS_NOTE_SKELETON_KEYS = ['first', 'second', 'third'];
 const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
   project,
   composerInputRef,
+  onChoosePhoto,
 }) => {
   const { data: progressNotes = [], isLoading, error } = useProgressNotesQuery(project?.id || null);
   const addProgressNoteMutation = useAddProgressNoteMutation();
@@ -69,14 +71,14 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
     }
   };
 
-  const handleUpdateNote = async (noteId: string, content: MarkdownString) => {
+  const handleUpdateNote = async (noteId: string, changes: ProgressNoteChanges) => {
     if (!project?.id) return;
 
     try {
       await updateProgressNoteMutation.mutateAsync({
         noteId,
         projectId: project.id,
-        content,
+        changes,
       });
     } catch (error) {
       logger.error('Error updating progress note:', error);
@@ -162,8 +164,11 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
           )}
 
           {!isEmpty && (
-            <ProgressNotesList
-              journal
+            <DetailProgressFeed
+              craft="kit"
+              choosePhoto={
+                onChoosePhoto ? { label: 'Set as cover', onChoose: onChoosePhoto } : undefined
+              }
               progressNotes={progressNotes}
               onUpdateProgressNote={handleUpdateNote}
               onDeleteProgressNote={handleDeleteNote}

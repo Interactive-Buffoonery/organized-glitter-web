@@ -50,6 +50,12 @@ export interface Project {
   revision?: number;
 }
 
+export interface ProgressNoteChanges {
+  content?: MarkdownString;
+  date?: string;
+  imageFile?: File;
+}
+
 export interface ProgressNote {
   id: string;
   projectId: string;

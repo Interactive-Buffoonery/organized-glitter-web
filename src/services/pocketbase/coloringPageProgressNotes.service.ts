@@ -1,3 +1,4 @@
+import type { ProgressNoteChanges } from '@/types/project';
 /**
  * Coloring page progress notes service.
  * Mirrors diamond progress notes, but scopes records to a coloring page.
@@ -382,12 +383,20 @@ export class ColoringPageProgressNotesService {
     noteId: string,
     content: MarkdownString
   ): Promise<ColoringPageProgressNoteDTO> {
+    return this.update(noteId, { content });
+  }
+
+  static async update(
+    noteId: string,
+    { imageFile, ...fields }: ProgressNoteChanges
+  ): Promise<ColoringPageProgressNoteDTO> {
     return ErrorHandler.handleAsync(async () => {
+      const payload = imageFile ? { ...fields, image: imageFile } : fields;
       const record = await pb
         .collection(Collections.ColoringPageProgressNotes)
-        .update(noteId, { content });
+        .update(noteId, payload);
       return toColoringPageProgressNoteDTO(record as unknown as ColoringPageProgressNoteRecord);
-    }, 'ColoringPageProgressNotes.updateContent');
+    }, 'ColoringPageProgressNotes.update');
   }
 
   static async delete(noteId: string): Promise<void> {

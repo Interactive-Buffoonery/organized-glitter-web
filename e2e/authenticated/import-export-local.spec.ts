@@ -435,12 +435,12 @@ test.describe('local import/export workflows', () => {
       if (created === 3) {
         const partial = notes.find(note => note.content === 'Partial')!;
         await pb.collection('progress_notes').update(partial.id, { image: null });
-      } else {
-        expect(notes.filter(note => note.content === 'Partial' && !note.image)).toHaveLength(1);
-        if (created === 1) {
-          const recovered = notes.find(note => note.content === 'Partial' && note.image)!;
-          await pb.collection('progress_notes').update(recovered.id, { content: 'Edited' });
-        }
+      } else if (created === 1) {
+        const captions = notes.filter(note => note.content === 'Partial' && !note.image);
+        expect(captions).toHaveLength(1);
+        const recovered = notes.find(note => note.content === 'Partial' && note.image)!;
+        await pb.collection('progress_notes').update(recovered.id, { content: 'Edited' });
+        await pb.collection('progress_notes').delete(captions[0].id);
       }
     }
   });

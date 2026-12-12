@@ -30,18 +30,22 @@ export function useColoringPageStatusAction(
       );
       if (updated) {
         const completedAtChanged = updated.completedAt !== page.completedAt;
-        notifyStatusChanged(getColoringPageStatusLabel(status), () => {
-          void runCommand(
-            updated,
-            {
-              type: 'set-status',
-              status: page.status,
-              ...(completedAtChanged && { completedAt: page.completedAt }),
-              isUndo: true,
-            },
-            { failureTitle: FAILURE_TITLE }
-          );
-        });
+        notifyStatusChanged(
+          getColoringPageStatusLabel(status),
+          () => {
+            void runCommand(
+              updated,
+              {
+                type: 'set-status',
+                status: page.status,
+                ...(completedAtChanged && { completedAt: page.completedAt }),
+                undoOf: updated.updatedAt,
+              },
+              { failureTitle: FAILURE_TITLE }
+            );
+          },
+          updated.id
+        );
       }
       return updated;
     },

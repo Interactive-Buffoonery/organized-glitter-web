@@ -158,8 +158,11 @@ export const useProjectUpdateUnified = () => {
         queryClient.invalidateQueries({
           queryKey: queryKeys.projects.detail(input.projectId),
         });
+        if (input.imageFile || input.imageRemoved) {
+          queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.lists() });
+        }
       } catch (error) {
-        logger.error('Project detail refresh failed after update', error);
+        logger.error('Project cache refresh failed after update', error);
       }
     },
     retry: false,

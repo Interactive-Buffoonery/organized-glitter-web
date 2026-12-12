@@ -212,7 +212,7 @@ export class ColoringPageProgressNotesService {
   }
 
   static async listAllForUser(
-    options: Omit<ColoringPageProgressNotesListOptions, 'page' | 'perPage'>
+    options: Omit<ColoringPageProgressNotesListOptions, 'page' | 'perPage'> & { feedOnly?: boolean }
   ): Promise<ColoringPageProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
       const filters = [pb.filter('user = {:userId}', { userId: options.userId })];
@@ -234,7 +234,15 @@ export class ColoringPageProgressNotesService {
         .getFullList<ColoringPageProgressNoteRecord>({
           filter: filters.filter(Boolean).join(' && '),
           sort: '-date,-created',
-          expand: 'page,page.book,page.book.publisher,page.book.illustrator',
+          ...(options.feedOnly
+            ? {
+                fields:
+                  'id,date,created,updated,content,image,page,expand.page.id,expand.page.book,expand.page.page_number,expand.page.expand.book.id,expand.page.expand.book.title,expand.page.expand.book.cover_image',
+              }
+            : {}),
+          expand: options.feedOnly
+            ? 'page,page.book'
+            : 'page,page.book,page.book.publisher,page.book.illustrator',
         });
 
       return notes.map(toColoringPageProgressNoteListItem);

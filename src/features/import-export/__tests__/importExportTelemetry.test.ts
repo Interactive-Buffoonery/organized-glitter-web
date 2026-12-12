@@ -50,6 +50,20 @@ describe('import and export exception telemetry', () => {
     }
   );
 
+  it('keeps a failed album restore recoverable if reporting fails', () => {
+    mockCaptureException.mockImplementationOnce(() => {
+      throw new Error('SDK unavailable');
+    });
+    expect(() =>
+      captureImportExportException(new Error('private.jpg'), {
+        source: 'archive_import',
+        operation: 'restore_project_album_photo',
+        archive_schema_version: 5,
+      })
+    ).not.toThrow();
+    expect(mockCaptureException).toHaveBeenCalledOnce();
+  });
+
   it('does not serialize thrown object keys or unapproved metadata', () => {
     captureImportExportException(
       { 'private/photos/secret-name.png': 'user@example.com' },

@@ -10,6 +10,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { captureSessionIdentity } from '@/services/auth/sessionIdentity';
+import { reportPhotoPreparationFailure } from '@/services/photoPreparationAnalytics';
 import { useAuth } from '@/hooks/useAuth';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import {
@@ -111,6 +113,7 @@ function ColorReferenceEditor({
       return;
     }
     setSaveError(null);
+    const session = captureSessionIdentity();
     setPreparing(true);
     const prepared: Array<{ file: File; url: string }> = [];
     let prepareFailure: string | null = null;
@@ -135,6 +138,13 @@ function ColorReferenceEditor({
     if (!active.current) {
       prepared.forEach(item => URL.revokeObjectURL(item.url));
       return;
+    }
+    if (prepareFailure && session.accountId === userId) {
+      reportPhotoPreparationFailure(
+        session,
+        kind === 'strip' ? 'color_strip' : 'swatch',
+        prepared.length > 0
+      );
     }
     // Only surface a persistent error when the selection left the user with nothing to save.
     if (prepareFailure && prepared.length === 0) setSaveError(prepareFailure);

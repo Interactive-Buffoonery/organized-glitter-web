@@ -116,6 +116,9 @@ const Overview = () => {
     enabled: !verticalsLoading,
   });
   const overviewData = overviewQuery.data ?? OverviewService.empty();
+  const firstProjectCraft = overviewData.isLibraryEmpty
+    ? getFallbackCraftFilter('all', canUseDiamond, canUseColoring)
+    : undefined;
   const visibleItems = useMemo(() => {
     const renderableItems = overviewData.items.filter(isVisibleOverviewItem);
     const filteredItems =
@@ -211,17 +214,19 @@ const Overview = () => {
               <section aria-labelledby="in-progress-heading">
                 <div className="mb-6 flex flex-col items-start gap-5">
                   <SectionHeading id="in-progress-heading" className="m-0">
-                    In progress
+                    {firstProjectCraft ? 'Start your Library' : 'In progress'}
                   </SectionHeading>
-                  <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <OverviewCraftTabs
-                      value={visibleCraftFilter}
-                      canUseDiamond={canUseDiamond}
-                      canUseColoring={canUseColoring}
-                      onValueChange={handleCraftFilterChange}
-                    />
-                    <OverviewSortControl value={activeSort} onValueChange={handleSortChange} />
-                  </div>
+                  {!firstProjectCraft && (
+                    <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <OverviewCraftTabs
+                        value={visibleCraftFilter}
+                        canUseDiamond={canUseDiamond}
+                        canUseColoring={canUseColoring}
+                        onValueChange={handleCraftFilterChange}
+                      />
+                      <OverviewSortControl value={activeSort} onValueChange={handleSortChange} />
+                    </div>
+                  )}
                 </div>
 
                 {overviewQuery.isError && overviewData.items.length === 0 ? (
@@ -253,6 +258,7 @@ const Overview = () => {
                 ) : (
                   <OverviewActivityList
                     items={visibleItems}
+                    firstProjectCraft={firstProjectCraft}
                     activeCraftFilter={visibleCraftFilter}
                     isLoading={overviewQuery.isLoading || verticalsLoading}
                     isError={overviewQuery.isError}

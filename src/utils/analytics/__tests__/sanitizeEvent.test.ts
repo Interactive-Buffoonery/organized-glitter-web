@@ -67,15 +67,30 @@ describe('sanitizeAnalyticsEvent', () => {
       'api_request_failed',
       { status: 400, method: 'POST', route_label: '/api/', has_field_errors: false },
     ],
+    ['mutation_failed', { mutation_label: 'tag_update', error_type: 'Error' }],
     [
       'mutation_failed',
-      { mutation_label: 'tag_update', error_type: 'ClientResponseError', status: 400 },
+      {
+        mutation_label: 'coloring_page_update',
+        error_type: 'ClientResponseError',
+        status: 409,
+        operation: 'undo_status',
+        reason: 'stale_undo',
+        surface: 'coloring_book_detail',
+      },
+    ],
+    ['import_started', { surface: 'settings_data', source: 'dac_csv' }],
+    ['photo_preparation_failed', { surface: 'swatch', partial: true }],
+    [
+      'mutation_succeeded',
+      { mutation_label: 'color_reference_save', operation: 'photos', reference_kind: 'strip' },
     ],
   ])('keeps only the allowed %s properties', (name, allowed) => {
     const event: CaptureResult = {
       uuid: 'event-id',
       event: name,
       properties: {
+        reason: 'private error text',
         ...allowed,
         token: 'project-token',
         distinct_id: 'anon-id',

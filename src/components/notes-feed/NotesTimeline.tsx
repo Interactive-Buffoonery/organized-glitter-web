@@ -1,54 +1,60 @@
-import { NotesFeedItem } from '@/components/notes-feed/NotesFeedItem';
-import {
-  getNotesMonthAnchorId,
-  type NotesFeedMonthGroup,
-} from '@/components/notes-feed/groupItemsByMonth';
-import { JournalThreadSpine } from '@/components/shared/JournalEntryRow';
-import { formatNoteDate } from '@/utils/date/timezoneUtils';
+import { NotesFeedItem } from './NotesFeedItem';
+import { getNotesMonthAnchorId, type NotesFeedMonthGroup } from './groupItemsByMonth';
+import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 
-interface NotesTimelineProps {
+export function NotesTimeline({
+  groups,
+  grid,
+  scoped,
+  onHistory,
+}: {
   groups: NotesFeedMonthGroup[];
-}
+  grid: boolean;
+  scoped: boolean;
+  onHistory: (item: Note) => void;
+}) {
+  if (grid) {
+    return (
+      <div className="mt-3 grid grid-cols-3 gap-0.5 [--radius:0px]">
+        {groups.flatMap(({ key, items }) =>
+          items.map((item, index) => (
+            <div
+              key={item.id}
+              id={index === 0 ? getNotesMonthAnchorId(key) : undefined}
+              className="min-w-0 scroll-mt-[var(--site-header-total-height,76px)]"
+            >
+              <NotesFeedItem item={item} grid />
+            </div>
+          ))
+        )}
+      </div>
+    );
+  }
 
-function dayKey(date: string): string {
-  return formatNoteDate(date, 'yyyy-MM-dd') || date.slice(0, 10);
-}
-
-export function NotesTimeline({ groups }: NotesTimelineProps) {
-  return (
-    <JournalThreadSpine className="gap-10">
-      {groups.map(group => (
-        <section
-          key={group.key}
-          id={getNotesMonthAnchorId(group.key)}
-          className="scroll-mt-24"
-          aria-labelledby={`${getNotesMonthAnchorId(group.key)}-heading`}
-        >
-          <h2
-            id={`${getNotesMonthAnchorId(group.key)}-heading`}
-            className="text-muted-foreground mb-5 pl-7 text-xs font-semibold tracking-[0.08em] uppercase lg:pl-[124px]"
-          >
-            {group.label}
-          </h2>
-
-          {group.items.map((item, index) => {
-            const currentDay = dayKey(item.date);
-            const previousItem = group.items[index - 1];
-            const nextItem = group.items[index + 1];
-            const hideDate = Boolean(previousItem && dayKey(previousItem.date) === currentDay);
-            const nextIsSameDay = Boolean(nextItem && dayKey(nextItem.date) === currentDay);
-
-            return (
-              <NotesFeedItem
-                key={item.id}
-                item={item}
-                hideDate={hideDate}
-                nextIsSameDay={nextIsSameDay}
-              />
-            );
-          })}
-        </section>
-      ))}
-    </JournalThreadSpine>
-  );
+  return groups.map(({ key, label, items }) => (
+    <section
+      key={key}
+      id={getNotesMonthAnchorId(key)}
+      className="scroll-mt-[var(--site-header-total-height,76px)]"
+      aria-labelledby={'heading-' + key}
+    >
+      <h2
+        id={'heading-' + key}
+        className="text-muted-foreground after:bg-border max-lg:bg-background/95 top-[var(--site-header-total-height,76px)] z-10 flex items-center gap-3 pt-4 pb-1 text-sm font-semibold after:h-px after:flex-1 max-lg:sticky"
+      >
+        {label}
+      </h2>
+      <div>
+        {items.map((item, index) => (
+          <NotesFeedItem
+            key={item.id}
+            item={item}
+            scoped={scoped}
+            onHistory={onHistory}
+            sameDay={items[index - 1]?.date === item.date}
+          />
+        ))}
+      </div>
+    </section>
+  ));
 }

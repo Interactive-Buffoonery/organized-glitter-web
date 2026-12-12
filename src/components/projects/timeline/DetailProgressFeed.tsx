@@ -4,6 +4,7 @@ import { CalendarDays, ChevronDown, Grid2X2, List } from 'lucide-react';
 import { groupItemsByMonth } from '@/components/notes-feed/groupItemsByMonth';
 import { Button } from '@/components/ui/button';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useMobileDevice } from '@/hooks/use-mobile';
 import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 import { cn } from '@/lib/utils';
 
@@ -30,9 +31,11 @@ export function DetailProgressFeed({
   disabled,
 }: DetailProgressFeedProps) {
   const prefix = useId();
+  const { isPhone } = useMobileDevice();
   const [grid, setGrid] = useState(false);
   const [editing, setEditing] = useState<{
     note: ProgressNote;
+    isPhone: boolean;
     trigger: HTMLButtonElement | null;
   } | null>(null);
   const { confirmAction, ConfirmationDialog } = useConfirmationDialog();
@@ -107,7 +110,9 @@ export function DetailProgressFeed({
                   disabled={disabled}
                   choosePhoto={choosePhoto}
                   onEdit={
-                    onUpdateProgressNote ? trigger => setEditing({ note, trigger }) : undefined
+                    onUpdateProgressNote
+                      ? trigger => setEditing({ note, isPhone, trigger })
+                      : undefined
                   }
                   onDelete={
                     onDeleteProgressNote
@@ -151,6 +156,7 @@ export function DetailProgressFeed({
           key={editing.note.id}
           note={editing.note}
           craft={craft}
+          isPhone={editing.isPhone}
           onSave={onUpdateProgressNote}
           onClose={() => setEditing(null)}
           returnFocus={editing.trigger}

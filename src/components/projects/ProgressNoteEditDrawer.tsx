@@ -17,7 +17,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
 import { useDirtyFormGuard } from '@/hooks/useDirtyFormGuard';
 import { useKeyboardSafeViewportStyle } from '@/hooks/useKeyboardSafeViewportStyle';
-import { useMobileDevice } from '@/hooks/use-mobile';
 import { useProgressNoteForm } from '@/hooks/useProgressNoteForm';
 import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 
@@ -40,6 +39,7 @@ function isDraft(value: unknown): value is DraftValues {
 interface ProgressNoteEditDrawerProps {
   note: ProgressNote;
   craft: 'kit' | 'coloring';
+  isPhone: boolean;
   onSave: (noteId: string, changes: ProgressNoteChanges) => Promise<void>;
   onClose: () => void;
   returnFocus: HTMLButtonElement | null;
@@ -50,13 +50,13 @@ const EMPTY_DRAFT: DraftValues = {};
 export function ProgressNoteEditDrawer({
   note,
   craft,
+  isPhone,
   onSave,
   onClose,
   returnFocus,
 }: ProgressNoteEditDrawerProps) {
   const { user } = useAuth();
   const [ownerAccountId] = useState(() => user?.id);
-  const { isPhone } = useMobileDevice();
   const phoneStyle = useKeyboardSafeViewportStyle(isPhone);
   const fileInput = useRef<HTMLInputElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);

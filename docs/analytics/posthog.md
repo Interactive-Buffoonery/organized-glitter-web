@@ -182,6 +182,31 @@ Settings, read from the PocketBase environment or `hook-settings-private/config.
 | Server health      | `server_request_failed`, `server_cron_failed`, `account_deletion_unresolved`                      | Sent by PocketBase hooks with fixed labels only. See [Server failure signals](#server-failure-signals).                                                                                                                                                                                                                                                                                            |
 | Errors             | `$exception` via app and route error handlers                                                     | Manual exceptions carry platform, environment, and validated release for deploy filtering. Do not include user-entered content in error properties.                                                                                                                                                                                                                                                |
 
+## Release monitoring
+
+Filter by web release when available. Compare `mutation_failed` with `mutation_succeeded`
+for the same `mutation_label` and `operation` in these flows.
+
+- `project_cover_album` covers each album action. A full album also reports
+  `reason=album_full` on `project_save_failed` when editing a project.
+- `color_reference_save` covers notes, photos and removal. Split by `reference_kind`
+  to separate strips from swatches.
+- `coloring_page_update` reports paired outcomes for `undo_status`. Split by `surface`
+  to compare book and page details. Ordinary status changes use
+  `coloring_page_status_changed` and failures use `operation=set_status`.
+
+Separate expected protections (`album_full`, `stale_undo`, `note_conflict`) from
+network failures and server errors. Check `photo_preparation_failed` by `surface`
+for problems before upload. A selection with some usable photos has `partial=true`.
+
+Compare `import_started` by `source` with `import_completed` for Organized Glitter CSV
+and `dac_import_completed` for DAC. Check failed and partial outcomes separately.
+Switching accounts can leave a start without a completion. For missing album files
+during archive restore, filter `$exception` by `operation=restore_project_album_photo`.
+
+These events follow the existing analytics preference and DNT checks. Alerts require
+separate configuration in PostHog.
+
 ## Manual exception privacy
 
 The escape hatch replaces manually captured errors with fresh Errors before calling the SDK.
@@ -236,6 +261,7 @@ Current import/export events:
 - `archive_import_completed`
 - `bulk_photo_import_started`
 - `bulk_photo_import_completed`
+- `import_started`, for Organized Glitter and DAC CSV imports
 - `dac_import_previewed`
 - `dac_import_completed`
 - `csv_export_completed`
@@ -245,6 +271,7 @@ Allowed import/export properties:
 
 - `source`: `archive`, `dac_csv`, `organized_csv`, or `bulk_photos`
 - `status`: `success`, `partial`, or `failed`
+- `reason` for early CSV failures, either `invalid_columns` or `no_valid_rows`
 - `records`, `warnings`, `errors`, `skipped`, and `imported_photos`
 - `duration_ms`
 - `file_size_bucket`
@@ -258,7 +285,7 @@ message or stack. Captured properties are limited to:
 
 - `$exception_source`
 - `operation`
-- `archive_schema_version`, only for supported versions 1, 2, or 3
+- `archive_schema_version`, only for supported versions 1 through 5
 - `status`
 - `failed_count_bucket`
 - `warning_count_bucket`

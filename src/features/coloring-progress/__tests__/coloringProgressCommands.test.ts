@@ -88,7 +88,7 @@ describe('coloring progress commands', () => {
 
   it.each([
     [{ type: 'set-status', status: 'on_hold' }, true],
-    [{ type: 'set-status', status: 'on_hold', isUndo: true }, false],
+    [{ type: 'set-status', status: 'on_hold', undoOf: '2026-12-05 16:00:00.000Z' }, false],
   ] as const)('tracks status changes except undos: %o', (command, tracked) => {
     expect(getColoringPageCommandEffects(command).shouldTrackStatusChange).toBe(tracked);
   });

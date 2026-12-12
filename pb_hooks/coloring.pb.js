@@ -431,11 +431,27 @@ onRecordUpdate(e => {
 }, 'coloring_books');
 
 onRecordUpdateRequest(e => {
-  require(`${__hooks}/lifecycle_status.js`).setColoringPageCompletionIntent(
-    e.record,
-    e.requestInfo().body
-  );
-  e.next();
+  const info = e.requestInfo();
+  require(`${__hooks}/lifecycle_status.js`).setColoringPageCompletionIntent(e.record, info.body);
+  const expected = info.headers.x_og_expected_page_updated;
+  if (expected === undefined) {
+    e.next();
+    return;
+  }
+
+  const originalApp = e.app;
+  originalApp.runInTransaction(txApp => {
+    const current = txApp.findRecordById('coloring_pages', e.record.id);
+    if (!expected || current.getDateTime('updated').string() !== expected) {
+      throw new ApiError(409, 'This page changed since you set the status.');
+    }
+    e.app = txApp;
+    try {
+      e.next();
+    } finally {
+      e.app = originalApp;
+    }
+  });
 }, 'coloring_pages');
 
 onRecordCreate(e => {

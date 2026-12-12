@@ -1,5 +1,7 @@
 import { notify } from '@/lib/notifications';
 import { useRef, useState } from 'react';
+import { captureSessionIdentity } from '@/services/auth/sessionIdentity';
+import { reportPhotoPreparationFailure } from '@/services/photoPreparationAnalytics';
 import { compressUserImage } from '@/utils/image/sharedImageCompression';
 
 import { logger } from '@/utils/logger';
@@ -63,7 +65,7 @@ export const useProjectImageCompression = () => {
       return file;
     }
 
-    // Compress the image
+    const session = captureSessionIdentity();
     try {
       setIsCompressing(true);
       logger.log(`[useProjectImageCompression] Starting compression for ${file.name}`);
@@ -122,7 +124,7 @@ export const useProjectImageCompression = () => {
         return file;
       }
 
-      // If file is too large and compression failed, throw error
+      if (isCurrentCompression()) reportPhotoPreparationFailure(session, 'project_image', false);
       throw new Error(
         `Image compression failed and file is too large (${(file.size / (1024 * 1024)).toFixed(2)}MB). Please use a smaller image.`
       );

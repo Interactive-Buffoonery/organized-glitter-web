@@ -96,7 +96,21 @@ describe('Color key photos toggle', () => {
     expect(
       within(swatchPanel).getByText('Add a photo of your swatch sheet for this page.')
     ).toBeInTheDocument();
-    expect(screen.queryByText('No photo of the strip yet')).toBeNull();
+    expect(screen.getByText('No photo of the strip yet')).not.toBeVisible();
+  });
+
+  it('keeps separate note drafts while switching between strip and swatches', async () => {
+    const user = userEvent.setup();
+    render(<ColorKeyPhotos pageId="page-1" />);
+    await user.click(screen.getByRole('button', { name: 'Add note' }));
+    await user.type(screen.getByRole('textbox'), 'Strip draft');
+    await user.click(screen.getByRole('tab', { name: 'Swatches' }));
+    await user.click(screen.getByRole('button', { name: 'Add note' }));
+    await user.type(screen.getByRole('textbox'), 'Swatch draft');
+    await user.click(screen.getByRole('tab', { name: 'Color strip' }));
+    expect(screen.getByRole('textbox')).toHaveValue('Strip draft');
+    await user.click(screen.getByRole('tab', { name: 'Swatches' }));
+    expect(screen.getByRole('textbox')).toHaveValue('Swatch draft');
   });
 
   it('moves between tabs with the arrow keys', async () => {

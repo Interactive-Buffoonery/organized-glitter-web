@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import posthog from 'posthog-js';
+import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
 import { ColorReferenceSection } from '../ColorReferenceSection';
 
 const state = vi.hoisted(() => ({
@@ -139,6 +141,30 @@ describe('Color strip photos', () => {
       baselineNotes: 'Existing',
     });
   });
+  it('reports a failed photo selection once without sharing filenames or error messages', async () => {
+    // Stop at the analytics SDK boundary so no event leaves the test.
+    const capture = vi.spyOn(posthog, 'capture').mockImplementation(() => undefined);
+    signInForTest('owner');
+    try {
+      state.prepare.mockRejectedValue(new Error('Could not read private.jpg'));
+      const user = userEvent.setup();
+      render(<ColorReferenceSection pageId="page-a" kind="strip" />);
+      await user.click(screen.getByRole('button', { name: 'Add photo' }));
+      const files = ['private.jpg', 'other.jpg'].map(
+        name => new File(['photo'], name, { type: 'image/jpeg' })
+      );
+      fireEvent.change(screen.getByLabelText('Choose strip photos'), { target: { files } });
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not read private.jpg');
+      expect(capture).toHaveBeenCalledExactlyOnceWith('photo_preparation_failed', {
+        surface: 'color_strip',
+        partial: false,
+      });
+    } finally {
+      capture.mockRestore();
+      clearTestSession();
+    }
+  });
+
   it('freezes an unconfirmed upload and retries the same batch even after the saved count reaches 100', async () => {
     state.reference = { notes: '', photos: Array.from({ length: 98 }, (_, i) => `p${i}.png`) };
     state.save.mockImplementationOnce(async () => {

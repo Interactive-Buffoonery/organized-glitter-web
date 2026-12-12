@@ -735,6 +735,24 @@ try {
     [utcDayBefore, utcDayAfter].some(day => utcCompletion.completed_at === `${day} 00:00:00.000Z`),
     'an account with no saved timezone gets the UTC completion day'
   );
+  const correctedPage = await utcPages.update(utcPage.id, {
+    completed_at: '2025-01-15 00:00:00.000Z',
+  });
+  const undoCompletion = expected =>
+    utcPages.update(
+      utcPage.id,
+      { status: 'not_started', completed_at: '' },
+      { headers: { 'X-OG-Expected-Page-Updated': expected } }
+    );
+  await assert.rejects(
+    undoCompletion(utcCompletion.updated),
+    error => error.status === 409,
+    'an old Undo must not clear a later completion date'
+  );
+  assert.equal((await utcPages.getOne(utcPage.id)).completed_at, '2025-01-15 00:00:00.000Z');
+  const undone = await undoCompletion(correctedPage.updated);
+  assert.equal(undone.status, 'not_started');
+  assert.equal(undone.completed_at, '');
   await otherClient.collection('coloring_books').delete(utcBook.id);
 
   const completionDate = '2026-01-02 12:00:00.000Z';

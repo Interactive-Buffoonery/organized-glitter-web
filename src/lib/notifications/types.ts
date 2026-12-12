@@ -6,6 +6,7 @@ export interface NotificationAction {
 }
 
 export interface AppNotification {
+  id?: string;
   kind: NotificationKind;
   title: string;
   description?: string;

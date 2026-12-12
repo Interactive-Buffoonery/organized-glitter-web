@@ -32,13 +32,14 @@ describe('buildCoverAlbumUpdate', () => {
     expect(update).toEqual({ image: file });
   });
 
-  it('drops the oldest album photo when the album is full', async () => {
-    const update = await buildCoverAlbumUpdate(
-      { type: 'replace-cover', file: fileNamed('new.jpg') },
-      { image: 'cover.jpg', album: fullAlbum },
-      fetchFile
-    );
-    expect(update['album-']).toEqual(['old_0.jpg']);
+  it.each([
+    { type: 'replace-cover', file: fileNamed('new.jpg') },
+    { type: 'add-photo', file: fileNamed('extra.jpg') },
+    { type: 'remove-cover', keepInAlbum: true },
+  ] as const)('rejects $type when preserving the cover would exceed capacity', async command => {
+    await expect(
+      buildCoverAlbumUpdate(command, { image: 'cover.jpg', album: fullAlbum }, fetchFile)
+    ).rejects.toThrow(/Remove a photo from the album/);
   });
 
   it('swaps an album photo with the cover', async () => {
@@ -90,16 +91,6 @@ describe('buildCoverAlbumUpdate', () => {
     expect(update).toEqual({ 'album+': [file] });
   });
 
-  it('drops the oldest album photo when adding to a full album', async () => {
-    const file = fileNamed('extra.jpg');
-    const update = await buildCoverAlbumUpdate(
-      { type: 'add-photo', file },
-      { image: 'cover.jpg', album: fullAlbum },
-      fetchFile
-    );
-    expect(update).toEqual({ 'album+': [file], 'album-': ['old_0.jpg'] });
-  });
-
   it('removes the cover and keeps it in the album when asked', async () => {
     const update = await buildCoverAlbumUpdate(
       { type: 'remove-cover', keepInAlbum: true },
@@ -121,6 +112,14 @@ describe('buildCoverAlbumUpdate', () => {
 });
 
 describe('buildArchiveCurrentCover', () => {
+  it('rejects archiving a saved cover into a full album during a project edit', async () => {
+    await expect(
+      buildArchiveCurrentCover({ image: 'cover.jpg', album: fullAlbum }, async () => {
+        throw new Error('Cover download unavailable');
+      })
+    ).rejects.toThrow(/Remove a photo from the album/);
+  });
+
   it('returns nothing without a cover', async () => {
     expect(await buildArchiveCurrentCover({ image: '', album: [] }, fetchFile)).toEqual({});
   });

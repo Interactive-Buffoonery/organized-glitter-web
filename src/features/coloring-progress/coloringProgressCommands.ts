@@ -10,7 +10,7 @@ export type ColoringPageCommand =
       type: 'set-status';
       status: ColoringPagesStatusOptions;
       completedAt?: string;
-      isUndo?: boolean;
+      undoOf?: string;
     }
   | { type: 'set-started-date'; startedAt: string }
   | { type: 'set-completed-date'; completedAt: string }
@@ -87,7 +87,10 @@ export const getColoringPageCommandEffects = (
   command: ColoringPageCommand
 ): ColoringPageCommandEffects => {
   const effects = { ...commandEffectsByType[command.type] };
-  if (command.type === 'set-status' && command.isUndo) effects.shouldTrackStatusChange = false;
+  if (command.type === 'set-status' && command.undoOf !== undefined) {
+    effects.shouldTrackStatusChange = false;
+    effects.shouldOptimisticallyUpdateDetail = false;
+  }
   return effects;
 };
 

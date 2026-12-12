@@ -75,6 +75,12 @@ export function useCompletionStatusConfirmation({
       }}
     >
       <AlertDialogContent
+        onKeyDown={event => {
+          // Focus can reach this dialog before the outgoing popover releases Escape.
+          if (event.key !== 'Escape' || !resolve.current) return;
+          event.preventDefault();
+          finish(false);
+        }}
         onCloseAutoFocus={event => {
           if (!triggerRef.current) return;
           event.preventDefault();

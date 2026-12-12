@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { formatKitDate } from '@/components/projects/projectDetailDates';
+import { formatDetailDate } from '@/components/shared/detailDates';
 
 export function ColoringPageDateLine({
   startedAt,
@@ -24,7 +24,7 @@ export function ColoringPageDateLine({
     <dl className="text-sm">
       {dates.map(date => {
         if (!date.value && date.field !== missing) return null;
-        const formatted = date.value && formatKitDate(date.value, userTimezone);
+        const formatted = date.value && formatDetailDate(date.value, userTimezone);
         const display = formatted
           ? [formatted.day, formatted.year].filter(Boolean).join(', ')
           : date.addLabel;

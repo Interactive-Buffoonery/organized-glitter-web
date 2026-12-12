@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
-import { getVisibleProjectDates, PROJECT_DATES, formatKitDate } from './projectDetailDates';
+import { PROJECT_DATES } from './projectDetailDates';
+import { formatDetailDate } from '@/components/shared/detailDates';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import type { ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
-
-export type KitField =
-  'size' | 'totalDiamonds' | 'drillShape' | 'colorCount' | 'kitCategory' | 'sourceUrl';
 
 export function ProjectByline({
   project,
@@ -40,83 +37,11 @@ export function ProjectByline({
   );
 }
 
-export function ProjectSpecs({
-  project,
-  onEdit,
-  disabled = false,
-}: {
-  project: ProjectType;
-  onEdit: (field: KitField) => void;
-  disabled?: boolean;
-}) {
-  const items: { key: KitField; label: string; value?: string }[] = [
-    {
-      key: 'drillShape',
-      label: 'drill shape',
-      value: project.drillShape
-        ? project.drillShape[0].toUpperCase() + project.drillShape.slice(1)
-        : undefined,
-    },
-    {
-      key: 'size',
-      label: 'size',
-      value:
-        project.width && project.height
-          ? `${project.width} × ${project.height} cm`
-          : project.width
-            ? `${project.width} cm wide`
-            : project.height
-              ? `${project.height} cm tall`
-              : undefined,
-    },
-    { key: 'totalDiamonds', label: 'drills', value: project.totalDiamonds?.toLocaleString() },
-    { key: 'colorCount', label: 'colors', value: project.colorCount?.toLocaleString() },
-  ];
-  return (
-    <dl className="text-sm">
-      {items.map(({ key, label, value }) => (
-        <div key={key} className="flex min-h-11 items-center justify-between gap-4">
-          <dt className="text-muted-foreground first-letter:uppercase">{label}</dt>
-          <dd className="min-w-0 text-right">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={disabled}
-              onClick={() => onEdit(key)}
-              aria-label={value ? `Edit ${value} ${label}` : `Add ${label}`}
-              className="h-auto min-h-11 max-w-full min-w-11 justify-end px-0 text-right whitespace-normal"
-            >
-              {value || <span className="text-primary">Add</span>}
-            </Button>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-export function ProjectDateRows({
-  project,
-  primary = false,
-}: {
-  project: ProjectType;
-  primary?: boolean;
-}) {
+export function ProjectDateRows({ project }: { project: ProjectType }) {
   const timezone = useUserTimezone();
   const [editor, setEditor] = useState<TimelineDateEditorState | null>(null);
-  const activeKey =
-    project.status === 'completed'
-      ? 'dateCompleted'
-      : project.status === 'progress' || project.status === 'onhold'
-        ? 'dateStarted'
-        : null;
-  const visible = getVisibleProjectDates(project);
-  const dates = PROJECT_DATES.filter(date =>
-    primary
-      ? date.key === activeKey
-      : date.key !== activeKey &&
-        (date.key === 'datePurchased' || date.key === 'dateReceived' || visible.includes(date))
-  );
+  const started = ['progress', 'onhold', 'completed'].includes(project.status);
+  const dates = PROJECT_DATES.filter(date => started || project[date.key]);
   if (!dates.length) return null;
   return (
     <dl className="text-sm">
@@ -133,7 +58,7 @@ export function ProjectDateRows({
                 projectId={project.id}
                 currentStatus={project.status}
                 isSet={Boolean(value)}
-                formattedDisplay={value ? formatKitDate(value, timezone) : null}
+                formattedDisplay={value ? formatDetailDate(value, timezone) : null}
                 emptyDisplay={date.addLabel}
                 className="text-foreground decoration-primary/60 min-h-11 min-w-11 font-medium underline first-letter:uppercase"
                 editorState={editor}

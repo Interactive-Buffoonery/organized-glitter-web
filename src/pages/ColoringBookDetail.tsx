@@ -8,11 +8,8 @@ import { ColoringBookDetailActions } from '@/components/coloring/detail/Coloring
 import { ColoringDetailUnavailable } from '@/components/coloring/detail/ColoringDetailUnavailable';
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
-import {
-  BookFields,
-  ColoringBookDetailsSection,
-} from '@/components/coloring/detail/ColoringBookDetailsSection';
-import { type ColoringBookMetadataItem } from '@/components/coloring/detail/coloringBookDetailData';
+import { ColoringBookDetailsSection } from '@/components/coloring/detail/ColoringBookDetailsSection';
+import { DetailFields, type DetailFieldItem } from '@/components/shared/DetailFields';
 import { ColoringBookHero } from '@/components/coloring/detail/ColoringBookHero';
 import { ColoringBookNotesSection } from '@/components/coloring/detail/ColoringBookNotesSection';
 import { ColoringBookPagesSection } from '@/components/coloring/detail/ColoringBookPagesSection';
@@ -22,6 +19,9 @@ import { textLinkActionClass } from '@/components/ui/variants';
 import { SectionHeading } from '@/components/shared/Section';
 import { notify } from '@/lib/notifications';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserTimezone } from '@/hooks/useUserTimezone';
+import { formatDetailDateText } from '@/components/shared/detailDates';
+import { safeKitUrl } from '@/components/projects/projectDetailUrl';
 import { hasSessionDraft } from '@/services/auth/sessionRecovery';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useBookIllustrators } from '@/hooks/queries/coloring/useBookIllustrators';
@@ -43,7 +43,6 @@ import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import { isServiceResponseError } from '@/types/shared';
 import type { ColoringBooksStatusOptions as ColoringBookStatus } from '@/types/pocketbase.types';
 import {
-  formatColoringBookDate,
   getColoringBookFormatLabel,
   getColoringBookLanguageLabel,
   getColoringCompletedPages,
@@ -61,6 +60,7 @@ const ColoringBookDetail = () => {
   const navigate = useNavigate();
   const getLibraryReturnOffset = useContext(ColoringLibraryReturnContext);
   const { user } = useAuth();
+  const timezone = useUserTimezone();
 
   const bookQuery = useColoringBook(id);
   const book = bookQuery.data;
@@ -244,7 +244,8 @@ const ColoringBookDetail = () => {
   const publisherUrl = publishersQuery.data?.items.find(
     publisher => publisher.id === book.publisherId
   )?.website_url;
-  const detailItems: ColoringBookMetadataItem[] = [
+  const sourceHref = safeKitUrl(book.sourceUrl);
+  const detailItems: DetailFieldItem[] = [
     { label: 'Publisher', value: publisherName, href: publisherUrl },
     { label: 'Illustrator', value: illustratorName },
     { label: 'Series', value: book.series },
@@ -257,16 +258,16 @@ const ColoringBookDetail = () => {
       value: book.language ? getColoringBookLanguageLabel(book.language) : '',
     },
     { label: 'Format', value: book.bookFormat ? getColoringBookFormatLabel(book) : '' },
-    { label: 'Source link', value: book.sourceUrl, href: book.sourceUrl },
+    { label: 'Source link', value: sourceHref && new URL(sourceHref).hostname, href: sourceHref },
   ];
-  const dates: ColoringBookMetadataItem[] = [
-    { label: 'Purchased', value: formatColoringBookDate(book.datePurchased) },
-    { label: 'Received', value: formatColoringBookDate(book.dateReceived) },
-    { label: 'Started', value: formatColoringBookDate(book.dateStarted) },
-    { label: 'Completed', value: formatColoringBookDate(book.dateCompleted) },
+  const dates: DetailFieldItem[] = [
+    { label: 'Bought', value: formatDetailDateText(book.datePurchased, timezone) },
+    { label: 'Arrived', value: formatDetailDateText(book.dateReceived, timezone) },
+    { label: 'Started', value: formatDetailDateText(book.dateStarted, timezone) },
+    { label: 'Finished', value: formatDetailDateText(book.dateCompleted, timezone) },
   ];
   const highlights = [...detailItems, ...dates].filter(
-    item => item.value && ['Format', 'Purchased', 'Started', 'Completed'].includes(item.label)
+    item => item.value && ['Format', 'Bought', 'Started', 'Finished'].includes(item.label)
   );
   const openEditDrawer = () => setEditDrawerOpen(true);
   const completedPercent =
@@ -393,7 +394,7 @@ const ColoringBookDetail = () => {
           </div>
 
           <aside
-            className="group/details contents lg:col-start-2 lg:row-start-1 lg:block lg:space-y-1"
+            className="group/details contents lg:col-start-2 lg:row-start-1 lg:block"
             aria-label="Book details"
           >
             <div className="order-2 space-y-1">
@@ -410,12 +411,12 @@ const ColoringBookDetail = () => {
               </p>
             </div>
             {highlights.length > 0 && (
-              <div className="hidden lg:block lg:group-has-[details[open]]/details:hidden">
-                <BookFields items={highlights} onEdit={openEditDrawer} />
+              <div className="hidden lg:mt-2 lg:block lg:group-has-[details[open]]/details:hidden">
+                <DetailFields items={highlights} onEdit={openEditDrawer} />
               </div>
             )}
-            <details className="group order-6 min-w-0">
-              <summary className="hover:text-link focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            <details className="group border-border/60 order-6 min-w-0 lg:mt-6 lg:border-t lg:pt-4">
+              <summary className="hover:text-link focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-base font-semibold tracking-tight focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 About this book
                 <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
               </summary>

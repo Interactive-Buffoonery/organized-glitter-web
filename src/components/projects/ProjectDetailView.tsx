@@ -6,7 +6,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProjectType, ProjectStatus, ProgressNote } from '@/types/project';
-import { useProjectKitRelations } from '@/hooks/mutations/useProjectKitRelations';
 import { ProjectCoverViewer } from '@/components/projects/ProjectCoverViewer';
 import ProjectCoverImageEditor from '@/components/projects/ProjectCoverImageEditor';
 import { ProjectByline } from './ProjectDetailFacts';
@@ -183,7 +182,6 @@ const ProjectDetailView = ({
   user,
 }: ProjectDetailViewProps) => {
   const [photos, setPhotos] = useState<PhotoRequest | null>(null);
-  const relationEditors = useProjectKitRelations(project.id);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -314,8 +312,8 @@ const ProjectDetailView = ({
         </header>
         <aside
           className={cn(
-            'min-w-0 space-y-5',
-            !isMobile && 'col-start-2 row-span-2 row-start-2 space-y-6'
+            'divide-border/60 min-w-0 divide-y *:py-6 *:first:pt-0',
+            !isMobile && 'col-start-2 row-span-2 row-start-2'
           )}
         >
           <ProjectStatusSummary
@@ -328,12 +326,7 @@ const ProjectDetailView = ({
           />
           {note}
           <ProjectKitTags project={project} />
-          <ProjectKitAbout
-            compact={isMobile}
-            disabled={isSubmitting}
-            project={project}
-            relationEditors={relationEditors}
-          />
+          <ProjectKitAbout compact={isMobile} project={project} onEdit={navigateToEdit} />
         </aside>
         <div className="min-w-0" ref={progressRegionRef}>
           <ProjectProgressNotes

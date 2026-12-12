@@ -124,6 +124,24 @@ describe('Coloring book sidebar', () => {
     expect(screen.queryByText('No cover')).not.toBeInTheDocument();
   });
 
+  it.each([
+    { publisher: '', bought: '', count: 1 },
+    { publisher: 'Books', bought: '', count: 0 },
+    { publisher: '', bought: 'Jan 3, 2026', count: 0 },
+  ])(
+    'offers $count Add details actions for publisher "$publisher" and bought "$bought"',
+    ({ publisher, bought, count }) => {
+      renderWithProviders(
+        <ColoringBookDetailsSection
+          items={[{ label: 'Publisher', value: publisher }]}
+          dates={[{ label: 'Bought', value: bought }]}
+          onEdit={() => {}}
+        />
+      );
+      expect(screen.queryAllByRole('button', { name: 'Add details' })).toHaveLength(count);
+    }
+  );
+
   it('offers an Add action for each empty value and opens the existing edit flow', async () => {
     const onEdit = vi.fn();
     render(

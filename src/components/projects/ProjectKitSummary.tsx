@@ -1,14 +1,14 @@
 import { useState, type RefObject } from 'react';
-import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import { InlineTagManager } from '@/components/tags/InlineTagManager';
 import { StatusPopover } from '@/components/shared/StatusPopover';
 import { getProjectStatusPresentation, PROJECT_STATUS_OPTIONS } from './projectStatusPresentation';
-import { ProjectSpecs, ProjectDateRows, type KitField } from './ProjectDetailFacts';
-import KitFieldEditor from './KitFieldEditor';
-import { ProjectKitRelations } from './ProjectKitRelations';
-import type { KitRelationEditors } from '@/hooks/mutations/useProjectKitRelations';
+import { ProjectDateRows } from './ProjectDetailFacts';
+import { formatDetailDateText } from '@/components/shared/detailDates';
+import { DetailFields, type DetailFieldItem } from '@/components/shared/DetailFields';
+import { useUserTimezone } from '@/hooks/useUserTimezone';
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
 
@@ -40,7 +40,7 @@ export function ProjectStatusSummary({
           onChange={onStatusChange}
         />
       </div>
-      <ProjectDateRows project={project} primary />
+      <ProjectDateRows project={project} />
     </div>
   );
 }
@@ -48,20 +48,37 @@ export function ProjectStatusSummary({
 export function ProjectKitAbout({
   project,
   compact = false,
-  relationEditors,
-  disabled,
+  onEdit,
 }: {
   project: ProjectType;
   compact?: boolean;
-  relationEditors: KitRelationEditors;
-  disabled: boolean;
+  onEdit: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [field, setField] = useState<KitField | null>(null);
+  const timezone = useUserTimezone();
   const href = safeKitUrl(project.sourceUrl);
-  const rows: { field: KitField; label: string; value?: string }[] = [
+  const items: DetailFieldItem[] = [
     {
-      field: 'kitCategory',
+      label: 'Drill shape',
+      value:
+        project.drillShape && project.drillShape[0].toUpperCase() + project.drillShape.slice(1),
+    },
+    {
+      label: 'Size',
+      value:
+        project.width && project.height
+          ? `${project.width} × ${project.height} cm`
+          : project.width
+            ? `${project.width} cm wide`
+            : project.height
+              ? `${project.height} cm tall`
+              : undefined,
+    },
+    { label: 'Drills', value: project.totalDiamonds?.toLocaleString() },
+    { label: 'Colors', value: project.colorCount?.toLocaleString() },
+    { label: 'Company', value: project.company },
+    { label: 'Artist', value: project.artist },
+    {
       label: 'Kit type',
       value:
         project.kitCategory === 'full'
@@ -70,12 +87,14 @@ export function ProjectKitAbout({
             ? 'Mini kit'
             : undefined,
     },
-    { field: 'sourceUrl', label: 'Kit link', value: project.sourceUrl },
+    { label: 'Kit link', value: href ? new URL(href).hostname : project.sourceUrl, href },
+    { label: 'Bought', value: formatDetailDateText(project.datePurchased, timezone) },
+    { label: 'Arrived', value: formatDetailDateText(project.dateReceived, timezone) },
   ];
   return (
     <section>
-      <SectionHeading>
-        {compact ? (
+      {compact ? (
+        <SectionHeading>
           <button
             type="button"
             className="flex min-h-11 w-full items-center justify-between"
@@ -85,68 +104,24 @@ export function ProjectKitAbout({
             About this kit
             <ChevronDown className={expanded ? 'size-4 rotate-180' : 'size-4'} />
           </button>
-        ) : (
-          'About this kit'
-        )}
-      </SectionHeading>
-      <div className={compact && !expanded ? 'max-lg:hidden' : undefined}>
-        <ProjectSpecs project={project} onEdit={setField} disabled={disabled} />
-        <ProjectDateRows project={project} />
-        <dl className="text-sm">
-          <ProjectKitRelations project={project} editors={relationEditors} />
-          {rows.map(row => (
-            <div key={row.field} className="flex min-h-11 items-center justify-between gap-4">
-              <dt className="text-muted-foreground shrink-0">{row.label}</dt>
-              <dd className="min-w-0 text-right">
-                {row.field === 'sourceUrl' && href ? (
-                  <div className="flex items-center">
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="decoration-primary/50 inline-flex min-h-11 items-center truncate underline underline-offset-4"
-                    >
-                      <span className="truncate">{new URL(href).hostname}</span>
-                      <ArrowUpRight aria-hidden="true" className="ml-1 size-3.5 shrink-0" />
-                    </a>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="min-h-11"
-                      aria-label="Edit kit link"
-                      onClick={() => setField(row.field)}
-                    >
-                      Edit
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-auto min-h-11 max-w-full px-0 text-right whitespace-normal"
-                    onClick={() => setField(row.field)}
-                  >
-                    {row.value && <span className="sr-only">Edit</span>}{' '}
-                    <span className={row.value ? 'text-foreground' : 'text-primary'}>
-                      {row.value || 'Add'}
-                    </span>
-                    <span className="sr-only"> {row.label.toLowerCase()}</span>
-                  </Button>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      {field && (
-        <KitFieldEditor
-          key={`${project.id}:${field}`}
-          project={project}
-          field={field}
-          onClose={() => setField(null)}
-        />
+        </SectionHeading>
+      ) : (
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <SectionHeading>About this kit</SectionHeading>
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0"
+            aria-label="Edit kit details"
+            onClick={onEdit}
+          >
+            Edit
+          </Button>
+        </div>
       )}
+      <div className={compact && !expanded ? 'max-lg:hidden' : undefined}>
+        <DetailFields items={items} onEdit={onEdit} />
+      </div>
     </section>
   );
 }

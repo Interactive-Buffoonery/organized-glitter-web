@@ -354,6 +354,7 @@ Applies to product app glass panels (Project detail right rail, settings panels)
 - **Pattern:** `space-y-6` parent containing `<Section label="…">` children. First section uses `isFirst`; every subsequent section gets a `border-border/60 border-t pt-6` divider above its label.
 - **Section heading:** Follow the **Section-Heading-Style Rule** above (plain sentence-case semibold, no marker). The earlier uppercase-tracking eyebrow style is banned; see **Don'ts**.
 - **Region heading discipline:** Per the **Region-Heading-Not-Eyebrow Rule**, a section heading marks one region per layout. Don't repeat it on subsections nested inside the region.
+- **Detail sidebars:** Same rhythm through `divide-border/60 divide-y *:py-6` on the sidebar. Rules and reasons are in `docs/design-system/overview.md` under Detail sidebars.
 - **Loose top group:** When a panel's first group is the implicit topic of the panel, omit the section heading entirely; field labels speak for themselves.
 
 ### Chips & Status Indicators

@@ -12,17 +12,13 @@ import { mediumCopy } from './mediumCopy';
 
 /** Chosen and most used mediums as chips, a quick add, and a way into the full list. */
 export function MediumPickerInline({
-  id,
   mediums,
   isLoading,
   selection,
-  onDone,
 }: {
-  id?: string;
   mediums: ColoringMediumRecord[];
   isLoading: boolean;
   selection: UseColoringPageMediumSelectionResult;
-  onDone?: () => void;
 }) {
   const picker = useMediumPicker(mediums, selection);
   const [isAdding, setIsAdding] = useState(false);
@@ -34,15 +30,8 @@ export function MediumPickerInline({
   };
 
   return (
-    <section id={id} aria-label={mediumCopy.title} className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{mediumCopy.title}</h2>
-        {onDone && (
-          <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onDone}>
-            {mediumCopy.done}
-          </Button>
-        )}
-      </div>
+    <section aria-label={mediumCopy.title} className="space-y-3">
+      <h2 className="text-sm font-semibold">{mediumCopy.title}</h2>
       {isLoading ? (
         <p className="text-muted-foreground flex items-center gap-2 text-sm">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />

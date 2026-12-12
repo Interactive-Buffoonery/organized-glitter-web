@@ -315,7 +315,7 @@ function ColorKeyEditor({
     />
   ) : null;
   return (
-    <Section variant="bordered" className="space-y-3" landmark={false}>
+    <Section className="space-y-3" landmark={false}>
       <div className="flex items-center gap-3">
         <SectionHeading id={`color-keys-${pageId}`} tabIndex={-1} className="flex-1 outline-none">
           Color key

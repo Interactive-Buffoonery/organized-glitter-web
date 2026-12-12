@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { SectionHeading } from '@/components/shared/Section';
 import { createLogger } from '@/utils/logger';
 import {
@@ -16,7 +16,8 @@ import { Button } from '@/components/ui/button';
 import ProgressNoteForm from './ProgressNoteForm';
 
 import type { MarkdownString } from '@/types/markdown';
-import { ProgressNoteDialog, type ProgressNoteDialogTarget } from './ProgressNoteDialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 
 const logger = createLogger('ProjectProgressNotes');
 
@@ -40,17 +41,6 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
   const deleteProgressNoteImageMutation = useDeleteProgressNoteImageMutation();
 
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const target = useMemo<ProgressNoteDialogTarget>(() => {
-    const detail = [project.company, project.artist].filter(Boolean).join(' · ');
-
-    return {
-      kind: 'diamond-project',
-      title: project.title,
-      subtitle: detail ? `Diamond painting · ${detail}` : 'Diamond painting',
-      thumbnailUrl: project.imageUrl ?? null,
-    };
-  }, [project.artist, project.company, project.imageUrl, project.title]);
-
   const handleAddNote = async (noteData: {
     date: string;
     content: MarkdownString;
@@ -183,13 +173,34 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
         </div>
       )}
 
-      <ProgressNoteDialog
+      <DetailSheet
         open={addDialogOpen}
         onOpenChange={setAddDialogOpen}
-        onSubmit={handleAddNote}
-        disabled={addProgressNoteMutation.isPending}
-        target={target}
-      />
+        title="Log progress"
+        description={`Add progress to ${project.title}`}
+        dismissible={!addProgressNoteMutation.isPending}
+      >
+        <div className="mb-4 flex items-center gap-3">
+          {project.imageUrl && (
+            <PrivateFileImage
+              src={project.imageUrl}
+              alt=""
+              className="size-12 shrink-0 rounded-lg object-cover"
+            />
+          )}
+          <div className="min-w-0 wrap-anywhere">
+            <p className="font-semibold">{project.title}</p>
+            <p className="text-muted-foreground text-sm">
+              {[project.company, project.artist].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+        </div>
+        <ProgressNoteForm
+          onSubmit={handleAddNote}
+          disabled={addProgressNoteMutation.isPending}
+          variant="composer"
+        />
+      </DetailSheet>
     </section>
   );
 };

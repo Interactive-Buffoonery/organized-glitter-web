@@ -87,7 +87,7 @@ export function ColoringPageLifecycleDateSection({
   onCompletedAtClear,
 }: ColoringPageLifecycleDateSectionProps) {
   return (
-    <Section variant="bordered" landmark={false}>
+    <Section landmark={false}>
       <SectionHeading>Dates</SectionHeading>
       <PageLifecycleDateField
         id="coloring-page-started-at"

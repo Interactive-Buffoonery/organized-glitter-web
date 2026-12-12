@@ -12,7 +12,6 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { DashboardSettingsService } from '@/services/pocketbase/dashboardSettings.service';
 import { queryKeys } from '@/hooks/queries/queryKeys';
-import { onAuthChange } from '@/services/auth';
 import { createLogger } from '@/utils/logger';
 import type { PersistedColoringFilterState } from '@/contexts/ColoringFilterContext';
 
@@ -25,9 +24,6 @@ export interface ColoringNavigationContext {
     timestamp: number;
   };
 }
-
-const CACHE_MAX_SIZE = 100;
-const settingsIdCache = new Map<string, string>();
 
 interface OptimisticSaveState {
   confirmedContext: ColoringNavigationContext | null | undefined;
@@ -47,24 +43,6 @@ const getOptimisticSaveStates = (queryClient: QueryClient) => {
   return states;
 };
 
-const setCacheEntry = (userId: string, id: string) => {
-  if (settingsIdCache.size >= CACHE_MAX_SIZE && !settingsIdCache.has(userId)) {
-    const firstKey = settingsIdCache.keys().next().value as string | undefined;
-    if (firstKey) settingsIdCache.delete(firstKey);
-  }
-  settingsIdCache.set(userId, id);
-};
-
-let lastUserId: string | null = null;
-
-onAuthChange((_token, record) => {
-  const currentId = record?.id ?? null;
-  if (lastUserId && currentId !== lastUserId) {
-    settingsIdCache.delete(lastUserId);
-  }
-  lastUserId = currentId;
-}, true);
-
 interface SaveColoringNavigationContextParams {
   userId: string;
   navigationContext: ColoringNavigationContext;
@@ -83,18 +61,11 @@ const saveColoringNavigationContext = async ({
 
   const startTime = performance.now();
   try {
-    const cachedId = settingsIdCache.get(userId);
-    const recordId = await DashboardSettingsService.saveColoringNavigationContext(
-      userId,
-      navigationContext,
-      cachedId
-    );
-    setCacheEntry(userId, recordId);
+    await DashboardSettingsService.saveColoringNavigationContext(userId, navigationContext);
     logger.info(
       `Saved coloring navigation context in ${Math.round(performance.now() - startTime)}ms`
     );
   } catch (error) {
-    settingsIdCache.delete(userId);
     logger.error('Error saving coloring navigation context:', error);
     throw error;
   }

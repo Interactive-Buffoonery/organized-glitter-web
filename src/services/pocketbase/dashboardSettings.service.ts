@@ -4,6 +4,11 @@
  */
 
 import { pb } from '@/lib/pocketbase';
+import {
+  captureSessionIdentity,
+  isCurrentSessionIdentity,
+  type SessionIdentity,
+} from '@/services/auth/sessionIdentity';
 import { UserDashboardSettingsResponse } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
 import { createLogger } from '@/utils/logger';
@@ -161,6 +166,8 @@ async function createSettingsRowOrRecover(
   }
 }
 
+let cachedRow: { session: SessionIdentity; id: string } | undefined;
+
 function saveSettingsField(
   userId: string,
   field:
@@ -168,34 +175,41 @@ function saveSettingsField(
     | 'coloring_navigation_context'
     | 'randomizer_next_up'
     | 'vertical_enabled',
-  value: unknown,
-  cachedRecordId?: string
+  value: unknown
 ): Promise<string> {
   return ErrorHandler.handleAsync(async () => {
     const settings = pb.collection('user_dashboard_settings');
     const patch = { [field]: value };
+    const session = captureSessionIdentity();
+    const cached =
+      cachedRow?.session.accountId === userId && isCurrentSessionIdentity(cachedRow.session)
+        ? cachedRow
+        : undefined;
 
-    if (cachedRecordId) {
+    if (cached) {
       try {
-        await settings.update(cachedRecordId, patch);
-        return cachedRecordId;
+        await settings.update(cached.id, patch);
+        return cached.id;
       } catch (error) {
+        if (cachedRow === cached) cachedRow = undefined;
         const handled = ErrorHandler.handleError(error, 'DashboardSettings.updateCached');
         if (handled.type !== 'not_found') throw handled;
       }
     }
 
-    let record: UserDashboardSettingsResponse;
+    let record: UserDashboardSettingsResponse | undefined;
     try {
       record = await settings.getFirstListItem(pb.filter('user = {:userId}', { userId }));
     } catch (error) {
       const handled = ErrorHandler.handleError(error, 'DashboardSettings.lookup');
       if (handled.type !== 'not_found') throw handled;
-      return createSettingsRowOrRecover(userId, patch, field);
     }
 
-    await settings.update(record.id, patch);
-    return record.id;
+    const id = record ? record.id : await createSettingsRowOrRecover(userId, patch, field);
+    if (record) await settings.update(id, patch);
+    if (session.accountId === userId && isCurrentSessionIdentity(session))
+      cachedRow = { session, id };
+    return id;
   }, `DashboardSettings.save.${field}`);
 }
 
@@ -225,14 +239,9 @@ export class DashboardSettingsService {
 
   /**
    * Save navigation context (upsert: finds existing record or creates new).
-   * Returns the record ID for caching.
    */
-  static async saveNavigationContext(
-    userId: string,
-    navigationContext: unknown,
-    cachedRecordId?: string
-  ): Promise<string> {
-    return saveSettingsField(userId, 'navigation_context', navigationContext, cachedRecordId);
+  static async saveNavigationContext(userId: string, navigationContext: unknown): Promise<string> {
+    return saveSettingsField(userId, 'navigation_context', navigationContext);
   }
 
   /**
@@ -266,15 +275,9 @@ export class DashboardSettingsService {
    */
   static async saveColoringNavigationContext(
     userId: string,
-    coloringNavigationContext: unknown,
-    cachedRecordId?: string
+    coloringNavigationContext: unknown
   ): Promise<string> {
-    return saveSettingsField(
-      userId,
-      'coloring_navigation_context',
-      coloringNavigationContext,
-      cachedRecordId
-    );
+    return saveSettingsField(userId, 'coloring_navigation_context', coloringNavigationContext);
   }
 
   /**
@@ -331,27 +334,21 @@ export class DashboardSettingsService {
    */
   static async saveRandomizerNextUp(
     userId: string,
-    randomizerNextUp: RandomizerNextUpPreferences,
-    cachedRecordId?: string
+    randomizerNextUp: RandomizerNextUpPreferences
   ): Promise<string> {
     return saveSettingsField(
       userId,
       'randomizer_next_up',
-      normalizeRandomizerNextUp(randomizerNextUp),
-      cachedRecordId
+      normalizeRandomizerNextUp(randomizerNextUp)
     );
   }
 
   /**
-   * Save vertical-toggle preferences (upsert). Returns the record ID for caching.
+   * Save vertical-toggle preferences (upsert).
    */
-  static async saveVerticalToggles(
-    userId: string,
-    verticals: VerticalToggles,
-    cachedRecordId?: string
-  ): Promise<string> {
+  static async saveVerticalToggles(userId: string, verticals: VerticalToggles): Promise<string> {
     assertAtLeastOneVerticalEnabled(verticals);
 
-    return saveSettingsField(userId, 'vertical_enabled', verticals, cachedRecordId);
+    return saveSettingsField(userId, 'vertical_enabled', verticals);
   }
 }

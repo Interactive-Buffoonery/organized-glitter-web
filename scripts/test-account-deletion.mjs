@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { testAccountDeletionMigration } from './test-support/account-deletion-migration.mjs';
@@ -44,6 +45,22 @@ try {
     'PUT'
   );
   assert.equal(result.status, 204);
+  const guardDir = path.join(fixture.runDir, 'deletion-guards');
+  mkdirSync(guardDir);
+  const migration = '1785182000_atomic_taxonomy_delete_guards.js';
+  copyFileSync(path.join(root, 'pb_migrations', migration), path.join(guardDir, migration));
+  execFileSync(
+    fixture.binary,
+    ['migrate', 'up', `--dir=${dataDir}`, `--migrationsDir=${guardDir}`],
+    {
+      cwd: fixture.runDir,
+    }
+  );
+  const create = async (collection, data) => {
+    const response = await request(`/api/collections/${collection}/records`, admin, data);
+    assert.equal(response.status, 200, `create ${collection}`);
+    return response.body.id;
+  };
   const password = 'disposable-deletion-password-123';
   const makeUser = async (suffix, verified = true) => {
     const identity = `deletion-${suffix}@localhost.test`;
@@ -107,6 +124,8 @@ try {
   );
   result = await request('/api/collections/projects/records', admin, {
     user: owner.id,
+    company: await create('companies', { user: owner.id, name: 'Company' }),
+    artist: await create('artists', { user: owner.id, name: 'Artist' }),
     title: 'Disposable project',
     status: 'stash',
     kit_category: 'full',
@@ -218,6 +237,14 @@ try {
     'rejected owner collection deletion creates no job'
   );
   const adminDeleted = await makeUser('adminremoved');
+  const publisher = await create('book_publishers', { user: adminDeleted.id, name: 'Publisher' });
+  const book = await create('coloring_books', {
+    user: adminDeleted.id,
+    publisher,
+    title: 'Disposable book',
+    status: 'in_stash',
+    total_pages: 1,
+  });
   db.exec(
     "CREATE TRIGGER fail_job_test BEFORE INSERT ON account_deletion_jobs BEGIN SELECT RAISE(ABORT, 'disposable failure'); END;"
   );
@@ -244,12 +271,15 @@ try {
     undefined,
     'failed user deletion rolls back legacy job'
   );
+  assert.ok(db.prepare('SELECT id FROM coloring_books WHERE id = ?').get(book));
   db.exec('DROP TRIGGER fail_legacy_delete');
   assert.equal(
     (await request(`/api/collections/users/records/${adminDeleted.id}`, admin, undefined, 'DELETE'))
       .status,
     204
   );
+  assert.equal(db.prepare('SELECT id FROM coloring_books WHERE id = ?').get(book), undefined);
+  assert.equal(db.prepare('SELECT id FROM book_publishers WHERE id = ?').get(publisher), undefined);
   const legacyJob = db
     .prepare('SELECT * FROM account_deletion_jobs WHERE user_id = ?')
     .get(adminDeleted.id);

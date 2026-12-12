@@ -43,7 +43,7 @@ export function ConflictNotice({
       ref={panelRef}
       role="alert"
       tabIndex={focusOnMount ? -1 : undefined}
-      className="border-border bg-card focus-visible:ring-ring mb-5 space-y-3 rounded-lg border p-4 focus-visible:ring-2"
+      className="border-border bg-card focus-visible:ring-ring mb-5 scroll-mt-24 space-y-3 rounded-lg border p-4 focus-visible:ring-2"
     >
       {children}
     </section>

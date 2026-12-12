@@ -111,11 +111,8 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
   return (
     <>
       {projectCounts.isError ? (
-        <div
-          className="border-border bg-muted/30 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2"
-          role="alert"
-        >
-          <span className="text-muted-foreground text-sm">
+        <div className="border-border bg-muted/30 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2">
+          <span className="text-muted-foreground text-sm" role="alert">
             {projectCounts.data
               ? 'Showing the last known project counts.'
               : 'Project counts are unavailable.'}
@@ -124,8 +121,8 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
             type="button"
             variant="outline"
             size="sm"
-            disabled={projectCounts.isFetching}
-            onClick={() => projectCounts.refetch()}
+            aria-disabled={projectCounts.isFetching}
+            onClick={() => projectCounts.refetch({ cancelRefetch: false })}
           >
             {projectCounts.isFetching ? 'Retrying…' : 'Retry project counts'}
           </Button>

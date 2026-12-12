@@ -46,9 +46,11 @@ links, and mobile WebKit menu and drawer interactions. It sets retries to zero a
 turn a missing test into a green result. Required seed fixtures are checked
 before Playwright starts.
 
-`pnpm qa:browser:full` runs the same tests as smoke. Release PRs rely on the
-separate blog, standalone 404, PWA navigation, cold-load, and protected-file
-rotation gates for anything smoke does not cover.
+Pull requests and releases run the same `pnpm qa:browser` suite.
+The older `pnpm qa:browser:full` and `pnpm qa:browser:full:ci` commands
+retain their project names, fixture setup, and report paths. The validation
+plan also runs the separate blog, standalone 404, PWA navigation, cold-load,
+and protected-file rotation checks.
 
 Every Playwright spec has one coverage role. The inventory check fails when a
 new spec is not assigned or when a spec appears in more than one role.
@@ -67,9 +69,9 @@ Run the inventory check without starting browsers:
 node --test e2e/ci/browser-inventory.test.mjs
 ```
 
-That check classifies files only. To confirm the managed smoke and full inventory
-counts against what Playwright actually discovers, run one bounded `--list` per
-suite with synthetic fixture values:
+That check classifies files only. To confirm the managed suite's inventory
+against what Playwright discovers, run one bounded `--list` with synthetic
+fixture values:
 
 ```bash
 node scripts/check-browser-discovery.mjs
@@ -97,7 +99,7 @@ pnpm qa:release:local -- --project=public --project=authenticated --project=scre
 This uses `playwright.config.ts` against the harness's isolated app and
 PocketBase servers. The `setup` project runs through the selected projects'
 dependencies, and its auth state stays in the run directory. This is broader
-than `pnpm qa:browser:full`; expect a longer run. Direct `pnpm test:e2e` uses
+than `pnpm qa:browser`; expect a longer run. Direct `pnpm test:e2e` uses
 the persistent developer setup.
 
 Default artifacts:

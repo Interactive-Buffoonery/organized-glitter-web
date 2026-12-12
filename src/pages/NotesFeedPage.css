@@ -1,0 +1,95 @@
+.notes-sidebar {
+  left: 3%;
+  width: 17%;
+}
+
+@media (width >= 80rem) {
+  .notes-sidebar {
+    left: 5%;
+  }
+}
+
+.notes-sidebar-content {
+  top: calc(var(--site-header-total-height, 76px) + 1rem);
+  max-height: calc(100dvh - var(--site-header-total-height, 76px) - 2rem);
+}
+
+.notes-month {
+  font-size: 15px;
+}
+
+.notes-month[aria-current='location'] {
+  color: hsl(var(--link));
+  font-weight: 700;
+}
+
+.notes-month[aria-current='location']::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: hsl(var(--primary));
+}
+
+.notes-projects {
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notes-projects {
+    scroll-behavior: smooth;
+  }
+}
+
+.notes-projects > button {
+  scroll-snap-align: start;
+  width: 70px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+@media (width >= 40rem) {
+  .notes-projects > button {
+    width: 82px;
+    font-size: 13px;
+    line-height: inherit;
+  }
+}
+
+.notes-projects [aria-pressed='true'] .notes-cover {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .notes-projects button:hover .notes-cover {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+}
+
+@media (width < 365px) {
+  .notes-actions,
+  .notes-crafts {
+    gap: 0;
+  }
+
+  .notes-actions button {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  .notes-actions button svg {
+    display: none;
+  }
+
+  .notes-crafts button {
+    font-size: 13px;
+  }
+}

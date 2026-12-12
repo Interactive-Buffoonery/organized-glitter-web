@@ -29,18 +29,6 @@ export const PROJECT_STATUS_DOT: Record<ProjectStatus, string> = {
   destashed: 'bg-rose-500',
 };
 
-export const PROJECT_STATUS_ICON_TEXT: Record<ProjectStatus, string> = {
-  wishlist: 'text-rose-600 dark:text-rose-400',
-  purchased: 'text-sky-600 dark:text-sky-400',
-  stash: 'text-orange-600 dark:text-orange-400',
-  kitted: 'text-teal-600 dark:text-teal-400',
-  progress: 'text-diamond-600 dark:text-diamond-400',
-  onhold: 'text-amber-600 dark:text-amber-400',
-  completed: 'text-emerald-600 dark:text-emerald-400',
-  archived: 'text-foreground',
-  destashed: 'text-rose-600 dark:text-rose-400',
-};
-
 export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   wishlist: 'Wishlist',
   purchased: 'Purchased - Not Received',
@@ -61,16 +49,6 @@ export const COLORING_BOOK_STATUS_DOT: Record<ColoringBooksStatusOptions, string
   completed: PROJECT_STATUS_DOT.completed,
   archived: PROJECT_STATUS_DOT.archived,
   destashed: PROJECT_STATUS_DOT.destashed,
-};
-
-export const COLORING_BOOK_STATUS_ICON_TEXT: Record<ColoringBooksStatusOptions, string> = {
-  wishlist: PROJECT_STATUS_ICON_TEXT.wishlist,
-  purchased: PROJECT_STATUS_ICON_TEXT.purchased,
-  in_stash: PROJECT_STATUS_ICON_TEXT.stash,
-  in_progress: PROJECT_STATUS_ICON_TEXT.progress,
-  completed: PROJECT_STATUS_ICON_TEXT.completed,
-  archived: PROJECT_STATUS_ICON_TEXT.archived,
-  destashed: PROJECT_STATUS_ICON_TEXT.destashed,
 };
 
 export const COLORING_PAGE_STATUS_DOT: Record<ColoringPagesStatusOptions, string> = {

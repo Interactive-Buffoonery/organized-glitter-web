@@ -2,71 +2,61 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 
 import { NoteTargetPicker } from '@/components/notes-feed/NoteTargetPicker';
-import {
-  ProgressNoteDialog,
-  type ProgressNoteDialogTarget,
-} from '@/components/projects/ProgressNoteDialog';
+import { ProgressNoteDialog } from '@/components/projects/ProgressNoteDialog';
 import { Button } from '@/components/ui/button';
-import { useAddNoteFlow, type AddNoteData, type NoteTargetRef } from '@/hooks/useAddNoteFlow';
+import type { NotesFeedItem } from '@/hooks/queries/useNotesFeed';
+import { useAddNoteFlow } from '@/hooks/useAddNoteFlow';
 import type { VerticalToggles } from '@/services/pocketbase/dashboardSettings.service';
+import { noteScope } from './noteArchive';
 
 interface AddNoteCTAProps {
-  visibleTab: 'all' | 'diamond' | 'coloring';
-  sourceId: string;
+  selected?: NotesFeedItem;
   verticals?: VerticalToggles;
-  target?: ProgressNoteDialogTarget;
 }
 
-export function AddNoteCTA({ visibleTab, sourceId, verticals, target }: AddNoteCTAProps) {
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [diamondDialogOpen, setDiamondDialogOpen] = useState(false);
+export function AddNoteCTA({ selected, verticals }: AddNoteCTAProps) {
+  const [open, setOpen] = useState(false);
   const { submitNote, isSubmitting } = useAddNoteFlow();
-
-  const isScoped = sourceId !== 'all';
-  const diamondDirect = visibleTab === 'diamond' && isScoped;
-  const bookScoped = visibleTab === 'coloring' && isScoped;
-
-  const openNoteComposer = () => {
-    if (diamondDirect) {
-      setDiamondDialogOpen(true);
-      return;
-    }
-
-    setPickerOpen(true);
-  };
-
-  const handleDiamondSubmit = async (noteData: AddNoteData) => {
-    const noteTarget: NoteTargetRef = { kind: 'diamond-project', id: sourceId };
-    await submitNote(noteTarget, noteData);
-    setDiamondDialogOpen(false);
-    return true;
-  };
+  const scope = selected && noteScope(selected);
 
   return (
     <>
       <Button
         type="button"
         size="sm"
-        className="max-sm:min-h-11 pointer-coarse:min-h-11"
-        onClick={openNoteComposer}
+        className="rounded-full px-4 max-sm:min-h-11 sm:min-h-10 pointer-coarse:min-h-11"
+        onClick={() => setOpen(true)}
       >
         <Plus aria-hidden="true" className="size-4" />
         Add note
       </Button>
 
-      {diamondDirect ? (
+      {selected && scope?.craft === 'diamond' ? (
         <ProgressNoteDialog
-          open={diamondDialogOpen}
-          onOpenChange={setDiamondDialogOpen}
-          onSubmit={handleDiamondSubmit}
+          open={open}
+          onOpenChange={setOpen}
+          onSubmit={async noteData => {
+            await submitNote({ kind: 'diamond-project', id: scope.projectId }, noteData);
+            setOpen(false);
+            return true;
+          }}
           disabled={isSubmitting}
-          target={target}
+          target={{
+            kind: 'diamond-project',
+            title: selected.source.title,
+            subtitle: 'Diamond painting',
+            thumbnailUrl: selected.source.coverUrl ?? null,
+          }}
         />
       ) : (
         <NoteTargetPicker
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          mode={bookScoped ? { kind: 'book', bookId: sourceId } : { kind: 'targets' }}
+          open={open}
+          onOpenChange={setOpen}
+          mode={
+            scope?.craft === 'coloring'
+              ? { kind: 'book', bookId: scope.sourceId }
+              : { kind: 'targets' }
+          }
           verticals={verticals}
         />
       )}

@@ -209,7 +209,13 @@ const ProjectDetailView = ({
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
   const fromOverview = navigationState?.from === 'overview';
   const hasReturnEntry = fromOverview || navigationState?.from === 'library';
-  const backLabel = `Back to ${isFromRandomizer ? 'Randomizer' : fromOverview ? 'Overview' : 'Library'}`;
+  const destination = isFromRandomizer ? 'Randomizer' : fromOverview ? 'Overview' : 'Library';
+  const backLabel = (
+    <span className="truncate max-[360px]:sr-only">
+      <span className="max-[460px]:sr-only">Back to </span>
+      {destination}
+    </span>
+  );
 
   const handleBack = useCallback(() => {
     if (hasReturnEntry) navigate(-1);
@@ -250,7 +256,7 @@ const ProjectDetailView = ({
             >
               <Link to={randomizerHref}>
                 <ChevronLeft className="size-4" />
-                <span className="truncate max-[360px]:sr-only">{backLabel}</span>
+                {backLabel}
               </Link>
             </Button>
           ) : (
@@ -262,7 +268,7 @@ const ProjectDetailView = ({
               className="min-h-11 min-w-11 shrink gap-1.5 max-[360px]:size-11 max-[360px]:p-0"
             >
               <ChevronLeft className="size-4" />
-              <span className="truncate max-[360px]:sr-only">{backLabel}</span>
+              {backLabel}
             </Button>
           )}
           <div className="flex items-center gap-1.5">
@@ -306,15 +312,19 @@ const ProjectDetailView = ({
               disabled={isSubmitting}
               savingStatus={savingStatus}
             />
-            <div ref={progressRegionRef}>
+            <div ref={progressRegionRef} className="border-border/60 border-t pt-5">
               <ProjectProgressNotes
                 project={project}
                 key={project.id}
                 composerInputRef={composerInputRef}
               />
             </div>
+            <ProjectKitAbout
+              disabled={isSubmitting}
+              project={project}
+              relationEditors={relationEditors}
+            />
             <ProjectKitTags project={project} />
-            <ProjectKitAbout project={project} relationEditors={relationEditors} />
             {note}
           </div>
         </div>
@@ -328,7 +338,6 @@ const ProjectDetailView = ({
               <div className="mb-6">
                 <ProjectHeroImage project={project} />
               </div>
-              <div className="mb-6">{note}</div>
               <div ref={progressRegionRef}>
                 <ProjectProgressNotes
                   project={project}
@@ -336,6 +345,7 @@ const ProjectDetailView = ({
                   composerInputRef={composerInputRef}
                 />
               </div>
+              <div className="mt-6">{note}</div>
             </div>
             <aside className="sticky top-[calc(var(--site-header-total-height)+5.5rem)] space-y-6 self-start">
               <ProjectStatusSummary
@@ -346,7 +356,11 @@ const ProjectDetailView = ({
                 disabled={isSubmitting}
                 savingStatus={savingStatus}
               />
-              <ProjectKitAbout project={project} relationEditors={relationEditors} />
+              <ProjectKitAbout
+                disabled={isSubmitting}
+                project={project}
+                relationEditors={relationEditors}
+              />
               <ProjectKitTags project={project} />
             </aside>
           </div>

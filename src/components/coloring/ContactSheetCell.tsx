@@ -60,17 +60,16 @@ export function ContactSheetCell({
             {page.pageNumber}
           </span>
         )}
-        <StatusDot
-          dotClassName={
-            page.status === 'not_started'
-              ? 'border-muted-foreground bg-card border'
-              : COLORING_PAGE_STATUS_DOT[page.status]
-          }
-          className={cn(
-            'ring-card absolute ring-2',
-            featured ? 'top-1 right-1 size-2' : 'top-2 right-2'
-          )}
-        />
+        {!featured && (
+          <StatusDot
+            dotClassName={
+              page.status === 'not_started'
+                ? 'border-muted-foreground bg-card border'
+                : COLORING_PAGE_STATUS_DOT[page.status]
+            }
+            className="ring-card absolute top-2 right-2 ring-2"
+          />
+        )}
       </span>
       {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}
     </Link>

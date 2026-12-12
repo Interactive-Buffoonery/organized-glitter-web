@@ -31,7 +31,7 @@ export function ColoringBookPageStatus({
   });
 
   return (
-    <div className="border-border bg-card/60 flex items-center justify-between gap-2 rounded-xl border p-2">
+    <div className="flex items-center justify-between gap-2">
       <ContactSheetCell
         bookId={book.id}
         page={page}
@@ -48,7 +48,6 @@ export function ColoringBookPageStatus({
         triggerRef={triggerRef}
         pending={action.isPending}
         onChange={status => {
-          if (status === page.status) return;
           onEdit();
           void requestChange(page.status, status, page.completedAt, () =>
             action.changeStatus(status)

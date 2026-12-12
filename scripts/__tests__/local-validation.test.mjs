@@ -120,6 +120,10 @@ describe('local validation orchestrator', () => {
     expect(publication).toContain('run: pnpm test:publication');
   });
 
+  it('runs the same managed browser phase for PR and release validation', () => {
+    expect(buildPhasePlan('release')).toEqual(buildPhasePlan('pr'));
+  });
+
   it('delegates built-app browser suites from cloud to complete PR validation', () => {
     const builtApp = ['built-app', 'test:built-app'];
     expect(buildPhasePlan('pr')).toContainEqual(builtApp);

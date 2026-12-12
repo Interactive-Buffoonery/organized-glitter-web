@@ -86,8 +86,8 @@ export const ColoringBookPagesSection = ({
     return () => cancelAnimationFrame(frame);
   }, [isLoading, showPages, pages.length]);
   useLayoutEffect(() => {
-    if (entry) lastGridView = { entry, filter, expanded };
-  }, [entry, filter, expanded]);
+    if (entry) lastGridView = { entry, filter, expanded, pageId: view.pageId };
+  }, [entry, filter, expanded, view.pageId]);
   const [editedPageId, setEditedPageId] = useState<string | null>(null);
   const featuredPage =
     pages.find(page => page.id === editedPageId) ??

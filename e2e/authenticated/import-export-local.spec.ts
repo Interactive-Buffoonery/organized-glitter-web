@@ -365,6 +365,7 @@ test.describe('local import/export workflows', () => {
 
   test('restores missing same-day progress photos once when replaying an export', async ({
     page,
+    browser,
   }) => {
     const user = pb.authStore.record!.id;
     const project = await pb.collection('projects').create({
@@ -401,6 +402,24 @@ test.describe('local import/export workflows', () => {
     await page.getByRole('button', { name: 'Export full archive' }).click();
     const archive = path.join(tempDir, 'journal.zip');
     await (await download).saveAs(archive);
+    const storageState = await page.context().storageState();
+
+    // A ZIP missing the images still points to the original captioned photos.
+    const incomplete = await JSZip.loadAsync(await readFile(archive));
+    incomplete.remove('photos');
+    const partialArchive = path.join(tempDir, 'incomplete.zip');
+    await writeFile(partialArchive, await incomplete.generateAsync({ type: 'nodebuffer' }));
+    const restore = async (target: Page, file: string) => {
+      await uploadFile(target, 'Archive ZIP file', file);
+      await target.getByRole('button', { name: 'Import archive' }).click();
+      await expect(target.getByRole('heading', { name: 'Archive import summary' })).toBeVisible({
+        timeout: 45_000,
+      });
+    };
+    await restore(page, partialArchive);
+    expect
+      .soft((await getProgressNotes(pb, project.id)).filter(note => !note.image))
+      .toStrictEqual([]);
 
     // A previous partial restore assigned new IDs. Only one red photo and the caption match.
     for (const note of await getProgressNotes(pb, project.id)) {
@@ -425,11 +444,7 @@ test.describe('local import/export workflows', () => {
 
     for (const created of [3, 1, 0]) {
       await page.reload();
-      await uploadFile(page, 'Archive ZIP file', archive);
-      await page.getByRole('button', { name: 'Import archive' }).click();
-      await expect(page.getByRole('heading', { name: 'Archive import summary' })).toBeVisible({
-        timeout: 45_000,
-      });
+      await restore(page, archive);
       await expect(
         page.getByText(`${created} progress notes, and ${created} photos imported.`)
       ).toBeVisible();
@@ -455,6 +470,25 @@ test.describe('local import/export workflows', () => {
       }
     }
     expect(replayed).toBe(true);
+
+    // A new browser has no checkpoint linking the archive to the renamed kit.
+    await pb.collection('projects').update(project.id, { title: `${runPrefix} Renamed` });
+    const other = await browser.newContext({ baseURL: appUrl, storageState });
+    try {
+      const target = await other.newPage();
+      await openDataSettings(target);
+      for (const created of [5, 0]) {
+        await restore(target, archive);
+        const copy = await getProjectByTitle(pb, project.title);
+        expect((await getProgressNotes(pb, copy.id)).filter(note => note.image)).toHaveLength(5);
+        await expect(
+          target.getByText(`${created} progress notes, and ${created} photos imported.`)
+        ).toBeVisible();
+        await target.reload();
+      }
+    } finally {
+      await other.close();
+    }
   });
 
   test('warns about an impossible CSV date and saves the project without it', async ({ page }) => {

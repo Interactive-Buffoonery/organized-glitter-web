@@ -130,6 +130,11 @@
     --site-header-total-height: calc(77px + env(safe-area-inset-top, 0px));
   }
 
+  /* Spacefast fixes its notice to bottom: 0 with an inline !important. */
+  body.has-bottom-nav > spacefast-privacy {
+    translate: 0 calc(-1 * var(--bottom-nav-total-height));
+  }
+
   /* Berry Cream */
   :root,
   [data-theme='light'] {

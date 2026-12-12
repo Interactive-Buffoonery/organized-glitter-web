@@ -68,6 +68,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
   return (
     <header
       ref={headerRef}
+      data-scrolled={scrolled}
       className={cn(
         'site-header-safe-area sticky top-0 z-40 transition-colors duration-200',
         scrolled

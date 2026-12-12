@@ -146,6 +146,19 @@ html[data-palette] .page-atmosphere {
   background-size: 100% 43%;
 }
 
+@media (width < 40rem) {
+  /* Keep the toolbar tint behind the fixed page background. */
+  html[data-palette] .safari-edge-tint--top {
+    z-index: -2;
+  }
+
+  html[data-palette] .site-header-safe-area[data-scrolled='false'] {
+    background-color: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+  }
+}
+
 html[data-palette] .palette-selected {
   background-color: hsl(var(--selected));
   color: hsl(var(--selected-foreground));

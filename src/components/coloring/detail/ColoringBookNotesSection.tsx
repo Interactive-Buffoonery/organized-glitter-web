@@ -34,7 +34,8 @@ export const ColoringBookNotesSection = ({
   const [expanded, setExpanded] = useState(false);
   const restoreFocus = useRef(false);
   const hasNotes = Boolean(notes.trim());
-  const long = extractVisibleNoteText(notes).length > 280 || notes.split('\n').length > 5;
+  const visibleText = extractVisibleNoteText(notes);
+  const long = visibleText.length > 280 || notes.split('\n').length > 5;
 
   function setRestoredDraft(value: string) {
     setDraft(value);
@@ -108,7 +109,7 @@ export const ColoringBookNotesSection = ({
             </button>
           </div>
         </div>
-      ) : isLegacyHtmlNote(notes) ? (
+      ) : !visibleText && isLegacyHtmlNote(notes) ? (
         <p className="text-muted-foreground text-sm">
           This note uses an older format. Edit it to view or update its contents.
         </p>

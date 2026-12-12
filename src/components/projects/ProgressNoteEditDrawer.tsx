@@ -61,6 +61,7 @@ export function ProgressNoteEditDrawer({
   const fileInput = useRef<HTMLInputElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const captionId = useId();
+  const editorId = useId();
   const initialDate = note.date.slice(0, 10);
   const initialContent = note.content ?? '';
 
@@ -166,8 +167,16 @@ export function ProgressNoteEditDrawer({
             error={form.errors.date}
           />
           <div className="space-y-2">
-            <Label id={captionId}>Progress note</Label>
+            <Label
+              id={captionId}
+              onClick={() => {
+                if (!disabled) document.getElementById(editorId)?.focus();
+              }}
+            >
+              Progress note
+            </Label>
             <RichTextEditor
+              id={editorId}
               ariaLabelledBy={captionId}
               value={content}
               onChange={form.handleContentChange}

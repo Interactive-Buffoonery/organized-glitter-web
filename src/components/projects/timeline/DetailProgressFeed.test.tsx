@@ -61,4 +61,6 @@ it('opens formatted progress text for editing without exposing Markdown syntax',
   const editor = await screen.findByRole('textbox', { name: 'Progress note' });
   expect(editor).toHaveTextContent('Finished the border.');
   expect(editor.querySelector('strong')).toHaveTextContent('border');
+  await user.click(screen.getByText('Progress note'));
+  expect(editor).toHaveFocus();
 });

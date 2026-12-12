@@ -4,6 +4,7 @@
  */
 
 import PocketBase, { BaseAuthStore, type RecordModel, type UnsubscribeFunc } from 'pocketbase';
+import { WHATS_NEW_RELEASE } from '@/lib/announcements';
 import { pb } from '@/lib/pocketbase';
 import { Collections, UsersResponse } from '@/types/pocketbase.types';
 import { UserDTO } from '@/services/types';
@@ -59,6 +60,7 @@ function toUserDTO(record: UsersResponse): UserDTO {
     timezone: record.timezone ?? '',
     themePreference: resolveThemePreference(record.theme_preference),
     palette: resolvePalette(record.web_theme_palette),
+    lastSeenAnnouncement: record.last_seen_announcement,
     betaTester: record.beta_tester ?? false,
     verified: record.verified ?? false,
     emailVisibility: record.emailVisibility ?? false,
@@ -156,12 +158,20 @@ export class UsersService {
     );
   }
 
+  static async markAnnouncementSeen(userId: string, release: string): Promise<void> {
+    verifyOwnership(userId);
+    await pb
+      .collection(Collections.Users)
+      .update(userId, { last_seen_announcement: release }, { requestKey: null });
+  }
+
   /** Mark the coloring walkthrough as seen. Verifies ownership. */
   static async markColoringWalkthroughSeen(userId: string): Promise<void> {
     verifyOwnership(userId);
     return ErrorHandler.handleAsync(async () => {
       await pb.collection(Collections.Users).update(userId, {
         coloring_walkthrough_seen: true,
+        last_seen_announcement: WHATS_NEW_RELEASE,
       });
 
       try {

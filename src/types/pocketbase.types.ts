@@ -663,6 +663,7 @@ export type UsersRecord = {
 	email: string
 	emailVisibility?: boolean
 	id: string
+	last_seen_announcement?: string
 	password: string
 	theme_palette?: UsersThemePaletteOptions
 	theme_preference?: UsersThemePreferenceOptions

@@ -58,6 +58,7 @@ export interface UserDTO {
   timezone: string;
   themePreference: AppTheme;
   palette?: Palette;
+  lastSeenAnnouncement?: string;
   betaTester: boolean;
   verified: boolean;
   emailVisibility: boolean;

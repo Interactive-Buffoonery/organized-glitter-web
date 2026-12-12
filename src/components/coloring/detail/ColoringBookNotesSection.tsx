@@ -6,7 +6,7 @@ import { textLinkActionClass } from '@/components/ui/variants';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { cn } from '@/lib/utils';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
-import { extractVisibleNoteText } from '@/utils/progressNoteContent';
+import { extractVisibleNoteText, isLegacyHtmlNote } from '@/utils/progressNoteContent';
 
 interface ColoringBookNotesSectionProps {
   bookId: string;
@@ -108,6 +108,10 @@ export const ColoringBookNotesSection = ({
             </button>
           </div>
         </div>
+      ) : isLegacyHtmlNote(notes) ? (
+        <p className="text-muted-foreground text-sm">
+          This note uses an older format. Edit it to view or update its contents.
+        </p>
       ) : hasNotes ? (
         <>
           <div className={cn('text-sm wrap-anywhere', long && !expanded && 'line-clamp-4')}>

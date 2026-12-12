@@ -96,6 +96,7 @@ export function ArtworkPhotos({
   const [choice, setChoice] = useState<Attachment | undefined>(() =>
     progress.find(p => p.noteId === initialNoteId)
   );
+  const [opener] = useState(() => document.activeElement);
   const [pending, setPending] = useState(false);
   const lastButton = useRef<HTMLButtonElement | null>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -210,6 +211,12 @@ export function ArtworkPhotos({
       }
       description="Choose from saved photos or progress notes."
       dismissible={!busy}
+      onCloseAutoFocus={event => {
+        if (!(opener instanceof HTMLElement) || !opener.isConnected || opener === document.body)
+          return;
+        event.preventDefault();
+        opener.focus({ preventScroll: true });
+      }}
       onOpenChange={open => {
         if (!open) onClose();
       }}

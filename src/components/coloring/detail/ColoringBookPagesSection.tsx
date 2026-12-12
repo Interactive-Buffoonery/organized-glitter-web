@@ -31,7 +31,17 @@ const filters = ['All', 'In progress', 'Done', 'Not started'] as const;
 type PageFilter = (typeof filters)[number];
 
 type GridView = { filter: PageFilter; expanded: boolean; pageId?: string };
-let lastGridView: (GridView & { entry: string }) | undefined;
+const gridViews = new Map<string, GridView>();
+
+function rememberGrid(entry: string | undefined, view: GridView) {
+  if (!entry) return;
+  gridViews.delete(entry);
+  gridViews.set(entry, view);
+  if (gridViews.size > 20) {
+    const oldest = gridViews.keys().next().value;
+    if (oldest) gridViews.delete(oldest);
+  }
+}
 
 const matches = (page: ColoringPageDTO, filter: PageFilter) =>
   filter === 'All' ||
@@ -66,7 +76,8 @@ export const ColoringBookPagesSection = ({
   const location = useLocation();
   const entry = accountId ? `${accountId}:${location.key}:${book.id}` : undefined;
   const [view, setView] = useState<GridView>(() => {
-    if (entry && lastGridView?.entry === entry) return lastGridView;
+    const saved = entry && gridViews.get(entry);
+    if (saved) return saved;
     const grid = location.state?.bookGrid as GridView | undefined;
     if (grid && filters.includes(grid.filter) && typeof grid.pageId === 'string') return grid;
     return { filter: 'All', expanded: false };
@@ -86,7 +97,7 @@ export const ColoringBookPagesSection = ({
     return () => cancelAnimationFrame(frame);
   }, [isLoading, showPages, pages.length]);
   useLayoutEffect(() => {
-    if (entry) lastGridView = { entry, filter, expanded, pageId: view.pageId };
+    rememberGrid(entry, { filter, expanded, pageId: view.pageId });
   }, [entry, filter, expanded, view.pageId]);
   const [editedPageId, setEditedPageId] = useState<string | null>(null);
   const featuredPage =
@@ -219,6 +230,7 @@ export const ColoringBookPagesSection = ({
               key={page.id}
               id={`book-grid-page-${page.id}`}
               gridView={{ filter, expanded }}
+              onOpenPage={pageId => rememberGrid(entry, { filter, expanded, pageId })}
               bookId={book.id}
               page={page}
               latestPhoto={latestPhotos[page.id]}

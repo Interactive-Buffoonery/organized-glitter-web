@@ -101,7 +101,7 @@ it('returns to the page beyond the initial grid even after a second visit', asyn
   await waitFor(() => expect(tile()).toHaveFocus());
 });
 
-it.each(['Back to book', 'Browser Forward'])(
+it.each(['Back to book', 'Browser Forward', 'Browser Back'])(
   'reveals a page that left the filter via %s',
   async route => {
     const { user, tile, back, complete } = renderBook();
@@ -115,7 +115,11 @@ it.each(['Back to book', 'Browser Forward'])(
       await user.click(screen.getByRole('button', { name: 'Browser Forward' }));
     } else {
       complete();
-      await back();
+      if (route === 'Browser Back') {
+        await user.click(screen.getByRole('button', { name: 'Browser Back' }));
+      } else {
+        await back();
+      }
     }
     await waitFor(() => expect(tile()).toHaveFocus());
   }

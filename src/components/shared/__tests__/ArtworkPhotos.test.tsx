@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { ArtworkPhotos } from '../ArtworkPhotos';
 
@@ -27,4 +29,36 @@ it('requires a fresh preview when the attachment changes on a selected progress 
   view.rerender(photos('replacement.jpg'));
   expect(screen.queryByRole('button', { name: 'Set as main photo' })).toBeNull();
   expect(screen.getByRole('img', { name: 'Current main photo' })).toBeVisible();
+});
+
+it('returns keyboard focus to the gallery opener on Escape', async () => {
+  function Gallery() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Photos
+        </button>
+        {open && (
+          <ArtworkPhotos
+            kind="kit"
+            saved={[]}
+            notes={[]}
+            addPhoto={null}
+            onChoose={async () => false}
+            onDelete={async () => false}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </>
+    );
+  }
+  const user = userEvent.setup();
+  render(<Gallery />);
+  const opener = screen.getByRole('button', { name: 'Photos' });
+  opener.focus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('dialog')).toBeVisible();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(opener).toHaveFocus());
 });

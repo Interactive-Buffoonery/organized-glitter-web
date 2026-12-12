@@ -1,4 +1,4 @@
-import { extractVisibleNoteText } from '@/utils/progressNoteContent';
+import { extractVisibleNoteText, isLegacyHtmlNote } from '@/utils/progressNoteContent';
 import { useState } from 'react';
 import { createLogger } from '@/utils/logger';
 import FormField from './FormField';
@@ -106,7 +106,7 @@ const ProjectNotes = ({
     }
   };
 
-  const hasLegacyHtml = /^<\/?[a-z][a-z0-9-]*(?:\s[^<>]*|\/?)>/i.test(notes.trim());
+  const hasLegacyHtml = isLegacyHtmlNote(notes);
   const legacyMessage = (
     <p className="text-muted-foreground">
       This note uses an older format. Edit it to view or update its contents.

@@ -15,6 +15,7 @@ interface ContactSheetCellProps {
   latestPhoto?: string;
   featured?: boolean;
   id?: string;
+  onOpenPage?: (pageId: string) => void;
   gridView?: { filter: string; expanded: boolean };
 }
 
@@ -27,6 +28,7 @@ export function ContactSheetCell({
   featured = false,
   id,
   gridView,
+  onOpenPage,
 }: ContactSheetCellProps) {
   const hidden = isMysteryBook && !page.revealedSubject?.trim();
   const photo = hidden
@@ -35,6 +37,17 @@ export function ContactSheetCell({
   return (
     <Link
       id={id}
+      onClick={event => {
+        if (
+          event.button === 0 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        ) {
+          onOpenPage?.(page.id);
+        }
+      }}
       state={gridView ? { bookGrid: { ...gridView, pageId: page.id } } : undefined}
       to={getColoringPageDetailPath(bookId, page.id, returnTo)}
       className={cn(

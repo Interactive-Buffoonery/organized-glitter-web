@@ -1,3 +1,7 @@
+export function isLegacyHtmlNote(notes: string) {
+  return /^<\/?[a-z][a-z0-9-]*(?:\s[^<>]*|\/?)>/i.test(notes.trim());
+}
+
 const MARKDOWN_BLOCK_MARKER_PATTERN = /(^|\n)\s{0,3}(#{1,6}\s|>\s|[-*+]\s|\d+\.\s|```)/;
 
 const FENCE_OPEN_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/;

@@ -1,6 +1,7 @@
 import { MutationCache, QueryClient, type Mutation } from '@tanstack/react-query';
 import { ClientResponseError } from 'pocketbase';
 import { capture } from '@/services/analytics-escape-hatch';
+import { mutationDetails, mutationFailureReason } from '@/services/mutationAnalytics';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import {
   captureSessionIdentity,
@@ -38,26 +39,48 @@ function getMutationLabel(mutation: AnyMutation): string {
   return typeof key === 'string' ? key : 'unknown';
 }
 
-/** A failure that lands after an account switch belongs to the previous account. */
+/** Keep each outcome with the session that started the write. */
 const mutationSessions = new WeakMap<AnyMutation, SessionIdentity>();
 
-/** Sends a stable label, error class and status only: messages can hold user text. */
-function reportMutationFailure(error: unknown, mutation: AnyMutation): void {
-  const label = getMutationLabel(mutation);
-  const session = mutationSessions.get(mutation);
-  if (session && !isCurrentSessionIdentity(session)) return;
-  if (PROJECT_SAVE_LABELS.has(label) || isSessionChangedError(error)) return;
-  const status = normalizeError(error).status;
-  capture(AnalyticsEvent.MUTATION_FAILED, {
-    mutation_label: label,
-    error_type:
-      error instanceof ClientResponseError
-        ? 'ClientResponseError'
-        : error instanceof Error
-          ? error.name
-          : typeof error,
-    ...(typeof status === 'number' && { status }),
-  });
+function mutationErrorClass(error: unknown) {
+  if (error instanceof ClientResponseError) return 'ClientResponseError';
+  if (error instanceof TypeError) return 'TypeError';
+  if (error instanceof Error) return 'Error';
+  return typeof error;
+}
+
+function reportMutationOutcome(
+  mutation: AnyMutation,
+  variables: unknown,
+  outcome: { success: true } | { success: false; error: unknown }
+): void {
+  try {
+    const label = getMutationLabel(mutation);
+    if (PROJECT_SAVE_LABELS.has(label)) return;
+    const details = mutationDetails(label, variables, mutation.meta);
+    // Ordinary page status changes already have a product event.
+    if (outcome.success && (!details || details.operation === 'set_status')) return;
+    const session = mutationSessions.get(mutation);
+    if (!session || !isCurrentSessionIdentity(session)) return;
+    if (outcome.success) {
+      capture(AnalyticsEvent.MUTATION_SUCCEEDED, { mutation_label: label, ...details });
+      return;
+    }
+    const { error } = outcome;
+    if (isSessionChangedError(error)) return;
+    const { status, type } = normalizeError(error);
+    const reason = mutationFailureReason(details?.operation, error, status);
+    capture(AnalyticsEvent.MUTATION_FAILED, {
+      mutation_label: label,
+      ...details,
+      ...(reason && { reason }),
+      error_type: details ? type : mutationErrorClass(error),
+      ...(typeof status === 'number' && { status }),
+    });
+  } catch {
+    // React Query awaits these callbacks. An SDK error must never change a write's outcome.
+    logger.warn('Could not report mutation outcome');
+  }
 }
 
 export const queryClient = new QueryClient({
@@ -65,8 +88,10 @@ export const queryClient = new QueryClient({
     onMutate: (_variables, mutation) => {
       mutationSessions.set(mutation, captureSessionIdentity());
     },
-    onError: (error, _variables, _onMutateResult, mutation) =>
-      reportMutationFailure(error, mutation),
+    onSuccess: (_data, variables, _onMutateResult, mutation) =>
+      reportMutationOutcome(mutation, variables, { success: true }),
+    onError: (error, variables, _onMutateResult, mutation) =>
+      reportMutationOutcome(mutation, variables, { success: false, error }),
   }),
   defaultOptions: {
     queries: {

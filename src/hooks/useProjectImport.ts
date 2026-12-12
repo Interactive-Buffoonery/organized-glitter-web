@@ -38,6 +38,12 @@ import {
   refreshImportExportQueriesBestEffort,
 } from '@/features/import-export/archive/importInvalidation';
 import { projectsService } from '@/services/pocketbase/projects.service';
+import { captureSessionIdentity } from '@/services/auth/sessionIdentity';
+import { isSessionChangedError } from '@/services/auth/sessionRecovery';
+import {
+  assertImportSession,
+  importSessionRequest,
+} from '@/features/import-export/csv/importSession';
 
 const DEFAULT_TAG_COLOR_HEX = TAG_COLOR_PALETTE[0].hex; // Default color for new tags
 
@@ -54,18 +60,28 @@ interface ImportStats {
   currentProject?: string;
 }
 
+const emptyStats: ImportStats = {
+  successful: 0,
+  failed: 0,
+  total: 0,
+  errors: [],
+  tagWarnings: [],
+  validationIssues: [],
+};
+
 export const useProjectImport = () => {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [importStats, setImportStats] = useState<ImportStats>({
-    successful: 0,
-    failed: 0,
-    total: 0,
-    errors: [],
-    tagWarnings: [],
-    validationIssues: [],
-  });
+  const [importStats, setImportStats] = useState<ImportStats>(emptyStats);
+  const stopChangedSession = (error: unknown) => {
+    if (!isSessionChangedError(error)) return false;
+    const message = 'Session changed. Check your library before restarting the import.';
+    setImportStats({ ...emptyStats, errors: [message] });
+    setProgress(0);
+    notify({ kind: 'error', title: 'Import stopped', description: message });
+    return true;
+  };
 
   const { createProject } = useImportCreateProject();
 
@@ -121,22 +137,20 @@ export const useProjectImport = () => {
       return false;
     }
 
+    const sessionIdentity = captureSessionIdentity();
+    const request = <T>(operation: () => Promise<T>) =>
+      importSessionRequest(sessionIdentity, operation);
+
     setLoading(true);
     setProgress(0);
     const startedAt = Date.now();
-    setImportStats({
-      successful: 0,
-      failed: 0,
-      total: 0,
-      errors: [],
-      tagWarnings: [],
-      validationIssues: [],
-    });
+    setImportStats(emptyStats);
+    captureImportExportEvent(AnalyticsEvent.IMPORT_STARTED, { source: 'organized_csv' });
 
     try {
       // Step 1: Analyze CSV columns before parsing
       logger.debug('Analyzing CSV column structure...');
-      const columnAnalysis = await analyzeCSVFile(file);
+      const columnAnalysis = await request(() => analyzeCSVFile(file));
       const validationMessage = generateColumnValidationMessage(columnAnalysis);
 
       // Log column analysis results
@@ -151,6 +165,13 @@ export const useProjectImport = () => {
 
       // Check if we can proceed with import
       if (!validationMessage.canProceed) {
+        captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {
+          source: 'organized_csv',
+          status: 'failed',
+          reason: 'invalid_columns',
+          errors: 1,
+          duration_ms: getDurationMs(startedAt),
+        });
         notify({
           kind: 'error',
           title: 'CSV Validation Failed',
@@ -183,16 +204,22 @@ export const useProjectImport = () => {
       // logCSVTagDebugInfo removed for PocketBase migration
 
       // Step 2: Parse CSV file directly using Papa Parse with progress callback
-      const { projects: parsedCsvProjects }: ParsedCsvData = await parseCsvFileToProjects(
-        file,
-        parseProgress => {
+      const { projects: parsedCsvProjects }: ParsedCsvData = await request(() =>
+        parseCsvFileToProjects(file, parseProgress => {
           // Papa Parse progress is for parsing, we'll map it to ~10% of total progress initially
           const mappedProgress = Math.round(parseProgress * 0.1);
           setProgress(mappedProgress);
-        }
+        })
       );
 
       if (!parsedCsvProjects || parsedCsvProjects.length === 0) {
+        captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {
+          source: 'organized_csv',
+          status: 'failed',
+          reason: 'no_valid_rows',
+          errors: 1,
+          duration_ms: getDurationMs(startedAt),
+        });
         notify({
           kind: 'error',
           title: 'No valid projects found',
@@ -255,7 +282,7 @@ export const useProjectImport = () => {
           company: project.company === 'other' ? undefined : project.company,
           originalTitle: parsedCsvProjects[index].title,
         })),
-        await projectsService.getLibraryMatchFields(user.id)
+        await request(() => projectsService.getLibraryMatchFields(user.id))
       );
       const skippedRows = parsedCsvProjects
         .filter((_, index) => libraryMatches[index])
@@ -278,7 +305,9 @@ export const useProjectImport = () => {
       // Get existing tags first to include them in validation. With nothing to
       // import, skip tag work so a tag lookup failure cannot fail the import.
       const existingUserTags =
-        attemptedRows.length > 0 ? await ImportTagsService.listUserTags(user.id) : [];
+        attemptedRows.length > 0
+          ? await request(() => ImportTagsService.listUserTags(user.id))
+          : [];
 
       // Combine CSV tag names with existing tag names for validation
       const allTagNamesForValidation = [...attemptedTagNames, ...existingUserTags.map(t => t.name)];
@@ -319,8 +348,9 @@ export const useProjectImport = () => {
             // Create a function to check if slug exists for this user
             const checkSlugExists = async (slug: string): Promise<boolean> => {
               try {
-                return await ImportTagsService.slugExists(user.id, slug);
+                return await request(() => ImportTagsService.slugExists(user.id, slug));
               } catch (error) {
+                if (isSessionChangedError(error)) throw error;
                 // If error checking, assume it DOES exist to prevent duplicate creation
                 // This conservative approach avoids duplicate slugs at the cost of potentially
                 // generating a longer slug than necessary
@@ -340,10 +370,11 @@ export const useProjectImport = () => {
               slug: uniqueSlug,
               color: DEFAULT_TAG_COLOR_HEX,
             };
-            const toResponse = async <T>(request: () => Promise<T>) => {
+            const toResponse = async <T>(operation: () => Promise<T>) => {
               try {
-                return createSuccessResponse(await request());
+                return createSuccessResponse(await request(operation));
               } catch (error) {
+                if (isSessionChangedError(error)) throw error;
                 return createErrorResponse(error as Error);
               }
             };
@@ -362,6 +393,7 @@ export const useProjectImport = () => {
               slug: uniqueSlug,
             });
           } catch (tagCreateError) {
+            if (isSessionChangedError(tagCreateError)) throw tagCreateError;
             logger.error(`Failed to pre-create new tag: ${tagName}`, tagCreateError);
             currentTagWarnings.push(
               `Failed to pre-create tag: ${tagName} (${tagCreateError instanceof Error ? tagCreateError.message : 'Unknown error'})`
@@ -374,6 +406,7 @@ export const useProjectImport = () => {
           createdCount: createdTagsCount,
         });
       } catch (batchTagError) {
+        if (isSessionChangedError(batchTagError)) throw batchTagError;
         logger.error('Error during batch tag processing:', batchTagError);
         currentTagWarnings.push(
           `Critical error during batch tag processing: ${batchTagError instanceof Error ? batchTagError.message : 'Unknown error'}`
@@ -405,13 +438,14 @@ export const useProjectImport = () => {
       const baseProgressForProjectLoop = 25;
 
       for (let i = 0; i < projectsToImport.length; i++) {
+        assertImportSession(sessionIdentity);
         const project = projectsToImport[i];
 
         // Update current project being imported
         setImportStats(prev => ({ ...prev, currentProject: project.title }));
 
         try {
-          const result = await createProject(project); // createProject now expects tagIds
+          const result = await request(() => createProject(project, sessionIdentity));
           successCount++;
 
           // Check for tag linking issues from createProject
@@ -424,6 +458,7 @@ export const useProjectImport = () => {
             });
           }
         } catch (error) {
+          if (isSessionChangedError(error)) throw error;
           logger.error(`Error importing project at index ${i}:`, error);
           failedCount++;
 
@@ -536,6 +571,7 @@ export const useProjectImport = () => {
 
       return true;
     } catch (error) {
+      if (stopChangedSession(error)) return false;
       logger.error('Import error:', error);
       captureImportExportException(error, {
         source: 'organized_csv_import',
@@ -613,21 +649,26 @@ export const useProjectImport = () => {
       return false;
     }
 
+    const sessionIdentity = captureSessionIdentity();
+    const request = <T>(operation: () => Promise<T>) =>
+      importSessionRequest(sessionIdentity, operation);
+
     setLoading(true);
     setProgress(0);
     const startedAt = Date.now();
-    setImportStats({
-      successful: 0,
-      failed: 0,
-      total: 0,
-      errors: [],
-      tagWarnings: [],
-      validationIssues: [],
-    });
+    setImportStats(emptyStats);
+    captureImportExportEvent(AnalyticsEvent.IMPORT_STARTED, { source: 'dac_csv' });
 
     try {
-      const preview = await parseDacCsvFile(file);
+      const preview = await request(() => parseDacCsvFile(file));
       if (preview.projects.length === 0) {
+        captureImportExportEvent(AnalyticsEvent.DAC_IMPORT_COMPLETED, {
+          source: 'dac_csv',
+          status: 'failed',
+          reason: 'no_valid_rows',
+          errors: 1,
+          duration_ms: getDurationMs(startedAt),
+        });
         notify({
           kind: 'error',
           title: 'No DAC products found',
@@ -636,7 +677,7 @@ export const useProjectImport = () => {
         return false;
       }
 
-      const existingProjects = await projectsService.getAllForUser(user.id);
+      const existingProjects = await request(() => projectsService.getAllForUser(user.id));
       const projectsWithDuplicateStatus = markDacDuplicateProjects(
         preview.projects,
         existingProjects
@@ -659,13 +700,15 @@ export const useProjectImport = () => {
       }));
 
       for (let i = 0; i < projectsToCreate.length; i++) {
+        assertImportSession(sessionIdentity);
         const project = projectsToCreate[i];
         setImportStats(prev => ({ ...prev, currentProject: project.title }));
 
         try {
-          await createProject(project);
+          await request(() => createProject(project, sessionIdentity));
           successful += 1;
         } catch (error) {
+          if (isSessionChangedError(error)) throw error;
           failed += 1;
           captureImportExportException(error, {
             source: 'dac_import',
@@ -699,6 +742,7 @@ export const useProjectImport = () => {
           }),
         'dac_import'
       );
+      assertImportSession(sessionIdentity);
       captureImportExportEvent(AnalyticsEvent.DAC_IMPORT_COMPLETED, {
         source: 'dac_csv',
         status: getImportExportStatus({
@@ -720,6 +764,7 @@ export const useProjectImport = () => {
 
       return successful > 0 || duplicateCount > 0;
     } catch (error) {
+      if (stopChangedSession(error)) return false;
       const message = error instanceof Error ? error.message : 'Failed to import DAC CSV';
       logger.error('DAC import error:', error);
       captureImportExportException(error, {

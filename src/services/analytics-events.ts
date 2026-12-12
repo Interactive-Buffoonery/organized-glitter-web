@@ -43,6 +43,8 @@ export const AnalyticsEvent = {
   API_RATE_LIMITED: 'api_rate_limited',
   API_REQUEST_FAILED: 'api_request_failed',
   MUTATION_FAILED: 'mutation_failed',
+  MUTATION_SUCCEEDED: 'mutation_succeeded',
+  PHOTO_PREPARATION_FAILED: 'photo_preparation_failed',
 
   // Auth
   REGISTRATION_STARTED: 'registration_started',
@@ -101,6 +103,7 @@ export const AnalyticsEvent = {
   SUPPORT_ALTERNATIVE_CLICKED: 'support_alternative_clicked',
 
   // Import / Export
+  IMPORT_STARTED: 'import_started',
   IMPORT_COMPLETED: 'import_completed',
   ARCHIVE_IMPORT_STARTED: 'archive_import_started',
   ARCHIVE_IMPORT_COMPLETED: 'archive_import_completed',

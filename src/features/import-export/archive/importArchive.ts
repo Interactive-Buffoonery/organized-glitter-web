@@ -83,6 +83,8 @@ const ARCHIVE_PAGE_PHOTO_BATCH_SIZE = 4;
 const archiveImportQueues = new Map<string, Promise<unknown>>();
 const AMBIGUOUS_PROJECT_MATCH = Symbol('ambiguous-project-match');
 
+class MissingAlbumPhotoError extends Error {}
+
 class ArchiveImportStoppedError extends Error {
   override name = 'ArchiveImportStoppedError';
 }
@@ -965,7 +967,12 @@ export async function importArchiveBundle(
         const albumFiles: File[] = [];
         for (const path of project.albumPhotoPaths ?? []) {
           const file = await loadPhotoFile(bundle.zip, path, warnings, extractionBudget);
-          if (file) albumFiles.push(file);
+          if (!file) {
+            throw new MissingAlbumPhotoError(
+              `Album photo is missing from this archive: ${path}. Repair the archive and retry this project.`
+            );
+          }
+          albumFiles.push(file);
         }
         created = await adapter.createDiamondProject(
           project,
@@ -1039,7 +1046,10 @@ export async function importArchiveBundle(
     } catch (error) {
       captureRecoverableImportError(error, {
         source: 'archive_import',
-        operation: 'import_diamond_project',
+        operation:
+          error instanceof MissingAlbumPhotoError
+            ? 'restore_project_album_photo'
+            : 'import_diamond_project',
         archive_schema_version: result.archiveSchemaVersion,
         status: 'partial',
         failed_count: result.errors.length + 1,

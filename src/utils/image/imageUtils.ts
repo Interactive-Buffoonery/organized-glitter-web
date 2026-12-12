@@ -5,6 +5,18 @@ import {
   isSupportedImageMime,
 } from '@/utils/image/imagePolicy';
 
+export async function loadCoverForCrop(url: string): Promise<File> {
+  if (!url) throw new Error('Cover unavailable');
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Cover unavailable');
+  const blob = await response.blob();
+  if (!blob.size || (blob.type && !blob.type.startsWith('image/'))) {
+    throw new Error('Invalid cover image');
+  }
+  const filename = url.split('?')[0].split('/').pop() || 'cover';
+  return new File([blob], filename, { type: blob.type || 'image/jpeg' });
+}
+
 interface ValidationResult {
   isValid: boolean;
   error?: string;

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 import { randomUUID } from 'node:crypto';
+import { openAsBlob } from 'node:fs';
 
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
@@ -221,6 +222,47 @@ test.describe('coloring book UI creation', () => {
             .started_at
       )
       .toContain('2026-04-03');
+  });
+
+  test('creates a book and edits its saved cover without picking another file', async ({
+    page,
+  }) => {
+    if (!pb) throw new Error('PocketBase E2E client was not initialized.');
+    const books = pb.collection('coloring_books');
+    const portrait = await openAsBlob('e2e/fixtures/portrait-cover.jpg', { type: 'image/jpeg' });
+    const book = await books.create({
+      user: userId,
+      title: 'Pocket garden',
+      total_pages: 1,
+      status: 'in_stash',
+      cover_image: new File([portrait], 'portrait.jpg', { type: 'image/jpeg' }),
+    });
+
+    try {
+      await page.goto(`/coloring/${book.id}`);
+      await page.getByRole('button', { name: 'Change cover' }).click();
+      const editor = page.getByRole('dialog', { name: 'Edit coloring book' });
+      await editor.getByLabel('Title *').fill('Square garden');
+      const crop = editor.getByRole('button', { name: 'Crop cover image' });
+      const dialog = page.getByRole('dialog', { name: 'Crop your cover' });
+      await crop.click();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await expect(editor.getByLabel('Title *')).toHaveValue('Square garden');
+      await crop.click();
+      await dialog.getByRole('button', { name: /Square/ }).click();
+      await dialog.getByRole('button', { name: 'Use crop' }).click();
+      await expect(dialog).toBeHidden();
+      expect((await books.getOne(book.id)).cover_image).toBe(book.cover_image);
+      await editor.getByRole('button', { name: 'Save changes' }).click();
+      await expect(editor).toBeHidden();
+
+      await page.reload();
+      const cover = page.getByRole('img', { name: 'Cover of Square garden' });
+      await expect(cover).toHaveJSProperty('naturalWidth', 1200);
+      await expect(cover).toHaveJSProperty('naturalHeight', 1200);
+    } finally {
+      await books.delete(book.id);
+    }
   });
 
   test('creates a book and edits only its active page from book detail', async ({

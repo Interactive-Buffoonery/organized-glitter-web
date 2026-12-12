@@ -161,6 +161,13 @@ export default defineConfig(({ mode }) => {
           // service-worker sourcemap so no dangling reference is emitted.
           sourcemap: false,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'images/chibi-wave.webp'],
+          // The HTML and manifest use the site-* copies of these icons on Spacefast.
+          globIgnores: [
+            'apple-touch-icon.png',
+            'favicon.ico',
+            'favicon-16x16.png',
+            'favicon-32x32.png',
+          ],
         },
         includeAssets: ['site-icon.ico', 'site-touch-icon.png'],
         manifest: {

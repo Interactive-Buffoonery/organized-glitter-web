@@ -25,7 +25,7 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
     data: state.keysError ? undefined : state.rows,
     isPending: false,
     isError: state.keysError,
-    refetch: state.refetch,
+    refetch: () => state.refetch('keys'),
   }),
   useSymbolRequests: () => ({ data: {} }),
 }));
@@ -34,12 +34,12 @@ vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
     data: state.referenceError ? undefined : kind === 'strip' ? state.reference : state.swatch,
     isPending: false,
     isError: state.referenceError,
-    refetch: state.refetch,
+    refetch: () => state.refetch(kind),
   }),
   useColorReferenceImages: (reference: unknown) => ({
     data: reference && reference === state.swatch ? state.swatchImages : state.images,
     isError: state.imagesError,
-    refetch: state.refetch,
+    refetch: () => state.refetch('images'),
   }),
 }));
 vi.mock('@/lib/notifications', () => ({ notifyError: state.error, notifySuccess: state.success }));
@@ -152,15 +152,6 @@ describe('Colors summary', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('offers a retry when the photos cannot load', async () => {
-    const user = userEvent.setup();
-    state.reference = { notes: '', photos: photos(1) };
-    state.imagesError = true;
-    renderSummary();
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(state.refetch).toHaveBeenCalled();
-  });
-
   it('shows the color name when a row has no code', () => {
     state.rows = [key(0, 'u:0031', '', 'Lilac'), key(1, 'u:0032')];
     renderSummary();
@@ -184,12 +175,17 @@ describe('Colors summary', () => {
     expect(state.success).toHaveBeenCalledWith('Copied the colors for this page.');
   });
 
-  it('offers a retry when the photo record cannot load', async () => {
+  it.each([
+    { failure: 'imagesError', retry: ['images'] },
+    { failure: 'keysError', retry: ['keys'] },
+    { failure: 'referenceError', retry: ['strip', 'swatch'] },
+  ] as const)('retries only the failed queries for $failure', async ({ failure, retry }) => {
     const user = userEvent.setup();
-    state.referenceError = true;
+    if (failure === 'imagesError') state.reference = { notes: '', photos: photos(1) };
+    state[failure] = true;
     renderSummary();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(state.refetch).toHaveBeenCalled();
+    expect(state.refetch.mock.calls.flat().sort()).toStrictEqual(retry);
     expect(screen.queryByRole('link', { name: 'Track the colors used for this page' })).toBeNull();
   });
 
@@ -200,14 +196,5 @@ describe('Colors summary', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load the colors for this page.');
     expect(screen.getByText('654')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit colors' })).toBeInTheDocument();
-  });
-
-  it('offers a retry when the colors cannot load', async () => {
-    const user = userEvent.setup();
-    state.keysError = true;
-    renderSummary();
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(state.refetch).toHaveBeenCalled();
-    expect(screen.queryByRole('link', { name: 'Track the colors used for this page' })).toBeNull();
   });
 });

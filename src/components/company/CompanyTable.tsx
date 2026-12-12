@@ -1,16 +1,4 @@
-/**
- * @fileoverview Company Management Table Component
- *
- * Displays a comprehensive table of user companies with management capabilities
- * including viewing, editing, and deleting companies. Uses user-scoped service
- * queries to count projects and ensure data integrity.
- *
- * @author @serabi
- * @version 1.0.0
- * @since 2024-06-29
- */
-
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -19,17 +7,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { CompactRowActions } from '@/components/manage-lists/CompactRowActions';
 import { Button } from '@/components/ui/button';
-import { Trash2, ExternalLink, Loader2, FileText, MoreHorizontal, Pencil } from 'lucide-react';
-import { CompaniesService } from '@/services/pocketbase/companies.service';
-import { createLogger } from '@/utils/logger';
-import { useAuth } from '@/hooks/useAuth';
+import { Trash2, ExternalLink, Loader2, FileText, Pencil } from 'lucide-react';
+import { useCompanyProjectCounts } from '@/hooks/queries/useCompanyProjectCounts';
 import EditCompanyDialog from './EditCompanyDialog';
 import { Link } from 'react-router-dom';
 import type { CompanyListItem } from '@/services/pocketbase/companies.service';
@@ -46,15 +27,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-const logger = createLogger('CompanyTable');
-
-/**
- * Props interface for the CompanyTable component
- *
- * @interface CompanyTableProps
- * @property {CompanyListItem[]} companies - Array of company records from PocketBase
- * @property {boolean} loading - Whether the companies data is currently loading
- */
 interface CompanyTableProps {
   companies: CompanyListItem[];
   loading: boolean;
@@ -69,55 +41,9 @@ function CompanyActions({
   onEdit: (trigger: HTMLButtonElement) => void;
   onDelete: (trigger: HTMLButtonElement) => void;
 }) {
-  const menuTrigger = useRef<HTMLButtonElement>(null);
-  const selectedAction = useRef<typeof onEdit | null>(null);
-
   return (
     <>
-      <div className="sm:hidden">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild ref={menuTrigger}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Actions for ${name}`}
-              className="text-primary size-11"
-            >
-              <MoreHorizontal aria-hidden="true" className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            onCloseAutoFocus={event => {
-              const action = selectedAction.current;
-              selectedAction.current = null;
-              if (!action || !menuTrigger.current) return;
-              event.preventDefault();
-              action(menuTrigger.current);
-            }}
-          >
-            <DropdownMenuItem
-              className="min-h-11 gap-2"
-              onSelect={() => {
-                selectedAction.current = onEdit;
-              }}
-            >
-              <Pencil aria-hidden="true" className="size-4" />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-destructive-text focus:text-destructive-text min-h-11 gap-2"
-              onSelect={() => {
-                selectedAction.current = onDelete;
-              }}
-            >
-              <Trash2 aria-hidden="true" className="size-4" />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <CompactRowActions name={name} onEdit={onEdit} onDelete={onDelete} />
       <div className="hidden gap-x-1 sm:flex">
         <Button
           type="button"
@@ -145,81 +71,13 @@ function CompanyActions({
 }
 
 const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
-  const [projectCounts, setProjectCounts] = useState<Record<string, number>>({});
-  const [loadingCounts, setLoadingCounts] = useState(true);
-  const [countsError, setCountsError] = useState(false);
-  const [countsRefreshKey, setCountsRefreshKey] = useState(0);
+  const projectCounts = useCompanyProjectCounts(companies.length > 0);
   const [dialog, setDialog] = useState<{
     action: 'edit' | 'delete';
     company: CompanyListItem;
     trigger: HTMLButtonElement;
   } | null>(null);
-  const { user, isAuthenticated } = useAuth();
   const deleteCompanyMutation = useDeleteCompany();
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    /**
-     * Fetches all company project counts in one authenticated request
-     *
-     * Efficiently retrieves the number of projects associated with each company
-     * using server-side user scoping to ensure data security.
-     *
-     * Security Features:
-     * - Uses the authenticated aggregate route
-     * - Ensures users can only see their own data
-     *
-     * Performance Features:
-     * - One request regardless of the number of companies
-     * - Minimal data transfer (company IDs and counts only)
-     *
-     * @async
-     * @function
-     * @returns {Promise<void>} Resolves when all project counts are fetched
-     *
-     * @example
-     * // Called automatically when companies array changes
-     * // Updates projectCounts state with company ID -> count mapping
-     */
-    const fetchProjectCounts = async () => {
-      if (!companies.length || !isAuthenticated || !user?.id) {
-        setProjectCounts({});
-        setCountsError(false);
-        setLoadingCounts(false);
-        return;
-      }
-
-      try {
-        setLoadingCounts(true);
-        setCountsError(false);
-
-        const aggregateCounts = await CompaniesService.getProjectCounts();
-        const counts = Object.fromEntries(
-          companies.map(company => [company.id, aggregateCounts[company.id] ?? 0])
-        );
-
-        if (isCurrent) {
-          setProjectCounts(counts);
-        }
-      } catch (error) {
-        logger.error('Error fetching project counts:', error);
-        if (isCurrent) {
-          setCountsError(true);
-        }
-      } finally {
-        if (isCurrent) {
-          setLoadingCounts(false);
-        }
-      }
-    };
-
-    void fetchProjectCounts();
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [companies, countsRefreshKey, isAuthenticated, user?.id]);
 
   const closeDialog = () => setDialog(current => (current === dialog ? null : current));
 
@@ -252,19 +110,21 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
 
   return (
     <>
-      {countsError ? (
-        <div
-          className="border-border bg-muted/30 mb-3 flex items-center justify-between gap-3 rounded-md border px-3 py-2"
-          role="alert"
-        >
-          <span className="text-muted-foreground text-sm">Project counts are unavailable.</span>
+      {projectCounts.isError ? (
+        <div className="border-border bg-muted/30 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2">
+          <span className="text-muted-foreground text-sm" role="alert">
+            {projectCounts.data
+              ? 'Showing the last known project counts.'
+              : 'Project counts are unavailable.'}
+          </span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setCountsRefreshKey(current => current + 1)}
+            aria-disabled={projectCounts.isFetching}
+            onClick={() => projectCounts.refetch({ cancelRefetch: false })}
           >
-            Retry project counts
+            {projectCounts.isFetching ? 'Retrying…' : 'Retry project counts'}
           </Button>
         </div>
       ) : null}
@@ -279,18 +139,18 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
         </TableHeader>
         <TableBody>
           {companies.map(company => {
-            const count = loadingCounts ? (
+            const total = projectCounts.data?.[company.id] ?? 0;
+            const count = projectCounts.isLoading ? (
               <Loader2 className="size-4 animate-spin" />
-            ) : countsError ? (
+            ) : projectCounts.isError && !projectCounts.data ? (
               <span className="text-muted-foreground text-sm">Unavailable</span>
-            ) : projectCounts[company.id] ? (
+            ) : total ? (
               <Link
                 to={`/dashboard?company=${encodeURIComponent(company.id)}`}
                 className="text-link inline-flex items-center hover:underline"
               >
                 <FileText aria-hidden="true" className="mr-1 size-4 max-sm:hidden" />
-                {projectCounts[company.id]}{' '}
-                {projectCounts[company.id] === 1 ? 'project' : 'projects'}
+                {total} {total === 1 ? 'project' : 'projects'}
               </Link>
             ) : (
               <span className="text-muted-foreground text-sm">No projects</span>

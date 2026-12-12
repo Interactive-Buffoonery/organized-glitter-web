@@ -7,6 +7,7 @@ import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { writeFileSync, readFileSync } from 'node:fs';
+import { branchPreview, devBackend } from './scripts/e2e-targets.mjs';
 import { buildContentSecurityPolicy, configuredOrigin } from './server/deployment-config.js';
 import { injectAppIconLinks } from './scripts/app-icon-links.mjs';
 import { ensureStartupScriptsBeforeAppModules } from './scripts/ensure-startup-script-order.mjs';
@@ -104,6 +105,11 @@ export default defineConfig(({ mode }) => {
   const dependencyRoot =
     path.basename(worktreeParent) === '.worktrees' ? path.dirname(worktreeParent) : projectRoot;
   const env = { ...loadEnv(mode, projectRoot, ''), ...process.env } as Record<string, string>;
+  const branchBuild = isProduction && branchPreview(env.VITE_APP_URL);
+  if (branchBuild) {
+    env.VITE_POCKETBASE_URL = devBackend;
+    env.VITE_DEPLOYMENT_ENVIRONMENT = 'preview';
+  }
   if (isProduction && !env.VITE_POCKETBASE_URL)
     throw new Error('VITE_POCKETBASE_URL is required for production builds');
 
@@ -126,6 +132,10 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/', // Ensure all assets load from root path
     define: {
+      ...(branchBuild && {
+        'import.meta.env.VITE_POCKETBASE_URL': JSON.stringify(devBackend),
+        'import.meta.env.VITE_DEPLOYMENT_ENVIRONMENT': JSON.stringify('preview'),
+      }),
       __APP_BUILD_ID__: JSON.stringify(buildId),
       __APP_TEST_ENV__: JSON.stringify(process.env.APP_TEST_ENV || ''),
       // dist/index.html is the static landing; app routes fall back to the SPA shell.

@@ -125,20 +125,25 @@ Run the focused accessibility subset with:
 pnpm test:e2e:a11y:local
 ```
 
-Playwright loads E2E env values in this order: `.env.e2e`, then
-`.env.e2e.local`, then exported process environment variables. Later sources
-win. The local accessibility runner and screen-review runner use the same
-precedence, start the Vite app through Playwright's `webServer`, and run their
-focused suites. Authenticated setup validates the required login settings
-before signed-in tests run.
+Shared Playwright runs default to `https://ogdev.serabi.dev` and serve a fresh
+production build on loopback. Use a dedicated synthetic account. Store `E2E_TEST_EMAIL`,
+`E2E_TEST_PASSWORD`, `E2E_FIXTURE_PROJECT_ID`, `E2E_COLORING_BOOK_ID`,
+`E2E_COLORING_PAGE_ID`, `E2E_COLORING_MEDIUM_ID`, and `E2E_RANDOMIZER_PROJECT_IDS`
+in `~/.config/organized-glitter/e2e-web.env` (mode 600) or export them.
+Set `VITE_POCKETBASE_URL=https://ogdev.serabi.dev` in that file for the seeders.
+Use the [three seed scripts](../scripts/README.md#e2e-fixture-seeders) for the
+shared account. Use one randomizer kit ID as `E2E_FIXTURE_PROJECT_ID`.
+Keep the historical production login out of test environments.
 
-The local accessibility runner requires a fresh Vite server so `APP_TEST_ENV=test`
-can disable developer overlays that intercept mobile taps. Stop an existing
-preview on the test port first, or choose another loopback port allowed by your
-local PocketBase CORS settings with `E2E_APP_URL` and a matching
-`E2E_WEB_SERVER_COMMAND`. For example, use `http://localhost:3001` with
-`pnpm dev --host 127.0.0.1 --port 3001 --strictPort`. An occupied port fails
-rather than silently reusing a server started with different settings.
+For local-only work, explicitly export a loopback `VITE_POCKETBASE_URL`.
+Local credentials come from `.env.e2e.local` or the environment. Managed CI
+and release suites provision disposable databases. Run those suites for full
+mutation coverage. Shared runs skip local-only cases.
+
+Playwright builds into `.tmp/playwright-app/<port>` so routing matches the
+deployed app and the test build stays separate from release artifacts.
+Choose a free loopback port with `E2E_APP_URL=http://127.0.0.1:3001`. An
+occupied port fails before tests can use an unrelated server.
 
 Use `.env.e2e.local` with these seeded values when testing against the
 persistent local PocketBase database:
@@ -160,16 +165,6 @@ Run either focused suite directly when debugging one half of the coverage:
 ```bash
 pnpm test:e2e:a11y:public
 pnpm test:e2e:a11y:authenticated
-```
-
-Authenticated tests need either `.env.e2e.local`, `.env.e2e`, or exported
-environment variables. The app server also needs `VITE_POCKETBASE_URL`, because
-Playwright starts Vite locally:
-
-```bash
-VITE_POCKETBASE_URL=...
-E2E_TEST_EMAIL=...
-E2E_TEST_PASSWORD=...
 ```
 
 Public axe scans include color contrast. Authenticated axe scans currently focus
@@ -212,14 +207,8 @@ Keyboard tests must wait for `#root[data-app-ready="true"]` and for `#root`
 to lose `inert` before sending keys. Content can already be in the DOM while
 the startup splash is fading, but it cannot receive keyboard focus yet.
 
-The local harness and CI both target localhost. To run the suite against a
-deployed Railway preview (or any other hosted environment), see the recipe in
-[`e2e/RUNNING-AGAINST-PREVIEW.md`](../e2e/RUNNING-AGAINST-PREVIEW.md). The key
-differences:
-
-- Override `baseURL` to the preview URL and disable `webServer`.
-- Source hosted-environment credentials and fixture IDs instead of the local
-  `.env.e2e.local` values.
+Use the [Spacefast branch recipe](../e2e/RUNNING-AGAINST-PREVIEW.md).
+Keep automated tests off the production-backed pre-ship preview.
 
 ### Local-safety guards on hosted runs
 

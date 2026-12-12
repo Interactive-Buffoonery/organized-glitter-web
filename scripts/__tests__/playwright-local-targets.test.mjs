@@ -5,6 +5,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { branchPreview, devBackend, testBackend, checkApp, allowRequest } from '../e2e-targets.mjs';
+
 const binDir = mkdtempSync(path.join(tmpdir(), 'og-local-playwright-'));
 const pnpmStub = path.join(binDir, 'pnpm');
 writeFileSync(pnpmStub, '#!/bin/sh\necho playwright-stub-started\n');
@@ -41,5 +43,45 @@ describe('local accessibility target safety', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('E2E_APP_URL');
     expect(result.stdout).not.toContain('playwright-stub-started');
+  });
+});
+
+describe('E2E database boundary', () => {
+  it('preserves the release rehearsal and isolates branch previews', () => {
+    expect(branchPreview('https://organized-glitter-dev.view.fast')).toBe(false);
+    expect(branchPreview('https://organized-glitter-dev--v3.view.fast')).toBe(false);
+    expect(branchPreview('https://organizedglitter.app')).toBe(false);
+    expect(branchPreview('https://organized-glitter-kits.view.fast')).toBe(true);
+    expect(testBackend()).toBe('https://ogdev.serabi.dev');
+    expect(testBackend('http://127.0.0.1:8090')).toBe('http://127.0.0.1:8090');
+    expect(() => testBackend(devBackend, true)).toThrow();
+  });
+
+  it.each([
+    'https://data.organizedglitter.app',
+    'https://ogdev.serabi.dev.example.com',
+    'https://user@ogdev.serabi.dev',
+    'http://ogdev.serabi.dev',
+    'https://ogdev.serabi.dev:8080',
+    'https://ogdev.serabi.dev/path',
+    '',
+  ])('rejects unsafe backend %s', url => {
+    expect(() => testBackend(url)).toThrow();
+  });
+
+  it('blocks a preview wired to production before login', () => {
+    const app = 'https://organized-glitter-kits.view.fast';
+    expect(() => checkApp('https://organized-glitter-dev.view.fast', true)).toThrow();
+    expect(() => checkApp('https://organizedglitter.app', false)).toThrow();
+    expect(() => checkApp('https://unrelated.view.fast', true)).toThrow();
+    expect(checkApp(app, true)).toBe(app);
+    expect(allowRequest(app + '/login', app)).toBe(true);
+    expect(allowRequest(devBackend + '/api/collections/users/auth-with-password', app)).toBe(true);
+    expect(
+      allowRequest(
+        'https://data.organizedglitter.app/api/collections/users/auth-with-password',
+        app
+      )
+    ).toBe(false);
   });
 });

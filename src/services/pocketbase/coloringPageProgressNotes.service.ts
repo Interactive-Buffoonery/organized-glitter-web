@@ -352,6 +352,7 @@ export class ColoringPageProgressNotesService {
   }
 
   static async create(data: {
+    archiveId?: string;
     page: string;
     content: MarkdownString;
     date: string;
@@ -366,6 +367,7 @@ export class ColoringPageProgressNotesService {
         date: data.date,
       };
 
+      if (data.archiveId) payload.id = data.archiveId;
       if (data.imageFile) {
         payload.image = data.imageFile;
       }

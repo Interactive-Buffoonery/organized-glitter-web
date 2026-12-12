@@ -43,6 +43,8 @@ export interface ArchiveWarning {
   recordRef?: ArchiveRef;
 }
 
+export type ArchiveProgressNote = ArchiveDiamondProgressNote | ArchiveColoringPageProgressNote;
+
 interface ArchiveDiamondProgressNote {
   ref: `project-note:${string}`;
   oldId: string;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import RouteErrorBoundary from '@/components/error/RouteErrorBoundary';
 import { useAuth } from '@/hooks/useAuth';
@@ -20,7 +20,6 @@ const ALLOWED_PATHS = new Set(['/overview', '/dashboard']);
 export function ColoringWalkthroughGate() {
   const { user, isAuthenticated, initialCheckComplete } = useAuth();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
 
   const shouldShow =
     initialCheckComplete &&
@@ -29,12 +28,11 @@ export function ColoringWalkthroughGate() {
     user.coloring_walkthrough_seen !== true &&
     ALLOWED_PATHS.has(pathname);
 
-  useEffect(() => {
-    if (shouldShow) setOpen(true);
-  }, [shouldShow]);
+  return shouldShow ? <WelcomeTour key={user.id} /> : null;
+}
 
-  if (!shouldShow && !open) return null;
-
+function WelcomeTour() {
+  const [open, setOpen] = useState(true);
   return (
     <RouteErrorBoundary routeName="Coloring walkthrough">
       <Suspense fallback={null}>

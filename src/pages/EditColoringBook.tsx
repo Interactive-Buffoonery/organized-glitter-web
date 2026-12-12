@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import { ColoringBookForm } from '@/components/coloring/ColoringBookForm';
-import { EditConflictPanel } from '@/components/drafts/EditConflictPanel';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useBookIllustrators } from '@/hooks/queries/coloring/useBookIllustrators';
@@ -112,14 +111,6 @@ const EditColoringBookSession = () => {
           </div>
         </div>
 
-        {saveEdit.conflict && (
-          <EditConflictPanel
-            itemName="coloring book"
-            detailPath={`/coloring/${book.id}`}
-            onUseLatest={() => recoverAndFocus(saveEdit.acceptLatestRevision)}
-            focusOnMount
-          />
-        )}
         <ColoringBookForm
           sessionDraftKey={sessionDraftKeys.coloringBookEdit(book.id, 'page')}
           accountId={user?.id}
@@ -127,6 +118,11 @@ const EditColoringBookSession = () => {
           initialBook={book}
           expectedRevisionOverride={saveEdit.acceptedRevision}
           onSessionDraftConflict={saveEdit.setConflict}
+          onKeepDraft={
+            saveEdit.conflict
+              ? revision => recoverAndFocus(() => saveEdit.acceptLatestRevision(revision))
+              : undefined
+          }
           saveButtonId="coloring-edit-save"
           coverUrl={ColoringService.getCoverImageUrl(book)}
           publishers={publishersQuery.data?.items ?? []}

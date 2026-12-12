@@ -4,7 +4,6 @@ import { Archive, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { ColoringBookForm } from '@/components/coloring/ColoringBookForm';
-import { EditConflictPanel } from '@/components/drafts/EditConflictPanel';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import {
@@ -100,13 +99,11 @@ const ColoringBookEditDrawer = ({
   const illustratorName = book?.illustratorId
     ? illustratorsQuery.data?.items.find(illustrator => illustrator.id === book.illustratorId)?.name
     : '';
-  const headerSubtitle = [
-    titleText,
-    publisherName,
-    illustratorName ? `Illustrated by ${illustratorName}` : '',
-  ]
-    .filter(Boolean)
-    .join(' - ');
+  const headerSubtitle = saveEdit.conflict
+    ? publisherName || illustratorName
+    : [titleText, publisherName, illustratorName ? `Illustrated by ${illustratorName}` : '']
+        .filter(Boolean)
+        .join(' - ');
 
   const TitleEl = isPhone ? DrawerTitle : SheetTitle;
   const DescriptionEl = isPhone ? DrawerDescription : SheetDescription;
@@ -177,14 +174,6 @@ const ColoringBookEditDrawer = ({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
-        {saveEdit.conflict && book && (
-          <EditConflictPanel
-            itemName="coloring book"
-            detailPath={`/coloring/${book.id}`}
-            onUseLatest={() => recoverAndFocus(saveEdit.acceptLatestRevision)}
-            focusOnMount
-          />
-        )}
         {book ? (
           <ColoringBookForm
             sessionDraftKey={sessionDraftKeys.coloringBookEdit(book.id, 'drawer')}
@@ -196,6 +185,11 @@ const ColoringBookEditDrawer = ({
             initialBook={book}
             expectedRevisionOverride={saveEdit.acceptedRevision}
             onSessionDraftConflict={saveEdit.setConflict}
+            onKeepDraft={
+              saveEdit.conflict
+                ? revision => recoverAndFocus(() => saveEdit.acceptLatestRevision(revision))
+                : undefined
+            }
             coverUrl={ColoringService.getCoverImageUrl(book)}
             publishers={publishersQuery.data?.items ?? []}
             illustrators={illustratorsQuery.data?.items ?? []}

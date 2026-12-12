@@ -37,6 +37,7 @@ import {
   DraftRecoveryPanel,
   DraftStorageError,
 } from '@/components/drafts/DraftRecoveryPanel';
+import { ColoringBookConflict } from './ColoringBookConflict';
 import { Section } from './ColoringBookFormPrimitives';
 import { ColoringBookAcquisitionFields } from './ColoringBookAcquisitionFields';
 import { ColoringBookBibliographyFields } from './ColoringBookBibliographyFields';
@@ -69,6 +70,7 @@ interface ColoringBookFormProps {
     changedTagIds?: string[]
   ) => Promise<boolean>;
   expectedRevisionOverride?: number;
+  onKeepDraft?: (reviewedRevision?: number) => Promise<boolean>;
   onSessionDraftConflict?: (conflict: boolean) => void;
   onDraftBlockChange?: (blocked: boolean) => void;
   draftRetireRef?: RefObject<(() => void) | null>;
@@ -156,6 +158,7 @@ export function ColoringBookForm({
   onCancel,
   onSubmit,
   expectedRevisionOverride,
+  onKeepDraft,
   onSessionDraftConflict,
   onDraftBlockChange,
   draftRetireRef,
@@ -277,7 +280,7 @@ export function ColoringBookForm({
     };
   }, [dismissRef, confirmDiscard, onCancel]);
   const photoChoicePending = missingPhoto && !values.coverImage && !values.coverImageRemoved;
-  const draftBlocked = draft.pending || photoChoicePending;
+  const draftBlocked = draft.pending || photoChoicePending || Boolean(onKeepDraft);
   useEffect(() => onDraftBlockChange?.(draftBlocked), [onDraftBlockChange, draftBlocked]);
   const [fieldErrors, setFieldErrors] = useState<ColoringBookFormFieldErrors>({});
   const [previewUrl, setPreviewUrl] = useState(coverUrl ?? '');
@@ -402,6 +405,13 @@ export function ColoringBookForm({
 
   const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLFormElement>();
 
+  const selectedTags = values.tags ?? [];
+  const openingTags = initialValues.tags ?? [];
+  const tagsChanged =
+    selectedTags.length !== openingTags.length ||
+    selectedTags.some(tag => !openingTags.some(original => original.id === tag.id));
+  const expectedRevision =
+    expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
   const submitValues = async () => {
     if (isSaving || submitLockRef.current || draftBlocked) return false;
 
@@ -421,16 +431,10 @@ export function ColoringBookForm({
         draft.saved();
         allowLeave();
       };
-      const selectedTagIds = (validation.values.tags ?? []).map(tag => tag.id);
-      const openingTagIds = (initialValues.tags ?? []).map(tag => tag.id);
-      const changedTagIds =
-        selectedTagIds.length !== openingTagIds.length ||
-        selectedTagIds.some(tagId => !openingTagIds.includes(tagId))
-          ? selectedTagIds
-          : undefined;
       if (!initialBook) return await onSubmit(validation.values, onConfirmedSave);
-      const expectedRevision =
-        expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
+      const changedTagIds = tagsChanged
+        ? (validation.values.tags ?? []).map(tag => tag.id)
+        : undefined;
       return changedTagIds === undefined
         ? await onSubmit(validation.values, onConfirmedSave, expectedRevision)
         : await onSubmit(validation.values, onConfirmedSave, expectedRevision, changedTagIds);
@@ -478,6 +482,18 @@ export function ColoringBookForm({
       }}
     >
       {dialog}
+      {initialBook && onKeepDraft && (
+        <ColoringBookConflict
+          book={initialBook}
+          draft={values}
+          tagsChanged={tagsChanged}
+          originalTitle={initialValues.title}
+          expectedRevision={expectedRevision}
+          publishers={publishers}
+          illustrators={illustrators}
+          onKeepDraft={onKeepDraft}
+        />
+      )}
       {draft.recoverable && (
         <DraftRecoveryPanel
           changedOnServer={draft.recoverable.baselineUpdatedAt !== initialBook?.updatedAt}

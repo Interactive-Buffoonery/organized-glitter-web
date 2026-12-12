@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
@@ -10,12 +10,13 @@ interface EditConflictPanelProps {
   focusOnMount?: boolean;
 }
 
-export function EditConflictPanel({
-  itemName,
-  detailPath,
-  onUseLatest,
-  focusOnMount = false,
-}: EditConflictPanelProps) {
+export function ConflictNotice({
+  children,
+  focusOnMount,
+}: {
+  children: ReactNode;
+  focusOnMount: boolean;
+}) {
   const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -44,6 +45,19 @@ export function EditConflictPanel({
       tabIndex={focusOnMount ? -1 : undefined}
       className="border-border bg-card focus-visible:ring-ring mb-5 space-y-3 rounded-lg border p-4 focus-visible:ring-2"
     >
+      {children}
+    </section>
+  );
+}
+
+export function EditConflictPanel({
+  itemName,
+  detailPath,
+  onUseLatest,
+  focusOnMount = false,
+}: EditConflictPanelProps) {
+  return (
+    <ConflictNotice focusOnMount={focusOnMount}>
       <p className="text-foreground text-sm font-medium">This {itemName} changed elsewhere.</p>
       <p className="text-muted-foreground text-sm">
         Your edits are still here. Review the latest version before saving again. Keeping your edits
@@ -67,6 +81,6 @@ export function EditConflictPanel({
           Keep my edits for a new save
         </Button>
       </div>
-    </section>
+    </ConflictNotice>
   );
 }

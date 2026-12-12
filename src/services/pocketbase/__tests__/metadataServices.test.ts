@@ -1,7 +1,10 @@
+import { ClientResponseError } from 'pocketbase';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pb } from '@/lib/pocketbase';
 import { ArtistsService } from '../artists.service';
 import { ErrorHandler } from '../base/ErrorHandler';
+import { BookPublishersService } from '../bookPublishers.service';
+import { BookIllustratorsService } from '../bookIllustrators.service';
 import { CompaniesService } from '../companies.service';
 
 const records = vi.hoisted(() => ({
@@ -102,4 +105,42 @@ it('counts projects for the explicit user and company', async () => {
     })
   );
   expect(count).toBe(4);
+});
+
+it('shares one new publisher between simultaneous saves of the same trimmed name', async () => {
+  records.getFirstListItem.mockRejectedValue(new ClientResponseError({ status: 404 }));
+  records.create.mockResolvedValue({
+    id: 'press',
+    user: 'user-123',
+    name: 'Étoile',
+    website_url: 'https://example.test',
+  });
+
+  const results = await Promise.all([
+    BookPublishersService.createIfNotExists({
+      name: ' Étoile ',
+      website_url: 'https://example.test',
+    }),
+    BookPublishersService.createIfNotExists({ name: 'Étoile' }),
+  ]);
+
+  expect(records.create).toHaveBeenCalledTimes(1);
+  expect(records.create).toHaveBeenCalledWith({
+    user: 'user-123',
+    name: 'Étoile',
+    website_url: 'https://example.test',
+  });
+  expect(results.map(item => item.id)).toStrictEqual(['press', 'press']);
+});
+
+it('stops a pending illustrator lookup when the same user signs back in', async () => {
+  records.getFirstListItem.mockRejectedValue(new ClientResponseError({ status: 404 }));
+  records.create.mockResolvedValue({ id: 'artist', user: 'user-123', name: 'Casey' });
+  const pending = BookIllustratorsService.createIfNotExists({ name: 'Casey' });
+  pb.authStore.clear();
+  signIn();
+
+  await expect(pending).rejects.toMatchObject({ reason: 'session_changed' });
+  // A stale write must never reach the server, even if its result would be discarded.
+  expect(records.create).not.toHaveBeenCalled();
 });

@@ -79,6 +79,33 @@ onRecordDelete(e => {
     originalApp.runInTransaction(txApp => {
       e.app = txApp;
       require(`${__hooks}/account_deletion.js`).ensureJob(txApp, e.record.id);
+      // A legacy or administrative write can leave a page with another owner's data.
+      for (const collection of [
+        'coloring_page_progress_notes',
+        'coloring_page_color_keys',
+        'coloring_page_color_references',
+      ]) {
+        const conflicts = txApp.findRecordsByFilter(
+          collection,
+          'page.book.user = {:owner} && user != {:owner}',
+          '',
+          1,
+          0,
+          { owner: e.record.id }
+        );
+        if (conflicts.length) throw new BadRequestError('Account data needs an ownership review.');
+      }
+      // List guards reject deletion while a kit or book still references the item.
+      // Delete through PocketBase so child cascades and file cleanup still run.
+      for (const collection of ['projects', 'coloring_books']) {
+        while (true) {
+          const records = txApp.findRecordsByFilter(collection, 'user = {:owner}', 'id', 100, 0, {
+            owner: e.record.id,
+          });
+          if (!records.length) break;
+          for (const record of records) txApp.delete(record);
+        }
+      }
       e.next();
     });
   } finally {

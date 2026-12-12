@@ -112,13 +112,17 @@ export default defineConfig({
         storageState: STORAGE_STATE,
       },
     },
-    ...(process.env.E2E_QA_SUITE === 'legacy'
+    ...(process.env.E2E_CAPTURE_EXAMPLES === '1'
       ? [
           {
             name: 'examples-desktop',
             testMatch: '**/screen-review/examples.spec.ts',
             dependencies: ['setup'],
-            use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE, colorScheme: 'light' as const },
+            use: {
+              ...devices['Desktop Chrome'],
+              storageState: STORAGE_STATE,
+              colorScheme: 'light' as const,
+            },
           },
           {
             name: 'examples-mobile',

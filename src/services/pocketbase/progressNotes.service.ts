@@ -324,6 +324,7 @@ export class ProgressNotesService {
 
   /** Create a progress note (supports image file upload via FormData) */
   static async create(data: {
+    archiveId?: string;
     project: string;
     content: MarkdownString;
     date: string;
@@ -336,6 +337,7 @@ export class ProgressNotesService {
         date: data.date,
       };
 
+      if (data.archiveId) payload.id = data.archiveId;
       if (data.imageFile) {
         payload.image = data.imageFile;
       }

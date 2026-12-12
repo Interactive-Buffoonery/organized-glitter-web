@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
@@ -63,7 +71,7 @@ return e.noContent(204);
       `--hooksDir=${hooksDir}`,
       `--migrationsDir=${migrationsDir}`,
     ],
-    { stdio: ['ignore', 'pipe', 'pipe'] }
+    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, POSTHOG_PROJECT_KEY: '' } }
   );
   server.stdout.on('data', chunk => (output += chunk.toString()));
   server.stderr.on('data', chunk => (output += chunk.toString()));
@@ -117,8 +125,197 @@ const migrate = (dataDir, migrationsDir, direction) =>
     { encoding: 'utf8', input: 'y\n' }
   );
 
+async function testProgressPhoto({ admin, account, dataDir }) {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64'
+  );
+  const bytes = marker => Buffer.concat([png, Buffer.from([marker])]);
+  const image = marker => new File([bytes(marker)], 'artwork.png', { type: 'image/png' });
+  const owner = await account('detail-photo-owner');
+  const other = await account('detail-photo-other');
+  const unverified = await account('detail-photo-unverified');
+  await admin.collection('users').update(unverified.user.id, { verified: false });
+
+  const project = (who, fields) =>
+    admin.collection('projects').create({
+      user: who.user.id,
+      title: 'Progress photo kit',
+      kit_category: 'full',
+      status: 'stash',
+      ...fields,
+    });
+  const kit = await project(owner, { image: image(1), album: [image(2)] });
+  const unverifiedKit = await project(unverified, {});
+  const fullKit = await project(owner, {
+    image: image(1),
+    album: Array.from({ length: 20 }, () => image(2)),
+  });
+  const book = await admin.collection('coloring_books').create({
+    user: owner.user.id,
+    title: 'Progress photo book',
+    total_pages: 3,
+    status: 'in_progress',
+  });
+  const findPage = number =>
+    admin
+      .collection('coloring_pages')
+      .getFirstListItem(`book = '${book.id}' && page_number = ${number}`);
+  const pageWithPhotos = async (number, photos) => {
+    const page = await findPage(number);
+    return admin.collection('coloring_pages').update(page.id, { photos });
+  };
+  const page = await pageWithPhotos(1, [image(1), image(2)]);
+  const fullPage = await pageWithPhotos(
+    2,
+    Array.from({ length: 99 }, () => image(2))
+  );
+  const blankPage = await findPage(3);
+  const note = (collection, parent) =>
+    admin.collection(collection).create({ ...parent, date: '2026-01-01', image: image(3) });
+  const kitNote = await note('progress_notes', { project: kit.id });
+  const unverifiedNote = await note('progress_notes', { project: unverifiedKit.id });
+  const fullKitNote = await note('progress_notes', { project: fullKit.id });
+  const pageNote = await note('coloring_page_progress_notes', {
+    page: page.id,
+    user: owner.user.id,
+  });
+  const fullPageNote = await note('coloring_page_progress_notes', {
+    page: fullPage.id,
+    user: owner.user.id,
+  });
+  const blankPageNote = await note('coloring_page_progress_notes', {
+    page: blankPage.id,
+    user: owner.user.id,
+  });
+  const wrongPageUserNote = await note('coloring_page_progress_notes', {
+    page: page.id,
+    user: other.user.id,
+  });
+  const post = (kind, destination, source, expectedPhoto, client = owner.client, extra = {}) =>
+    client.send(`/api/detail/${kind}/${destination.id}/progress-photo`, {
+      method: 'POST',
+      body: { noteId: source.id, filename: source.image, expectedPhoto, ...extra },
+    });
+  const readPhoto = async (record, filename, marker) => {
+    const url = owner.client.files.getURL(record, filename);
+    assert.equal((await fetch(url)).status, 404, 'photo is protected');
+    const token = await owner.client.files.getToken();
+    const response = await fetch(owner.client.files.getURL(record, filename, { token }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes(marker));
+  };
+  const stored = record => admin.collection(record.collectionName).getOne(record.id);
+
+  const cases = {
+    'access, exact parent and freshness': async () => {
+      const anonymous = new PocketBase(owner.client.baseURL);
+      // Each rejection has its own status and leaves both destination fields intact.
+      const checks = [
+        [401, 'kit', kit, kitNote, kit.image, anonymous],
+        [403, 'kit', unverifiedKit, unverifiedNote, '', unverified.client],
+        [403, 'kit', kit, kitNote, kit.image, other.client],
+        [403, 'page', page, pageNote, page.photos[0], other.client],
+        [403, 'kit', kit, fullKitNote, kit.image],
+        [403, 'page', page, fullPageNote, page.photos[0]],
+        [403, 'page', page, wrongPageUserNote, page.photos[0]],
+        [409, 'kit', kit, kitNote, kit.image, owner.client, { filename: fullKitNote.image }],
+        [409, 'kit', kit, kitNote, ''],
+        [400, 'kit', kit, kitNote, kit.image, owner.client, { expectedPhoto: undefined }],
+      ];
+      const results = await Promise.allSettled(
+        checks.map(([status, ...args]) => reject(post(...args), status))
+      );
+      assert.deepEqual(
+        results.flatMap((result, index) =>
+          result.status === 'rejected' ? [`case ${index + 1}: ${result.reason.message}`] : []
+        ),
+        []
+      );
+      assert.deepEqual(await stored(kit), kit);
+      assert.deepEqual(await stored(page), page);
+      assert.deepEqual(await stored(unverifiedKit), unverifiedKit);
+    },
+    'full destinations preserve every photo': async () => {
+      const requests = [
+        post('kit', fullKit, fullKitNote, fullKit.image),
+        post('page', fullPage, fullPageNote, fullPage.photos[0]),
+      ];
+      const results = await Promise.allSettled(requests);
+      assert.deepEqual(
+        results.map(result => (result.status === 'fulfilled' ? 200 : result.reason.status)),
+        [409, 409]
+      );
+      assert.deepEqual(await stored(fullKit), fullKit);
+      assert.deepEqual(await stored(fullPage), fullPage);
+    },
+    'a missing original leaves the cover and album intact': async () => {
+      const file = path.join(dataDir, 'storage', kitNote.collectionId, kitNote.id, kitNote.image);
+      renameSync(file, `${file}.held`);
+      try {
+        await reject(post('kit', kit, kitNote, kit.image), 409);
+        assert.deepEqual(await stored(kit), kit);
+        await readPhoto(kit, kit.image, 1);
+      } finally {
+        renameSync(`${file}.held`, file);
+      }
+    },
+    'kit archives the old cover and concurrent retries do not duplicate files': async () => {
+      const attempts = await Promise.allSettled([
+        post('kit', kit, kitNote, kit.image),
+        post('kit', kit, kitNote, kit.image),
+      ]);
+      assert.deepEqual(
+        attempts.map(result => (result.status === 'fulfilled' ? 200 : result.reason.status)).sort(),
+        [200, 409]
+      );
+      const result = attempts.find(attempt => attempt.status === 'fulfilled').value;
+      assert.equal(result.id, kit.id);
+      assert.deepEqual(result.album.slice(0, -1), kit.album);
+      await readPhoto(result, result.album.at(-1), 1);
+      await readPhoto(kitNote, kitNote.image, 3);
+      await admin.collection(kitNote.collectionName).delete(kitNote.id);
+      await readPhoto(result, result.image, 3);
+      assert.deepEqual(await stored(kit), result);
+    },
+    'page prepends an independent original without reordering the gallery': async () => {
+      const result = await post('page', page, pageNote, page.photos[0]);
+      assert.equal(result.id, page.id);
+      assert.deepEqual(result.photos.slice(1), page.photos);
+      await readPhoto(pageNote, pageNote.image, 3);
+      await admin.collection(pageNote.collectionName).delete(pageNote.id);
+      await readPhoto(result, result.photos[0], 3);
+      assert.deepEqual(await owner.client.collection(page.collectionName).getOne(page.id), result);
+      const firstPhoto = await post('page', blankPage, blankPageNote, '');
+      assert.equal(firstPhoto.photos.length, 1);
+      await readPhoto(firstPhoto, firstPhoto.photos[0], 3);
+    },
+  };
+  const failures = [];
+  for (const [name, run] of Object.entries(cases)) {
+    try {
+      await run();
+      console.log(`Progress photo: ${name} passed`);
+    } catch (error) {
+      failures.push(new Error(`Progress photo: ${name}`, { cause: error }));
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, 'Progress photo cases failed');
+}
+
+if (process.argv.includes('--progress-photo')) {
+  const live = await startServer('progress-photo');
+  try {
+    await testProgressPhoto(live);
+  } finally {
+    await live.stop();
+  }
+  process.exit(0);
+}
+
 const live = await startServer('live');
 try {
+  await testProgressPhoto(live);
   const { admin, account } = live;
   const activityOf = userId =>
     admin.collection('crafting_activity').getFullList({ filter: `user = '${userId}'` });

@@ -94,7 +94,7 @@ export function DetailProgressFeed({
             id={monthId(key)}
             aria-label={label || 'Undated'}
             tabIndex={-1}
-            className="scroll-mt-[calc(var(--site-header-total-height,76px)+1rem)]"
+            className="scroll-mt-[calc(var(--site-header-total-height,76px)+5.5rem)]"
           >
             <h3 className="text-muted-foreground mb-2 text-sm font-semibold">
               {label || 'Undated'}

@@ -232,6 +232,7 @@ export interface ArchiveImportAdapter {
   ): Promise<{ id: string }>;
   addDiamondTags(projectId: string, tagNames: string[]): Promise<void>;
   getArchiveProgressNoteId?(ref: ProgressNoteRestoreRef): Promise<string>;
+  getProjectForNote?(noteId: string): Promise<string>;
   listDiamondProgressNotes(projectId: string): Promise<SavedProgressNote[]>;
   createDiamondProgressNote: CreateProgressNote;
   listExistingColoringBooks(): Promise<
@@ -511,6 +512,10 @@ function createDefaultArchiveImportAdapter(
 
   return {
     getArchiveProgressNoteId: ref => deriveArchiveRecordId(userId, archiveFingerprint, ref),
+    getProjectForNote(noteId) {
+      assertSession();
+      return ProgressNotesService.getProjectForNote(userId, noteId);
+    },
     async listExistingProjects() {
       return (await projectsService.getAllForUser(userId)).map(project => ({
         id: project.id,
@@ -1053,6 +1058,8 @@ export async function importArchiveBundle(
         const parentId = created.id;
         await restoreProgressNotes({
           notes: project.progressNotes,
+          projectId: parentId,
+          getProjectForNote: adapter.getProjectForNote,
           listExisting: () => adapter.listDiamondProgressNotes(parentId),
           ...journal,
           create: (note, image) => adapter.createDiamondProgressNote(parentId, note, image),

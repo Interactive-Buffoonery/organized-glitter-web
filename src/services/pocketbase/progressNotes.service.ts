@@ -135,6 +135,14 @@ function toProgressNoteListItem(record: ProgressNoteRecordWithExpand): ProgressN
 }
 
 export class ProgressNotesService {
+  static async getProjectForNote(userId: string, noteId: string): Promise<string> {
+    const filter = pb.filter('id = {:noteId} && project.user = {:userId}', { noteId, userId });
+    const record = await pb.collection(Collections.ProgressNotes).getFirstListItem(filter, {
+      fields: 'project',
+    });
+    return record.project;
+  }
+
   /** List all progress notes for a project */
   static async listByProject(projectId: string): Promise<ProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {

@@ -37,6 +37,8 @@ function mayHaveSaved(error: unknown): boolean {
 
 export async function restoreProgressNotes({
   notes,
+  projectId,
+  getProjectForNote,
   listExisting,
   restoreId,
   hasPhoto,
@@ -45,6 +47,8 @@ export async function restoreProgressNotes({
   result,
 }: {
   notes: ArchiveProgressNote[];
+  projectId?: string;
+  getProjectForNote?: (noteId: string) => Promise<string>;
   listExisting: () => Promise<SavedProgressNote[]>;
   restoreId?: (ref: ProgressNoteRestoreRef) => Promise<string>;
   hasPhoto: (path: string) => boolean;
@@ -54,10 +58,16 @@ export async function restoreProgressNotes({
 }): Promise<void> {
   const existing = await listExisting();
   const available = new Map(existing.map(note => [note.id, note]));
+  // A renamed kit can leave the archive ID attached to a different journal.
+  function copyId(id: string) {
+    return sha256Bytes(new TextEncoder().encode(`${id}\0${projectId}`)).slice(0, 15);
+  }
+
   function take(id?: string) {
     if (!id) return;
-    const saved = available.get(id);
-    available.delete(id);
+    const key = projectId && !available.has(id) ? copyId(id) : id;
+    const saved = available.get(key);
+    available.delete(key);
     return saved;
   }
 
@@ -98,7 +108,11 @@ export async function restoreProgressNotes({
   // Reserve source IDs before a different entry can claim them by content.
   const pending = planned.filter(({ note, noteKey }) => {
     const original = available.get(note.oldId);
-    if (!original || noteKeyFor(original, Boolean(original.loadImage)) !== noteKey) return true;
+    if (!original) return true;
+    // The original can still have its photo even if the export could not fetch it.
+    const savedKey = noteKeyFor(original, Boolean(original.loadImage));
+    if (savedKey !== noteKey && !(note.imagePath && savedKey === noteKeyFor(note, true)))
+      return true;
     available.delete(original.id);
     result.skippedRecordCount++;
     return false;
@@ -136,22 +150,34 @@ export async function restoreProgressNotes({
       }
     }
     if (original) image ??= await preparePhotoFileForUpload(original);
-    let saved;
-    try {
-      saved = await create({ content: note.content, date: note.date, archiveId }, image);
-    } catch (error) {
-      // A lost response can trigger a browser retry before this import finishes.
-      // Confirm the write in the same journal without sending another create.
-      if (!archiveId || !mayHaveSaved(error)) throw error;
-      saved = (await listExisting()).find(row => row.id === archiveId);
-      if (!saved || noteKeyFor(saved, Boolean(saved.loadImage)) !== noteKey) throw error;
-      if (image && saved.loadImage) {
-        const hash = await digest(await saved.loadImage());
-        if (hash !== (await digest(image)) && (!original || hash !== (await digest(original)))) {
-          throw error;
+    async function save(id?: string): Promise<{ id: string } | void> {
+      try {
+        return await create({ content: note.content, date: note.date, archiveId: id }, image);
+      } catch (error) {
+        if (!id || !mayHaveSaved(error)) throw error;
+        if (
+          projectId &&
+          getProjectForNote &&
+          id === archiveId &&
+          ErrorHandler.isPocketBaseError(error) &&
+          error.fieldErrors?.id
+        ) {
+          const owner = await getProjectForNote(id);
+          if (owner && owner !== projectId) return save(copyId(id));
         }
+        // A browser can retry after a lost response. Only accept the same journal and bytes.
+        const saved = (await listExisting()).find(row => row.id === id);
+        if (!saved || noteKeyFor(saved, Boolean(saved.loadImage)) !== noteKey) throw error;
+        if (image && saved.loadImage) {
+          const hash = await digest(await saved.loadImage());
+          if (hash !== (await digest(image)) && (!original || hash !== (await digest(original)))) {
+            throw error;
+          }
+        }
+        return saved;
       }
     }
+    const saved = await save(archiveId);
     if (saved?.id) result.refMap[note.ref] = saved.id;
     result.createdProgressNoteCount++;
     if (image) result.importedPhotoCount++;

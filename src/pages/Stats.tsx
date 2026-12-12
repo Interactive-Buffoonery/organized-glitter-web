@@ -521,39 +521,61 @@ function MonthFinishes({
   return <FinishList label={`${MONTH_NAMES[month - 1]} ${year} finishes`} finishes={finishes} />;
 }
 
-function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date }) {
-  const currentYear = today.getFullYear();
-  const [period, setPeriod] = useState<Period>(currentYear);
-  const [chosenMonth, setChosenMonth] = useState<number | null>(null);
-  const periodSelect = useRef<HTMLSelectElement>(null);
+function completionSeries<T extends { total: number }>(
+  show: CraftVisibility,
+  diamond: QueryState<T>,
+  coloring: QueryState<T>
+) {
+  const queries = activeQueries([
+    [show.diamond, diamond],
+    [show.coloring, coloring],
+  ]);
+  return {
+    diamond: show.diamond ? diamond.data : undefined,
+    coloring: show.coloring ? coloring.data : undefined,
+    totals: { diamond: diamond.data?.total ?? 0, coloring: coloring.data?.total ?? 0 },
+    isLoading: queries.some(query => query.isLoading),
+    isError: queries.some(query => query.isError),
+    ready: queries.every(query => query.data && !query.isError),
+    retry: () => retryAll(queries),
+  };
+}
+
+function useMonthlyHistory(
+  show: CraftVisibility,
+  period: Period,
+  today: Date,
+  chosenMonth: number | null
+) {
   const isYear = period !== 'all';
-  const year = isYear ? period : currentYear;
-
-  const diamondMonthly = useCompletionsByMonth(year, { enabled: show.diamond && isYear });
-  const diamondYearly = useCompletionsYearly({ enabled: show.diamond });
-  const coloringMonthly = useColoringCompletionsByMonth(year, {
-    enabled: show.coloring && isYear,
-  });
-  const coloringYearly = useColoringCompletionsYearly({ enabled: show.coloring });
-
-  const monthCounts = monthCountsFor(diamondMonthly.data, coloringMonthly.data, 'count');
-  const previousMonthCounts = monthCountsFor(
-    diamondMonthly.data,
-    coloringMonthly.data,
-    'previousYearCount'
-  );
-  const monthlyReady =
-    (!show.diamond || (diamondMonthly.data && !diamondMonthly.isError)) &&
-    (!show.coloring || (coloringMonthly.data && !coloringMonthly.isError));
+  const year = isYear ? period : today.getFullYear();
+  const diamond = useCompletionsByMonth(year, { enabled: show.diamond && isYear });
+  const coloring = useColoringCompletionsByMonth(year, { enabled: show.coloring && isYear });
+  const series = completionSeries(show, diamond, coloring);
+  const counts = monthCountsFor(series.diamond, series.coloring, 'count');
   const month =
-    isYear && monthlyReady
-      ? (chosenMonth ?? defaultMonthFor(monthCounts, show, year, today))
-      : null;
+    isYear && series.ready ? (chosenMonth ?? defaultMonthFor(counts, show, year, today)) : null;
+  const columns: CompletionColumn[] = MONTH_NAMES.map((name, index) => ({
+    key: String(index + 1),
+    label: name.slice(0, 3),
+    name,
+    counts: counts[index],
+  }));
+  return {
+    ...series,
+    columns,
+    year,
+    month,
+    counts,
+    previousCounts: monthCountsFor(series.diamond, series.coloring, 'previousYearCount'),
+  };
+}
 
-  const yearCounts = yearCountsFor(
-    show.diamond ? diamondYearly.data : undefined,
-    show.coloring ? coloringYearly.data : undefined
-  );
+function useYearlyHistory(show: CraftVisibility, currentYear: number, year: number) {
+  const diamond = useCompletionsYearly({ enabled: show.diamond });
+  const coloring = useColoringCompletionsYearly({ enabled: show.coloring });
+  const series = completionSeries(show, diamond, coloring);
+  const yearCounts = yearCountsFor(series.diamond, series.coloring);
   const countsForYear = (entryYear: number) =>
     yearCounts.get(entryYear) ?? { diamond: 0, coloring: 0 };
   const yearsWithFinishes = [...yearCounts.keys()]
@@ -562,39 +584,125 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
   const periodYears = [...new Set([currentYear, year, ...yearCounts.keys()])].sort((a, b) => b - a);
   const chartYears = yearsWithFinishes.length ? [...yearsWithFinishes].reverse() : [currentYear];
 
-  const chartQueries = isYear
-    ? activeQueries<QueryState<unknown>>([
-        [show.diamond, diamondMonthly],
-        [show.coloring, coloringMonthly],
-      ])
-    : activeQueries<QueryState<unknown>>([
-        [show.diamond, diamondYearly],
-        [show.coloring, coloringYearly],
-      ]);
-  const yearlyQueries = activeQueries<QueryState<unknown>>([
-    [show.diamond, diamondYearly],
-    [show.coloring, coloringYearly],
-  ]);
-  const chartFailed = chartQueries.some(query => query.isError);
-  const chartLoading = chartQueries.some(query => query.isLoading);
+  const columns: CompletionColumn[] = chartYears.map(entryYear => ({
+    key: String(entryYear),
+    label: String(entryYear),
+    name: String(entryYear),
+    counts: countsForYear(entryYear),
+  }));
+  return { ...series, columns, periodYears, yearsWithFinishes, countsForYear };
+}
 
-  const legendCounts: CraftCounts = isYear
-    ? { diamond: diamondMonthly.data?.total ?? 0, coloring: coloringMonthly.data?.total ?? 0 }
-    : { diamond: diamondYearly.data?.total ?? 0, coloring: coloringYearly.data?.total ?? 0 };
+function YearlyTotals({
+  yearly,
+  show,
+}: {
+  yearly: ReturnType<typeof useYearlyHistory>;
+  show: CraftVisibility;
+}) {
+  return (
+    <>
+      <h2 className={HEADING}>By year</h2>
+      {yearly.isError ? (
+        <StatsInlineRetry
+          className="mt-3"
+          title="Yearly totals did not load"
+          onRetry={yearly.retry}
+        />
+      ) : yearly.isLoading ? (
+        <Skeleton className="mt-3 h-24 w-full rounded-xl" />
+      ) : yearly.yearsWithFinishes.length === 0 ? (
+        <p className="text-muted-foreground py-4 text-sm">No finishes yet.</p>
+      ) : (
+        <StatsDatumList
+          rows={yearly.yearsWithFinishes.map(entryYear => ({
+            key: String(entryYear),
+            term: entryYear,
+            value: readableCounts(yearly.countsForYear(entryYear), show),
+          }))}
+        />
+      )}
+    </>
+  );
+}
 
-  const columns: CompletionColumn[] = isYear
-    ? MONTH_NAMES.map((name, index) => ({
-        key: String(index + 1),
-        label: name.slice(0, 3),
-        name,
-        counts: monthCounts[index],
-      }))
-    : chartYears.map(entryYear => ({
-        key: String(entryYear),
-        label: String(entryYear),
-        name: String(entryYear),
-        counts: countsForYear(entryYear),
-      }));
+function MonthDetails({
+  show,
+  monthly,
+  hasEarlierYear,
+  children,
+}: {
+  show: CraftVisibility;
+  monthly: ReturnType<typeof useMonthlyHistory>;
+  hasEarlierYear: boolean;
+  children: ReactNode;
+}) {
+  const { year, month, counts, previousCounts } = monthly;
+  const monthName = month === null ? null : MONTH_NAMES[month - 1];
+
+  return (
+    <>
+      {monthly.ready && (
+        <MonthlyFinishTable
+          year={year}
+          show={show}
+          diamond={monthly.diamond}
+          coloring={monthly.coloring}
+        />
+      )}
+      <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-[52px] max-[1023px]:gap-[30px] max-[760px]:grid-cols-1 max-[760px]:gap-[22px]">
+        <section className={SECTION_RULE}>
+          {month === null ? (
+            <FinishListSkeleton />
+          ) : (
+            <>
+              <h2 className={HEADING}>
+                {monthName} {year}
+              </h2>
+              <p className="text-muted-foreground mt-1 mb-2.5 text-sm">
+                {readableCounts(counts[month - 1], show)}
+              </p>
+              <MonthFinishes year={year} month={month} show={show} />
+            </>
+          )}
+        </section>
+        <aside className={SECTION_RULE}>
+          {hasEarlierYear && month !== null ? (
+            <>
+              <h2 className={HEADING}>In {monthName}</h2>
+              <StatsDatumList
+                rows={[
+                  {
+                    key: 'current',
+                    term: year,
+                    value: readableCounts(counts[month - 1], show),
+                  },
+                  {
+                    key: 'previous',
+                    term: year - 1,
+                    value: readableCounts(previousCounts[month - 1], show),
+                  },
+                ]}
+              />
+              <div className="border-border mt-6 mb-[22px] border-t min-[761px]:mb-5" />
+            </>
+          ) : null}
+          {children}
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date }) {
+  const currentYear = today.getFullYear();
+  const [period, setPeriod] = useState<Period>(currentYear);
+  const [chosenMonth, setChosenMonth] = useState<number | null>(null);
+  const periodSelect = useRef<HTMLSelectElement>(null);
+  const isYear = period !== 'all';
+  const monthly = useMonthlyHistory(show, period, today, chosenMonth);
+  const yearly = useYearlyHistory(show, currentYear, monthly.year);
+  const chart = isYear ? monthly : yearly;
 
   const changePeriod = (next: Period) => {
     setPeriod(next);
@@ -610,33 +718,7 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
     periodSelect.current?.focus();
   };
 
-  const monthName = month === null ? null : MONTH_NAMES[month - 1];
-  const hasEarlierYear = yearsWithFinishes.some(entryYear => entryYear < year);
-
-  const byYear = (
-    <>
-      <h2 className={HEADING}>By year</h2>
-      {yearlyQueries.some(query => query.isError) ? (
-        <StatsInlineRetry
-          className="mt-3"
-          title="Yearly totals did not load"
-          onRetry={() => retryAll(yearlyQueries)}
-        />
-      ) : yearlyQueries.some(query => query.isLoading) ? (
-        <Skeleton className="mt-3 h-24 w-full rounded-xl" />
-      ) : yearsWithFinishes.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-sm">No finishes yet.</p>
-      ) : (
-        <StatsDatumList
-          rows={yearsWithFinishes.map(entryYear => ({
-            key: String(entryYear),
-            term: entryYear,
-            value: readableCounts(countsForYear(entryYear), show),
-          }))}
-        />
-      )}
-    </>
-  );
+  const byYear = <YearlyTotals yearly={yearly} show={show} />;
 
   return (
     <>
@@ -647,7 +729,7 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
           label="Completion period"
           value={String(period)}
           options={[
-            ...periodYears.map(entryYear => ({
+            ...yearly.periodYears.map(entryYear => ({
               value: String(entryYear),
               label: String(entryYear),
             })),
@@ -656,77 +738,38 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
           onValueChange={value => changePeriod(value === 'all' ? 'all' : Number(value))}
         />
       </div>
-      {!chartFailed && <StatsLegend counts={legendCounts} show={show} isLoading={chartLoading} />}
+      {!chart.isError && (
+        <StatsLegend counts={chart.totals} show={show} isLoading={chart.isLoading} />
+      )}
 
-      {chartFailed ? (
+      {chart.isError ? (
         <StatsInlineRetry
           className="my-7"
           title="Completion chart did not load"
           description="The rest of your stats stay visible while the chart retries."
-          onRetry={() => retryAll(chartQueries)}
+          onRetry={chart.retry}
         />
-      ) : chartLoading ? (
+      ) : chart.isLoading ? (
         <Skeleton className="my-7 h-[196px] w-full rounded-xl max-[575px]:h-[242px]" />
       ) : (
         <CompletionChart
           label={isYear ? 'Completions by month' : 'Completions by year'}
-          columns={columns}
+          columns={chart.columns}
           show={show}
-          selectedKey={isYear && month !== null ? String(month) : undefined}
+          selectedKey={monthly.month === null ? undefined : String(monthly.month)}
           splitOnNarrowScreen={isYear}
           onSelect={selectChartColumn}
         />
       )}
 
-      {isYear && monthlyReady && (
-        <MonthlyFinishTable
-          year={year}
+      {isYear && !chart.isError ? (
+        <MonthDetails
           show={show}
-          diamond={diamondMonthly.data}
-          coloring={coloringMonthly.data}
-        />
-      )}
-      {isYear && !chartFailed ? (
-        <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-[52px] max-[1023px]:gap-[30px] max-[760px]:grid-cols-1 max-[760px]:gap-[22px]">
-          <section className={SECTION_RULE}>
-            {month === null || monthName === null ? (
-              <FinishListSkeleton />
-            ) : (
-              <>
-                <h2 className={HEADING}>
-                  {monthName} {year}
-                </h2>
-                <p className="text-muted-foreground mt-1 mb-2.5 text-sm">
-                  {readableCounts(monthCounts[month - 1], show)}
-                </p>
-                <MonthFinishes year={year} month={month} show={show} />
-              </>
-            )}
-          </section>
-          <aside className={SECTION_RULE}>
-            {hasEarlierYear && month !== null && monthName !== null ? (
-              <>
-                <h2 className={HEADING}>In {monthName}</h2>
-                <StatsDatumList
-                  rows={[
-                    {
-                      key: 'current',
-                      term: year,
-                      value: readableCounts(monthCounts[month - 1], show),
-                    },
-                    {
-                      key: 'previous',
-                      term: year - 1,
-                      value: readableCounts(previousMonthCounts[month - 1], show),
-                    },
-                  ]}
-                />
-                <div className="border-border mt-6 mb-[22px] border-t min-[761px]:mb-5" />
-              </>
-            ) : null}
-            {byYear}
-          </aside>
-        </div>
+          monthly={monthly}
+          hasEarlierYear={yearly.yearsWithFinishes.some(entryYear => entryYear < monthly.year)}
+        >
+          {byYear}
+        </MonthDetails>
       ) : (
         <section className={SECTION_RULE}>{byYear}</section>
       )}

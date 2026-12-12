@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -190,6 +190,8 @@ vi.mock('@/components/projects/form/EntitySelect', () => ({
   EntitySelect: ({ entityLabel }: { entityLabel: string }) => <div>{entityLabel}</div>,
 }));
 
+import RichTextEditor from '@/components/notes/RichTextEditor';
+
 import { useEditProject } from '../useEditProject';
 import { ProjectRelationLookupError } from '@/utils/project/projectSaveError';
 
@@ -229,6 +231,53 @@ describe('useEditProject', () => {
     navigationWarningState.isDirty = false;
     refetchProjectMock.mockReset();
     captureMock.mockReset();
+  });
+
+  it('composes concurrent functional form updates without losing title or notes', async () => {
+    const { result } = renderHook(() => useEditProject('project-123'), { wrapper });
+    await waitFor(() => expect(result.current.formData).not.toBeNull());
+    const change = result.current.handleFormDataChange;
+    act(() => {
+      change(previous => ({ ...previous, title: 'Concurrent title' }));
+      change(previous => ({ ...previous, generalNotes: 'Concurrent notes' }));
+      change(previous => ({ ...previous, tags: [] }));
+    });
+    expect(result.current.formData).toEqual(
+      expect.objectContaining({
+        title: 'Concurrent title',
+        generalNotes: 'Concurrent notes',
+        tags: [],
+      })
+    );
+  });
+
+  it.each([
+    { mode: 'page', notes: 'saved notes', noteText: 'Saved notes' },
+    { mode: 'page', notes: 'absent notes', noteText: '' },
+    { mode: 'drawer', notes: 'saved notes', noteText: 'Saved notes' },
+    { mode: 'drawer', notes: 'absent notes', noteText: '' },
+  ])('opens a clean $mode edit with $notes', async ({ mode, noteText }) => {
+    delayedProject = {
+      ...baseProject,
+      status: 'completed',
+      dateCompleted: '2026-03-01 12:00:00.000Z',
+      ...(noteText ? { generalNotes: `<p>${noteText}</p>` } : {}),
+    };
+    let draftDirty: boolean | undefined;
+    function Editor() {
+      const edit = useEditProject('project-123', { navigateOnSubmit: mode === 'page' });
+      draftDirty = edit.draft.dirty;
+      return edit.formData ? (
+        <RichTextEditor
+          value={edit.formData.generalNotes || ''}
+          onChange={generalNotes => edit.handleFormDataChange({ ...edit.formData!, generalNotes })}
+        />
+      ) : null;
+    }
+    const view = render(<Editor />, { wrapper });
+    expect((await view.findByRole('textbox')).textContent).toBe(noteText);
+    expect(draftDirty).toBe(false);
+    expect(navigationWarningState.isDirty).toBe(false);
   });
 
   it('does not accept another project revision from a late recovery result', async () => {

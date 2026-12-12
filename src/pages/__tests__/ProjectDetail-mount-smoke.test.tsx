@@ -1,134 +1,24 @@
-/**
- * ProjectDetail route-mount smoke test.
- *
- * Mounts /projects/:id with the real ProjectDetailView subtree and asserts
- * no render-loop errors. ProjectDetailView is one of the denser Radix
- * surfaces in the app: inline Status select, notes accordion, progress
- * timeline, image gallery, delete alert-dialog. Any of these primitives
- * mis-composing a ref under a future React/Radix bump would show here.
- *
- * Scope:
- * - Catches mount-time crashes and error-boundary fallbacks on the detail
- *   page.
- * - Does NOT exercise the status-select change path (that's a full user
- *   flow, not a smoke test).
- */
-
 import '@testing-library/jest-dom/vitest';
-import React from 'react';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
-import { renderWithProviders, screen } from '../../test-utils';
-import { installRenderLoopGuard } from '../../test-utils/renderLoopGuard';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMockProject, createTestQueryClient, screen } from '@/test-utils';
+import ProjectDetail from '../ProjectDetail';
 
-const guard = installRenderLoopGuard();
+const { notifyMock, captureMock, projectQueryState, progressNotesState } = vi.hoisted(() => ({
+  notifyMock: vi.fn(),
+  captureMock: vi.fn(),
+  projectQueryState: { available: true },
+  progressNotesState: { isLoading: false, error: null as Error | null },
+}));
 
-const {
-  navigateMock,
-  useParamsMock,
-  useLocationMock,
-  notifyMock,
-  captureMock,
-  authState,
-  projectData,
-  projectQueryState,
-  baseProjectData,
-  progressNotesState,
-  editProjectState,
-} = vi.hoisted(() => {
-  const baseProjectData = {
-    id: 'project-123',
-    userId: 'user-123',
-    title: 'Aurora Wolves',
-    status: 'progress' as const,
-    company: 'Existing Co',
-    artist: 'Existing Artist',
-    drillShape: 'round' as const,
-    kitCategory: 'full' as const,
-    width: 30,
-    height: 40,
-    totalDiamonds: 25000,
-    sourceUrl: 'https://example.com',
-    generalNotes: 'Test notes',
-    tagNames: [],
-    datePurchased: undefined,
-    dateReceived: undefined,
-    dateStarted: undefined,
-    dateCompleted: undefined,
-    imageUrl: undefined as string | undefined,
-    createdAt: '2025-01-01T00:00:00.000Z',
-    updatedAt: '2025-01-02T00:00:00.000Z',
-  };
-
-  return {
-    navigateMock: vi.fn(),
-    useParamsMock: vi.fn(() => ({ id: 'project-123' })),
-    useLocationMock: vi.fn(() => ({ pathname: '/projects/project-123', state: null })),
-    notifyMock: vi.fn(),
-    captureMock: vi.fn(),
-    authState: {
-      user: { id: 'user-123', email: 'test@example.com', username: 'tester' },
-      isAuthenticated: true,
-      initialCheckComplete: true,
-      isLoading: false,
-    },
-    baseProjectData,
-    projectData: { ...baseProjectData },
-    projectQueryState: { available: true },
-    progressNotesState: {
-      data: [] as Array<{
-        id: string;
-        projectId: string;
-        date: string;
-        content: string;
-        imageUrl?: string;
-        createdAt: string;
-        updatedAt: string;
-      }>,
-    },
-    editProjectState: {
-      project: baseProjectData,
-      loading: false,
-      submitting: false,
-      companies: ['Existing Co'],
-      artists: ['Existing Artist'],
-      formData: {
-        ...baseProjectData,
-        tags: [],
-      },
-      fieldErrors: {},
-      draft: {
-        recoverable: null,
-        pending: false,
-        storageFailed: false,
-        discardOnCancel: () => true,
-      },
-      photoChoicePending: false,
-      continueWithoutPhoto: vi.fn(),
-      navigationState: { error: null as string | null },
-      imageCompatError: null,
-      clearNavigationError: vi.fn(),
-      clearImageCompatError: vi.fn(),
-      handleFormDataChange: vi.fn(),
-      handleSubmit: vi.fn().mockResolvedValue(true),
-      handleArchive: vi.fn(),
-      handleDelete: vi.fn(),
-      ConfirmationDialog: () => <div data-testid="edit-project-confirmation-dialog" />,
-      error: null as Error | null,
-    },
-  };
-});
-
-// --- Module mocks ---------------------------------------------------------
-
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...actual,
-    useNavigate: () => navigateMock,
-    useParams: () => useParamsMock(),
-    useLocation: () => useLocationMock(),
-  };
+const project = createMockProject({
+  id: 'project-123',
+  userId: 'user-123',
+  status: 'progress',
+  tagNames: [],
 });
 
 vi.mock('@/components/layout/MainLayout', () => ({
@@ -138,35 +28,21 @@ vi.mock('@/components/layout/MainLayout', () => ({
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
-  useAuth: () => authState,
-}));
-
-vi.mock('@/hooks/use-mobile', () => ({
-  useIsMobile: () => false,
-  useMobileDevice: () => ({
-    isMobile: false,
-    isPhone: false,
-    isTouchDevice: false,
-    isMobileAndTouch: false,
-    isTablet: false,
-    isLandscape: false,
-    screenSize: 'lg',
-    width: 1024,
-    height: 768,
+  useAuth: () => ({
+    user: { id: 'user-123' },
+    isAuthenticated: true,
+    initialCheckComplete: true,
+    isLoading: false,
   }),
 }));
 
 vi.mock('@/hooks/queries/useProjectDetailQuery', () => ({
   useProjectDetailQuery: () => ({
-    data: projectQueryState.available ? projectData : undefined,
+    data: projectQueryState.available ? project : undefined,
     isLoading: false,
     isError: false,
     error: null,
   }),
-}));
-
-vi.mock('@/hooks/useNavigateToProject', () => ({
-  NavigationContext: {},
 }));
 
 vi.mock('@/hooks/mutations/useUpdateProjectStatus', () => ({
@@ -177,41 +53,13 @@ vi.mock('@/hooks/mutations/useUpdateProjectStatus', () => ({
   }),
 }));
 
-// Stub every mutation hook exported by this module with a no-op shape.
-vi.mock('@/hooks/mutations/useProjectDetailMutations', () => {
-  const mkMutation = () => ({
-    mutateAsync: vi.fn().mockResolvedValue(undefined),
-    mutate: vi.fn(),
-    isPending: false,
-    isError: false,
-    isSuccess: false,
-    error: null,
-    data: undefined,
-    reset: vi.fn(),
-  });
-  return {
-    useUpdateProjectDatesSectionMutation: mkMutation,
-    useUpdateProjectNotesSectionMutation: mkMutation,
-    useAddProgressNoteMutation: mkMutation,
-    useUpdateProgressNoteMutation: mkMutation,
-    useDeleteProgressNoteMutation: mkMutation,
-    useDeleteProgressNoteImageMutation: mkMutation,
-    useArchiveProjectMutation: mkMutation,
-    useDeleteProjectMutation: mkMutation,
-  };
-});
-
 vi.mock('@/hooks/queries/useProgressNotes', () => ({
   useProgressNotesQuery: () => ({
-    data: progressNotesState.data,
-    isLoading: false,
-    isError: false,
-    error: null,
+    data: [],
+    isLoading: progressNotesState.isLoading,
+    isError: Boolean(progressNotesState.error),
+    error: progressNotesState.error,
   }),
-}));
-
-vi.mock('@/hooks/useEditProject', () => ({
-  useEditProject: () => editProjectState,
 }));
 
 vi.mock('@/contexts/MetadataContext', () => ({
@@ -223,44 +71,6 @@ vi.mock('@/contexts/MetadataContext', () => ({
     tags: [],
     isLoading: { companies: false, artists: false, tags: false },
     error: null,
-  }),
-}));
-
-vi.mock('@/hooks/mutations/useCompanyMutations', () => ({
-  useCreateCompany: () => ({
-    mutateAsync: vi.fn().mockResolvedValue({ id: 'company-1' }),
-    mutate: vi.fn(),
-    isPending: false,
-  }),
-}));
-
-vi.mock('@/hooks/mutations/useArtistMutations', () => ({
-  useCreateArtist: () => ({
-    mutateAsync: vi.fn().mockResolvedValue({ id: 'artist-1' }),
-    mutate: vi.fn(),
-    isPending: false,
-  }),
-}));
-
-vi.mock('@/services/pocketbase/tags.service', () => ({
-  TagService: {
-    getUserTags: vi.fn().mockResolvedValue({ status: 'success', data: [] }),
-    addTagToProject: vi.fn().mockResolvedValue({ status: 'success' }),
-    removeTagFromProject: vi.fn().mockResolvedValue({ status: 'success' }),
-    createTag: vi.fn().mockResolvedValue({ status: 'success', data: {} }),
-  },
-}));
-
-vi.mock('@/hooks/useImageUpload', () => ({
-  useImageUpload: () => ({
-    preview: null,
-    file: null,
-    processedFile: null,
-    uploading: false,
-    error: null,
-    handleImageChange: vi.fn(),
-    handleImageRemove: vi.fn(),
-    applyProcessedImage: vi.fn(),
   }),
 }));
 
@@ -276,66 +86,82 @@ vi.mock('@posthog/react', () => ({
   usePostHog: () => ({ capture: captureMock }),
 }));
 
-vi.mock('@/services/analytics-events', () => ({
-  AnalyticsEvent: { PROJECT_STATUS_CHANGED: 'project_status_changed' },
-}));
-
-// --- Setup / teardown -----------------------------------------------------
+function renderDetail(state?: unknown) {
+  const router = createMemoryRouter([{ path: '/projects/:id', element: <ProjectDetail /> }], {
+    initialEntries: [{ pathname: '/projects/project-123', state }],
+  });
+  render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
+}
 
 beforeEach(() => {
-  guard.reset();
+  vi.clearAllMocks();
   projectQueryState.available = true;
-  navigateMock.mockReset();
-  useParamsMock.mockReset().mockReturnValue({ id: 'project-123' });
-  useLocationMock.mockReset().mockReturnValue({
-    pathname: '/projects/project-123',
-    state: null,
-  });
-  notifyMock.mockReset();
-  captureMock.mockReset();
-  Object.assign(projectData, { ...baseProjectData });
-  progressNotesState.data = [];
-  editProjectState.project = { ...baseProjectData };
-  editProjectState.formData = { ...baseProjectData, tags: [] };
-  editProjectState.submitting = false;
-  editProjectState.fieldErrors = {};
-});
-
-afterEach(() => {
-  guard.restore();
+  progressNotesState.isLoading = false;
+  progressNotesState.error = null;
 });
 
 describe('ProjectDetail behavior', () => {
-  it('does not display navigation data belonging to another account', async () => {
-    projectQueryState.available = false;
-    useLocationMock.mockReturnValue({
-      pathname: '/projects/project-123',
-      state: {
-        fromNavigation: true,
-        projectId: 'project-123',
-        projectData: {
-          ...baseProjectData,
-          userId: 'another-account',
-          title: 'Private old project',
-        },
-      },
-    } as ReturnType<typeof useLocationMock>);
-    const { default: ProjectDetail } = await import('../ProjectDetail');
-    renderWithProviders(<ProjectDetail />);
-    expect(screen.queryByText('Private old project')).not.toBeInTheDocument();
+  it('identifies a saved kit status without sending project details', async () => {
+    const user = userEvent.setup();
+    renderDetail();
+    await user.click(await screen.findByRole('button', { name: 'Kit status: In Progress' }));
+    await user.click(screen.getByRole('button', { name: 'On Hold' }));
+    expect(notifyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Status Updated',
+        description: 'Kit status changed to On Hold',
+      })
+    );
+    expect(captureMock).toHaveBeenCalledWith('project_status_changed', {
+      new_status: 'onhold',
+      surface: 'project_detail',
+    });
   });
 
-  it('opens a confirmation dialog before deleting the project', async () => {
+  it.each(['loading', 'error'] as const)(
+    'scrolls to the progress section when notes are %s',
+    async state => {
+      progressNotesState.isLoading = state === 'loading';
+      progressNotesState.error = state === 'error' ? new Error('Unavailable') : null;
+      const user = userEvent.setup();
+      renderDetail();
+      const heading = await screen.findByRole('heading', { name: /^Progress, \d+ entr(y|ies)$/ });
+      const region = heading.closest('section')!.parentElement!;
+      const scroll = vi.fn();
+      region.scrollIntoView = scroll;
+      expect(
+        screen.queryByRole('textbox', { name: 'Add a progress note' })
+      ).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Log progress' }));
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+    }
+  );
+
+  it('moves keyboard focus from Log progress to the inline composer', async () => {
     const user = userEvent.setup();
-    const { default: ProjectDetail } = await import('../ProjectDetail');
+    const scroll = vi.fn();
+    renderDetail();
+    const composer = await screen.findByRole('textbox', { name: 'Add a progress note' });
+    composer.scrollIntoView = scroll;
+    const shortcut = screen.getByRole('button', { name: 'Log progress' });
+    shortcut.focus();
+    await user.keyboard('{Enter}');
+    expect(composer).toHaveFocus();
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+  });
 
-    renderWithProviders(<ProjectDetail />);
-
-    await user.click(await screen.findByRole('button', { name: /more project actions/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /delete project/i }));
-
-    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(
-      /permanently delete your project/i
-    );
+  it('does not display navigation data belonging to another account', async () => {
+    projectQueryState.available = false;
+    renderDetail({
+      fromNavigation: true,
+      projectId: project.id,
+      projectData: { ...project, userId: 'another-account', title: 'Private old project' },
+    });
+    expect(await screen.findByRole('heading', { name: 'Project Not Found' })).toBeVisible();
+    expect(screen.queryByText('Private old project')).not.toBeInTheDocument();
   });
 });

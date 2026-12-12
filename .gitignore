@@ -37,3 +37,6 @@ playwright-artifacts/
 blog/dist/
 blog/.astro/
 blog/.generated/
+
+# Playwright MCP snapshots
+.playwright-mcp/

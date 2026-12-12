@@ -3,16 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ColorReferencesService,
   type ColorReference,
+  type ColorReferenceKind,
 } from '@/services/pocketbase/colorReferences.service';
 import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 
-export const colorReferenceKey = (userId: string, pageId: string) =>
-  queryKeys.coloring.colorReferences.detail(userId, pageId);
+export const colorReferenceKey = (userId: string, pageId: string, kind: ColorReferenceKind) =>
+  queryKeys.coloring.colorReferences.detail(userId, pageId, kind);
 
-export function useColorReference(pageId: string, userId: string) {
+export function useColorReference(pageId: string, userId: string, kind: ColorReferenceKind) {
   return useQuery({
-    queryKey: colorReferenceKey(userId, pageId),
-    queryFn: () => ColorReferencesService.get(pageId, userId),
+    queryKey: colorReferenceKey(userId, pageId, kind),
+    queryFn: () => ColorReferencesService.get(pageId, userId, kind),
     enabled: Boolean(pageId && userId),
   });
 }
@@ -25,6 +26,7 @@ export function useColorReferenceImages(
     queryKey: queryKeys.coloring.colorReferences.images(
       userId,
       reference?.page ?? '',
+      reference?.kind ?? 'strip',
       reference?.updated ?? ''
     ),
     queryFn: () => (reference ? ColorReferencesService.urls(reference, userId) : []),

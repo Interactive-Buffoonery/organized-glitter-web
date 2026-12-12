@@ -9,6 +9,13 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Loader2, Plus } from 'lucide-react';
 
 import { useCreateTag } from '@/hooks/mutations/useCreateTag';
@@ -18,10 +25,14 @@ import { TAG_NAME_MAX_LENGTH, validateTagName } from './tagNameValidation';
 import { ColorPicker, TAG_COLORS } from './ColorPicker';
 
 interface AddTagDialogProps {
-  onTagAdded?: () => void;
+  showDiamond: boolean;
+  showColoring: boolean;
 }
 
-const AddTagDialog = ({ onTagAdded }: AddTagDialogProps) => {
+const AddTagDialog = ({ showDiamond, showColoring }: AddTagDialogProps) => {
+  const [selectedCraft, setSelectedCraft] = useState<'diamond' | 'coloring'>('diamond');
+  const hasCraftChoice = showDiamond && showColoring;
+  const craft = hasCraftChoice ? selectedCraft : showColoring ? 'coloring' : 'diamond';
   const [newTagName, setNewTagName] = useState('');
   const [selectedColor, setSelectedColor] = useState(TAG_COLORS[0]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -44,14 +55,13 @@ const AddTagDialog = ({ onTagAdded }: AddTagDialogProps) => {
     }
 
     createTagMutation.mutate(
-      { name: newTagName.trim(), color: selectedColor },
+      { name: newTagName.trim(), color: selectedColor, craft },
       {
         onSuccess: () => {
           setHasSubmitted(false);
           setNewTagName('');
           setSelectedColor(TAG_COLORS[0]);
           setIsDialogOpen(false);
-          onTagAdded?.();
         },
       }
     );
@@ -75,13 +85,33 @@ const AddTagDialog = ({ onTagAdded }: AddTagDialogProps) => {
         <DialogHeader>
           <DialogTitle>Add tag</DialogTitle>
           <DialogDescription>
-            Create a new tag to organize your diamond projects. Coloring tags are created from
-            coloring book forms.
+            {craft === 'coloring'
+              ? 'Create a new tag to organize your coloring books.'
+              : 'Create a new tag to organize your diamond projects.'}
           </DialogDescription>
         </DialogHeader>
 
         <form noValidate onSubmit={handleAddTag}>
           <div className="space-y-4 py-4">
+            {hasCraftChoice && (
+              <FormField id="tag-craft" label="Craft">
+                <Select
+                  value={craft}
+                  onValueChange={value =>
+                    setSelectedCraft(value === 'coloring' ? 'coloring' : 'diamond')
+                  }
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger id="tag-craft" className="min-h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="diamond">Diamond painting</SelectItem>
+                    <SelectItem value="coloring">Coloring</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+            )}
             <TagNameField
               ref={nameInputRef}
               value={newTagName}

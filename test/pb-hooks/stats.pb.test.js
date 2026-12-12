@@ -45,6 +45,12 @@ function loadStatsHook() {
   const hookPath = resolve(process.cwd(), 'pb_hooks/stats.pb.js');
   const code = readFileSync(hookPath, 'utf8');
   const context = {
+    __hooks: resolve(process.cwd(), 'pb_hooks'),
+    require: path => {
+      const module = { exports: {} };
+      vm.runInNewContext(readFileSync(path, 'utf8'), { module });
+      return module.exports;
+    },
     DynamicModel: MockDynamicModel,
     ForbiddenError: MockForbiddenError,
     arrayOf: () => [],

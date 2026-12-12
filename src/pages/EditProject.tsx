@@ -43,6 +43,7 @@ const EditProjectSession = () => {
     companies,
     artists,
     formData,
+    fieldsRef,
     fieldErrors,
     conflict,
     draft,
@@ -149,7 +150,7 @@ const EditProjectSession = () => {
               {formData?.title?.trim() || project.title || 'Untitled project'}
             </h1>
             <p className="text-muted-foreground mt-1.5 text-sm">
-              Make changes below. Nothing saves until you hit Update.
+              Make changes below. Nothing saves until you hit Save changes.
             </p>
           </div>
 
@@ -195,6 +196,7 @@ const EditProjectSession = () => {
         )}
         {photoChoicePending && <DraftPhotoReminder onContinue={continueWithoutPhoto} />}
         <div
+          ref={fieldsRef}
           {...(draft.pending ? { inert: true } : {})}
           className="grid grid-cols-1 gap-x-12 pb-6 lg:grid-cols-[minmax(0,1fr)_320px]"
         >
@@ -208,6 +210,7 @@ const EditProjectSession = () => {
               statusBeforeDateChange={statusBeforeDateChange}
               onStatusBeforeDateChange={setStatusBeforeDateChange}
               savedDateCompleted={project.dateCompleted}
+              savedStatus={project.status}
               fieldErrors={fieldErrors}
             />
           ) : null}
@@ -219,7 +222,7 @@ const EditProjectSession = () => {
           disabled={!formData || draft.pending || photoChoicePending}
           onCancel={handleDiscardAndLeave}
           onSubmit={handleManualSave}
-          submitLabel="Update project"
+          submitLabel="Save changes"
           submittingLabel="Saving..."
         />
 

@@ -9,10 +9,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { GlassPanel } from '@/components/ui/glass-panel';
 import { Label } from '@/components/ui/label';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
-import { getDashboardFilterPanelSummary } from '@/contexts/FilterContext/types';
+import { getDashboardFilterSummary } from '@/contexts/FilterContext/types';
 import { useAvailableYears } from '@/hooks/queries/useAvailableYears';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { AnalyticsEvent } from '@/services/analytics-events';
+import { SectionHeading } from '@/components/shared/Section';
 
 interface DashboardFiltersProps {
   /**
@@ -29,7 +30,7 @@ interface DashboardFiltersProps {
    */
   hideViewToggle?: boolean;
   /**
-   * Skip the in-panel "Reset All Filters" button. Used when the surrounding
+   * Skip the in-panel "Reset all filters" button. Used when the surrounding
    * container provides its own reset control (e.g. the mobile drawer footer).
    */
   hideResetButton?: boolean;
@@ -40,11 +41,12 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
     const isMobile = useIsMobile();
     const { filters, companies, artists, tags: allTags, setFilters } = useFilters();
     const {
+      updateSearchAllFields,
       updateCompany,
       updateArtist,
       updateDrillShape,
       updateYearFinished,
-      resetDashboardFilterPanel,
+      clearPanelFilters,
       updateViewType,
       updateTags,
     } = useFilterHelpers();
@@ -85,26 +87,34 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
     const includeDestashed = filters.includeDestashed;
     const includeArchived = filters.includeArchived;
     const viewType = filters.viewType;
-    const filterPanelSummary = getDashboardFilterPanelSummary(filters);
+    const filterPanelSummary = getDashboardFilterSummary(filters);
 
     const content = (
       <>
         {!hideHeader && (
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-foreground m-0 inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-              <span
-                aria-hidden="true"
-                className="bg-primary inline-block h-[2px] w-[22px] rounded-sm"
-              />
-              Filters
-            </h2>
+            <SectionHeading className="m-0">Filters</SectionHeading>
             {filterPanelSummary.count > 0 && (
-              <Badge variant="secondary">{filterPanelSummary.badgeText}</Badge>
+              <Badge variant="secondary">
+                <span aria-hidden="true">{filterPanelSummary.count}</span>
+                <span className="sr-only">{filterPanelSummary.activeText}</span>
+              </Badge>
             )}
           </div>
         )}
 
         <div className="space-y-4 md:space-y-5">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="search-all-fields"
+              className="mt-0.5"
+              checked={filters.searchAllFields}
+              onCheckedChange={value => updateSearchAllFields(Boolean(value))}
+            />
+            <Label htmlFor="search-all-fields" className="text-sm font-normal">
+              Search notes and kit links (slower)
+            </Label>
+          </div>
           <FilterDropdown
             label="Company"
             options={companiesOptions}
@@ -122,7 +132,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
           />
 
           <FilterDropdown
-            label="Drill Shape"
+            label="Drill shape"
             options={drillShapesOptions}
             value={selectedDrillShape}
             onChange={updateDrillShape}
@@ -139,7 +149,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
           />
 
           <FilterDropdown
-            label="Year Finished"
+            label="Year finished"
             options={yearFinishedOptions}
             value={selectedYearFinished}
             onChange={updateYearFinished}
@@ -159,41 +169,37 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
                   data-testid="include-mini-kits-checkbox"
                 />
                 <Label htmlFor="include-mini-kits" className="text-sm font-normal">
-                  Mini Kits
+                  Mini kits
                 </Label>
               </div>
 
-              <div className="flex items-center gap-x-3">
-                <Checkbox
-                  id="include-destashed-kits"
-                  checked={includeDestashed}
-                  onCheckedChange={checked => updateIncludeDestashed(Boolean(checked))}
-                  disabled={activeStatus !== 'everything'}
-                  data-testid="include-destashed-checkbox"
-                />
-                <Label
-                  htmlFor="include-destashed-kits"
-                  className={`text-sm font-normal ${activeStatus !== 'everything' ? 'text-muted-foreground' : ''}`}
-                >
-                  Destashed Kits
-                </Label>
-              </div>
+              {activeStatus === 'everything' && (
+                <>
+                  <div className="flex items-center gap-x-3">
+                    <Checkbox
+                      id="include-destashed-kits"
+                      checked={includeDestashed}
+                      onCheckedChange={checked => updateIncludeDestashed(Boolean(checked))}
+                      data-testid="include-destashed-checkbox"
+                    />
+                    <Label htmlFor="include-destashed-kits" className="text-sm font-normal">
+                      Destashed kits
+                    </Label>
+                  </div>
 
-              <div className="flex items-center gap-x-3">
-                <Checkbox
-                  id="include-archived-kits"
-                  checked={includeArchived}
-                  onCheckedChange={checked => updateIncludeArchived(Boolean(checked))}
-                  disabled={activeStatus !== 'everything'}
-                  data-testid="include-archived-checkbox"
-                />
-                <Label
-                  htmlFor="include-archived-kits"
-                  className={`text-sm font-normal ${activeStatus !== 'everything' ? 'text-muted-foreground' : ''}`}
-                >
-                  Archived Kits
-                </Label>
-              </div>
+                  <div className="flex items-center gap-x-3">
+                    <Checkbox
+                      id="include-archived-kits"
+                      checked={includeArchived}
+                      onCheckedChange={checked => updateIncludeArchived(Boolean(checked))}
+                      data-testid="include-archived-checkbox"
+                    />
+                    <Label htmlFor="include-archived-kits" className="text-sm font-normal">
+                      Archived kits
+                    </Label>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -210,14 +216,15 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
             </div>
           )}
 
-          {!hideResetButton && (
+          {!hideResetButton && filterPanelSummary.count > 0 && (
             <Button
+              type="button"
               variant="outline"
-              onClick={() => resetDashboardFilterPanel()}
+              onClick={clearPanelFilters}
               className="w-full"
               data-testid="reset-filters-button"
             >
-              Reset All Filters
+              Reset all filters
             </Button>
           )}
         </div>

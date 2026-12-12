@@ -137,4 +137,25 @@ describe('ColoringTagService', () => {
       color: '#8b5cf6',
     });
   });
+
+  it('uses the archive restore slug fallback when a renamed tag has no ASCII slug', async () => {
+    pbMock.collectionMethods.getOne.mockResolvedValue({ id: 'tag-1', user: 'user-123' });
+    pbMock.collectionMethods.update.mockResolvedValue({
+      id: 'tag-1',
+      user: 'user-123',
+      name: '花',
+      slug: 'tag',
+      color: '#8b5cf6',
+      created: '2026-01-01',
+      updated: '2026-01-02',
+    });
+
+    const result = await ColoringTagService.updateColoringTag('tag-1', { name: '花' });
+
+    expect(result.status).toBe('success');
+    expect(pbMock.collectionMethods.update).toHaveBeenCalledWith('tag-1', {
+      name: '花',
+      slug: 'tag',
+    });
+  });
 });

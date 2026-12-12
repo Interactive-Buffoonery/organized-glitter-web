@@ -10,7 +10,7 @@ import { ErrorHandler } from './base/ErrorHandler';
 import { createLogger } from '@/utils/logger';
 import { deleteBatch } from './base/batchDelete';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
-import { ProgressNote } from '@/types/project';
+import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 import type { MarkdownString } from '@/types/markdown';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 import { mapWithConcurrency } from './base/mapWithConcurrency';
@@ -44,6 +44,7 @@ interface ExpandedEntityRecord {
 interface ExpandedProjectRecord {
   id: string;
   title?: string;
+  image?: string;
   expand?: {
     company?: ExpandedEntityRecord;
     artist?: ExpandedEntityRecord;
@@ -61,6 +62,7 @@ export interface ProgressNoteListItem extends ProgressNote {
     title?: string;
     company?: string;
     artist?: string;
+    imageFilename?: string;
   };
 }
 
@@ -126,12 +128,21 @@ function toProgressNoteListItem(record: ProgressNoteRecordWithExpand): ProgressN
           title: expandedProject.title,
           company: expandedProject.expand?.company?.name,
           artist: expandedProject.expand?.artist?.name,
+          imageFilename: expandedProject.image || undefined,
         }
       : undefined,
   };
 }
 
 export class ProgressNotesService {
+  static async getProjectForNote(userId: string, noteId: string): Promise<string> {
+    const filter = pb.filter('id = {:noteId} && project.user = {:userId}', { noteId, userId });
+    const record = await pb.collection(Collections.ProgressNotes).getFirstListItem(filter, {
+      fields: 'project',
+    });
+    return record.project;
+  }
+
   /** List all progress notes for a project */
   static async listByProject(projectId: string): Promise<ProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
@@ -284,7 +295,7 @@ export class ProgressNotesService {
   }
 
   static async listAllForUser(
-    options: Omit<ProgressNotesListOptions, 'page' | 'perPage'>
+    options: Omit<ProgressNotesListOptions, 'page' | 'perPage'> & { feedOnly?: boolean }
   ): Promise<ProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
       const filters = [pb.filter('project.user = {:userId}', { userId: options.userId })];
@@ -306,7 +317,13 @@ export class ProgressNotesService {
         .getFullList<ProgressNoteRecordWithExpand>({
           filter: filters.filter(Boolean).join(' && '),
           sort: '-date,-created',
-          expand: 'project,project.company,project.artist',
+          ...(options.feedOnly
+            ? {
+                fields:
+                  'id,date,created,updated,content,image,project,expand.project.id,expand.project.title,expand.project.image',
+              }
+            : {}),
+          expand: options.feedOnly ? 'project' : 'project,project.company,project.artist',
         });
 
       return notes.map(toProgressNoteListItem);
@@ -315,6 +332,7 @@ export class ProgressNotesService {
 
   /** Create a progress note (supports image file upload via FormData) */
   static async create(data: {
+    archiveId?: string;
     project: string;
     content: MarkdownString;
     date: string;
@@ -327,6 +345,7 @@ export class ProgressNotesService {
         date: data.date,
       };
 
+      if (data.archiveId) payload.id = data.archiveId;
       if (data.imageFile) {
         payload.image = data.imageFile;
       }
@@ -339,10 +358,18 @@ export class ProgressNotesService {
 
   /** Update a progress note's content */
   static async updateContent(noteId: string, content: MarkdownString): Promise<ProgressNoteRecord> {
+    return this.update(noteId, { content });
+  }
+
+  static async update(
+    noteId: string,
+    { imageFile, ...fields }: ProgressNoteChanges
+  ): Promise<ProgressNoteRecord> {
     return ErrorHandler.handleAsync(async () => {
-      const record = await pb.collection(Collections.ProgressNotes).update(noteId, { content });
+      const payload = imageFile ? { ...fields, image: imageFile } : fields;
+      const record = await pb.collection(Collections.ProgressNotes).update(noteId, payload);
       return record as unknown as ProgressNoteRecord;
-    }, 'ProgressNotes.updateContent');
+    }, 'ProgressNotes.update');
   }
 
   /** Delete a progress note */

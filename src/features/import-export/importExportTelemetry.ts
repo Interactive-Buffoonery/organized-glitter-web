@@ -3,7 +3,7 @@ import { capture, captureException } from '@/services/analytics-escape-hatch';
 import { classifyExternalError } from '@/utils/error/exceptionContext';
 
 const IMPORT_EXPORT_SURFACE = 'settings_data' as const;
-const SUPPORTED_ARCHIVE_SCHEMA_VERSIONS: readonly number[] = [1, 2, 3, 4];
+const SUPPORTED_ARCHIVE_SCHEMA_VERSIONS: readonly number[] = [1, 2, 3, 4, 5];
 
 type ImportExportSource = 'archive' | 'dac_csv' | 'organized_csv' | 'bulk_photos';
 export type ImportExportStatus = 'success' | 'partial' | 'failed';
@@ -27,6 +27,7 @@ type ImportExportExceptionOperation =
   | 'import_dac_csv'
   | 'import_dac_project'
   | 'import_diamond_project'
+  | 'restore_project_album_photo'
   | 'import_organized_csv'
   | 'import_photo'
   | 'invalidate_queries'
@@ -42,6 +43,7 @@ type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];
 
 export interface ImportExportEventProperties {
   source: ImportExportSource;
+  reason?: 'invalid_columns' | 'no_valid_rows';
   status?: ImportExportStatus;
   records?: number;
   existing_records?: number;
@@ -115,13 +117,7 @@ export function captureImportExportEvent(
   event: AnalyticsEventName,
   properties: ImportExportEventProperties
 ): void {
-  capture(
-    event,
-    compactProperties({
-      surface: IMPORT_EXPORT_SURFACE,
-      ...properties,
-    })
-  );
+  capture(event, compactProperties({ surface: IMPORT_EXPORT_SURFACE, ...properties }));
 }
 
 export function captureImportExportException(

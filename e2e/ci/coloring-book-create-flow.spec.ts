@@ -13,15 +13,25 @@ interface ColoringBookRecord {
   id: string;
   title: string;
   total_pages: number;
+  status: string;
 }
 
 interface ColoringPageRecord {
   id: string;
   page_number: number;
   started_at: string;
+  completed_at: string;
+  status: string;
 }
 
 const startedField = (page: Page) => page.locator('div.space-y-2:has(#coloring-page-started-at)');
+
+const dismissToast = async (page: Page, title: string) => {
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: title });
+  await expect(toast).toBeVisible();
+  await toast.getByRole('button', { name: 'Close toast' }).click();
+  await expect(toast).not.toBeVisible();
+};
 
 const hasColoringBookDraft = (page: Page, title: string) =>
   page.evaluate(expected => {
@@ -77,7 +87,9 @@ test.describe('coloring book UI creation', () => {
     }
   });
 
-  test('creates a book and edits an auto-generated page', async ({ page }) => {
+  test('creates a book and edits an auto-generated page', async ({ page, browserName }) => {
+    // WebKit runs both editor sizes and the page save within this test's total budget.
+    if (browserName === 'webkit') test.setTimeout(60_000);
     if (!pb) throw new Error('PocketBase E2E client was not initialized.');
 
     await page.goto('/coloring/new');
@@ -85,8 +97,16 @@ test.describe('coloring book UI creation', () => {
       timeout: 15_000,
     });
 
-    await page.getByRole('textbox', { name: 'Title *', exact: true }).fill(title);
-    await page.getByRole('spinbutton', { name: 'Number of pages' }).fill('2');
+    const titleField = page.getByRole('textbox', { name: 'Title *', exact: true });
+    const pageCount = page.getByRole('spinbutton', { name: 'Pages *' });
+    await pageCount.fill('2');
+    await page.getByRole('button', { name: 'Add book', exact: true }).click();
+    await expect(titleField).toHaveAccessibleDescription('Title is required');
+    await expect(titleField).toBeFocused();
+    await expect(titleField).toBeInViewport({ ratio: 1 });
+    await expect(pageCount).toHaveValue('2');
+
+    await titleField.fill(title);
     await expect.poll(() => hasColoringBookDraft(page, title)).toBe(true);
     await page.getByRole('button', { name: 'Add book', exact: true }).click();
 
@@ -96,11 +116,15 @@ test.describe('coloring book UI creation', () => {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByText('2 pages', { exact: true })).toBeVisible();
 
+    await dismissToast(page, 'Coloring book added');
+
     for (const viewport of [
       { width: 1280, height: 900 },
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(viewport);
+      await page.mouse.move(0, 0);
+      await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
       await page.getByRole('button', { name: 'Edit coloring book' }).click();
       const editor = page.getByRole('dialog', { name: 'Edit coloring book' });
       await expect(editor).toBeVisible();
@@ -151,6 +175,7 @@ test.describe('coloring book UI creation', () => {
       page.once('dialog', dialog => dialog.accept());
       await editor.getByRole('button', { name: 'Cancel' }).click();
       await expect(editor).toHaveCount(0);
+      await dismissToast(page, 'Could not update coloring book');
     }
 
     const persistedBook = await pb.collection('coloring_books').getOne<ColoringBookRecord>(bookId!);
@@ -183,6 +208,7 @@ test.describe('coloring book UI creation', () => {
     );
     await expect(page.getByRole('heading', { name: 'Page 1', exact: true })).toBeVisible();
 
+    await page.getByRole('button', { name: 'add start date', exact: true }).click();
     const startedInput = page.locator('#coloring-page-started-at');
     await startedInput.fill('2026-04-03');
     const saveStarted = startedField(page).getByRole('button', { name: 'Save' });
@@ -195,5 +221,107 @@ test.describe('coloring book UI creation', () => {
             .started_at
       )
       .toContain('2026-04-03');
+  });
+
+  test('creates a book and edits only its active page from book detail', async ({
+    page,
+    browserName,
+  }) => {
+    if (!pb) throw new Error('PocketBase E2E client was not initialized.');
+    const client = pb;
+    const book = await client.collection('coloring_books').create<ColoringBookRecord>({
+      user: userId,
+      title: `Browser QA active page ${randomUUID()}`,
+      total_pages: 2,
+      status: 'in_stash',
+    });
+
+    try {
+      const [first, active] = await client
+        .collection('coloring_pages')
+        .getFullList<ColoringPageRecord>({
+          filter: client.filter('book = {:bookId}', { bookId: book.id }),
+          sort: 'page_number',
+        });
+      await client.collection('coloring_pages').update(active.id, { status: 'in_progress' });
+
+      await page.goto(`/coloring/${book.id}`);
+      const changer = page.getByRole('button', { name: /^Change status for page 2:/i });
+      const bookInLibrary = page.getByRole('button', { name: 'Book status: In library' });
+      const menu = page.getByRole('dialog', { name: 'Change status for page 2' });
+      const notStarted = menu.getByRole('button', { name: 'Not started', exact: true });
+      const completed = menu.getByRole('button', { name: 'Completed', exact: true });
+      await expect(changer).toHaveText('In progress');
+      await expect(bookInLibrary).toHaveText('In library');
+      await expect(
+        page.getByRole('link', { name: 'Open page 1. Status: Not started' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: 'View page 2. Status: In progress' })
+      ).toBeVisible();
+      await changer.press('Enter');
+      await expect(notStarted).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(changer).toBeFocused();
+
+      const readRecords = () =>
+        Promise.all([
+          client.collection('coloring_books').getOne<ColoringBookRecord>(book.id),
+          client.collection('coloring_pages').getOne<ColoringPageRecord>(first.id),
+          client.collection('coloring_pages').getOne<ColoringPageRecord>(active.id),
+        ]);
+      const readStatuses = async () => (await readRecords()).map(record => record.status);
+      const completeWithKeyboard = async () => {
+        await changer.press('Enter');
+        await expect(notStarted).toBeFocused();
+        const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+        for (let option = 1; option < 5; option += 1) await page.keyboard.press(tab);
+        await expect(completed).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(changer).toHaveText('Completed');
+      };
+      const [, , initialPage] = await readRecords();
+      await completeWithKeyboard();
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await expect(changer).toHaveText('In progress');
+      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'in_progress']);
+      await expect
+        .poll(async () => (await readRecords())[2].completed_at)
+        .toBe(initialPage.completed_at);
+
+      await completeWithKeyboard();
+      await expect(changer).toBeFocused();
+      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
+      await expect(bookInLibrary).toHaveText('In library');
+      const [, , completedPage] = await readRecords();
+      expect(completedPage.completed_at).toBeTruthy();
+
+      const changeFromCompleted = async () => {
+        await changer.click();
+        await menu.getByRole('button', { name: 'On hold', exact: true }).click();
+        const confirmation = page.getByRole('alertdialog', { name: 'Change from Completed?' });
+        await expect(confirmation.getByRole('button', { name: 'Keep Completed' })).toBeFocused();
+        return confirmation;
+      };
+      const cancelConfirmation = await changeFromCompleted();
+      await page.keyboard.press('Escape');
+      await expect(cancelConfirmation).toBeHidden();
+      await expect(changer).toBeFocused();
+      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
+
+      const acceptConfirmation = await changeFromCompleted();
+      await acceptConfirmation.getByRole('button', { name: 'Change status' }).click();
+      await expect(acceptConfirmation).toBeHidden();
+      await expect(changer).toBeFocused();
+      await expect(changer).toHaveText('On hold');
+      await expect(bookInLibrary).toHaveText('In library');
+      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'on_hold']);
+      await expect
+        .poll(async () => (await readRecords())[2].completed_at)
+        .toBe(completedPage.completed_at);
+    } finally {
+      await client.collection('coloring_books').delete(book.id);
+    }
   });
 });

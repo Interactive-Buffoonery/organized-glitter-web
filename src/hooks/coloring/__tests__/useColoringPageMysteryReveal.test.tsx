@@ -55,7 +55,7 @@ describe('useColoringPageMysteryReveal', () => {
       return null;
     };
     const Reveal = ({ page }: { page: ColoringPageDTO }) => {
-      const reveal = useColoringPageMysteryReveal(page, makeCommandExecutor());
+      const reveal = useColoringPageMysteryReveal(page, makeCommandExecutor(), 'UTC');
       // Publish only committed handlers, like the visible Save button.
       useLayoutEffect(() => {
         current = reveal;
@@ -94,5 +94,92 @@ describe('useColoringPageMysteryReveal', () => {
       { failureTitle: 'Reveal failed' }
     );
     act(() => update(makePage()));
+  });
+
+  const renderReveal = (page: ColoringPageDTO, userTimezone = 'UTC') => {
+    let current!: ReturnType<typeof useColoringPageMysteryReveal>;
+    const Reveal = () => {
+      current = useColoringPageMysteryReveal(page, makeCommandExecutor(), userTimezone);
+      return null;
+    };
+    render(<Reveal />);
+    return () => current;
+  };
+
+  it('saves an edited reveal date', async () => {
+    const reveal = renderReveal(
+      makePage({ revealedSubject: 'Elf', revealedAt: '2026-12-05T10:00:00.000Z' })
+    );
+    act(() => reveal().startRevealEditing());
+    expect(reveal().revealedDate).toBe('2026-12-05');
+    act(() => reveal().setRevealedDate('2026-11-20'));
+    await act(async () => {
+      await reveal().submitReveal();
+    });
+    expect(executeMock).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({ revealedSubject: 'Elf', revealedAt: '2026-11-20T12:00:00.000Z' }),
+      { failureTitle: 'Reveal failed' }
+    );
+  });
+
+  it('keeps the original reveal time when the date is unchanged', async () => {
+    const reveal = renderReveal(
+      makePage({ revealedSubject: 'Elf', revealedAt: '2026-12-05T10:00:00.000Z' })
+    );
+    act(() => {
+      reveal().startRevealEditing();
+      reveal().setRevealedSubject('Elf in foliage');
+    });
+    await act(async () => {
+      await reveal().submitReveal();
+    });
+    expect(executeMock).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({
+        revealedSubject: 'Elf in foliage',
+        revealedAt: '2026-12-05T10:00:00.000Z',
+      }),
+      { failureTitle: 'Reveal failed' }
+    );
+  });
+
+  it('saves an edited reveal date as noon in the user timezone', async () => {
+    const reveal = renderReveal(
+      makePage({ revealedSubject: 'Elf', revealedAt: '2026-12-05T10:00:00.000Z' }),
+      'America/Los_Angeles'
+    );
+    act(() => {
+      reveal().startRevealEditing();
+      reveal().setRevealedDate('2026-11-20');
+    });
+    await act(async () => {
+      await reveal().submitReveal();
+    });
+    expect(executeMock).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({ revealedAt: '2026-11-20T20:00:00.000Z' }),
+      { failureTitle: 'Reveal failed' }
+    );
+  });
+
+  it('prefills the reveal day in the user timezone and keeps the original time', async () => {
+    const reveal = renderReveal(
+      makePage({ revealedSubject: 'Elf', revealedAt: '2026-12-05 03:00:00.000Z' }),
+      'America/Los_Angeles'
+    );
+    act(() => {
+      reveal().startRevealEditing();
+      reveal().setRevealedSubject('Elf in foliage');
+    });
+    expect(reveal().revealedDate).toBe('2026-12-04');
+    await act(async () => {
+      await reveal().submitReveal();
+    });
+    expect(executeMock).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({ revealedAt: '2026-12-05 03:00:00.000Z' }),
+      { failureTitle: 'Reveal failed' }
+    );
   });
 });

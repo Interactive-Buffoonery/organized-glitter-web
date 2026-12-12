@@ -6,6 +6,7 @@ import { hasColorReferenceContent } from '@/schemas/colorReferenceSchema';
 import {
   ColorReferencesService,
   type ColorReference,
+  type ColorReferenceKind,
 } from '@/services/pocketbase/colorReferences.service';
 import JSZip from 'jszip';
 import {
@@ -103,6 +104,10 @@ function makeProjectCoverPath(projectId: string, filename: string): string {
   return `photos/projects/${projectId}/cover.${getExtension(filename)}`;
 }
 
+function makeProjectAlbumPath(projectId: string, position: number, filename: string): string {
+  return `photos/projects/${projectId}/album/${position}.${getExtension(filename)}`;
+}
+
 function makeProjectNotePath(projectId: string, noteId: string, filename: string): string {
   return `photos/projects/${projectId}/progress-notes/${noteId}.${getExtension(filename)}`;
 }
@@ -137,9 +142,19 @@ function createArchiveManifestFromData(
   appVersion?: string
 ): OrganizedGlitterArchiveManifestV1 {
   const files: ArchiveFileEntry[] = [];
+  const addPhotos = (
+    filenames: string[],
+    entry: Omit<ArchiveFileEntry, 'path' | 'originalFilename'>,
+    makePath: (filename: string, position: number) => string
+  ): string[] =>
+    filenames.map((originalFilename, index) => {
+      const path = makePath(originalFilename, index + 1);
+      files.push(fileEntry({ ...entry, path, originalFilename }));
+      return path;
+    });
   const notesByProject = new Map<string, ProgressNoteListItem[]>();
-  const referencesByPage = new Map(
-    data.colorReferences?.map(reference => [reference.page, reference])
+  const referencesByPageKind = new Map(
+    data.colorReferences?.map(reference => [`${reference.page}:${reference.kind}`, reference])
   );
   const keysByPage = new Map<string, ArchiveColorKeyRecord[]>();
   for (const key of data.colorKeys ?? []) {
@@ -190,6 +205,12 @@ function createArchiveManifestFromData(
       );
     }
 
+    const albumPhotoPaths = addPhotos(
+      project.album ?? [],
+      { role: 'project-album-photo', recordRef: projectRef, field: 'album' },
+      (filename, position) => makeProjectAlbumPath(project.id, position, filename)
+    );
+
     const progressNotes = (notesByProject.get(project.id) ?? []).map(note => {
       const noteRef = `project-note:${note.id}` as const;
       const imagePath = note.imageFilename
@@ -238,6 +259,7 @@ function createArchiveManifestFromData(
       sourceUrl: project.sourceUrl,
       tags: project.tags?.map(tag => tag.name) ?? [],
       coverPhotoPath,
+      ...(albumPhotoPaths.length ? { albumPhotoPaths } : {}),
       progressNotes,
     };
   });
@@ -261,41 +283,35 @@ function createArchiveManifestFromData(
     }
 
     const pages: ArchiveColoringPage[] = (data.coloringPagesByBookId[book.id] ?? []).map(page => {
-      const reference = referencesByPage.get(page.id);
-      const colorReference =
-        reference && hasColorReferenceContent(reference)
+      const archiveReference = (kind: ColorReferenceKind, folder: string) => {
+        const reference = referencesByPageKind.get(`${page.id}:${kind}`);
+        return reference && hasColorReferenceContent(reference)
           ? {
               ref: `coloring-color-reference:${reference.id}` as const,
               notes: reference.notes,
-              photoPaths: reference.photos.map((filename, index) => {
-                const path = `photos/coloring-books/${book.id}/pages/${page.pageNumber}/swatches/${index + 1}.${getExtension(filename)}`;
-                files.push(
-                  fileEntry({
-                    path,
-                    role: 'coloring-swatch-photo',
-                    recordRef: `coloring-color-reference:${reference.id}`,
-                    field: 'photos',
-                    originalFilename: filename,
-                  })
-                );
-                return path;
-              }),
+              photoPaths: addPhotos(
+                reference.photos,
+                {
+                  role: 'coloring-swatch-photo',
+                  recordRef: `coloring-color-reference:${reference.id}`,
+                  field: 'photos',
+                },
+                (filename, position) =>
+                  `photos/coloring-books/${book.id}/pages/${page.pageNumber}/${folder}/${position}.${getExtension(filename)}`
+              ),
             }
           : undefined;
+      };
+      // ponytail: the strip keeps its original `swatches/` folder so old and new exports match.
+      const colorReference = archiveReference('strip', 'swatches');
+      const swatchReference = archiveReference('swatch', 'swatch-sheets');
       const pageRef = `coloring-page:${page.id}` as const;
-      const photoPaths = page.photos.map((photo, index) => {
-        const path = makeColoringPagePhotoPath(book.id, page.pageNumber, index + 1, photo);
-        files.push(
-          fileEntry({
-            path,
-            role: 'coloring-page-photo',
-            recordRef: pageRef,
-            field: 'photos',
-            originalFilename: photo,
-          })
-        );
-        return path;
-      });
+      const photoPaths = addPhotos(
+        page.photos,
+        { role: 'coloring-page-photo', recordRef: pageRef, field: 'photos' },
+        (filename, position) =>
+          makeColoringPagePhotoPath(book.id, page.pageNumber, position, filename)
+      );
 
       const progressNotes = (coloringNotesByPage.get(page.id) ?? []).map(note => {
         const noteRef = `coloring-page-note:${note.id}` as const;
@@ -338,6 +354,7 @@ function createArchiveManifestFromData(
         completedAt: page.completedAt,
         photoPaths,
         colorReference,
+        swatchReference,
         colorKeys: keysByPage.get(page.id)?.map(key => ({
           ref: `coloring-color-key:${key.id}` as const,
           position: key.position,
@@ -386,9 +403,11 @@ function createArchiveManifestFromData(
   });
 
   return {
-    schemaVersion: coloringBooks.some(book => book.pages.some(page => page.colorKeys?.length))
-      ? 4
-      : 2,
+    schemaVersion: diamondProjects.some(project => project.albumPhotoPaths)
+      ? 5
+      : coloringBooks.some(book => book.pages.some(page => page.colorKeys?.length))
+        ? 4
+        : 2,
     exportedAt,
     appVersion,
     source: 'organized-glitter',
@@ -474,7 +493,7 @@ export async function createArchiveZipFromData(
             entry.recordRef.replace('coloring-color-reference:', ''),
             entry.originalFilename,
           ]
-        : entry.role === 'project-cover'
+        : entry.role === 'project-cover' || entry.role === 'project-album-photo'
           ? [Collections.Projects, entry.recordRef.replace('project:', ''), entry.originalFilename]
           : entry.role === 'project-progress-note'
             ? [

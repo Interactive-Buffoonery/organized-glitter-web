@@ -5,8 +5,17 @@ import {
   type ArchiveColorKeysRestoreResult,
 } from '@/services/pocketbase/archiveColorKeys.service';
 import type { ArchiveColorKey } from './types';
+import { Collections } from '@/types/pocketbase.types';
+import { requestPocketBaseFile } from './fileFetch';
+import { createFileTokenSession, type FileTokenSession } from './fileTokenSession';
+import {
+  restoreProgressNotes,
+  type CreateProgressNote,
+  type SavedProgressNote,
+} from './restoreProgressNotes';
 import {
   ColorReferencesService,
+  type ColorReferenceKind,
   type ColorReferenceRestoreResult,
 } from '@/services/pocketbase/colorReferences.service';
 import { normalizeImageFile } from '@/utils/image/imagePolicy';
@@ -32,8 +41,9 @@ import { ColoringPageProgressNotesService } from '@/services/pocketbase/coloring
 import { ArchiveFilesService } from '@/services/pocketbase/archiveFiles.service';
 import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
 import { isServiceResponseError, type ServiceResponse } from '@/types/shared';
+import { resolveTagIds } from '@/utils/tagNames';
 import type { Tag, TagFormValues } from '@/types/tag';
-import { preparePhotoFileForUpload } from '@/features/import-export/bulk-photos/bulkPhotoImport';
+import { preparePhotoFileForUpload } from '@/utils/image/preparePhotoFileForUpload';
 import {
   findMissingOptionalPhotoWarnings,
   validateArchiveManifest,
@@ -46,6 +56,7 @@ import type {
   ArchiveColoringMedium,
   ArchiveColoringPage,
   ArchiveDiamondProject,
+  ProgressNoteRestoreRef,
   ArchiveImportResult,
   ArchiveWarning,
   OrganizedGlitterArchiveManifestV1,
@@ -65,7 +76,7 @@ import {
 import {
   coloringPageMetadataMatches,
   createArchiveImportRecoveryStore,
-  deriveArchiveColoringBookId,
+  deriveArchiveRecordId,
   fingerprintArchiveManifest,
   isPristineGeneratedColoringPage,
   snapshotArchivedColoringPage,
@@ -80,6 +91,8 @@ const DEFAULT_TAG_COLOR_HEX = TAG_COLOR_PALETTE[0].hex;
 const ARCHIVE_PAGE_PHOTO_BATCH_SIZE = 4;
 const archiveImportQueues = new Map<string, Promise<unknown>>();
 const AMBIGUOUS_PROJECT_MATCH = Symbol('ambiguous-project-match');
+
+class MissingAlbumPhotoError extends Error {}
 
 class ArchiveImportStoppedError extends Error {
   override name = 'ArchiveImportStoppedError';
@@ -146,6 +159,7 @@ export async function restoreArchivedColorReference(
   photoPaths: string[],
   loadPhoto: (path: string) => Promise<File>,
   restoreKey: string,
+  kind: ColorReferenceKind,
   assertSession: () => void = () => {}
 ): Promise<ColorReferenceRestoreResult> {
   let referenceId = '';
@@ -155,13 +169,12 @@ export async function restoreArchivedColorReference(
       const path = photoPaths[offset];
       const files = path ? [await loadPhoto(path)] : [];
       assertSession();
-      const restored = await ColorReferencesService.restore(pageId, userId, {
-        action: 'restore',
-        notes,
-        files,
-        restoreKey,
-        restoreOffset: offset,
-      });
+      const restored = await ColorReferencesService.restore(
+        pageId,
+        userId,
+        { action: 'restore', notes, files, restoreKey, restoreOffset: offset },
+        kind
+      );
       referenceId = restored.referenceId;
       addedPhotoCount += restored.addedPhotoCount;
     }
@@ -207,23 +220,21 @@ export interface ArchiveImportAdapter {
     notes: string,
     photoPaths: string[],
     loadPhoto: (path: string) => Promise<File>,
-    restoreKey: string
+    restoreKey: string,
+    kind: ColorReferenceKind
   ): Promise<ColorReferenceRestoreResult>;
   listExistingProjects(): Promise<Array<{ id: string; title: string; sourceUrl?: string }>>;
   createDiamondProject(
     project: ArchiveDiamondProject,
     coverFile?: File,
-    archiveProjectId?: string
+    archiveProjectId?: string,
+    albumFiles?: File[]
   ): Promise<{ id: string }>;
   addDiamondTags(projectId: string, tagNames: string[]): Promise<void>;
-  listDiamondProgressNotes(
-    projectId: string
-  ): Promise<Array<{ content: string; date: string; imageFilename?: string }>>;
-  createDiamondProgressNote(
-    projectId: string,
-    note: { content: string; date: string },
-    imageFile?: File
-  ): Promise<{ id: string } | void>;
+  getArchiveProgressNoteId?(ref: ProgressNoteRestoreRef): Promise<string>;
+  getProjectForNote?(noteId: string): Promise<string>;
+  listDiamondProgressNotes(projectId: string): Promise<SavedProgressNote[]>;
+  createDiamondProgressNote: CreateProgressNote;
   listExistingColoringBooks(): Promise<
     Array<{ id: string; title: string; publisher?: string; illustrator?: string; tags?: string[] }>
   >;
@@ -253,14 +264,8 @@ export interface ArchiveImportAdapter {
   }): Promise<void>;
   reconcileColoringBookMetrics?(bookId: string): Promise<void>;
   appendColoringPagePhotos(pageId: string, photoFiles: File[]): Promise<ColoringPageDTO>;
-  listColoringPageProgressNotes(
-    pageId: string
-  ): Promise<Array<{ content: string; date: string; imageFilename?: string }>>;
-  createColoringPageProgressNote(
-    pageId: string,
-    note: { content: string; date: string },
-    imageFile?: File
-  ): Promise<{ id: string } | void>;
+  listColoringPageProgressNotes(pageId: string): Promise<SavedProgressNote[]>;
+  createColoringPageProgressNote: CreateProgressNote;
 }
 
 function appendIfPresent(formData: FormData, key: string, value: unknown): void {
@@ -289,6 +294,7 @@ async function createDiamondProjectRecord(
   project: ArchiveDiamondProject,
   coverFile: File | undefined,
   archiveProjectId: string | undefined,
+  albumFiles: File[],
   assertSession: () => void
 ): Promise<{ id: string }> {
   const [companyId, artistId] = await Promise.all([
@@ -315,6 +321,7 @@ async function createDiamondProjectRecord(
   appendIfPresent(formData, 'company', companyId);
   appendIfPresent(formData, 'artist', artistId);
   if (coverFile) formData.append('image', coverFile);
+  albumFiles.forEach(file => formData.append('album', file));
 
   assertSession();
   const restored = await ArchiveFilesService.restoreDiamondProject(formData);
@@ -329,39 +336,17 @@ interface TagResolver {
   createTag: (tagData: TagFormValues) => Promise<ServiceResponse<Tag>>;
 }
 
-async function getOrCreateTagIds(
+function getOrCreateTagIds(
   tagNames: string[],
   resolver: TagResolver,
   assertSession: () => void
 ): Promise<string[]> {
-  const existingResponse = await resolver.listTags();
-  if (isServiceResponseError(existingResponse)) {
-    throw existingResponse.error;
-  }
-
-  const byName = new Map(existingResponse.data.map(tag => [tag.name.toLowerCase(), tag.id]));
-  const ids: string[] = [];
-
-  for (const tagName of tagNames) {
-    const trimmed = tagName.trim();
-    if (!trimmed) continue;
-    const existingId = byName.get(trimmed.toLowerCase());
-    if (existingId) {
-      ids.push(existingId);
-      continue;
-    }
-
-    assertSession();
-    const created = await resolver.createTag({
-      name: trimmed,
-      color: DEFAULT_TAG_COLOR_HEX,
-    });
-    if (isServiceResponseError(created)) throw created.error;
-    byName.set(trimmed.toLowerCase(), created.data.id);
-    ids.push(created.data.id);
-  }
-
-  return ids;
+  return resolveTagIds(
+    tagNames,
+    resolver.listTags,
+    ({ name }) => resolver.createTag({ name, color: DEFAULT_TAG_COLOR_HEX }),
+    assertSession
+  );
 }
 
 function getOrCreateDiamondTagIds(
@@ -492,9 +477,45 @@ async function restoreArchiveColoringBookRecord(
 
 function createDefaultArchiveImportAdapter(
   userId: string,
+  archiveFingerprint: string,
   assertSession: () => void
 ): ArchiveImportAdapter {
+  let tokens: FileTokenSession | undefined;
+  async function loadImage(collectionName: string, recordId: string, filename: string) {
+    assertSession();
+    tokens ??= createFileTokenSession(await ArchiveFilesService.getPrivateFileToken());
+    const response = await requestPocketBaseFile({
+      collectionName,
+      recordId,
+      filename,
+      fileToken: await tokens.current(),
+      refreshFileToken: tokens.refresh,
+    });
+    assertSession();
+    if (!response.ok)
+      throw new Error('Could not compare a saved progress photo. Retry the import.');
+    return response.blob();
+  }
+
+  function savedNote(
+    collection: Collections,
+    note: { id: string; content: string; date: string; imageFilename?: string }
+  ): SavedProgressNote {
+    const { id, content, date, imageFilename } = note;
+    return {
+      id,
+      content,
+      date,
+      loadImage: imageFilename ? () => loadImage(collection, id, imageFilename) : undefined,
+    };
+  }
+
   return {
+    getArchiveProgressNoteId: ref => deriveArchiveRecordId(userId, archiveFingerprint, ref),
+    getProjectForNote(noteId) {
+      assertSession();
+      return ProgressNotesService.getProjectForNote(userId, noteId);
+    },
     async listExistingProjects() {
       return (await projectsService.getAllForUser(userId)).map(project => ({
         id: project.id,
@@ -502,8 +523,14 @@ function createDefaultArchiveImportAdapter(
         sourceUrl: project.sourceUrl,
       }));
     },
-    createDiamondProject(project, coverFile, archiveProjectId) {
-      return createDiamondProjectRecord(project, coverFile, archiveProjectId, assertSession);
+    createDiamondProject(project, coverFile, archiveProjectId, albumFiles = []) {
+      return createDiamondProjectRecord(
+        project,
+        coverFile,
+        archiveProjectId,
+        albumFiles,
+        assertSession
+      );
     },
     async addDiamondTags(projectId, tagNames) {
       const tagIds = await getOrCreateDiamondTagIds(tagNames, assertSession);
@@ -515,12 +542,15 @@ function createDefaultArchiveImportAdapter(
         })
       );
     },
-    listDiamondProgressNotes(projectId) {
-      return ProgressNotesService.listByProject(projectId);
+    async listDiamondProgressNotes(projectId) {
+      assertSession();
+      const notes = await ProgressNotesService.listByProject(projectId);
+      return notes.map(note => savedNote(Collections.ProgressNotes, note));
     },
     async createDiamondProgressNote(projectId, note, imageFile) {
       assertSession();
       return ProgressNotesService.create({
+        archiveId: note.archiveId,
         project: projectId,
         content: note.content as MarkdownString,
         date: note.date,
@@ -573,7 +603,7 @@ function createDefaultArchiveImportAdapter(
       });
     },
     getArchiveColoringBookId(archiveFingerprint, archiveBookRef) {
-      return deriveArchiveColoringBookId(userId, archiveFingerprint, archiveBookRef);
+      return deriveArchiveRecordId(userId, archiveFingerprint, archiveBookRef);
     },
     restoreArchiveColoringBook(book, archiveFingerprint, coverFile, options) {
       return restoreArchiveColoringBookRecord(
@@ -619,7 +649,7 @@ function createDefaultArchiveImportAdapter(
       assertSession();
       return ArchiveColorKeysService.restore(pageId, userId, pageRef, keys, archiveFingerprint);
     },
-    async restoreColorReference(pageId, notes, photoPaths, loadPhoto, restoreKey) {
+    async restoreColorReference(pageId, notes, photoPaths, loadPhoto, restoreKey, kind) {
       return restoreArchivedColorReference(
         pageId,
         userId,
@@ -627,6 +657,7 @@ function createDefaultArchiveImportAdapter(
         photoPaths,
         loadPhoto,
         restoreKey,
+        kind,
         assertSession
       );
     },
@@ -636,12 +667,15 @@ function createDefaultArchiveImportAdapter(
         'photos+': photoFiles,
       });
     },
-    listColoringPageProgressNotes(pageId) {
-      return ColoringPageProgressNotesService.listByPage(pageId);
+    async listColoringPageProgressNotes(pageId) {
+      assertSession();
+      const notes = await ColoringPageProgressNotesService.listByPage(pageId);
+      return notes.map(note => savedNote(Collections.ColoringPageProgressNotes, note));
     },
     async createColoringPageProgressNote(pageId, note, imageFile) {
       assertSession();
       return ColoringPageProgressNotesService.create({
+        archiveId: note.archiveId,
         page: pageId,
         content: note.content as MarkdownString,
         date: note.date,
@@ -669,16 +703,6 @@ function duplicateBookKey(book: {
   return `${book.title.trim().toLowerCase()}|${book.publisher?.trim().toLowerCase() ?? ''}|${
     book.illustrator?.trim().toLowerCase() ?? ''
   }`;
-}
-
-function progressNoteKey(note: {
-  content: string;
-  date: string;
-  imageFilename?: string;
-  imagePath?: string;
-}): string {
-  const hasImage = Boolean(note.imageFilename || note.imagePath);
-  return `${note.date}|${note.content.trim()}|${hasImage ? 'image' : 'text'}`;
 }
 
 function coloringMediumKey(medium: { name: string }): string {
@@ -764,10 +788,9 @@ function getMappedPageMediumIds(
   return [];
 }
 
-async function loadPhotoFile(
+async function readPhotoFile(
   zip: JSZip,
   path: string | undefined,
-  targetType: Parameters<typeof preparePhotoFileForUpload>[1],
   warnings: ArchiveWarning[],
   extractionBudget: { expandedBytes: number }
 ): Promise<File | undefined> {
@@ -789,7 +812,12 @@ async function loadPhotoFile(
     MAX_ARCHIVE_EXPANDED_BYTES
   );
   const name = path.split('/').pop() ?? 'imported-photo.jpg';
-  return preparePhotoFileForUpload(new File([blob], name, { type: blob.type }), targetType);
+  return new File([blob], name, { type: blob.type });
+}
+
+async function loadPhotoFile(...args: Parameters<typeof readPhotoFile>): Promise<File | undefined> {
+  const file = await readPhotoFile(...args);
+  return file && preparePhotoFileForUpload(file);
 }
 
 export async function readOrganizedGlitterArchive(file: File): Promise<ArchiveBundle> {
@@ -831,6 +859,11 @@ export async function importArchiveBundle(
 ): Promise<ArchiveImportResult> {
   const extractionBudget = { expandedBytes: 0 };
   const warnings = [...bundle.warnings];
+  const journal = {
+    restoreId: adapter.getArchiveProgressNoteId,
+    hasPhoto: (path: string) => Boolean(bundle.zip.file(path)),
+    loadOriginal: (path: string) => readPhotoFile(bundle.zip, path, warnings, extractionBudget),
+  };
   const result: ArchiveImportResult = {
     success: true,
     createdProjectCount: 0,
@@ -839,6 +872,7 @@ export async function importArchiveBundle(
     importedPhotoCount: 0,
     skippedRecordCount: 0,
     skippedPagePhotoCount: 0,
+    deferredPagePhotoCount: 0,
     matchedExistingRecordCount: 0,
     archiveSchemaVersion: bundle.manifest.schemaVersion,
     refMap: {},
@@ -962,18 +996,33 @@ export async function importArchiveBundle(
         }
         claimedExistingProjectIds.add(existingProject.id);
       }
-      const coverFile = existingProject
-        ? undefined
-        : await loadPhotoFile(
-            bundle.zip,
-            project.coverPhotoPath,
-            'project-cover',
-            warnings,
-            extractionBudget
-          );
-      const created = existingProject
-        ? existingProject
-        : await adapter.createDiamondProject(project, coverFile, checkpoint.projectId || undefined);
+      let created: { id: string } | undefined = existingProject;
+      let createdPhotoCount = 0;
+      if (!created) {
+        const coverFile = await loadPhotoFile(
+          bundle.zip,
+          project.coverPhotoPath,
+          warnings,
+          extractionBudget
+        );
+        const albumFiles: File[] = [];
+        for (const path of project.albumPhotoPaths ?? []) {
+          const file = await loadPhotoFile(bundle.zip, path, warnings, extractionBudget);
+          if (!file) {
+            throw new MissingAlbumPhotoError(
+              `Album photo is missing from this archive: ${path}. Repair the archive and retry this project.`
+            );
+          }
+          albumFiles.push(file);
+        }
+        created = await adapter.createDiamondProject(
+          project,
+          coverFile,
+          checkpoint.projectId || undefined,
+          albumFiles
+        );
+        createdPhotoCount = (coverFile ? 1 : 0) + albumFiles.length;
+      }
       if (checkpoint.projectId && created.id !== checkpoint.projectId) {
         throw new Error(`Archive project ${project.ref} was created with an unexpected identity.`);
       }
@@ -991,7 +1040,7 @@ export async function importArchiveBundle(
       result.refMap[project.ref] = created.id;
       if (wasCreated) {
         result.createdProjectCount += 1;
-        if (coverFile) result.importedPhotoCount += 1;
+        result.importedPhotoCount += createdPhotoCount;
       } else {
         result.matchedExistingRecordCount += 1;
       }
@@ -1006,40 +1055,24 @@ export async function importArchiveBundle(
       }
 
       if (project.progressNotes.length > 0) {
-        const existingNoteKeys = new Set(
-          (await adapter.listDiamondProgressNotes(created.id)).map(progressNoteKey)
-        );
-        for (const note of project.progressNotes) {
-          const noteKey = progressNoteKey(note);
-          if (existingNoteKeys.has(noteKey)) {
-            result.skippedRecordCount += 1;
-            continue;
-          }
-
-          const imageFile = await loadPhotoFile(
-            bundle.zip,
-            note.imagePath,
-            'project-progress-note',
-            warnings,
-            extractionBudget
-          );
-          const createdNote = await adapter.createDiamondProgressNote(
-            created.id,
-            { content: note.content, date: note.date },
-            imageFile
-          );
-          if (createdNote?.id) {
-            result.refMap[note.ref] = createdNote.id;
-          }
-          result.createdProgressNoteCount += 1;
-          if (imageFile) result.importedPhotoCount += 1;
-          existingNoteKeys.add(noteKey);
-        }
+        const parentId = created.id;
+        await restoreProgressNotes({
+          notes: project.progressNotes,
+          projectId: parentId,
+          getProjectForNote: adapter.getProjectForNote,
+          listExisting: () => adapter.listDiamondProgressNotes(parentId),
+          ...journal,
+          create: (note, image) => adapter.createDiamondProgressNote(parentId, note, image),
+          result,
+        });
       }
     } catch (error) {
       captureRecoverableImportError(error, {
         source: 'archive_import',
-        operation: 'import_diamond_project',
+        operation:
+          error instanceof MissingAlbumPhotoError
+            ? 'restore_project_album_photo'
+            : 'import_diamond_project',
         archive_schema_version: result.archiveSchemaVersion,
         status: 'partial',
         failed_count: result.errors.length + 1,
@@ -1086,13 +1119,7 @@ export async function importArchiveBundle(
           : undefined;
       const coverFile =
         shouldUseArchiveRestore || !existingBook
-          ? await loadPhotoFile(
-              bundle.zip,
-              book.coverPhotoPath,
-              'coloring-book-cover',
-              warnings,
-              extractionBudget
-            )
+          ? await loadPhotoFile(bundle.zip, book.coverPhotoPath, warnings, extractionBudget)
           : undefined;
       if (!existingBook && recoveryStore && !recoveryCheckpoint) {
         recoveryCheckpoint = { bookId: '', pages: {} };
@@ -1277,6 +1304,7 @@ export async function importArchiveBundle(
         const skippedPhotoCount = Math.min(createdPage.photos.length, presentPhotoPaths.length);
         const remainingPhotoPaths = presentPhotoPaths.slice(skippedPhotoCount);
         let photoAppendFailed = false;
+        let photoPreparationFailed = false;
         for (
           let batchStart = 0;
           batchStart < remainingPhotoPaths.length;
@@ -1288,19 +1316,29 @@ export async function importArchiveBundle(
               batchStart,
               batchStart + ARCHIVE_PAGE_PHOTO_BATCH_SIZE
             )) {
-              const photoFile = await loadPhotoFile(
-                bundle.zip,
-                path,
-                'coloring-page-photo',
-                warnings,
-                extractionBudget
-              );
-              if (photoFile) photoFiles.push(photoFile);
+              try {
+                const photoFile = await loadPhotoFile(bundle.zip, path, warnings, extractionBudget);
+                if (photoFile) photoFiles.push(photoFile);
+              } catch (error) {
+                const deferredCount = remainingPhotoPaths.length - batchStart - photoFiles.length;
+                const message = `Page ${page.pageNumber} in ${book.title}, ${path}: ${error instanceof Error ? error.message : 'Photo preparation failed'}. Deferred ${deferredCount} photos; repair the source and retry the same archive.`;
+                result.errors.push(message);
+                result.deferredPagePhotoCount += deferredCount;
+                warnings.push({
+                  code: 'failed-coloring-page-photo-preparation',
+                  message,
+                  path,
+                  recordRef: page.ref,
+                });
+                photoPreparationFailed = true;
+                break;
+              }
             }
             if (photoFiles.length > 0) {
               await adapter.appendColoringPagePhotos(createdPage.id, photoFiles);
               result.importedPhotoCount += photoFiles.length;
             }
+            if (photoPreparationFailed) break;
           } catch (error) {
             captureRecoverableImportError(error, {
               source: 'archive_import',
@@ -1336,14 +1374,15 @@ export async function importArchiveBundle(
           });
         }
 
-        if (
-          page.colorReference &&
-          (page.colorReference.notes.trim() || page.colorReference.photoPaths.length)
-        ) {
+        const archivedReferences = [
+          ['strip', page.colorReference],
+          ['swatch', page.swatchReference],
+        ] as const;
+        for (const [kind, reference] of archivedReferences) {
+          if (!reference || !(reference.notes.trim() || reference.photoPaths.length)) continue;
           try {
             if (!adapter.restoreColorReference)
               throw new Error('Color reference restore is unavailable.');
-            const reference = page.colorReference;
             const restored = await adapter.restoreColorReference(
               createdPage.id,
               reference.notes,
@@ -1359,7 +1398,9 @@ export async function importArchiveBundle(
                 );
                 return normalizeImageFile(new File([blob], path.split('/').pop()!));
               },
-              `${fingerprint}:${page.ref}`
+              // Strip keys stay as they were so retrying an older import resumes in place.
+              kind === 'strip' ? `${fingerprint}:${page.ref}` : `${fingerprint}:${page.ref}:swatch`,
+              kind
             );
             applyColorReferenceRestoreProgress(result, reference.ref, restored);
           } catch (error) {
@@ -1371,13 +1412,13 @@ export async function importArchiveBundle(
               failed_count: result.errors.length + 1,
               warning_count: warnings.length,
             });
-            if (error instanceof PartialColorReferenceRestoreError && page.colorReference) {
-              applyColorReferenceRestoreProgress(result, page.colorReference.ref, error);
+            if (error instanceof PartialColorReferenceRestoreError) {
+              applyColorReferenceRestoreProgress(result, reference.ref, error);
             }
             result.errors.push(
               error instanceof Error
                 ? `Page ${page.pageNumber} in ${book.title}: ${error.message}`
-                : `Could not restore color reference for page ${page.pageNumber} in ${book.title}`
+                : `Could not restore ${kind === 'strip' ? 'strip' : 'swatch'} photos for page ${page.pageNumber} in ${book.title}`
             );
           }
         }
@@ -1426,35 +1467,14 @@ export async function importArchiveBundle(
         }
 
         if (page.progressNotes.length > 0) {
-          const existingNoteKeys = new Set(
-            (await adapter.listColoringPageProgressNotes(createdPage.id)).map(progressNoteKey)
-          );
-          for (const note of page.progressNotes) {
-            const noteKey = progressNoteKey(note);
-            if (existingNoteKeys.has(noteKey)) {
-              result.skippedRecordCount += 1;
-              continue;
-            }
-
-            const imageFile = await loadPhotoFile(
-              bundle.zip,
-              note.imagePath,
-              'coloring-page-progress-note',
-              warnings,
-              extractionBudget
-            );
-            const createdNote = await adapter.createColoringPageProgressNote(
-              createdPage.id,
-              { content: note.content, date: note.date },
-              imageFile
-            );
-            if (createdNote?.id) {
-              result.refMap[note.ref] = createdNote.id;
-            }
-            result.createdProgressNoteCount += 1;
-            if (imageFile) result.importedPhotoCount += 1;
-            existingNoteKeys.add(noteKey);
-          }
+          const parentId = createdPage.id;
+          await restoreProgressNotes({
+            notes: page.progressNotes,
+            listExisting: () => adapter.listColoringPageProgressNotes(parentId),
+            ...journal,
+            create: (note, image) => adapter.createColoringPageProgressNote(parentId, note, image),
+            result,
+          });
         }
       }
       if (archiveRestore && adapter.reconcileColoringBookMetrics) {
@@ -1506,7 +1526,7 @@ export async function importOrganizedGlitterArchive(
   const { userId } = importSession;
   return withArchiveImportLock(`organized-glitter:archive-import:${userId}`, async () => {
     assertSession();
-    const adapter = createDefaultArchiveImportAdapter(userId, assertSession);
+    const adapter = createDefaultArchiveImportAdapter(userId, archiveFingerprint, assertSession);
     const recoveryStore = createArchiveImportRecoveryStore(userId, archiveFingerprint);
     return importArchiveBundle({ ...bundle, archiveFingerprint }, adapter, recoveryStore);
   });

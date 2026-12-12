@@ -220,6 +220,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
     if (!project || typeof project !== 'object') continue;
     if ('progressNotes' in project) addNested(project.progressNotes, 'progress notes');
     if ('tags' in project) addNested(project.tags, 'tags');
+    if ('albumPhotoPaths' in project) addNested(project.albumPhotoPaths, 'album photo paths');
   }
   for (const book of Array.isArray(manifest.coloringBooks) ? manifest.coloringBooks : []) {
     if (!book || typeof book !== 'object') continue;
@@ -250,13 +251,12 @@ export function assertArchiveManifestRecordLimits(manifest: {
           );
       }
       if ('mediumRefs' in page) addNested(page.mediumRefs, 'medium references');
-      if (
-        'colorReference' in page &&
-        page.colorReference &&
-        typeof page.colorReference === 'object' &&
-        'photoPaths' in page.colorReference
-      ) {
-        addNested(page.colorReference.photoPaths, 'swatch photo paths');
+      for (const reference of [
+        'colorReference' in page ? page.colorReference : undefined,
+        'swatchReference' in page ? page.swatchReference : undefined,
+      ]) {
+        if (reference && typeof reference === 'object' && 'photoPaths' in reference)
+          addNested(reference.photoPaths, 'swatch photo paths');
       }
     }
   }

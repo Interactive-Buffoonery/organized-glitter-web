@@ -41,6 +41,13 @@ export const useProjectUpdateUnified = () => {
         throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
       }
 
+      if (input.archivePreviousImage && (input.imageFile || input.imageRemoved)) {
+        const archive = await projectsService.buildCoverArchiveFields(input.projectId);
+        for (const [key, value] of Object.entries(archive)) {
+          for (const item of Array.isArray(value) ? value : [value]) formData.append(key, item);
+        }
+      }
+
       logFormData(formData, `Project Update: ${input.projectId}`);
       const project = await projectsService.update(
         input.projectId,
@@ -151,8 +158,11 @@ export const useProjectUpdateUnified = () => {
         queryClient.invalidateQueries({
           queryKey: queryKeys.projects.detail(input.projectId),
         });
+        if (input.imageFile || input.imageRemoved) {
+          queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.lists() });
+        }
       } catch (error) {
-        logger.error('Project detail refresh failed after update', error);
+        logger.error('Project cache refresh failed after update', error);
       }
     },
     retry: false,

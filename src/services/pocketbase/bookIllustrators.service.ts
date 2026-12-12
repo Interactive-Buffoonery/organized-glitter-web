@@ -3,7 +3,7 @@
  * @author @serabi
  */
 
-import { ClientResponseError } from 'pocketbase';
+import { bookNameResolver } from './bookTaxonomy';
 import { pb } from '@/lib/pocketbase';
 import { Collections, BookIllustratorsResponse } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
@@ -33,6 +33,8 @@ function toDTO(record: BookIllustratorsResponse): BookIllustratorDTO {
     updatedAt: record.updated,
   };
 }
+
+const resolveName = bookNameResolver(Collections.BookIllustrators);
 
 export class BookIllustratorsService {
   static async list(
@@ -64,57 +66,11 @@ export class BookIllustratorsService {
     }, 'BookIllustrators.getById');
   }
 
-  static async findByName(name: string, userId?: string): Promise<BookIllustratorDTO | null> {
-    const resolvedUserId = userId ?? requireUserId();
-    try {
-      const record = await pb
-        .collection(Collections.BookIllustrators)
-        .getFirstListItem(
-          pb.filter('user = {:userId} && name = {:name}', { userId: resolvedUserId, name })
-        );
-      return toDTO(record);
-    } catch (error) {
-      if (error instanceof ClientResponseError && error.status === 404) return null;
-      const handled = ErrorHandler.handleError(error, 'BookIllustrators.findByName');
-      if (handled.type === 'not_found') return null;
-      throw handled;
-    }
-  }
-
-  static async create(
-    data: { name: string },
-    expectedUserId?: string
-  ): Promise<BookIllustratorDTO> {
-    const userId = requireUserId(expectedUserId);
-    return ErrorHandler.handleAsync(async () => {
-      const name = data.name.trim();
-      const existing = await this.findByName(name, userId);
-      if (existing) {
-        throw ErrorHandler.createError(
-          'validation',
-          `An illustrator named "${name}" already exists`,
-          false,
-          {
-            field: 'name',
-          }
-        );
-      }
-      const record = await pb
-        .collection(Collections.BookIllustrators)
-        .create({ name, user: userId });
-      return toDTO(record);
-    }, 'BookIllustrators.create');
-  }
-
   static async createIfNotExists(
     data: { name: string },
     expectedUserId?: string
   ): Promise<BookIllustratorDTO> {
-    const userId = requireUserId(expectedUserId);
-    const name = data.name.trim();
-    const existing = await this.findByName(name, userId);
-    if (existing) return existing;
-    return this.create({ name }, userId);
+    return toDTO(await resolveName({ name: data.name }, expectedUserId));
   }
 
   static async update(id: string, data: Partial<{ name: string }>): Promise<BookIllustratorDTO> {

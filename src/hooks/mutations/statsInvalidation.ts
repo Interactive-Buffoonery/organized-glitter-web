@@ -9,16 +9,19 @@ const diamondProjections = new Set([
   'availableYears',
   'summary',
   'completionsByMonth',
+  'completedKitsInMonth',
   'completionsYearly',
   'completionTimes',
   'collection',
   'artistProjectCounts',
+  'companyProjectCounts',
 ]);
 
 const coloringProjections = new Set([
   'overview',
   'coloringSummary',
   'coloringCompletionsByMonth',
+  'completedPagesInMonth',
   'coloringCompletionsYearly',
   'coloringCompletionTimes',
   'coloringCollection',

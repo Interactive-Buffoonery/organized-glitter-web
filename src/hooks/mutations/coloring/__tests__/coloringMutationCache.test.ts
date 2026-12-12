@@ -1,13 +1,16 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getColoringPageCommandEffects } from '@/features/coloring-progress/coloringProgressCommands';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import { DEFAULT_RANDOMIZER_ELIGIBILITY } from '@/types/randomizer';
 
 import {
   beginColoringPageMutation,
   cacheUpdatedColoringPage,
+  clearDeletedColoringBook,
+  refreshColoringBookAfterFormSave,
   restoreColoringPage,
 } from '../coloringMutationCache';
 
@@ -23,6 +26,20 @@ const page = {
 } as ColoringPageDTO;
 
 describe('coloring mutation cache', () => {
+  it('refreshes coloring randomizer targets after a book save', async () => {
+    const client = makeClient();
+    const key = queryKeys.randomizerTargets.list(
+      'example-user',
+      'coloring-book',
+      DEFAULT_RANDOMIZER_ELIGIBILITY
+    );
+    client.setQueryData(key, []);
+
+    await refreshColoringBookAfterFormSave(client, 'book-1', 'update');
+
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
   it('restores the prior page after an optimistic update fails', async () => {
     const client = makeClient();
     const key = queryKeys.coloring.pages.detail(page.id);
@@ -68,5 +85,33 @@ describe('coloring mutation cache', () => {
       queryKey: queryKeys.coloring.books.detail(page.bookId),
     });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.lists() });
+  });
+
+  it('clears the deleted book pages and photo maps without touching other books', async () => {
+    const client = makeClient();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const detailKey = queryKeys.coloring.pages.detail(page.id);
+    const pagesKey = queryKeys.coloring.pages.book('book-1');
+    const photosKey = queryKeys.coloring.pages.bookPhotos('book-1', 'user-1');
+    const otherPhotosKey = queryKeys.coloring.pages.bookPhotos('book-2', 'user-1');
+    client.setQueryData(detailKey, page);
+    client.setQueryData(pagesKey, [page]);
+    client.setQueryData(photosKey, { [page.id]: 'photo.jpg' });
+    client.setQueryData(otherPhotosKey, { 'page-2': 'other.jpg' });
+    const unsubscribe = new QueryObserver(client, {
+      queryKey: photosKey,
+      queryFn: () => ({}),
+    }).subscribe(() => undefined);
+
+    await clearDeletedColoringBook(client, 'book-1');
+    await vi.waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.notesFeed.all })
+    );
+
+    expect(client.getQueryData(detailKey)).toBeUndefined();
+    expect(client.getQueryData(pagesKey)).toBeUndefined();
+    expect(client.getQueryData(photosKey)).toEqual({});
+    expect(client.getQueryData(otherPhotosKey)).toEqual({ 'page-2': 'other.jpg' });
+    unsubscribe();
   });
 });

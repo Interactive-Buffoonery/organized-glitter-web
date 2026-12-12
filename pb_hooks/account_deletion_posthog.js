@@ -256,6 +256,10 @@ function processJob(app, claim, config) {
     if (entries.length > 1 || entries.some(entry => entry.person_uuid !== target.personId))
       throw failure('vendor_shape', true);
     if (entries.length) {
+      if (!target.eventStatusSeen) {
+        target.eventStatusSeen = true;
+        if (!updateClaim(app, claim, job => job.set('posthog_target', target))) return;
+      }
       // The vendor deduplicates AsyncDeletion by person UUID and DELETE returns
       // no operation ID. This adapter establishes no fresh event coverage,
       // profile absence or recording verification. Keep the target unresolved.
@@ -269,6 +273,8 @@ function processJob(app, claim, config) {
       }
       throw failure('verification_pending');
     }
+    // A disappearing row cannot authorize deletion of a recreated person.
+    if (target.eventStatusSeen) throw failure('verification_attribution', true);
     // A retry must not erase identities merged since the saved snapshot.
     // Refresh the same UUID, preserve every earlier ID, and reject unsafe changes.
     let fresh;

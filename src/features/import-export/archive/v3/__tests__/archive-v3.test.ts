@@ -240,6 +240,20 @@ describe('v3 validation', () => {
     await mutate(m);
     expect(() => validateArchiveManifestV3(m)).toThrow(pattern);
   });
+  it('accepts acrylic gel pen mediums', async () => {
+    const plan = await prepareArchivePlan(
+      [
+        {
+          itemId: 'coloring-medium:gel',
+          kind: 'coloring-medium',
+          metadata: { name: 'Gel pens', type: 'acrylic_gel_pen' },
+          assets: [],
+        },
+      ],
+      { backupId, exportedAt, targetBytes: 10000, hardLimitBytes: 10000 }
+    );
+    expect(() => validateArchiveManifestV3(plan.parts[0].manifest)).not.toThrow();
+  });
   it('rejects wrong asset byte length and raw digest', async () => {
     const m = await fixture(),
       descriptor = m.items[0].assets[0],

@@ -20,7 +20,7 @@ import { pb } from '@/lib/pocketbase';
 import { Tag, TagFormValues, TagFilterOptions } from '@/types/tag';
 import { ServiceResponse, createSuccessResponse, createErrorResponse } from '@/types/shared';
 import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
-import { Collections, ProjectTagsResponse, TagsResponse } from '@/types/pocketbase.types';
+import { Collections, TagsResponse } from '@/types/pocketbase.types';
 import { isAuthenticated, getCurrentUserId } from '@/services/auth';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import { createLogger } from '@/utils/logger';
@@ -126,26 +126,12 @@ export class TagService {
   }
 
   /**
-   * Create new tag with secure validation
+   * Create new tag. PocketBase rejects names that match an existing tag, ignoring case.
    */
   static async createTag(tagData: TagFormValues): Promise<ServiceResponse<Tag>> {
     return withAuthentication(async (userId: string) => {
       try {
         const trimmedName = tagData.name.trim();
-
-        // Check for existing tag with the same name for this user
-        try {
-          const existingTags = await pb.collection(Collections.Tags).getList(1, 1, {
-            filter: pb.filter('user = {:userId} && name = {:name}', { userId, name: trimmedName }),
-          });
-
-          if (existingTags.items.length > 0) {
-            return createErrorResponse(new Error(`A tag named "${trimmedName}" already exists`));
-          }
-        } catch (error) {
-          logger.error('Error checking for existing tag:', error);
-          return createErrorResponse(new Error('Failed to check for existing tags'));
-        }
 
         // Generate slug client-side using shared utility
         const slug = generateSlug(trimmedName);
@@ -170,74 +156,13 @@ export class TagService {
       } catch (error) {
         logger.error('Unexpected error during tag creation:', error);
 
-        // Check if it's a duplicate error
-        if (error instanceof Error && error.message.includes('duplicate')) {
-          return createErrorResponse(
-            new Error(`A tag named "${tagData.name.trim()}" already exists`)
-          );
-        }
-
         return createErrorResponse(error as Error);
       }
     });
   }
 
   /**
-   * Get tags for specific project with security validation
-   */
-  static async getProjectTags(projectId: string): Promise<ServiceResponse<Tag[]>> {
-    logger.debug('Attempting to fetch tags for project:', { projectId });
-    return withAuthentication(async (userId: string) => {
-      try {
-        // Verify the current user has access to this project
-        try {
-          const project = await pb.collection(Collections.Projects).getOne(projectId, {
-            fields: 'id,user',
-          });
-
-          if (project.user !== userId) {
-            return createErrorResponse(new Error('Unauthorized access to project'));
-          }
-        } catch (error) {
-          logger.error('Error verifying project access:', error);
-          return createErrorResponse(new Error('Project not found or access denied'));
-        }
-
-        // Get project tags with expanded tag data
-        interface ProjectTagWithExpand extends ProjectTagsResponse {
-          expand?: {
-            tag?: TagsResponse;
-          };
-        }
-
-        const projectTags = await pb
-          .collection(Collections.ProjectTags)
-          .getList<ProjectTagWithExpand>(1, 200, {
-            filter: pb.filter('project = {:projectId}', { projectId }),
-            expand: 'tag',
-          });
-
-        const tags: Tag[] = [];
-        projectTags.items.forEach(pt => {
-          if (pt.expand?.tag) {
-            tags.push(transformPbTagToTag(pt.expand.tag));
-          }
-        });
-
-        logger.debug('Successfully fetched tags for project:', {
-          projectId,
-          tagCount: tags.length,
-        });
-        return createSuccessResponse(tags);
-      } catch (error) {
-        logger.error('Error fetching project tags:', error);
-        return createErrorResponse(error as Error);
-      }
-    });
-  }
-
-  /**
-   * Update tag with secure validation and duplicate checking
+   * Update tag with secure validation. PocketBase rejects duplicate names.
    */
   static async updateTag(
     tagId: string,
@@ -263,24 +188,6 @@ export class TagService {
         if (updates.name !== undefined) {
           const trimmedName = updates.name.trim();
 
-          // Check for existing tag with the same name for this user (excluding current tag)
-          try {
-            const existingTags = await pb.collection(Collections.Tags).getList(1, 1, {
-              filter: pb.filter('user = {:userId} && name = {:name} && id != {:tagId}', {
-                userId,
-                name: trimmedName,
-                tagId,
-              }),
-            });
-
-            if (existingTags.items.length > 0) {
-              return createErrorResponse(new Error(`A tag named "${trimmedName}" already exists`));
-            }
-          } catch (error) {
-            logger.error('Error checking for existing tag during update:', error);
-            return createErrorResponse(new Error('Failed to check for existing tags'));
-          }
-
           updateData.name = trimmedName;
           updateData.slug = generateSlug(trimmedName);
         }
@@ -295,12 +202,6 @@ export class TagService {
         return createSuccessResponse(tag);
       } catch (error) {
         logger.error('Error updating tag:', error);
-
-        // Check if it's a duplicate error
-        if (error instanceof Error && error.message.includes('duplicate')) {
-          const tagName = updates.name?.trim() || 'this tag';
-          return createErrorResponse(new Error(`A tag named "${tagName}" already exists`));
-        }
 
         return createErrorResponse(error as Error);
       }
@@ -412,39 +313,6 @@ export class TagService {
         return createSuccessResponse(undefined);
       } catch (error) {
         logger.error('Error removing tag from project:', error);
-        return createErrorResponse(error as Error);
-      }
-    });
-  }
-
-  /**
-   * Get tag statistics including project count
-   */
-  static async getTagStats(tagId: string): Promise<ServiceResponse<{ projectCount: number }>> {
-    return withAuthentication(async (userId: string) => {
-      try {
-        // Verify the tag belongs to the current user
-        try {
-          const tag = await pb.collection(Collections.Tags).getOne(tagId, {
-            fields: 'id,user',
-          });
-
-          if (tag.user !== userId) {
-            return createErrorResponse(new Error('Unauthorized access to tag'));
-          }
-        } catch (_error) {
-          return createErrorResponse(new Error('Tag not found or access denied'));
-        }
-
-        // Count projects using this tag
-        const projectTags = await pb.collection(Collections.ProjectTags).getList(1, 1, {
-          filter: pb.filter('tag = {:tagId}', { tagId }),
-          fields: 'id',
-        });
-
-        return createSuccessResponse({ projectCount: projectTags.totalItems });
-      } catch (error) {
-        logger.error('Error getting tag stats:', error);
         return createErrorResponse(error as Error);
       }
     });

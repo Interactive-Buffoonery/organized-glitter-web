@@ -7,11 +7,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Pencil } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { useUpdateCompany } from '@/hooks/mutations/useCompanyMutations';
 import FormField from '@/components/projects/form/FormField';
@@ -22,29 +21,18 @@ interface EditCompanyDialogProps {
     name: string;
     website_url: string | null;
   };
+  onClose: () => void;
+  onCloseAutoFocus: (event: Event) => void;
 }
 
-const EditCompanyDialog = ({ company }: EditCompanyDialogProps) => {
-  const [companyName, setCompanyName] = useState('');
-  const [companyUrl, setCompanyUrl] = useState('');
+const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDialogProps) => {
+  const [companyName, setCompanyName] = useState(company.name);
+  const [companyUrl, setCompanyUrl] = useState(company.website_url || '');
   const [urlError, setUrlError] = useState('');
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const isUpdatingRef = useRef(false);
-  const editSessionRef = useRef(0);
   const updateCompanyMutation = useUpdateCompany();
   const isUpdatePending = isUpdating || updateCompanyMutation.isPending;
-
-  const handleOpenChange = (open: boolean) => {
-    if (open && (isUpdatingRef.current || updateCompanyMutation.isPending)) return;
-    editSessionRef.current += 1;
-    if (open) {
-      setCompanyName(company.name);
-      setCompanyUrl(company.website_url || '');
-      setUrlError('');
-    }
-    setIsDialogOpen(open);
-  };
 
   const validateUrl = (url: string) => {
     if (!url) return true; // Empty URL is valid (optional field)
@@ -86,7 +74,6 @@ const EditCompanyDialog = ({ company }: EditCompanyDialogProps) => {
     if (isUpdatingRef.current) return;
     isUpdatingRef.current = true;
     setIsUpdating(true);
-    const editSession = editSessionRef.current;
 
     try {
       await updateCompanyMutation.mutateAsync({
@@ -97,9 +84,7 @@ const EditCompanyDialog = ({ company }: EditCompanyDialogProps) => {
         },
       });
 
-      if (editSession === editSessionRef.current) {
-        handleOpenChange(false);
-      }
+      onClose();
     } catch {
       // Error handling is done in the mutation hook
     } finally {
@@ -109,19 +94,23 @@ const EditCompanyDialog = ({ company }: EditCompanyDialogProps) => {
   };
 
   return (
-    <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={isUpdatePending}
-          className="text-primary hover:bg-primary/10 hover:text-primary"
-        >
-          <Pencil className="size-4" />
-          <span className="sr-only">Edit</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent layout="keyboard-safe">
+    <Dialog
+      open
+      onOpenChange={open => {
+        if (!open && !isUpdatingRef.current) onClose();
+      }}
+    >
+      <DialogContent
+        layout="keyboard-safe"
+        showCloseButton={!isUpdatePending}
+        onCloseAutoFocus={onCloseAutoFocus}
+        onEscapeKeyDown={event => {
+          if (isUpdatingRef.current) event.preventDefault();
+        }}
+        onInteractOutside={event => {
+          if (isUpdatingRef.current) event.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Edit Company</DialogTitle>
           <DialogDescription>

@@ -441,13 +441,6 @@ export class ErrorHandler {
   }
 
   /**
-   * Check if an error is retryable
-   */
-  static isRetryable(error: PocketBaseError): boolean {
-    return error.retryable;
-  }
-
-  /**
    * Get user-friendly error message
    */
   static getUserMessage(error: PocketBaseError): string {
@@ -493,37 +486,5 @@ export class ErrorHandler {
     } catch (error) {
       throw this.handleError(error, context);
     }
-  }
-
-  /**
-   * Retry an operation with exponential backoff
-   */
-  static async retryOperation<T>(
-    operation: () => Promise<T>,
-    maxRetries: number = 3,
-    baseDelay: number = 1000,
-    context?: string
-  ): Promise<T> {
-    let lastError: PocketBaseError;
-
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        return await operation();
-      } catch (error) {
-        lastError = this.handleError(error, context);
-
-        if (!this.isRetryable(lastError) || attempt === maxRetries) {
-          throw lastError;
-        }
-
-        const delay = baseDelay * Math.pow(2, attempt);
-        logger.debug(
-          `Retrying operation after ${delay}ms (attempt ${attempt + 1}/${maxRetries + 1})`
-        );
-        await new Promise(resolve => setTimeout(resolve, delay));
-      }
-    }
-
-    throw lastError!;
   }
 }

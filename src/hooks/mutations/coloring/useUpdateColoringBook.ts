@@ -31,10 +31,12 @@ interface Context {
   previousBook?: ColoringBookDTO;
 }
 
-export function useUpdateColoringBook() {
+export function useUpdateColoringBook(
+  label: 'coloring_book_update' | 'coloring_book_status_update' = 'coloring_book_update'
+) {
   const queryClient = useQueryClient();
   return useMutation<SaveBookWithTagsResult, Error, UpdateColoringBookVariables, Context>({
-    meta: { label: 'coloring_book_update' },
+    meta: { label },
     mutationFn: ({ bookId, patch, tagIds, onConfirmedSave, expectedRevision }) => {
       if (expectedRevision !== undefined) {
         return ColoringService.updateBookWithTags(

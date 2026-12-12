@@ -2,14 +2,22 @@ import { useState } from 'react';
 import { ProjectCreateDTO } from '@/types/project';
 import { ProjectDTO } from '@/services/types';
 import { isAuthenticated, getCurrentUser } from '@/services/auth';
-import { isSessionChangedError } from '@/services/auth/sessionRecovery';
+import { isSessionChangedError, SessionChangedError } from '@/services/auth/sessionRecovery';
+import {
+  captureSessionIdentity,
+  isCurrentSessionIdentity,
+  type SessionIdentity,
+} from '@/services/auth/sessionIdentity';
+import {
+  assertImportSession,
+  queuedImportSessionRequest,
+} from '@/features/import-export/csv/importSession';
 import { getErrorMessage } from '@/services/errors';
 import { CompaniesService } from '@/services/pocketbase/companies.service';
 import { ArtistsService } from '@/services/pocketbase/artists.service';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import { TagService } from '@/services/pocketbase/tags.service';
 import { createLogger } from '@/utils/logger';
-import { queuedPbRequest } from '@/utils/error/rateLimit';
 
 const logger = createLogger('ImportCreateProject');
 
@@ -42,11 +50,14 @@ export interface ProjectCreationResult {
 export const useImportCreateProject = () => {
   const [loading, setLoading] = useState(false);
 
-  const createProject = async (data: ProjectCreateDTO): Promise<ProjectCreationResult> => {
+  const createProject = async (
+    data: ProjectCreateDTO,
+    sessionIdentity: SessionIdentity = captureSessionIdentity()
+  ): Promise<ProjectCreationResult> => {
     setLoading(true);
 
     try {
-      // Get current user
+      assertImportSession(sessionIdentity);
       if (!isAuthenticated()) {
         logger.error('No user found when creating project');
         throw new Error('User not authenticated');
@@ -58,6 +69,11 @@ export const useImportCreateProject = () => {
         throw new Error('User not authenticated');
       }
       const userId = user.id;
+      if (data.userId !== userId || sessionIdentity.accountId !== userId) {
+        throw new SessionChangedError();
+      }
+      const request = <T>(operation: () => Promise<T>) =>
+        queuedImportSessionRequest(sessionIdentity, operation);
 
       // Prepare data object for PocketBase
       // Only include fields that exist in the database schema
@@ -86,12 +102,12 @@ export const useImportCreateProject = () => {
       // Resolve company ID if company name is provided
       if (data.company && data.company !== 'other') {
         try {
-          const existing = await queuedPbRequest(() => CompaniesService.findByName(data.company!));
+          const existing = await request(() => CompaniesService.findByName(data.company!));
           if (existing) {
             projectData.company = existing.id;
           } else {
-            const newCompany = await queuedPbRequest(() =>
-              CompaniesService.create({ name: data.company! })
+            const newCompany = await request(() =>
+              CompaniesService.create({ name: data.company! }, sessionIdentity)
             );
             projectData.company = newCompany.id;
           }
@@ -104,12 +120,12 @@ export const useImportCreateProject = () => {
       // Resolve artist ID if artist name is provided
       if (data.artist && !['other', 'unknown'].includes(data.artist)) {
         try {
-          const existing = await queuedPbRequest(() => ArtistsService.findByName(data.artist!));
+          const existing = await request(() => ArtistsService.findByName(data.artist!));
           if (existing) {
             projectData.artist = existing.id;
           } else {
-            const newArtist = await queuedPbRequest(() =>
-              ArtistsService.create({ name: data.artist! })
+            const newArtist = await request(() =>
+              ArtistsService.create({ name: data.artist! }, sessionIdentity)
             );
             projectData.artist = newArtist.id;
           }
@@ -120,7 +136,7 @@ export const useImportCreateProject = () => {
       }
 
       // Save new project to PocketBase
-      const newProject = await queuedPbRequest(() => projectsService.create(projectData));
+      const newProject = await request(() => projectsService.create(projectData));
 
       if (!newProject || !newProject.id) {
         logger.error('Project creation failed: no valid project data returned', {
@@ -155,14 +171,17 @@ export const useImportCreateProject = () => {
           logger.debug(`Attempting to link tag ${tagId} to project ${newProject.id}`);
 
           try {
-            await queuedPbRequest(() =>
-              TagService.addTagToProject(newProject.id, tagId).then(r => {
+            await request(() =>
+              TagService.addTagToProject(newProject.id, tagId, () =>
+                isCurrentSessionIdentity(sessionIdentity)
+              ).then(r => {
                 if (r.status === 'error') throw r.error;
               })
             );
             logger.debug(`Successfully linked tag ${tagId} to project ${newProject.id}`);
             tagResults.successfulTags++;
           } catch (linkError) {
+            if (isSessionChangedError(linkError)) throw linkError;
             logger.error(`Error linking tag ${tagId} to project ${newProject.id}`, linkError, {
               project: newProject.id,
               tag: tagId,

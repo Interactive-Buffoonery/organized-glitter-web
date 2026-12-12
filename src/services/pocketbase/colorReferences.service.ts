@@ -1,9 +1,14 @@
 import { pb } from '@/lib/pocketbase';
 import { getCurrentUserId } from '@/services/auth';
 import { colorReferenceNotesSchema } from '@/schemas/colorReferenceSchema';
-import type { ColoringPageColorReferencesResponse } from '@/types/pocketbase.types';
+import type {
+  ColoringPageColorReferencesKindOptions,
+  ColoringPageColorReferencesResponse,
+} from '@/types/pocketbase.types';
 
 export type ColorReference = ColoringPageColorReferencesResponse;
+/** `strip` is the printed color strip; `swatch` is the user's own swatch sheet. */
+export type ColorReferenceKind = ColoringPageColorReferencesKindOptions;
 export type ColorReferenceChange =
   | { action: 'notes'; notes: string; baselineNotes: string }
   | { action: 'photos'; files: File[]; requestId: string }
@@ -17,10 +22,16 @@ function requireOwner(userId: string) {
 
 export type ColorReferenceRestoreResult = { referenceId: string; addedPhotoCount: number };
 
-async function submitChange(pageId: string, userId: string, change: ColorReferenceChange) {
+async function submitChange(
+  pageId: string,
+  userId: string,
+  change: ColorReferenceChange,
+  kind: ColorReferenceKind
+) {
   requireOwner(userId);
   const body = new FormData();
   body.set('action', change.action);
+  body.set('kind', kind);
   if ('notes' in change) {
     body.set('notes', colorReferenceNotesSchema.parse(change.notes));
     body.set('baselineNotes', 'baselineNotes' in change ? change.baselineNotes : '');
@@ -41,10 +52,18 @@ async function submitChange(pageId: string, userId: string, change: ColorReferen
 }
 
 export const ColorReferencesService = {
-  async get(pageId: string, userId: string): Promise<ColorReference | null> {
+  async get(
+    pageId: string,
+    userId: string,
+    kind: ColorReferenceKind
+  ): Promise<ColorReference | null> {
     requireOwner(userId);
     const records = await pb.collection('coloring_page_color_references').getList(1, 1, {
-      filter: pb.filter('page = {:page} && user = {:user}', { page: pageId, user: userId }),
+      filter: pb.filter('page = {:page} && user = {:user} && kind = {:kind}', {
+        page: pageId,
+        user: userId,
+        kind,
+      }),
     });
     requireOwner(userId);
     return records.items[0] ?? null;
@@ -58,16 +77,18 @@ export const ColorReferencesService = {
   async save(
     pageId: string,
     userId: string,
-    change: ColorReferenceChange
+    change: ColorReferenceChange,
+    kind: ColorReferenceKind
   ): Promise<ColorReference | null> {
-    return (await submitChange(pageId, userId, change)).reference;
+    return (await submitChange(pageId, userId, change, kind)).reference;
   },
   async restore(
     pageId: string,
     userId: string,
-    change: Extract<ColorReferenceChange, { action: 'restore' }>
+    change: Extract<ColorReferenceChange, { action: 'restore' }>,
+    kind: ColorReferenceKind
   ): Promise<ColorReferenceRestoreResult> {
-    const result = await submitChange(pageId, userId, change);
+    const result = await submitChange(pageId, userId, change, kind);
     if (
       !result.reference ||
       typeof result.addedPhotoCount !== 'number' ||
@@ -85,6 +106,7 @@ export const ColorReferencesService = {
     return reference.photos.map(filename => ({
       filename,
       thumbnail: pb.files.getURL(reference, filename, { thumb: '320x320f' }),
+      tile: pb.files.getURL(reference, filename, { thumb: '640x0' }),
       original: pb.files.getURL(reference, filename),
     }));
   },

@@ -1,17 +1,18 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { AuthMenu } from './AuthMenu';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { cn } from '@/lib/utils';
-import { APP_NAV_ITEMS } from './navItems';
+import { APP_NAV_ITEMS, isNavigationItemActive } from './navItems';
 import { createAvatarConfig } from '@/utils/image/avatarUtils';
 import { resolveFileUrl } from '@/lib/pocketbase';
 import { getPageScrollY } from '@/utils/scrollPosition';
 
 interface SiteHeaderProps {
   currentPage?: string;
+  authPending?: boolean;
 }
 
 /**
@@ -22,10 +23,10 @@ interface SiteHeaderProps {
  * @param currentPage - Optional name of the current page; when `'Login'` or `'Register'` and the user is not authenticated, the header shows only the theme toggle instead of login/register buttons.
  * @returns The site header element containing the brand link, authentication/menu controls, and theme toggle.
  */
-export function SiteHeader({ currentPage = '' }: SiteHeaderProps) {
+export function SiteHeader({ currentPage = '', authPending = false }: SiteHeaderProps) {
   const { user } = useAuth();
   const location = useLocation();
-  const isLoggedIn = !!user;
+  const isLoggedIn = !authPending && !!user;
   const [logoFailed, setLogoFailed] = useState(false);
   const [scrolled, setScrolled] = useState(() => getPageScrollY() > 20);
 
@@ -36,8 +37,24 @@ export function SiteHeader({ currentPage = '' }: SiteHeaderProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Bars that stick below the header read its live height, including the top safe area.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() =>
+      root.setProperty('--site-header-total-height', `${header.offsetHeight}px`)
+    );
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--site-header-total-height');
+    };
+  }, []);
+
   const isAuthPage = currentPage === 'Login' || currentPage === 'Register';
-  const shouldShowMobileBrandTitle = isLoggedIn || isAuthPage || logoFailed;
+  const shouldShowMobileBrandTitle = authPending || isLoggedIn || isAuthPage || logoFailed;
 
   const avatarConfig = useMemo(() => {
     if (!user) return undefined;
@@ -50,6 +67,7 @@ export function SiteHeader({ currentPage = '' }: SiteHeaderProps) {
 
   return (
     <header
+      ref={headerRef}
       className={cn(
         'site-header-safe-area sticky top-0 z-40 transition-colors duration-200',
         scrolled
@@ -88,10 +106,7 @@ export function SiteHeader({ currentPage = '' }: SiteHeaderProps) {
             className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex"
           >
             {APP_NAV_ITEMS.map(({ path, label }) => {
-              const isActive =
-                path === '/dashboard'
-                  ? location.pathname === '/dashboard' || location.pathname === '/coloring'
-                  : location.pathname === path;
+              const isActive = isNavigationItemActive(path, location.pathname);
 
               return (
                 <Link
@@ -113,7 +128,9 @@ export function SiteHeader({ currentPage = '' }: SiteHeaderProps) {
         )}
 
         <div className="flex items-center gap-2">
-          {isLoggedIn && avatarConfig ? (
+          {authPending ? (
+            <ThemeToggle />
+          ) : isLoggedIn && avatarConfig ? (
             <>
               <div className="hidden items-center gap-2 lg:flex">
                 <AuthMenu

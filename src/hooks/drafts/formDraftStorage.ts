@@ -2,7 +2,13 @@ const DRAFT_PREFIX = 'og:form-draft:v1:';
 const GENERATION_PREFIX = 'og:form-draft-generation:v1:';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type DraftKind = 'project-new' | 'project-edit' | 'coloring-book-new' | 'coloring-book-edit';
+export type DraftKind =
+  | 'project-new'
+  | 'project-edit'
+  | 'coloring-book-new'
+  | 'coloring-book-edit'
+  | 'kit-progress-edit'
+  | 'coloring-progress-edit';
 
 export interface DraftIdentity {
   backendUrl: string;

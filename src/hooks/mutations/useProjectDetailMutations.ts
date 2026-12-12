@@ -1,3 +1,4 @@
+import type { ProgressNoteChanges } from '@/types/project';
 import { notify } from '@/lib/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ProgressNotesService } from '@/services/pocketbase/progressNotes.service';
@@ -200,15 +201,14 @@ export const useUpdateProgressNoteMutation = () => {
     meta: { label: 'progress_note_update' },
     mutationFn: async ({
       noteId,
-      content,
+      changes,
     }: {
       noteId: string;
       projectId: string;
-      content: MarkdownString;
-    }) => {
-      return await ProgressNotesService.updateContent(noteId, content);
-    },
-    onSuccess: async (_, { projectId }) => {
+      changes: ProgressNoteChanges;
+    }) => ProgressNotesService.update(noteId, changes),
+    onSuccess: async (_, { projectId, changes }) => {
+      if (changes.date) invalidateStatsQueries(queryClient, 'overview');
       await invalidateProjectDetailAndProgressNotes(queryClient, projectId);
 
       notify({
@@ -374,6 +374,7 @@ export const useDeleteProjectMutation = () => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       invalidateStatsQueries(queryClient, 'diamond');
+      await invalidateNotesFeedQueries(queryClient);
     },
     onError: error => {
       handleMutationError(error, 'delete project');

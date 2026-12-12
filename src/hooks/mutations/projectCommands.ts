@@ -32,6 +32,7 @@ export interface UpdateProjectInput extends ProjectCommandFields {
   tagIds?: string[];
   imageFile?: File | null;
   imageRemoved?: boolean;
+  archivePreviousImage?: boolean;
 }
 
 export type DateFieldKey = 'datePurchased' | 'dateReceived' | 'dateStarted' | 'dateCompleted';
@@ -146,4 +147,5 @@ export const toUpdateProjectInput = (
   ...mapUpdateProjectFormFields(formData),
   imageFile: formData.imageFile,
   imageRemoved: formData.imageRemoved,
+  archivePreviousImage: formData.archivePreviousImage,
 });

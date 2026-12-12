@@ -30,13 +30,16 @@ notes, and mystery reveal state.
 
 ## Color reference
 
-A page-owned record that stores swatch photos and plain-text notes for a
-coloring page. Stored in the `coloring_page_color_references` collection with a
-unique page index (one reference per page). Photos are protected files requiring
+A page-owned record that stores photos and plain-text notes for a coloring
+page. Each record has a kind: **strip photos** show the printed color strip
+that came with the page; **swatch photos** show the user's own swatch sheet.
+The kinds are never merged. Stored in the `coloring_page_color_references`
+collection with a unique (page, kind) index (one reference of each kind per
+page). Photos are protected files requiring
 a file token. All mutations go through a single authenticated transactional route
 rather than the normal collection APIs. Empty references are removed
-automatically. Archive export and restore preserve swatch photos and notes as a
-separate file role.
+automatically. Archive export and restore preserve both kinds and their notes as
+a separate file role.
 
 ## Recovery checkpoint
 

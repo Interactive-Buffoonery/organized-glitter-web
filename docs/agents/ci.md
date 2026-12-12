@@ -27,13 +27,14 @@ the evidence and mark it blocked; the draft may obtain hosted proof. Backend
 source changes still require running and reporting the local backend profile
 before a draft. `pnpm test:pr` and `pnpm pr:create` remain strict.
 
-The hosted job installs Node from `.nvmrc` (24.x), pnpm from `packageManager`
+Hosted jobs install Node from `.nvmrc` (24.x), pnpm from `packageManager`
 (11.1.3), and frozen lockfile dependencies with the existing setup action and
-provenance policy. `pnpm exec playwright install --with-deps chromium webkit`
-installs browsers matching that lockfile plus Ubuntu system libraries. The job
-uses no production credentials and boots checksum-verified disposable local
-PocketBase through the existing backend and browser harnesses, with synthetic
-fixtures. The strict gate executes, in order:
+provenance policy. Browser jobs use the official Playwright image resolved by
+digest for the locked Playwright version. The image already includes Chromium,
+WebKit, and their system libraries. Each browser job allows Git to read its
+mounted checkout. The backend phase runs directly on Ubuntu.
+Validation extracts the checksum-verified PocketBase binary with Node and
+boots a disposable instance with synthetic fixtures. The strict local gate executes, in order:
 
 1. Backend, including schema, migrations, baseline upgrade and runtime suites.
 2. Static, unit/server, changed-source React, build/budget and publication checks.
@@ -54,18 +55,25 @@ No branch protection or repository permissions are changed by this work.
 
 The `dev` merge queue runs the same workflow on `merge_group` events. Each queue
 run compares the queued commit with the queue base SHA, so it checks a PR
-together with `dev` and every PR ahead of it.
+together with `dev` and every PR ahead of it. A normal `dev` push can reuse a
+successful run of this workflow for the same head and comparison base. CI runs
+every check when the receipt is missing, expired, or differs from the push.
+Publication security always runs because it also scans fetched Git history.
+The push still reports its own `Complete PR validation`, `CI result`, and
+`Publication security`. The Spacefast preview gate verifies the last two
+checks on the exact current `dev` commit.
 
 Actions uses ordinary `pull_request` semantics, read-only contents permission,
 no persisted checkout credentials, bounded timeouts and cancellation of
-superseded PR runs. No privileged PR-code trigger or production service is
-used. Only the sanitized phase report is written to the job summary. **No
-artifacts are uploaded**, so databases, authentication state, traces, images,
-runtime logs and private files have no artifact retention. Keep local reports
-private unless reviewed for publication.
+superseded PR runs. The scope job also has read-only Actions permission to
+look up merge queue runs and receipts. No privileged PR-code trigger or production service is
+used. CI publishes sanitized phase summaries and a two-day merge queue receipt
+containing the branch name and two public commit IDs. Databases, authentication
+state, traces, images, runtime logs and private files stay on the runner. Keep
+local reports private unless reviewed for publication.
 
-`pnpm test:release` retains its broader local browser selection. After backend
-passes, local gates may write the advisory [native sync report](../native-sync-report.md);
+`pnpm test:release` and `pnpm test:pr` run the same managed browser suite.
+After backend passes, local gates may write the advisory [native sync report](../native-sync-report.md);
 it is skipped in CI. Passing these checks does not deploy, release, certify
 provider settings or validate hosted production hooks and migrations.
 

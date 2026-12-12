@@ -9,13 +9,8 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const requestedYear = Number(e.request.url.query().get('year'));
-    const year =
-      Number.isInteger(requestedYear) && requestedYear >= 1900 && requestedYear <= 2100
-        ? requestedYear
-        : new Date().getFullYear();
-    const yearStart = `${year}-01-01`;
-    const nextYearStart = `${year + 1}-01-01`;
+    const { yearBounds } = require(`${__hooks}/stats_helpers.js`);
+    const { year, yearStart, nextYearStart } = yearBounds(e.request.url.query().get('year'));
     const statuses = [
       'wishlist',
       'purchased',
@@ -118,35 +113,10 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const requestedYear = Number(e.request.url.query().get('year'));
-    const year =
-      Number.isInteger(requestedYear) && requestedYear >= 1900 && requestedYear <= 2100
-        ? requestedYear
-        : new Date().getFullYear();
-    const yearStart = `${year}-01-01`;
-    const nextYearStart = `${year + 1}-01-01`;
-    const previousYearStart = `${year - 1}-01-01`;
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ].map((label, index) => ({
-      month: index + 1,
-      label,
-      count: 0,
-      previousYearCount: 0,
-      previousYearDelta: 0,
-      averageCompletionDays: null,
-    }));
+    const { yearBounds, completionMonths } = require(`${__hooks}/stats_helpers.js`);
+    const { year, yearStart, nextYearStart, previousYearStart } = yearBounds(
+      e.request.url.query().get('year')
+    );
 
     const rows = arrayOf(
       new DynamicModel({
@@ -221,28 +191,7 @@ routerAdd(
       })
       .all(previousRows);
 
-    for (const row of rows) {
-      const month = Number(row.month);
-      if (month >= 1 && month <= 12) {
-        months[month - 1].count = Number(row.total) || 0;
-        months[month - 1].averageCompletionDays =
-          Number(row.averageCompletionCount) > 0
-            ? Math.round(Number(row.averageCompletionDays) * 10) / 10
-            : null;
-      }
-    }
-
-    for (const row of previousRows) {
-      const month = Number(row.month);
-      if (month >= 1 && month <= 12) {
-        months[month - 1].previousYearCount = Number(row.total) || 0;
-      }
-    }
-
-    for (const month of months) {
-      month.previousYearDelta = month.count - month.previousYearCount;
-    }
-
+    const months = completionMonths(rows, previousRows);
     return e.json(200, {
       generatedAt: new Date().toISOString(),
       year,
@@ -540,12 +489,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    const counts = {};
-    for (const row of rows) {
-      counts[row.id] = Number(row.total) || 0;
-    }
-
-    return e.json(200, { counts });
+    const { countsById } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, { counts: countsById(rows) });
   },
   $apis.requireAuth()
 );
@@ -578,12 +523,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    const counts = {};
-    for (const row of rows) {
-      counts[row.id] = Number(row.total) || 0;
-    }
-
-    return e.json(200, { counts });
+    const { countsById } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, { counts: countsById(rows) });
   },
   $apis.requireAuth()
 );
@@ -615,12 +556,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    const counts = {};
-    for (const row of rows) {
-      counts[row.id] = Number(row.total) || 0;
-    }
-
-    return e.json(200, { counts });
+    const { countsById } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, { counts: countsById(rows) });
   },
   $apis.requireAuth()
 );
@@ -652,12 +589,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    const counts = {};
-    for (const row of rows) {
-      counts[row.id] = Number(row.total) || 0;
-    }
-
-    return e.json(200, { counts });
+    const { countsById } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, { counts: countsById(rows) });
   },
   $apis.requireAuth()
 );
@@ -1072,13 +1005,8 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const requestedYear = Number(e.request.url.query().get('year'));
-    const year =
-      Number.isInteger(requestedYear) && requestedYear >= 1900 && requestedYear <= 2100
-        ? requestedYear
-        : new Date().getFullYear();
-    const yearStart = `${year}-01-01`;
-    const nextYearStart = `${year + 1}-01-01`;
+    const { yearBounds } = require(`${__hooks}/stats_helpers.js`);
+    const { year, yearStart, nextYearStart } = yearBounds(e.request.url.query().get('year'));
     const bookStatusBreakdown = {
       wishlist: 0,
       purchased: 0,
@@ -1109,13 +1037,15 @@ routerAdd(
       SELECT
         COUNT(DISTINCT cb.id) AS totalBooks,
         COALESCE(SUM(CASE
-          WHEN cp.completed_at IS NOT NULL
+          WHEN cp.status = 'completed'
+            AND cp.completed_at IS NOT NULL
             AND cp.completed_at != ''
             AND cp.completed_at >= {:yearStart}
             AND cp.completed_at < {:nextYearStart}
           THEN 1 ELSE 0 END), 0) AS completedPagesThisYear,
         COALESCE(SUM(CASE
-          WHEN cp.completed_at IS NOT NULL
+          WHEN cp.status = 'completed'
+            AND cp.completed_at IS NOT NULL
             AND cp.completed_at != ''
           THEN 1 ELSE 0 END), 0) AS allTimeCompletedPages
       FROM coloring_books cb
@@ -1194,35 +1124,11 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const requestedYear = Number(e.request.url.query().get('year'));
-    const year =
-      Number.isInteger(requestedYear) && requestedYear >= 1900 && requestedYear <= 2100
-        ? requestedYear
-        : new Date().getFullYear();
-    const yearStart = `${year}-01-01`;
-    const nextYearStart = `${year + 1}-01-01`;
-    const previousYearStart = `${year - 1}-01-01`;
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ].map((label, index) => ({
-      month: index + 1,
-      label,
-      count: 0,
-      previousYearCount: 0,
-      previousYearDelta: 0,
-      averageCompletionDays: null,
-    }));
+    const { yearBounds, completionMonths } = require(`${__hooks}/stats_helpers.js`);
+    const { year, yearStart, nextYearStart, previousYearStart } = yearBounds(
+      e.request.url.query().get('year')
+    );
+
     const rows = arrayOf(
       new DynamicModel({
         month: 0,
@@ -1255,6 +1161,7 @@ routerAdd(
       FROM coloring_pages cp
       JOIN coloring_books cb ON cb.id = cp.book
       WHERE cb.user = {:userId}
+        AND cp.status = 'completed'
         AND cp.completed_at IS NOT NULL
         AND cp.completed_at != ''
         AND cp.completed_at >= {:yearStart}
@@ -1274,6 +1181,7 @@ routerAdd(
       FROM coloring_pages cp
       JOIN coloring_books cb ON cb.id = cp.book
       WHERE cb.user = {:userId}
+        AND cp.status = 'completed'
         AND cp.completed_at IS NOT NULL
         AND cp.completed_at != ''
         AND cp.completed_at >= {:previousYearStart}
@@ -1285,28 +1193,7 @@ routerAdd(
       .bind({ userId, previousYearStart, yearStart })
       .all(previousRows);
 
-    for (const row of rows) {
-      const month = Number(row.month);
-      if (month >= 1 && month <= 12) {
-        months[month - 1].count = Number(row.total) || 0;
-        months[month - 1].averageCompletionDays =
-          Number(row.averageCompletionCount) > 0
-            ? Math.round(Number(row.averageCompletionDays) * 10) / 10
-            : null;
-      }
-    }
-
-    for (const row of previousRows) {
-      const month = Number(row.month);
-      if (month >= 1 && month <= 12) {
-        months[month - 1].previousYearCount = Number(row.total) || 0;
-      }
-    }
-
-    for (const month of months) {
-      month.previousYearDelta = month.count - month.previousYearCount;
-    }
-
+    const months = completionMonths(rows, previousRows);
     return e.json(200, {
       generatedAt: new Date().toISOString(),
       year,
@@ -1336,6 +1223,7 @@ routerAdd(
       FROM coloring_pages cp
       JOIN coloring_books cb ON cb.id = cp.book
       WHERE cb.user = {:userId}
+        AND cp.status = 'completed'
         AND cp.completed_at IS NOT NULL
         AND cp.completed_at != ''
       GROUP BY year
@@ -1389,7 +1277,8 @@ routerAdd(
         `
       SELECT
         COALESCE(AVG(CASE
-          WHEN cp.started_at IS NOT NULL
+          WHEN cp.status = 'completed'
+            AND cp.started_at IS NOT NULL
             AND cp.started_at != ''
             AND cp.completed_at IS NOT NULL
             AND cp.completed_at != ''
@@ -1398,7 +1287,8 @@ routerAdd(
           ELSE NULL
         END), 0) AS averagePageCompletionDays,
         COALESCE(SUM(CASE
-          WHEN cp.started_at IS NOT NULL
+          WHEN cp.status = 'completed'
+            AND cp.started_at IS NOT NULL
             AND cp.started_at != ''
             AND cp.completed_at IS NOT NULL
             AND cp.completed_at != ''
@@ -1453,6 +1343,7 @@ routerAdd(
       FROM coloring_pages cp
       JOIN coloring_books cb ON cb.id = cp.book
       WHERE cb.user = {:userId}
+        AND cp.status = 'completed'
         AND cp.started_at IS NOT NULL
         AND cp.started_at != ''
         AND cp.completed_at IS NOT NULL
@@ -1476,6 +1367,7 @@ routerAdd(
       FROM coloring_pages cp
       JOIN coloring_books cb ON cb.id = cp.book
       WHERE cb.user = {:userId}
+        AND cp.status = 'completed'
         AND cp.completed_at IS NOT NULL
         AND cp.completed_at != ''
       GROUP BY year, month

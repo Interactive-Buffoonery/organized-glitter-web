@@ -2,12 +2,19 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useColoringPageCommand } from '@/hooks/coloring/useColoringPageCommand';
 import type { UseColoringPageCommandExecutorResult } from '@/hooks/coloring/useColoringPageCommandExecutor';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import {
+  dateOnlyToNoonInUserTimezone,
+  getCurrentDateInUserTimezone,
+  toUserDateString,
+} from '@/utils/date/timezoneUtils';
 
 export interface UseColoringPageMysteryRevealResult {
   isPending: boolean;
   isEditingReveal: boolean;
   revealedSubject: string;
   setRevealedSubject: (revealedSubject: string) => void;
+  revealedDate: string;
+  setRevealedDate: (revealedDate: string) => void;
   startRevealEditing: () => void;
   cancelRevealEditing: () => void;
   submitReveal: () => Promise<ColoringPageDTO | null>;
@@ -16,12 +23,16 @@ export interface UseColoringPageMysteryRevealResult {
 
 export function useColoringPageMysteryReveal(
   page: ColoringPageDTO | null | undefined,
-  commandExecutor: UseColoringPageCommandExecutorResult
+  commandExecutor: UseColoringPageCommandExecutorResult,
+  userTimezone: string
 ): UseColoringPageMysteryRevealResult {
   const runCommand = useColoringPageCommand(commandExecutor);
   const [isEditingReveal, setIsEditingReveal] = useState(false);
   const [revealedSubject, setRevealedSubject] = useState('');
   const revealedSubjectRef = useRef('');
+  const [revealedDate, setRevealedDate] = useState('');
+  const revealedDateRef = useRef('');
+  const savedRevealedDate = toUserDateString(page?.revealedAt, userTimezone) ?? '';
   const [prevPageId, setPrevPageId] = useState<string | undefined>(page?.id);
 
   if (prevPageId !== page?.id) {
@@ -40,10 +51,22 @@ export function useColoringPageMysteryReveal(
     setRevealedSubject(value);
   }, []);
 
+  const setRevealedDateValue = useCallback((value: string) => {
+    revealedDateRef.current = value;
+    setRevealedDate(value);
+  }, []);
+
   const startRevealEditing = useCallback(() => {
     setRevealedSubjectValue(page?.revealedSubject ?? '');
+    setRevealedDateValue(savedRevealedDate || getCurrentDateInUserTimezone(userTimezone));
     setIsEditingReveal(true);
-  }, [page?.revealedSubject, setRevealedSubjectValue]);
+  }, [
+    page?.revealedSubject,
+    savedRevealedDate,
+    setRevealedDateValue,
+    setRevealedSubjectValue,
+    userTimezone,
+  ]);
 
   const cancelRevealEditing = useCallback(() => {
     setRevealedSubjectValue(page?.revealedSubject ?? '');
@@ -53,17 +76,20 @@ export function useColoringPageMysteryReveal(
   const submitReveal = useCallback(() => {
     const trimmedSubject = revealedSubjectRef.current.trim();
     if (!trimmedSubject) return Promise.resolve(null);
+    const date = revealedDateRef.current;
+    const revealedAt =
+      page?.revealedAt && date === savedRevealedDate
+        ? page.revealedAt
+        : !date || date === getCurrentDateInUserTimezone(userTimezone)
+          ? new Date().toISOString()
+          : (dateOnlyToNoonInUserTimezone(date, userTimezone) ?? new Date().toISOString());
 
     return runCommand(
       page,
-      {
-        type: 'reveal-mystery',
-        revealedSubject: trimmedSubject,
-        revealedAt: new Date().toISOString(),
-      },
+      { type: 'reveal-mystery', revealedSubject: trimmedSubject, revealedAt },
       { failureTitle: 'Reveal failed', onSuccess: () => setIsEditingReveal(false) }
     );
-  }, [page, runCommand]);
+  }, [page, runCommand, savedRevealedDate, userTimezone]);
 
   const clearReveal = useCallback(() => {
     return runCommand(
@@ -84,6 +110,8 @@ export function useColoringPageMysteryReveal(
     isEditingReveal,
     revealedSubject,
     setRevealedSubject: setRevealedSubjectValue,
+    revealedDate,
+    setRevealedDate: setRevealedDateValue,
     startRevealEditing,
     cancelRevealEditing,
     submitReveal,

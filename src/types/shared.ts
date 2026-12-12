@@ -21,6 +21,8 @@ export interface Project {
   title: string;
   company?: string;
   artist?: string;
+  companyId?: string;
+  artistId?: string;
   drillShape?: string;
   drillType?: string;
   canvasType?: string;
@@ -33,6 +35,9 @@ export interface Project {
   dateCompleted?: string;
   generalNotes?: string;
   imageUrl?: string;
+  imageFilename?: string;
+  /** Raw filenames of past cover photos; resolve via resolveFileUrl() */
+  album?: string[];
   sourceUrl?: string;
   totalDiamonds?: number;
   colorCount?: number;
@@ -46,12 +51,19 @@ export interface Project {
   revision?: number;
 }
 
+export interface ProgressNoteChanges {
+  content?: MarkdownString;
+  date?: string;
+  imageFile?: File;
+}
+
 export interface ProgressNote {
   id: string;
   projectId: string;
   content: MarkdownString;
   date: string;
   imageUrl?: string;
+  imageFilename?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -65,6 +77,10 @@ export interface ProjectFormValues extends Omit<
   | 'createdAt'
   | 'updatedAt'
   | 'revision'
+  | 'album'
+  | 'imageFilename'
+  | 'companyId'
+  | 'artistId'
   | 'progressNotes'
   | 'progressImages'
   | 'width'
@@ -76,6 +92,8 @@ export interface ProjectFormValues extends Omit<
   id?: string;
   imageFile?: File | null;
   imageRemoved?: boolean;
+  /** Copy the saved cover into the album when the image change is saved. */
+  archivePreviousImage?: boolean;
   width?: string; // Keep as string for form input
   height?: string; // Keep as string for form input
   totalDiamonds?: string | number; // Allow both string (from form) and number (converted)

@@ -1,3 +1,4 @@
+import { COLORING_BOOK_FORMAT_OPTIONS, optionLabel } from '@/constants/coloringBookMetadata';
 import { getFileUrl, pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
   Collections,
@@ -5,7 +6,13 @@ import {
   type ColoringPagesResponse,
   type ProjectsResponse,
 } from '@/types/pocketbase.types';
-import { COLORING_BOOK_STATUS_LABEL, COLORING_PAGE_STATUS_LABEL } from '@/utils/statusColors';
+import {
+  COLORING_BOOK_STATUS_DOT,
+  COLORING_BOOK_STATUS_LABEL,
+  COLORING_PAGE_STATUS_DOT,
+  COLORING_PAGE_STATUS_LABEL,
+  PROJECT_STATUS_DOT,
+} from '@/utils/statusColors';
 import { ErrorHandler } from './base/ErrorHandler';
 import type { RandomizerEligibility, RandomizerMode, RandomizerTarget } from '@/types/randomizer';
 
@@ -88,6 +95,7 @@ function toDiamondTarget(record: ExpandedProject): RandomizerTarget {
     imageUrl,
     href: `/projects/${record.id}`,
     statusLabel: PROJECT_STATUS_LABELS[record.status] ?? record.status,
+    statusDotClassName: PROJECT_STATUS_DOT[record.status],
     width: record.width ?? undefined,
     height: record.height ?? undefined,
     totalDiamonds: record.total_diamonds ?? undefined,
@@ -100,7 +108,12 @@ function toDiamondTarget(record: ExpandedProject): RandomizerTarget {
 }
 
 function toBookTarget(record: ExpandedColoringBook): RandomizerTarget {
-  const subtitle = bookSubtitle(record);
+  const subtitle = [
+    optionLabel(COLORING_BOOK_FORMAT_OPTIONS, record.book_format),
+    bookSubtitle(record),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const imageUrl = record.cover_image
     ? resolveFileUrl(Collections.ColoringBooks, record.id, record.cover_image, '300x400')
     : undefined;
@@ -114,6 +127,7 @@ function toBookTarget(record: ExpandedColoringBook): RandomizerTarget {
     imageUrl,
     href: `/coloring/${record.id}`,
     statusLabel: COLORING_BOOK_STATUS_LABEL[record.status],
+    statusDotClassName: COLORING_BOOK_STATUS_DOT[record.status],
     selectedMetadata: {
       coloringBook: record.id,
       publisher: record.expand?.publisher?.name ?? '',
@@ -141,6 +155,7 @@ function toPageTarget(record: ExpandedColoringPage): RandomizerTarget {
     imageUrl,
     href: book ? `/coloring/${book.id}/pages/${record.id}` : `/coloring`,
     statusLabel: COLORING_PAGE_STATUS_LABEL[record.status],
+    statusDotClassName: COLORING_PAGE_STATUS_DOT[record.status],
     selectedMetadata: {
       coloringPage: record.id,
       coloringBook: book?.id ?? '',

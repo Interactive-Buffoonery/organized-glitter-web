@@ -13,8 +13,20 @@ import AddTagDialog from './AddTagDialog';
  *
  * Renders the header section for the Tag page including title and "Add Tag" dialog.
  */
-const TagPageHeader = () => {
-  return <ManageListHeader title="Tags" action={<AddTagDialog />} />;
-};
+interface TagPageHeaderProps {
+  showDiamond: boolean;
+  showColoring: boolean;
+}
+
+const TagPageHeader = ({ showDiamond, showColoring }: TagPageHeaderProps) => (
+  <ManageListHeader
+    title="Tags"
+    action={
+      (showDiamond || showColoring) && (
+        <AddTagDialog showDiamond={showDiamond} showColoring={showColoring} />
+      )
+    }
+  />
+);
 
 export default React.memo(TagPageHeader);

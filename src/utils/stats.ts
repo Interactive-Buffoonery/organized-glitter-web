@@ -1,42 +1,45 @@
-import type {
-  MonthlyCompletionCount,
-  StatsChartPoint,
-  StatsTopListGroup,
-  StatsTopListItem,
-  YearlyCompletionCount,
-} from '@/types/stats';
+import { formatStatsNumber } from '@/lib/utils';
+import type { StatsTopListGroup, StatsTopListItem } from '@/types/stats';
+import { countUnit } from '@/utils/countUnit';
 
-export function getStatsChartMax(values: readonly number[], fallback = 1): number {
-  const max = Math.max(0, ...values);
-  return max > 0 ? max : fallback;
+export interface CraftCounts {
+  diamond: number;
+  coloring: number;
 }
 
-export function monthlyCompletionsToChartPoints(
-  months: readonly MonthlyCompletionCount[],
-  year: number
-): StatsChartPoint[] {
-  return months.map(month => ({
-    key: String(month.month),
-    label: month.label,
-    count: month.count,
-    comparisonLabel: `${month.label} ${year - 1}`,
-    comparisonDelta: month.previousYearDelta,
-    averageDays: month.averageCompletionDays,
-  }));
+export interface CraftVisibility {
+  diamond: boolean;
+  coloring: boolean;
 }
 
-export function yearlyCompletionsToChartPoints(
-  years: readonly YearlyCompletionCount[]
-): StatsChartPoint[] {
-  return years
-    .slice()
-    .sort((a, b) => a.year - b.year)
-    .map(year => ({
-      key: String(year.year),
-      label: String(year.year),
-      count: year.count,
-      cumulativeCount: year.cumulativeCount,
-    }));
+export function readableCounts(counts: CraftCounts, show: CraftVisibility): string {
+  const parts: string[] = [];
+  if (show.diamond) {
+    parts.push(`${formatStatsNumber(counts.diamond)} ${countUnit(counts.diamond, 'painting')}`);
+  }
+  if (show.coloring) {
+    parts.push(`${formatStatsNumber(counts.coloring)} ${countUnit(counts.coloring, 'page')}`);
+  }
+  return parts.join(' · ');
+}
+
+export function completionAxisMax(values: readonly number[]): number {
+  return Math.max(2, Math.ceil(Math.max(0, ...values) / 2) * 2);
+}
+
+export function monthDateRange(year: number, month: number): { start: string; end: string } {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  return { start: `${year}-${pad(month)}-01`, end: `${nextYear}-${pad(nextMonth)}-01` };
+}
+
+export function formatFinishDuration(startedOn: string | null, completedOn: string): string | null {
+  if (!startedOn) return null;
+  const days = Math.round((Date.parse(completedOn) - Date.parse(startedOn)) / 86_400_000);
+  if (!Number.isFinite(days) || days < 0) return null;
+  if (days === 0) return 'Same day';
+  return days === 1 ? '1 day' : `${days} days`;
 }
 
 export function normalizeTopListGroup(

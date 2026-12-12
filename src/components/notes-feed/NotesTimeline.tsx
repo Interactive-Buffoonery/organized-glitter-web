@@ -1,56 +1,60 @@
-import { NotesFeedItem } from '@/components/notes-feed/NotesFeedItem';
-import type { NotesFeedMonthGroup } from '@/components/notes-feed/groupItemsByMonth';
+import { NoteGridPhoto, NotesFeedItem } from './NotesFeedItem';
+import { getNotesMonthAnchorId, type NotesFeedMonthGroup } from './groupItemsByMonth';
+import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 
-interface NotesTimelineProps {
+export function NotesTimeline({
+  groups,
+  grid,
+  scoped,
+  onHistory,
+}: {
   groups: NotesFeedMonthGroup[];
-}
+  grid: boolean;
+  scoped: boolean;
+  onHistory: (item: Note) => void;
+}) {
+  if (grid) {
+    return (
+      <div className="mt-3 grid grid-cols-3 gap-0.5">
+        {groups.flatMap(({ key, items }) =>
+          items.map((item, index) => (
+            <div
+              key={item.id}
+              id={index === 0 ? getNotesMonthAnchorId(key) : undefined}
+              className="min-w-0 scroll-mt-[var(--site-header-total-height,76px)]"
+            >
+              <NoteGridPhoto item={item} />
+            </div>
+          ))
+        )}
+      </div>
+    );
+  }
 
-/**
- * The journal feed as a single continuous timeline.
- *
- * A vertical rail is drawn once per month group, not once for the whole feed:
- * each segment starts below its month heading and runs down that month's
- * notes. The month heading therefore owns the timeline spine as a plain
- * chapter break, with no rail running behind its text - the rail simply does
- * not exist there. Individual notes still hang off the segment, so the feed
- * reads as a thread of dated moments rather than a stack of separate cards.
- * `NotesFeedItem` only positions its own node dot against the segment.
- *
- * Month groups fade in with a small per-group stagger. `animate-in` ships
- * with `tw-animate-css` and is already neutralised under
- * `prefers-reduced-motion` in `index.css`, so no extra motion guard is needed.
- */
-export function NotesTimeline({ groups }: NotesTimelineProps) {
-  return (
-    <div className="space-y-8">
-      {groups.map((group, groupIndex) => (
-        <section
-          key={group.key}
-          className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both space-y-5"
-          style={{ animationDelay: `${groupIndex * 70}ms` }}
-        >
-          {/* Month marker: a flush chapter heading with a hairline rule, so
-              each month reads as a chapter break that begins the timeline
-              spine rather than hanging off it as one more node. */}
-          <div className="border-border/60 border-b pb-2">
-            <h2 className="text-foreground text-lg font-semibold tracking-tight">{group.label}</h2>
-          </div>
-
-          {/* The rail segment for this month: a hairline spanning only this
-              group's notes. It is `relative`-anchored to the notes wrapper, so
-              it begins below the heading and never runs behind the heading
-              text. `left-[5px]` matches the note dot centres. */}
-          <div className="relative space-y-6">
-            <span
-              aria-hidden="true"
-              className="bg-border absolute top-1.5 bottom-1.5 left-[5px] w-px"
-            />
-            {group.items.map(item => (
-              <NotesFeedItem key={item.id} item={item} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+  return groups.map(({ key, label, items }) => (
+    <section
+      key={key}
+      id={getNotesMonthAnchorId(key)}
+      className="scroll-mt-[var(--site-header-total-height,76px)]"
+      aria-labelledby={'heading-' + key}
+    >
+      <h2
+        id={'heading-' + key}
+        className="text-muted-foreground after:bg-border max-lg:bg-background/95 top-[var(--site-header-total-height,76px)] z-10 flex items-center gap-3 pt-4 pb-1 text-sm font-semibold after:h-px after:flex-1 max-lg:sticky"
+      >
+        {label}
+      </h2>
+      <div>
+        {items.map((item, index) => (
+          <NotesFeedItem
+            key={item.id}
+            item={item}
+            scoped={scoped}
+            onHistory={onHistory}
+            sameDay={items[index - 1]?.date === item.date}
+          />
+        ))}
+      </div>
+    </section>
+  ));
 }

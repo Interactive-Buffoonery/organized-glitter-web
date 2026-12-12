@@ -1,6 +1,7 @@
 import type { ChangeEvent, ClipboardEvent, ReactNode } from 'react';
 import type { ProjectFormValues } from '@/types/project';
 import { getErrorId } from './projectFormSectionUtils';
+import { SectionHeading } from '@/components/shared/Section';
 
 export type ProjectFormFieldChange = (
   field: keyof ProjectFormValues,
@@ -17,13 +18,6 @@ const flushClass = {
   lg: 'border-border/60 mt-6 space-y-4 border-t pt-6 pb-2 lg:mt-0 lg:border-t-0 lg:pt-0',
 } as const;
 
-const SectionLabel = ({ children }: { children: ReactNode }) => (
-  <h3 className="text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-    <span aria-hidden="true" className="bg-primary inline-block h-[2px] w-[22px] rounded-sm" />
-    {children}
-  </h3>
-);
-
 export const Section = ({
   label,
   children,
@@ -36,7 +30,7 @@ export const Section = ({
   <section
     className={flush ? flushClass[flush] : 'border-border/60 mt-6 space-y-4 border-t pt-6 pb-2'}
   >
-    <SectionLabel>{label}</SectionLabel>
+    <SectionHeading as="h3">{label}</SectionHeading>
     {children}
   </section>
 );

@@ -1,208 +1,166 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
+import { X } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import { AddNoteCTA } from '@/components/notes-feed/AddNoteCTA';
 import { NotesFeedEmptyState } from '@/components/notes-feed/NotesFeedEmptyState';
-import { NotesFeedFilters } from '@/components/notes-feed/NotesFeedFilters';
+import { NotesFeedToolbar } from '@/components/notes-feed/NotesFeedFilters';
 import { NotesTimeline } from '@/components/notes-feed/NotesTimeline';
-import { groupItemsByMonth } from '@/components/notes-feed/groupItemsByMonth';
-import type { ProgressNoteDialogTarget } from '@/components/projects/ProgressNoteDialog';
+import { ArchivePrompt, NotesHistory } from '@/components/notes-feed/NotesHistory';
+import { useNotesJournal } from '@/components/notes-feed/useNotesJournal';
+import { ProjectPicker, ProjectStrip } from '@/components/notes-feed/NotesProjects';
+import { NotesSidebar } from '@/components/notes-feed/NotesArchiveNav';
 import { Button } from '@/components/ui/button';
-import { GlassPanel } from '@/components/ui/glass-panel';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useNotesFeed } from '@/hooks/queries/useNotesFeed';
-import type { NotesFeedCraftFilter } from '@/hooks/queries/queryKeys';
+import { textLinkActionClass } from '@/components/ui/variants';
+import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
+import { queryClient } from '@/lib/queryClient';
+import { observeNotesLoads } from '@/hooks/queries/notesTelemetry';
+import './NotesFeedPage.css';
 
-type NotesFeedTab = 'all' | 'diamond' | 'coloring';
-
-function resolveVisibleTab(
-  requestedTab: NotesFeedTab,
-  canUseDiamond: boolean,
-  canUseColoring: boolean
-): NotesFeedTab {
-  if (canUseDiamond && canUseColoring) return requestedTab;
-  if (canUseDiamond) return 'diamond';
-  if (canUseColoring) return 'coloring';
-  return 'all';
-}
-
-/**
- * Loading placeholder shaped like the timeline it stands in for: one glass
- * surface, the rail, and entries of deliberately varied height (short, with
- * a photo, medium) so the skeleton mirrors that real notes differ in size.
- */
-function NotesFeedSkeleton() {
-  return (
-    <GlassPanel className="p-4 sm:p-6 md:p-8">
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          className="bg-border absolute top-1.5 bottom-1.5 left-[5px] w-px"
-        />
-        <div className="space-y-6">
-          <div className="relative pl-7">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="mt-2 h-4 w-full" />
-            <Skeleton className="mt-1.5 h-4 w-3/5" />
-          </div>
-          <div className="relative pl-7">
-            <Skeleton className="h-5 w-48" />
-            <Skeleton className="mt-2 h-4 w-4/5" />
-            <Skeleton className="mt-3 aspect-[4/3] w-full rounded-xl" />
-          </div>
-          <div className="relative pl-7">
-            <Skeleton className="h-5 w-36" />
-            <Skeleton className="mt-2 h-4 w-full" />
-            <Skeleton className="mt-1.5 h-4 w-2/3" />
-          </div>
-        </div>
-      </div>
-    </GlassPanel>
-  );
-}
+const stopNotesTelemetry = observeNotesLoads(queryClient);
+if (import.meta.hot) import.meta.hot.dispose(stopNotesTelemetry);
 
 export default function NotesFeedPage() {
   const { user } = useAuth();
   const {
-    diamond_painting: canUseDiamond,
-    coloring_books: canUseColoring,
-    isLoading: verticalsLoading,
+    diamond_painting: diamond,
+    coloring_books: coloring,
+    isLoading,
   } = useEnabledVerticals(user?.id);
   useAppReady();
-  const [activeTab, setActiveTab] = useState<NotesFeedTab>('all');
-  const [year, setYear] = useState('all');
-  const [sourceId, setSourceId] = useState('all');
-  const visibleTab = resolveVisibleTab(activeTab, canUseDiamond, canUseColoring);
-  const previousVisibleTab = useRef(visibleTab);
-  const enabledVerticals = useMemo(
-    () => ({
-      diamond_painting: canUseDiamond,
-      coloring_books: canUseColoring,
-    }),
-    [canUseColoring, canUseDiamond]
-  );
-
-  const handleCraftChange = (nextTab: NotesFeedTab) => {
-    setActiveTab(nextTab);
-    setSourceId('all');
-  };
-
-  // Only vertical-access tab coercion resets the source here; user tab changes reset in handleCraftChange.
-  useEffect(() => {
-    if (previousVisibleTab.current !== visibleTab && sourceId !== 'all') {
-      setSourceId('all');
-    }
-    previousVisibleTab.current = visibleTab;
-  }, [sourceId, visibleTab]);
-
-  const filters = useMemo(() => {
-    const craft: NotesFeedCraftFilter =
-      visibleTab === 'diamond' || visibleTab === 'coloring' ? visibleTab : 'all';
-    return {
-      craft,
-      year: year === 'all' ? undefined : Number(year),
-      sourceId: sourceId === 'all' ? undefined : sourceId,
-    };
-  }, [sourceId, visibleTab, year]);
-
-  const notesQuery = useNotesFeed(filters, { enabled: !verticalsLoading });
-  const items = useMemo(
-    () => notesQuery.data?.pages.flatMap(page => page.items) ?? [],
-    [notesQuery.data?.pages]
-  );
-  const sortedItems = useMemo(
-    () =>
-      items.toSorted((a, b) => {
-        const dateCompare = b.date.localeCompare(a.date);
-        if (dateCompare !== 0) return dateCompare;
-        const createdCompare = b.createdAt.localeCompare(a.createdAt);
-        if (createdCompare !== 0) return createdCompare;
-        return b.id.localeCompare(a.id);
-      }),
-    [items]
-  );
-  const monthGroups = useMemo(() => groupItemsByMonth(sortedItems), [sortedItems]);
-  const sources = useMemo(() => {
-    const sourceMap = new Map<string, { id: string; title: string }>();
-    items.forEach(item => {
-      sourceMap.set(item.source.id, { id: item.source.id, title: item.source.title });
-    });
-    return Array.from(sourceMap.values()).sort((a, b) => a.title.localeCompare(b.title));
-  }, [items]);
-  const directComposerTarget = useMemo<ProgressNoteDialogTarget | undefined>(() => {
-    if (visibleTab !== 'diamond' || sourceId === 'all') return undefined;
-
-    const selectedSource = sources.find(source => source.id === sourceId);
-    if (!selectedSource) return undefined;
-
-    return {
-      kind: 'diamond-project',
-      title: selectedSource.title,
-      subtitle: 'Diamond painting',
-      thumbnailUrl: null,
-    };
-  }, [sourceId, sources, visibleTab]);
-
   return (
     <MainLayout currentPage="Notes">
-      <div className="container mx-auto max-w-3xl px-4 py-6 sm:py-8">
-        <header className="mb-6 space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="font-handwritten text-4xl leading-none tracking-tight md:text-5xl">
-              Notes
-            </h1>
+      {isLoading ? (
+        <Skeleton className="mx-auto mt-8 h-64 max-w-xl" />
+      ) : (
+        <NotesJournal
+          key={JSON.stringify([user?.id, diamond, coloring])}
+          diamond={diamond}
+          coloring={coloring}
+        />
+      )}
+    </MainLayout>
+  );
+}
+
+function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boolean }) {
+  const [history, setHistory] = useState<Note | null>(null);
+  const {
+    feed,
+    filters,
+    jumping,
+    projectProps,
+    selected,
+    visible,
+    unavailable,
+    showNewer,
+    loadMore,
+  } = useNotesJournal(diamond, coloring);
+  const { search, grid, craft, onSearch, onClearFilters, hasActiveFilters } = filters;
+  return (
+    <div className="relative mx-auto max-w-[1280px] px-3 py-5 sm:px-6 lg:grid lg:grid-cols-1 lg:px-0">
+      <div className="col-start-1 row-start-1 mx-auto w-full max-w-[580px]">
+        <header className="flex items-center justify-between gap-2">
+          <h1 className="font-handwritten text-4xl leading-tight tracking-tight sm:text-[42px]">
+            Notes
+          </h1>
+          <div className="flex items-center gap-3 sm:gap-5">
+            {projectProps.projects.length > 0 && <ProjectPicker {...projectProps} />}
             <AddNoteCTA
-              visibleTab={visibleTab}
-              sourceId={sourceId}
-              verticals={enabledVerticals}
-              target={directComposerTarget}
+              selected={selected}
+              verticals={{ diamond_painting: diamond, coloring_books: coloring }}
             />
           </div>
-          <NotesFeedFilters
-            craft={visibleTab}
-            canUseDiamond={canUseDiamond}
-            canUseColoring={canUseColoring}
-            year={year}
-            sourceId={sourceId}
-            sources={sources}
-            onCraftChange={handleCraftChange}
-            onYearChange={setYear}
-            onSourceChange={setSourceId}
-          />
         </header>
-
-        {verticalsLoading || notesQuery.isLoading ? (
-          <NotesFeedSkeleton />
-        ) : notesQuery.isError ? (
-          <GlassPanel className="space-y-4 p-6 text-center">
-            <h2 className="text-lg font-semibold">Notes are unavailable</h2>
-            <p className="text-muted-foreground text-sm">Try again in a moment.</p>
-            <Button type="button" variant="ghost" onClick={() => notesQuery.refetch()}>
+        {projectProps.projects.length > 0 && <ProjectStrip {...projectProps} />}
+        <NotesFeedToolbar filters={filters} />
+        <ArchivePrompt feed={feed} />
+        {selected && (
+          <button
+            type="button"
+            className="text-link flex min-h-11 max-w-full items-center gap-1 text-sm font-semibold"
+            onClick={() => projectProps.onSelect('all')}
+          >
+            <span className="truncate">{selected.source.title}</span>
+            <X className="size-4 shrink-0" />
+          </button>
+        )}
+        {search && (
+          <button
+            type="button"
+            className="text-link flex min-h-11 max-w-full items-center gap-1 text-sm lg:hidden"
+            onClick={() => onSearch('')}
+          >
+            <span className="truncate">{search}</span>
+            <X className="size-4 shrink-0" />
+          </button>
+        )}
+        {feed.isLoading ? (
+          <Skeleton className="mt-6 h-64" />
+        ) : feed.isError ? (
+          <div className="py-12 text-center">
+            <h2>Notes are unavailable</h2>
+            <Button type="button" variant="ghost" onClick={() => feed.refetch()}>
               Retry
             </Button>
-          </GlassPanel>
-        ) : items.length === 0 ? (
-          <NotesFeedEmptyState craft={visibleTab} />
+          </div>
         ) : (
-          <GlassPanel className="p-4 sm:p-6 md:p-8">
-            <NotesTimeline groups={monthGroups} />
-            {notesQuery.hasNextPage ? (
-              <div className="border-border/60 mt-8 flex justify-center border-t pt-6">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => notesQuery.fetchNextPage()}
-                  disabled={notesQuery.isFetchingNextPage}
-                >
-                  {notesQuery.isFetchingNextPage ? 'Loading' : 'Load more notes'}
+          <>
+            {feed.archive?.isError && (
+              <div role="alert">
+                Older notes are unavailable.{' '}
+                <Button type="button" variant="ghost" onClick={() => feed.archive?.refetch()}>
+                  Retry
                 </Button>
               </div>
-            ) : null}
-          </GlassPanel>
+            )}
+            {showNewer && (
+              <button type="button" className={textLinkActionClass} onClick={showNewer}>
+                Show newer notes
+              </button>
+            )}
+            {visible.length ? (
+              <NotesTimeline
+                groups={visible}
+                grid={grid}
+                scoped={!!selected}
+                onHistory={setHistory}
+              />
+            ) : (
+              !unavailable && (
+                <NotesFeedEmptyState
+                  craft={craft}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={onClearFilters}
+                />
+              )
+            )}
+            {feed.archive?.isLoading ? (
+              <p role="status" className="text-muted-foreground py-4 text-center">
+                Loading older notes...
+              </p>
+            ) : (
+              loadMore && (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    type="button"
+                    className={textLinkActionClass}
+                    disabled={feed.isFetchingNextPage}
+                    onClick={loadMore}
+                  >
+                    {feed.isFetchingNextPage ? 'Loading...' : 'Load more notes'}
+                  </button>
+                </div>
+              )
+            )}
+          </>
         )}
       </div>
-    </MainLayout>
+      <NotesSidebar {...filters} jumping={jumping} />
+      <NotesHistory history={history} onClose={() => setHistory(null)} />
+    </div>
   );
 }

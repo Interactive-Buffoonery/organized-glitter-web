@@ -1,42 +1,28 @@
 import { SectionHeading } from '@/components/shared/Section';
-import { visibleItems, type ColoringBookMetadataItem } from './coloringBookDetailData';
+import { DetailFields, hasValue, type DetailFieldItem } from '@/components/shared/DetailFields';
 
-const DetailList = ({ items }: { items: ColoringBookMetadataItem[] }) => {
-  const itemsToRender = visibleItems(items);
-  if (itemsToRender.length === 0) return null;
-
+export const ColoringBookDetailsSection = ({
+  items,
+  dates = [],
+  onEdit,
+  showHeading = true,
+}: {
+  items: DetailFieldItem[];
+  dates?: DetailFieldItem[];
+  onEdit: () => void;
+  showHeading?: boolean;
+}) => {
+  const hasDates = dates.some(hasValue);
   return (
-    <dl className="divide-border/60 divide-y">
-      {itemsToRender.map(item => (
-        <div key={item.label} className="grid gap-1 py-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
-          <dt className="text-muted-foreground text-xs font-medium">{item.label}</dt>
-          <dd className="text-sm break-words">
-            {item.href ? (
-              <a
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                className="text-link underline-offset-2 hover:underline"
-              >
-                {item.value}
-              </a>
-            ) : (
-              item.value
-            )}
-          </dd>
+    <section className="space-y-3">
+      {showHeading && <SectionHeading>About this book</SectionHeading>}
+      <DetailFields items={items} onEdit={onEdit} showEmptyAction={!hasDates} />
+      {dates.length ? (
+        <div className={hasDates ? undefined : 'pointer-coarse:hidden'}>
+          <SectionHeading as="h3">Dates</SectionHeading>
+          <DetailFields items={dates} onEdit={onEdit} showEmptyAction={false} />
         </div>
-      ))}
-    </dl>
-  );
-};
-
-export const ColoringBookDetailsSection = ({ items }: { items: ColoringBookMetadataItem[] }) => {
-  if (visibleItems(items).length === 0) return null;
-
-  return (
-    <section className="space-y-4">
-      <SectionHeading>Details</SectionHeading>
-      <DetailList items={items} />
+      ) : null}
     </section>
   );
 };

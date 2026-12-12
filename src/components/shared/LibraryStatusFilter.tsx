@@ -1,0 +1,119 @@
+import { ChevronDown } from 'lucide-react';
+import { useId, type CSSProperties } from 'react';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  getVisibleStatusOptions,
+  StatusChips,
+  type StatusFilterProps,
+  type StatusOption,
+} from './StatusChips';
+
+const triggerClassName =
+  'border-input bg-background flex h-11 w-full items-center justify-between gap-2 rounded-md border px-3 text-sm';
+const optionClassName =
+  'min-h-11 data-[state=checked]:bg-secondary dark:data-[state=checked]:bg-accent/20 dark:focus:bg-accent/25 dark:focus:text-foreground';
+
+function StatusOptionLabel({ label, count }: Pick<StatusOption<string>, 'label' | 'count'>) {
+  return (
+    <>
+      {label}
+      {count !== undefined && <span className="ml-2 tabular-nums opacity-75"> {count}</span>}
+    </>
+  );
+}
+
+export function LibraryStatusFilter<T extends string>({
+  value,
+  options,
+  onChange,
+}: StatusFilterProps<T>) {
+  const statusValueId = useId();
+  const selectedValues = Array.isArray(value) ? value : [value];
+  const visibleOptions = getVisibleStatusOptions(options, selectedValues);
+  const selectedOptions = visibleOptions.filter(option => selectedValues.includes(option.value));
+  const summary = (
+    <span className="min-w-0 truncate whitespace-nowrap">
+      <span className="text-muted-foreground mr-2">Status:</span>{' '}
+      {selectedOptions.map((option, index) => (
+        <span key={option.value} className="font-semibold [&>span]:font-normal">
+          {index > 0 && ', '}
+          <StatusOptionLabel {...option} />
+        </span>
+      ))}
+    </span>
+  );
+
+  return (
+    <>
+      <div className="lg:hidden">
+        {Array.isArray(value) ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              type="button"
+              className={`${triggerClassName} focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none`}
+            >
+              {summary}
+              <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
+              align="start"
+            >
+              {visibleOptions.map(option => (
+                <DropdownMenuCheckboxItem
+                  key={option.value}
+                  checked={value.includes(option.value)}
+                  onSelect={() => onChange(option.value)}
+                  className={optionClassName}
+                >
+                  <StatusOptionLabel {...option} />
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Select
+            value={value}
+            onValueChange={status => {
+              const option = visibleOptions.find(option => option.value === status);
+              if (option) onChange(option.value);
+            }}
+          >
+            <SelectTrigger
+              aria-labelledby={statusValueId}
+              className={`${triggerClassName} [&>svg]:shrink-0`}
+            >
+              <SelectValue id={statusValueId}>{summary}</SelectValue>
+            </SelectTrigger>
+            <SelectContent
+              collisionPadding={4}
+              className="library-status-options w-[var(--radix-select-trigger-width)]"
+              style={{ '--status-rows': visibleOptions.length } as CSSProperties}
+            >
+              {visibleOptions.map(option => (
+                <SelectItem key={option.value} value={option.value} className={optionClassName}>
+                  <StatusOptionLabel {...option} />
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+      <div className="hidden lg:block">
+        <StatusChips value={value} options={options} onChange={onChange} />
+      </div>
+    </>
+  );
+}

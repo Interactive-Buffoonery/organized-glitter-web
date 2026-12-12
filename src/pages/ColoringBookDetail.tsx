@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
+import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
 import MainLayout from '@/components/layout/MainLayout';
 import ColoringBookEditDrawer from '@/components/coloring/ColoringBookEditDrawer';
 import { ColoringBookDetailActions } from '@/components/coloring/detail/ColoringBookDetailActions';
@@ -8,23 +9,29 @@ import { ColoringDetailUnavailable } from '@/components/coloring/detail/Coloring
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
 import { ColoringBookDetailsSection } from '@/components/coloring/detail/ColoringBookDetailsSection';
-import {
-  visibleItems,
-  type ColoringBookMetadataItem,
-} from '@/components/coloring/detail/coloringBookDetailData';
+import { DetailFields, type DetailFieldItem } from '@/components/shared/DetailFields';
 import { ColoringBookHero } from '@/components/coloring/detail/ColoringBookHero';
 import { ColoringBookNotesSection } from '@/components/coloring/detail/ColoringBookNotesSection';
 import { ColoringBookPagesSection } from '@/components/coloring/detail/ColoringBookPagesSection';
-import { cn } from '@/lib/utils';
+import { ColoringBookTagManager } from '@/components/coloring/ColoringBookTagManager';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
+import { textLinkActionClass } from '@/components/ui/variants';
+import { SectionHeading } from '@/components/shared/Section';
 import { notify } from '@/lib/notifications';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserTimezone } from '@/hooks/useUserTimezone';
+import { formatDetailDateText } from '@/components/shared/detailDates';
+import { safeKitUrl } from '@/components/projects/projectDetailUrl';
 import { hasSessionDraft } from '@/services/auth/sessionRecovery';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useBookIllustrators } from '@/hooks/queries/coloring/useBookIllustrators';
 import { useBookPublishers } from '@/hooks/queries/coloring/useBookPublishers';
 import { useColoringBook } from '@/hooks/queries/coloring/useColoringBook';
 import { useColoringBookTags } from '@/hooks/queries/coloring/useColoringBookTags';
-import { useColoringPages } from '@/hooks/queries/coloring/useColoringPages';
+import {
+  useColoringBookPages,
+  useColoringBookPagePhotos,
+} from '@/hooks/queries/coloring/useColoringBookPages';
 import { useDeleteColoringBook } from '@/hooks/mutations/coloring/useDeleteColoringBook';
 import { useSyncColoringBookTags } from '@/hooks/mutations/coloring/useSyncColoringBookTags';
 import { useUpdateColoringBook } from '@/hooks/mutations/coloring/useUpdateColoringBook';
@@ -36,20 +43,24 @@ import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import { isServiceResponseError } from '@/types/shared';
 import type { ColoringBooksStatusOptions as ColoringBookStatus } from '@/types/pocketbase.types';
 import {
-  formatColoringBookDate,
   getColoringBookFormatLabel,
   getColoringBookLanguageLabel,
+  getColoringCompletedPages,
 } from '@/components/coloring/coloringBookPresentation';
 import type { Tag } from '@/types/tag';
-import { getColoringDashboardReturnPath } from './coloringBookNavigation';
-
-const COLORING_PAGE_BATCH_SIZE = 500;
+import {
+  ColoringLibraryReturnContext,
+  getColoringDashboardReturnPath,
+  OVERVIEW_PATH,
+} from './coloringBookNavigation';
 
 const ColoringBookDetail = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const getLibraryReturnOffset = useContext(ColoringLibraryReturnContext);
   const { user } = useAuth();
+  const timezone = useUserTimezone();
 
   const bookQuery = useColoringBook(id);
   const book = bookQuery.data;
@@ -59,22 +70,8 @@ const ColoringBookDetail = () => {
   const displayedBookError = bookQuery.error ?? (bookRetry.isRetrying ? retryError : null);
   const bookFailure = displayedBookError ? ErrorHandler.handleError(displayedBookError) : null;
   const bookAccessFailed = ErrorHandler.isAccessFailure(bookFailure?.type);
-  const [pagesPagination, setPagesPagination] = useState({ bookId: id, page: 1 });
-  const selectedPage = pagesPagination.bookId === id ? pagesPagination.page : 1;
-  const lastPagesPage = book
-    ? Math.max(1, Math.ceil(book.totalPages / COLORING_PAGE_BATCH_SIZE))
-    : selectedPage;
-  const pagesPage = Math.min(selectedPage, lastPagesPage);
-  const pagesQuery = useColoringPages(
-    id
-      ? {
-          bookId: id,
-          sort: 'page_number',
-          page: pagesPage,
-          perPage: COLORING_PAGE_BATCH_SIZE,
-        }
-      : undefined
-  );
+  const pagesQuery = useColoringBookPages(id);
+  const photosQuery = useColoringBookPagePhotos(id, user?.id);
   const retryBook = () => {
     setRetryError(bookQuery.error);
     void bookRetry.retry(async () => !(await bookQuery.refetch()).isError);
@@ -85,7 +82,13 @@ const ColoringBookDetail = () => {
   const tagsQuery = useColoringBookTags(id);
   const publishersQuery = useBookPublishers(user?.id);
   const illustratorsQuery = useBookIllustrators(user?.id);
+  const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
+    countsAsFinished: false,
+    subject: 'book',
+  });
   const updateBook = useUpdateColoringBook();
+  const updateStatus = useUpdateColoringBook('coloring_book_status_update');
+  const updatePending = updateBook.isPending || updateStatus.isPending;
   const deleteBook = useDeleteColoringBook();
   const syncBookTags = useSyncColoringBookTags();
   const [editDrawerOpen, setEditDrawerOpen] = useState(() =>
@@ -93,16 +96,12 @@ const ColoringBookDetail = () => {
       ? hasSessionDraft(sessionDraftKeys.coloringBookEdit(id, 'drawer'), user.id)
       : false
   );
-  const requestedReturnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const returnState = location.state as { returnTo?: unknown } | null;
   const dashboardPath = getColoringDashboardReturnPath(
-    requestedReturnTo ?? new URLSearchParams(location.search).get('returnTo')
+    returnState?.returnTo ?? new URLSearchParams(location.search).get('returnTo')
   );
   // Dismiss splash on mount; book detail still uses in-app loading UI.
   useAppReady();
-
-  useEffect(() => {
-    setPagesPagination(current => (current.bookId === id ? current : { bookId: id, page: 1 }));
-  }, [id]);
 
   usePageMetadata({
     title:
@@ -114,21 +113,8 @@ const ColoringBookDetail = () => {
             ? 'Coloring book unavailable | Organized Glitter'
             : 'Coloring book not found | Organized Glitter',
   });
-  const pages = useMemo(() => pagesQuery.data?.items ?? [], [pagesQuery.data?.items]);
+  const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
   const tags = book?.tags?.length ? book.tags : (tagsQuery.data ?? []);
-
-  const completedPages = book?.completedPages ?? 0;
-  const completionPct = book?.completionPercentage ?? 0;
-  const safeCompletedPages = book ? Math.max(0, Math.min(completedPages, book.totalPages)) : 0;
-  const safeCompletionPct = Math.max(0, Math.min(completionPct, 100));
-
-  const handlePagesPageChange = (nextPage: number) => {
-    if (!book) return;
-    setPagesPagination({
-      bookId: book.id,
-      page: Math.max(1, Math.min(nextPage, lastPagesPage)),
-    });
-  };
 
   const publisherName = useMemo(() => {
     if (!book?.publisherId) return book?.publisherName ?? '';
@@ -153,15 +139,17 @@ const ColoringBookDetail = () => {
 
   const handleStatusChange = async (status: ColoringBookStatus) => {
     if (!book || status === book.status) return;
-    try {
-      await updateBook.mutateAsync({ bookId: book.id, patch: { status } });
-    } catch (error) {
-      notify({
-        kind: 'error',
-        title: 'Status update failed',
-        description: error instanceof Error ? error.message : 'Please try again.',
-      });
-    }
+    return requestChange(book.status, status, book.dateCompleted, async () => {
+      try {
+        await updateStatus.mutateAsync({ bookId: book.id, patch: { status } });
+      } catch (error) {
+        notify({
+          kind: 'error',
+          title: 'Status update failed',
+          description: error instanceof Error ? error.message : 'Please try again.',
+        });
+      }
+    });
   };
 
   const handleDelete = async () => {
@@ -245,7 +233,7 @@ const ColoringBookDetail = () => {
           kind="book"
           error={displayedBookError}
           backPath={dashboardPath}
-          backLabel="Back to coloring"
+          backLabel={dashboardPath === OVERVIEW_PATH ? 'Back to Overview' : 'Back to coloring'}
           onRetry={retryBook}
           isRetrying={bookRetry.isRetrying}
         />
@@ -253,16 +241,12 @@ const ColoringBookDetail = () => {
     );
   }
 
-  const metadataLine = [
-    publisherName,
-    illustratorName ? `Illustrated by ${illustratorName}` : '',
-    book.series,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  const detailItems: ColoringBookMetadataItem[] = [
-    { label: 'Publisher', value: publisherName },
+  const publisherUrl = publishersQuery.data?.items.find(
+    publisher => publisher.id === book.publisherId
+  )?.website_url;
+  const sourceHref = safeKitUrl(book.sourceUrl);
+  const detailItems: DetailFieldItem[] = [
+    { label: 'Publisher', value: publisherName, href: publisherUrl },
     { label: 'Illustrator', value: illustratorName },
     { label: 'Series', value: book.series },
     { label: 'Theme', value: book.theme },
@@ -274,25 +258,39 @@ const ColoringBookDetail = () => {
       value: book.language ? getColoringBookLanguageLabel(book.language) : '',
     },
     { label: 'Format', value: book.bookFormat ? getColoringBookFormatLabel(book) : '' },
-    { label: 'Source link', value: book.sourceUrl, href: book.sourceUrl },
-    { label: 'Purchased', value: formatColoringBookDate(book.datePurchased) },
-    { label: 'Received', value: formatColoringBookDate(book.dateReceived) },
-    { label: 'Started', value: formatColoringBookDate(book.dateStarted) },
-    { label: 'Completed', value: formatColoringBookDate(book.dateCompleted) },
+    { label: 'Source link', value: sourceHref && new URL(sourceHref).hostname, href: sourceHref },
   ];
-  const hasDetails = visibleItems(detailItems).length > 0;
+  const dates: DetailFieldItem[] = [
+    { label: 'Bought', value: formatDetailDateText(book.datePurchased, timezone) },
+    { label: 'Arrived', value: formatDetailDateText(book.dateReceived, timezone) },
+    { label: 'Started', value: formatDetailDateText(book.dateStarted, timezone) },
+    { label: 'Finished', value: formatDetailDateText(book.dateCompleted, timezone) },
+  ];
+  const highlights = [...detailItems, ...dates].filter(
+    item => item.value && ['Format', 'Bought', 'Started', 'Finished'].includes(item.label)
+  );
+  const openEditDrawer = () => setEditDrawerOpen(true);
+  const completedPercent =
+    book.totalPages > 0 ? Math.round((100 * getColoringCompletedPages(book)) / book.totalPages) : 0;
 
   return (
     <MainLayout>
+      {dialog}
       <ColoringDetailRetryAnnouncements
         primary={bookRetry.announcement}
         secondary={pagesRetry.announcement}
       />
-      <section className="container mx-auto max-w-6xl space-y-8 px-4 py-6 lg:py-8">
+      <section className="mx-auto max-w-[1200px] space-y-3 px-4 py-3 lg:px-7">
         <ColoringBookDetailActions
           dashboardPath={dashboardPath}
-          updatePending={updateBook.isPending}
-          onEdit={() => setEditDrawerOpen(true)}
+          onLibraryBack={() => {
+            const offset = getLibraryReturnOffset(dashboardPath, location.key);
+            if (offset === null) return false;
+            navigate(offset);
+            return true;
+          }}
+          updatePending={updatePending}
+          onEdit={openEditDrawer}
           onDelete={handleDelete}
         />
 
@@ -305,45 +303,159 @@ const ColoringBookDetail = () => {
           />
         )}
 
-        <ColoringBookHero
-          book={book}
-          coverUrl={coverUrl}
-          metadataLine={metadataLine}
-          safeCompletedPages={safeCompletedPages}
-          safeCompletionPct={safeCompletionPct}
-          tags={tags}
-          updatePending={updateBook.isPending}
-          isSavingTags={syncBookTags.isPending}
-          onStatusChange={handleStatusChange}
-          onTagsChange={handleTagsChange}
-        />
+        <div className="grid min-w-0 items-start gap-y-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-10 lg:gap-y-5">
+          <div
+            className={`contents lg:col-start-1 lg:row-start-1 lg:grid lg:items-start lg:gap-x-8 lg:gap-y-2 ${coverUrl ? 'lg:grid-cols-[minmax(9rem,26%)_minmax(0,1fr)]' : 'lg:grid-cols-1'}`}
+          >
+            <header className="order-1 flex min-w-0 items-start gap-4 lg:contents">
+              {coverUrl && (
+                <div className="flex w-24 shrink-0 flex-col items-center lg:row-span-3 lg:w-full">
+                  <PrivateFileImage
+                    src={coverUrl}
+                    alt={`Cover of ${book.title || 'Untitled coloring book'}`}
+                    className="aspect-[3/4] w-full rounded-lg object-contain"
+                  />
+                  <button
+                    type="button"
+                    className={textLinkActionClass}
+                    onClick={openEditDrawer}
+                    disabled={updatePending}
+                  >
+                    Change cover
+                  </button>
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h1 className="font-handwritten text-3xl leading-tight tracking-tight wrap-anywhere md:text-4xl">
+                    {book.title || 'Untitled coloring book'}
+                  </h1>
+                  {book.isMystery && (
+                    <span className="bg-primary/10 text-primary rounded-lg px-2 py-1 text-xs">
+                      Mystery
+                    </span>
+                  )}
+                </div>
+                <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm wrap-anywhere">
+                  <span className="hidden sm:contents">
+                    {publisherName &&
+                      (publisherUrl ? (
+                        <a
+                          href={publisherUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={textLinkActionClass}
+                        >
+                          {publisherName}
+                        </a>
+                      ) : (
+                        <span>{publisherName}</span>
+                      ))}
+                  </span>
+                  {illustratorName && <span>Illustrated by {illustratorName}</span>}
+                  {book.series && <span className="hidden sm:inline">{book.series}</span>}
+                </div>
+                {!coverUrl && (
+                  <button
+                    type="button"
+                    className={textLinkActionClass}
+                    onClick={openEditDrawer}
+                    disabled={updatePending}
+                  >
+                    Add cover
+                  </button>
+                )}
+              </div>
+            </header>
 
-        <ColoringBookPagesSection
-          book={book}
-          pages={pages}
-          isLoading={pagesQuery.isLoading}
-          error={pagesQuery.error}
-          hasLoadedData={Boolean(pagesQuery.data)}
-          isFetching={pagesQuery.isFetching}
-          isRetrying={pagesRetry.isRetrying}
-          onRetry={retryPages}
-          page={pagesPage}
-          perPage={COLORING_PAGE_BATCH_SIZE}
-          totalItems={book.totalPages}
-          returnTo={dashboardPath}
-          onPageChange={handlePagesPageChange}
-        />
+            <section
+              className="order-5 flex flex-wrap items-center gap-x-3 gap-y-1 lg:order-2"
+              aria-label="Tags"
+            >
+              <SectionHeading>Tags</SectionHeading>
+              <ColoringBookTagManager
+                selectedTags={tags}
+                disabled={updatePending || syncBookTags.isPending}
+                onTagsChange={handleTagsChange}
+                withSection={false}
+              />
+            </section>
 
-        <div className={cn('grid gap-8', hasDetails && 'lg:grid-cols-2 lg:items-start lg:gap-10')}>
-          {hasDetails ? <ColoringBookDetailsSection items={detailItems} /> : null}
+            <div className="order-3">
+              <ColoringBookNotesSection
+                key={book.id}
+                bookId={book.id}
+                accountId={user?.id}
+                notes={book.notes || ''}
+                onSave={handleNotesSave}
+                readOnly={updatePending}
+              />
+            </div>
+          </div>
 
-          <ColoringBookNotesSection
-            bookId={book.id}
-            accountId={user?.id}
-            notes={book.notes || ''}
-            onSave={handleNotesSave}
-            readOnly={updateBook.isPending}
-          />
+          <aside
+            className="group/details contents lg:col-start-2 lg:row-start-1 lg:block"
+            aria-label="Book details"
+          >
+            <div className="order-2 space-y-1">
+              <ColoringBookHero
+                book={book}
+                coverUrl=""
+                updatePending={updatePending}
+                savingStatus={updateStatus.isPending}
+                triggerRef={triggerRef}
+                onStatusChange={handleStatusChange}
+              />
+              <p className="text-muted-foreground text-sm max-lg:sr-only">
+                {completedPercent}% completed
+              </p>
+            </div>
+            {highlights.length > 0 && (
+              <div className="hidden lg:mt-2 lg:block lg:group-has-[details[open]]/details:hidden">
+                <DetailFields items={highlights} onEdit={openEditDrawer} />
+              </div>
+            )}
+            <details className="group border-border/60 order-6 min-w-0 lg:mt-6 lg:border-t lg:pt-4">
+              <summary className="hover:text-link focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-base font-semibold tracking-tight focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                About this book
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+              </summary>
+              <ColoringBookDetailsSection
+                items={detailItems}
+                dates={dates}
+                onEdit={openEditDrawer}
+                showHeading={false}
+              />
+            </details>
+          </aside>
+
+          <div className="order-4 min-w-0 lg:col-span-2 lg:row-start-2">
+            {photosQuery.isError && (
+              <ColoringDetailRefreshNotice
+                kind="book"
+                message="Could not load page progress photos. Saved page photos are still available."
+                retryable={ErrorHandler.handleError(photosQuery.error).retryable}
+                onRetry={() => {
+                  void photosQuery.refetch();
+                }}
+                isRetrying={photosQuery.isFetching}
+              />
+            )}
+            <ColoringBookPagesSection
+              key={book.id}
+              book={book}
+              pages={pages}
+              accountId={user?.id}
+              latestPhotos={photosQuery.isError ? {} : photosQuery.data}
+              isLoading={pagesQuery.isLoading}
+              error={pagesQuery.error}
+              hasLoadedData={Boolean(pagesQuery.data)}
+              isFetching={pagesQuery.isFetching}
+              isRetrying={pagesRetry.isRetrying}
+              onRetry={retryPages}
+              returnTo={dashboardPath}
+            />
+          </div>
         </div>
         {editDrawerOpen ? (
           <ColoringBookEditDrawer

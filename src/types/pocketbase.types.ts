@@ -30,6 +30,8 @@ export const Collections = {
 	ColoringSymbolRequests: "coloring_symbol_requests",
 	ColoringTags: "coloring_tags",
 	Companies: "companies",
+	CraftingActivity: "crafting_activity",
+	CraftingDayMarks: "crafting_day_marks",
 	MobileSyncReceipts: "mobile_sync_receipts",
 	ProgressNotes: "progress_notes",
 	ProjectTags: "project_tags",
@@ -331,6 +333,7 @@ export const ColoringMediumsTypeOptions = {
 	"pastel": "pastel",
 	"other": "other",
 	"acrylic_paint_pen": "acrylic_paint_pen",
+	"acrylic_gel_pen": "acrylic_gel_pen",
 } as const
 export type ColoringMediumsTypeOptions = typeof ColoringMediumsTypeOptions[keyof typeof ColoringMediumsTypeOptions]
 export type ColoringMediumsRecord = {
@@ -360,9 +363,15 @@ export type ColoringPageColorKeysRecord<Ttried = unknown> = {
 	user: RecordIdString
 }
 
+export const ColoringPageColorReferencesKindOptions = {
+	"strip": "strip",
+	"swatch": "swatch",
+} as const
+export type ColoringPageColorReferencesKindOptions = typeof ColoringPageColorReferencesKindOptions[keyof typeof ColoringPageColorReferencesKindOptions]
 export type ColoringPageColorReferencesRecord<Tupload_receipts = unknown> = {
 	created: IsoAutoDateString
 	id: string
+	kind: ColoringPageColorReferencesKindOptions
 	notes?: string
 	page: RecordIdString
 	photos?: FileNameString[]
@@ -437,6 +446,22 @@ export type ColoringTagsRecord = {
 	user: RecordIdString
 }
 
+export type CraftingActivityRecord = {
+	created: IsoAutoDateString
+	id: string
+	slot: IsoDateString
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
+export type CraftingDayMarksRecord = {
+	created: IsoAutoDateString
+	day: string
+	id: string
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
 export type CompaniesRecord = {
 	created: IsoAutoDateString
 	id: string
@@ -496,6 +521,7 @@ export const ProjectsDrillShapeOptions = {
 } as const
 export type ProjectsDrillShapeOptions = typeof ProjectsDrillShapeOptions[keyof typeof ProjectsDrillShapeOptions]
 export type ProjectsRecord = {
+	album?: FileNameString[]
 	artist?: RecordIdString
 	artist_name_sort?: string
 	artist_sort_order?: number
@@ -667,6 +693,8 @@ export type ColoringPagesResponse<Texpand = unknown> = Required<ColoringPagesRec
 export type ColoringSymbolRequestsResponse<Texpand = unknown> = Required<ColoringSymbolRequestsRecord> & BaseSystemFields<Texpand>
 export type ColoringTagsResponse<Texpand = unknown> = Required<ColoringTagsRecord> & BaseSystemFields<Texpand>
 export type CompaniesResponse<Texpand = unknown> = Required<CompaniesRecord> & BaseSystemFields<Texpand>
+export type CraftingActivityResponse<Texpand = unknown> = Required<CraftingActivityRecord> & BaseSystemFields<Texpand>
+export type CraftingDayMarksResponse<Texpand = unknown> = Required<CraftingDayMarksRecord> & BaseSystemFields<Texpand>
 export type MobileSyncReceiptsResponse<Texpand = unknown> = Required<MobileSyncReceiptsRecord> & BaseSystemFields<Texpand>
 export type ProgressNotesResponse<Texpand = unknown> = Required<ProgressNotesRecord> & BaseSystemFields<Texpand>
 export type ProjectTagsResponse<Texpand = unknown> = Required<ProjectTagsRecord> & BaseSystemFields<Texpand>
@@ -741,6 +769,8 @@ export type CollectionRecords = {
 	coloring_symbol_requests: ColoringSymbolRequestsRecord
 	coloring_tags: ColoringTagsRecord
 	companies: CompaniesRecord
+	crafting_activity: CraftingActivityRecord
+	crafting_day_marks: CraftingDayMarksRecord
 	mobile_sync_receipts: MobileSyncReceiptsRecord
 	progress_notes: ProgressNotesRecord
 	project_tags: ProjectTagsRecord
@@ -778,6 +808,8 @@ export type CollectionResponses = {
 	coloring_symbol_requests: ColoringSymbolRequestsResponse
 	coloring_tags: ColoringTagsResponse
 	companies: CompaniesResponse
+	crafting_activity: CraftingActivityResponse
+	crafting_day_marks: CraftingDayMarksResponse
 	mobile_sync_receipts: MobileSyncReceiptsResponse
 	progress_notes: ProgressNotesResponse
 	project_tags: ProjectTagsResponse

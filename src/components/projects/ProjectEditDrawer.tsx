@@ -43,6 +43,7 @@ const ProjectEditDrawer = ({
     companies,
     artists,
     formData,
+    fieldsRef,
     fieldErrors,
     conflict,
     draft,
@@ -122,7 +123,7 @@ const ProjectEditDrawer = ({
         )}
         {photoChoicePending && <DraftPhotoReminder onContinue={continueWithoutPhoto} />}
         {formData ? (
-          <div {...(draft.pending ? { inert: true } : {})} className="space-y-8">
+          <div ref={fieldsRef} {...(draft.pending ? { inert: true } : {})} className="space-y-8">
             <ProjectFormSections
               formData={formData}
               companies={companies}
@@ -132,8 +133,8 @@ const ProjectEditDrawer = ({
               statusBeforeDateChange={statusBeforeDateChange}
               onStatusBeforeDateChange={setStatusBeforeDateChange}
               savedDateCompleted={project?.dateCompleted}
+              savedStatus={project?.status}
               fieldErrors={fieldErrors}
-              layout="drawer"
             />
           </div>
         ) : (
@@ -174,6 +175,7 @@ const ProjectEditDrawer = ({
           <Button
             type="button"
             variant="ghost"
+            className="min-h-11"
             onClick={() => confirmDiscard(() => onOpenChange(false))}
             disabled={submitting}
           >
@@ -181,6 +183,8 @@ const ProjectEditDrawer = ({
           </Button>
           <Button
             id="project-drawer-save"
+            className="min-h-11"
+            variant="default"
             type="button"
             onClick={handleSave}
             disabled={submitting || !formData || draft.pending || photoChoicePending}

@@ -16,6 +16,7 @@ import { notify } from '@/lib/notifications';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { ColoringTagService } from '@/services/pocketbase/coloringTags.service';
 import type { Tag } from '@/types/tag';
+import { createTagOrReuseMatch, findTagByName } from '@/utils/tagNames';
 import { Section } from './ColoringBookFormPrimitives';
 
 interface ColoringBookTagManagerProps {
@@ -38,6 +39,7 @@ export function ColoringBookTagManager({
   const [searchQuery, setSearchQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const isLocked = disabled || isCreating;
 
   const loadTags = useCallback(async () => {
     const response = await ColoringTagService.listColoringTags({ search: searchQuery });
@@ -98,7 +100,20 @@ export function ColoringBookTagManager({
     }
 
     setIsCreating(true);
-    const response = await ColoringTagService.createColoringTag({ name: trimmedName });
+    // PocketBase `~` only folds ASCII case, so match against the full list.
+    const existing = await ColoringTagService.listColoringTags();
+    const match = existing.status === 'success' ? findTagByName(existing.data, trimmedName) : null;
+    if (match) {
+      handleAddTag(match);
+      setIsCreating(false);
+      return;
+    }
+
+    const response = await createTagOrReuseMatch(
+      trimmedName,
+      () => ColoringTagService.createColoringTag({ name: trimmedName }),
+      () => ColoringTagService.listColoringTags()
+    );
     if (response.status === 'success') {
       await queryClient.invalidateQueries({ queryKey: queryKeys.coloring.tags.all });
       setAvailableTags(current =>
@@ -120,14 +135,14 @@ export function ColoringBookTagManager({
   };
 
   const content = (
-    <div className="space-y-2">
+    <div className={withSection ? 'space-y-2' : 'flex flex-wrap items-center gap-2'}>
       {selectedTags.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {selectedTags.map(tag => (
             <TagBadge
               key={tag.id}
               tag={tag}
-              removable={!disabled}
+              removable={!isLocked}
               onRemove={() => handleRemoveTag(tag)}
             />
           ))}
@@ -142,8 +157,8 @@ export function ColoringBookTagManager({
             type="button"
             variant="outline"
             size="sm"
-            className="text-muted-foreground h-8 border-dashed text-xs"
-            disabled={disabled}
+            className="text-muted-foreground min-h-11 border-dashed text-xs"
+            disabled={isLocked}
           >
             <Plus className="mr-1 size-3" />
             Add tag
@@ -168,6 +183,7 @@ export function ColoringBookTagManager({
                       value={tag.name}
                       onSelect={() => handleAddTag(tag)}
                       className="flex cursor-pointer items-center gap-2"
+                      disabled={isLocked}
                     >
                       <span
                         className="size-3 rounded-full"
@@ -180,14 +196,13 @@ export function ColoringBookTagManager({
                 </CommandGroup>
               ) : null}
 
-              {searchQuery.trim() &&
-              !suggestions.some(tag => tag.name.toLowerCase() === searchQuery.toLowerCase()) ? (
+              {searchQuery.trim() && !findTagByName(suggestions, searchQuery) ? (
                 <CommandGroup heading="Create New">
                   <CommandItem
                     key="create-new-coloring-tag-command-item"
                     onSelect={() => void handleCreateAndAddTag()}
                     className="flex cursor-pointer items-center gap-2"
-                    disabled={isCreating}
+                    disabled={isLocked}
                   >
                     <Hash className="size-3" />
                     <span className="truncate">

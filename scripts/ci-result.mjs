@@ -10,16 +10,23 @@ export const requiredJobs = [
   'complete-pr',
 ];
 
+const reusableJobs = new Set(['static-checks', 'unit-tests', 'react-doctor']);
+
 export function evaluateCiResult(needs) {
   if (!needs || typeof needs !== 'object' || Array.isArray(needs)) {
     throw new Error('CI dependency results must be an object.');
   }
 
+  const receiptRun = needs.scope?.outputs?.reused_run;
+  const canReuse =
+    needs.scope?.result === 'success' &&
+    typeof receiptRun === 'string' &&
+    /^[1-9][0-9]*$/.test(receiptRun);
+
   return [...new Set([...requiredJobs, ...Object.keys(needs)])].map(name => {
-    return {
-      name,
-      passed: needs[name]?.result === 'success',
-    };
+    const result = needs[name]?.result;
+    const reused = canReuse && reusableJobs.has(name) && result === 'skipped';
+    return { name, passed: result === 'success' || reused, reused };
   });
 }
 
@@ -30,7 +37,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       '## CI result',
       '',
       ...results.map(
-        ({ name, passed }) => `- ${name}: ${passed ? 'passed' : 'failed or incomplete'}`
+        ({ name, passed, reused }) =>
+          `- ${name}: ${reused ? 'reused from merge queue' : passed ? 'passed' : 'failed or incomplete'}`
       ),
       '',
     ].join('\n');

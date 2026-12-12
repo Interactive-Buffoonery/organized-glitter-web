@@ -3,7 +3,9 @@ import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import {
   useUpdateColoringPage,
   type ColoringPageCommand,
+  type ColoringPageMutationSurface,
 } from '@/hooks/mutations/coloring/useUpdateColoringPage';
+import { hasErrorStatus } from '@/services/errors';
 import { notify } from '@/lib/notifications';
 
 interface ColoringPageCommandFailureOptions {
@@ -13,6 +15,7 @@ interface ColoringPageCommandFailureOptions {
 
 export interface UseColoringPageCommandExecutorResult {
   isPending: boolean;
+  pendingCommand?: ColoringPageCommand['type'];
   execute: (
     pageId: string,
     command: ColoringPageCommand,
@@ -20,8 +23,10 @@ export interface UseColoringPageCommandExecutorResult {
   ) => Promise<ColoringPageDTO | null>;
 }
 
-export function useColoringPageCommandExecutor(): UseColoringPageCommandExecutorResult {
-  const { mutateAsync, isPending } = useUpdateColoringPage();
+export function useColoringPageCommandExecutor(
+  surface?: ColoringPageMutationSurface
+): UseColoringPageCommandExecutorResult {
+  const { mutateAsync, isPending, variables } = useUpdateColoringPage(surface);
 
   const execute = useCallback(
     async (
@@ -35,7 +40,14 @@ export function useColoringPageCommandExecutor(): UseColoringPageCommandExecutor
         notify({
           kind: 'error',
           title: failureTitle,
-          description: error instanceof Error ? error.message : fallbackDescription,
+          description:
+            command.type === 'set-status' &&
+            command.undoOf !== undefined &&
+            hasErrorStatus(error, 409)
+              ? 'This page changed since you set the status. Your newer edits were kept.'
+              : error instanceof Error
+                ? error.message
+                : fallbackDescription,
         });
         return null;
       }
@@ -43,5 +55,5 @@ export function useColoringPageCommandExecutor(): UseColoringPageCommandExecutor
     [mutateAsync]
   );
 
-  return { isPending, execute };
+  return { isPending, pendingCommand: isPending ? variables?.command.type : undefined, execute };
 }

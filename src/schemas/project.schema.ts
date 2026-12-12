@@ -62,7 +62,11 @@ export const BaseProjectFormObjectSchema = z.object({
       const pocketbaseIdRegex = /^[a-z0-9]{15}$/;
       return pocketbaseIdRegex.test(val);
     }, 'User authentication is incomplete. Please refresh the page and try again.'),
-  title: z.string().min(1, 'Title is required').max(255, 'Title must be 255 characters or less'),
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Title is required')
+    .max(255, 'Title must be 255 characters or less'),
   company: z.string().max(100, 'Company must be 100 characters or less').optional().nullable(),
   artist: z.string().max(100, 'Artist must be 100 characters or less').optional().nullable(),
   drillShape: DrillShapeEnum.optional().nullable(),
@@ -139,6 +143,7 @@ export const BaseProjectFormObjectSchema = z.object({
       `Accepted file types: ${ACCEPTED_IMAGE_TYPES.join(', ')}.`
     ),
   imageRemoved: z.boolean().optional(),
+  archivePreviousImage: z.boolean().optional(),
   tagIds: z
     .array(z.string().regex(/^[a-z0-9]{15}$/, 'Invalid Tag ID format'))
     .optional()
@@ -214,6 +219,7 @@ const FORM_FIELD_NAMES = new Set<keyof ProjectFormValues>([
   'height',
   'imageFile',
   'imageRemoved',
+  'archivePreviousImage',
   'imageUrl',
   'kitCategory',
   'sourceUrl',

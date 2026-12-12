@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { capture } from '@/services/analytics-escape-hatch';
+import { AlbumFullError } from '@/features/project-cover-album/coverAlbumCommands';
 import {
   getProjectSaveErrorMessage,
   isUncertainProjectSaveError,
@@ -22,6 +23,11 @@ describe('project save outcome classification', () => {
 });
 
 describe('getProjectSaveErrorMessage', () => {
+  it('explains how to preserve a cover when the album is full', () => {
+    expect(getProjectSaveErrorMessage(new AlbumFullError())).toBe(
+      'This album is full. Remove a photo from the album before adding another. Your changes are still here.'
+    );
+  });
   it.each([
     [
       'a hook rejection without field details',
@@ -62,6 +68,7 @@ describe('getProjectSaveErrorMessage', () => {
 
 describe('reportProjectSaveFailure', () => {
   it.each([
+    ['a full album', new AlbumFullError(), { reason: 'album_full', error_type: 'validation' }],
     [
       'a hook rejection without field details',
       { type: 'validation', status: 400, retryable: false, message: 'Invalid tag selection.' },

@@ -35,6 +35,7 @@ React + TypeScript + Vite with a PocketBase backend.
 - Secrets stay server-side. Never commit `.env`, keys, dumps, or auth fixtures.
 - Imperative commit messages. No emojis.
 - No em dashes in product UI copy or repo documentation.
+- Before every push, including follow-up pushes to an open PR, run `pnpm format:check`, `pnpm lint`, and `pnpm test` on the changed areas. For copy changes, search tests for the old string first.
 
 ## Commands
 
@@ -86,6 +87,15 @@ own required jobs. `pnpm test:pr` and `pnpm pr:create` remain strict. Do not
 merge with failing or incomplete backend/browser phases. Report baseline
 comparisons and genuine application failures without weakening tests.
 
+`dev` merges through a merge queue. Within a minute of `gh pr merge`, confirm
+the PR is queued with
+`gh api graphql -f query='{repository(owner:"Interactive-Buffoonery",name:"organized-glitter-web"){pullRequest(number:N){isInMergeQueue}}}'`.
+If it isn't, look for unresolved review threads first; one open thread keeps
+auto-merge on without queueing the PR.
+
+Workflow trigger changes (`workflow_run`, `schedule`, `repository_dispatch`)
+only take effect from `main`. Open a matching PR to `main` in the same session.
+
 For changes to validation orchestration, write regression tests before the
 implementation. Verify phase preservation, cloud delegation reporting, failure
 reporting, and fail-closed CI aggregation. Use fresh independent reviewers when
@@ -102,7 +112,18 @@ Conventions: [`docs/agents/code-conventions.md`](./docs/agents/code-conventions.
 - Log with `createLogger('ModuleName')` from `@/utils/logger`.
 - Surface async errors through notifications or error boundaries.
 - Do not add `stores/` for server state.
-- Write tests before the code they verify when adding new behavior.
+- Before writing, changing, or reviewing tests, follow
+  [`.agents/skills/writing-tests/SKILL.md`](./.agents/skills/writing-tests/SKILL.md).
+  When new behavior needs a test, write the test first.
+- For date or CSV parsing changes, list the accepted formats and the time and
+  zone rules in the PR body, and add tests for impossible dates, month names,
+  UTF-16, CR-only lines and ISO offsets before the first review. Cases that
+  share an entry point and a behavior go in one table test.
+- For import, dedupe or match changes, list the match key and how each part is
+  normalized (case, whitespace, accents, units, URL form) in the PR body, and
+  add tests for each normalization, plus re-importing an export, before the
+  first review. Cases that share an entry point and a behavior go in one table
+  test.
 
 ## UI
 
@@ -110,6 +131,13 @@ Read `PRODUCT.md`, `DESIGN.md`, and design-system docs before UI work.
 
 - Buttons need `type="button"` unless they submit or reset.
 - Check mobile Safari for forms, editors, uploads, and PWA changes.
+- Before saying a UI change is done or opening its PR, capture light and 320px
+  screenshots and attach them to the PR. Don't wait to be asked.
+
+## PR review
+
+Kody's retrigger is `@kody start-review` (not `@kody review`). It skips stacked
+PRs; post it after retargeting.
 
 ## Review checklist
 

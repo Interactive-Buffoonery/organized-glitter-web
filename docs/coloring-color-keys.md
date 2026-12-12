@@ -9,6 +9,11 @@ Color keys are separate from Color Codes & Swatches
 (`coloring_page_color_references`), which stores photos of full reference
 sheets. Both can exist on the same page.
 
+On the web, both are edited on the page's colors screen
+(`/coloring/:bookId/pages/:pageId/colors`). The page detail panel shows a
+read-only Colors summary: a Track the colors used for this page button when the page has
+neither, otherwise thumbnails, codes, progress, Edit colors, and Copy.
+
 ## Product rules
 
 - Keys belong to one page. Symbols vary from page to page, so nothing is copied
@@ -186,7 +191,11 @@ Known concurrency limit: a key saved concurrently with a resolution may keep
   and show what the server has.
 - **Picker.** Search by name or keyword, a recently used row, catalog groups,
   then "Can't find your symbol? Send us a photo and we'll add it."
-- **Entry.** Shows the symbol large with its name. Code autocompletes from the
+- **Entry.** Opens in place of the row on the web, with focus in Code. Cancel or
+  Escape closes it and returns focus to the row. Opening another row or adding a
+  symbol saves changes first; if that save fails, the entry stays open with the
+  error. Shows the symbol large with its
+  name. Code autocompletes from the
   user's own earlier keys; picking one fills the color name and swatch last used
   with that code. Fields: code, color name, swatch, tried first, note. "Save and
   next" moves to the next position.

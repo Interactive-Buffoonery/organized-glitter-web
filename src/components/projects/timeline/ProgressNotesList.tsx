@@ -1,7 +1,8 @@
 import React from 'react';
-import { ProgressNote } from '@/types/project';
-import ProgressNoteItem from '../ProgressNoteItem';
+import { JournalThreadSpine } from '@/components/shared/JournalEntryRow';
 import type { MarkdownString } from '@/types/markdown';
+import type { ProgressNote } from '@/types/project';
+import ProgressNoteItem from '../ProgressNoteItem';
 
 interface ProgressNotesListProps {
   progressNotes: ProgressNote[];
@@ -9,6 +10,7 @@ interface ProgressNotesListProps {
   onDeleteProgressNote?: (noteId: string) => Promise<void>;
   onDeleteProgressNoteImage?: (noteId: string) => Promise<void>;
   disabled?: boolean;
+  journal?: boolean;
 }
 
 // Use React.memo to prevent unnecessary rerenders
@@ -19,24 +21,28 @@ const ProgressNotesList = React.memo(
     onDeleteProgressNote,
     onDeleteProgressNoteImage,
     disabled = false,
+    journal = false,
   }: ProgressNotesListProps) => {
     if (!progressNotes || progressNotes.length === 0) {
       return null;
     }
 
-    return (
-      <div className="divide-border/40 flex flex-col divide-y">
-        {progressNotes.map(note => (
-          <ProgressNoteItem
-            key={note.id}
-            note={note}
-            onUpdateNote={onUpdateProgressNote}
-            onDeleteNote={onDeleteProgressNote}
-            onDeleteImage={onDeleteProgressNoteImage}
-            disabled={disabled}
-          />
-        ))}
-      </div>
+    const entries = progressNotes.map(note => (
+      <ProgressNoteItem
+        key={note.id}
+        note={note}
+        journal={journal}
+        onUpdateNote={onUpdateProgressNote}
+        onDeleteNote={onDeleteProgressNote}
+        onDeleteImage={onDeleteProgressNoteImage}
+        disabled={disabled}
+      />
+    ));
+
+    return journal ? (
+      <JournalThreadSpine className="mt-6">{entries}</JournalThreadSpine>
+    ) : (
+      <div className="divide-border/40 flex flex-col divide-y">{entries}</div>
     );
   }
 );

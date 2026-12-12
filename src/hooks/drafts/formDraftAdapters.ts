@@ -28,6 +28,7 @@ const projectFields = [
   'generalNotes',
   'sourceUrl',
   'imageRemoved',
+  'archivePreviousImage',
   'tagNames',
   'tagIds',
 ] as const satisfies ReadonlyArray<keyof ProjectFormValues>;

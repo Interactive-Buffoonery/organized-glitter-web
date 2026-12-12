@@ -23,7 +23,11 @@ type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];
  * Lifecycle captures must wait for the provider to be ready.
  */
 export function capture(event: AnalyticsEventName, properties?: Record<string, unknown>): void {
-  posthog.capture(event, properties);
+  try {
+    posthog.capture(event, properties);
+  } catch {
+    // A reporting failure must never turn a successful save into a failed write.
+  }
 }
 
 /**
@@ -46,5 +50,9 @@ export function captureException(error: unknown, properties?: Record<string, unk
     ...properties,
   };
 
-  posthog.captureException(normalized.error, mergedProps);
+  try {
+    posthog.captureException(normalized.error, mergedProps);
+  } catch {
+    // Preserve the original error and let the caller recover.
+  }
 }

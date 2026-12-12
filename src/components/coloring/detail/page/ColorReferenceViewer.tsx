@@ -14,33 +14,44 @@ export function ColorReferenceViewer({
   thumbnail,
   original,
   index,
+  label,
 }: {
   thumbnail: string;
   original: string;
   index: number;
+  /** Lowercase photo name, such as "strip photo". */
+  label: string;
 }) {
   const [zoom, setZoom] = useState(1);
+  const title = `${label[0].toUpperCase()}${label.slice(1)} ${index}`;
+  const names = {
+    open: `Open ${label} ${index}`,
+    thumbnail: title,
+    title,
+    full: `Full ${label} ${index}`,
+    pan: `${title}, scroll to pan`,
+  };
   return (
     <Dialog onOpenChange={() => setZoom(1)}>
       <DialogTrigger asChild>
         <Button
           type="button"
           variant="ghost"
-          className="h-24 w-full p-0"
-          aria-label={`Open swatch photo ${index}`}
+          className="block h-auto min-h-40 w-full overflow-hidden rounded-md border p-0"
+          aria-label={names.open}
         >
           <PrivateFileImage
             src={thumbnail}
             loading="lazy"
             decoding="async"
-            alt={`Swatch sheet ${index}`}
-            className="size-full rounded-md object-contain"
+            alt={names.thumbnail}
+            className="max-h-[75vh] w-full object-contain"
           />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] max-w-4xl overflow-y-auto [&>button:last-child]:size-11">
         <DialogHeader className="pr-12">
-          <DialogTitle>Swatch photo {index}</DialogTitle>
+          <DialogTitle>{names.title}</DialogTitle>
           <DialogDescription>
             Zoom in to read the sheet. Scroll or swipe to move around.
           </DialogDescription>
@@ -85,12 +96,12 @@ export function ColorReferenceViewer({
             event.currentTarget.scrollLeft += offset[0];
             event.currentTarget.scrollTop += offset[1];
           }}
-          aria-label="Swatch photo, scroll to pan"
+          aria-label={names.pan}
           className="border-border focus-visible:ring-ring h-[60dvh] overflow-auto rounded-md border focus-visible:ring-2"
         >
           <PrivateFileImage
             src={original}
-            alt={`Full swatch sheet ${index}`}
+            alt={names.full}
             className="max-w-none object-contain"
             style={{ height: `${60 * zoom}dvh`, width: zoom === 1 ? '100%' : 'auto' }}
           />

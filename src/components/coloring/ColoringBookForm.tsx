@@ -1,7 +1,13 @@
+import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, RefObject } from 'react';
+import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
-import { useCompletionDateStatus } from '@/hooks/useCompletionDateStatus';
+import {
+  completionStatusForChange,
+  hasNewCompletionDate,
+  useCompletionDateStatus,
+} from '@/hooks/useCompletionDateStatus';
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import {
   validateColoringBookForm,
@@ -15,6 +21,7 @@ import type { ColoringBookDTO } from '@/services/pocketbase/coloring.service';
 import type { Tag } from '@/types/tag';
 import { ProjectFormFooter } from '@/components/projects/form/ProjectFormFooter';
 import { cn } from '@/lib/utils';
+import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 import { COLORING_COVER_CROP_PRESETS, normalizeImageFile } from '@/utils/image/imagePolicy';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
@@ -31,6 +38,8 @@ import {
   DraftRecoveryPanel,
   DraftStorageError,
 } from '@/components/drafts/DraftRecoveryPanel';
+import { ColoringBookConflict } from './ColoringBookConflict';
+import { Section } from './ColoringBookFormPrimitives';
 import { ColoringBookAcquisitionFields } from './ColoringBookAcquisitionFields';
 import { ColoringBookBibliographyFields } from './ColoringBookBibliographyFields';
 import { ColoringBookCoverPanel } from './ColoringBookCoverPanel';
@@ -62,6 +71,7 @@ interface ColoringBookFormProps {
     changedTagIds?: string[]
   ) => Promise<boolean>;
   expectedRevisionOverride?: number;
+  onKeepDraft?: (reviewedRevision?: number) => Promise<boolean>;
   onSessionDraftConflict?: (conflict: boolean) => void;
   onDraftBlockChange?: (blocked: boolean) => void;
   draftRetireRef?: RefObject<(() => void) | null>;
@@ -132,6 +142,12 @@ const toInitialValues = (book?: ColoringBookDTO): ColoringBookFormValues => {
   };
 };
 
+function sameTagIds(left: Tag[] = [], right: Tag[] = []) {
+  const leftIds = new Set(left.map(tag => tag.id));
+  const rightIds = new Set(right.map(tag => tag.id));
+  return leftIds.size === rightIds.size && left.every(tag => rightIds.has(tag.id));
+}
+
 export function ColoringBookForm({
   sessionDraftKey,
   accountId,
@@ -149,6 +165,7 @@ export function ColoringBookForm({
   onCancel,
   onSubmit,
   expectedRevisionOverride,
+  onKeepDraft,
   onSessionDraftConflict,
   onDraftBlockChange,
   draftRetireRef,
@@ -204,6 +221,10 @@ export function ColoringBookForm({
   const [missingPhoto, setMissingPhoto] = useState(
     restoredSessionDraft.current?.missingPhoto ?? false
   );
+  const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
+    countsAsFinished: false,
+    subject: 'book',
+  });
   const {
     statusBeforeDateChange,
     setStatusBeforeDateChange,
@@ -267,7 +288,12 @@ export function ColoringBookForm({
   }, [dismissRef, confirmDiscard, onCancel]);
   const photoChoicePending = missingPhoto && !values.coverImage && !values.coverImageRemoved;
   const draftBlocked = draft.pending || photoChoicePending;
+  const saveBlocked = draftBlocked || Boolean(onKeepDraft);
   useEffect(() => onDraftBlockChange?.(draftBlocked), [onDraftBlockChange, draftBlocked]);
+  useEffect(() => {
+    if (expectedRevisionOverride === undefined || !saveButtonId) return;
+    return focusWhenRootInteractive(document.getElementById(saveButtonId));
+  }, [expectedRevisionOverride, saveButtonId]);
   const [fieldErrors, setFieldErrors] = useState<ColoringBookFormFieldErrors>({});
   const [previewUrl, setPreviewUrl] = useState(coverUrl ?? '');
 
@@ -284,11 +310,29 @@ export function ColoringBookForm({
     };
   }, [previewUrl]);
 
+  const applyField = <K extends keyof ColoringBookFormValues>(
+    field: K,
+    value: ColoringBookFormValues[K],
+    status: ColoringBookFormValues['status']
+  ) => {
+    markChanged();
+    setValues(current => ({
+      ...current,
+      [field]: value,
+      ...(field === 'dateCompleted' ? { status } : {}),
+    }));
+    setFieldErrors(current => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
   const setField = <K extends keyof ColoringBookFormValues>(
     field: K,
     value: ColoringBookFormValues[K]
   ) => {
-    markChanged();
     let status = values.status;
     if (field === 'status') {
       status = statusForStatusChange(
@@ -296,6 +340,36 @@ export function ColoringBookForm({
         values.dateCompleted,
         initialBook?.dateCompleted
       );
+      const nextStatus = status;
+      void requestChange(
+        values.status,
+        nextStatus,
+        values.dateCompleted,
+        () => {
+          markChanged();
+          setFieldErrors(current => {
+            if (!current.status) return current;
+            const next = { ...current };
+            delete next.status;
+            return next;
+          });
+          setValues(previous =>
+            previous.status !== values.status
+              ? previous
+              : {
+                  ...previous,
+                  status: completionStatusForChange(
+                    value as ColoringBookFormValues['status'],
+                    previous.dateCompleted,
+                    initialBook?.dateCompleted,
+                    'completed'
+                  ),
+                }
+          );
+        },
+        initialBook?.status ?? ''
+      );
+      return;
     }
     if (field === 'dateCompleted') {
       status = statusForDateChange(
@@ -305,17 +379,7 @@ export function ColoringBookForm({
         initialBook?.dateCompleted
       );
     }
-    setValues(current => ({
-      ...current,
-      [field]: value,
-      status,
-    }));
-    setFieldErrors(current => {
-      if (!current[field]) return current;
-      const next = { ...current };
-      delete next[field];
-      return next;
-    });
+    applyField(field, value, status);
   };
 
   const applyCoverImage = (file: File | null) => {
@@ -351,14 +415,22 @@ export function ColoringBookForm({
     await submitValues();
   };
 
+  const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLFormElement>();
+
+  const tagsChanged = !sameTagIds(values.tags, initialValues.tags);
+  const expectedRevision =
+    expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
   const submitValues = async () => {
-    if (isSaving || submitLockRef.current || draftBlocked) return false;
+    if (isSaving || submitLockRef.current || saveBlocked) return false;
 
     const validation = validateColoringBookForm(values, {
       existingTotalPages: initialBook?.totalPages,
     });
     setFieldErrors(validation.fieldErrors);
-    if (!validation.isValid || !validation.values) return false;
+    if (!validation.isValid || !validation.values) {
+      focusInvalidField();
+      return false;
+    }
 
     submitLockRef.current = true;
     setIsSubmitLocked(true);
@@ -367,16 +439,10 @@ export function ColoringBookForm({
         draft.saved();
         allowLeave();
       };
-      const selectedTagIds = (validation.values.tags ?? []).map(tag => tag.id);
-      const openingTagIds = (initialValues.tags ?? []).map(tag => tag.id);
-      const changedTagIds =
-        selectedTagIds.length !== openingTagIds.length ||
-        selectedTagIds.some(tagId => !openingTagIds.includes(tagId))
-          ? selectedTagIds
-          : undefined;
       if (!initialBook) return await onSubmit(validation.values, onConfirmedSave);
-      const expectedRevision =
-        expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
+      const changedTagIds = tagsChanged
+        ? (validation.values.tags ?? []).map(tag => tag.id)
+        : undefined;
       return changedTagIds === undefined
         ? await onSubmit(validation.values, onConfirmedSave, expectedRevision)
         : await onSubmit(validation.values, onConfirmedSave, expectedRevision, changedTagIds);
@@ -393,7 +459,14 @@ export function ColoringBookForm({
   const isDrawerLayout = layout === 'drawer';
   const statusAndTags = (
     <>
-      <ColoringBookStatusFields {...sharedProps} />
+      <ColoringBookStatusFields
+        triggerRef={triggerRef}
+        {...sharedProps}
+        completionDateHint={Boolean(
+          hasNewCompletionDate(values.dateCompleted, initialBook?.dateCompleted) &&
+          values.status === 'completed'
+        )}
+      />
       <ColoringBookTagManager
         selectedTags={(values.tags ?? []) as Tag[]}
         disabled={isSaving}
@@ -408,6 +481,7 @@ export function ColoringBookForm({
 
   return (
     <form
+      ref={fieldsRef}
       id={formId}
       onSubmit={handleSubmit}
       onReset={event => {
@@ -415,6 +489,19 @@ export function ColoringBookForm({
         handleCancel();
       }}
     >
+      {dialog}
+      {initialBook && onKeepDraft && (
+        <ColoringBookConflict
+          book={initialBook}
+          draft={values}
+          showTagDifference={tagsChanged && !sameTagIds(values.tags, initialBook.tags)}
+          originalTitle={initialValues.title}
+          expectedRevision={expectedRevision}
+          publishers={publishers}
+          illustrators={illustrators}
+          onKeepDraft={onKeepDraft}
+        />
+      )}
       {draft.recoverable && (
         <DraftRecoveryPanel
           changedOnServer={draft.recoverable.baselineUpdatedAt !== initialBook?.updatedAt}
@@ -435,27 +522,8 @@ export function ColoringBookForm({
         <div
           className={cn('min-w-0 self-start', !isDrawerLayout && 'lg:col-start-1 lg:row-start-1')}
         >
-          <ColoringBookIdentityFields {...sharedProps} />
-        </div>
-
-        {isDrawerLayout ? (
-          <div
-            data-testid="coloring-book-drawer-status-tags"
-            className="grid gap-8 md:grid-cols-2 md:items-start"
-          >
-            {statusAndTags}
-          </div>
-        ) : null}
-
-        <div
-          className={cn(
-            'min-w-0',
-            isDrawerLayout ? 'order-none' : 'order-3 lg:order-none lg:col-start-1 lg:row-start-2'
-          )}
-        >
-          <ColoringBookBibliographyFields
+          <ColoringBookIdentityFields
             {...sharedProps}
-            maxTotalPages={Math.max(COLORING_BOOK_MAX_PAGES, initialBook?.totalPages ?? 0)}
             publishers={publishers.map(publisher => ({ id: publisher.id, name: publisher.name }))}
             illustrators={illustrators.map(illustrator => ({
               id: illustrator.id,
@@ -464,9 +532,6 @@ export function ColoringBookForm({
             onCreatePublisher={onCreatePublisher}
             onCreateIllustrator={onCreateIllustrator}
           />
-          <ColoringBookAcquisitionFields {...sharedProps} />
-          <ColoringBookSourceFields {...sharedProps} />
-          <ColoringBookNotesFields {...sharedProps} />
         </div>
 
         <aside
@@ -482,15 +547,31 @@ export function ColoringBookForm({
             onFileChange={handleFileChange}
             onRemoveImage={handleRemoveImage}
           />
-          {isDrawerLayout ? null : statusAndTags}
+          {statusAndTags}
         </aside>
+        <div
+          className={cn(
+            'min-w-0',
+            isDrawerLayout ? 'order-none' : 'order-3 lg:order-none lg:col-start-1 lg:row-start-2'
+          )}
+        >
+          <ColoringBookBibliographyFields
+            {...sharedProps}
+            maxTotalPages={Math.max(COLORING_BOOK_MAX_PAGES, initialBook?.totalPages ?? 0)}
+          />
+          <ColoringBookAcquisitionFields {...sharedProps} />
+          <Section label="Source and notes">
+            <ColoringBookSourceFields {...sharedProps} />
+            <ColoringBookNotesFields {...sharedProps} />
+          </Section>
+        </div>
       </div>
 
       {showFooter ? (
         <ProjectFormFooter
           saveButtonId={saveButtonId}
           submitting={isSaving}
-          disabled={draftBlocked}
+          disabled={saveBlocked}
           onCancel={handleCancel}
           onSubmit={() => void submitValues()}
           submitLabel={submitLabel}
@@ -501,8 +582,7 @@ export function ColoringBookForm({
       <ImageCropDialog
         open={isCropDialogOpen}
         file={cropFile}
-        title="Frame coloring book cover"
-        description="Choose a book cover crop, square crop, or fit the whole cover."
+        title="Crop your cover"
         aspect={3 / 4}
         outputWidth={900}
         outputHeight={1200}

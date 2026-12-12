@@ -20,6 +20,7 @@ const {
   mockValidateFormDataForUpdate,
   mockLogFormData,
   mockCapture,
+  mockBuildCoverArchiveFields,
 } = vi.hoisted(() => ({
   mockUpdate: vi.fn(),
   mockUseAuth: vi.fn(),
@@ -28,11 +29,13 @@ const {
   mockValidateFormDataForUpdate: vi.fn(),
   mockLogFormData: vi.fn(),
   mockCapture: vi.fn(),
+  mockBuildCoverArchiveFields: vi.fn(),
 }));
 
 vi.doMock('@/services/pocketbase/projects.service', () => ({
   projectsService: {
     update: mockUpdate,
+    buildCoverArchiveFields: mockBuildCoverArchiveFields,
   },
 }));
 
@@ -149,6 +152,47 @@ describe('useProjectUpdateUnified', () => {
 
     diamondKeys.forEach((_, index) => expect(reads[index]).toHaveBeenCalledTimes(2));
     expect(reads[diamondKeys.length]).toHaveBeenCalledTimes(1);
+  });
+  it('archives the saved cover into the album in the same update', async () => {
+    const oldCover = new File(['old'], 'cover.jpg', { type: 'image/jpeg' });
+    mockBuildCoverArchiveFields.mockResolvedValue({
+      'album+': [oldCover],
+    });
+    mockUpdate.mockResolvedValue({ id: 'project-123' });
+
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({ queries: { gcTime: Infinity, staleTime: Infinity } });
+    const feed = queryKeys.notesFeed.list('user-123', {});
+    queryClient.setQueryData(feed, { cover: 'cover.jpg' });
+    const { result } = renderHookWithProviders(() => useProjectUpdateUnified(), { queryClient });
+    await act(async () => {
+      await result.current.mutateAsync({
+        projectId: 'project-123',
+        title: 'Kit',
+        imageRemoved: true,
+        archivePreviousImage: true,
+      });
+    });
+
+    const sent = mockUpdate.mock.calls[0][1] as FormData;
+    expect(mockBuildCoverArchiveFields).toHaveBeenCalledWith('project-123');
+    expect(sent.getAll('album+')).toEqual([expect.any(File)]);
+    expect(sent.getAll('album-')).toStrictEqual([]);
+    expect(queryClient.getQueryState(feed)?.isInvalidated).toBe(true);
+  });
+
+  it('does not archive when the user chose to delete the cover', async () => {
+    mockUpdate.mockResolvedValue({ id: 'project-123' });
+    const { result } = renderHookWithProviders(() => useProjectUpdateUnified());
+    await act(async () => {
+      await result.current.mutateAsync({
+        projectId: 'project-123',
+        title: 'Kit',
+        imageRemoved: true,
+        archivePreviousImage: false,
+      });
+    });
+    expect(mockBuildCoverArchiveFields).not.toHaveBeenCalled();
   });
 
   it('refetches the open project once after a save', async () => {

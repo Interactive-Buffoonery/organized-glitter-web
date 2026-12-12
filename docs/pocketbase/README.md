@@ -63,6 +63,12 @@ header-free update, an accepted guarded update, and a stale HTTP 409 before
 releasing the web build. Do not roll back the fields after writes because doing
 so would erase revision history.
 
+Deploy the updated `coloring.pb.js` before the web build that offers guarded
+page status Undo. Undo sends the saved page's `updated` value in
+`X-OG-Expected-Page-Updated`. The hook checks it in the same transaction as
+the write and returns HTTP 409 if the page has changed. Ordinary page edits
+omit the header. This check requires no migration.
+
 PocketBase migrations are deployed by explicitly selecting the migration files for
 the current change, uploading only those files over SFTP, and then running the
 PocketBase migration command on the target environment.

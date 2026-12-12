@@ -188,14 +188,18 @@ try {
         error => error.status === 403
       );
       await assert.rejects(
-        owner.collection(collection).create({ page: page.id, user: user.id, notes: 'duplicate' })
+        owner
+          .collection(collection)
+          .create({ page: page.id, user: user.id, kind: 'strip', notes: 'duplicate' })
       );
       await assert.rejects(
-        admin.collection(collection).create({ page: page.id, user: user.id, notes: 'duplicate' })
+        admin
+          .collection(collection)
+          .create({ page: page.id, user: user.id, kind: 'strip', notes: 'duplicate' })
       );
       const ownToken = await owner.files.getToken();
       const otherToken = await other.files.getToken();
-      for (const thumb of ['', '320x320f']) {
+      for (const thumb of ['', '320x320f', '0x240', '640x0']) {
         assert.equal(
           (
             await fetch(
@@ -472,6 +476,122 @@ try {
       save(owner, target, 'photos', { requestId: 'empty-upload' }),
       error => error.status === 400
     );
+  });
+  const kindFixturePage = async title => {
+    const fixtureBook = await admin
+      .collection('coloring_books')
+      .create({ title, user: user.id, total_pages: 1, status: 'in_progress' });
+    const fixturePage = (
+      await admin.collection('coloring_pages').getFullList({ filter: `book = '${fixtureBook.id}'` })
+    )[0];
+    return { fixtureBook, fixturePage };
+  };
+  await check('a page keeps a separate strip and swatch reference', async () => {
+    const { fixtureBook, fixturePage } = await kindFixturePage('Kind fixture');
+    const strip = (await save(owner, fixturePage.id, 'photos', { requestId: 'kind-a' }, [photo()]))
+      .reference;
+    assert.equal(strip.kind, 'strip');
+    const swatch = (
+      await save(owner, fixturePage.id, 'photos', { requestId: 'kind-b', kind: 'swatch' }, [
+        photo(),
+        photo(),
+      ])
+    ).reference;
+    assert.equal(swatch.kind, 'swatch');
+    assert.notEqual(swatch.id, strip.id);
+    assert.equal(swatch.photos.length, 2);
+    const swatchNotes = 'RY 08 crossed out';
+    const noted = (
+      await save(owner, fixturePage.id, 'notes', {
+        kind: 'swatch',
+        notes: swatchNotes,
+        baselineNotes: '',
+      })
+    ).reference;
+    assert.equal(noted.id, swatch.id);
+    assert.equal(noted.notes, swatchNotes);
+    assert.equal((await owner.collection(collection).getOne(strip.id)).notes, '');
+    await assert.rejects(
+      admin
+        .collection(collection)
+        .create({ page: fixturePage.id, user: user.id, kind: 'swatch', notes: 'duplicate' })
+    );
+    await assert.rejects(
+      admin.collection(collection).create({ page: fixturePage.id, user: user.id, notes: 'no kind' })
+    );
+    await admin.collection('coloring_books').delete(fixtureBook.id);
+  });
+  await check('an invalid kind is rejected before anything is saved', async () => {
+    const { fixtureBook, fixturePage } = await kindFixturePage('Invalid kind fixture');
+    for (const kind of ['marker', 'STRIP', 'swatch ']) {
+      await assert.rejects(
+        save(owner, fixturePage.id, 'photos', { requestId: 'bad-kind', kind }, [photo()]),
+        error => error.status === 400
+      );
+    }
+    assert.equal(
+      (await owner.collection(collection).getFullList({ filter: `page = '${fixturePage.id}'` }))
+        .length,
+      0
+    );
+    await admin.collection('coloring_books').delete(fixtureBook.id);
+  });
+  await check('removing one kind leaves the other kind untouched', async () => {
+    const { fixtureBook, fixturePage } = await kindFixturePage('Kind removal fixture');
+    const strip = (await save(owner, fixturePage.id, 'photos', { requestId: 'rm-a' }, [photo()]))
+      .reference;
+    const swatch = (
+      await save(owner, fixturePage.id, 'photos', { requestId: 'rm-b', kind: 'swatch' }, [photo()])
+    ).reference;
+    await save(owner, fixturePage.id, 'remove', { filename: swatch.photos[0] });
+    assert.deepEqual((await owner.collection(collection).getOne(swatch.id)).photos, swatch.photos);
+    await save(owner, fixturePage.id, 'remove', { filename: strip.photos[0] });
+    const remaining = await owner
+      .collection(collection)
+      .getFullList({ filter: `page = '${fixturePage.id}'` });
+    assert.deepEqual(
+      remaining.map(record => record.kind),
+      ['swatch']
+    );
+    assert.deepEqual(remaining[0].photos, swatch.photos);
+    await save(owner, fixturePage.id, 'remove', { kind: 'swatch', filename: swatch.photos[0] });
+    assert.equal(
+      (await owner.collection(collection).getFullList({ filter: `page = '${fixturePage.id}'` }))
+        .length,
+      0
+    );
+    await admin.collection('coloring_books').delete(fixtureBook.id);
+  });
+  await check('removing a strip photo keeps the swatch restore receipts valid', async () => {
+    const { fixtureBook, fixturePage } = await kindFixturePage('Cross-kind receipts');
+    const swatchValues = { kind: 'swatch', notes: 'Sheet', restoreKey: 'cross:swatch' };
+    await save(owner, fixturePage.id, 'restore', swatchValues, [photo()]);
+    const swatch = (
+      await save(owner, fixturePage.id, 'restore', { ...swatchValues, restoreOffset: 1 }, [photo()])
+    ).reference;
+    const stripValues = { notes: 'Strip', restoreKey: 'cross:strip' };
+    const swatchBefore = await admin.collection(collection).getOne(swatch.id);
+    assert.equal(swatchBefore.upload_receipts.length, 2);
+    const strip = (await save(owner, fixturePage.id, 'restore', stripValues, [photo()])).reference;
+    assert.equal(strip.kind, 'strip');
+    await save(owner, fixturePage.id, 'remove', { filename: strip.photos[0] });
+    const swatchAfter = await admin.collection(collection).getOne(swatch.id);
+    assert.deepEqual(swatchAfter.upload_receipts, swatchBefore.upload_receipts);
+    for (const restoreOffset of [0, 1]) {
+      const retry = await save(
+        owner,
+        fixturePage.id,
+        'restore',
+        { ...swatchValues, restoreOffset },
+        [photo()]
+      );
+      assert.equal(retry.addedPhotoCount, 0);
+      assert.deepEqual(retry.reference.photos, swatch.photos);
+    }
+    const stripRetry = await save(owner, fixturePage.id, 'restore', stripValues, [photo()]);
+    assert.equal(stripRetry.addedPhotoCount, 1);
+    assert.equal(stripRetry.reference.kind, 'strip');
+    await admin.collection('coloring_books').delete(fixtureBook.id);
   });
   await check('book deletion cascades through references and files', async () => {
     const filePath = path.join(

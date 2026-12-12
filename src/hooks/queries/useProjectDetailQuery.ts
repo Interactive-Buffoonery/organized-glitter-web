@@ -50,6 +50,7 @@ const fetchProjectDetail = async (
     dateStarted: normalizeDateField(project.dateStarted),
     dateCompleted: normalizeDateField(project.dateCompleted),
     // Resolve image filename to a full URL
+    imageFilename: project.imageUrl,
     imageUrl: project.imageUrl
       ? resolveFileUrl('projects', project.id, project.imageUrl)
       : undefined,

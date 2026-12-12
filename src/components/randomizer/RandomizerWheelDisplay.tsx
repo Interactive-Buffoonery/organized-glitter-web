@@ -1,3 +1,4 @@
+import { countUnit } from '@/utils/countUnit';
 import type React from 'react';
 import { Button } from '@/components/ui/button';
 import { RippleEffect } from '@/components/ui/ripple-effect';
@@ -115,7 +116,7 @@ export function WheelScreenReaderContent({
   return (
     <div className="sr-only">
       <div id="wheel-description">
-        Randomizer wheel with {itemCount} items: {targetList}
+        Randomizer wheel with {itemCount} {countUnit(itemCount, 'item')}: {targetList}
       </div>
       <div id="wheel-instructions">
         Press Enter or Space to spin the wheel. Use Escape to exit focus. Use Tab to navigate.

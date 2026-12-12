@@ -60,6 +60,8 @@ function toProjectBase(record: ProjectsResponse): Omit<Project, 'company' | 'art
     id: record.id,
     userId: record.user,
     title: record.title || '',
+    companyId: record.company || undefined,
+    artistId: record.artist || undefined,
     status: (record.status as ProjectStatus) || 'wishlist',
     kitCategory: record.kit_category || undefined,
     drillShape: record.drill_shape || undefined,
@@ -73,25 +75,11 @@ function toProjectBase(record: ProjectsResponse): Omit<Project, 'company' | 'art
     colorCount: record.color_count || undefined,
     generalNotes: record.general_notes || '',
     imageUrl: record.image || undefined,
+    album: record.album?.length ? record.album : undefined,
     sourceUrl: record.source_url || undefined,
     createdAt: record.created || '',
     updatedAt: record.updated || '',
     revision: record.revision ?? 0,
-  };
-}
-
-export function toProject(
-  record: ProjectsResponse,
-  companyMap?: Map<string, string>,
-  artistMap?: Map<string, string>
-): Project {
-  const recordExpand = record.expand as Record<string, unknown> | undefined;
-
-  return {
-    ...toProjectBase(record),
-    company: record.company ? companyMap?.get(record.company) : undefined,
-    artist: record.artist ? artistMap?.get(record.artist) : undefined,
-    tags: mapExpandedTags(recordExpand),
   };
 }
 

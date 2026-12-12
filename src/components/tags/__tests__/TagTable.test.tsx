@@ -62,7 +62,11 @@ vi.mock('@/utils/logger', () => ({
 }));
 
 vi.mock('../EditTagDialog', () => ({
-  default: () => null,
+  default: ({ tag, vocabulary }: { tag: Tag; vocabulary: string }) => (
+    <button type="button" data-vocabulary={vocabulary}>
+      Edit {tag.name}
+    </button>
+  ),
 }));
 
 const mockTag: Tag = {
@@ -110,11 +114,9 @@ describe('TagTable dashboard link', () => {
       </MemoryRouter>
     );
 
-    const link = screen.getByRole('link', { name: /projects?$/i });
-    const href = link.getAttribute('href') || '';
-
-    expect(href).toBe('/dashboard?tag=tag-id-xyz');
-    expect(href).not.toContain('landscape');
+    for (const link of screen.getAllByRole('link', { name: /projects?$/i })) {
+      expect(link).toHaveAttribute('href', '/dashboard?tag=tag-id-xyz');
+    }
   });
 
   it('allows deleting coloring tags that are assigned to books after warning', () => {
@@ -135,5 +137,22 @@ describe('TagTable dashboard link', () => {
       expect.objectContaining({ onSettled: expect.any(Function) })
     );
     expect(deleteTagMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('offers editing for coloring tags with the coloring vocabulary', () => {
+    render(
+      <MemoryRouter>
+        <TagTable tags={[mockTag]} coloringTags={[mockColoringTag]} loading={false} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('button', { name: 'Edit landscape' })).toHaveAttribute(
+      'data-vocabulary',
+      'diamond'
+    );
+    expect(screen.getByRole('button', { name: 'Edit cozy' })).toHaveAttribute(
+      'data-vocabulary',
+      'coloring'
+    );
   });
 });

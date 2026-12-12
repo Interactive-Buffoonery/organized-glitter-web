@@ -4,7 +4,7 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
-import { getDashboardFilterPanelSummary } from '@/contexts/FilterContext/types';
+import { getDashboardFilterSummary } from '@/contexts/FilterContext/types';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import DashboardFilters from '@/components/dashboard/DashboardFilters';
@@ -24,11 +24,12 @@ const DashboardFilterSheet = ({
 }: DashboardFilterSheetProps) => {
   const isMobile = useIsMobile();
   const { filters } = useFilters();
-  const { resetDashboardFilterPanel } = useFilterHelpers();
+  const { clearPanelFilters } = useFilterHelpers();
   const posthog = usePostHog();
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
+  const triggerDescriptionId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -37,10 +38,9 @@ const DashboardFilterSheet = ({
 
   if (!isMobile) return null;
 
-  const filterPanelSummary = getDashboardFilterPanelSummary(filters);
+  const filterPanelSummary = getDashboardFilterSummary(filters);
 
-  const triggerLabel =
-    filterPanelSummary.count > 0 ? filterPanelSummary.triggerLabel : 'Open filters';
+  const hasActiveFilters = filterPanelSummary.count > 0;
 
   const countLabel = isLoadingProjects
     ? 'Loading…'
@@ -49,25 +49,29 @@ const DashboardFilterSheet = ({
   return (
     <>
       <Button
+        type="button"
         variant="outline"
-        size="icon-touch"
         className={cn(
-          'relative shrink-0',
-          filterPanelSummary.count > 0 && 'border-primary text-primary'
+          'relative min-h-11 shrink-0',
+          hasActiveFilters && 'border-primary text-primary'
         )}
         onClick={() => setOpen(true)}
-        aria-label={triggerLabel}
+        aria-label={hasActiveFilters ? undefined : 'Open filters'}
+        aria-describedby={hasActiveFilters ? triggerDescriptionId : undefined}
       >
         <SlidersHorizontal className="size-5" />
-        {filterPanelSummary.count > 0 && (
-          <span
-            aria-hidden="true"
-            className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold"
-          >
+        <span>Filters</span>
+        {hasActiveFilters && (
+          <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
             {filterPanelSummary.count}
           </span>
         )}
       </Button>
+      {hasActiveFilters && (
+        <span id={triggerDescriptionId} className="sr-only">
+          {filterPanelSummary.activeText}
+        </span>
+      )}
 
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent
@@ -92,8 +96,8 @@ const DashboardFilterSheet = ({
                 </p>
               </div>
               <Button
+                type="button"
                 variant="ghost"
-                size="icon-touch"
                 className="shrink-0"
                 onClick={() => setOpen(false)}
                 aria-label="Close filters"
@@ -112,14 +116,15 @@ const DashboardFilterSheet = ({
                 Showing <span className="text-foreground font-medium">{countLabel}</span>
               </span>
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => resetDashboardFilterPanel()}
+                onClick={clearPanelFilters}
                 disabled={filterPanelSummary.count === 0}
               >
                 Reset
               </Button>
-              <Button variant="glass" size="sm" onClick={() => setOpen(false)}>
+              <Button type="button" variant="glass" size="sm" onClick={() => setOpen(false)}>
                 Close filters
               </Button>
             </footer>

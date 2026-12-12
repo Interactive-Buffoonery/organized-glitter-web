@@ -131,6 +131,42 @@ describe('OverviewService', () => {
     notesFeedMock.listLatestByTargets.mockResolvedValue({});
   });
 
+  it('keeps monthly completions separate for kits and coloring pages', async () => {
+    pbMock.collections.projects.getList.mockResolvedValue(pbMock.createListResult([], 2));
+    pbMock.collections.coloring_pages.getList.mockResolvedValue(pbMock.createListResult([], 5));
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T02:00:00Z'));
+    try {
+      const result = await OverviewService.getOverviewData('user-1', undefined, 'America/New_York');
+
+      expect(result.snapshot).toStrictEqual({
+        diamondActiveCount: 0,
+        coloringPageInProgressCount: 0,
+        diamondCompletedThisMonthCount: 2,
+        coloringPageCompletedThisMonthCount: 5,
+      });
+      expect(pbMock.collections.projects.getList).toHaveBeenCalledWith(
+        1,
+        1,
+        expect.objectContaining({
+          filter:
+            'user = user-1 && status = completed && date_completed >= 2026-11-01 && date_completed < 2026-12-01',
+        })
+      );
+      expect(pbMock.collections.coloring_pages.getList).toHaveBeenCalledWith(
+        1,
+        1,
+        expect.objectContaining({
+          filter:
+            'book.user = user-1 && status = completed && completed_at >= 2026-11-01 && completed_at < 2026-12-01',
+        })
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('gets every page for a book sorted by page number and filtered by user', async () => {
     pbMock.collections.coloring_pages.getFullList.mockResolvedValue([
       pageRecord({ id: 'page-2', page_number: 2, status: 'completed' }),

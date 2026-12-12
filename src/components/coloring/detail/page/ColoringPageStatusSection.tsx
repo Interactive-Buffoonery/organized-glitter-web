@@ -1,64 +1,41 @@
+import type { RefObject } from 'react';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Section } from '@/components/shared/Section';
-import { cn } from '@/lib/utils';
-import {
-  ColoringPagesStatusOptions,
-  type ColoringPagesStatusOptions as ColoringPageStatus,
-} from '@/types/pocketbase.types';
-import { getColoringPageStatusLabel } from '@/utils/statusColors';
-import { getColoringPageStatusPresentation } from '@/components/coloring/coloringPagePresentation';
+  COLORING_PAGE_STATUSES,
+  getColoringPageStatusPresentation,
+} from '@/components/coloring/coloringPagePresentation';
+import { StatusPopover } from '@/components/shared/StatusPopover';
+import type { ColoringPagesStatusOptions as ColoringPageStatus } from '@/types/pocketbase.types';
 
-const STATUS_OPTIONS: ColoringPageStatus[] = [
-  ColoringPagesStatusOptions.not_started,
-  ColoringPagesStatusOptions.palette_chosen,
-  ColoringPagesStatusOptions.in_progress,
-  ColoringPagesStatusOptions.on_hold,
-  ColoringPagesStatusOptions.completed,
-];
+const STATUS_OPTIONS = COLORING_PAGE_STATUSES.map(getColoringPageStatusPresentation);
 
 interface ColoringPageStatusSectionProps {
   status: ColoringPageStatus;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   disabled?: boolean;
+  saving?: boolean;
   onStatusChange: (status: ColoringPageStatus) => void | Promise<unknown>;
 }
 
 export function ColoringPageStatusSection({
   status,
-  disabled = false,
+  triggerRef,
+  disabled,
+  saving,
   onStatusChange,
 }: ColoringPageStatusSectionProps) {
-  const presentation = getColoringPageStatusPresentation(status);
-
   return (
-    <Section landmark={false}>
-      <Select
-        value={status}
-        onValueChange={value => onStatusChange(value as ColoringPageStatus)}
-        disabled={disabled}
-      >
-        <SelectTrigger
-          aria-label="Change page status"
-          className={cn(
-            'bg-background/70 size-auto min-w-36 rounded-full border-0 px-3 py-1.5 text-sm font-medium focus:ring-2 focus:ring-offset-0',
-            presentation.textClassName
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="start">
-          {STATUS_OPTIONS.map(option => (
-            <SelectItem key={option} value={option}>
-              {getColoringPageStatusLabel(option)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Section>
+    <div className="flex items-center justify-between gap-3">
+      <span className="shrink-0 font-semibold">Page status</span>
+      <StatusPopover
+        align="end"
+        label="Page status"
+        options={STATUS_OPTIONS}
+        current={getColoringPageStatusPresentation(status)}
+        triggerRef={triggerRef}
+        pending={disabled}
+        saving={saving}
+        onChange={onStatusChange}
+      />
+    </div>
   );
 }

@@ -16,7 +16,9 @@ const hooksDir = path.join(directory, 'hooks');
 const migrationsDir = path.join(directory, 'migrations');
 mkdirSync(hooksDir);
 mkdirSync(migrationsDir);
-copyFileSync(path.join(root, 'pb_hooks/stats.pb.js'), path.join(hooksDir, 'stats.pb.js'));
+for (const file of ['stats.pb.js', 'stats_helpers.js']) {
+  copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
+}
 
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
@@ -345,6 +347,19 @@ try {
     { key: 'halfway', label: '50-99%', count: 1 },
     { key: 'completed', label: 'Completed', count: 0 },
   ]);
+
+  // Model restored or legacy records that predate status-driven completion dates.
+  await admin.collection('coloring_pages').update(firstCompletedPage.id, { status: 'on_hold' });
+  await createColoringPage(admin, firstBook, { pageNumber: 3, status: 'completed' });
+  const legacySummary = await getStats(firstClient, '/api/stats/coloring/summary', '?year=2026');
+  assert.equal(legacySummary.pageStatusBreakdown.completed, 1);
+  assert.equal(legacySummary.metrics.completedPagesThisYear, 0);
+  assert.equal(legacySummary.metrics.allTimeCompletedPages, 0);
+  for (const endpoint of ['completions?year=2026', 'completions/yearly']) {
+    assert.equal((await getStats(firstClient, `/api/stats/coloring/${endpoint}`)).total, 0);
+  }
+  const legacyTimes = await getStats(firstClient, '/api/stats/coloring/completion-times');
+  assert.equal(legacyTimes.fastestPageCompletion, null);
 
   for (const status of ['stash', 'stash', 'purchased', 'kitted']) {
     await createProject(admin, firstUser, { title: `First user ${status}`, status });

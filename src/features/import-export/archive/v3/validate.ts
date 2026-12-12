@@ -62,6 +62,7 @@ const medium = strict({
     'pastel',
     'other',
     'acrylic_paint_pen',
+    'acrylic_gel_pen',
   ]),
   brand: optionalText,
   colorCount: nonnegativeInt.optional(),
@@ -113,7 +114,7 @@ const page = strict({
   startedAt: optionalText,
   completedAt: optionalText,
 });
-const reference = strict({ notes: z.string() });
+const reference = strict({ notes: z.string(), kind: z.enum(['strip', 'swatch']).optional() });
 const assetMetadata = strict({
   position: nonnegativeInt,
   ownerItemId: id.optional(),

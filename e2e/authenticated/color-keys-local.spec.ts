@@ -11,7 +11,7 @@ test.use({
   ...(browserName === 'webkit' ? { ...devices['iPhone 13'], browserName } : {}),
 });
 
-test('colors used: set up symbols, record a color, and keep it after reload', async ({
+test('color key: set up symbols, record a color, and keep it after reload', async ({
   page,
   baseURL,
 }, testInfo) => {
@@ -37,6 +37,8 @@ test('colors used: set up symbols, record a color, and keep it after reload', as
       .collection('coloring_pages')
       .getFullList({ filter: pb.filter('book = {:book}', { book: book.id }) });
     await page.goto(`/coloring/${book.id}/pages/${coloringPage.id}`);
+    await page.getByRole('link', { name: 'Track the colors used for this page' }).click();
+    await expect(page).toHaveURL(new RegExp(`/pages/${coloringPage.id}/colors`));
 
     const setup = page.getByRole('group', { name: 'Symbols on this page' });
     await expect(setup).toBeVisible();
@@ -45,7 +47,7 @@ test('colors used: set up symbols, record a color, and keep it after reload', as
     await expect(page.getByText('0 of 35 filled in')).toBeVisible();
 
     await page.getByRole('button', { name: /^One,/ }).click();
-    const entry = page.getByRole('dialog');
+    const entry = page.getByRole('form', { name: 'Edit color: One' });
     await entry.getByRole('combobox', { name: 'Code' }).fill('654');
     await entry.getByRole('textbox', { name: /^Color name/ }).fill('Lilac');
     await entry.getByRole('textbox', { name: 'Swatch hex' }).fill('#B79AD6');
@@ -55,6 +57,9 @@ test('colors used: set up symbols, record a color, and keep it after reload', as
     await page.reload();
     await expect(page.getByRole('button', { name: 'One, 654, Lilac' })).toBeVisible();
     await expect(page.getByText('1 of 35 filled in')).toBeVisible();
+    await page.getByRole('link', { name: 'Page 1', exact: true }).click();
+    await expect(page.getByText('654')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Edit colors' })).toBeVisible();
     const saved = await pb.collection('coloring_page_color_keys').getFullList({
       filter: pb.filter('page = {:page}', { page: coloringPage.id }),
       sort: 'position',
@@ -92,7 +97,7 @@ async function seededPage(page: Page, baseURL: string | undefined, testInfo: Tes
   await keys.create({ user, page: second.id, symbol: 'u:2605', position: 0, code: 'Q650' });
   for (const [position, symbol] of ['u:2660', 'u:2663'].entries())
     await keys.create({ user, page: first.id, symbol, position });
-  await page.goto(`/coloring/${book.id}/pages/${first.id}`);
+  await page.goto(`/coloring/${book.id}/pages/${first.id}/colors`);
   return {
     pb,
     book,
@@ -101,7 +106,7 @@ async function seededPage(page: Page, baseURL: string | undefined, testInfo: Tes
   };
 }
 
-test('colors used: keyboard flow keeps the sheet, focus and drafts', async ({
+test('color key: keyboard flow keeps focus and drafts in place', async ({
   page,
   baseURL,
 }, testInfo) => {
@@ -119,7 +124,7 @@ test('colors used: keyboard flow keeps the sheet, focus and drafts', async ({
   const { pb, pageId, cleanup } = await seededPage(page, baseURL, testInfo);
   try {
     await page.getByRole('button', { name: /^Black spade suit,/ }).click();
-    const entry = page.getByRole('dialog', { name: 'Edit color: Black spade suit' });
+    const entry = page.getByRole('form', { name: 'Edit color: Black spade suit' });
     const code = entry.getByRole('combobox', { name: 'Code' });
     await code.fill('Q65');
     await expect(entry.getByRole('listbox')).toBeVisible();
@@ -131,7 +136,7 @@ test('colors used: keyboard flow keeps the sheet, focus and drafts', async ({
     await entry.getByRole('textbox', { name: 'Add a code you tried' }).fill('Q649');
     await entry.getByRole('button', { name: 'Save and next: Black club suit' }).click();
 
-    const nextEntry = page.getByRole('dialog', { name: 'Edit color: Black club suit' });
+    const nextEntry = page.getByRole('form', { name: 'Edit color: Black club suit' });
     await expect(nextEntry).toBeVisible();
     await expect(nextEntry.getByRole('combobox', { name: 'Code' })).toBeFocused();
     await page.keyboard.type('Q700');
@@ -157,7 +162,7 @@ test('colors used: keyboard flow keeps the sheet, focus and drafts', async ({
   }
 });
 
-test('colors used: sort by dragging and by keyboard, and keep the order after reload', async ({
+test('color key: sort by dragging and by keyboard, and keep the order after reload', async ({
   page,
   baseURL,
 }, testInfo) => {
@@ -271,10 +276,7 @@ test.describe('on a phone', () => {
     test.use({ viewport, isMobile, hasTouch, userAgent });
   }
 
-  test('colors used: pick a symbol and record it in the drawer', async ({
-    page,
-    baseURL,
-  }, testInfo) => {
+  test('color key: pick a symbol and record it in place', async ({ page, baseURL }, testInfo) => {
     test.setTimeout(90000);
     const { pb, pageId, cleanup } = await seededPage(page, baseURL, testInfo);
     try {
@@ -284,7 +286,7 @@ test.describe('on a phone', () => {
       await expect(picker.getByRole('status')).toHaveText(/^\d+ symbols?$/);
       await picker.getByRole('option', { name: 'Yen sign' }).tap();
 
-      const entry = page.getByRole('dialog', { name: 'Add a color: Yen sign' });
+      const entry = page.getByRole('form', { name: 'Add a color: Yen sign' });
       await entry.getByRole('combobox', { name: 'Code' }).fill('Q800');
       await entry.getByRole('textbox', { name: 'Swatch hex' }).fill('b79ad6');
       await entry.getByRole('textbox', { name: /^Color name/ }).tap();
@@ -304,7 +306,7 @@ test.describe('on a phone', () => {
     }
   });
 
-  test('colors used: send a photo of a missing symbol and use it on the page', async ({
+  test('color key: send a photo of a missing symbol and use it on the page', async ({
     page,
     baseURL,
   }, testInfo) => {
@@ -336,7 +338,7 @@ test.describe('on a phone', () => {
       await request.getByRole('button', { name: 'Send', exact: true }).tap();
       await expect(request).toHaveCount(0);
 
-      const entry = page.getByRole('dialog', { name: 'Edit color: Two w stacked' });
+      const entry = page.getByRole('form', { name: 'Edit color: Two w stacked' });
       await expect(entry).toBeVisible();
       // The protected thumbnail has to load with a file token, including on Mobile Safari.
       const thumbnail = entry.locator('img[alt="Two w stacked"]');
@@ -365,4 +367,103 @@ test.describe('on a phone', () => {
       await cleanup();
     }
   });
+});
+
+test('coloring detail: edit dates, reveal the subject and log progress', async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(90000);
+  const { pb, book, pageId, cleanup } = await seededPage(page, baseURL, testInfo);
+  try {
+    await pb.collection('coloring_books').update(book.id, { is_mystery: true });
+    await page.goto(`/coloring/${book.id}/pages/${pageId}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page 1');
+    await expect(
+      page.getByRole('button', { name: 'Edit page details', exact: true })
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add a photo', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'add start date', exact: true }).click();
+    const dates = page.getByRole('dialog', { name: 'Page dates' });
+    await dates.locator('#coloring-page-started-at').fill('2026-04-03');
+    await dates
+      .locator('div.space-y-2:has(#coloring-page-started-at)')
+      .getByRole('button', { name: 'Save', exact: true })
+      .click();
+    await expect
+      .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).started_at)
+      .toContain('2026-04-03');
+    await dates.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'add start date', exact: true })).toHaveCount(0);
+
+    const accountDate = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: pb.authStore.record?.timezone || 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const year = accountDate.slice(0, 4);
+    const stats = await pb.send<{ metrics: { completedPagesThisYear: number } }>(
+      '/api/stats/coloring/summary',
+      { query: { year } }
+    );
+    await page.getByRole('button', { name: /^Page status:/ }).click();
+    await page.getByRole('button', { name: 'Completed', exact: true }).click();
+    await expect
+      .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).completed_at)
+      .toBe(`${accountDate} 00:00:00.000Z`);
+
+    await page.goto('/stats');
+    await page
+      .getByRole('group', { name: 'Craft scope' })
+      .getByText('Coloring', { exact: true })
+      .click();
+    await page.getByRole('combobox', { name: 'Completion period' }).selectOption(year);
+    const completed = stats.metrics.completedPagesThisYear + 1;
+    await expect(page.getByRole('group', { name: 'Completed totals' })).toHaveText(
+      new RegExp(`^${completed.toLocaleString('en-US')}\\s*${completed === 1 ? 'page' : 'pages'}$`)
+    );
+
+    // An undated completion still offers the prompt for older records.
+    await pb.collection('coloring_pages').update(pageId, { completed_at: '' });
+    await page.goto(`/coloring/${book.id}/pages/${pageId}`);
+    await expect(page.getByText('Did you finish it today?')).toBeVisible();
+    await page.getByRole('button', { name: 'Pick a date', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Page dates' })
+      .getByRole('button', { name: 'Close', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
+    await expect(page.getByText('Did you finish it today?')).toHaveCount(0);
+    await page.reload();
+    await page.getByRole('button', { name: 'Yes, today', exact: true }).click();
+    await expect(page.getByText('Did you finish it today?')).toHaveCount(0);
+    await expect
+      .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).completed_at)
+      .not.toBe('');
+
+    await page.getByRole('button', { name: 'Reveal', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Revealed subject' }).fill('A sleeping owl');
+    await page.getByRole('button', { name: 'Save reveal', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('A sleeping owl');
+    const composer = page.getByRole('form', { name: 'Add a progress note', exact: true });
+    await page.getByRole('button', { name: 'Log progress', exact: true }).click();
+    const note = composer.getByRole('textbox', { name: 'Progress note', exact: true });
+    await expect(note).toBeFocused();
+    await note.fill('Finished the leaves with two greens.');
+    await composer.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(
+      page.getByText('Finished the leaves with two greens.', { exact: true })
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Progress\s*, 1 entry$/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('A sleeping owl');
+    await expect(
+      page.getByText('Finished the leaves with two greens.', { exact: true })
+    ).toBeVisible();
+  } finally {
+    await cleanup();
+  }
 });

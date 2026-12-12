@@ -49,6 +49,7 @@ const ColoringDashboard = lazy(() => import('@/pages/ColoringDashboard'));
 const EditColoringBook = lazy(() => import('@/pages/EditColoringBook'));
 const ColoringBookDetail = lazy(() => import('@/pages/ColoringBookDetail'));
 const ColoringPageDetail = lazy(() => import('@/pages/ColoringPageDetail'));
+const ColoringPageColors = lazy(() => import('@/pages/ColoringPageColors'));
 
 export type RouteVerticalAccess = 'public' | 'shared' | 'diamond_painting' | 'coloring_books';
 
@@ -218,6 +219,15 @@ export const APP_ROUTES: RouteDef[] = [
     suspense: 'layout',
   },
   {
+    path: '/coloring/:bookId/pages/:pageId/colors',
+    element: ColoringPageColors,
+    verticalAccess: 'coloring_books',
+    metadata: { title: 'Coloring page colors | Organized Glitter' },
+    pageOwnsMetadata: true,
+    protected: true,
+    suspense: 'layout',
+  },
+  {
     path: '/projects/:id',
     element: ProjectDetail,
     verticalAccess: 'diamond_painting',
@@ -305,7 +315,7 @@ export const APP_ROUTES: RouteDef[] = [
   {
     path: '/options/tags',
     element: TagList,
-    verticalAccess: 'diamond_painting',
+    verticalAccess: 'shared',
     metadata: { title: 'Tags | Organized Glitter' },
     protected: true,
     suspense: 'layout',
@@ -351,7 +361,7 @@ export const APP_ROUTES: RouteDef[] = [
   {
     path: '/tags',
     element: () => <Navigate to="/options/tags" replace />,
-    verticalAccess: 'diamond_painting',
+    verticalAccess: 'shared',
     metadata: { title: 'Tags | Organized Glitter' },
     protected: true,
   },

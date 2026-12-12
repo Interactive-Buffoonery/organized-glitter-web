@@ -3,6 +3,7 @@ import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 
 import { cn } from '@/lib/utils';
+import { hasVisibleNoteContent } from '@/utils/progressNoteContent';
 import { sanitizeMarkdownUrl } from './markdown-url';
 import type { MarkdownString } from '@/types/markdown';
 
@@ -12,12 +13,17 @@ interface MarkdownContentProps {
 }
 
 const MarkdownContent = ({ content, className }: MarkdownContentProps) => {
-  if (!content.trim()) {
+  if (!hasVisibleNoteContent(content)) {
     return null;
   }
 
   return (
-    <div className={cn('text-foreground space-y-2 text-base leading-relaxed', className)}>
+    <div
+      className={cn(
+        'text-foreground min-w-0 space-y-2 text-base leading-relaxed [overflow-wrap:anywhere]',
+        className
+      )}
+    >
       <ReactMarkdown
         allowedElements={['a', 'br', 'del', 'em', 'h3', 'li', 'ol', 'p', 'strong', 'ul']}
         remarkPlugins={[remarkGfm, remarkBreaks]}

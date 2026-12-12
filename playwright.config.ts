@@ -112,6 +112,31 @@ export default defineConfig({
         storageState: STORAGE_STATE,
       },
     },
+    ...(process.env.E2E_CAPTURE_EXAMPLES === '1'
+      ? [
+          {
+            name: 'examples-desktop',
+            testMatch: '**/screen-review/examples.spec.ts',
+            dependencies: ['setup'],
+            use: {
+              ...devices['Desktop Chrome'],
+              storageState: STORAGE_STATE,
+              colorScheme: 'light' as const,
+            },
+          },
+          {
+            name: 'examples-mobile',
+            testMatch: '**/screen-review/examples.spec.ts',
+            dependencies: ['setup'],
+            use: {
+              ...devices['iPhone SE'],
+              viewport: { width: 320, height: 568 },
+              storageState: STORAGE_STATE,
+              colorScheme: 'light' as const,
+            },
+          },
+        ]
+      : []),
   ],
 
   webServer:

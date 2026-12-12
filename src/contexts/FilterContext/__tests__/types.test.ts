@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getActiveFilterResetPatch, getDefaultFilters } from '../types';
+import { getActiveFilterResetPatch, getDefaultFilters, getDashboardFilterSummary } from '../types';
 
 describe('getActiveFilterResetPatch', () => {
-  it('clears active filters while preserving dashboard presentation settings', () => {
+  it('clears active filters while preserving search text and dashboard presentation settings', () => {
     const patch = getActiveFilterResetPatch();
     const base = {
       ...getDefaultFilters(),
@@ -36,7 +36,7 @@ describe('getActiveFilterResetPatch', () => {
     expect(next.includeMiniKits).toBe(true);
     expect(next.includeDestashed).toBe(false);
     expect(next.includeArchived).toBe(false);
-    expect(next.searchTerm).toBe('');
+    expect(next.searchTerm).toBe('aurora');
     expect(next.searchAllFields).toBe(false);
     expect(next.selectedTags).toEqual([]);
 
@@ -44,5 +44,33 @@ describe('getActiveFilterResetPatch', () => {
     expect(next.sortDirection).toBe('asc');
     expect(next.pageSize).toBe(50);
     expect(next.viewType).toBe('table');
+  });
+});
+
+describe('dashboard filter panel search scope', () => {
+  it('counts destashed and archived kits only under All', () => {
+    const flags = { includeDestashed: true, includeArchived: true };
+
+    expect(getDashboardFilterSummary({ ...getDefaultFilters(), ...flags }).count).toBe(2);
+    expect(
+      getDashboardFilterSummary({
+        ...getDefaultFilters(),
+        ...flags,
+        activeStatus: 'wishlist',
+      }).count
+    ).toBe(0);
+  });
+
+  it('counts broader search and excludes search text from the filter panel', () => {
+    const summary = getDashboardFilterSummary({
+      ...getDefaultFilters(),
+      searchTerm: 'garden',
+      searchAllFields: true,
+    });
+    expect(getDashboardFilterSummary({ ...getDefaultFilters(), searchTerm: 'garden' }).count).toBe(
+      0
+    );
+    expect(summary.count).toBe(1);
+    expect(summary.triggerLabel).toBe('Open filters. 1 filter active');
   });
 });

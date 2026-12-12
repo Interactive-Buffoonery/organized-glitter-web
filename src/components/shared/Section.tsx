@@ -40,13 +40,9 @@ export function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <Comp
-      className={cn(
-        'text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight',
-        className
-      )}
+      className={cn('text-foreground text-base font-semibold tracking-tight', className)}
       {...props}
     >
-      <span aria-hidden="true" className="bg-primary inline-block h-[2px] w-[22px] rounded-sm" />
       {children}
     </Comp>
   );

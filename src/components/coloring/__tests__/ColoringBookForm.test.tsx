@@ -209,6 +209,94 @@ describe('ColoringBookForm', () => {
     onCreateIllustrator: vi.fn(),
   };
 
+  it('keeps a newer completion date and recomputes status after confirmation', async () => {
+    const user = userEvent.setup();
+    const view = renderWithProviders(
+      <ColoringBookForm
+        {...baseProps}
+        initialBook={{ ...coloringBook(), status: 'completed', dateCompleted: '2026-09-20' }}
+      />
+    );
+    await user.click(view.getByRole('combobox', { name: 'Status' }));
+    await user.click(view.getByRole('option', { name: 'In progress' }));
+    await view.findByRole('alertdialog');
+    fireEvent.change(view.getByLabelText('Completed', { exact: true }), {
+      target: { value: '2026-10-01' },
+    });
+    await user.click(view.getByRole('button', { name: 'Change status' }));
+    expect(view.getByLabelText('Completed', { exact: true })).toHaveValue('2026-10-01');
+    expect(view.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Completed');
+  });
+
+  it('keeps the saved completion date and edits made during status confirmation', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const { findByRole, getByRole, getByLabelText, queryByRole } = renderWithProviders(
+      <ColoringBookForm
+        {...baseProps}
+        onSubmit={onSubmit}
+        initialBook={{ ...coloringBook(), status: 'completed', dateCompleted: '2026-09-20' }}
+      />
+    );
+    await user.click(getByRole('combobox', { name: 'Status' }));
+    await user.click(getByRole('option', { name: 'In progress' }));
+    expect(await findByRole('alertdialog')).toHaveTextContent('completion date will be kept');
+    expect(getByRole('alertdialog')).not.toHaveTextContent('still counts as finished');
+    await user.click(getByRole('button', { name: 'Keep Completed' }));
+    expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('Completed');
+    await user.click(getByRole('combobox', { name: 'Status' }));
+    await user.click(getByRole('option', { name: 'In progress' }));
+    const confirmChange = await findByRole('button', { name: 'Change status' });
+    fireEvent.change(getByLabelText('Notes'), { target: { value: 'Newer note' } });
+    await user.click(confirmChange);
+    await waitFor(() => expect(queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('In progress');
+    expect(getByLabelText('Notes')).toHaveValue('Newer note');
+    expect(getByLabelText('Completed')).toHaveValue('2026-09-20');
+    await user.click(getByRole('button', { name: 'Add book' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'in_progress',
+          dateCompleted: '2026-09-20',
+          notes: 'Newer note',
+        }),
+        expect.any(Function),
+        0
+      )
+    );
+  });
+
+  it('does not prompt once the completion date has been cleared in the form', async () => {
+    const user = userEvent.setup();
+    const { getByRole, getByLabelText, queryByRole } = renderWithProviders(
+      <ColoringBookForm
+        {...baseProps}
+        initialBook={{ ...coloringBook(), status: 'completed', dateCompleted: '2026-09-20' }}
+      />
+    );
+    fireEvent.change(getByLabelText('Completed'), { target: { value: '' } });
+    await user.click(getByRole('combobox', { name: 'Status' }));
+    await user.click(getByRole('option', { name: 'In progress' }));
+    expect(queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('In progress');
+  });
+
+  it('explains a new completion date without prompting on snap-back', async () => {
+    const user = userEvent.setup();
+    const { getByRole, getByLabelText, getByText, queryByRole } = renderWithProviders(
+      <ColoringBookForm {...baseProps} initialBook={coloringBook()} />
+    );
+    fireEvent.change(getByLabelText('Completed'), { target: { value: '2026-09-20' } });
+    expect(getByText('Remove the completion date to change the status.')).toBeInTheDocument();
+    await user.click(getByRole('combobox', { name: 'Status' }));
+    await user.click(getByRole('option', { name: 'In progress' }));
+    expect(queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('Completed');
+    fireEvent.change(getByLabelText('Completed'), { target: { value: '' } });
+    expect(getByRole('combobox', { name: 'Status' })).toHaveTextContent('In progress');
+  });
+
   it('restores the prior book status after a session expires with a completion date', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
     const props = {
@@ -256,7 +344,54 @@ describe('ColoringBookForm', () => {
     await user.click(await form.findByRole('button', { name: 'Restore draft' }));
 
     expect(form.queryByRole('button', { name: 'Remove cover image' })).not.toBeInTheDocument();
-    expect(form.getByText('Choose cover image')).toBeInTheDocument();
+    expect(form.getByText('choose a file')).toBeInTheDocument();
+  });
+
+  it('shows replacements even when publisher names and comma-separated tag labels match', async () => {
+    const user = userEvent.setup();
+    const tag = (name: string) => ({
+      id: name,
+      name,
+      userId: 'user-1',
+      color: '#abcdef',
+      slug: name,
+      createdAt: '2026-01-01',
+      updatedAt: '2026-01-01',
+    });
+    const book = {
+      ...coloringBook(),
+      revision: 1,
+      publisherId: 'pub-1',
+      tags: ['Birds', 'Flowers', 'Other'].map(tag),
+    };
+    const view = renderWithProviders(<ColoringBookForm {...baseProps} initialBook={book} />);
+    await user.click(view.getByRole('button', { name: 'Remove Other tag' }));
+
+    view.rerender(
+      <ColoringBookForm
+        {...baseProps}
+        initialBook={{
+          ...book,
+          revision: 2,
+          publisherId: 'pub-2',
+          publisherName: 'Penguin Random House',
+          tags: [tag('Birds, Flowers')],
+        }}
+        onKeepDraft={async () => true}
+      />
+    );
+
+    const comparison = within(view.getByRole('alert'));
+    const [saved, draft, ...tagLists] = comparison.getAllByRole('definition');
+    expect(saved).toHaveTextContent('Penguin Random House');
+    expect(draft).toHaveTextContent('Penguin Random House (different entry)');
+    expect(
+      tagLists.map(column =>
+        within(column)
+          .getAllByRole('listitem')
+          .map(item => item.textContent)
+      )
+    ).toEqual([['Birds, Flowers'], ['Birds', 'Flowers']]);
   });
 
   it('keeps the original server timestamp when the edit query refreshes', async () => {

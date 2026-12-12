@@ -42,11 +42,15 @@ interface UpdateColoringPageVariables {
   command: ColoringPageCommand;
 }
 
-export function useUpdateColoringPage() {
+export type ColoringPageMutationSurface = 'coloring_page_detail' | 'coloring_book_detail';
+
+export function useUpdateColoringPage(
+  surface: ColoringPageMutationSurface = 'coloring_page_detail'
+) {
   const queryClient = useQueryClient();
   const userTimezone = useUserTimezone();
   return useMutation<ColoringPageDTO, Error, UpdateColoringPageVariables, Context>({
-    meta: { label: 'coloring_page_update' },
+    meta: { label: 'coloring_page_update', surface },
     mutationFn: ({ pageId, command }) => {
       const currentPage = getCachedColoringPage(queryClient, pageId);
       assertColoringPageLifecycleDateRange(
@@ -57,7 +61,11 @@ export function useUpdateColoringPage() {
       if (command.type === 'set-main-photo') {
         return ColoringService.setMainPagePhoto(pageId, command.filename);
       }
-      return ColoringService.updatePage(pageId, buildColoringPagePatch(command));
+      const patch = buildColoringPagePatch(command);
+      if (command.type === 'set-status' && command.undoOf !== undefined) {
+        return ColoringService.updatePage(pageId, patch, command.undoOf);
+      }
+      return ColoringService.updatePage(pageId, patch);
     },
     onMutate: async ({ pageId, command }) => {
       const patch = command.type === 'set-main-photo' ? undefined : buildColoringPagePatch(command);
@@ -75,7 +83,7 @@ export function useUpdateColoringPage() {
         capture(
           AnalyticsEvent.COLORING_PAGE_STATUS_CHANGED,
           getColoringPageAnalyticsProperties(data, context?.patch, {
-            surface: 'coloring_page_detail',
+            surface,
             previous_status: context?.previousPage?.status,
             status: data.status,
           })
@@ -90,7 +98,7 @@ export function useUpdateColoringPage() {
           capture(
             AnalyticsEvent.COLORING_PAGE_PHOTO_ADDED,
             getColoringPageAnalyticsProperties(data, undefined, {
-              surface: 'coloring_page_detail',
+              surface,
               photo_delta: delta,
             })
           );
@@ -98,7 +106,7 @@ export function useUpdateColoringPage() {
           capture(
             AnalyticsEvent.COLORING_PAGE_PHOTO_DELETED,
             getColoringPageAnalyticsProperties(data, undefined, {
-              surface: 'coloring_page_detail',
+              surface,
               photo_delta: delta,
             })
           );
@@ -109,7 +117,7 @@ export function useUpdateColoringPage() {
         capture(
           AnalyticsEvent.COLORING_MYSTERY_PAGE_REVEALED,
           getColoringPageAnalyticsProperties(data, context?.patch, {
-            surface: 'coloring_page_detail',
+            surface,
           })
         );
       }

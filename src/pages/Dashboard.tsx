@@ -11,6 +11,7 @@ import { DashboardShell, type DashboardMode } from '@/components/dashboard/Dashb
 import ProjectsSection from '@/components/dashboard/ProjectsSection';
 import MainLayout from '@/components/layout/MainLayout';
 import LoadingState from '@/components/projects/LoadingState';
+import { ColoringTrackerOff } from '@/components/routing/ColoringTrackerOff';
 import {
   ColoringFilterProvider,
   getInitialColoringFiltersFromUrl,
@@ -31,7 +32,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { useAppReady } from '@/hooks/useAppReady';
-import { notify } from '@/lib/notifications';
 import { getDashboardMode, getDashboardModeSearchParams } from '@/pages/dashboardUrlParams';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { createLogger } from '@/utils/logger';
@@ -116,11 +116,6 @@ const DiamondDashboardPane: React.FC = () => {
         window.setTimeout(() => {
           setRecentlyEditedProjectId(null);
         }, 3000);
-        notify({
-          kind: 'info',
-          title: 'Position Restored',
-          description: 'Returned to your previous location after editing.',
-        });
       }
     } catch (error) {
       logger.error('Error during dashboard restoration', error);
@@ -139,15 +134,6 @@ const DiamondDashboardPane: React.FC = () => {
 
   return (
     <>
-      <DashboardHeader
-        isFetchingProjects={dashboardData.isFetchingProjects}
-        totalItems={dashboardData.totalItems}
-        totalItemsIsEstimate={dashboardData.totalItemsIsEstimate}
-        isLoadingProjects={dashboardData.isLoadingProjects}
-        showPageTitle={false}
-        showCreateButton={false}
-      />
-
       <div
         className={`grid grid-cols-1 gap-8 ${
           !isMobile ? 'lg:[grid-template-columns:260px_minmax(0,1fr)]' : ''
@@ -158,7 +144,15 @@ const DiamondDashboardPane: React.FC = () => {
             <DashboardFilters />
           </div>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-4">
+          <DashboardHeader
+            isFetchingProjects={dashboardData.isFetchingProjects}
+            totalItems={dashboardData.totalItems}
+            totalItemsIsEstimate={dashboardData.totalItemsIsEstimate}
+            isLoadingProjects={dashboardData.isLoadingProjects}
+            showPageTitle={false}
+            showCreateButton={false}
+          />
           <ProjectsSection dashboardData={dashboardData} isCorrectingPage={isCorrectingPage} />
         </div>
       </div>
@@ -299,7 +293,7 @@ const Dashboard: React.FC = () => {
   }
 
   if (!isLoadingVerticals && activeMode === 'coloring-books' && !canUseColoring) {
-    return <Navigate to="/dashboard" replace />;
+    return <ColoringTrackerOff title="Library" currentPage="Library" />;
   }
 
   if (!isLoadingVerticals && activeMode === 'diamond' && !canUseDiamond && canUseColoring) {

@@ -32,7 +32,9 @@ environment. Do not commit secrets.
 
 - Branch from `dev`. Release work merges `dev` into `main`.
 - Keep each pull request focused on one concern.
-- Include tests when behavior changes.
+- Include a test when a behavior change could regress. The
+  [writing-tests skill](.agents/skills/writing-tests/SKILL.md) explains when no
+  new test is the right call.
 - Update docs when workflows, schema, or setup steps change.
 - Run the checks below before opening a PR.
 

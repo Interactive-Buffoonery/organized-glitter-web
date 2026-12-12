@@ -174,7 +174,12 @@ Self-hosted destinations require an explicit reviewed adapter change.
    account-ID links, not ownership hidden behind unrelated anonymous/vendor IDs;
    it cannot lock external PostHog identity merges after the final check.
 4. On subsequent attempts, query `persons/deletion_status/` for that saved UUID
-   first. Pending status stays pending. A completed status with a verification
+   first. On seeing one matching event row, persist `eventStatusSeen: true` in the
+   private target under the lease. This flag records an observation only. It
+   survives configuration failures and other changes to `last_error`. If the row
+   disappears, block as `verification_attribution` and keep polling without
+   sending another DELETE, even if that UUID resolves to a person again.
+   Pending status stays pending. A completed status with a verification
    timestamp blocks as `verification_attribution`, since the API does not tie it
    to full-scope verified erasure in this adapter. More than one row for the saved
    UUID violates the inspected vendor uniqueness contract and blocks as
@@ -182,7 +187,7 @@ Self-hosted destinations require an explicit reviewed adapter change.
    A changed project or region blocks the job rather than
    redirecting its target.
 5. API acceptance, an empty status response, a missing person, and a 404 never
-   mean completion. Before repeating DELETE after an empty status, retrieve the
+   mean completion. Before repeating DELETE when no event row has been recorded, retrieve the
    same saved person's full detail again. If retrieval fails, a recorded ID is
    missing (`identity_changed`), the refreshed target is oversized, or a linked
    ID belongs to another existing user (`identity_shared`), block and preserve the
@@ -238,33 +243,49 @@ has a separate `created` index. Tests exercise the actual claim SQL in PocketBas
 with 100,000 retained receipts and the real audit retention path with 100,000
 synthetic audit rows; no production backlog or timing is inferred.
 
-API sources checked for this implementation:
-[PostHog persons](https://posthog.com/docs/api/persons),
-[deletion and verification](https://posthog.com/docs/privacy/data-storage), and
-[person serialization and full detail retrieval](https://github.com/PostHog/posthog/blob/master/posthog/api/person.py).
-Current primary source was also inspected at PostHog commit
-`069e3b3acc87cc880fa0b13423d9c450d36674d2`:
+### Verification limits and post-release checks
 
-- [AsyncDeletion model](https://github.com/PostHog/posthog/blob/069e3b3acc87cc880fa0b13423d9c450d36674d2/posthog/models/async_deletion/async_deletion.py)
-  has a uniqueness constraint on deletion type and person UUID.
-- [Event deletion queue](https://github.com/PostHog/posthog/blob/069e3b3acc87cc880fa0b13423d9c450d36674d2/posthog/models/person/bulk_delete.py)
-  ignores conflicting inserts instead of returning a fresh request identifier.
-- [Persons API and status serializer](https://github.com/PostHog/posthog/blob/069e3b3acc87cc880fa0b13423d9c450d36674d2/posthog/api/person.py)
-  return an empty 202 for single-person DELETE; status contains person UUID,
-  creation time, status and verification time, but no operation identifier.
+Reviewed the [Persons API](https://posthog.com/docs/api/persons),
+[deletion guide](https://posthog.com/docs/privacy/data-storage) and public
+PostHog source on 2026-12-11. Source links below pin the inspected revision.
+They do not identify the version running in our project.
 
-The same pinned source also establishes:
+- [Single-person DELETE and bulk dispatch](https://github.com/PostHog/posthog/blob/91bf421c3992a75773e7b2a5194978f76b57fa22/posthog/api/person.py#L1127-L1263)
+  return an empty 202 for the single-person call. Bulk counts and per-step
+  failures help diagnose dispatch. Neither response proves all work finished.
+  A detail 404 only describes one UUID at read time. Recheck every saved ID
+  for a surviving or recreated profile. A changed owner requires reconciliation.
+- [Status](https://github.com/PostHog/posthog/blob/91bf421c3992a75773e7b2a5194978f76b57fa22/posthog/api/person.py#L1322-L1347)
+  reports event deletion by UUID without a request ID. The
+  [unique key](https://github.com/PostHog/posthog/blob/91bf421c3992a75773e7b2a5194978f76b57fa22/posthog/models/async_deletion/async_deletion.py#L35-L48)
+  and [conflict handling](https://github.com/PostHog/posthog/blob/91bf421c3992a75773e7b2a5194978f76b57fa22/posthog/models/person/bulk_delete.py#L766-L790)
+  mean retries can reuse an old row. The
+  [event predicate](https://github.com/PostHog/posthog/blob/91bf421c3992a75773e7b2a5194978f76b57fa22/posthog/models/async_deletion/delete_events.py#L164-L189)
+  uses stored person ID and an ingestion cutoff at row creation. A current
+  alias list cannot prove coverage of former UUIDs or later uploads.
+- [Recordings](https://github.com/PostHog/posthog/blob/91bf421c3992a75773e7b2a5194978f76b57fa22/posthog/models/person/bulk_delete.py#L793-L932)
+  are queued by distinct ID in separate workflows. Their outcomes are absent
+  from person status. Require evidence covering each workflow and linked replay.
+- The guide's personless procedure creates a profile with `$set` before bulk
+  deletion. Never do that automatically on a lookup miss. It writes new data
+  and does not establish historical ownership, fresh event coverage or replay
+  completion. Check applicable retention exceptions and exports separately.
 
-- [Synchronous single-person dispatch](https://github.com/PostHog/posthog/blob/069e3b3acc87cc880fa0b13423d9c450d36674d2/posthog/api/person.py#L993-L1020)
-  queues the event row before returning 202. Status for one person is zero or one
-  row, not a history list. The former mixed-history fixture is now an unexpected
-  vendor-response test.
-- [Event deletion and verification conditions](https://github.com/PostHog/posthog/blob/069e3b3acc87cc880fa0b13423d9c450d36674d2/posthog/models/async_deletion/delete_events.py#L143-L189)
-  use the row's `created_at` cutoff. Person UUIDs are deterministic and can be
-  reused; conflicts do not refresh that cutoff for a recreated person.
-- [Completion marking](https://github.com/PostHog/posthog/blob/069e3b3acc87cc880fa0b13423d9c450d36674d2/posthog/models/async_deletion/delete.py#L33-L48)
-  records event verification. Recording deletion uses a separate workflow and
-  has no verification status in this person-status response.
+The observation flag fits in the JSON field headroom reserved above. It cannot
+recover observations from older workers, a crash before persistence, or a lost
+response. An empty status without the flag still follows the guarded retry
+path. No automatic retry can guarantee exactly-once dispatch across that gap.
+
+With separate approval in a disposable project, use unique synthetic identities
+and known event and replay IDs. Establish positive controls before deletion.
+Exercise anonymous history merged into a profile, a second alias, a personless
+ID and an unrelated control. Repeat with a pre-existing deletion row, a lost
+response, UUID recreation, and an offline batch uploaded after the cutoff.
+Compare detail and mapping reads, raw events under old and new IDs, and replay
+access before and after the vendor cycle. Verify the control survives. Obtain
+vendor confirmation of cutoff, alias coverage, replay completion and how to
+reissue cleanup for late arrivals. Missing search results alone cannot pass
+these checks. Keep credentials unset until independent review of that evidence.
 
 An empty-preflight candidate could persist an empty status observation under the
 lease immediately before dispatch. Assuming reads see committed rows and rows

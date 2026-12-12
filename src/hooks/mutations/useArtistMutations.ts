@@ -141,6 +141,7 @@ export function useUpdateArtist() {
     },
     onSuccess: (updated, { id }) => {
       invalidateStatsQueries(queryClient, 'diamond');
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       capture(AnalyticsEvent.ARTIST_UPDATED);
       queryClient.setQueriesData({ queryKey: queryKeys.artists.all }, cached =>
         mergeUpdatedArtistIntoArtistQueriesCache(cached, id, { name: updated.name })
@@ -176,6 +177,7 @@ export function useDeleteArtist() {
     },
     onSuccess: (_, { id }) => {
       invalidateStatsQueries(queryClient, 'diamond');
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       capture(AnalyticsEvent.ARTIST_DELETED);
       queryClient.invalidateQueries({ queryKey: queryKeys.artists.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.artists.detail(id) });

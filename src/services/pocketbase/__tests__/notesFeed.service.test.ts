@@ -233,4 +233,63 @@ describe('NotesFeedService', () => {
       totalsAreSnapshot: true,
     });
   });
+
+  it('maps optional cover files and coloring page numbers onto feed items', async () => {
+    progressNotesMock.listForUser.mockResolvedValue({
+      page: 1,
+      perPage: 30,
+      totalItems: 1,
+      totalPages: 1,
+      items: [
+        {
+          ...createDiamondNote(1, '2026-05-28'),
+          project: {
+            id: 'project-1',
+            title: 'Starry Kit',
+            imageFilename: 'cover-starry.jpg',
+          },
+        },
+      ],
+    });
+    coloringNotesMock.listForUser.mockResolvedValue({
+      page: 1,
+      perPage: 30,
+      totalItems: 1,
+      totalPages: 1,
+      items: [
+        {
+          ...createColoringNote(1, '2026-05-24'),
+          page: {
+            id: 'page-1',
+            pageNumber: 14,
+            bookId: 'book-1',
+            bookTitle: 'Garden Book',
+            bookCoverFilename: 'cover-garden.jpg',
+          },
+        },
+      ],
+    });
+
+    const result = await NotesFeedService.listForUser({ userId: 'user-1', page: 1 });
+
+    expect(result.items[0].source).toMatchObject({
+      id: 'project-1',
+      title: 'Starry Kit',
+      coverFile: {
+        collectionName: 'projects',
+        recordId: 'project-1',
+        filename: 'cover-starry.jpg',
+      },
+    });
+    expect(result.items[1].source).toMatchObject({
+      id: 'book-1',
+      title: 'Garden Book',
+      pageNumber: 14,
+      coverFile: {
+        collectionName: 'coloring_books',
+        recordId: 'book-1',
+        filename: 'cover-garden.jpg',
+      },
+    });
+  });
 });

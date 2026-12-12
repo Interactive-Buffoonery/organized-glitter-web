@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import TagPageHeader from '@/components/tags/TagPageHeader';
 import TagTable from '@/components/tags/TagTable';
 import { useMetadata } from '@/contexts/MetadataContext';
+import { useAuth } from '@/hooks/useAuth';
+import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useColoringTags } from '@/hooks/queries/coloring/useColoringTags';
 
@@ -24,20 +26,27 @@ import { useColoringTags } from '@/hooks/queries/coloring/useColoringTags';
  */
 const TagList = () => {
   useAppReady();
+  const { user } = useAuth();
+  const verticals = useEnabledVerticals(user?.id);
+  const showDiamond = !verticals.isLoading && verticals.diamond_painting;
+  const showColoring = !verticals.isLoading && verticals.coloring_books;
   const { tags, isLoading, error } = useMetadata();
+  const diamondTags = showDiamond ? tags : [];
   const {
-    data: coloringTags = [],
+    data: allColoringTags = [],
     isLoading: loadingColoringTags,
     isPending: pendingColoringTags,
     fetchStatus: coloringTagsFetchStatus,
     error: coloringTagsError,
     errorUpdatedAt: coloringTagsErrorUpdatedAt,
     refetch: refetchColoringTags,
-  } = useColoringTags();
-  const loading = isLoading.tags;
-  const hasTags = tags.length > 0 || coloringTags.length > 0;
+  } = useColoringTags(showColoring);
+  const coloringTags = showColoring ? allColoringTags : [];
+  const loading = verticals.isLoading || (showDiamond && isLoading.tags);
+  const hasTags = diamondTags.length > 0 || coloringTags.length > 0;
   const isRetryingFailedColoringTags = pendingColoringTags && coloringTagsErrorUpdatedAt > 0;
-  const showColoringRecovery = Boolean(coloringTagsError) || isRetryingFailedColoringTags;
+  const showColoringRecovery =
+    showColoring && (Boolean(coloringTagsError) || isRetryingFailedColoringTags);
   const busyColoringTags = coloringTagsFetchStatus !== 'idle';
   const coloringRecoveryCopy =
     coloringTagsFetchStatus === 'paused'
@@ -48,14 +57,14 @@ const TagList = () => {
 
   // Handle errors from React Query - only fire toast when error state changes
   useEffect(() => {
-    if (error.tags) {
+    if (showDiamond && error.tags) {
       notify({ kind: 'error', title: 'Tags unavailable', description: 'Could not load tags' });
     }
-  }, [error.tags]);
+  }, [error.tags, showDiamond]);
 
   return (
     <ManageListsLayout>
-      <TagPageHeader />
+      <TagPageHeader showDiamond={showDiamond} showColoring={showColoring} />
 
       <div className="mt-6">
         {showColoringRecovery && (
@@ -86,7 +95,7 @@ const TagList = () => {
         )}
         {(!showColoringRecovery || hasTags || loading) && (
           <TagTable
-            tags={tags}
+            tags={diamondTags}
             coloringTags={coloringTags}
             loading={loading || (loadingColoringTags && !hasTags)}
           />

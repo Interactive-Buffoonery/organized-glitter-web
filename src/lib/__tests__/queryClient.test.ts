@@ -10,6 +10,7 @@ vi.mock('@/services/auth/sessionIdentity', () => ({
   isCurrentSessionIdentity: ({ epoch }: { epoch: number }) => epoch === session.current,
 }));
 
+import { AlbumFullError } from '@/features/project-cover-album/coverAlbumCommands';
 import { queryClient } from '@/lib/queryClient';
 
 const failWith = async (error: unknown, options: { meta?: object; mutationKey?: unknown[] }) => {
@@ -47,6 +48,81 @@ describe('queryClient mutation_failed', () => {
       ],
     ]);
     expect(JSON.stringify(failedEvents())).not.toContain('private user text');
+  });
+
+  it.each([
+    {
+      meta: { label: 'project_cover_album' },
+      input: { type: 'replace-cover', file: 'private.jpg' },
+      details: { operation: 'replace_cover' },
+      failure: Object.assign(new AlbumFullError(), { name: 'private.jpg' }),
+      reason: 'album_full',
+    },
+    {
+      meta: { label: 'coloring_page_update', surface: 'coloring_book_detail' },
+      input: { pageId: 'private-id', command: { type: 'set-status', undoOf: 'private-timestamp' } },
+      details: { operation: 'undo_status', surface: 'coloring_book_detail' },
+      failure: new ClientResponseError({ status: 409 }),
+      reason: 'stale_undo',
+    },
+    {
+      meta: { label: 'color_reference_save', kind: 'swatch' },
+      input: { action: 'notes', notes: 'private notes' },
+      details: { operation: 'notes', reference_kind: 'swatch' },
+      failure: new ClientResponseError({ status: 409 }),
+      reason: 'note_conflict',
+    },
+  ])(
+    'distinguishes success from a protected write for $meta.label without content',
+    async ({ meta, input, details, failure, reason }) => {
+      const save = new MutationObserver(queryClient, {
+        meta,
+        mutationFn: async (_data: unknown) => ({ id: 'private-id' }),
+      });
+      await save.mutate(input);
+      const reject = new MutationObserver(queryClient, {
+        meta,
+        mutationFn: async (_data: unknown) => {
+          throw failure;
+        },
+      });
+      await expect(reject.mutate(input)).rejects.toBe(failure);
+      const context = { mutation_label: meta.label, ...details };
+      expect(mockCapture.mock.calls).toStrictEqual([
+        ['mutation_succeeded', context],
+        ['mutation_failed', expect.objectContaining({ ...context, reason })],
+      ]);
+      expect(JSON.stringify(mockCapture.mock.calls)).not.toContain('private');
+    }
+  );
+
+  it('ignores unrecognized inputs and never attributes a completed write to a new session', async () => {
+    const meta = { label: 'project_cover_album' };
+    const save = new MutationObserver(queryClient, {
+      meta,
+      mutationFn: async (input: { type: string }) => {
+        if (input.type === 'delete-photo') session.current += 1;
+      },
+    });
+    await save.mutate({ type: 'private-filename' });
+    await save.mutate({ type: 'delete-photo' });
+    expect(mockCapture.mock.calls).toStrictEqual([]);
+  });
+
+  it('does not turn a saved photo into a failed mutation if PostHog throws', async () => {
+    mockCapture.mockImplementationOnce(() => {
+      throw new Error('SDK unavailable');
+    });
+    const save = new MutationObserver(queryClient, {
+      meta: { label: 'color_reference_save', kind: 'strip' },
+      mutationFn: async (_data: unknown) => 'saved',
+    });
+    await expect(save.mutate({ action: 'photos' })).resolves.toBe('saved');
+    expect(mockCapture).toHaveBeenCalledExactlyOnceWith('mutation_succeeded', {
+      mutation_label: 'color_reference_save',
+      operation: 'photos',
+      reference_kind: 'strip',
+    });
   });
 
   it('falls back to a string mutation key, then unknown', async () => {

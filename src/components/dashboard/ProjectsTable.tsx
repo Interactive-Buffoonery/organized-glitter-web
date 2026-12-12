@@ -1,3 +1,5 @@
+import { StatusPill } from '@/components/shared/StatusPill';
+import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,6 +19,8 @@ const EMPTY_DIVIDERS: DividerPoint[] = [];
 interface ProjectsTableProps {
   projects: ProjectType[];
   sortField: DashboardValidSortField;
+  /** Sort that produced the rows on screen; differs from sortField while new rows load. */
+  rowsSortField?: DashboardValidSortField;
   sortDirection: 'asc' | 'desc';
   onSort: (sortField: DashboardValidSortField, sortDirection: 'asc' | 'desc') => void;
   onNavigate: (projectId: string) => void;
@@ -37,13 +41,14 @@ const SortIndicator = ({ active, direction }: { active: boolean; direction: 'asc
 const ProjectsTable = ({
   projects,
   sortField,
+  rowsSortField = sortField,
   sortDirection,
   onSort,
   onNavigate,
   recentlyEditedProjectId,
   dividers = EMPTY_DIVIDERS,
 }: ProjectsTableProps) => {
-  const { getStatusColor, getStatusLabel } = useProjectStatus();
+  const { getStatusLabel } = useProjectStatus();
   const dividerByIndex = React.useMemo(
     () => new Map(dividers.map(d => [d.insertBeforeIndex, d])),
     [dividers]
@@ -97,6 +102,7 @@ const ProjectsTable = ({
               )}
               <ProjectTableCard
                 project={project}
+                sortField={rowsSortField}
                 onNavigate={onNavigate}
                 isRecentlyEdited={project.id === recentlyEditedProjectId}
               />
@@ -105,8 +111,8 @@ const ProjectsTable = ({
         })}
       </div>
 
-      <div className="bg-card hidden overflow-x-auto rounded-xl border lg:block">
-        <table className="w-full min-w-[68rem] caption-bottom text-sm">
+      <div className="bg-card hidden overflow-clip rounded-xl border lg:block">
+        <table className="w-full table-fixed caption-bottom text-sm">
           <TableHeader>
             <TableRow>
               {PROJECTS_TABLE_COLUMNS.map(column => (
@@ -135,7 +141,7 @@ const ProjectsTable = ({
                   : project.status === 'kitted'
                     ? 'Kitted Up'
                     : getStatusLabel(project.status);
-              const lifecycleDate = getLifecycleDate(project);
+              const lifecycleDate = getLifecycleDate(project, rowsSortField);
               const artistLabel = project.artist && project.artist !== '-' ? project.artist : null;
               const divider = dividerByIndex.get(index);
 
@@ -167,45 +173,42 @@ const ProjectsTable = ({
 
                     <TableCell>
                       <button
+                        id={`library-item-kit-table-row-${project.id}`}
                         type="button"
                         onClick={event => {
                           event.stopPropagation();
                           onNavigate(project.id);
                         }}
-                        className="focus-visible:ring-ring w-full text-left focus-visible:ring-2 focus-visible:outline-none"
+                        className="focus-visible:ring-ring block w-full text-left focus-visible:ring-2 focus-visible:outline-none"
                         aria-label={`Open project ${project.title}`}
                       >
                         <div className="space-y-0.5">
-                          <p className="line-clamp-1 font-medium">{project.title}</p>
+                          <p className="truncate font-medium" title={project.title}>
+                            {project.title}
+                          </p>
                           {artistLabel && (
-                            <p className="text-muted-foreground line-clamp-1 text-xs">
-                              {artistLabel}
-                            </p>
+                            <p className="text-muted-foreground truncate text-xs">{artistLabel}</p>
                           )}
                         </div>
                       </button>
                     </TableCell>
 
                     <TableCell className="text-center">
-                      <span
-                        className={cn(
-                          'inline-flex rounded-full px-3 py-1 text-xs font-medium shadow-md',
-                          getStatusColor(project.status)
-                        )}
-                      >
-                        {statusLabel}
-                      </span>
+                      <StatusPill
+                        label={statusLabel}
+                        dotClassName={PROJECT_STATUS_DOT[project.status]}
+                      />
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className="wrap-anywhere whitespace-normal">
                       {project.company || (
                         <span className="text-muted-foreground">Not specified</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-xs tabular-nums">
+                    <TableCell className="text-xs whitespace-normal tabular-nums">
                       {getSizeAndShapeLabel(project)}
                     </TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell className="text-xs whitespace-normal">
                       {lifecycleDate ? (
                         <div className="space-y-0.5">
                           <div className="text-muted-foreground">{lifecycleDate.label}</div>

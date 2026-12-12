@@ -1,23 +1,20 @@
 #!/usr/bin/env node
 
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   chmodSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import JSZip from 'jszip';
 
 export const POCKETBASE_VERSION = '0.43.0';
 export const POCKETBASE_BASELINE_VERSION = '0.40.1';
@@ -120,12 +117,14 @@ export function resolveArchive(
   return release;
 }
 
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+
 export function getFileSha256(filePath) {
-  return createHash('sha256').update(readFileSync(filePath)).digest('hex');
+  return sha256(readFileSync(filePath));
 }
 
-export function verifyArchive(archivePath, expectedSha256) {
-  const actual = getFileSha256(archivePath);
+function verifyArchive(bytes, expectedSha256) {
+  const actual = sha256(bytes);
   if (actual !== expectedSha256) {
     throw new Error(
       `PocketBase archive checksum mismatch. Expected ${expectedSha256}, received ${actual}.`
@@ -167,12 +166,12 @@ export async function downloadPocketBaseArchive(url, { fetchFn = fetch, sleepFn 
  * Renames finished files into place so concurrent installs sharing one cache
  * never overwrite a binary another process is running or verifying.
  */
-export function placeVerifiedBinary(source, destination, metadata) {
+export function placeVerifiedBinary(binary, destination, metadata) {
   mkdirSync(path.dirname(destination), { recursive: true });
   const staged = `${destination}.${process.pid}.tmp`;
   const stagedMetadata = `${metadataPathFor(destination)}.${process.pid}.tmp`;
   try {
-    copyFileSync(source, staged);
+    writeFileSync(staged, binary);
     chmodSync(staged, 0o755);
     writeFileSync(stagedMetadata, `${JSON.stringify(metadata, null, 2)}\n`);
     // Metadata goes first: if the binary rename never happens, the old binary
@@ -191,7 +190,6 @@ export async function installPocketBase({
   sleepFn = sleep,
   platform = process.platform,
   arch = process.arch,
-  spawnSyncFn = spawnSync,
   version = POCKETBASE_VERSION,
 } = {}) {
   if (!destination) throw new Error('PocketBase install destination is required.');
@@ -205,36 +203,20 @@ export async function installPocketBase({
     : `https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${version}/${release.archive}`;
   const archiveBytes = await downloadPocketBaseArchive(downloadUrl, { fetchFn, sleepFn });
 
-  const temporaryDir = mkdtempSync(path.join(tmpdir(), 'organized-glitter-pocketbase-'));
-  const archivePath = path.join(temporaryDir, release.archive);
+  verifyArchive(archiveBytes, release.sha256);
 
-  try {
-    writeFileSync(archivePath, archiveBytes);
-    verifyArchive(archivePath, release.sha256);
-
-    const extractedDir = path.join(temporaryDir, 'extracted');
-    mkdirSync(extractedDir, { recursive: true });
-    const unzip = spawnSyncFn('unzip', ['-q', archivePath, 'pocketbase', '-d', extractedDir], {
-      encoding: 'utf8',
-    });
-    if (unzip.error) throw unzip.error;
-    if (unzip.status !== 0) {
-      throw new Error(`Could not extract PocketBase archive: ${unzip.stderr || 'unzip failed'}`);
-    }
-
-    const extractedBinary = path.join(extractedDir, 'pocketbase');
-    if (!existsSync(extractedBinary)) {
-      throw new Error('PocketBase archive did not contain the pocketbase executable.');
-    }
-    if (getFileSha256(extractedBinary) !== release.binarySha256) {
-      throw new Error('Extracted PocketBase executable did not match the pinned binary checksum.');
-    }
-
-    placeVerifiedBinary(extractedBinary, destination, { version, ...release });
-    return destination;
-  } finally {
-    rmSync(temporaryDir, { recursive: true, force: true });
+  const archive = await JSZip.loadAsync(archiveBytes);
+  const executable = archive.file('pocketbase');
+  if (!executable) {
+    throw new Error('PocketBase archive did not contain the pocketbase executable.');
   }
+  const binary = await executable.async('nodebuffer');
+  if (sha256(binary) !== release.binarySha256) {
+    throw new Error('Extracted PocketBase executable did not match the pinned binary checksum.');
+  }
+
+  placeVerifiedBinary(binary, destination, { version, ...release });
+  return destination;
 }
 
 async function main() {

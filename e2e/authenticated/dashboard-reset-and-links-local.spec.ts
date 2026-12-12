@@ -1,0 +1,656 @@
+import { expect, test } from '@playwright/test';
+import PocketBase from 'pocketbase';
+
+import { assertLocalE2ETargets } from '../fixtures/local-safety';
+
+const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
+const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
+
+test.use({ serviceWorkers: 'block' });
+
+test('clears diamond filters from the empty state while keeping the search and sort', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(
+    '/dashboard?search=No+matching+project&sort=kit_name&dir=asc&searchAllFields=true'
+  );
+
+  const emptyState = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'No matching projects' }),
+  });
+  const clear = emptyState.getByRole('button', { name: 'Clear filters' });
+  await clear.click();
+  await expect(clear).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toHaveValue(
+    'No matching project'
+  );
+  await expect(page).toHaveURL(/[?&]sort=kit_name/);
+  await expect(page).toHaveURL(/[?&]dir=asc/);
+  await expect(page).not.toHaveURL(/[?&]searchAllFields=/);
+  await expect(page.getByText('No projects match “No matching project”.')).toBeVisible();
+});
+
+for (const craft of ['diamond', 'coloring'] as const) {
+  test(`clears ${craft} filters and keeps search and sort on phone and desktop`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (checkingInteractions && message.type() === 'error') errors.push(message.text());
+    });
+    let checkingInteractions = false;
+
+    for (const width of [390, 1280]) {
+      checkingInteractions = false;
+      await page.setViewportSize({ width, height: 900 });
+      const coloring = craft === 'coloring';
+      const mobile = width === 390;
+      const search = coloring
+        ? page.getByRole('searchbox', { name: 'Search coloring books' })
+        : page.getByRole('textbox', { name: 'Search project titles' });
+      const term = coloring ? 'Local Garden' : 'Local Active Kit';
+      const filterName = coloring ? 'Archived books' : 'Search notes and kit links (slower)';
+      const filterParam = coloring ? 'includeArchived' : 'searchAllFields';
+      const sortField = coloring ? 'title' : 'kit_name';
+      await page.goto(`/dashboard?${coloring ? 'craft=coloring&' : ''}sort=${sortField}&dir=asc`);
+      await expect(search).toBeVisible();
+      checkingInteractions = true;
+      await search.fill(term);
+      await expect(page).toHaveURL(new RegExp(`[?&]${coloring ? 'q' : 'search'}=`));
+      await expect(page.getByRole('button', { name: /^Clear filters$/i })).toHaveCount(0);
+
+      if (mobile) {
+        await page.getByRole('button', { name: /^Open filters(?:\. 0 filters active)?$/i }).click();
+      }
+      const controls = mobile ? page.getByRole('dialog') : page;
+      const checkbox = controls.getByRole('checkbox', { name: filterName });
+      const reset = controls.getByRole('button', {
+        name: mobile ? 'Reset' : 'Reset all filters',
+        exact: true,
+      });
+      if (mobile) await expect(reset).toBeDisabled();
+      else await expect(reset).toBeHidden();
+      await checkbox.check();
+      await expect(page).toHaveURL(new RegExp(`[?&]${filterParam}=true`));
+      await reset.click();
+      await expect(checkbox).not.toBeChecked();
+      await expect(page).not.toHaveURL(new RegExp(`[?&]${filterParam}=`));
+
+      if (mobile) {
+        await expect(reset).toBeDisabled();
+        await controls.getByRole('button', { name: 'Close filters', exact: true }).last().click();
+      } else {
+        await expect(reset).toBeHidden();
+      }
+      await expect(search).toHaveValue(term);
+      await expect(page).toHaveURL(new RegExp(`[?&]sort=${sortField}`));
+      await expect(page).toHaveURL(/[?&]dir=asc/);
+      await expect(
+        page.getByText(coloring ? 'Local Garden Coloring Book' : term, { exact: true }).first()
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Clear filters$/i })).toHaveCount(0);
+      expect(errors).toEqual([]);
+
+      const screenshotDir = process.env.E2E_LIBRARY_SCREENSHOTS;
+      if (screenshotDir) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${screenshotDir}/clear-filters-${craft}-${width}.png`,
+          animations: 'disabled',
+        });
+      }
+    }
+  });
+}
+
+for (const path of ['/dashboard', '/projects/new']) {
+  test(`explains a disabled coloring tracker at ${path}`, async ({ page }) => {
+    if (path === '/projects/new') await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/api/collections/user_dashboard_settings/records?*', async route => {
+      const response = await route.fetch();
+      const data = await response.json();
+      for (const item of data.items ?? []) {
+        item.vertical_enabled = { diamond_painting: true, coloring_books: false };
+      }
+      await route.fulfill({ response, json: data });
+    });
+
+    await page.goto(`${path}?craft=coloring`);
+    const notice = page.getByRole('status').filter({ hasText: 'The coloring tracker is off.' });
+    await expect(notice).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${path}\\?craft=coloring$`));
+    if (path === '/dashboard') {
+      const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+      await expect(navigation.getByRole('link', { name: 'Library' })).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
+    }
+    await notice.getByRole('link', { name: 'Open tracker settings' }).click();
+    const toggle = page.getByRole('switch', { name: 'Coloring books' });
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).not.toBeChecked();
+    await expect(toggle).toBeInViewport();
+  });
+}
+
+test('focuses the coloring switch after tracker settings load in a new tab', async ({
+  context,
+}) => {
+  const page = await context.newPage();
+  const trackerSettings = Promise.withResolvers<void>();
+  await page.route('**/api/collections/user_dashboard_settings/records?*', async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    for (const item of data.items ?? []) {
+      item.vertical_enabled = { diamond_painting: true, coloring_books: false };
+    }
+    await trackerSettings.promise;
+    await route.fulfill({ response, json: data });
+  });
+
+  try {
+    await page.goto('/profile#vertical-coloring');
+    const toggle = page.getByRole('switch', { name: 'Coloring books' });
+    await expect(toggle).toBeDisabled();
+    trackerSettings.resolve();
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toBeInViewport();
+  } finally {
+    trackerSettings.resolve();
+  }
+});
+
+test('keeps table metadata visible with a 240-character kit title', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Dashboard long title' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing E2E credentials for dashboard long title.');
+
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const title = 'A'.repeat(240);
+  const project = await pb.collection('projects').create({
+    user: user.id,
+    title,
+    company: 'localcompany001',
+    status: 'stash',
+    kit_category: 'full',
+    drill_shape: 'square',
+    width: 30,
+    height: 40,
+  });
+
+  try {
+    await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'table'));
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/dashboard?sort=kit_name&dir=asc');
+      const projectButton = page.getByRole('button', { name: `Open project ${title}` });
+      await expect(projectButton).toBeVisible();
+      await projectButton.scrollIntoViewIfNeeded();
+      await expect(projectButton.getByText(title, { exact: true })).toHaveAttribute('title', title);
+      if (width === 1280) {
+        const table = page.getByRole('table');
+        const row = table.getByRole('row').filter({ has: projectButton });
+        await expect(row.getByText('Local Sparkle Studio')).toBeInViewport();
+        await expect(row.getByText('In Stash')).toBeInViewport();
+        await expect(row.getByText(/30.*40.*Square/i)).toBeInViewport();
+        expect(
+          await table.evaluate(element => {
+            const container = element.parentElement!;
+            return container.scrollWidth <= container.clientWidth;
+          })
+        ).toBe(true);
+      } else {
+        await expect(projectButton.getByText('Local Sparkle Studio')).toBeInViewport();
+        await expect(projectButton.getByText('In Stash')).toBeInViewport();
+        await expect(projectButton.getByText(/30.*40.*Square/i)).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          width
+        );
+      }
+      const screenshotDir = process.env.E2E_LIBRARY_SCREENSHOTS;
+      if (screenshotDir) {
+        await page.screenshot({
+          path: `${screenshotDir}/long-kit-title-${width}.png`,
+          animations: 'disabled',
+        });
+      }
+    }
+  } finally {
+    await pb.collection('projects').delete(project.id);
+  }
+});
+
+test('opens Library at the top and restores history across reload', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.goto('/stats');
+  const monthlyChart = page.getByRole('group', { name: 'Completions by month' });
+  await expect(monthlyChart).toBeVisible();
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  await page.evaluate(() => window.scrollTo({ top: 480, behavior: 'instant' }));
+  await expect.poll(scrollY).toBeGreaterThan(400);
+  const departureY = await scrollY();
+  await page
+    .getByRole('navigation', { name: 'Primary navigation' })
+    .getByRole('link', { name: 'Library' })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
+  await expect.poll(scrollY).toBe(0);
+  await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
+  await expect.poll(scrollY).toBeGreaterThan(100);
+  const libraryY = await scrollY();
+  const settings = Promise.withResolvers<void>();
+  const settingsRequest = page.waitForRequest(
+    '**/api/collections/user_dashboard_settings/records?*'
+  );
+  await page.route('**/api/collections/user_dashboard_settings/records?*', async route => {
+    await settings.promise;
+    await route.continue();
+  });
+  try {
+    await page.reload();
+    await settingsRequest;
+  } finally {
+    settings.resolve();
+  }
+  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
+  await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
+  const stats = Promise.withResolvers<void>();
+  const chartRequest = page.waitForRequest('**/api/stats/completions?*');
+  await page.route('**/api/stats/completions?*', async route => {
+    await stats.promise;
+    await route.continue();
+  });
+  try {
+    await page.goBack();
+    await chartRequest;
+  } finally {
+    stats.resolve();
+  }
+  await expect(monthlyChart).toBeVisible();
+  // The sticky header changes its border when the page scrolls.
+  await expect.poll(async () => Math.abs((await scrollY()) - departureY)).toBeLessThanOrEqual(2);
+  await page.goForward();
+  await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
+});
+
+test('kit Back restores the Overview or Library entry and handles direct links', async ({
+  page,
+}) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Kit return history' });
+
+  await test.step('returns to the scrolled Overview entry', async () => {
+    const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 568 });
+      await page.goto('/overview');
+      const craft = page
+        .getByRole('group', { name: 'Filter active projects' })
+        .getByRole('button', { name: 'Diamond paintings' });
+      await craft.click();
+      const sort = page.getByRole('button', { name: /^Sort activity by/ });
+      await sort.click();
+      await page.getByRole('radio', { name: /Name A to Z/ }).click();
+      await expect(page.getByRole('radiogroup', { name: 'Sort activity' })).toBeHidden();
+
+      const kit = page.getByRole('link', { name: /^Local Active Kit\b/ });
+      await kit.focus();
+      await kit.evaluate(element =>
+        element.scrollIntoView({ block: 'center', behavior: 'instant' })
+      );
+      const scrollY = () => page.evaluate(() => window.scrollY);
+      const previousY = await scrollY();
+      if (width === 320) expect(previousY).toBeGreaterThan(0);
+
+      await kit.press('Enter');
+      await expect(page).toHaveURL(/\/projects\/localproject003$/);
+      const back = page.getByRole('button', { name: /^Back to (Overview|Library)$/ });
+      await expect(back).toBeVisible();
+      if (screenshots) await page.screenshot({ path: `${screenshots}/kit-detail-${width}.png` });
+      await back.press('Enter');
+      await expect(page).toHaveURL(/\/overview$/);
+      await expect(craft).toHaveAttribute('aria-pressed', 'true');
+      await expect(sort).toHaveAccessibleName('Sort activity by Name A to Z');
+      await expect(kit).toBeFocused();
+      await expect(kit).toBeInViewport();
+      await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+      if (screenshots)
+        await page.screenshot({ path: `${screenshots}/overview-return-${width}.png` });
+
+      await page.goForward();
+      await expect(back).toHaveAccessibleName('Back to Overview');
+      await page.goBack();
+      await expect(kit).toBeFocused();
+      await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const fixtureIds: string[] = [];
+
+  try {
+    for (const title of ['History kit A', 'History kit B', 'History kit C', 'History kit D']) {
+      const project = await pb.collection('projects').create({
+        user: user.id,
+        title,
+        status: 'completed',
+        company: 'localcompany001',
+        kit_category: 'full',
+        drill_shape: 'square',
+        date_completed: '2024-12-12',
+      });
+      fixtureIds.push(project.id);
+    }
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'grid'));
+    const library = '/dashboard?status=completed&sort=kit_name&dir=asc';
+    await page.goto(library);
+    const card = page.getByRole('button', { name: /Open project History kit D/ });
+    await card.evaluate(element =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' })
+    );
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const previousY = await scrollY();
+    expect(previousY).toBeGreaterThan(200);
+    const detail = `/projects/${fixtureIds.at(-1)}`;
+    const back = page.getByRole('button', { name: 'Back to Library' });
+
+    await card.focus();
+    await card.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${detail}$`));
+    await back.click();
+    await expect(page).toHaveURL(new RegExp(`${library.replace('?', '\\?')}$`));
+    await expect(card).toBeInViewport();
+    await expect(card).toBeFocused();
+    const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+    if (screenshots) await page.screenshot({ path: `${screenshots}/library-back-320.png` });
+    await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+
+    await page.goForward();
+    await expect(back).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeInViewport();
+    await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
+
+    await page.goto(detail);
+    await back.click();
+    await expect(page.getByTestId('library-page-heading')).toBeVisible();
+    await expect.poll(scrollY).toBe(0);
+  } finally {
+    for (const id of fixtureIds) await pb.collection('projects').delete(id);
+  }
+});
+
+test('returns from nested coloring pages to the original Library entry', async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('coloring-dashboard-view-type', 'grid'));
+  const library = '/dashboard?craft=coloring&sort=title&dir=asc&includeArchived=true';
+  const title = 'Local Garden Coloring Book';
+  const book = page.getByRole('link', { name: new RegExp(title) }).first();
+  const navigation = page.getByRole('navigation', { name: 'Coloring page' });
+  const back = page.getByRole('link', { name: 'Coloring books', exact: true });
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const backToBook = navigation.getByRole('link', { name: `Back to ${title}`, exact: true });
+  const bookByline = page
+    .locator('header')
+    .filter({
+      has: page.getByRole('heading', { name: 'Page 2', exact: true }),
+    })
+    .getByRole('link', { name: title, exact: true });
+  const cases = [{ width: 320, target: backToBook }];
+  if (browserName === 'chromium') {
+    cases.push({ width: 1280, target: bookByline }, { width: 1280, target: backToBook });
+  }
+
+  let pageUrl = '';
+  let libraryY = 0;
+  for (const { width, target } of cases) {
+    await page.setViewportSize({ width, height: 480 });
+    await page.goto(library);
+    await book.evaluate(element => {
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      element.focus({ preventScroll: true });
+    });
+    libraryY = await scrollY();
+    expect(libraryY).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
+    await page.getByRole('link', { name: /^Open page 1\./ }).click();
+    await page.getByRole('link', { name: 'Next coloring page, page 2' }).click();
+    await expect(page.getByRole('heading', { name: 'Page 2', exact: true })).toBeVisible();
+    pageUrl = page.url();
+    await target.click();
+    await back.click();
+    await expect(page).toHaveURL(url => url.pathname + url.search === library);
+    await expect(book).toBeFocused();
+    await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
+  }
+
+  await page.goForward();
+  await expect(back).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname + url.search === library);
+  await expect(book).toBeFocused();
+
+  await page.goForward();
+  await expect(back).toBeVisible();
+  await page.reload();
+  await back.click();
+  await expect(page).toHaveURL(url => url.pathname + url.search === library);
+  await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
+
+  // A copied page URL carries the filters but has no Library entry to restore.
+  await page.goto(pageUrl);
+  await backToBook.click();
+  await back.click();
+  await expect(page).toHaveURL(url => url.pathname + url.search === library);
+  await expect.poll(scrollY).toBe(0);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/overview');
+  await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+  await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
+  await backToBook.click();
+  await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+});
+
+test('keeps a pending company edit open and allows retry after failure', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Company edit dismissal' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const company = await pb
+    .collection('companies')
+    .create({ user: user.id, name: 'Pending edit company' });
+  const updatePath = `**/api/collections/companies/records/${company.id}`;
+  let attempts = 0;
+  let saveStarted!: () => void;
+  let releaseSave!: () => void;
+  const started = new Promise<void>(resolve => {
+    saveStarted = resolve;
+  });
+  const pending = new Promise<void>(resolve => {
+    releaseSave = resolve;
+  });
+
+  try {
+    await page.route(updatePath, async route => {
+      if (route.request().method() !== 'PATCH') return route.continue();
+      attempts += 1;
+      if (attempts > 1) return route.continue();
+      saveStarted();
+      await pending;
+      await route.fulfill({
+        status: 400,
+        json: { code: 400, message: 'Save rejected', data: {} },
+      });
+    });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/options/companies');
+    await page.getByRole('button', { name: `Actions for ${company.name}` }).click();
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit Company' });
+    const name = editor.getByRole('textbox', { name: /Company Name/ });
+    const save = editor.getByRole('button', { name: 'Update Company' });
+    const draft = 'Company after retry';
+    await name.fill(draft);
+    await save.click();
+    await started;
+
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeVisible();
+    await page.mouse.click(10, 10);
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole('button', { name: 'Close', exact: true })).toBeHidden();
+    await expect(save).toBeDisabled();
+    expect(attempts).toBe(1);
+
+    releaseSave();
+    await expect(name).toHaveValue(draft);
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(editor).toBeHidden();
+    await expect(page.getByRole('row').filter({ hasText: draft })).toBeVisible();
+    expect(attempts).toBe(2);
+  } finally {
+    releaseSave();
+    await page.unrouteAll({ behavior: 'wait' });
+    await pb.collection('companies').delete(company.id);
+  }
+});
+
+const managedLists = [
+  {
+    path: 'tags',
+    collection: 'tags',
+    edit: 'Edit Tag',
+    fields: { color: '#417596', slug: 'compact-row-tag' },
+  },
+  {
+    path: 'tags',
+    collection: 'coloring_tags',
+    edit: 'Edit Tag',
+    fields: { color: '#6A548A', slug: 'compact-row-coloring-tag' },
+  },
+  { path: 'artists', collection: 'artists', edit: 'Edit Artist', fields: {} },
+  {
+    path: 'coloring-mediums',
+    collection: 'coloring_mediums',
+    edit: 'Edit coloring medium',
+    fields: { type: 'colored_pencil', brand: 'Studio Collection', color_count: 72 },
+  },
+  {
+    path: 'illustrators',
+    collection: 'book_illustrators',
+    edit: 'Edit book illustrator',
+    fields: {},
+  },
+];
+
+for (const entry of managedLists) {
+  test(`opens the compact row actions for ${entry.collection} and restores focus`, async ({
+    page,
+  }, testInfo) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Compact row actions' });
+    const email = process.env.E2E_TEST_EMAIL;
+    const password = process.env.E2E_TEST_PASSWORD;
+    if (!email || !password) throw new Error('Missing local E2E credentials.');
+    const pb = new PocketBase(pocketBaseUrl);
+    const { record: user } = await pb.collection('users').authWithPassword(email, password);
+    const collection = pb.collection(entry.collection);
+    const name = 'AReallyLongNameForCheckingPhoneRows';
+    const updatedName = 'RenamedLongNameForCheckingPhoneRows';
+    const record = await collection.create({ user: user.id, name, ...entry.fields });
+    let deleted = false;
+
+    try {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto(`/options/${entry.path}`);
+      const row = page.getByRole('row').filter({ hasText: name });
+      await expect(row).toBeVisible();
+      const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+      if (screenshots) {
+        for (const width of [320, 390, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+            await page.screenshot({
+              path: `${screenshots}/${testInfo.project.name}-${entry.collection}-${width}-${colorScheme}.png`,
+              animations: 'disabled',
+              scale: 'css',
+            });
+          }
+        }
+        await page.setViewportSize({ width: 320, height: 700 });
+      }
+
+      const rowTrigger = (recordName: string) =>
+        page.getByRole('button', { name: `Actions for ${recordName}`, exact: true });
+      const trigger = rowTrigger(name);
+      await expect(trigger).toBeVisible();
+      await expect(row.getByRole('button')).toHaveCount(1);
+      const box = await trigger.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect((box?.x ?? 320) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+      expect(
+        await page.getByRole('table').evaluate(element => {
+          const container = element.parentElement!;
+          return container.scrollWidth <= container.clientWidth;
+        })
+      ).toBe(true);
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeFocused();
+      await page.keyboard.press('Enter');
+      const editor = page.getByRole('dialog', { name: entry.edit, exact: true });
+      await expect(editor.getByRole('textbox').first()).toHaveValue(name);
+      await page.keyboard.press('Escape');
+      await expect(editor).toBeHidden();
+      await expect(trigger).toBeFocused();
+
+      await trigger.click();
+      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+      await editor.getByRole('textbox').first().fill(updatedName);
+      await editor.getByRole('button', { name: /^(Update Tag|Update Artist|Save)$/ }).click();
+      await expect(editor).toBeHidden();
+      const updatedTrigger = rowTrigger(updatedName);
+      await expect(updatedTrigger).toBeFocused();
+
+      await updatedTrigger.click();
+      await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+      const confirm = page.getByRole('alertdialog');
+      await expect(confirm.getByText(new RegExp(updatedName))).toBeVisible();
+      await confirm.getByRole('button', { name: 'Cancel' }).click();
+      await expect(updatedTrigger).toBeFocused();
+
+      await updatedTrigger.click();
+      await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+      await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(confirm).toBeHidden();
+      await expect(page.getByText(updatedName, { exact: true })).toBeHidden();
+      deleted = true;
+    } finally {
+      if (!deleted) await collection.delete(record.id);
+    }
+  });
+}

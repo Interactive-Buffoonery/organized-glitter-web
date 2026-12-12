@@ -259,6 +259,7 @@ try {
     password,
     passwordConfirm: password,
     verified: true,
+    coloring_walkthrough_seen: true,
     avatar: photo(),
   });
   const otherUser = await admin.collection('users').create({

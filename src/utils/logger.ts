@@ -376,53 +376,6 @@ const batchApiLogger = (() => {
   return { startBatchOperation, endBatchOperation, logOptimization };
 })();
 
-/**
- * Dashboard performance logger for tracking specific performance issues
- * Monitors re-renders, query durations, and initialization timing
- */
-const dashboardLogger = (() => {
-  const createDashboardLogger = (category: string) => {
-    const prefix = `[DASHBOARD-${category.toUpperCase()}]`;
-    return createLogger(prefix);
-  };
-
-  const logQueryDuration = (
-    queryType: string,
-    duration: number,
-    metadata?: Record<string, unknown>
-  ) => {
-    if (!isDevelopment) return;
-
-    const color = duration < 100 ? '#4caf50' : duration < 1000 ? '#ff9800' : '#f44336';
-    const threshold = queryType.includes('status') ? 1000 : 500; // Status queries expected to be slower
-
-    if (duration > threshold) {
-      console.warn(
-        `%cSLOW QUERY%c %c${queryType}%c - ${duration.toFixed(2)}ms (threshold: ${threshold}ms)`,
-        'background-color: #ff5722; color: white; padding: 2px 4px; border-radius: 3px;',
-        '',
-        `color: ${color}; font-weight: bold;`,
-        'color: inherit;',
-        metadata || ''
-      );
-    }
-  };
-
-  const logRenderCount = (componentName: string, renderCount: number, isExcessive: boolean) => {
-    if (!isDevelopment || !isExcessive) return;
-
-    console.warn(
-      `%cREPEAT RENDER%c %c${componentName}%c - ${renderCount} renders`,
-      'background-color: #ff9800; color: white; padding: 2px 4px; border-radius: 3px;',
-      '',
-      'color: #ff9800; font-weight: bold;',
-      'color: inherit;'
-    );
-  };
-
-  return { createDashboardLogger, logQueryDuration, logRenderCount };
-})();
-
 const logger = createLogger();
 
 // Safely truncates a 15-char PocketBase-style user ID for logging; shows first 3
@@ -442,7 +395,6 @@ export {
 
   // Performance and batch logging
   batchApiLogger,
-  dashboardLogger,
 
   // Utility functions
   redactSensitiveData,

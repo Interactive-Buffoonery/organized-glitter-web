@@ -158,7 +158,7 @@
     "@tiptap/markdown": "^3.32.0",
     "@tiptap/pm": "^3.32.0",
     "@tiptap/react": "^3.32.0",
-    "@tiptap/starter-kit": "^3.32.0",
+    "@tiptap/starter-kit": "^3.35.2",
     "@types/papaparse": "^5.3.16",
     "aria-hidden": "^1.2.6",
     "browser-image-compression": "^2.0.2",

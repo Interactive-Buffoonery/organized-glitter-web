@@ -67,7 +67,7 @@ function monthly(counts: Record<number, number>): CompletionsByMonthResponse {
       count: counts[index + 1] ?? 0,
       previousYearCount: 0,
       previousYearDelta: 0,
-      averageCompletionDays: null,
+      averageCompletionDays: index === 2 ? 25 : null,
     })),
   };
 }
@@ -163,6 +163,8 @@ describe('Stats year view', () => {
         .getByRole('button', { name: 'March · 1 painting · 0 pages' })
         .getAttribute('aria-pressed')
     ).toBe('true');
+    const table = screen.getByRole('table', { name: 'Monthly finishes in 2026' });
+    expect(within(table).getByRole('row', { name: /March 1 0 25 days/ })).toBeInTheDocument();
     const rows = finishRows('March 2026');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toMatch(/Winter Light.*Mar 17.*25 days/);

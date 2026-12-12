@@ -419,18 +419,9 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
       .getByRole('group', { name: 'Craft scope' })
       .getByText('Coloring', { exact: true })
       .click();
-    await page.getByRole('group', { name: 'Time scope' }).getByText(year, { exact: true }).click();
+    await page.getByRole('combobox', { name: 'Completion period' }).selectOption(year);
     const completed = stats.metrics.completedPagesThisYear + 1;
-    await expect(
-      page
-        .getByRole('region', { name: 'Coloring', exact: true })
-        .getByText(`Completed in ${year}`, {
-          exact: true,
-        })
-        .locator('..')
-        .locator('p')
-        .last()
-    ).toHaveText(
+    await expect(page.getByRole('group', { name: 'Completed totals' })).toHaveText(
       new RegExp(`^${completed.toLocaleString('en-US')}\\s*${completed === 1 ? 'page' : 'pages'}$`)
     );
 

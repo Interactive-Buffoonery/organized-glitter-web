@@ -57,8 +57,8 @@ export function StatsScopeControl({
       ariaLabel="Craft scope"
       value={value}
       onValueChange={onValueChange}
-      className="w-full flex-wrap gap-1 min-[576px]:w-auto"
-      buttonClassName="flex-auto px-2 leading-tight whitespace-nowrap max-[360px]:whitespace-normal sm:px-3"
+      className="w-full flex-wrap gap-1 max-[350px]:gap-0.5 min-[576px]:w-auto"
+      buttonClassName="min-h-11 flex-auto px-2 leading-tight whitespace-nowrap max-[405px]:px-1 max-[350px]:text-[13px] sm:px-3"
       options={options}
     />
   );
@@ -208,7 +208,9 @@ export function CraftDot({ craft }: { craft: keyof CraftCounts }) {
       aria-hidden="true"
       className={cn(
         'inline-block size-[11px] flex-none',
-        craft === 'diamond' ? 'bg-primary rounded-[3px]' : 'bg-aurora-teal rounded-full'
+        craft === 'diamond'
+          ? 'bg-primary rounded-[3px]'
+          : 'dark:bg-aurora-teal rounded-full bg-[#168579]'
       )}
     />
   );
@@ -225,7 +227,11 @@ export function StatsLegend({
 }) {
   const keys = (['diamond', 'coloring'] as const).filter(craft => show[craft]);
   return (
-    <div className="flex flex-wrap items-center gap-7 leading-[1.18] max-[575px]:gap-4 max-[405px]:gap-3.5">
+    <div
+      role="group"
+      aria-label="Completed totals"
+      className="flex flex-wrap items-center gap-7 leading-[1.18] max-[575px]:gap-4 max-[405px]:gap-3.5"
+    >
       {keys.map(craft => {
         const count = counts[craft];
         const unit = countUnit(count, craft === 'diamond' ? 'painting' : 'page');
@@ -297,7 +303,8 @@ export function CompletionChart({
       show.coloring ? column.counts.coloring : 0,
     ])
   );
-  const chunkSize = splitOnNarrowScreen && isNarrow ? 6 : columns.length;
+  const chunkSize = isNarrow ? (splitOnNarrowScreen ? 6 : 5) : 12;
+  const axisWidth = `max(15px, ${formatStatsNumber(max).length}ch)`;
   const scales: CompletionColumn[][] = [];
   for (let start = 0; start < columns.length; start += chunkSize) {
     scales.push(columns.slice(start, start + chunkSize));
@@ -311,7 +318,11 @@ export function CompletionChart({
       className="my-[22px] mb-7 grid gap-[22px] max-[575px]:my-[17px] max-[575px]:mb-[22px] min-[761px]:mt-7"
     >
       {scales.map(scale => (
-        <div key={scale[0]?.key} className="relative isolate pl-[22px] max-[575px]:pl-5">
+        <div
+          key={scale[0]?.key}
+          className="relative isolate text-[13px] tabular-nums"
+          style={{ paddingLeft: `calc(${axisWidth} + ${isNarrow ? 5 : 7}px)` }}
+        >
           <div
             aria-hidden="true"
             className="absolute inset-x-0 top-0 bottom-8 -z-1 flex flex-col justify-between max-[575px]:bottom-[30px]"
@@ -321,7 +332,9 @@ export function CompletionChart({
                 key={tick}
                 className="text-muted-foreground flex h-0 items-center gap-[7px] text-[13px] max-[575px]:gap-[5px]"
               >
-                <span className="w-[15px] text-right">{tick}</span>
+                <span className="text-right" style={{ width: axisWidth }}>
+                  {formatStatsNumber(tick)}
+                </span>
                 <span className="border-border flex-1 border-t" />
               </div>
             ))}
@@ -354,7 +367,7 @@ export function CompletionChart({
                     ) : null}
                     {show.coloring ? (
                       <span
-                        className="bg-aurora-teal block w-[clamp(7px,21%,22px)] rounded-t-[16px]"
+                        className="dark:bg-aurora-teal block w-[clamp(7px,21%,22px)] rounded-t-[16px] bg-[#168579]"
                         style={{ height: barHeight(column.counts.coloring) }}
                       />
                     ) : null}
@@ -397,7 +410,7 @@ export function FinishList({
         return (
           <li
             key={`${finish.craft}-${finish.id}`}
-            className="grid grid-cols-[58px_minmax(0,1fr)_auto] items-center gap-3.5 py-3 max-[575px]:grid-cols-[48px_minmax(0,1fr)_auto] max-[575px]:gap-2.5 max-[575px]:text-[15px] min-[761px]:py-2.5"
+            className="grid grid-cols-[58px_minmax(0,1fr)_auto] items-center gap-3.5 py-3 max-[575px]:grid-cols-[48px_minmax(0,1fr)_auto] max-[575px]:gap-2.5 max-[575px]:text-[15px] max-[350px]:grid-cols-[42px_minmax(0,1fr)_auto] max-[350px]:gap-2 min-[761px]:py-2.5"
           >
             {finish.imageUrl ? (
               <PrivateFileImage
@@ -421,13 +434,15 @@ export function FinishList({
             <span className="flex min-w-0 flex-col gap-[3px]">
               <b className="leading-[1.24] font-[640] [overflow-wrap:anywhere]">{finish.title}</b>
               {finish.detail ? (
-                <small className="text-muted-foreground text-sm">{finish.detail}</small>
+                <small className="text-muted-foreground text-sm [overflow-wrap:anywhere] max-[575px]:text-[13px] max-[350px]:text-xs">
+                  {finish.detail}
+                </small>
               ) : null}
             </span>
-            <span className="flex flex-col items-end gap-0.5 text-sm">
+            <span className="flex flex-col items-end gap-0.5 text-sm max-[575px]:text-[13px] max-[350px]:text-xs">
               <span>{finishStamp(finish.completedOn)}</span>
               {duration ? (
-                <small className="text-muted-foreground text-sm">{duration}</small>
+                <small className="text-muted-foreground text-[inherit]">{duration}</small>
               ) : null}
             </span>
           </li>
@@ -526,7 +541,7 @@ export function StatsRankList({
             aria-hidden="true"
             className={cn(
               'block h-[7px] rounded-[3px]',
-              craft === 'diamond' ? 'bg-primary' : 'bg-aurora-teal'
+              craft === 'diamond' ? 'bg-primary' : 'dark:bg-aurora-teal bg-[#168579]'
             )}
             style={{ width: `${(100 * row.count) / max}%` }}
           />

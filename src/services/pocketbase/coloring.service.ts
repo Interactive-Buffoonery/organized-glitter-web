@@ -693,13 +693,13 @@ export class ColoringService {
   ): Promise<StatsMonthFinish[]> {
     return ErrorHandler.handleAsync(async () => {
       const { start, end } = monthDateRange(year, month);
-      // ponytail: first 100 finishes in one month; page through if anyone finishes more
-      const { items } = await pb.collection(Collections.ColoringPages).getList<
+      const items = await pb.collection(Collections.ColoringPages).getFullList<
         ColoringPagesResponse<{
           book?: Pick<ColoringBooksResponse, 'title'>;
           mediums?: { name: string }[];
         }>
-      >(1, 100, {
+      >({
+        batch: 100,
         filter: pb.filter(
           'book.user = {:userId} && status = {:status} && completed_at >= {:start} && completed_at < {:end}',
           { userId, status: 'completed', start, end }
@@ -707,7 +707,7 @@ export class ColoringService {
         expand: 'book,mediums',
         fields:
           'id,page_number,revealed_subject,photos,started_at,completed_at,expand.book.title,expand.mediums.name',
-        sort: '-completed_at,page_number',
+        sort: '-completed_at,page_number,id',
         requestKey: null,
       });
       return items.map(page => {

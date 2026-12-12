@@ -325,11 +325,13 @@ export default function Stats() {
     coloringMonthly.data,
     'previousYearCount'
   );
-  const monthlySettled =
-    (!show.diamond || diamondMonthly.data !== undefined || diamondMonthly.isError) &&
-    (!show.coloring || coloringMonthly.data !== undefined || coloringMonthly.isError);
+  const monthlyReady =
+    (!show.diamond || (diamondMonthly.data && !diamondMonthly.isError)) &&
+    (!show.coloring || (coloringMonthly.data && !coloringMonthly.isError));
   const month =
-    chosenMonth ?? (monthlySettled ? defaultMonthFor(monthCounts, show, year, today) : null);
+    isYear && monthlyReady
+      ? (chosenMonth ?? defaultMonthFor(monthCounts, show, year, today))
+      : null;
 
   const kitFinishes = useCompletedKitsInMonth(year, month ?? 1, {
     enabled: show.diamond && isYear && month !== null,
@@ -348,11 +350,7 @@ export default function Stats() {
     .filter(entryYear => shownTotal(countsForYear(entryYear), show) > 0)
     .sort((a, b) => b - a);
   const periodYears = [...new Set([currentYear, year, ...yearCounts.keys()])].sort((a, b) => b - a);
-  const firstYear = Math.min(currentYear, yearsWithFinishes.at(-1) ?? currentYear);
-  const chartYears = Array.from(
-    { length: currentYear - firstYear + 1 },
-    (_, index) => firstYear + index
-  );
+  const chartYears = yearsWithFinishes.length ? [...yearsWithFinishes].reverse() : [currentYear];
 
   const chartQueries = isYear
     ? activeQueries<QueryState<unknown>>([
@@ -371,6 +369,7 @@ export default function Stats() {
     [show.diamond, kitFinishes],
     [show.coloring, pageFinishes],
   ]);
+  const chartFailed = chartQueries.some(query => query.isError);
   const chartLoading = chartQueries.some(query => query.isLoading);
 
   const legendCounts: CraftCounts = isYear
@@ -641,9 +640,11 @@ export default function Stats() {
                 onValueChange={value => changePeriod(value === 'all' ? 'all' : Number(value))}
               />
             </div>
-            <StatsLegend counts={legendCounts} show={show} isLoading={chartLoading} />
+            {!chartFailed && (
+              <StatsLegend counts={legendCounts} show={show} isLoading={chartLoading} />
+            )}
 
-            {chartQueries.some(query => query.isError) ? (
+            {chartFailed ? (
               <StatsInlineRetry
                 className="my-7"
                 title="Completion chart did not load"
@@ -663,7 +664,52 @@ export default function Stats() {
               />
             )}
 
-            {isYear ? (
+            {isYear && monthlyReady && (
+              <div className="sr-only">
+                <table>
+                  <caption>Monthly finishes in {year}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Month</th>
+                      {show.diamond && <th scope="col">Paintings</th>}
+                      {show.coloring && <th scope="col">Pages</th>}
+                      {show.diamond && <th scope="col">Average time per painting</th>}
+                      {show.coloring && <th scope="col">Average time per page</th>}
+                      {show.diamond && <th scope="col">Paintings in {year - 1}</th>}
+                      {show.coloring && <th scope="col">Pages in {year - 1}</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {MONTH_NAMES.map((name, index) => (
+                      <tr key={name}>
+                        <th scope="row">{name}</th>
+                        {show.diamond && <td>{monthCounts[index].diamond}</td>}
+                        {show.coloring && <td>{monthCounts[index].coloring}</td>}
+                        {show.diamond && (
+                          <td>
+                            {formatStatsDays(
+                              diamondMonthly.data?.months.find(m => m.month === index + 1)
+                                ?.averageCompletionDays
+                            )}
+                          </td>
+                        )}
+                        {show.coloring && (
+                          <td>
+                            {formatStatsDays(
+                              coloringMonthly.data?.months.find(m => m.month === index + 1)
+                                ?.averageCompletionDays
+                            )}
+                          </td>
+                        )}
+                        {show.diamond && <td>{previousMonthCounts[index].diamond}</td>}
+                        {show.coloring && <td>{previousMonthCounts[index].coloring}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {isYear && !chartFailed ? (
               <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-[52px] max-[1023px]:gap-[30px] max-[760px]:grid-cols-1 max-[760px]:gap-[22px]">
                 <section className={SECTION_RULE}>
                   {month === null || monthName === null ? (

@@ -5,6 +5,7 @@
  */
 
 import { getFileUrl, pb } from '@/lib/pocketbase';
+import { monthDateRange } from '@/utils/stats';
 import { normalizeDateOnlyValue, parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
 import { createLogger, batchApiLogger } from '@/utils/logger';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
@@ -22,7 +23,6 @@ import type {
   StatsMonthFinish,
   StatsSummaryResponse,
 } from '@/types/stats';
-import { monthDateRange } from '@/utils/stats';
 import { toExpandedProject, toProject, toProjectDTO } from '@/services/pocketbase/projectMappers';
 import { expectedRevisionOptions } from '@/services/pocketbase/expectedRevision';
 import { fetchProjectFile } from '@/services/pocketbase/projectFiles';
@@ -682,15 +682,15 @@ export class ProjectsService {
   ): Promise<StatsMonthFinish[]> {
     return ErrorHandler.handleAsync(async () => {
       const { start, end } = monthDateRange(year, month);
-      // ponytail: first 100 finishes in one month; page through if anyone finishes more
-      const { items } = await pb.collection('projects').getList<ProjectsResponse>(1, 100, {
+      const items = await pb.collection('projects').getFullList<ProjectsResponse>({
+        batch: 100,
         filter: pb.filter(
           'user = {:userId} && date_completed >= {:start} && date_completed < {:end}',
           { userId, start, end }
         ),
         fields:
           'id,collectionId,collectionName,title,image,width,height,drill_shape,date_started,date_completed',
-        sort: '-date_completed,title',
+        sort: '-date_completed,title,id',
         requestKey: null,
       });
       return items.map(record => ({

@@ -228,10 +228,10 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
 
 test('opens Library at the top and restores history across reload', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 568 });
+  await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto('/stats');
-  const statsTotal = page.getByText('Total kits', { exact: true });
-  await expect(statsTotal).toBeVisible();
+  const monthlyChart = page.getByRole('group', { name: 'Completions by month' });
+  await expect(monthlyChart).toBeVisible();
   const scrollY = () => page.evaluate(() => window.scrollY);
   await page.evaluate(() => window.scrollTo({ top: 480, behavior: 'instant' }));
   await expect.poll(scrollY).toBeGreaterThan(400);
@@ -262,18 +262,18 @@ test('opens Library at the top and restores history across reload', async ({ pag
   await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
   await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
   const stats = Promise.withResolvers<void>();
-  const summaryRequest = page.waitForRequest('**/api/stats/summary*');
-  await page.route('**/api/stats/summary*', async route => {
+  const chartRequest = page.waitForRequest('**/api/stats/completions?*');
+  await page.route('**/api/stats/completions?*', async route => {
     await stats.promise;
     await route.continue();
   });
   try {
     await page.goBack();
-    await summaryRequest;
+    await chartRequest;
   } finally {
     stats.resolve();
   }
-  await expect(statsTotal).toBeVisible();
+  await expect(monthlyChart).toBeVisible();
   // The sticky header changes its border when the page scrolls.
   await expect.poll(async () => Math.abs((await scrollY()) - departureY)).toBeLessThanOrEqual(2);
   await page.goForward();

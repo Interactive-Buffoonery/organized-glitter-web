@@ -1,20 +1,22 @@
-import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ColoringPageStatusSection } from './ColoringPageStatusSection';
 
 describe('ColoringPageStatusSection', () => {
-  it('shows every page status in order with the current one checked', () => {
+  it('shows every page status in order with the current one selected', async () => {
     render(<ColoringPageStatusSection status="in_progress" onStatusChange={vi.fn()} />);
-    expect(screen.getByRole('radiogroup', { name: 'Page status' })).toBeInTheDocument();
-    expect(screen.getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual([
+    await userEvent.click(screen.getByRole('button', { name: 'Page status: In progress' }));
+    const picker = within(await screen.findByRole('dialog', { name: 'Page status' }));
+    expect(picker.getAllByRole('button').map(button => button.textContent)).toEqual([
       'Not started',
       'Palette chosen',
       'In progress',
       'On hold',
       'Completed',
     ]);
-    expect(screen.getByRole('radio', { name: 'In progress' })).toHaveAttribute(
-      'aria-checked',
+    expect(picker.getByRole('button', { name: 'In progress' })).toHaveAttribute(
+      'aria-pressed',
       'true'
     );
   });

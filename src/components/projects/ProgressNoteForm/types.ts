@@ -8,7 +8,7 @@ export interface ProgressNoteFormProps {
   disabled?: boolean;
   /** Day the form starts on and resets to. Defaults to today in the user's timezone. */
   initialDate?: string;
-  variant?: 'default' | 'dialog-sheet' | 'composer';
+  variant?: 'default' | 'dialog-sheet' | 'composer' | 'coloring-composer';
 }
 
 export interface ProgressNoteFormErrors {

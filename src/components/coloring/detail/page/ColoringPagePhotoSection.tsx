@@ -90,24 +90,23 @@ export function ColoringPagePhotoSection({
         onUseOriginal={onPhotoUseOriginal}
       />
 
-      <Section landmark={false}>
-        <div className="bg-muted/30 overflow-hidden lg:rounded-xl">
+      <Section landmark={false} className="relative mx-auto w-full sm:max-w-[480px]">
+        <div className="overflow-hidden rounded-2xl">
           {leadPhotoUrl ? (
             <PrivateFileImage
               src={leadPhotoUrl}
               alt={`Page ${page.pageNumber} lead artwork`}
-              className="mx-auto h-72 w-full object-contain lg:aspect-[3/2] lg:h-auto lg:max-h-[70vh] lg:min-h-64"
+              className="mx-auto max-h-[70vh] w-full object-contain"
             />
           ) : (
-            <div className="flex aspect-[3/2] min-h-64 w-full flex-col items-center justify-center gap-4 text-center">
-              <p className="text-muted-foreground text-sm">No photo yet</p>
+            <div className="bg-card border-border flex aspect-[5/4] w-full flex-col items-center justify-center gap-4 rounded-2xl border px-5 text-center">
+              <p className="text-foreground text-lg font-semibold">No photo yet</p>
               <Button
                 type="button"
-                variant="outline"
+                className="min-h-11"
                 onClick={() => emptyUploadInputRef.current?.click()}
                 disabled={disabled}
               >
-                <ImagePlus className="mr-2 size-4" aria-hidden="true" />
                 Add a photo
               </Button>
               <PagePhotoUploadInput

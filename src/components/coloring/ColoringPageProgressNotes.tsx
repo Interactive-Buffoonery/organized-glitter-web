@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type Ref } from 'react';
 import { SectionHeading } from '@/components/shared/Section';
 
 import DetailJournalThread from './detail/page/DetailJournalThread';
@@ -10,7 +10,7 @@ import {
   useUpdateColoringPageProgressNoteMutation,
 } from '@/hooks/mutations/coloring/useColoringPageProgressNotes';
 import { useColoringPageProgressNotes } from '@/hooks/queries/coloring/useColoringPageProgressNotes';
-import { ProgressNoteComposer } from './detail/page/ProgressNoteComposer';
+import ProgressNoteForm from '@/components/projects/ProgressNoteForm';
 import type { MarkdownString } from '@/types/markdown';
 import type { ProgressNote } from '@/types/project';
 import { createLogger } from '@/utils/logger';
@@ -20,9 +20,13 @@ const COLORING_PROGRESS_NOTE_SKELETON_KEYS = ['first', 'second', 'third'];
 
 interface ColoringPageProgressNotesProps {
   pageId: string;
+  composerInputRef?: Ref<HTMLTextAreaElement>;
 }
 
-export function ColoringPageProgressNotes({ pageId }: ColoringPageProgressNotesProps) {
+export function ColoringPageProgressNotes({
+  pageId,
+  composerInputRef,
+}: ColoringPageProgressNotesProps) {
   const { data: pageNotes = [], isLoading, error } = useColoringPageProgressNotes(pageId);
   const addNote = useAddColoringPageProgressNoteMutation();
   const updateNote = useUpdateColoringPageProgressNoteMutation();
@@ -112,9 +116,14 @@ export function ColoringPageProgressNotes({ pageId }: ColoringPageProgressNotesP
         </div>
       ) : (
         <div>
-          <ProgressNoteComposer onSubmit={handleAddNote} disabled={addNote.isPending} />
+          <ProgressNoteForm
+            variant="coloring-composer"
+            composerInputRef={composerInputRef}
+            onSubmit={handleAddNote}
+            disabled={addNote.isPending}
+          />
           {progressNotes.length === 0 && (
-            <p className="text-muted-foreground mt-6 text-sm">
+            <p className="text-muted-foreground mt-4 text-sm">
               Photos and notes you log will show up here.
             </p>
           )}

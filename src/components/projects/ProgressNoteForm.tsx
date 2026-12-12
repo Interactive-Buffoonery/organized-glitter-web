@@ -135,9 +135,14 @@ const ProgressNoteForm = ({
     </Button>
   );
 
-  if (variant === 'composer') {
+  const isColoringComposer = variant === 'coloring-composer';
+  if (variant === 'composer' || isColoringComposer) {
     return (
-      <form onSubmit={handleSubmit} className="border-border/60 bg-card rounded-xl border p-3">
+      <form
+        aria-label="Add a progress note"
+        onSubmit={handleSubmit}
+        className="border-border/60 bg-card rounded-xl border p-3"
+      >
         {cropDialog}
         <Textarea
           ref={composerInputRef}
@@ -145,7 +150,7 @@ const ProgressNoteForm = ({
           onChange={event => handleContentChange(event.target.value)}
           disabled={areInputsDisabled}
           placeholder="Add a progress note"
-          aria-label="Add a progress note"
+          aria-label={isColoringComposer ? 'Progress note' : 'Add a progress note'}
           className="min-h-20 resize-y border-0 bg-transparent p-1 shadow-none"
         />
         {imageFile && (
@@ -208,7 +213,11 @@ const ProgressNoteForm = ({
               />
             </PopoverContent>
           </Popover>
-          <Button type="submit" className="ml-auto min-h-11" disabled={isFormDisabled}>
+          <Button
+            type="submit"
+            className="ml-auto min-h-11"
+            disabled={isFormDisabled || (isColoringComposer && !content.trim() && !imageFile)}
+          >
             {isCompressing ? 'Preparing photo...' : isSubmitting ? 'Saving...' : 'Save'}
           </Button>
         </div>

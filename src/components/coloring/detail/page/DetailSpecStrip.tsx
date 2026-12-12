@@ -14,31 +14,33 @@ export function DetailSpecStrip({
   }[];
 }) {
   return (
-    <div className="border-border bg-card/60 grid auto-cols-fr grid-flow-col overflow-hidden rounded-lg border">
+    <dl className="text-sm">
       {items.map(item => (
-        <Button
+        <div
           key={item.id}
-          type="button"
-          variant="ghost"
-          disabled={item.disabled}
-          onClick={item.onClick}
-          aria-label={`${item.value || 'Add'} ${item.label}`}
-          aria-expanded={item.expanded}
-          aria-controls={item.expanded ? item.controls : undefined}
-          className="border-border/60 h-auto min-h-16 min-w-0 flex-col gap-0 rounded-none border-l px-2 py-2 first:border-l-0"
+          className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b"
         >
-          <span
-            className={
-              item.value
-                ? 'max-w-full truncate text-sm font-medium'
-                : 'text-primary text-sm font-semibold'
-            }
-          >
-            {item.value || 'Add'}
-          </span>
-          <span className="text-muted-foreground text-xs font-normal">{item.label}</span>
-        </Button>
+          <dt className="text-muted-foreground shrink-0 first-letter:uppercase">{item.label}</dt>
+          <dd className="min-w-0 text-right">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={item.disabled}
+              onClick={item.onClick}
+              aria-label={`${item.value || 'Add'} ${item.label}`}
+              aria-expanded={item.expanded}
+              aria-controls={item.expanded ? item.controls : undefined}
+              className="h-auto min-h-11 max-w-full min-w-11 justify-end px-0 text-right whitespace-normal"
+            >
+              {item.value ? (
+                <span className="min-w-0 [overflow-wrap:anywhere]">{item.value}</span>
+              ) : (
+                <span className="text-primary">Add</span>
+              )}
+            </Button>
+          </dd>
+        </div>
       ))}
-    </div>
+    </dl>
   );
 }

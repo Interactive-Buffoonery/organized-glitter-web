@@ -34,7 +34,7 @@ export function ColoringWalkthroughGate() {
 function WelcomeTour() {
   const [open, setOpen] = useState(true);
   return (
-    <RouteErrorBoundary routeName="Coloring walkthrough">
+    <RouteErrorBoundary routeName="Coloring walkthrough" fallback={<></>}>
       <Suspense fallback={null}>
         <ColoringWalkthroughDialog open={open} onClose={() => setOpen(false)} />
       </Suspense>

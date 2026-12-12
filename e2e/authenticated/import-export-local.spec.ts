@@ -412,6 +412,17 @@ test.describe('local import/export workflows', () => {
     await save(1, 'café');
     await save(1, 'Cafe');
 
+    // Deliver the first upload twice, as when a browser retries a lost response.
+    let replayed = false;
+    await page.route('**/api/collections/progress_notes/records', async route => {
+      if (!replayed && route.request().method() === 'POST') {
+        const saved = await route.fetch();
+        expect(saved.ok()).toBe(true);
+        replayed = true;
+      }
+      await route.continue();
+    });
+
     for (const created of [3, 1, 0]) {
       await page.reload();
       await uploadFile(page, 'Archive ZIP file', archive);
@@ -443,6 +454,7 @@ test.describe('local import/export workflows', () => {
         await pb.collection('progress_notes').delete(captions[0].id);
       }
     }
+    expect(replayed).toBe(true);
   });
 
   test('warns about an impossible CSV date and saves the project without it', async ({ page }) => {

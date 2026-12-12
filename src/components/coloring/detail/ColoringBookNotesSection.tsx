@@ -6,7 +6,7 @@ import { textLinkActionClass } from '@/components/ui/variants';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { cn } from '@/lib/utils';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
-import { extractVisibleNoteText, isLegacyHtmlNote } from '@/utils/progressNoteContent';
+import { getNotePreview, isLegacyHtmlNote } from '@/utils/progressNoteContent';
 
 interface ColoringBookNotesSectionProps {
   bookId: string;
@@ -34,8 +34,9 @@ export const ColoringBookNotesSection = ({
   const [expanded, setExpanded] = useState(false);
   const restoreFocus = useRef(false);
   const hasNotes = Boolean(notes.trim());
-  const visibleText = extractVisibleNoteText(notes);
-  const long = visibleText.length > 280 || notes.split('\n').length > 5;
+  const { visibleText, hasHiddenHtmlBlock } = getNotePreview(notes);
+  const showLegacyHint = hasHiddenHtmlBlock || (!visibleText && isLegacyHtmlNote(notes));
+  const long = visibleText.length > 0 && (visibleText.length > 280 || notes.split('\n').length > 5);
 
   function setRestoredDraft(value: string) {
     setDraft(value);
@@ -109,12 +110,13 @@ export const ColoringBookNotesSection = ({
             </button>
           </div>
         </div>
-      ) : !visibleText && isLegacyHtmlNote(notes) ? (
-        <p className="text-muted-foreground text-sm">
-          This note uses an older format. Edit it to view or update its contents.
-        </p>
       ) : hasNotes ? (
         <>
+          {showLegacyHint && (
+            <p className="text-muted-foreground text-sm">
+              This note uses an older format. Edit it to view or update its contents.
+            </p>
+          )}
           <div className={cn('text-sm wrap-anywhere', long && !expanded && 'line-clamp-4')}>
             <MarkdownContent content={notes} />
           </div>

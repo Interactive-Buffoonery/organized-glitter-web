@@ -57,9 +57,9 @@ function cleanMarkdownLine(line: string): string {
  * Extracts the visible plain text that `MarkdownContent` will render after
  * `react-markdown`'s `skipHtml` and allowed-element filtering.
  */
-export function extractVisibleNoteText(raw: string): string {
+export function getNotePreview(raw: string) {
   if (!raw || !raw.trim()) {
-    return '';
+    return { visibleText: '', hasHiddenHtmlBlock: false };
   }
 
   const lines = raw.replace(/\r\n?/g, '\n').split('\n');
@@ -67,6 +67,7 @@ export function extractVisibleNoteText(raw: string): string {
 
   let fence: { char: string; length: number } | null = null;
   let htmlBlockEnd: RegExp | 'blank' | null = null;
+  let hasHiddenHtmlBlock = false;
   let inParagraph = false;
 
   for (const line of lines) {
@@ -104,6 +105,7 @@ export function extractVisibleNoteText(raw: string): string {
 
     const type1Match = line.match(HTML_BLOCK_TYPE_1_PATTERN);
     if (type1Match) {
+      hasHiddenHtmlBlock = true;
       const endPattern = new RegExp(`</${type1Match[1]}>`, 'i');
       if (!endPattern.test(line)) {
         htmlBlockEnd = endPattern;
@@ -144,14 +146,13 @@ export function extractVisibleNoteText(raw: string): string {
       continue;
     }
 
-    if (HTML_BLOCK_TYPE_6_PATTERN.test(line)) {
+    if (
+      HTML_BLOCK_TYPE_6_PATTERN.test(line) ||
+      (!inParagraph && HTML_BLOCK_TYPE_7_PATTERN.test(line))
+    ) {
+      hasHiddenHtmlBlock = true;
       htmlBlockEnd = 'blank';
       inParagraph = false;
-      continue;
-    }
-
-    if (!inParagraph && HTML_BLOCK_TYPE_7_PATTERN.test(line)) {
-      htmlBlockEnd = 'blank';
       continue;
     }
 
@@ -172,7 +173,11 @@ export function extractVisibleNoteText(raw: string): string {
     }
   }
 
-  return visibleLines.join('\n').trim();
+  return { visibleText: visibleLines.join('\n').trim(), hasHiddenHtmlBlock };
+}
+
+export function extractVisibleNoteText(raw: string): string {
+  return getNotePreview(raw).visibleText;
 }
 
 /**

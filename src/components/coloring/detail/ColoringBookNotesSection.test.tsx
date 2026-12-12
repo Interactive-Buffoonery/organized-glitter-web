@@ -3,9 +3,10 @@ import { expect, it } from 'vitest';
 import { ColoringBookNotesSection } from './ColoringBookNotesSection';
 
 it.each([
-  ['<p>Try a blue palette</p>', /older format.*edit/i],
-  ['<strong>Blue</strong> for the border', /Blue for the border/],
-] as const)('keeps the book note readable for %s', (notes, expected) => {
+  ['<p>Try a blue palette</p>', null, true],
+  ['<strong>Blue</strong> for the border', 'Blue for the border', false],
+  ['<p>Try a blue palette</p>\n\nFinish the border', 'Finish the border', true],
+] as const)('keeps the book note readable for %s', (notes, preview, needsHint) => {
   render(
     <ColoringBookNotesSection
       bookId="garden"
@@ -14,6 +15,9 @@ it.each([
       onSave={async () => {}}
     />
   );
-  expect(screen.getByText(expected)).toBeVisible();
+  if (preview) expect(screen.getByText(preview)).toBeVisible();
+  const hint = screen.queryByText(/older format.*edit/i);
+  if (needsHint) expect(hint).toBeVisible();
+  else expect(hint).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Edit notes' })).toBeEnabled();
 });

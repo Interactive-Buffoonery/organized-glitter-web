@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 
@@ -24,6 +24,14 @@ const photo: ProgressNote = {
   content: 'Painted the first flower.',
   imageUrl: '/synthetic-photo.png',
 };
+
+it('labels an invalid entry as undated without announcing a malformed date', () => {
+  render(<DetailProgressFeed progressNotes={[{ ...entry, date: '2026-02-31' }]} />);
+  const group = screen.getByRole('region', { name: 'Undated' });
+  const note = within(group).getByRole('article');
+  expect(within(note).getByText('Undated')).toBeVisible();
+  expect(within(note).queryByRole('time')).not.toBeInTheDocument();
+});
 
 it('sends the selected progress attachment to the parent cover flow', async () => {
   const user = userEvent.setup();

@@ -31,6 +31,7 @@ interface ImageGalleryProps {
   alt: string;
   instagramStyle?: boolean;
   naturalPreview?: boolean;
+  previewClassName?: string;
   /**
    * Controls how the preview image sits inside the preview box. `instagramStyle`
    * chooses the box ratio, while `previewFit` chooses crop versus letterbox.
@@ -47,6 +48,7 @@ const ImageGallery = ({
   alt,
   instagramStyle = false,
   naturalPreview = false,
+  previewClassName,
   previewFit = 'cover',
   size = 'medium',
   overlay,
@@ -69,6 +71,7 @@ const ImageGallery = ({
         alt={alt}
         instagramStyle={instagramStyle}
         naturalPreview={naturalPreview}
+        previewClassName={previewClassName}
         previewFit={previewFit}
         size={size}
         overlay={overlay}
@@ -83,7 +86,7 @@ const ImageGallery = ({
 type ImageGalleryBodyProps = Required<
   Pick<ImageGalleryProps, 'instagramStyle' | 'naturalPreview' | 'previewFit' | 'size'>
 > &
-  Pick<ImageGalleryProps, 'imageUrl' | 'alt' | 'overlay'> & {
+  Pick<ImageGalleryProps, 'imageUrl' | 'alt' | 'overlay' | 'previewClassName'> & {
     canOpenInNewTab: boolean;
     retryNonce: number;
     onRetry: () => void;
@@ -96,6 +99,7 @@ const ImageGalleryBody = ({
   alt,
   instagramStyle,
   naturalPreview,
+  previewClassName,
   previewFit,
   size,
   overlay,
@@ -139,7 +143,7 @@ const ImageGalleryBody = ({
             className="group relative block w-full cursor-pointer border-0 bg-transparent p-0"
             aria-label={`View larger image: ${alt}`}
           >
-            <div className="w-full overflow-hidden rounded-lg">
+            <div className={cn('w-full overflow-hidden rounded-lg', previewClassName)}>
               <AspectRatio ratio={previewRatio} className="w-full">
                 <ImageErrorBoundary alt={alt} originalUrl={imageUrl}>
                   <div className="relative size-full">

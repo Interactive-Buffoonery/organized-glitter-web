@@ -110,6 +110,12 @@ function differences({ book, draft, publishers, illustrators, showTagDifference 
   return rows;
 }
 
+function focusComparisonAfterRefresh(actions: HTMLDivElement | null) {
+  if (actions && document.activeElement === document.body) {
+    actions.closest<HTMLElement>('[role="alert"]')?.focus();
+  }
+}
+
 export function ColoringBookConflict(props: Props) {
   const { book, expectedRevision, originalTitle, onKeepDraft } = props;
   const revision =
@@ -117,7 +123,7 @@ export function ColoringBookConflict(props: Props) {
   const rows = revision === undefined ? [] : differences(props);
   const titleOnly = rows.length === 1 && rows[0].label === 'Title';
   return (
-    <ConflictNotice key={revision ?? 'loading'} focusOnMount>
+    <ConflictNotice focusOnMount>
       <p className="text-foreground text-sm font-medium">
         {titleOnly && originalTitle !== book.title
           ? 'The title changed elsewhere'
@@ -155,7 +161,11 @@ export function ColoringBookConflict(props: Props) {
               ? 'Saving your draft will replace the saved details shown here.'
               : 'There are no differences in the fields you’re saving.'}
       </p>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div
+        key={revision ?? 'loading'}
+        ref={focusComparisonAfterRefresh}
+        className="flex flex-col gap-2 sm:flex-row"
+      >
         <Button
           type="button"
           variant="glass"

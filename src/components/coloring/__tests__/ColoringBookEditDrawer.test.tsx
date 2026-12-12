@@ -338,9 +338,9 @@ describe('ColoringBookEditDrawer', () => {
     bookState.data = { ...original, title: 'Spring Garden, Vol. 2', revision: 6 };
     view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
     await user.keyboard('[/Space]');
-    expect(drawer.getByRole('alert')).toHaveFocus();
+    expect(panel).toHaveFocus();
     expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-    const comparison = within(drawer.getByRole('alert'));
+    const comparison = within(panel);
     expect(comparison.getAllByRole('term').map(term => term.textContent)).toStrictEqual([
       'Latest saved title',
       'Your unsaved draft',
@@ -367,6 +367,8 @@ describe('ColoringBookEditDrawer', () => {
     expect(drawer.getByRole('alert')).toBeInTheDocument();
 
     await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
+    const title = drawer.getByLabelText(/Title/);
+    await user.click(title);
     // The refetch found revision 7 while the user was reviewing revision 6.
     bookState.data = {
       ...original,
@@ -375,11 +377,13 @@ describe('ColoringBookEditDrawer', () => {
       notes: 'Last saved note',
     };
     view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
-    expect(
-      within(drawer.getByRole('alert'))
-        .getAllByRole('definition')
-        .map(value => value.textContent)
-    ).toStrictEqual(['Spring Garden, Vol. 3', 'Spring Garden', 'Last saved note', 'Empty']);
+    expect(title).toHaveFocus();
+    expect(comparison.getAllByRole('definition').map(value => value.textContent)).toStrictEqual([
+      'Spring Garden, Vol. 3',
+      'Spring Garden',
+      'Last saved note',
+      'Empty',
+    ]);
     expect(updateBookMutateAsync).toHaveBeenCalledTimes(1);
     await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
     await waitFor(() => expect(drawer.queryByRole('alert')).not.toBeInTheDocument());

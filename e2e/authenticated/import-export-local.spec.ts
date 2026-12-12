@@ -429,7 +429,7 @@ test.describe('local import/export workflows', () => {
           .filter(note => note.content && note.image)
           .map(note => note.content?.trim())
           .sort()
-      ).toStrictEqual(['Cafe', 'Café', 'Partial', 'café']);
+      ).toStrictEqual(['Cafe', 'Café', created === 0 ? 'Edited' : 'Partial', 'café']);
 
       // Older restores could save just the caption under the full note's restore ID.
       if (created === 3) {
@@ -437,6 +437,10 @@ test.describe('local import/export workflows', () => {
         await pb.collection('progress_notes').update(partial.id, { image: null });
       } else {
         expect(notes.filter(note => note.content === 'Partial' && !note.image)).toHaveLength(1);
+        if (created === 1) {
+          const recovered = notes.find(note => note.content === 'Partial' && note.image)!;
+          await pb.collection('progress_notes').update(recovered.id, { content: 'Edited' });
+        }
       }
     }
   });

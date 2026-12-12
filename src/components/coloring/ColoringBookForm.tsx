@@ -21,6 +21,7 @@ import type { ColoringBookDTO } from '@/services/pocketbase/coloring.service';
 import type { Tag } from '@/types/tag';
 import { ProjectFormFooter } from '@/components/projects/form/ProjectFormFooter';
 import { cn } from '@/lib/utils';
+import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 import { COLORING_COVER_CROP_PRESETS, normalizeImageFile } from '@/utils/image/imagePolicy';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
@@ -280,8 +281,13 @@ export function ColoringBookForm({
     };
   }, [dismissRef, confirmDiscard, onCancel]);
   const photoChoicePending = missingPhoto && !values.coverImage && !values.coverImageRemoved;
-  const draftBlocked = draft.pending || photoChoicePending || Boolean(onKeepDraft);
+  const draftBlocked = draft.pending || photoChoicePending;
+  const saveBlocked = draftBlocked || Boolean(onKeepDraft);
   useEffect(() => onDraftBlockChange?.(draftBlocked), [onDraftBlockChange, draftBlocked]);
+  useEffect(() => {
+    if (expectedRevisionOverride === undefined || !saveButtonId) return;
+    return focusWhenRootInteractive(document.getElementById(saveButtonId));
+  }, [expectedRevisionOverride, saveButtonId]);
   const [fieldErrors, setFieldErrors] = useState<ColoringBookFormFieldErrors>({});
   const [previewUrl, setPreviewUrl] = useState(coverUrl ?? '');
 
@@ -413,7 +419,7 @@ export function ColoringBookForm({
   const expectedRevision =
     expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
   const submitValues = async () => {
-    if (isSaving || submitLockRef.current || draftBlocked) return false;
+    if (isSaving || submitLockRef.current || saveBlocked) return false;
 
     const validation = validateColoringBookForm(values, {
       existingTotalPages: initialBook?.totalPages,
@@ -563,7 +569,7 @@ export function ColoringBookForm({
         <ProjectFormFooter
           saveButtonId={saveButtonId}
           submitting={isSaving}
-          disabled={draftBlocked}
+          disabled={saveBlocked}
           onCancel={handleCancel}
           onSubmit={() => void submitValues()}
           submitLabel={submitLabel}

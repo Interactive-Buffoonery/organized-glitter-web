@@ -27,7 +27,6 @@ import { useBookPublishers } from '@/hooks/queries/coloring/useBookPublishers';
 import { useColoringBook } from '@/hooks/queries/coloring/useColoringBook';
 import { useAuth } from '@/hooks/useAuth';
 import { useKeyboardSafeViewportStyle } from '@/hooks/useKeyboardSafeViewportStyle';
-import { useFocusAfterEditRecovery } from '@/hooks/useFocusAfterEditRecovery';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import { notify } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
@@ -36,6 +35,7 @@ import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 
 const COLORING_DASHBOARD_PATH = '/dashboard?craft=coloring';
 const FORM_ID = 'coloring-book-edit-drawer-form';
+const SAVE_BUTTON_ID = 'coloring-drawer-save';
 
 type ConfirmationAction = 'archive' | 'delete';
 
@@ -84,11 +84,6 @@ const ColoringBookEditDrawer = ({
   const saveEdit = useSaveColoringBookEdit(book, bookQuery.refetch, () => {
     onSaved?.();
     onOpenChange(false);
-  });
-  const recoverAndFocus = useFocusAfterEditRecovery({
-    active: Boolean(isOpen && book && user?.id),
-    identity: `${user?.id ?? 'signed-out'}:${bookId ?? ''}`,
-    saveButtonId: 'coloring-drawer-save',
   });
   const bookUnavailable = authReady && !bookQuery.isLoading && !book;
   const submitting = saveEdit.isPending || archiveBook.isPending || deleteBook.isPending;
@@ -180,16 +175,13 @@ const ColoringBookEditDrawer = ({
             accountId={user?.id}
             key={`${user?.id ?? 'signed-out'}:${book.id}`}
             formId={FORM_ID}
+            saveButtonId={SAVE_BUTTON_ID}
             layout="drawer"
             showFooter={false}
             initialBook={book}
             expectedRevisionOverride={saveEdit.acceptedRevision}
             onSessionDraftConflict={saveEdit.setConflict}
-            onKeepDraft={
-              saveEdit.conflict
-                ? revision => recoverAndFocus(() => saveEdit.acceptLatestRevision(revision))
-                : undefined
-            }
+            onKeepDraft={saveEdit.conflict ? saveEdit.acceptLatestRevision : undefined}
             coverUrl={ColoringService.getCoverImageUrl(book)}
             publishers={publishersQuery.data?.items ?? []}
             illustrators={illustratorsQuery.data?.items ?? []}
@@ -251,12 +243,12 @@ const ColoringBookEditDrawer = ({
             Cancel
           </Button>
           <Button
-            id="coloring-drawer-save"
+            id={SAVE_BUTTON_ID}
             className="min-h-11"
             variant="default"
             type="submit"
             form={FORM_ID}
-            disabled={submitting || !book || draftBlocked}
+            disabled={submitting || !book || draftBlocked || saveEdit.conflict}
           >
             {submitting ? 'Saving…' : 'Save changes'}
           </Button>

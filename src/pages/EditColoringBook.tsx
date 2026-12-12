@@ -12,7 +12,6 @@ import { useCreateBookIllustrator } from '@/hooks/mutations/coloring/useCreateBo
 import { useCreateBookPublisher } from '@/hooks/mutations/coloring/useCreateBookPublisher';
 import { useSaveColoringBookEdit } from '@/hooks/mutations/coloring/useSaveColoringBookEdit';
 import { useAppReady } from '@/hooks/useAppReady';
-import { useFocusAfterEditRecovery } from '@/hooks/useFocusAfterEditRecovery';
 import { usePageMetadata } from '@/hooks/usePageMetadata';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 
@@ -33,11 +32,6 @@ const EditColoringBookSession = () => {
     bookQuery.data?.id === id && bookQuery.data?.userId === user?.id ? bookQuery.data : undefined;
   const saveEdit = useSaveColoringBookEdit(book, bookQuery.refetch, bookId => {
     navigate(`/coloring/${bookId}`);
-  });
-  const recoverAndFocus = useFocusAfterEditRecovery({
-    active: Boolean(book && user?.id),
-    identity: `${user?.id ?? 'signed-out'}:${id ?? ''}`,
-    saveButtonId: 'coloring-edit-save',
   });
   useAppReady();
   usePageMetadata({
@@ -118,11 +112,7 @@ const EditColoringBookSession = () => {
           initialBook={book}
           expectedRevisionOverride={saveEdit.acceptedRevision}
           onSessionDraftConflict={saveEdit.setConflict}
-          onKeepDraft={
-            saveEdit.conflict
-              ? revision => recoverAndFocus(() => saveEdit.acceptLatestRevision(revision))
-              : undefined
-          }
+          onKeepDraft={saveEdit.conflict ? saveEdit.acceptLatestRevision : undefined}
           saveButtonId="coloring-edit-save"
           coverUrl={ColoringService.getCoverImageUrl(book)}
           publishers={publishersQuery.data?.items ?? []}

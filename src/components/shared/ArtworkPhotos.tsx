@@ -52,6 +52,7 @@ type Props = {
   onChoose: (photo: Attachment) => Promise<boolean>;
   onDelete: (filename: string) => Promise<boolean>;
   onClose: () => void;
+  onLogProgress?: () => void;
 };
 
 export function ArtworkPhotos({
@@ -67,6 +68,7 @@ export function ArtworkPhotos({
   onChoose,
   onDelete,
   onClose,
+  onLogProgress,
 }: Props) {
   const main = kind === 'kit' ? 'cover' : 'main photo';
   const savedPhotos: Photo[] = saved.map((photo, index) => ({
@@ -98,6 +100,7 @@ export function ArtworkPhotos({
   );
   const [opener] = useState(() => document.activeElement);
   const [pending, setPending] = useState(false);
+  const logAfterClose = useRef(false);
   const lastButton = useRef<HTMLButtonElement | null>(null);
   const back = useRef<HTMLButtonElement>(null);
   const busy = disabled || pending;
@@ -212,6 +215,11 @@ export function ArtworkPhotos({
       description="Choose from saved photos or progress notes."
       dismissible={!busy}
       onCloseAutoFocus={event => {
+        if (logAfterClose.current && onLogProgress) {
+          event.preventDefault();
+          onLogProgress();
+          return;
+        }
         if (!(opener instanceof HTMLElement) || !opener.isConnected || opener === document.body)
           return;
         event.preventDefault();
@@ -239,7 +247,23 @@ export function ArtworkPhotos({
           ) : (
             <p className="text-muted-foreground text-sm">No saved photos yet.</p>
           )}
-          <h3 className="mt-7 mb-4 font-semibold">From progress notes</h3>
+          <div className="mt-7 mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+            <h3 className="font-semibold">From progress notes</h3>
+            {browse && onLogProgress && (
+              <Button
+                type="button"
+                variant="link"
+                className="min-h-11 px-0"
+                disabled={busy}
+                onClick={() => {
+                  logAfterClose.current = true;
+                  onClose();
+                }}
+              >
+                Log progress
+              </Button>
+            )}
+          </div>
           {retry && (
             <Button type="button" variant="link" onClick={retry}>
               Retry loading photos

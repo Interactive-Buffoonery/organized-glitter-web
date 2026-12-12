@@ -192,6 +192,7 @@ const ColoringPageDetail = () => {
             <ColoringPagePhotoSection
               page={page}
               request={photos}
+              onLogProgress={focusProgressComposer}
               onOpen={setPhotos}
               pagePhotoUrls={pagePhotoUrls}
               leadPhotoUrl={pagePhotoUrls[0]}

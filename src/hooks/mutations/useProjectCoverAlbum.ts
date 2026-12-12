@@ -18,7 +18,7 @@ export function useProjectCoverAlbum(projectId: string) {
         queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() }),
       ];
       if (command.type !== 'add-photo' && command.type !== 'delete-photo') {
-        invalidateStatsQueries(queryClient, 'overview');
+        invalidateStatsQueries(queryClient, 'diamond');
         refresh.push(queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.lists() }));
       }
       return Promise.all(refresh);

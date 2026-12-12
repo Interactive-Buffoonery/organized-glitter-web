@@ -68,10 +68,13 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await page.setViewportSize({ width: 375, height: 700 });
     await page.goto('/stats');
-    const breakdown = page.getByRole('group', { name: 'Most represented group' });
-    await expectTouchTarget(breakdown.getByRole('button', { name: 'Companies', exact: true }));
-    for (const tags of await breakdown.getByRole('button', { name: 'Tags', exact: true }).all()) {
-      await expectTouchTarget(tags);
+    await expectTouchTarget(page.getByRole('combobox', { name: 'Completion period' }));
+    await page.getByText('Collection breakdown', { exact: true }).click();
+    for (const name of ['Group Diamond paintings by', 'Group Coloring by']) {
+      const group = page.getByRole('combobox', { name });
+      await expectTouchTarget(group);
+      await group.selectOption('tags');
+      await expect(group).toHaveValue('tags');
     }
   });
 

@@ -4,7 +4,8 @@
  * @created 2025-01-16
  */
 
-import { pb } from '@/lib/pocketbase';
+import { getFileUrl, pb } from '@/lib/pocketbase';
+import { monthDateRange } from '@/utils/stats';
 import { normalizeDateOnlyValue, parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
 import { createLogger, batchApiLogger } from '@/utils/logger';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
@@ -19,6 +20,7 @@ import type {
   CompletionsByMonthResponse,
   CompletionsYearlyResponse,
   MonthInReviewResponse,
+  StatsMonthFinish,
   StatsSummaryResponse,
 } from '@/types/stats';
 import { toExpandedProject, toProjectDTO } from '@/services/pocketbase/projectMappers';
@@ -633,6 +635,43 @@ export class ProjectsService {
         query: { year, month },
       });
     }, 'Projects.getMonthInReview');
+  }
+
+  async getCompletedInMonth(
+    userId: string,
+    year: number,
+    month: number
+  ): Promise<StatsMonthFinish[]> {
+    return ErrorHandler.handleAsync(async () => {
+      const { start, end } = monthDateRange(year, month);
+      const items = await pb.collection('projects').getFullList<ProjectsResponse>({
+        batch: 100,
+        filter: pb.filter(
+          'user = {:userId} && date_completed >= {:start} && date_completed < {:end}',
+          { userId, start, end }
+        ),
+        fields:
+          'id,collectionId,collectionName,title,image,width,height,drill_shape,date_started,date_completed',
+        sort: '-date_completed,title,id',
+        requestKey: null,
+      });
+      return items.map(record => ({
+        id: record.id,
+        craft: 'diamond' as const,
+        title: record.title,
+        detail: [
+          record.width && record.height ? `${record.width} × ${record.height} cm` : '',
+          record.drill_shape
+            ? `${record.drill_shape[0].toUpperCase()}${record.drill_shape.slice(1)} drills`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        startedOn: normalizeDateOnlyValue(record.date_started) || null,
+        completedOn: normalizeDateOnlyValue(record.date_completed),
+        imageUrl: record.image ? getFileUrl(record, record.image, '300x200') || null : null,
+      }));
+    }, 'Projects.getCompletedInMonth');
   }
 
   /** Get in-progress projects for a user, with company/artist names resolved */

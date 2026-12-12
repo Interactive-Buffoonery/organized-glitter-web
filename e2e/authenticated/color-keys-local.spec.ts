@@ -382,7 +382,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await expect(
       page.getByRole('button', { name: 'Add coloring mediums', exact: true })
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add page photos', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'add start date', exact: true }).click();
     const dates = page.getByRole('dialog', { name: 'Page dates' });
@@ -455,9 +455,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await expect(
       page.getByText('Finished the leaves with two greens.', { exact: true })
     ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: 'Progress · 1 entry', exact: true })
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Progress\s*, 1 entry$/ })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('A sleeping owl');
     await expect(

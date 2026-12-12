@@ -120,16 +120,16 @@ export function ColoringWalkthroughDialog({ open, onClose }: Props) {
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && handleClose()}>
       <DialogContent
-        layout="keyboard-safe-sheet"
-        className="max-h-[92vh] gap-0 overflow-y-auto p-0 sm:max-w-[560px] sm:p-0"
+        layout="keyboard-safe"
+        className="grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
       >
-        <header className="flex items-center justify-between px-5 pt-5 pb-2 sm:px-6">
+        <header className="flex items-center pt-5 pr-16 pb-2 pl-4 sm:px-6">
           <span className="text-muted-foreground text-sm font-medium">
             Step {step} of 3: {STEP_LABELS[step]}
           </span>
         </header>
 
-        <div className="px-5 pt-2 pb-2 sm:px-6">
+        <div className="min-w-0 overflow-y-auto overscroll-contain px-4 py-2 sm:px-6">
           {step === 1 && (
             <section>
               <DialogTitle asChild>
@@ -282,7 +282,7 @@ export function ColoringWalkthroughDialog({ open, onClose }: Props) {
           )}
         </div>
 
-        <footer className="border-border/70 bg-background mt-4 flex items-center justify-between gap-4 border-t px-5 py-4 sm:px-6">
+        <footer className="border-border/70 bg-background mt-4 flex items-center justify-between gap-2 border-t p-4 sm:gap-4 sm:px-6">
           <div className="flex gap-1.5" aria-hidden="true">
             {[1, 2, 3].map(n => (
               <span

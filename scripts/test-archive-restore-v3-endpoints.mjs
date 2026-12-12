@@ -596,6 +596,7 @@ try {
   const referenceResult = await created(reference, 'coloring_page_color_references');
   assert.equal(referenceResult.record.page, pageResult.record.id);
   assert.equal(referenceResult.record.notes, 'Skin palette');
+  assert.equal(referenceResult.record.kind, 'strip');
 
   const keyMetadata = {
     position: 0,
@@ -1035,6 +1036,43 @@ try {
   assert.equal(swatchResult.record.id, referenceResult.record.id);
   assert.equal(swatchResult.record.photos.length, 1);
 
+  const swatchSheet = complete({
+    itemId: 'coloring-color-reference:all-kinds-swatch',
+    kind: 'coloring-color-reference',
+    digest: digest('d'),
+    parent: pageItem,
+    metadata: { notes: 'Picked codes', kind: 'swatch' },
+  });
+  const swatchSheetResult = await created(swatchSheet, 'coloring_page_color_references');
+  assert.equal(swatchSheetResult.record.kind, 'swatch');
+  assert.notEqual(swatchSheetResult.record.id, referenceResult.record.id);
+  const swatchSheetPhoto = complete(
+    {
+      itemId: 'asset:swatch-sheet',
+      kind: 'asset',
+      digest: digest('e'),
+      parent: pageItem,
+      metadata: { position: 0, ownerItemId: swatchSheet.itemId },
+    },
+    [asset('swatch-sheet-photo', 'coloring-swatch-photo', 'photos')]
+  );
+  const swatchSheetPhotoResult = await created(swatchSheetPhoto, 'coloring_page_color_references');
+  assert.equal(swatchSheetPhotoResult.record.id, swatchSheetResult.record.id);
+  assert.equal(swatchSheetPhotoResult.record.photos.length, 1);
+  assert.equal(
+    (await getRecord('coloring_page_color_references', referenceResult.record.id, authHeaders)).body
+      .photos.length,
+    1
+  );
+  const invalidKind = complete({
+    itemId: 'coloring-color-reference:all-kinds-invalid',
+    kind: 'coloring-color-reference',
+    digest: digest('f'),
+    parent: pageItem,
+    metadata: { notes: '', kind: 'marker' },
+  });
+  expectStatus(await restore(invalidKind), 400);
+
   assert.equal(
     (await getRecord('projects', projectResult.record.id, outsider.headers)).response.status,
     404
@@ -1346,6 +1384,56 @@ try {
   );
   const afterRollback = expectStatus(await getRecord('coloring_pages', pageResult.record.id), 200);
   assert.deepEqual(afterRollback.photos, beforeRollback.photos);
+
+  const legacyProjectId = `alb${suffix}`;
+  const restoreLegacyProject = (albumPhotos, headers = authHeaders) => {
+    const form = new FormData();
+    form.set('id', legacyProjectId);
+    form.set('title', 'Album');
+    form.set('status', 'progress');
+    form.append('image', new Blob([bytes], { type: 'image/png' }), 'cover.png');
+    for (const photo of albumPhotos)
+      form.append('album', new Blob([photo], { type: 'image/png' }), 'album.png');
+    return json(
+      fetch(`${baseUrl}/api/archive/restore-diamond-project`, {
+        method: 'POST',
+        headers,
+        body: form,
+      })
+    );
+  };
+  assert.equal((await restoreLegacyProject(Array(21).fill(bytes))).response.status, 400);
+
+  // Four 9 MiB photos exceed PocketBase's default 32 MiB body limit.
+  const albumPhotos = [1, 2, 3, 4].map(marker =>
+    Buffer.concat([bytes, Buffer.alloc(9 * 1024 * 1024, marker)])
+  );
+  const legacyAlbum = expectStatus(await restoreLegacyProject(albumPhotos), 200);
+  const legacyAlbumRecord = expectStatus(await getRecord('projects', legacyAlbum.id), 200);
+  assert.ok(legacyAlbumRecord.image, 'legacy restore keeps the cover');
+  assert.equal(legacyAlbumRecord.album.length, albumPhotos.length);
+  const { token: fileToken } = expectStatus(
+    await json(fetch(`${baseUrl}/api/files/token`, { method: 'POST', headers: authHeaders })),
+    200
+  );
+  for (const [index, filename] of legacyAlbumRecord.album.entries()) {
+    const stored = await fetch(
+      `${baseUrl}/api/files/projects/${legacyAlbum.id}/${filename}?token=${fileToken}`
+    );
+    assert.equal(stored.status, 200);
+    assert.ok(
+      albumPhotos[index].equals(Buffer.from(await stored.arrayBuffer())),
+      'legacy restore keeps album order'
+    );
+  }
+
+  assert.deepEqual(expectStatus(await restoreLegacyProject([bytes]), 200), legacyAlbum);
+  expectStatus(await restoreLegacyProject([bytes], outsider.headers), 400);
+  assert.deepEqual(
+    expectStatus(await getRecord('projects', legacyAlbum.id), 200),
+    legacyAlbumRecord,
+    'replayed legacy restore leaves the project unchanged'
+  );
 } finally {
   for (const id of createdUserIds.reverse()) {
     const removed = await fetch(`${baseUrl}/api/collections/users/records/${id}`, {

@@ -163,7 +163,7 @@ routerAdd(
         completedAt: 's?',
       },
       'coloring-page-note': { content: 's', date: 's' },
-      'coloring-color-reference': { notes: 's' },
+      'coloring-color-reference': { notes: 's', kind: 's?' },
       'coloring-color-key': {
         position: 'i',
         symbol: 's',
@@ -1033,7 +1033,12 @@ routerAdd(
           throw new BadRequestError('Color reference is missing its page parent.');
         }
         const parent = ensureParent(item.parent);
-        if (typeof item.metadata.notes !== 'string' || item.metadata.notes.length > 100000) {
+        const referenceKind = item.metadata.kind || 'strip';
+        if (
+          typeof item.metadata.notes !== 'string' ||
+          item.metadata.notes.length > 100000 ||
+          (referenceKind !== 'strip' && referenceKind !== 'swatch')
+        ) {
           throw new BadRequestError('Invalid color reference metadata.');
         }
         collection = 'coloring_page_color_references';
@@ -1044,6 +1049,7 @@ routerAdd(
           target.set('id', id);
           target.set('user', authId);
           target.set('page', parent.id);
+          target.set('kind', referenceKind);
           target.set('notes', item.metadata.notes);
           target.set('restore_key', $security.sha256(request.backupId + ':' + item.itemId));
           require(`${__hooks}/app_context.js`).saveWithContext(txApp, context, target);
@@ -1191,5 +1197,6 @@ routerAdd(
     return e.json(200, response);
   },
   $apis.requireAuth('users'),
-  $apis.bodyLimit(52 * 1024 * 1024)
+  $apis.bodyLimit(52 * 1024 * 1024),
+  e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );

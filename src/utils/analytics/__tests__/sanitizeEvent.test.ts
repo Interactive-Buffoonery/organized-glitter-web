@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CaptureResult } from 'posthog-js';
 import { isAllowedAnalyticsEvent, sanitizeAnalyticsEvent } from '../sanitizeEvent';
+import { sanitizeAnalyticsPath } from '../sanitizePath';
 
 describe('sanitizeAnalyticsEvent', () => {
   it('removes record IDs from SDK URLs, paths and person properties', () => {
@@ -23,6 +24,12 @@ describe('sanitizeAnalyticsEvent', () => {
     expect(result.properties.path).toBe('/coloring/:bookId/pages/:pageId');
     expect(result.properties.$referrer).toBe('https://example.test/projects/:id/edit');
     expect(JSON.stringify(result)).not.toMatch(/private-(book|page|project|search)/);
+  });
+
+  it('removes record IDs from the coloring page colors path', () => {
+    expect(sanitizeAnalyticsPath('/coloring/private-book/pages/private-page/colors')).toBe(
+      '/coloring/:bookId/pages/:pageId/colors'
+    );
   });
 
   it.each(['confirm-password-reset', 'verify-email', 'confirm-email-change'])(
@@ -60,15 +67,30 @@ describe('sanitizeAnalyticsEvent', () => {
       'api_request_failed',
       { status: 400, method: 'POST', route_label: '/api/', has_field_errors: false },
     ],
+    ['mutation_failed', { mutation_label: 'tag_update', error_type: 'Error' }],
     [
       'mutation_failed',
-      { mutation_label: 'tag_update', error_type: 'ClientResponseError', status: 400 },
+      {
+        mutation_label: 'coloring_page_update',
+        error_type: 'ClientResponseError',
+        status: 409,
+        operation: 'undo_status',
+        reason: 'stale_undo',
+        surface: 'coloring_book_detail',
+      },
+    ],
+    ['import_started', { surface: 'settings_data', source: 'dac_csv' }],
+    ['photo_preparation_failed', { surface: 'swatch', partial: true }],
+    [
+      'mutation_succeeded',
+      { mutation_label: 'color_reference_save', operation: 'photos', reference_kind: 'strip' },
     ],
   ])('keeps only the allowed %s properties', (name, allowed) => {
     const event: CaptureResult = {
       uuid: 'event-id',
       event: name,
       properties: {
+        reason: 'private error text',
         ...allowed,
         token: 'project-token',
         distinct_id: 'anon-id',

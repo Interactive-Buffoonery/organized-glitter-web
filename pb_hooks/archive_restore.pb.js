@@ -157,7 +157,8 @@ routerAdd(
 
     return e.json(200, { outcome });
   },
-  $apis.requireAuth('users')
+  $apis.requireAuth('users'),
+  e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );
 
 routerAdd(
@@ -223,14 +224,20 @@ routerAdd(
       'organized_glitter_archive_restore',
       true
     );
-    let imageFiles = [];
-    try {
-      imageFiles = e.findUploadedFiles('image');
-    } catch (_error) {
-      imageFiles = [];
-    }
+    const uploadedFiles = function (fieldName) {
+      try {
+        return e.findUploadedFiles(fieldName);
+      } catch (_error) {
+        return [];
+      }
+    };
+    const imageFiles = uploadedFiles('image');
     if (imageFiles.length > 1) {
       throw new BadRequestError('Archive diamond project has too many cover images.');
+    }
+    const albumFiles = uploadedFiles('album');
+    if (albumFiles.length > 20) {
+      throw new BadRequestError('Archive diamond project has too many album photos.');
     }
 
     let restoredId = '';
@@ -245,6 +252,21 @@ routerAdd(
       };
       assertOwnedRelation('companies', body.company);
       assertOwnedRelation('artists', body.artist);
+
+      // A replayed request resumes the project it already created.
+      const existing = txApp.findRecordsByFilter(
+        'projects',
+        'id = {:id} && user = {:user}',
+        '',
+        1,
+        0,
+        { id: body.id, user: authId }
+      );
+      if (existing.length) {
+        restoredId = existing[0].id;
+        restoredStatus = existing[0].getString('status');
+        return;
+      }
 
       const project = new Record(txApp.findCollectionByNameOrId('projects'));
       if (body.id) project.set('id', body.id);
@@ -266,6 +288,7 @@ routerAdd(
       project.set('company', body.company);
       project.set('artist', body.artist);
       if (imageFiles.length) project.set('image', imageFiles);
+      if (albumFiles.length) project.set('album', albumFiles);
       require(`${__hooks}/app_context.js`).saveWithContext(txApp, archiveContext, project);
       restoredId = project.id;
       restoredStatus = project.getString('status');
@@ -273,7 +296,10 @@ routerAdd(
 
     return e.json(200, { id: restoredId, status: restoredStatus });
   },
-  $apis.requireAuth('users')
+  // A cover plus 20 album photos at the 10 MiB field limit, with room for form fields.
+  $apis.bodyLimit(212 * 1024 * 1024),
+  $apis.requireAuth('users'),
+  e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );
 
 routerAdd(
@@ -477,7 +503,8 @@ routerAdd(
       pages: restoredPages,
     });
   },
-  $apis.requireAuth('users')
+  $apis.requireAuth('users'),
+  e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );
 
 routerAdd(
@@ -672,5 +699,6 @@ routerAdd(
     });
     return e.json(200, result);
   },
-  $apis.requireAuth('users')
+  $apis.requireAuth('users'),
+  e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );

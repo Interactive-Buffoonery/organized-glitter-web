@@ -108,7 +108,7 @@ const fillProjectTitle = async (page: Page, title: string) => {
     timeout: 15_000,
   });
 
-  await page.getByLabel('Project title').fill(title);
+  await page.getByLabel('Title *').fill(title);
 };
 
 const fillProjectWithCover = async (page: Page, title: string) => {
@@ -160,6 +160,14 @@ test.describe('local project creation with a cover', () => {
   test('saves one project and uploads its cover in the create request', async ({ page }) => {
     const title = `${runPrefix} success`;
     const writes = captureProjectWrites(page);
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await page.goto('/projects/new');
+    const titleField = page.getByLabel('Title *');
+    await page.getByRole('button', { name: 'Create project' }).click();
+    await expect(titleField).toHaveAccessibleDescription('Title is required');
+    await expect(titleField).toBeFocused();
+    await expect(titleField).toBeInViewport({ ratio: 1 });
+
     await fillProjectWithCover(page, title);
 
     await page.getByRole('button', { name: 'Create project' }).click();

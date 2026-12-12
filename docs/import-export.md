@@ -30,6 +30,11 @@ Archive backup is the recommended first step before large imports or restore wor
 
 CSV exports exclude photos and progress note images. No photo-only export format exists.
 
+Crafting streak data is not archived. `crafting_activity` is derived from saved
+changes, so a restore records fresh activity for the restoring user. Manual
+`crafting_day_marks` only apply to the visible week and the server rejects older
+days, so they could not be restored on a later date.
+
 ## Organized Glitter CSV
 
 Use the standard CSV format for diamond project text fields and tags. The `Import project data` section in `Settings > Data` lets users download the Organized Glitter CSV template, fill in one diamond project per row, then import the completed file.
@@ -280,11 +285,12 @@ Cancellation or a lost response can leave a write unconfirmed; retry the same
 part to learn its final outcome. Cache refresh is best effort after confirmed
 writes and cannot turn them into restore failures. An old server can still
 restore legacy v1/v2 ZIPs without color keys. V4 needs the color-key restore
-route, and a v3 restore requires the v3 capability response.
+route, v5 needs the album-aware project restore route, and a v3 restore requires
+the v3 capability response.
 Network and authorization errors stop the restore rather than suggesting that
 the server is outdated.
 
-### Legacy v1/v2/v4 restore
+### Legacy v1/v2/v4/v5 restore
 
 Behavior:
 
@@ -372,12 +378,18 @@ References:
 
 ## Color reference archive extension
 
-Archive exports use schema version 2, or version 4 when color keys are present.
+Archive exports use schema version 2, version 4 when color keys are present, or version 5 when kit cover albums are present.
 Version 1 remains importable; older
 application versions reject version 2 rather than silently losing color references.
 Each coloring page can contain `colorReference` with a portable reference, exact
 plain-text `notes`, and `photoPaths`. Swatch files use `coloring-swatch-photo` and
 `photos/coloring-books/<book-id>/pages/<page-number>/swatches/<index>.<ext>`.
+`colorReference` always holds the page's strip photos, so older applications
+keep reading them. Swatch photos use an optional `swatchReference` with the same
+shape under `.../swatch-sheets/<index>.<ext>`. Older applications ignore it, and
+archives without it restore as strip only. A page cannot use the same reference
+`ref` for both. The v3 color reference metadata carries an optional `kind`
+(`strip` or `swatch`, default `strip`).
 
 Restore sends swatches through the color-reference service, separate from page
 photos and progress entries. Per-photo transactions and archive receipt ordinals
@@ -433,3 +445,30 @@ restored. Deploy the receipt migration and archive hooks before the client.
 An `r:<id>` symbol is retained exactly. When its request is not readable in the
 restoring account, clients render the neutral placeholder. The normal backend
 hook may replace it with a resolved symbol for a same-user request.
+
+If a coloring page photo cannot be prepared, restore appends the successfully
+prepared prefix and defers that photo and every later photo on that page. The
+page's error message reports the source path and deferred count. The summary
+counts only existing photos skipped on retry. Journal entries, color references,
+color keys, and later pages can still restore. Backend append failures retain the existing stop behavior;
+unconfirmed writes are not counted as imported.
+
+After repairing the source photo, retry the same archive to append the remaining
+photos in order without duplicates, provided the stored prefix is unchanged.
+Photo recovery uses the existing photo count, not per-photo receipts. Adding,
+deleting, or reordering page photos between attempts can invalidate that prefix
+and prevent safe count-based recovery. Keep the original ZIP and avoid photo edits
+until recovery finishes.
+
+## Kit cover album archive extension
+
+Legacy exports with any kit cover album photos use schema version 5, which also
+covers color keys. Older applications reject version 5 instead of silently
+dropping album photos. Each diamond project can contain `albumPhotoPaths`, in
+album order, with at most 20 entries. Album files use `project-album-photo` and
+`photos/projects/<project-id>/album/<n>.<ext>`.
+
+Restore sends the album photos in the same request as the project and its cover,
+so a project is created with its whole album or not at all. A project that
+matches an existing one keeps its current cover and album. Deploy the updated
+`archive_restore` hook before the client.

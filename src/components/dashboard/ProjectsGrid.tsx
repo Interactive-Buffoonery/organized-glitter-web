@@ -1,3 +1,4 @@
+import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
 import { usePostHog } from '@posthog/react';
 import { FlowerPotIcon } from '@hugeicons/core-free-icons';
@@ -19,7 +20,7 @@ import { useNavigateToProject } from '@/hooks/useNavigateToProject';
 import { useRecentlyEdited } from '@/contexts/RecentlyEditedContext';
 import { useDashboardEmptyState } from '@/hooks/useDashboardEmptyState';
 import { AnalyticsEvent } from '@/services/analytics-events';
-import { getPageScrollY } from '@/utils/scrollPosition';
+import { PROJECTS_TABLE_COLUMNS } from '@/features/dashboard/table-columns';
 import { setDiamondDashboardParams } from '@/contexts/FilterContext/urlHydration';
 
 interface ProjectsGridProps {
@@ -30,6 +31,7 @@ interface ProjectsGridProps {
     totalPages: number;
     isLoadingProjects: boolean;
     isFetchingProjects: boolean;
+    isPlaceholderProjects?: boolean;
     errorProjects: Error | null;
     refetchProjects: () => void;
   };
@@ -89,10 +91,13 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     projects,
     isLoadingProjects: loading,
     isFetchingProjects,
+    isPlaceholderProjects = false,
     totalItems,
     totalPages,
   } = dashboardData;
   const { viewType, sortField, currentPage, pageSize, sortDirection } = filters;
+  const [rowsSortField, setRowsSortField] = React.useState(sortField);
+  if (!isPlaceholderProjects && rowsSortField !== sortField) setRowsSortField(sortField);
   const getPageHref = React.useCallback(
     (page: number) => {
       const params = setDiamondDashboardParams(new URLSearchParams(location.search), {
@@ -106,45 +111,19 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   );
 
   const { count: undatedCount } = useUndatedProjectCount(user?.id, sortField, filters);
-  const dividerConfig = useSortDividers(sortField, projects, {
-    totalUndatedCount: undatedCount,
+  const dividerConfig = useSortDividers(rowsSortField, projects, {
+    totalUndatedCount: isPlaceholderProjects ? null : undatedCount,
   });
 
   const handleProjectNavigate = React.useCallback(
     (projectId: string) => {
       const position = projects.findIndex(project => project.id === projectId);
-      const scrollPosition = getPageScrollY();
       navigateToProject(projectId, {
+        fromLibrary: true,
         analytics: {
           fromSort: sortField,
           fromStatus: filters.activeStatus,
           position: position >= 0 ? position + 1 : undefined,
-        },
-        // Snapshot the live filter/sort/pagination state so the detail page's
-        // back button can restore the same view. Mirrors the auto-save shape
-        // (see DashboardFilterContext) so a single helper rehydrates either.
-        dashboardContext: {
-          filters: {
-            status: filters.activeStatus,
-            company: filters.selectedCompany,
-            artist: filters.selectedArtist,
-            drillShape: filters.selectedDrillShape,
-            yearFinished: filters.selectedYearFinished,
-            includeMiniKits: filters.includeMiniKits,
-            includeDestashed: filters.includeDestashed,
-            includeArchived: filters.includeArchived,
-            searchTerm: filters.searchTerm,
-            searchAllFields: filters.searchAllFields,
-            selectedTags: filters.selectedTags,
-          },
-          sortField: filters.sortField,
-          sortDirection: filters.sortDirection,
-          currentPage: filters.currentPage,
-          pageSize: filters.pageSize,
-          preservationContext: {
-            scrollPosition,
-            timestamp: Date.now(),
-          },
         },
       });
     },
@@ -187,19 +166,22 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
             ))}
           </div>
 
-          <div className="bg-card hidden overflow-x-auto rounded-xl border lg:block">
-            <table className="min-w-[68rem] caption-bottom text-sm">
+          <div className="bg-card hidden overflow-clip rounded-xl border lg:block">
+            <table className="w-full table-fixed caption-bottom text-sm">
               <TableHeader>
                 <TableRow>
-                  <TableHead className={cn(stickyHeadClass, 'w-16')}>Thumbnail</TableHead>
-                  <TableHead className={cn(stickyHeadClass, 'min-w-[16rem]')}>Kit</TableHead>
-                  <TableHead className={cn(stickyHeadClass, 'w-28 text-center')}>Status</TableHead>
-                  <TableHead className={cn(stickyHeadClass, 'w-40')}>Company</TableHead>
-                  <TableHead className={cn(stickyHeadClass, 'w-36')}>Size · Shape</TableHead>
-                  <TableHead className={cn(stickyHeadClass, 'w-36')}>Latest</TableHead>
-                  <TableHead className={cn(stickyHeadClass, 'w-12')}>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  {PROJECTS_TABLE_COLUMNS.map(column => (
+                    <TableHead
+                      key={column.id}
+                      className={cn(stickyHeadClass, column.className, column.headerClassName)}
+                    >
+                      {column.id === 'actions' ? (
+                        <span className="sr-only">Actions</span>
+                      ) : (
+                        column.label
+                      )}
+                    </TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -210,15 +192,15 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
                     </TableCell>
                     <TableCell>
                       <div className="space-y-2">
-                        <div className="bg-muted h-4 w-40 animate-pulse rounded" />
-                        <div className="bg-muted h-3 w-24 animate-pulse rounded" />
+                        <div className="bg-muted h-4 w-40 max-w-full animate-pulse rounded" />
+                        <div className="bg-muted h-3 w-24 max-w-full animate-pulse rounded" />
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
                       <div className="bg-muted mx-auto h-6 w-20 animate-pulse rounded-full" />
                     </TableCell>
                     <TableCell>
-                      <div className="bg-muted h-4 w-24 animate-pulse rounded" />
+                      <div className="bg-muted h-4 w-24 max-w-full animate-pulse rounded" />
                     </TableCell>
                     <TableCell>
                       <div className="bg-muted h-4 w-20 animate-pulse rounded" />
@@ -266,7 +248,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     }
 
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
@@ -318,26 +300,26 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
               size="lg"
               className="text-base pointer-coarse:min-h-11"
             >
-              <Link to="/projects/new">Add New Project</Link>
+              <Link to="/projects/new">Add your first kit</Link>
             </Button>
-          ) : (
+          ) : getDashboardFilterPanelCount(filters) > 0 ? (
             <Button
               type="button"
               variant="outline"
               size="lg"
               className="text-base"
-              onClick={() => clearActiveFilters()}
+              onClick={clearActiveFilters}
             >
               Clear Filters
             </Button>
-          )}
+          ) : null}
         </div>
       </section>
     );
   }
 
   const renderGridBranch = () => (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
       <ProjectsWithDividers
         projects={projects}
         dividers={dividerConfig.dividers}
@@ -348,7 +330,6 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
             project={project}
             onNavigate={handleProjectNavigate}
             isRecentlyEdited={project.id === recentlyEditedProjectId}
-            sortField={sortField}
           />
         )}
       />
@@ -365,6 +346,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           <ProjectListRow
             key={project.id}
             project={project}
+            sortField={rowsSortField}
             onNavigate={handleProjectNavigate}
             isRecentlyEdited={project.id === recentlyEditedProjectId}
           />
@@ -379,6 +361,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         <ProjectsTable
           projects={projects}
           sortField={sortField}
+          rowsSortField={rowsSortField}
           sortDirection={sortDirection}
           onSort={handleTableSort}
           onNavigate={handleProjectNavigate}

@@ -4,21 +4,20 @@ import type {
   ColoringPagesStatusOptions,
 } from '@/types/pocketbase.types';
 
-export const FILTER_STATUS_ACTIVE_FILL: Record<ProjectFilterStatus, string> = {
-  everything: 'bg-primary text-primary-foreground',
-  wishlist: 'bg-rose-500 text-white dark:bg-rose-600',
-  purchased: 'bg-sky-500 text-white dark:bg-sky-600',
-  stash: 'bg-orange-500 text-white dark:bg-orange-600',
-  kitted: 'bg-teal-500 text-white dark:bg-teal-600',
-  progress: 'bg-diamond-500 text-white dark:bg-diamond-600',
-  onhold: 'bg-amber-500 text-white dark:bg-amber-600',
-  completed: 'bg-emerald-500 text-white dark:bg-emerald-600',
-  archived: 'bg-muted-foreground text-background',
-  destashed: 'bg-rose-500 text-white dark:bg-rose-600',
+export const PROJECT_FILTER_STATUS_LABEL: Record<ProjectFilterStatus, string> = {
+  everything: 'All',
+  wishlist: 'Wishlist',
+  purchased: 'Purchased',
+  stash: 'In stash',
+  kitted: 'Kitted',
+  progress: 'In progress',
+  onhold: 'On hold',
+  completed: 'Completed',
+  archived: 'Archived',
+  destashed: 'Destashed',
 };
 
-export const FILTER_STATUS_DOT: Record<ProjectFilterStatus, string> = {
-  everything: 'bg-primary',
+export const PROJECT_STATUS_DOT: Record<ProjectStatus, string> = {
   wishlist: 'bg-rose-500',
   purchased: 'bg-sky-500',
   stash: 'bg-orange-500',
@@ -30,26 +29,42 @@ export const FILTER_STATUS_DOT: Record<ProjectFilterStatus, string> = {
   destashed: 'bg-rose-500',
 };
 
-export const PROJECT_STATUS_DOT: Record<ProjectStatus, string> = {
-  wishlist: FILTER_STATUS_DOT.wishlist,
-  purchased: FILTER_STATUS_DOT.purchased,
-  stash: FILTER_STATUS_DOT.stash,
-  kitted: FILTER_STATUS_DOT.kitted,
-  progress: FILTER_STATUS_DOT.progress,
-  onhold: FILTER_STATUS_DOT.onhold,
-  completed: FILTER_STATUS_DOT.completed,
-  archived: FILTER_STATUS_DOT.archived,
-  destashed: FILTER_STATUS_DOT.destashed,
+export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
+  wishlist: 'Wishlist',
+  purchased: 'Purchased - Not Received',
+  stash: 'In Stash',
+  kitted: 'Kitted Up, Not Started',
+  progress: 'In Progress',
+  onhold: 'On Hold',
+  completed: 'Completed',
+  archived: 'Archived',
+  destashed: 'Destashed',
 };
 
-const COLORING_BOOK_STATUS_FILL: Record<ColoringBooksStatusOptions, string> = {
-  wishlist: 'bg-rose-500 text-white dark:bg-rose-600',
-  purchased: 'bg-sky-500 text-white dark:bg-sky-600',
-  in_stash: 'bg-orange-500 text-white dark:bg-orange-600',
-  in_progress: 'bg-diamond-500 text-white dark:bg-diamond-600',
-  completed: 'bg-emerald-500 text-white dark:bg-emerald-600',
-  archived: 'bg-muted-foreground text-background',
-  destashed: 'bg-rose-500 text-white dark:bg-rose-600',
+export const COLORING_BOOK_STATUS_DOT: Record<ColoringBooksStatusOptions, string> = {
+  wishlist: PROJECT_STATUS_DOT.wishlist,
+  purchased: PROJECT_STATUS_DOT.purchased,
+  in_stash: PROJECT_STATUS_DOT.stash,
+  in_progress: PROJECT_STATUS_DOT.progress,
+  completed: PROJECT_STATUS_DOT.completed,
+  archived: PROJECT_STATUS_DOT.archived,
+  destashed: PROJECT_STATUS_DOT.destashed,
+};
+
+export const COLORING_PAGE_STATUS_DOT: Record<ColoringPagesStatusOptions, string> = {
+  not_started: 'bg-muted-foreground',
+  palette_chosen: PROJECT_STATUS_DOT.purchased,
+  in_progress: PROJECT_STATUS_DOT.progress,
+  on_hold: PROJECT_STATUS_DOT.onhold,
+  completed: PROJECT_STATUS_DOT.completed,
+};
+
+export const COLORING_PAGE_STATUS_ICON_TEXT: Record<ColoringPagesStatusOptions, string> = {
+  not_started: 'text-foreground',
+  palette_chosen: 'text-sky-600 dark:text-sky-400',
+  in_progress: 'text-diamond-600 dark:text-diamond-400',
+  on_hold: 'text-amber-600 dark:text-amber-400',
+  completed: 'text-emerald-600 dark:text-emerald-400',
 };
 
 export const COLORING_BOOK_STATUS_LABEL: Record<ColoringBooksStatusOptions, string> = {
@@ -61,10 +76,6 @@ export const COLORING_BOOK_STATUS_LABEL: Record<ColoringBooksStatusOptions, stri
   archived: 'Archived',
   destashed: 'Destashed',
 };
-
-export function getColoringBookStatusColor(status: ColoringBooksStatusOptions): string {
-  return COLORING_BOOK_STATUS_FILL[status];
-}
 
 export function getColoringBookStatusLabel(status: ColoringBooksStatusOptions): string {
   return COLORING_BOOK_STATUS_LABEL[status];

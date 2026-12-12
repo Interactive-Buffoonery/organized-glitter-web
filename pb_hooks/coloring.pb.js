@@ -144,7 +144,8 @@ routerAdd(
 
     return e.json(200, response);
   },
-  $apis.requireAuth('users')
+  $apis.requireAuth('users'),
+  e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );
 
 routerAdd(
@@ -204,7 +205,8 @@ routerAdd(
 
     return e.json(200, response);
   },
-  $apis.requireAuth('users')
+  $apis.requireAuth('users'),
+  e => require(`${__hooks}/crafting_activity.js`).afterRoute(e)
 );
 
 onRecordCreate(e => {
@@ -230,14 +232,7 @@ onRecordCreate(e => {
   if (!e.record.getString('status')) {
     e.record.set('status', 'purchased');
   }
-  if (
-    !isArchiveRestore &&
-    e.record.getString('date_completed') &&
-    e.record.getString('status') !== 'archived' &&
-    e.record.getString('status') !== 'destashed'
-  ) {
-    e.record.set('status', 'completed');
-  }
+  require(`${__hooks}/lifecycle_status.js`).applyCompletionStatus(e, 'date_completed', false);
 
   e.next();
 
@@ -282,17 +277,7 @@ onRecordUpdate(e => {
     require(`${__hooks}/app_context.js`)
       .eventContext(e)
       .value('organized_glitter_page_reduction') === true;
-  const completionDate = e.record.getString('date_completed');
-  const incomingStatus = e.record.getString('status');
-  if (
-    !isArchiveRestore &&
-    completionDate &&
-    completionDate !== e.record.original().getString('date_completed') &&
-    incomingStatus !== 'archived' &&
-    incomingStatus !== 'destashed'
-  ) {
-    e.record.set('status', 'completed');
-  }
+  require(`${__hooks}/lifecycle_status.js`).applyCompletionStatus(e, 'date_completed', true);
   const previousTotalPages = Number(e.record.original().get('total_pages'));
   const nextTotalPages = Number(e.record.get('total_pages'));
   if (!Number.isSafeInteger(nextTotalPages) || nextTotalPages < 1) {
@@ -445,6 +430,30 @@ onRecordUpdate(e => {
   }
 }, 'coloring_books');
 
+onRecordUpdateRequest(e => {
+  const info = e.requestInfo();
+  require(`${__hooks}/lifecycle_status.js`).setColoringPageCompletionIntent(e.record, info.body);
+  const expected = info.headers.x_og_expected_page_updated;
+  if (expected === undefined) {
+    e.next();
+    return;
+  }
+
+  const originalApp = e.app;
+  originalApp.runInTransaction(txApp => {
+    const current = txApp.findRecordById('coloring_pages', e.record.id);
+    if (!expected || current.getDateTime('updated').string() !== expected) {
+      throw new ApiError(409, 'This page changed since you set the status.');
+    }
+    e.app = txApp;
+    try {
+      e.next();
+    } finally {
+      e.app = originalApp;
+    }
+  });
+}, 'coloring_pages');
+
 onRecordCreate(e => {
   const isArchiveRestore =
     require(`${__hooks}/app_context.js`)
@@ -453,9 +462,7 @@ onRecordCreate(e => {
   if (!e.record.getString('status')) {
     e.record.set('status', 'not_started');
   }
-  if (!isArchiveRestore && e.record.getString('completed_at')) {
-    e.record.set('status', 'completed');
-  }
+  require(`${__hooks}/lifecycle_status.js`).applyColoringPageCompletion(e, false);
 
   const status = e.record.getString('status');
   const now = new Date().toISOString();
@@ -517,16 +524,7 @@ onRecordUpdate(e => {
     require(`${__hooks}/app_context.js`)
       .eventContext(e)
       .value('organized_glitter_archive_restore') === true;
-  const completionDate = e.record.getString('completed_at');
-  if (
-    !isArchiveRestore &&
-    completionDate &&
-    completionDate !== e.record.original().getString('completed_at')
-  ) {
-    e.record.set('status', 'completed');
-  }
-  const previousStatus = e.record.original().getString('status');
-  const nextStatus = e.record.getString('status');
+  require(`${__hooks}/lifecycle_status.js`).applyColoringPageCompletion(e, true);
   const now = new Date().toISOString();
 
   e.next();

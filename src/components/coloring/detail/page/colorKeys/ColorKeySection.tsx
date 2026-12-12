@@ -1,5 +1,14 @@
-import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowUpDown, Plus } from 'lucide-react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import { flushSync } from 'react-dom';
+import { ArrowUpDown } from 'lucide-react';
 import { ClientResponseError } from 'pocketbase';
 import { Section, SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
@@ -12,15 +21,16 @@ import {
 } from '@/hooks/mutations/coloring/useColorKeyMutations';
 import { useAuth } from '@/hooks/useAuth';
 import { notifyError, notifySuccess } from '@/lib/notifications';
-import { cn } from '@/lib/utils';
 import type { ColorKey } from '@/services/pocketbase/colorKeys.service';
 import { createLogger } from '@/utils/logger';
 import { ColorKeyEntry, type EntrySymbolRequest, type EntryTarget } from './ColorKeyEntry';
+import { ColorKeyRowContent } from './ColorKeyRowContent';
+import { ColorKeySetup } from './ColorKeySetup';
+import { copyColorKeys } from './copyColorKeys';
 import { loadSortPanel } from './loadSortPanel';
-import { SymbolGlyph } from './SymbolGlyph';
 import { SymbolPicker } from './SymbolPicker';
 import { SymbolRequestDialog } from './SymbolRequestDialog';
-import { colorKeyCopyText, colorKeyLabel, requestFor, safeSwatch, symbolName } from './symbolName';
+import { colorKeyLabel, requestFor } from './symbolName';
 
 const logger = createLogger('ColorKeySection');
 
@@ -52,13 +62,24 @@ const useOnline = () =>
     () => true
   );
 
+const rowTarget = (row: ColorKey): EntryTarget => ({
+  row,
+  symbol: row.symbol,
+  position: row.position,
+});
+
 export function ColorKeySection({
   pageId,
   bookLabel = '',
+  photos,
+  initialRow,
 }: {
   pageId: string;
   /** Prefills "Book and page" in a symbol request. */
   bookLabel?: string;
+  /** Color strip photos and notes, shown under the heading. */
+  photos?: ReactNode;
+  initialRow?: ColorKey;
 }) {
   const { user } = useAuth();
   if (!user) return null;
@@ -69,6 +90,8 @@ export function ColorKeySection({
       userId={user.id}
       email={user.email ?? ''}
       bookLabel={bookLabel}
+      photos={photos}
+      initialRow={initialRow}
     />
   );
 }
@@ -78,11 +101,15 @@ function ColorKeyEditor({
   userId,
   email,
   bookLabel,
+  photos,
+  initialRow,
 }: {
   pageId: string;
   userId: string;
   email: string;
   bookLabel: string;
+  photos: ReactNode;
+  initialRow?: ColorKey;
 }) {
   const query = useColorKeys(pageId, userId);
   const rows = query.data ?? [];
@@ -113,8 +140,26 @@ function ColorKeyEditor({
   const [setupSymbols, setSetupSymbols] = useState<string[]>(DEFAULT_SETUP_SYMBOLS);
   const [off, setOff] = useState<Set<string>>(() => new Set());
   const [picker, setPicker] = useState<'setup' | 'add' | null>(null);
-  const [entry, setEntry] = useState<EntryTarget | null>(null);
-
+  const [entry, setEntry] = useState<EntryTarget | null>(() =>
+    initialRow ? rowTarget(initialRow) : null
+  );
+  const saveOpenEntry = useRef<(() => Promise<boolean>) | null>(null);
+  // Moving to another row saves the open one first, so a draft is never dropped silently.
+  // Only the latest tap, Cancel, Save, Save and next or Delete decides what opens after a slow save.
+  const entryRequest = useRef(0);
+  const goTo = async (target: EntryTarget | null, work = saveOpenEntry.current) => {
+    const request = ++entryRequest.current;
+    let saved = saveOpenEntry.current;
+    if (work && !(await work())) return;
+    // Another device can replace the open form mid-save; each replacement is saved before leaving.
+    while (request === entryRequest.current && saveOpenEntry.current !== saved) {
+      saved = saveOpenEntry.current;
+      if (saved && !(await saved())) return;
+    }
+    if (request !== entryRequest.current) return;
+    if (target) setEntry(target);
+    else closeEntry();
+  };
   const editingIndex = entry?.row ? rows.findIndex(row => row.id === entry.row?.id) : -1;
   const liveEntry: EntryTarget | null =
     entry?.row && editingIndex >= 0
@@ -132,7 +177,7 @@ function ColorKeyEditor({
         ? rows.find(row => row.position > entry.position)
         : undefined;
   const filled = rows.filter(row => row.code.trim()).length;
-  const showSetup = !query.isPending && !query.isError && rows.length === 0 && !skipped;
+  const showSetup = !query.isPending && !query.isError && rows.length === 0 && !skipped && !entry;
 
   const startSetup = async () => {
     const symbols = setupSymbols.filter(symbol => !off.has(symbol));
@@ -151,18 +196,16 @@ function ColorKeyEditor({
       notifyError('Could not save the symbols. Try again.');
     }
   };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(colorKeyCopyText(rows, requests));
-      notifySuccess('Copied the colors for this page.');
-    } catch (error) {
-      logger.warn('Could not copy color keys', error);
-      notifyError('Could not copy. Try again.');
-    }
-  };
   const nextPositionIn = (list: typeof rows) =>
     list.reduce((max, row) => Math.max(max, row.position + 1), 0);
   const nextPosition = nextPositionIn(rows);
+  const toggleSetupSymbol = (symbol: string) =>
+    setOff(current => {
+      const nextOff = new Set(current);
+      if (nextOff.has(symbol)) nextOff.delete(symbol);
+      else nextOff.add(symbol);
+      return nextOff;
+    });
   const addSetupSymbol = (symbol: string) => {
     setSetupSymbols(symbols => (symbols.includes(symbol) ? symbols : [...symbols, symbol]));
     setOff(current => {
@@ -175,7 +218,7 @@ function ColorKeyEditor({
     try {
       const position = nextPositionIn(latestRows.current);
       const row = await createKey.mutateAsync({ symbol, position });
-      setEntry({ row, symbol: row.symbol, position: row.position });
+      void goTo(rowTarget(row));
       return true;
     } catch (error) {
       logger.warn('Could not add a sent symbol to the page', error);
@@ -189,7 +232,7 @@ function ColorKeyEditor({
   const onPick = (symbol: string) => {
     setPicker(null);
     if (picker === 'setup') addSetupSymbol(symbol);
-    else setEntry({ symbol, position: nextPosition });
+    else void goTo({ symbol, position: nextPosition });
   };
   /** False when adding the row failed; the sheet then offers to add it again. */
   const onSent = async (requestId: string, usePhoto: boolean) => {
@@ -241,17 +284,54 @@ function ColorKeyEditor({
     document.getElementById(`color-keys-${pageId}-${returnTo}`)?.focus();
   };
 
+  // A row that vanished mid-edit stays listed under its key, so the draft survives.
+  const listed = entry?.row && editingIndex < 0 ? [...rows, entry.row] : rows;
+  const rowButtonId = (id: string) => `color-keys-${pageId}-row-${id}`;
+  const closeEntry = () => {
+    const id = entry?.row?.id;
+    entryRequest.current++;
+    flushSync(() => setEntry(null));
+    (
+      (id && document.getElementById(rowButtonId(id))) ||
+      document.getElementById(`color-keys-${pageId}-add-symbol`) ||
+      document.getElementById(`color-keys-${pageId}`)
+    )?.focus();
+  };
+  const entryForm = liveEntry ? (
+    <ColorKeyEntry
+      pageId={pageId}
+      userId={userId}
+      target={liveEntry}
+      positionForNew={nextPosition}
+      next={next}
+      requests={requests}
+      onClose={closeEntry}
+      onLeave={(then, work) => void goTo(then === 'next' && next ? rowTarget(next) : null, work)}
+      saveRef={saveOpenEntry}
+      onRequestSymbol={request => {
+        // A send can finish after this form closed or was replaced; only place into the one that asked.
+        const asked = saveOpenEntry.current;
+        openRequest({
+          kind: 'entry',
+          request: {
+            ...request,
+            place: symbol => asked === saveOpenEntry.current && request.place(symbol),
+          },
+        });
+      }}
+    />
+  ) : null;
   return (
-    <Section variant="bordered" className="space-y-3" landmark={false}>
+    <Section className="space-y-3" landmark={false}>
       <div className="flex items-center gap-3">
         <SectionHeading id={`color-keys-${pageId}`} tabIndex={-1} className="flex-1 outline-none">
-          Colors used
+          Color key
         </SectionHeading>
         {!showSetup && rows.length > 1 ? (
           <Button
             type="button"
             variant="link"
-            className="px-0"
+            className="px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             disabled={!online || sorting || setup.isPending || createKey.isPending}
             onPointerEnter={() => void loadSortPanel().catch(() => {})}
             onClick={() => void openSort()}
@@ -261,136 +341,79 @@ function ColorKeyEditor({
           </Button>
         ) : null}
       </div>
+      {photos}
       {query.isPending && <p role="status">Loading colors…</p>}
-      {query.isError && (
+      {query.isLoadingError && (
         <div role="alert">
           Could not load the colors for this page.{' '}
-          <Button type="button" variant="link" onClick={() => void query.refetch()}>
+          <Button
+            type="button"
+            variant="link"
+            aria-label="Try again to load the colors"
+            onClick={() => void query.refetch()}
+          >
             Try again
           </Button>
         </div>
       )}
 
-      {showSetup ? (
-        <div className="space-y-3">
-          <p className="text-muted-foreground text-sm">
-            Turn off the symbols that aren't on this page's strip.
-          </p>
-          <div
-            role="group"
-            aria-label="Symbols on this page"
-            className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5"
+      {query.isRefetchError && (
+        <p role="status" className="text-muted-foreground text-sm">
+          Could not refresh the colors. Showing the last loaded colors.{' '}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto px-0"
+            aria-label="Try again to load the colors"
+            onClick={() => void query.refetch()}
           >
-            {setupSymbols.map(symbol => {
-              const isOn = !off.has(symbol);
-              return (
-                <button
-                  key={symbol}
-                  type="button"
-                  aria-pressed={isOn}
-                  aria-label={symbolName(symbol, requestFor(symbol, requests))}
-                  disabled={setup.isPending}
-                  onClick={() =>
-                    setOff(current => {
-                      const nextOff = new Set(current);
-                      if (isOn) nextOff.add(symbol);
-                      else nextOff.delete(symbol);
-                      return nextOff;
-                    })
-                  }
-                  className={cn(
-                    'flex size-11 items-center justify-center rounded-md border text-lg transition-colors',
-                    isOn
-                      ? 'border-primary bg-primary/10 text-foreground'
-                      : 'border-muted-foreground text-muted-foreground line-through'
-                  )}
-                >
-                  <span aria-hidden="true" className="contents">
-                    <SymbolGlyph symbol={symbol} request={requestFor(symbol, requests)} />
-                  </span>
-                </button>
-              );
-            })}
-            <button
-              id={`color-keys-${pageId}-add-setup-symbol`}
-              type="button"
-              aria-label="Add symbols after z"
-              disabled={setup.isPending}
-              onClick={() => setPicker('setup')}
-              className="border-border text-muted-foreground hover:bg-muted flex size-11 items-center justify-center rounded-md border border-dashed"
-            >
-              <Plus aria-hidden="true" className="size-5" />
-            </button>
-          </div>
-          <p className="text-muted-foreground text-sm">Use + to add symbols after z.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              disabled={setup.isPending || setupSymbols.every(symbol => off.has(symbol))}
-              onClick={() => void startSetup()}
-            >
-              {setup.isPending ? 'Saving…' : 'Start'}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={setup.isPending}
-              onClick={() => setSkipped(true)}
-            >
-              Skip
-            </Button>
-          </div>
-        </div>
+            Try again
+          </Button>
+        </p>
+      )}
+
+      {showSetup ? (
+        <ColorKeySetup
+          pageId={pageId}
+          symbols={setupSymbols}
+          off={off}
+          requests={requests}
+          saving={setup.isPending}
+          onToggle={toggleSetupSymbol}
+          onAddSymbol={() => setPicker('setup')}
+          onStart={() => void startSetup()}
+          onSkip={() => setSkipped(true)}
+        />
       ) : null}
 
-      {!showSetup && !query.isPending && !query.isError ? (
+      {!showSetup && !query.isPending && !query.isLoadingError ? (
         <>
-          {rows.length === 0 ? (
+          {rows.length === 0 && !entry ? (
             <p className="text-muted-foreground text-sm">
               Record the color you used for each symbol on this page.
             </p>
           ) : (
             <ul className="divide-border/60 -mx-2 divide-y">
-              {rows.map(row => {
+              {listed.map(row => {
                 const request = requestFor(row.symbol, requests);
-                return (
+                return row.id === entry?.row?.id ? (
+                  <li key={row.id}>{entryForm}</li>
+                ) : (
                   <li key={row.id}>
                     <button
+                      id={rowButtonId(row.id)}
                       type="button"
                       aria-label={colorKeyLabel(row, request)}
                       disabled={sorting}
-                      onClick={() => setEntry({ row, symbol: row.symbol, position: row.position })}
-                      className="hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left disabled:opacity-60"
+                      onClick={() => void goTo(rowTarget(row))}
+                      className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
                     >
-                      <span className="flex w-10 shrink-0 justify-center text-3xl">
-                        <SymbolGlyph symbol={row.symbol} request={request} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={cn(
-                            'block truncate font-mono text-sm',
-                            !row.code.trim() && 'text-muted-foreground'
-                          )}
-                        >
-                          {row.code.trim() || 'No code yet'}
-                        </span>
-                        {row.color_name ? (
-                          <span className="text-muted-foreground block truncate text-sm">
-                            {row.color_name}
-                          </span>
-                        ) : null}
-                      </span>
-                      {safeSwatch(row.swatch) ? (
-                        <span
-                          aria-hidden="true"
-                          className="border-border size-6 shrink-0 rounded-full border"
-                          style={{ background: safeSwatch(row.swatch) }}
-                        />
-                      ) : null}
+                      <ColorKeyRowContent row={row} request={request} />
                     </button>
                   </li>
                 );
               })}
+              {entry && !entry.row ? <li key="new">{entryForm}</li> : null}
             </ul>
           )}
           {sortError ? (
@@ -403,7 +426,7 @@ function ColorKeyEditor({
               id={`color-keys-${pageId}-add-symbol`}
               type="button"
               variant="link"
-              className="px-0"
+              className="px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               disabled={sorting}
               onClick={() => setPicker('add')}
             >
@@ -413,7 +436,7 @@ function ColorKeyEditor({
               <Button
                 type="button"
                 variant="link"
-                className="px-0"
+                className="px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 onClick={() => setSkipped(false)}
               >
                 Set up symbols
@@ -426,8 +449,8 @@ function ColorKeyEditor({
                 <Button
                   type="button"
                   variant="link"
-                  className="ml-auto px-0"
-                  onClick={() => void copy()}
+                  className="ml-auto px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                  onClick={() => void copyColorKeys(rows, requests)}
                 >
                   Copy
                 </Button>
@@ -446,19 +469,6 @@ function ColorKeyEditor({
           openRequest({ kind: picker === 'setup' ? 'setup' : 'add' });
           setPicker(null);
         }}
-      />
-      <ColorKeyEntry
-        pageId={pageId}
-        userId={userId}
-        target={liveEntry}
-        positionForNew={nextPosition}
-        next={next}
-        requests={requests}
-        onClose={() => setEntry(null)}
-        onNext={row =>
-          setEntry({ row, symbol: row.symbol, position: row.position, focusCode: true })
-        }
-        onRequestSymbol={request => openRequest({ kind: 'entry', request })}
       />
       <SymbolRequestDialog
         open={requestOpen}

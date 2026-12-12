@@ -1,32 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/hooks/queries/queryKeys';
-import { onAuthChange } from '@/services/auth';
 import { DashboardSettingsService } from '@/services/pocketbase/dashboardSettings.service';
 import { createLogger } from '@/utils/logger';
 import type { RandomizerNextUpPreferences } from '@/types/randomizer';
 
 const logger = createLogger('useSaveRandomizerNextUp');
-
-const CACHE_MAX_SIZE = 100;
-const settingsIdCache = new Map<string, string>();
-
-const setCacheEntry = (userId: string, id: string) => {
-  if (settingsIdCache.size >= CACHE_MAX_SIZE && !settingsIdCache.has(userId)) {
-    const firstKey = settingsIdCache.keys().next().value as string | undefined;
-    if (firstKey) settingsIdCache.delete(firstKey);
-  }
-  settingsIdCache.set(userId, id);
-};
-
-let lastUserId: string | null = null;
-
-onAuthChange((_token, record) => {
-  const currentId = record?.id ?? null;
-  if (lastUserId && currentId !== lastUserId) {
-    settingsIdCache.delete(lastUserId);
-  }
-  lastUserId = currentId;
-}, true);
 
 interface SaveRandomizerNextUpParams {
   userId: string;
@@ -42,16 +20,9 @@ const saveRandomizerNextUp = async ({
   }
 
   try {
-    const cachedId = settingsIdCache.get(userId);
-    const recordId = await DashboardSettingsService.saveRandomizerNextUp(
-      userId,
-      preferences,
-      cachedId
-    );
-    setCacheEntry(userId, recordId);
+    await DashboardSettingsService.saveRandomizerNextUp(userId, preferences);
     return preferences;
   } catch (error) {
-    settingsIdCache.delete(userId);
     logger.error('Error saving randomizer next-up preferences:', error);
     throw error;
   }

@@ -3,9 +3,11 @@ import type { CSSProperties, ReactNode } from 'react';
 import { within } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
+  act,
   beforeEach,
   describe,
   expect,
+  fireEvent,
   it,
   renderWithProviders,
   screen,
@@ -306,23 +308,84 @@ describe('ColoringBookEditDrawer', () => {
     }
   );
 
-  it('recovers a stale edit and retries with the accepted revision', async () => {
+  it('compares a stale draft and retries only with the reviewed revision', async ({
+    onTestFinished,
+  }) => {
+    const original = bookState.data;
+    onTestFinished(() => {
+      bookState.data = original;
+    });
     const user = userEvent.setup();
     updateBookMutateAsync
       .mockRejectedValueOnce({ status: 409 })
       .mockResolvedValueOnce({ book: { ...bookState.data, revision: 8 } });
 
-    renderWithProviders(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />);
+    const onOpenChange = vi.fn();
+    const view = renderWithProviders(
+      <ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />
+    );
     const drawer = within(openedDrawer());
+    fireEvent.change(drawer.getByLabelText(/Title/), { target: { value: 'Spring Garden' } });
 
     await user.click(drawer.getByRole('button', { name: 'Save changes' }));
-    expect(await drawer.findByRole('alert')).toHaveFocus();
+    const panel = await drawer.findByRole('alert');
+    expect(panel).toHaveFocus();
+    expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(within(panel).queryByText('Latest saved title')).not.toBeInTheDocument();
+    // A refresh can finish while the user is pressing Load saved book.
+    within(panel).getByRole('button', { name: 'Load saved book' }).focus();
+    await user.keyboard('[Space>]');
+    bookState.data = { ...original, title: 'Spring Garden, Vol. 2', revision: 6 };
+    view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
+    await user.keyboard('[/Space]');
+    expect(panel).toHaveFocus();
+    expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    const comparison = within(panel);
+    expect(comparison.getAllByRole('term').map(term => term.textContent)).toStrictEqual([
+      'Latest saved title',
+      'Your unsaved draft',
+    ]);
+    expect(comparison.getAllByRole('definition').map(value => value.textContent)).toStrictEqual([
+      'Spring Garden, Vol. 2',
+      'Spring Garden',
+    ]);
     expect(updateBookMutateAsync).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({ bookId: 'book-123', expectedRevision: 0 })
     );
 
-    await user.click(drawer.getByRole('button', { name: 'Keep my edits for a new save' }));
+    refetchBookMock.mockResolvedValueOnce({
+      isError: false,
+      data: { ...bookState.data, id: 'different-book', revision: 12 },
+    });
+    await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
+    await waitFor(() =>
+      expect(notifyMock).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not load latest coloring book' })
+      )
+    );
+    expect(drawer.getByRole('alert')).toBeInTheDocument();
+
+    await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
+    const title = drawer.getByLabelText(/Title/);
+    await user.click(title);
+    // The refetch found revision 7 while the user was reviewing revision 6.
+    bookState.data = {
+      ...original,
+      revision: 7,
+      title: 'Spring Garden, Vol. 3',
+      notes: 'Last saved note',
+    };
+    view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
+    expect(title).toHaveFocus();
+    expect(comparison.getAllByRole('definition').map(value => value.textContent)).toStrictEqual([
+      'Spring Garden, Vol. 3',
+      'Spring Garden',
+      'Last saved note',
+      'Empty',
+    ]);
+    expect(updateBookMutateAsync).toHaveBeenCalledTimes(1);
+    await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
     await waitFor(() => expect(drawer.queryByRole('alert')).not.toBeInTheDocument());
     await waitFor(() => expect(drawer.getByRole('button', { name: 'Save changes' })).toHaveFocus());
 
@@ -335,90 +398,58 @@ describe('ColoringBookEditDrawer', () => {
     );
   });
 
-  it('archives the coloring book from the footer after confirmation', async () => {
+  it.each([
+    { action: 'Archive', prompt: 'Archive coloring book?' },
+    { action: 'Delete', prompt: 'Delete this coloring book?' },
+  ])('confirms $action and retires the saved local draft', async ({ action, prompt }) => {
     const user = userEvent.setup();
-
     renderWithProviders(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />);
     const drawer = within(openedDrawer());
 
-    const archiveButton = drawer.getByRole('button', { name: /archive coloring book/i });
-    await user.click(archiveButton);
-    const confirmation = await findOwnedDialog(
-      archiveButton,
-      'Archive coloring book?',
-      'alertdialog'
-    );
-    await user.click(confirmation.getByRole('button', { name: 'Archive' }));
-
-    await waitFor(() => {
-      expect(updateBookMutateAsync).toHaveBeenCalledWith({
-        bookId: 'book-123',
-        patch: { status: 'archived' },
+    // Advance the draft checkpoint without waiting for the autosave timer.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.change(drawer.getByLabelText('Notes'), {
+        target: { value: 'Unsaved private note' },
       });
-      expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring');
-    });
-  });
-
-  it('deletes the coloring book from the footer after confirmation', async () => {
-    const user = userEvent.setup();
-
-    renderWithProviders(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />);
-    const drawer = within(openedDrawer());
-
-    const deleteButton = drawer.getByRole('button', { name: /delete coloring book/i });
-    await user.click(deleteButton);
-    const confirmation = await findOwnedDialog(
-      deleteButton,
-      'Delete this coloring book?',
-      'alertdialog'
-    );
-    await user.click(confirmation.getByRole('button', { name: 'Delete' }));
-
-    await waitFor(() => {
-      expect(deleteBookMutateAsync).toHaveBeenCalledWith('book-123');
-      expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring');
-    });
-  });
-
-  it.each(['archive', 'delete'] as const)(
-    'removes an unfinished coloring draft after successful %s',
-    async action => {
-      const user = userEvent.setup();
-      renderWithProviders(
-        <ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={vi.fn()} />
-      );
-      const drawer = within(openedDrawer());
-      await pasteIntoField(user, drawer.getByLabelText('Notes'), 'Unsaved private note');
-      const identity = {
-        backendUrl: POCKETBASE_URL,
-        accountId: 'user-123',
-        kind: 'coloring-book-edit' as const,
-        recordId: 'book-123',
-      };
-      const generation = getDraftGeneration(identity)!;
-      await waitFor(
-        () =>
-          expect(
-            readFormDraft(identity, generation, isColoringBookDraftValues).draft
-          ).not.toBeNull(),
-        { timeout: 2000 }
-      );
-
-      const actionButton = drawer.getByRole('button', {
-        name: new RegExp(`${action} coloring book`, 'i'),
+      act(() => {
+        vi.advanceTimersByTime(2000);
       });
-      await user.click(actionButton);
-      const confirmation = await findOwnedDialog(
-        actionButton,
-        action === 'archive' ? 'Archive coloring book?' : 'Delete this coloring book?',
-        'alertdialog'
-      );
-      await user.click(
-        confirmation.getByRole('button', { name: action === 'archive' ? 'Archive' : 'Delete' })
-      );
-      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring'));
-
-      expect(readFormDraft(identity, generation, isColoringBookDraftValues).draft).toBeNull();
+    } finally {
+      vi.useRealTimers();
     }
-  );
+    const identity = {
+      backendUrl: POCKETBASE_URL,
+      accountId: 'user-123',
+      kind: 'coloring-book-edit' as const,
+      recordId: 'book-123',
+    };
+    const generation = getDraftGeneration(identity)!;
+    expect(
+      readFormDraft(identity, generation, isColoringBookDraftValues).draft?.values.fields.notes
+    ).toBe('Unsaved private note');
+
+    const actionButton = drawer.getByRole('button', { name: `${action} coloring book` });
+    await user.click(actionButton);
+    const confirmation = await findOwnedDialog(actionButton, prompt, 'alertdialog');
+    expect(updateBookMutateAsync).toHaveBeenCalledTimes(0);
+    expect(deleteBookMutateAsync).toHaveBeenCalledTimes(0);
+    expect(
+      readFormDraft(identity, generation, isColoringBookDraftValues).draft?.values.fields.notes
+    ).toBe('Unsaved private note');
+
+    await user.click(confirmation.getByRole('button', { name: action, exact: true }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard?craft=coloring'));
+
+    if (action === 'Archive') {
+      expect(updateBookMutateAsync.mock.calls).toStrictEqual([
+        [{ bookId: 'book-123', patch: { status: 'archived' } }],
+      ]);
+      expect(deleteBookMutateAsync).toHaveBeenCalledTimes(0);
+    } else {
+      expect(deleteBookMutateAsync.mock.calls).toStrictEqual([['book-123']]);
+      expect(updateBookMutateAsync).toHaveBeenCalledTimes(0);
+    }
+    expect(readFormDraft(identity, generation, isColoringBookDraftValues).draft).toBeNull();
+  });
 });

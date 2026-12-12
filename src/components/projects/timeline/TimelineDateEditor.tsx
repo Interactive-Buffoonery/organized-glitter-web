@@ -1,12 +1,6 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { DialogTrigger } from '@/components/ui/dialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { normalizeDateFieldInput } from '@/components/ui/date-field-utils';
@@ -24,8 +18,9 @@ interface TimelineDateEditorProps {
   projectId: string;
   currentStatus?: ProjectStatus;
   isSet: boolean;
-  formattedDisplay: string;
+  formattedDisplay: { day: string; year?: number } | null;
   className?: string;
+  emptyDisplay?: string;
   editorState: TimelineDateEditorState | null;
   onEditorStateChange: Dispatch<SetStateAction<TimelineDateEditorState | null>>;
 }
@@ -45,12 +40,12 @@ const TimelineDateEditor = ({
   isSet,
   formattedDisplay,
   className,
+  emptyDisplay = 'Not set',
   editorState,
   onEditorStateChange,
 }: TimelineDateEditorProps) => {
   const userTimezone = useUserTimezone();
   const updateDates = useUpdateProjectDatesSectionMutation();
-  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const inputValue = value ? formatDateInUserTimezone(value, userTimezone, 'yyyy-MM-dd') : '';
@@ -92,47 +87,35 @@ const TimelineDateEditor = ({
     return () => window.cancelAnimationFrame(id);
   }, [open]);
 
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 768px)');
-    const update = () => {
-      // Keep the mounted editor surface while open so a resize cannot dismiss its draft.
-      if (!open) setIsDesktop(media.matches);
-    };
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [open]);
-
+  const dateLabel = [formattedDisplay?.day, formattedDisplay?.year].filter(Boolean).join(', ');
   const trigger = (
     <button
       type="button"
-      aria-label={`Edit ${label} date: ${isSet ? formattedDisplay : 'Not set'}`}
+      aria-label={`Edit ${label} date: ${isSet ? dateLabel : emptyDisplay}`}
       className={cn(
         'cursor-pointer rounded-sm text-left transition-colors',
         'decoration-border underline-offset-4 hover:underline',
         'focus-visible:ring-primary/40 focus-visible:ring-2 focus-visible:outline-none',
         isSet
           ? 'text-foreground hover:text-foreground font-medium'
-          : 'text-muted-foreground/55 hover:text-muted-foreground font-normal italic',
+          : 'text-primary font-normal underline underline-offset-4',
         className
       )}
     >
-      {isSet ? formattedDisplay : 'Not set'}
+      {isSet ? (
+        <span className="whitespace-nowrap">
+          {formattedDisplay?.day}
+          {formattedDisplay?.year && `, ${formattedDisplay.year}`}
+        </span>
+      ) : (
+        emptyDisplay
+      )}
     </button>
   );
 
   const editor = (
     <>
-      <div className="min-h-0 overflow-y-auto overscroll-contain p-4">
-        {isDesktop ? (
-          <DialogTitle className="text-muted-foreground mb-3 flex min-h-9 items-center pr-10 text-[11px] font-semibold tracking-[0.12em] uppercase">
-            {label}
-          </DialogTitle>
-        ) : (
-          <h3 className="text-muted-foreground mb-3 text-[11px] font-semibold tracking-[0.12em] uppercase">
-            {label}
-          </h3>
-        )}
+      <div className="min-h-0 overflow-y-auto overscroll-contain py-2">
         <DateField
           ref={inputRef}
           aria-label={`${label} date`}
@@ -156,7 +139,19 @@ const TimelineDateEditor = ({
             </p>
           )}
       </div>
-      <div className="bg-popover flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3">
+      <div className="flex shrink-0 items-center justify-end gap-2 py-3">
+        {!isSet && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            disabled={updateDates.isPending}
+            onClick={() => submit(formatDateInUserTimezone(new Date(), userTimezone, 'yyyy-MM-dd'))}
+          >
+            Today
+          </Button>
+        )}
         {isSet && (
           <Button
             type="button"
@@ -164,7 +159,7 @@ const TimelineDateEditor = ({
             size="sm"
             onClick={() => submit(null)}
             disabled={updateDates.isPending}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground min-h-11"
           >
             Clear
           </Button>
@@ -172,6 +167,7 @@ const TimelineDateEditor = ({
         <Button
           type="button"
           variant="default"
+          className="min-h-11"
           size="sm"
           onClick={() => submit(draft)}
           disabled={updateDates.isPending || draft === inputValue}
@@ -182,25 +178,16 @@ const TimelineDateEditor = ({
     </>
   );
 
-  return isDesktop ? (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="bg-popover text-popover-foreground flex max-h-[calc(100dvh-2rem)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0">
-        <DialogDescription className="sr-only">Choose a date, then save it.</DialogDescription>
-        {editor}
-      </DialogContent>
-    </Dialog>
-  ) : (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        className="flex max-h-72 w-64 flex-col overflow-hidden p-0"
-        align="end"
-        side="top"
-      >
-        {editor}
-      </PopoverContent>
-    </Popover>
+  return (
+    <DetailSheet
+      open={open}
+      onOpenChange={handleOpenChange}
+      trigger={<DialogTrigger asChild>{trigger}</DialogTrigger>}
+      title={label}
+      description="Choose a date, then save it."
+    >
+      {editor}
+    </DetailSheet>
   );
 };
 

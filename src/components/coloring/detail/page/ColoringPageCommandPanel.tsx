@@ -1,14 +1,21 @@
-import { ColorReferenceSection } from './ColorReferenceSection';
-import { ColorKeySection } from './colorKeys/ColorKeySection';
+import { useState } from 'react';
+import { ColorsSummary } from './ColorsSummary';
+import { DetailFields } from '@/components/shared/DetailFields';
+import { Button } from '@/components/ui/button';
+import { ColoringPageDateLine } from './ColoringPageDateLine';
+import { FinishDatePrompt } from './FinishDatePrompt';
+import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
 import type { UseColoringPageLifecycleDatesResult } from '@/hooks/coloring/useColoringPageLifecycleDates';
 import type { UseColoringPageMediumSelectionResult } from '@/hooks/coloring/useColoringPageMediumSelection';
 import type { UseColoringPageMysteryRevealResult } from '@/hooks/coloring/useColoringPageMysteryReveal';
 import type { UseColoringPageStatusActionResult } from '@/hooks/coloring/useColoringPageStatusAction';
-import { GlassPanel } from '@/components/ui/glass-panel';
+import { SectionHeading } from '@/components/shared/Section';
+import { MediumPickerInline } from '@/components/coloring/mediums/MediumPickerInline';
+import { DetailSheet } from '@/components/shared/DetailSheet';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import type { ColoringMediumRecord } from '@/types/coloringMedium';
+import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { ColoringPageLifecycleDateSection } from './ColoringPageLifecycleDateSection';
-import { ColoringPageMediumPicker } from './ColoringPageMediumPicker';
 import { ColoringPageMysteryRevealSection } from './ColoringPageMysteryRevealSection';
 import { ColoringPageStatusSection } from './ColoringPageStatusSection';
 
@@ -22,6 +29,9 @@ interface ColoringPageCommandPanelProps {
   lifecycleDates: UseColoringPageLifecycleDatesResult;
   mediumSelection: UseColoringPageMediumSelectionResult;
   mysteryReveal: UseColoringPageMysteryRevealResult;
+  returnTo: string;
+  editOpen: boolean;
+  onEditOpenChange: (open: boolean) => void;
 }
 
 export function ColoringPageCommandPanel({
@@ -34,54 +44,147 @@ export function ColoringPageCommandPanel({
   lifecycleDates,
   mediumSelection,
   mysteryReveal,
+  returnTo,
+  editOpen,
+  onEditOpenChange,
 }: ColoringPageCommandPanelProps) {
+  const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
+    subject: 'page',
+  });
+  const [isDatesOpen, setIsDatesOpen] = useState(false);
+  const selectedMediums = mediums.filter(medium =>
+    mediumSelection.selectedMediumIds.includes(medium.id)
+  );
+  const today = getCurrentDateInUserTimezone(userTimezone);
+  const editPage = () => onEditOpenChange(true);
+  const editDate = () => setIsDatesOpen(true);
   return (
-    <GlassPanel className="space-y-6 p-4 md:p-5 lg:sticky lg:top-24">
-      <ColoringPageStatusSection
-        status={page.status}
-        onStatusChange={statusAction.changeStatus}
-        disabled={statusAction.isPending}
-      />
-
-      <ColoringPageLifecycleDateSection
-        startedAtValue={lifecycleDates.startedAtValue}
-        completedAtValue={lifecycleDates.completedAtValue}
-        startedAtDraft={lifecycleDates.startedAtDraft}
-        completedAtDraft={lifecycleDates.completedAtDraft}
-        onStartedAtDraftChange={lifecycleDates.setStartedAtDraft}
-        onCompletedAtDraftChange={lifecycleDates.setCompletedAtDraft}
-        onStartedAtSave={lifecycleDates.saveStartedAt}
-        onCompletedAtSave={lifecycleDates.saveCompletedAt}
-        onStartedAtClear={lifecycleDates.clearStartedAt}
-        onCompletedAtClear={lifecycleDates.clearCompletedAt}
-        disabled={lifecycleDates.isPending}
-      />
-
-      <ColoringPageMediumPicker
-        mediums={mediums}
-        isLoading={isMediumsLoading}
-        selectedMediumIds={mediumSelection.selectedMediumIds}
-        onMediumToggle={mediumSelection.toggleMedium}
-        disabled={mediumSelection.isPending}
-      />
-
-      <ColorKeySection pageId={page.id} bookLabel={`${book.title}, page ${page.pageNumber}`} />
-      <ColorReferenceSection pageId={page.id} />
-
-      {book.isMystery ? (
-        <ColoringPageMysteryRevealSection
-          page={page}
-          userTimezone={userTimezone}
-          isEditingReveal={mysteryReveal.isEditingReveal}
-          revealedSubject={mysteryReveal.revealedSubject}
-          onStartEditing={mysteryReveal.startRevealEditing}
-          onCancelEditing={mysteryReveal.cancelRevealEditing}
-          onRevealedSubjectChange={mysteryReveal.setRevealedSubject}
-          onRevealSubmit={mysteryReveal.submitReveal}
-          onClearReveal={mysteryReveal.clearReveal}
-          disabled={mysteryReveal.isPending}
+    <aside
+      className="contents lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block lg:space-y-6 lg:self-start"
+      aria-label="Page details"
+    >
+      {dialog}
+      <div className="order-3 min-w-0">
+        <ColoringPageStatusSection
+          status={page.status}
+          triggerRef={triggerRef}
+          onStatusChange={status =>
+            requestChange(page.status, status, page.completedAt, () =>
+              statusAction.changeStatus(status)
+            )
+          }
+          disabled={statusAction.isPending}
+          saving={statusAction.isSavingStatus}
         />
-      ) : null}
-    </GlassPanel>
+        <FinishDatePrompt
+          key={`${page.id}:${page.status}`}
+          status={page.status}
+          completedAt={page.completedAt}
+          disabled={lifecycleDates.isPending}
+          onPickDate={editDate}
+          onToday={() => {
+            lifecycleDates.setCompletedAtDraft(today);
+            void lifecycleDates.saveCompletedAt();
+          }}
+        />
+        <ColoringPageDateLine
+          startedAt={page.startedAt}
+          completedAt={page.completedAt}
+          revealedAt={book.isMystery ? page.revealedAt : undefined}
+          userTimezone={userTimezone}
+          onEdit={field =>
+            field === 'revealedAt' ? mysteryReveal.startRevealEditing() : editDate()
+          }
+        />
+      </div>
+      <div className="border-border/60 divide-border/60 order-4 min-w-0 divide-y border-t pt-6 *:py-6 *:first:pt-0 *:last:pb-0">
+        <section>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <SectionHeading>About this page</SectionHeading>
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              aria-label="Edit page details"
+              onClick={editPage}
+            >
+              Edit
+            </Button>
+          </div>
+          <DetailFields
+            items={[
+              {
+                label: 'Coloring mediums',
+                value: selectedMediums.map(medium => medium.name).join(', '),
+              },
+            ]}
+            onEdit={editPage}
+          />
+        </section>
+        <div id="page-colors" className="scroll-mt-[calc(var(--site-header-total-height)+5.5rem)]">
+          <ColorsSummary
+            bookLabel={`${book.title}, page ${page.pageNumber}`}
+            bookId={book.id}
+            pageId={page.id}
+            returnTo={returnTo}
+          />
+        </div>
+        {book.isMystery && (
+          <div>
+            <ColoringPageMysteryRevealSection
+              page={page}
+              userTimezone={userTimezone}
+              isEditingReveal={mysteryReveal.isEditingReveal}
+              revealedSubject={mysteryReveal.revealedSubject}
+              revealedDate={mysteryReveal.revealedDate}
+              onRevealedDateChange={mysteryReveal.setRevealedDate}
+              onStartEditing={mysteryReveal.startRevealEditing}
+              onCancelEditing={mysteryReveal.cancelRevealEditing}
+              onRevealedSubjectChange={mysteryReveal.setRevealedSubject}
+              onRevealSubmit={mysteryReveal.submitReveal}
+              onClearReveal={mysteryReveal.clearReveal}
+              disabled={mysteryReveal.isPending}
+            />
+          </div>
+        )}
+      </div>
+      <DetailSheet
+        title={editOpen ? 'Edit page' : 'Page dates'}
+        description="Update this page’s dates and mediums."
+        open={editOpen || isDatesOpen}
+        onOpenChange={open => {
+          if (!open) {
+            setIsDatesOpen(false);
+            onEditOpenChange(false);
+          }
+        }}
+      >
+        <div className="space-y-6">
+          {(editOpen || isDatesOpen) && (
+            <ColoringPageLifecycleDateSection
+              startedAtValue={lifecycleDates.startedAtValue}
+              completedAtValue={lifecycleDates.completedAtValue}
+              startedAtDraft={lifecycleDates.startedAtDraft}
+              completedAtDraft={lifecycleDates.completedAtDraft}
+              onStartedAtDraftChange={lifecycleDates.setStartedAtDraft}
+              onCompletedAtDraftChange={lifecycleDates.setCompletedAtDraft}
+              onStartedAtSave={lifecycleDates.saveStartedAt}
+              onCompletedAtSave={lifecycleDates.saveCompletedAt}
+              onStartedAtClear={lifecycleDates.clearStartedAt}
+              onCompletedAtClear={lifecycleDates.clearCompletedAt}
+              disabled={lifecycleDates.isPending}
+            />
+          )}
+          {editOpen && (
+            <MediumPickerInline
+              key={page.id}
+              mediums={mediums}
+              isLoading={isMediumsLoading}
+              selection={mediumSelection}
+            />
+          )}
+        </div>
+      </DetailSheet>
+    </aside>
   );
 }

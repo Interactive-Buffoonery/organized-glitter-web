@@ -4,7 +4,8 @@
  * @created 2025-01-16
  */
 
-import { pb } from '@/lib/pocketbase';
+import { getFileUrl, pb } from '@/lib/pocketbase';
+import { monthDateRange } from '@/utils/stats';
 import { normalizeDateOnlyValue, parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
 import { createLogger, batchApiLogger } from '@/utils/logger';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
@@ -19,10 +20,18 @@ import type {
   CompletionsByMonthResponse,
   CompletionsYearlyResponse,
   MonthInReviewResponse,
+  StatsMonthFinish,
   StatsSummaryResponse,
 } from '@/types/stats';
-import { toExpandedProject, toProject, toProjectDTO } from '@/services/pocketbase/projectMappers';
+import { toExpandedProject, toProjectDTO } from '@/services/pocketbase/projectMappers';
 import { expectedRevisionOptions } from '@/services/pocketbase/expectedRevision';
+import { fetchProjectFile } from '@/services/pocketbase/projectFiles';
+import {
+  buildArchiveCurrentCover,
+  buildCoverAlbumUpdate,
+  type CoverAlbumCommand,
+  type CoverAlbumUpdate,
+} from '@/features/project-cover-album/coverAlbumCommands';
 import {
   buildProjectFilter,
   buildProjectQueryConfig,
@@ -33,7 +42,6 @@ import {
   ProjectQueryResult,
   StatusBreakdown,
   BatchStatusCountResult,
-  ProjectServiceConfig,
 } from '@/types/projectFilters';
 
 const logger = createLogger('ProjectsService');
@@ -61,22 +69,6 @@ function verifyOwnership(record: { user: string }, action: string): void {
     );
   }
 }
-
-/**
- * Default service configuration
- */
-const DEFAULT_CONFIG: ProjectServiceConfig = {
-  defaultPageSize: 20,
-  defaultSortField: 'last_updated',
-  defaultSortDirection: 'desc',
-  defaultExpand: {
-    tags: true,
-    company: false,
-    artist: false,
-    user: false,
-  },
-  enablePerformanceLogging: import.meta.env.DEV,
-};
 
 const DASHBOARD_PROJECT_FIELDS = [
   'id',
@@ -152,21 +144,17 @@ function withStatusOrder<T extends FormData | Record<string, unknown>>(data: T):
  * projects service with structured filters and optimized queries
  */
 export class ProjectsService {
-  private config: ProjectServiceConfig;
+  private readonly enablePerformanceLogging: boolean;
 
-  constructor(config: Partial<ProjectServiceConfig> = {}) {
-    this.config = { ...DEFAULT_CONFIG, ...config };
+  constructor({ enablePerformanceLogging = import.meta.env.DEV } = {}) {
+    this.enablePerformanceLogging = enablePerformanceLogging;
   }
 
   /**
    * Get projects with optimized query patterns
    */
-  async getProjects(
-    options: ProjectQueryOptions,
-    companyMap?: Map<string, string>,
-    artistMap?: Map<string, string>
-  ): Promise<ProjectQueryResult> {
-    const startTime = this.config.enablePerformanceLogging ? performance.now() : 0;
+  async getProjects(options: ProjectQueryOptions): Promise<ProjectQueryResult> {
+    const startTime = this.enablePerformanceLogging ? performance.now() : 0;
 
     try {
       const { filter, sort, expand } = buildProjectQueryConfig(options.filters, {
@@ -185,7 +173,6 @@ export class ProjectsService {
           page,
           pageSize,
           status: options.filters.status,
-          includeStatusCounts: options.includeStatusCounts,
         });
       }
 
@@ -220,9 +207,7 @@ export class ProjectsService {
       const queryEndTime = performance.now();
       const queryDuration = queryEndTime - queryStartTime;
 
-      const projects = result.items.map((record: ProjectsResponse) =>
-        toProject(record, companyMap, artistMap)
-      );
+      const projects = result.items.map(toExpandedProject);
 
       // PocketBase returns totalItems === -1 when skipTotal is set (see above).
       // Derive a displayable count from items.length. If the page is full we
@@ -234,17 +219,7 @@ export class ProjectsService {
       const totalItemsIsEstimate = rawTotal === -1 && pageIsFull;
       const totalPages = rawTotal === -1 ? (pageIsFull ? page + 1 : page) : result.totalPages;
 
-      // Get status counts if requested
-      let statusCounts: StatusBreakdown | undefined;
-      let statusCountDuration = 0;
-      if (options.includeStatusCounts) {
-        const statusStartTime = performance.now();
-        const statusResult = await this.getBatchStatusCounts(options.filters);
-        statusCounts = statusResult.counts;
-        statusCountDuration = performance.now() - statusStartTime;
-      }
-
-      if (this.config.enablePerformanceLogging) {
+      if (this.enablePerformanceLogging) {
         const endTime = performance.now();
         const totalDuration = endTime - startTime;
 
@@ -253,16 +228,13 @@ export class ProjectsService {
           logger.info('✅ [DASHBOARD] ProjectsService: Query completed', {
             totalDuration: `${Math.round(totalDuration)}ms`,
             queryDuration: `${Math.round(queryDuration)}ms`,
-            statusCountDuration: `${Math.round(statusCountDuration)}ms`,
             itemsReturned: projects.length,
             totalItems,
             totalItemsIsEstimate,
             totalPages,
-            hasStatusCounts: !!statusCounts,
             performanceBreakdown: {
               query: `${Math.round(queryDuration)}ms`,
-              statusCounts: statusCounts ? `${Math.round(statusCountDuration)}ms` : 'skipped',
-              transformation: `${Math.round(totalDuration - queryDuration - statusCountDuration)}ms`,
+              transformation: `${Math.round(totalDuration - queryDuration)}ms`,
             },
           });
         } else {
@@ -281,7 +253,6 @@ export class ProjectsService {
         totalPages,
         currentPage: page,
         pageSize,
-        statusCounts,
       };
     } catch (error) {
       logger.error('Failed to fetch projects', error);
@@ -299,7 +270,7 @@ export class ProjectsService {
     baseFilters: ProjectFilters,
     options?: { skipStatusExclusionCheckboxes?: boolean }
   ): Promise<BatchStatusCountResult> {
-    const startTime = this.config.enablePerformanceLogging ? performance.now() : 0;
+    const startTime = this.enablePerformanceLogging ? performance.now() : 0;
     const batchId = batchApiLogger.startBatchOperation(
       'status-counts-single-optimized',
       1,
@@ -373,7 +344,7 @@ export class ProjectsService {
           queryDuration < 200 ? 'excellent' : queryDuration < 500 ? 'good' : 'needs-optimization',
       });
 
-      if (this.config.enablePerformanceLogging) {
+      if (this.enablePerformanceLogging) {
         const endTime = performance.now();
         batchApiLogger.endBatchOperation(batchId, total, {
           totalCounts: total,
@@ -517,6 +488,46 @@ export class ProjectsService {
     return toProjectDTO(record);
   }
 
+  /** Fields that copy the saved cover into the album, for a save that replaces or removes it. */
+  async buildCoverArchiveFields(
+    projectId: string,
+    fetchFile: (projectId: string, filename: string) => Promise<File> = fetchProjectFile
+  ): Promise<CoverAlbumUpdate> {
+    return ErrorHandler.handleAsync(async () => {
+      const current = await pb.collection('projects').getOne(projectId, {
+        fields: 'id,user,image,album',
+      });
+      verifyOwnership(current, 'update');
+      return buildArchiveCurrentCover(
+        { image: current.image ?? '', album: current.album ?? [] },
+        filename => fetchFile(projectId, filename)
+      );
+    }, 'Projects.buildCoverArchiveFields');
+  }
+
+  /** Apply a cover or album change against the current, ownership-checked record. */
+  async updateCoverAlbum(
+    projectId: string,
+    command: CoverAlbumCommand,
+    fetchFile: (projectId: string, filename: string) => Promise<File> = fetchProjectFile
+  ): Promise<ProjectDTO> {
+    return ErrorHandler.handleAsync(async () => {
+      const current = await pb.collection('projects').getOne(projectId, {
+        fields: 'id,user,image,album,revision',
+      });
+      verifyOwnership(current, 'update');
+      const update = await buildCoverAlbumUpdate(
+        command,
+        { image: current.image ?? '', album: current.album ?? [] },
+        filename => fetchFile(projectId, filename)
+      );
+      const record = await pb
+        .collection('projects')
+        .update(projectId, update, expectedRevisionOptions(current.revision ?? 0));
+      return toProjectDTO(record);
+    }, 'Projects.updateCoverAlbum');
+  }
+
   /** Delete a project by ID. Verifies ownership (fail-closed). */
   async deleteProject(projectId: string): Promise<void> {
     return ErrorHandler.handleAsync(async () => {
@@ -626,6 +637,43 @@ export class ProjectsService {
     }, 'Projects.getMonthInReview');
   }
 
+  async getCompletedInMonth(
+    userId: string,
+    year: number,
+    month: number
+  ): Promise<StatsMonthFinish[]> {
+    return ErrorHandler.handleAsync(async () => {
+      const { start, end } = monthDateRange(year, month);
+      const items = await pb.collection('projects').getFullList<ProjectsResponse>({
+        batch: 100,
+        filter: pb.filter(
+          'user = {:userId} && date_completed >= {:start} && date_completed < {:end}',
+          { userId, start, end }
+        ),
+        fields:
+          'id,collectionId,collectionName,title,image,width,height,drill_shape,date_started,date_completed',
+        sort: '-date_completed,title,id',
+        requestKey: null,
+      });
+      return items.map(record => ({
+        id: record.id,
+        craft: 'diamond' as const,
+        title: record.title,
+        detail: [
+          record.width && record.height ? `${record.width} × ${record.height} cm` : '',
+          record.drill_shape
+            ? `${record.drill_shape[0].toUpperCase()}${record.drill_shape.slice(1)} drills`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        startedOn: normalizeDateOnlyValue(record.date_started) || null,
+        completedOn: normalizeDateOnlyValue(record.date_completed),
+        imageUrl: record.image ? getFileUrl(record, record.image, '300x200') || null : null,
+      }));
+    }, 'Projects.getCompletedInMonth');
+  }
+
   /** Get in-progress projects for a user, with company/artist names resolved */
   async getInProgress(userId: string): Promise<Project[]> {
     return ErrorHandler.handleAsync(async () => {
@@ -651,6 +699,35 @@ export class ProjectsService {
       });
       return records.map(r => toExpandedProject(r));
     }, 'Projects.getAllForUser');
+  }
+
+  /** Get only the fields an import needs to recognize kits already in the library */
+  async getLibraryMatchFields(
+    userId: string
+  ): Promise<
+    Pick<
+      Project,
+      'title' | 'company' | 'width' | 'height' | 'drillShape' | 'sourceUrl' | 'datePurchased'
+    >[]
+  > {
+    return ErrorHandler.handleAsync(async () => {
+      const records = await pb.collection('projects').getFullList<ProjectsResponse>({
+        filter: pb.filter('user = {:userId}', { userId }),
+        fields:
+          'title,company,width,height,drill_shape,source_url,date_purchased,expand.company.name',
+        expand: 'company',
+        requestKey: null,
+      });
+      return records.map(record => ({
+        title: record.title || '',
+        company: (record.expand as { company?: { name?: string } } | undefined)?.company?.name,
+        width: record.width || undefined,
+        height: record.height || undefined,
+        drillShape: record.drill_shape || undefined,
+        sourceUrl: record.source_url || undefined,
+        datePurchased: normalizeDateOnlyValue(record.date_purchased) || undefined,
+      }));
+    }, 'Projects.getLibraryMatchFields');
   }
   /** Check if a project has related records in another collection */
   async hasRelatedRecords(projectId: string, collection: string): Promise<boolean> {

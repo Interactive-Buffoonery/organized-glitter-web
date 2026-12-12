@@ -1,10 +1,17 @@
+import type { ProjectFormUpdate } from '@/hooks/useProjectFormState';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { notifyError } from '@/lib/notifications';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { useNumberInput } from '@/hooks/useNumberInput';
-import { useCompletionDateStatus } from '@/hooks/useCompletionDateStatus';
+import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
+import {
+  completionStatusForChange,
+  hasNewCompletionDate,
+  useCompletionDateStatus,
+} from '@/hooks/useCompletionDateStatus';
+import { RemoveCoverDialog } from '@/components/projects/RemoveCoverDialog';
 import { ProjectCoverImageSection } from '@/components/projects/form-sections/ProjectCoverImageSection';
 import { ProjectDatesSection } from '@/components/projects/form-sections/ProjectDatesSection';
 import { ProjectKitInfoSection } from '@/components/projects/form-sections/ProjectKitInfoSection';
@@ -14,9 +21,18 @@ import { ProjectStatusSection } from '@/components/projects/form-sections/Projec
 import { ProjectTitleSection } from '@/components/projects/form-sections/ProjectTitleSection';
 import type { ProjectFormFieldErrors } from '@/schemas/project.schema';
 import type { ProjectFormValues } from '@/types/project';
+import { InlineTagManager } from '@/components/tags/InlineTagManager';
 import type { Tag } from '@/types/tag';
 import type { CreateCompanyData } from '@/hooks/mutations/useCompanyMutations';
 import type { CreateArtistData } from '@/hooks/mutations/useArtistMutations';
+
+import {
+  initialProjectImageState,
+  transitionProjectImage,
+  imageChangeFromFields,
+  imageChangeFields,
+} from './projectImageState';
+import { Section } from './form-sections/ProjectFormSectionPrimitives';
 
 const EMPTY_FIELD_ERRORS: ProjectFormFieldErrors = {};
 
@@ -25,12 +41,12 @@ interface ProjectFormSectionsProps {
   companies: string[];
   artists: string[];
   isSubmitting: boolean;
-  onChange: (data: ProjectFormValues) => void;
+  onChange: (update: ProjectFormUpdate) => void;
   savedDateCompleted?: string | null;
+  savedStatus?: ProjectFormValues['status'];
   statusBeforeDateChange?: ProjectFormValues['status'] | null;
   onStatusBeforeDateChange?: (status: ProjectFormValues['status'] | null) => void;
   fieldErrors?: ProjectFormFieldErrors;
-  layout?: 'page' | 'drawer';
   onDraftCompany?: (data: CreateCompanyData) => void;
   onDraftArtist?: (data: CreateArtistData) => void;
 }
@@ -42,30 +58,35 @@ const ProjectFormSections = ({
   isSubmitting,
   onChange,
   savedDateCompleted,
+  savedStatus,
   statusBeforeDateChange,
   onStatusBeforeDateChange,
   fieldErrors = EMPTY_FIELD_ERRORS,
-  layout = 'page',
   onDraftCompany,
   onDraftArtist,
 }: ProjectFormSectionsProps) => {
+  const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation();
   const imageUploadHook = useImageUpload('project-images', 'project-image');
   const { preview, applyProcessedImage } = imageUploadHook;
   const cropSourceUrl = usePrivateFileUrl(preview || formData.imageUrl);
   const [projectTags, setProjectTags] = useState<Tag[]>(formData.tags || []);
-  const [cropFile, setCropFile] = useState<File | null>(null);
-  const [isCropDialogOpen, setIsCropDialogOpen] = useState(false);
-  const formDataRef = useRef(formData);
+  const [imageState, setImageState] = useState(() => ({
+    ...initialProjectImageState,
+    change: imageChangeFromFields(formData),
+  }));
+  const imageStateRef = useRef(imageState);
+  const transitionImage = useCallback((event: Parameters<typeof transitionProjectImage>[1]) => {
+    const next = transitionProjectImage(imageStateRef.current, event);
+    imageStateRef.current = next;
+    setImageState(next);
+    return next;
+  }, []);
+  const cropFile = imageState.crop.phase === 'open' ? imageState.crop.file : null;
+  const isCropDialogOpen = imageState.crop.phase === 'open';
   const restoredImageFile = useRef(formData.imageFile);
-  const imageSelectionVersionRef = useRef(0);
-  const remoteCropVersionRef = useRef(0);
   const { statusForStatusChange, statusForDateChange } = useCompletionDateStatus<
     ProjectFormValues['status']
   >('completed', statusBeforeDateChange, onStatusBeforeDateChange);
-
-  useEffect(() => {
-    formDataRef.current = formData;
-  }, [formData]);
 
   useEffect(() => {
     if (
@@ -79,8 +100,21 @@ const ProjectFormSections = ({
   }, [formData.imageFile, formData.imageRemoved, preview, applyProcessedImage]);
 
   useEffect(() => {
-    remoteCropVersionRef.current += 1;
-  }, [formData.imageFile, formData.imageUrl]);
+    transitionImage({
+      type: 'source-changed',
+      change: imageChangeFromFields({
+        imageFile: formData.imageFile,
+        imageRemoved: formData.imageRemoved,
+        archivePreviousImage: formData.archivePreviousImage,
+      }),
+    });
+  }, [
+    formData.imageFile,
+    formData.imageUrl,
+    formData.imageRemoved,
+    formData.archivePreviousImage,
+    transitionImage,
+  ]);
 
   useEffect(() => {
     setProjectTags(formData.tags || []);
@@ -88,132 +122,131 @@ const ProjectFormSections = ({
 
   const handleInputChange = useCallback(
     (field: keyof ProjectFormValues, value: ProjectFormValues[keyof ProjectFormValues]) => {
-      if (field === 'status') {
-        onChange({
-          ...formData,
-          status: statusForStatusChange(
-            value as ProjectFormValues['status'],
-            formData.dateCompleted,
-            savedDateCompleted
-          ),
-        });
+      if (field !== 'status') {
+        onChange(previous => ({ ...previous, [field]: value }));
         return;
       }
-      onChange({ ...formData, [field]: value });
+      const { status, dateCompleted } = formData;
+      const next = statusForStatusChange(
+        value as ProjectFormValues['status'],
+        dateCompleted,
+        savedDateCompleted
+      );
+      const applyStatus = () =>
+        onChange(previous =>
+          previous.status !== status
+            ? previous
+            : {
+                ...previous,
+                status: completionStatusForChange(
+                  value as ProjectFormValues['status'],
+                  previous.dateCompleted,
+                  savedDateCompleted,
+                  'completed'
+                ),
+              }
+        );
+      void requestChange(status, next, dateCompleted, applyStatus, savedStatus ?? '');
     },
-    [formData, onChange, savedDateCompleted, statusForStatusChange]
+    [formData, requestChange, onChange, savedDateCompleted, savedStatus, statusForStatusChange]
   );
 
   const handleImageChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
-      const imageSelectionVersion = ++imageSelectionVersionRef.current;
-      remoteCropVersionRef.current += 1;
+      const imageSelectionVersion = transitionImage({ type: 'select' }).selection;
       const file = await imageUploadHook.handleImageChange(event);
-      if (file && imageSelectionVersion === imageSelectionVersionRef.current) {
-        setCropFile(file);
-        setIsCropDialogOpen(true);
-        onChange({
-          ...formDataRef.current,
-          imageFile: file,
-          imageRemoved: false,
-        });
+      if (file && imageSelectionVersion === imageStateRef.current.selection) {
+        const next = transitionImage({ type: 'selected', id: imageSelectionVersion, file });
+        onChange(previous => ({ ...previous, ...imageChangeFields(next.change) }));
       }
     },
-    [imageUploadHook, onChange]
+    [imageUploadHook, onChange, transitionImage]
   );
 
-  const handleImageRemove = useCallback(() => {
-    imageSelectionVersionRef.current += 1;
-    remoteCropVersionRef.current += 1;
-    restoredImageFile.current = null;
-    imageUploadHook.handleImageRemove();
-    setCropFile(null);
-    setIsCropDialogOpen(false);
-    onChange({
-      ...formData,
-      imageFile: null,
-      imageUrl: '',
-      imageRemoved: true,
-    });
-  }, [formData, imageUploadHook, onChange]);
+  const removeImage = useCallback(
+    (archive: boolean) => {
+      restoredImageFile.current = null;
+      imageUploadHook.handleImageRemove();
+      const next = transitionImage({ type: 'remove', archive });
+      onChange(previous => ({ ...previous, ...imageChangeFields(next.change) }));
+    },
+    [imageUploadHook, onChange, transitionImage]
+  );
+  const hasSavedCover = Boolean(formData.imageUrl);
+  const [removeCoverDialogOpen, setRemoveCoverDialogOpen] = useState(false);
+  const removeCoverOpener = useRef<HTMLElement | null>(null);
+  const handleImageRemove = useCallback(
+    (event?: React.MouseEvent<HTMLElement>) => {
+      if (!hasSavedCover) return removeImage(false);
+      removeCoverOpener.current = event?.currentTarget ?? null;
+      setRemoveCoverDialogOpen(true);
+    },
+    [hasSavedCover, removeImage]
+  );
 
   const handleOpenCropDialog = useCallback(async () => {
-    const remoteCropVersion = ++remoteCropVersionRef.current;
+    const remoteCropVersion = transitionImage({ type: 'load-crop' }).revision;
     const localFile = formData.imageFile ?? imageUploadHook.processedFile;
     if (localFile) {
-      setCropFile(localFile);
-      setIsCropDialogOpen(true);
+      transitionImage({ type: 'open-crop', file: localFile });
       return;
     }
 
     const url = cropSourceUrl;
-    if (!url) return;
+    if (!url) {
+      transitionImage({ type: 'crop-failed', id: remoteCropVersion });
+      return;
+    }
 
     try {
       const response = await fetch(url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
-      if (remoteCropVersion !== remoteCropVersionRef.current) return;
+      if (remoteCropVersion !== imageStateRef.current.revision) return;
       const filename = url.split('/').pop()?.split('?')[0] || 'project-image';
       const file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
-      setCropFile(file);
-      setIsCropDialogOpen(true);
+      transitionImage({ type: 'loaded-crop', id: remoteCropVersion, file });
     } catch (err) {
-      if (remoteCropVersion !== remoteCropVersionRef.current) return;
+      if (remoteCropVersion !== imageStateRef.current.revision) return;
+      transitionImage({ type: 'crop-failed', id: remoteCropVersion });
       notifyError(
         'Could not load image for cropping',
         err instanceof Error ? err.message : 'Try replacing the image and cropping again.'
       );
     }
-  }, [formData.imageFile, imageUploadHook.processedFile, cropSourceUrl]);
+  }, [formData.imageFile, imageUploadHook.processedFile, cropSourceUrl, transitionImage]);
 
-  const handleCropComplete = useCallback(
+  const handleApplyImage = useCallback(
     (file: File) => {
       imageUploadHook.applyProcessedImage(file);
-      setCropFile(file);
-      onChange({
-        ...formData,
-        imageFile: file,
-        imageRemoved: false,
-      });
+      const next = transitionImage({ type: 'apply', file });
+      onChange(previous => ({ ...previous, ...imageChangeFields(next.change) }));
     },
-    [formData, imageUploadHook, onChange]
-  );
-
-  const handleUseOriginalImage = useCallback(
-    (file: File) => {
-      imageUploadHook.applyProcessedImage(file);
-      setCropFile(file);
-      onChange({
-        ...formData,
-        imageFile: file,
-        imageRemoved: false,
-      });
-    },
-    [formData, imageUploadHook, onChange]
+    [imageUploadHook, onChange, transitionImage]
   );
 
   const handleTagsChange = useCallback(
     (tags: Tag[]) => {
       setProjectTags(tags);
-      onChange({ ...formData, tags });
+      onChange(previous => ({ ...previous, tags }));
     },
-    [formData, onChange]
+    [onChange]
   );
 
   const handleDateChange = useCallback(
     (field: keyof ProjectFormValues, value: string) => {
       if (field === 'dateCompleted') {
-        onChange({
-          ...formData,
+        const status = statusForDateChange(
+          value,
+          formData.dateCompleted,
+          formData.status,
+          savedDateCompleted
+        );
+        onChange(previous => ({
+          ...previous,
           dateCompleted: value,
-          status: statusForDateChange(
-            value,
-            formData.dateCompleted,
-            formData.status,
-            savedDateCompleted
-          ),
-        });
+          status,
+        }));
         return;
       }
       handleInputChange(field, value || null);
@@ -225,13 +258,17 @@ const ProjectFormSections = ({
   const colorCountProps = useNumberInput(value => handleInputChange('colorCount', value));
   const widthProps = useNumberInput(value => handleInputChange('width', value));
   const heightProps = useNumberInput(value => handleInputChange('height', value));
-  const isDrawerLayout = layout === 'drawer';
 
   const statusSection = (
     <ProjectStatusSection
+      triggerRef={triggerRef}
       formData={formData}
       isSubmitting={isSubmitting}
       fieldErrors={fieldErrors}
+      completionDateHint={Boolean(
+        hasNewCompletionDate(formData.dateCompleted, savedDateCompleted) &&
+        formData.status === 'completed'
+      )}
       onFieldChange={handleInputChange}
     />
   );
@@ -241,10 +278,8 @@ const ProjectFormSections = ({
       companies={companies}
       artists={artists}
       isSubmitting={isSubmitting}
-      projectTags={projectTags}
       fieldErrors={fieldErrors}
       onFieldChange={handleInputChange}
-      onTagsChange={handleTagsChange}
       onDraftCompany={onDraftCompany}
       onDraftArtist={onDraftArtist}
     />
@@ -252,22 +287,55 @@ const ProjectFormSections = ({
 
   return (
     <>
+      {dialog}
+      <RemoveCoverDialog
+        open={removeCoverDialogOpen}
+        onOpenChange={setRemoveCoverDialogOpen}
+        getReturnFocus={() =>
+          hasSavedCover ? removeCoverOpener.current : document.getElementById('project-image-input')
+        }
+        onRemove={keepInAlbum => {
+          setRemoveCoverDialogOpen(false);
+          removeImage(keepInAlbum);
+        }}
+      />
       <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-        <ProjectTitleSection
-          formData={formData}
-          isSubmitting={isSubmitting}
-          fieldErrors={fieldErrors}
-          onFieldChange={handleInputChange}
-        />
+        <Section label="Basics" flush="always">
+          <ProjectTitleSection
+            formData={formData}
+            isSubmitting={isSubmitting}
+            fieldErrors={fieldErrors}
+            onFieldChange={handleInputChange}
+          />
+          {kitInfoSection}
+        </Section>
       </div>
 
-      {isDrawerLayout ? (
-        <>
-          {statusSection}
-          {kitInfoSection}
-        </>
-      ) : null}
+      <aside className="order-2 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <ProjectCoverImageSection
+          imageUrl={imageUploadHook.preview || formData.imageUrl || ''}
+          isUploading={imageUploadHook.uploading}
+          uploadError={fieldErrors.imageFile || imageUploadHook.error}
+          selectedFileName={imageUploadHook.file?.name}
+          cropFile={cropFile}
+          isCropDialogOpen={isCropDialogOpen}
+          onImageChange={handleImageChange}
+          onImageRemove={handleImageRemove}
+          onCropImage={handleOpenCropDialog}
+          onCropDialogClose={() => transitionImage({ type: 'close-crop' })}
+          onCropComplete={handleApplyImage}
+          onUseOriginalImage={handleApplyImage}
+        />
 
+        {statusSection}
+        <Section label="Tags">
+          <InlineTagManager
+            initialTags={projectTags}
+            onTagsChange={handleTagsChange}
+            className={`[&_button]:min-h-11 ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
+          />
+        </Section>
+      </aside>
       <div className="order-3 min-w-0 lg:order-none lg:col-start-1 lg:row-start-2">
         <ProjectSpecsSection
           formData={formData}
@@ -294,27 +362,6 @@ const ProjectFormSections = ({
           onFieldChange={handleInputChange}
         />
       </div>
-
-      <aside className="order-2 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <ProjectCoverImageSection
-          imageUrl={imageUploadHook.preview || formData.imageUrl || ''}
-          isUploading={imageUploadHook.uploading}
-          uploadError={fieldErrors.imageFile || imageUploadHook.error}
-          selectedFileName={imageUploadHook.file?.name}
-          cropFile={cropFile}
-          isCropDialogOpen={isCropDialogOpen}
-          onImageChange={handleImageChange}
-          onImageRemove={handleImageRemove}
-          onCropImage={handleOpenCropDialog}
-          onCropDialogOpenChange={setIsCropDialogOpen}
-          onCropComplete={handleCropComplete}
-          onUseOriginalImage={handleUseOriginalImage}
-        />
-
-        {isDrawerLayout ? null : statusSection}
-
-        {isDrawerLayout ? null : kitInfoSection}
-      </aside>
     </>
   );
 };

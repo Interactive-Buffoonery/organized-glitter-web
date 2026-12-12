@@ -1,20 +1,22 @@
-import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Link } from 'react-router-dom';
-import { Image as ImageIcon } from 'lucide-react';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { cn } from '@/lib/utils';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
 import { ColoringService, type ColoringPageDTO } from '@/services/pocketbase/coloring.service';
-import {
-  getColoringPageStatusAriaLabel,
-  getColoringPageStatusPresentation,
-  getContactSheetCellVariant,
-} from './coloringPagePresentation';
+import StatusDot from '@/components/shared/StatusDot';
+import { COLORING_PAGE_STATUS_DOT } from '@/utils/statusColors';
+import { getColoringPageStatusAriaLabel } from './coloringPagePresentation';
 
 interface ContactSheetCellProps {
   bookId: string;
   page: ColoringPageDTO;
   returnTo: string;
   isMysteryBook?: boolean;
+  latestPhoto?: string;
+  featured?: boolean;
+  id?: string;
+  onOpenPage?: (pageId: string) => void;
+  gridView?: { filter: string; expanded: boolean };
 }
 
 export function ContactSheetCell({
@@ -22,80 +24,73 @@ export function ContactSheetCell({
   page,
   returnTo,
   isMysteryBook = false,
+  latestPhoto,
+  featured = false,
+  id,
+  gridView,
+  onOpenPage,
 }: ContactSheetCellProps) {
-  const [leadPhoto] = ColoringService.getPagePhotoUrls(page, '320x420');
-  const variant = getContactSheetCellVariant(page, isMysteryBook);
-  const status = getColoringPageStatusPresentation(page.status);
-  const StatusIcon = status.Icon;
-  const statusLabel = getColoringPageStatusAriaLabel(page.status);
-  const showPhoto = leadPhoto && (variant === 'photo' || variant === 'mystery-revealed');
-  const isMysteryUnrevealed = variant === 'mystery-unrevealed';
-
+  const hidden = isMysteryBook && !page.revealedSubject?.trim();
+  const photo = hidden
+    ? undefined
+    : ColoringService.getPagePhotoUrls(page, '480x600f')[0] || latestPhoto;
   return (
     <Link
+      id={id}
+      onClick={event => {
+        if (
+          event.button === 0 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        ) {
+          onOpenPage?.(page.id);
+        }
+      }}
+      state={gridView ? { bookGrid: { ...gridView, pageId: page.id } } : undefined}
       to={getColoringPageDetailPath(bookId, page.id, returnTo)}
       className={cn(
-        'glow-hover focus-visible:ring-ring group relative block aspect-[3/4] overflow-hidden rounded-md border-b-2 transition duration-200 focus-visible:ring-2 focus-visible:outline-none',
-        'hover:-translate-y-0.5',
-        status.edgeClassName,
-        isMysteryUnrevealed ? 'bg-card' : 'bg-muted/30'
+        'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',
+        featured ? 'flex min-w-0 items-center gap-2.5' : 'block min-w-11 scroll-mt-24'
       )}
-      aria-label={`Open page ${page.pageNumber}. ${statusLabel}${
-        isMysteryUnrevealed ? '. Mystery unrevealed.' : ''
-      }`}
+      aria-label={`${featured ? 'View' : 'Open'} page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${hidden ? '. Mystery unrevealed.' : ''}`}
     >
-      {showPhoto ? (
-        <PrivateFileImage
-          src={leadPhoto}
-          alt=""
-          className="size-full object-cover"
-          loading="lazy"
-        />
-      ) : isMysteryUnrevealed ? (
-        <div className="flex size-full items-center justify-center">
-          <span className="text-primary/85 font-handwritten text-5xl leading-none font-semibold md:text-6xl">
-            {page.pageNumber}
-          </span>
+      <span
+        className={cn(
+          'border-border/60 bg-card relative block aspect-[3/4] min-h-11 overflow-hidden rounded-lg border',
+          featured && 'w-9 shrink-0'
+        )}
+      >
+        {photo ? (
+          <PrivateFileImage src={photo} alt="" className="size-full object-cover" loading="lazy" />
+        ) : (
           <span
-            aria-hidden="true"
-            className="text-primary/10 font-handwritten absolute top-3 right-3 text-7xl leading-none font-bold"
+            className={cn(
+              'text-muted-foreground font-handwritten absolute inset-0 grid place-items-center',
+              featured ? 'text-xl' : 'text-3xl'
+            )}
           >
-            *
-          </span>
-        </div>
-      ) : (
-        <div className="text-muted-foreground/70 flex size-full flex-col items-center justify-center gap-2">
-          <span className="font-handwritten text-5xl leading-none font-semibold md:text-6xl">
             {page.pageNumber}
           </span>
-          <ImageIcon className="size-4" aria-hidden="true" />
-        </div>
-      )}
-
-      <span
-        className={cn(
-          'absolute bottom-2 left-2 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums',
-          showPhoto
-            ? 'bg-background/80 text-foreground shadow-sm backdrop-blur-sm'
-            : 'text-foreground/80 bg-transparent'
         )}
-      >
-        {page.pageNumber}
-      </span>
-
-      <span
-        className={cn(
-          'bg-background/80 absolute right-2 bottom-2 rounded-full p-1 shadow-sm backdrop-blur-sm',
-          status.textClassName
+        {photo && !featured && (
+          <span className="bg-background/90 text-foreground absolute bottom-1 left-1 rounded px-1 py-0.5 text-xs font-semibold">
+            {page.pageNumber}
+          </span>
         )}
-        title={status.label}
-        aria-label={statusLabel}
-      >
-        <StatusIcon className="size-3.5" aria-hidden="true" />
+        {!featured && (
+          <StatusDot
+            dotClassName={
+              page.status === 'not_started'
+                ? 'border-muted-foreground bg-card border'
+                : COLORING_PAGE_STATUS_DOT[page.status]
+            }
+            className="ring-card absolute top-2 right-2 ring-2"
+          />
+        )}
       </span>
-
-      <span className="sr-only">{status.label}</span>
-      {isMysteryUnrevealed ? <span className="sr-only">Mystery unrevealed</span> : null}
+      {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}
     </Link>
   );
 }

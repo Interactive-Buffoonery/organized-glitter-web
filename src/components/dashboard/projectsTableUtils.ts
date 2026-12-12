@@ -1,5 +1,5 @@
-import type { ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
+import type { ProjectType } from '@/types/project';
 import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -44,9 +44,18 @@ const firstAvailable = (candidates: LifecycleCandidate[]): LifecycleDate | null 
   return null;
 };
 
-export const getLifecycleDate = (project: ProjectType): LifecycleDate | null => {
+export const getLifecycleDate = (
+  project: ProjectType,
+  sortField?: DashboardValidSortField
+): LifecycleDate | null => {
   const added: LifecycleCandidate = { label: 'Added', date: project.createdAt };
   const purchased: LifecycleCandidate = { label: 'Purchased', date: project.datePurchased };
+
+  if (sortField === 'date_purchased') {
+    const purchasedDate = firstAvailable([purchased]);
+    if (purchasedDate) return purchasedDate;
+  }
+
   const received: LifecycleCandidate = { label: 'Received', date: project.dateReceived };
   const started: LifecycleCandidate = { label: 'Started', date: project.dateStarted };
   const finished: LifecycleCandidate = { label: 'Finished', date: project.dateCompleted };
@@ -70,49 +79,5 @@ export const getLifecycleDate = (project: ProjectType): LifecycleDate | null => 
       return firstAvailable([finished, started, received, purchased, added]);
     default:
       return firstAvailable([purchased, added]);
-  }
-};
-
-export interface GridMetadataLine {
-  text: string;
-  tabularNums: boolean;
-}
-
-const EMPTY_METADATA: GridMetadataLine = { text: '', tabularNums: false };
-
-const lifecycleAsMetadata = (project: ProjectType): GridMetadataLine => {
-  const lifecycle = getLifecycleDate(project);
-  if (!lifecycle) return EMPTY_METADATA;
-  return { text: `${lifecycle.label} ${lifecycle.value}`, tabularNums: true };
-};
-
-export const getGridMetadataLine = (
-  project: ProjectType,
-  sortField: DashboardValidSortField
-): GridMetadataLine => {
-  switch (sortField) {
-    case 'company':
-      return project.company ? { text: project.company, tabularNums: false } : EMPTY_METADATA;
-    case 'artist': {
-      const artist = project.artist && project.artist !== '-' ? project.artist : null;
-      return artist ? { text: artist, tabularNums: false } : EMPTY_METADATA;
-    }
-    case 'width':
-      return typeof project.width === 'number' && typeof project.height === 'number'
-        ? { text: `${project.width}×${project.height}`, tabularNums: true }
-        : EMPTY_METADATA;
-    case 'last_updated':
-    case 'date_purchased':
-    case 'date_finished':
-    case 'date_started':
-    case 'date_received':
-    case 'kit_name':
-    case 'status':
-      return lifecycleAsMetadata(project);
-    default: {
-      const exhaustiveCheck: never = sortField;
-      void exhaustiveCheck;
-      return lifecycleAsMetadata(project);
-    }
   }
 };

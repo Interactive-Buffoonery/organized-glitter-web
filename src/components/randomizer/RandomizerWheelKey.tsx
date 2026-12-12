@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ListOrdered } from 'lucide-react';
 
+import { StatusPill } from '@/components/shared/StatusPill';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -135,8 +136,14 @@ function WheelKeyRows({
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{target.title}</span>
             {(target.subtitle || target.statusLabel) && (
-              <span className="text-muted-foreground block truncate text-xs">
-                {[target.subtitle, target.statusLabel].filter(Boolean).join(' | ')}
+              <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1 text-xs">
+                {target.subtitle && <span className="truncate">{target.subtitle}</span>}
+                {target.statusLabel && (
+                  <StatusPill
+                    label={target.statusLabel}
+                    dotClassName={target.statusDotClassName ?? 'bg-muted-foreground'}
+                  />
+                )}
               </span>
             )}
           </span>

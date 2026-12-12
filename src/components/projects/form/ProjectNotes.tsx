@@ -1,11 +1,14 @@
+import { extractVisibleNoteText, isLegacyHtmlNote } from '@/utils/progressNoteContent';
 import { useState } from 'react';
-import { logger } from '@/utils/logger';
+import { createLogger } from '@/utils/logger';
 import FormField from './FormField';
 import { Pencil } from 'lucide-react';
 import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
 import MarkdownContent from '@/components/notes/MarkdownContent';
 import type { MarkdownString } from '@/types/markdown';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
+
+const logger = createLogger('ProjectNotes');
 
 interface ProjectNotesProps {
   notes: MarkdownString;
@@ -21,14 +24,14 @@ interface ProjectNotesProps {
    *   pencil in the top-right corner. Parent must apply `group/notes` to
    *   scope the hover.
    */
-  variant?: 'default' | 'inline';
+  variant?: 'default' | 'inline' | 'pinned';
   formLabel?: string;
   placeholder?: string;
   ariaLabel?: string;
   emptyPlaceholder?: string;
 }
 
-const getEmptyPlaceholder = (variant: 'default' | 'inline', emptyPlaceholder?: string) =>
+const getEmptyPlaceholder = (variant: 'default' | 'inline' | 'pinned', emptyPlaceholder?: string) =>
   emptyPlaceholder ??
   (variant === 'inline'
     ? 'No notes yet. Click the pencil to add some thoughts.'
@@ -63,6 +66,7 @@ const ProjectNotes = ({
   const [restoredNotes] = useState(restored);
   const [isEditing, setIsEditing] = useState(restoredNotes !== undefined);
   const [editableNotes, setEditableNotes] = useState(restoredNotes ?? notes ?? '');
+  const [expanded, setExpanded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Form-mode (controlled by parent)
@@ -102,10 +106,19 @@ const ProjectNotes = ({
     }
   };
 
+  const hasLegacyHtml = isLegacyHtmlNote(notes);
+  const legacyMessage = (
+    <p className="text-muted-foreground">
+      This note uses an older format. Edit it to view or update its contents.
+    </p>
+  );
+
   if (readOnly) {
     return (
       <div>
-        {notes ? (
+        {variant === 'pinned' && hasLegacyHtml ? (
+          legacyMessage
+        ) : notes ? (
           <MarkdownContent content={notes} />
         ) : (
           <span className="text-muted-foreground italic">
@@ -148,12 +161,50 @@ const ProjectNotes = ({
     );
   }
 
+  if (variant === 'pinned') {
+    const long = extractVisibleNoteText(notes).length > 200 || notes.split('\n').length > 5;
+    return (
+      <div className="relative text-sm">
+        <button
+          type="button"
+          onClick={handleEdit}
+          aria-label={notes.trim() ? 'Edit notes' : 'Add note'}
+          className={
+            notes.trim()
+              ? `${TEXT_LINK_CLASSES} absolute -top-12 right-0 min-h-11 px-2`
+              : `${TEXT_LINK_CLASSES} min-h-11`
+          }
+        >
+          {notes.trim() ? 'Edit' : 'Add note'}
+        </button>
+        {hasLegacyHtml ? (
+          legacyMessage
+        ) : notes.trim() ? (
+          <>
+            <div className={long && !expanded ? 'line-clamp-5' : undefined}>
+              <MarkdownContent content={notes} className="text-sm" />
+            </div>
+            {long && (
+              <button
+                type="button"
+                className={`${TEXT_LINK_CLASSES} min-h-11`}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? 'Show less' : 'Show more'}
+              </button>
+            )}
+          </>
+        ) : null}
+      </div>
+    );
+  }
+
   if (variant === 'inline') {
     // Pencil top-right. Hover-revealed when notes exist (markdown is the
     // primary content); always visible when empty (the affordance IS the
     // primary content, since the placeholder copy points at it).
     const hasNotes = !!notes.trim();
-    const hasLegacyHtml = /^<\/?[a-z][a-z0-9-]*(?:\s[^<>]*|\/?)>/i.test(notes.trim());
     const emptyEditButtonClass =
       'text-muted-foreground hover:bg-muted/60 hover:text-foreground grid size-7 shrink-0 place-items-center rounded-md transition-colors pointer-coarse:size-11';
 

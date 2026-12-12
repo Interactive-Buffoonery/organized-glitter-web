@@ -1,3 +1,4 @@
+import { StatusPill } from '@/components/shared/StatusPill';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -7,13 +8,12 @@ import { Progress } from '@/components/ui/progress';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
-import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import type { ColoringSortDirection, ColoringSortField } from '@/contexts/ColoringFilterContext';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
 import ColoringBookListRow from './ColoringBookListRow';
 import {
-  formatColoringCompletionPercent,
   getColoringActivityLabel,
   getColoringBookFormatLabel,
   getColoringProgressLabel,
@@ -99,7 +99,7 @@ function ColoringBooksTableComponent({
       </div>
 
       <div className="bg-card hidden overflow-x-auto rounded-xl border lg:block">
-        <table className="min-w-[64rem] caption-bottom text-sm">
+        <table className="w-full min-w-[64rem] caption-bottom text-sm">
           <TableHeader>
             <TableRow>
               {TABLE_COLUMNS.map(column => (
@@ -128,8 +128,9 @@ function ColoringBooksTableComponent({
                 <TableRow key={book.id} className="cursor-pointer">
                   <TableCell>
                     <Link
+                      id={`library-item-book-table-cover-${book.id}`}
                       to={getColoringBookDetailPath(book.id, returnTo)}
-                      state={{ returnTo }}
+                      state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
                       aria-label={`Open coloring book ${book.title}`}
                       className="bg-muted focus-visible:ring-ring block h-12 w-10 overflow-hidden rounded-md focus-visible:ring-2 focus-visible:outline-none"
                     >
@@ -149,8 +150,9 @@ function ColoringBooksTableComponent({
                   </TableCell>
                   <TableCell>
                     <Link
+                      id={`library-item-book-table-title-${book.id}`}
                       to={getColoringBookDetailPath(book.id, returnTo)}
-                      state={{ returnTo }}
+                      state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
                       className="focus-visible:ring-ring block focus-visible:ring-2 focus-visible:outline-none"
                     >
                       <span className="line-clamp-1 font-medium">{book.title}</span>
@@ -162,14 +164,10 @@ function ColoringBooksTableComponent({
                     </Link>
                   </TableCell>
                   <TableCell className="text-center">
-                    <span
-                      className={cn(
-                        'inline-flex rounded-full px-3 py-1 text-xs font-medium',
-                        getColoringBookStatusColor(book.status)
-                      )}
-                    >
-                      {getColoringBookStatusLabel(book.status)}
-                    </span>
+                    <StatusPill
+                      label={getColoringBookStatusLabel(book.status)}
+                      dotClassName={COLORING_BOOK_STATUS_DOT[book.status]}
+                    />
                   </TableCell>
                   <TableCell>{getColoringBookFormatLabel(book)}</TableCell>
                   <TableCell>{getColoringPublisherLabel(book)}</TableCell>
@@ -178,9 +176,6 @@ function ColoringBooksTableComponent({
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="text-muted-foreground">
                           {getColoringProgressLabel(book)}
-                        </span>
-                        <span className="tabular-nums">
-                          {formatColoringCompletionPercent(book)}
                         </span>
                       </div>
                       <Progress

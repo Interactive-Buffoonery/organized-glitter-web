@@ -32,10 +32,15 @@ export const useProgressNoteForm = ({
   onSubmit,
   onSuccess,
   disabled = false,
+  initialDate,
+  initialContent = '',
+  editing = false,
 }: UseProgressNoteFormProps) => {
   const userTimezone = useUserTimezone();
-  const [date, setDate] = useState<string>(() => getCurrentDateInUserTimezone(userTimezone));
-  const [content, setContent] = useState('');
+  const [date, setDate] = useState<string>(
+    () => initialDate ?? getCurrentDateInUserTimezone(userTimezone)
+  );
+  const [content, setContent] = useState(initialContent);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageAnnouncement, setImageAnnouncement] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -47,15 +52,15 @@ export const useProgressNoteForm = ({
     useProgressImageCompression();
 
   const resetForm = useCallback(() => {
-    setContent('');
+    setContent(initialContent);
     setImageFile(null);
     setImageAnnouncement(null);
     setCropFile(null);
     setIsCropDialogOpen(false);
-    setDate(getCurrentDateInUserTimezone(userTimezone));
+    setDate(initialDate ?? getCurrentDateInUserTimezone(userTimezone));
     setErrors({});
     resetCompressionState();
-  }, [resetCompressionState, userTimezone]);
+  }, [initialContent, initialDate, resetCompressionState, userTimezone]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -82,13 +87,17 @@ export const useProgressNoteForm = ({
       try {
         const noteDataToSubmit: SubmitProgressNoteData = {
           date: date,
-          content: content.trim(),
+          content: editing ? content : content.trim(),
           imageFile: imageFile || undefined,
         };
 
         const saved = await onSubmit(noteDataToSubmit);
         if (!saved) {
-          setErrors({ form: 'Could not add the progress note. Please try again.' });
+          setErrors({
+            form: editing
+              ? 'Could not save the progress note. Please try again.'
+              : 'Could not add the progress note. Please try again.',
+          });
           return;
         }
         resetForm();
@@ -104,7 +113,7 @@ export const useProgressNoteForm = ({
         setIsSubmitting(false);
       }
     },
-    [date, content, imageFile, onSubmit, onSuccess, resetForm, errors.image]
+    [date, content, editing, imageFile, onSubmit, onSuccess, resetForm, errors.image]
   );
 
   const handleImageChange = useCallback(

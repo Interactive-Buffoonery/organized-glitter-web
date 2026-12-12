@@ -201,8 +201,8 @@ Rules:
 
 - The first group in a panel gets `isFirst` (no top divider). Every other
   group gets the divider above it.
-- Section labels are sentence-case Karla, `text-sm font-semibold tracking-tight`,
-  prefixed with a 2px by 22px primary dash via `SectionHeading`.
+- Section labels are sentence-case Karla, `text-base font-semibold tracking-tight`,
+  rendered through `SectionHeading` with no decorative marker.
 - Inside the panel, wrap groups in a parent `<div className="space-y-6">` for
   the spacing between groups; `Section` adds the `pt-6` itself when `!isFirst`.
 - If the panel only holds one logical group (e.g. a single chart, a single
@@ -234,7 +234,7 @@ If you need a sticky toolbar that's not a save bar (e.g. a bulk-action bar on
 the dashboard), copy the same outer markup:
 
 ```tsx
-<div className="border-border bg-background/95 sticky bottom-0 z-10 mt-6 border-t pt-4 pb-4 backdrop-blur max-lg:bottom-[var(--bottom-nav-total-height)] lg:pb-[calc(1rem+env(safe-area-inset-bottom))]">
+<div className="border-border bg-background/95 sticky bottom-0 z-10 mt-6 border-t pb-4 pt-4 backdrop-blur max-lg:bottom-[var(--bottom-nav-total-height)] lg:pb-[calc(1rem+env(safe-area-inset-bottom))]">
   …toolbar contents…
 </div>
 ```
@@ -549,7 +549,7 @@ and a library snapshot. Mostly flat; glass is reserved for the right rail.
   diamond painting / coloring activity list stays on the left, and the quick
   links + library snapshot rail sits on the right.
 - Section heading ("In progress") follows the **Section-Heading-Style Rule**:
-  lowercase `text-sm font-semibold` with a 2px primary dash. No glass wrappers
+  plain sentence-case `text-base font-semibold`. No glass wrappers
   around the activity list or list rows.
 - `OverviewRightRail` is the one glass region on the page (sidebar / grouped
   quick links and snapshot, per **Glass-As-Region-Not-Card**).
@@ -567,7 +567,7 @@ Coloring book detail is a cover-led library page.
   status is a small primary chip on the cover.
 - The Pages grid is dense and flat. Page cards are small navigation affordances,
   not standalone panels.
-- Details, tags, and notes use `SectionHeading` region markers plus hairline
+- Details, tags, and notes use `SectionHeading` region headings plus hairline
   lists or inline editing, not nested cards.
 
 ### Coloring page detail
@@ -619,9 +619,12 @@ For public marketing and utility surfaces:
 - `.agents/skills/shadcn-alertdialogaction-variant-prop-ignored/`: the
   destructive-confirm workaround
 
-Coloring page Color Codes & Swatches uses the existing control panel below
-Mediums, with the usual section heading and divider. Thumbnails and plain-text
-notes remain flat within that region. No additional panel or navigation is added.
+Coloring page colors use a read-only Colors summary in the control panel below
+Mediums, with the usual section heading and divider. Editing happens on a
+separate colors screen, a single flat Color key section with a Color strip |
+Swatches tab control under its heading and the color rows below. Each tab shows
+its photos one at a time at full width (up to 75vh, `object-contain`) with a
+"1 of N" pager, and a count badge when it has photos.
 
 ## Destructive colors in Dark mode
 

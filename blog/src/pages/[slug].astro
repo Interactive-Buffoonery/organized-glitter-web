@@ -23,8 +23,6 @@ const isSupportPage = !post.publishedAt;
 >
   <div class:list={['post-page', { 'support-page': isSupportPage }]}>
     <article class:list={['post-paper', { 'support-paper': isSupportPage }]}>
-      <span class="paper-tape paper-tape-left" aria-hidden="true"></span>
-      <span class="paper-tape paper-tape-right" aria-hidden="true"></span>
       <a class="back-link" href="/updates/">All updates</a>
       <header class="post-heading">
         {post.publishedAt && <time datetime={post.publishedAt}>{formatEditorialDate(post.displayDate)}</time>}

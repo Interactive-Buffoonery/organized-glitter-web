@@ -24,10 +24,14 @@ concurrency:
 jobs:
   scope:
     name: Select CI scope
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       base_sha: ${{ steps.scope.outputs.base_sha }}
+      reused_run: ${{ steps.reuse.outputs.reused_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,9 +49,18 @@ jobs:
           CI_HEAD_SHA: ${{ github.sha }}
           CI_TARGET_BRANCH: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         run: node scripts/ci-scope.mjs
+      - name: Reuse merge queue validation
+        id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && !github.event.created && !github.event.forced
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_BASE_SHA: ${{ steps.scope.outputs.base_sha }}
+        run: node scripts/ci-merge-group-proof.mjs
 
   static-checks:
     name: Static checks
+    needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -61,6 +74,8 @@ jobs:
 
   unit-tests:
     name: Unit and server tests
+    needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -75,6 +90,7 @@ jobs:
   react-doctor:
     name: React review
     needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -111,9 +127,28 @@ jobs:
       - name: Scan publication inputs, history, tree, and output
         run: pnpm test:publication
 
-  complete-pr:
-    name: Complete PR validation
+  browser-image:
+    name: Resolve Playwright image
     needs: scope
+    if: needs.scope.outputs.reused_run == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-project
+      - name: Resolve the image for the locked Playwright version
+        id: image
+        run: node scripts/resolve-playwright-image.mjs
+
+  backend-validation:
+    name: Validate backend
+    needs: scope
+    if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -131,10 +166,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-project
-      - name: Install lockfile-matched browsers and system libraries
-        run: pnpm exec playwright install --with-deps chromium webkit
-      - name: Run backend and browser PR phases
-        run: pnpm test:pr:ci
+      - name: Run isolated validation phase
+        run: pnpm test:pr:ci --phase=backend
       - name: Summarize phase outcomes without runtime artifacts
         if: always()
         shell: bash
@@ -144,6 +177,74 @@ jobs:
               cat "$report" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
+
+  validation-phase:
+    name: Validate ${{ matrix.phase }}
+    strategy:
+      fail-fast: false
+      matrix:
+        phase:
+          - built-app
+          - browser-smoke
+          - protected-file-browser
+          - blog-browser
+    needs: [scope, browser-image]
+    if: needs.scope.outputs.reused_run == ''
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ needs.browser-image.outputs.image }}
+      options: --init --shm-size=1g
+    timeout-minutes: 60
+    env:
+      VALIDATION_BASE_REF: ${{ needs.scope.outputs.base_sha }}
+      APP_TEST_ENV: test
+      VITE_POCKETBASE_URL: http://127.0.0.1:8090
+      VITE_APP_URL: http://127.0.0.1:3000
+      VITE_PUBLIC_POSTHOG_KEY: ''
+      VITE_PUBLIC_POSTHOG_HOST: ''
+      REACT_DOCTOR_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Allow Git access to the mounted checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: ./.github/actions/setup-project
+      - name: Run isolated validation phase
+        run: pnpm test:pr:ci --phase=${{ matrix.phase }}
+      - name: Summarize phase outcomes without runtime artifacts
+        if: always()
+        shell: bash
+        run: |
+          for report in .tmp/local-validation/*-ci/report.md; do
+            if [ -f "$report" ]; then
+              cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+  complete-pr:
+    name: Complete PR validation
+    if: always()
+    needs: [scope, backend-validation, validation-phase]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every validation phase to pass
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          BACKEND_RESULT: ${{ needs.backend-validation.result }}
+          VALIDATION_RESULT: ${{ needs.validation-phase.result }}
+          REUSED_RUN: ${{ needs.scope.outputs.reused_run }}
+        shell: bash
+        run: |
+          expected=success
+          if [[ -n "$REUSED_RUN" ]]; then
+            [[ "$REUSED_RUN" =~ ^[1-9][0-9]*$ ]] || exit 1
+            expected=skipped
+          fi
+          test "$SCOPE_RESULT" = success && test "$BACKEND_RESULT" = "$expected" && test "$VALIDATION_RESULT" = "$expected"
 
   result:
     name: CI result
@@ -159,3 +260,19 @@ jobs:
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: node scripts/ci-result.mjs
+      - name: Write merge queue comparison receipt
+        id: receipt
+        if: github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/dev'
+        continue-on-error: true
+        env:
+          CI_BASE_SHA: ${{ needs.scope.outputs.base_sha }}
+        run: node scripts/ci-merge-group-proof.mjs write
+      - name: Save merge queue comparison receipt
+        if: steps.receipt.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-merge-group-receipt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-merge-group-receipt.json
+          if-no-files-found: error
+          retention-days: 2

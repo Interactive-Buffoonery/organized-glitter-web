@@ -35,7 +35,9 @@ import type {
   ColoringStatsSummaryResponse,
   CompletionsByMonthResponse,
   CompletionsYearlyResponse,
+  StatsMonthFinish,
 } from '@/types/stats';
+import { monthDateRange } from '@/utils/stats';
 
 const coloringLogger = createLogger('ColoringService');
 
@@ -632,12 +634,19 @@ export class ColoringService {
 
   static async updatePage(
     pageId: string,
-    patch: UpdateColoringPageInput
+    patch: UpdateColoringPageInput,
+    expectedUpdatedAt?: string
   ): Promise<ColoringPageDTO> {
     return ErrorHandler.handleAsync(async () => {
       const nextPatch = { ...patch };
       const payload = toPayload(nextPatch as Record<string, unknown>);
-      const record = await pb.collection(Collections.ColoringPages).update(pageId, payload);
+      const pages = pb.collection(Collections.ColoringPages);
+      const record =
+        expectedUpdatedAt === undefined
+          ? await pages.update(pageId, payload)
+          : await pages.update(pageId, payload, {
+              headers: { 'X-OG-Expected-Page-Updated': expectedUpdatedAt },
+            });
       return toPageDTO(record);
     }, 'Coloring.updatePage');
   }
@@ -675,6 +684,52 @@ export class ColoringService {
         query: { year },
       });
     }, 'Coloring.getCompletionsByMonth');
+  }
+
+  static async getCompletedPagesInMonth(
+    userId: string,
+    year: number,
+    month: number
+  ): Promise<StatsMonthFinish[]> {
+    return ErrorHandler.handleAsync(async () => {
+      const { start, end } = monthDateRange(year, month);
+      const items = await pb.collection(Collections.ColoringPages).getFullList<
+        ColoringPagesResponse<{
+          book?: Pick<ColoringBooksResponse, 'title'>;
+          mediums?: { name: string }[];
+        }>
+      >({
+        batch: 100,
+        filter: pb.filter(
+          'book.user = {:userId} && status = {:status} && completed_at >= {:start} && completed_at < {:end}',
+          { userId, status: 'completed', start, end }
+        ),
+        expand: 'book,mediums',
+        fields:
+          'id,page_number,revealed_subject,photos,started_at,completed_at,expand.book.title,expand.mediums.name',
+        sort: '-completed_at,page_number,id',
+        requestKey: null,
+      });
+      return items.map(page => {
+        const photo = page.photos?.[0];
+        return {
+          id: page.id,
+          craft: 'coloring' as const,
+          title: page.revealed_subject?.trim() || `Page ${page.page_number}`,
+          detail: [
+            page.expand?.book?.title ?? '',
+            (page.expand?.mediums ?? []).map(medium => medium.name).join(', '),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          startedOn: normalizeDateOnlyValue(page.started_at) || null,
+          completedOn: normalizeDateOnlyValue(page.completed_at),
+          imageUrl: photo
+            ? resolveFileUrl(Collections.ColoringPages, page.id, photo, '480x600f') || null
+            : null,
+        };
+      });
+    }, 'Coloring.getCompletedPagesInMonth');
   }
 
   static async getCompletionsYearly(): Promise<CompletionsYearlyResponse> {

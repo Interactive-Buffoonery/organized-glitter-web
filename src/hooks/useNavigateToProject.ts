@@ -52,7 +52,6 @@ import { usePostHog } from '@posthog/react';
 import { createLogger } from '@/utils/logger';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import type { ProjectDTO } from '@/services/types';
-import type { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
 
 const logger = createLogger('useNavigateToProject');
 
@@ -91,12 +90,7 @@ interface NavigateToProjectOptions {
     fromStatus?: string;
     position?: number;
   };
-  /**
-   * Snapshot of the dashboard filter/sort/pagination state at the moment the
-   * user navigated. Forwarded to the project detail page so the back button
-   * can hand it back to the dashboard and restore the same view.
-   */
-  dashboardContext?: DashboardFilterContext;
+  fromLibrary?: boolean;
 }
 
 /**
@@ -115,7 +109,7 @@ export const useNavigateToProject = () => {
         successMessage,
         showLoadingFeedback,
         analytics,
-        dashboardContext,
+        fromLibrary,
       } = options;
 
       const sessionIdentity = captureSessionIdentity();
@@ -144,15 +138,12 @@ export const useNavigateToProject = () => {
           });
         }
 
-        // Create navigation state with optimistic data + dashboard snapshot.
-        // The detail page forwards `dashboardContext` to its back button so
-        // returning to /dashboard restores filters, sort, page, and scroll.
         const navigationState = {
           fromNavigation: true,
           projectId,
           projectData,
           timestamp: Date.now(),
-          dashboardContext,
+          from: fromLibrary ? 'library' : undefined,
         };
 
         // Perform navigation with optimistic state
@@ -189,6 +180,8 @@ export const useNavigateToProject = () => {
             state: navigationState,
           });
         }
+
+        if (fromLibrary) return { success: true, projectId };
 
         // Add verification to check if navigation actually happened
         setTimeout(() => {

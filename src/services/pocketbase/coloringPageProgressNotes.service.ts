@@ -1,3 +1,4 @@
+import type { ProgressNoteChanges } from '@/types/project';
 /**
  * Coloring page progress notes service.
  * Mirrors diamond progress notes, but scopes records to a coloring page.
@@ -38,6 +39,7 @@ interface ExpandedEntityRecord {
 interface ExpandedColoringBookRecord {
   id: string;
   title?: string;
+  cover_image?: string;
   expand?: {
     publisher?: ExpandedEntityRecord;
     illustrator?: ExpandedEntityRecord;
@@ -63,6 +65,7 @@ export interface ColoringPageProgressNoteListItem extends ColoringPageProgressNo
     pageNumber?: number;
     bookId?: string;
     bookTitle?: string;
+    bookCoverFilename?: string;
     publisher?: string;
     illustrator?: string;
   };
@@ -146,6 +149,7 @@ function toColoringPageProgressNoteListItem(
           pageNumber: expandedPage.page_number,
           bookId: expandedBook?.id ?? expandedPage.book,
           bookTitle: expandedBook?.title,
+          bookCoverFilename: expandedBook?.cover_image || undefined,
           publisher: expandedBook?.expand?.publisher?.name,
           illustrator: expandedBook?.expand?.illustrator?.name,
         }
@@ -209,7 +213,7 @@ export class ColoringPageProgressNotesService {
   }
 
   static async listAllForUser(
-    options: Omit<ColoringPageProgressNotesListOptions, 'page' | 'perPage'>
+    options: Omit<ColoringPageProgressNotesListOptions, 'page' | 'perPage'> & { feedOnly?: boolean }
   ): Promise<ColoringPageProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
       const filters = [pb.filter('user = {:userId}', { userId: options.userId })];
@@ -231,11 +235,45 @@ export class ColoringPageProgressNotesService {
         .getFullList<ColoringPageProgressNoteRecord>({
           filter: filters.filter(Boolean).join(' && '),
           sort: '-date,-created',
-          expand: 'page,page.book,page.book.publisher,page.book.illustrator',
+          ...(options.feedOnly
+            ? {
+                fields:
+                  'id,date,created,updated,content,image,page,expand.page.id,expand.page.book,expand.page.page_number,expand.page.expand.book.id,expand.page.expand.book.title,expand.page.expand.book.cover_image',
+              }
+            : {}),
+          expand: options.feedOnly
+            ? 'page,page.book'
+            : 'page,page.book,page.book.publisher,page.book.illustrator',
         });
 
       return notes.map(toColoringPageProgressNoteListItem);
     }, 'ColoringPageProgressNotes.listAllForUser');
+  }
+
+  static async listLatestImagesForBook(options: {
+    userId: string;
+    bookId: string;
+  }): Promise<Record<string, string>> {
+    return ErrorHandler.handleAsync(async () => {
+      // ponytail: uncapped so no page loses its thumbnail; rows are id/page/image only.
+      // Switch to a per-page latest-image query if books carry thousands of photo notes.
+      const notes = await pb
+        .collection(Collections.ColoringPageProgressNotes)
+        .getFullList<Pick<ColoringPageProgressNoteRecord, 'id' | 'page' | 'image'>>({
+          filter: pb.filter("user = {:userId} && page.book = {:bookId} && image != ''", options),
+          sort: '-date,-created,-id',
+          fields: 'id,page,image',
+        });
+
+      const images: Record<string, string> = {};
+      for (const note of notes) {
+        images[note.page] ??= getFileUrl(
+          { id: note.id, collectionName: Collections.ColoringPageProgressNotes },
+          note.image
+        );
+      }
+      return images;
+    }, 'ColoringPageProgressNotes.listLatestImagesForBook');
   }
 
   static async listByPage(pageId: string): Promise<ColoringPageProgressNoteDTO[]> {
@@ -345,12 +383,20 @@ export class ColoringPageProgressNotesService {
     noteId: string,
     content: MarkdownString
   ): Promise<ColoringPageProgressNoteDTO> {
+    return this.update(noteId, { content });
+  }
+
+  static async update(
+    noteId: string,
+    { imageFile, ...fields }: ProgressNoteChanges
+  ): Promise<ColoringPageProgressNoteDTO> {
     return ErrorHandler.handleAsync(async () => {
+      const payload = imageFile ? { ...fields, image: imageFile } : fields;
       const record = await pb
         .collection(Collections.ColoringPageProgressNotes)
-        .update(noteId, { content });
+        .update(noteId, payload);
       return toColoringPageProgressNoteDTO(record as unknown as ColoringPageProgressNoteRecord);
-    }, 'ColoringPageProgressNotes.updateContent');
+    }, 'ColoringPageProgressNotes.update');
   }
 
   static async delete(noteId: string): Promise<void> {

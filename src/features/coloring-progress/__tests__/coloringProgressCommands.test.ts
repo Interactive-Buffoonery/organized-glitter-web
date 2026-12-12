@@ -5,6 +5,7 @@ import {
   applyColoringPageOptimisticPatch,
   assertColoringPageLifecycleDateRange,
   buildColoringPagePatch,
+  getColoringPageCommandEffects,
   getColoringPageLifecycleDateRangeError,
 } from '../coloringProgressCommands';
 
@@ -30,6 +31,9 @@ describe('coloring progress commands', () => {
     expect(buildColoringPagePatch({ type: 'set-status', status: 'completed' })).toEqual({
       status: 'completed',
     });
+    expect(
+      buildColoringPagePatch({ type: 'set-status', status: 'in_progress', completedAt: '' })
+    ).toEqual({ status: 'in_progress', completed_at: '' });
     expect(
       buildColoringPagePatch({ type: 'set-completed-date', completedAt: '2026-04-20' })
     ).toEqual({
@@ -58,14 +62,6 @@ describe('coloring progress commands', () => {
   it('rejects lifecycle dates where completion is before start', () => {
     expect(
       getColoringPageLifecycleDateRangeError(
-        '2026-04-10',
-        '2026-04-01',
-        'completedAt',
-        '2026-10-04'
-      )
-    ).toBe('Completed date cannot be before started date.');
-    expect(
-      getColoringPageLifecycleDateRangeError(
         '2026-04-01',
         '2026-04-10',
         'completedAt',
@@ -88,6 +84,13 @@ describe('coloring progress commands', () => {
         '2026-10-04'
       )
     ).toThrow('Completed date cannot be before started date.');
+  });
+
+  it.each([
+    [{ type: 'set-status', status: 'on_hold' }, true],
+    [{ type: 'set-status', status: 'on_hold', undoOf: '2026-12-05 16:00:00.000Z' }, false],
+  ] as const)('tracks status changes except undos: %o', (command, tracked) => {
+    expect(getColoringPageCommandEffects(command).shouldTrackStatusChange).toBe(tracked);
   });
 
   it('maps PocketBase patch fields back onto the cached page shape', () => {

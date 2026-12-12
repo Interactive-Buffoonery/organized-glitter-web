@@ -182,6 +182,31 @@ Settings, read from the PocketBase environment or `hook-settings-private/config.
 | Server health      | `server_request_failed`, `server_cron_failed`, `account_deletion_unresolved`                      | Sent by PocketBase hooks with fixed labels only. See [Server failure signals](#server-failure-signals).                                                                                                                                                                                                                                                                                            |
 | Errors             | `$exception` via app and route error handlers                                                     | Manual exceptions carry platform, environment, and validated release for deploy filtering. Do not include user-entered content in error properties.                                                                                                                                                                                                                                                |
 
+## Release monitoring
+
+Filter by web release when available. Compare `mutation_failed` with `mutation_succeeded`
+for the same `mutation_label` and `operation` in these flows.
+
+- `project_cover_album` covers each album action. A full album also reports
+  `reason=album_full` on `project_save_failed` when editing a project.
+- `color_reference_save` covers notes, photos and removal. Split by `reference_kind`
+  to separate strips from swatches.
+- `coloring_page_update` reports paired outcomes for `undo_status`. Split by `surface`
+  to compare book and page details. Ordinary status changes use
+  `coloring_page_status_changed` and failures use `operation=set_status`.
+
+Separate expected protections (`album_full`, `stale_undo`, `note_conflict`) from
+network failures and server errors. Check `photo_preparation_failed` by `surface`
+for problems before upload. A selection with some usable photos has `partial=true`.
+
+Compare `import_started` by `source` with `import_completed` for Organized Glitter CSV
+and `dac_import_completed` for DAC. Check failed and partial outcomes separately.
+Switching accounts can leave a start without a completion. For missing album files
+during archive restore, filter `$exception` by `operation=restore_project_album_photo`.
+
+These events follow the existing analytics preference and DNT checks. Alerts require
+separate configuration in PostHog.
+
 ## Manual exception privacy
 
 The escape hatch replaces manually captured errors with fresh Errors before calling the SDK.
@@ -190,11 +215,16 @@ custom names, causes, aggregate members and custom serialization are not forward
 handling reports only a fixed reason type and never calls `String(reason)`.
 
 Stack inspection is bounded to 16 KiB and 100 lines, with at most 20 retained frames. Only
-same-origin `/assets/main-*.js` entry and vendor bundles with fixed names and eight-character
-build hashes are retained, with line and column numbers for grouping and source-map lookup. Query
-strings, fragments, credentials, function labels, arbitrary filenames, source paths, extension
-frames and third-party locations are discarded. Unrecognized lazy chunks and development
-source frames are omitted; reports without approved frames group by the fixed error type.
+same-origin JavaScript chunk paths listed in the document's build-generated
+`app-bootstrap-resources.graphs` are retained, with line and column numbers for grouping and
+source-map lookup. This existing Rollup graph includes entry, vendor and lazy chunks; a path
+must match an emitted chunk exactly. The reader accepts at most 256 chunk keys and 512 KiB of
+inert JSON, and fails closed when the graph is missing or malformed. No network lookup is needed.
+Query strings, fragments, credentials, function labels, arbitrary filenames, source paths,
+extension frames and third-party locations are discarded. Development source frames and chunks
+from another build are omitted. Reports without approved frames keep the fixed error type and
+redacted message. The fixed `exception_stack_status` property distinguishes `retained`,
+`missing_stack`, `missing_build_graph` and `no_matching_frames`; it never copies rejected input.
 No sanitizer-generated stack is used as a replacement throw site.
 
 This is preventive hardening, not evidence of an observed leak. It does not enable automatic
@@ -231,6 +261,7 @@ Current import/export events:
 - `archive_import_completed`
 - `bulk_photo_import_started`
 - `bulk_photo_import_completed`
+- `import_started`, for Organized Glitter and DAC CSV imports
 - `dac_import_previewed`
 - `dac_import_completed`
 - `csv_export_completed`
@@ -240,6 +271,7 @@ Allowed import/export properties:
 
 - `source`: `archive`, `dac_csv`, `organized_csv`, or `bulk_photos`
 - `status`: `success`, `partial`, or `failed`
+- `reason` for early CSV failures, either `invalid_columns` or `no_valid_rows`
 - `records`, `warnings`, `errors`, `skipped`, and `imported_photos`
 - `duration_ms`
 - `file_size_bucket`
@@ -253,7 +285,7 @@ message or stack. Captured properties are limited to:
 
 - `$exception_source`
 - `operation`
-- `archive_schema_version`, only for supported versions 1, 2, or 3
+- `archive_schema_version`, only for supported versions 1 through 5
 - `status`
 - `failed_count_bucket`
 - `warning_count_bucket`

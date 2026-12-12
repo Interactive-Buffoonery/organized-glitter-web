@@ -44,12 +44,18 @@ describe('TimelineDateEditor', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each([
-    { value: null, isSet: false, formattedDisplay: '', visibleText: 'Not set' },
+    { value: null, isSet: false, formattedDisplay: null, visibleText: 'Not set' },
     {
       value: '2026-09-20',
       isSet: true,
-      formattedDisplay: 'Sep 20, 2026',
-      visibleText: 'Sep 20, 2026',
+      formattedDisplay: { day: 'Sep 20' },
+      visibleText: 'Sep 20',
+    },
+    {
+      value: '2025-09-20',
+      isSet: true,
+      formattedDisplay: { day: 'Sep 20', year: 2025 },
+      visibleText: 'Sep 20, 2025',
     },
   ])('includes the visible date in the trigger name: $visibleText', props => {
     render(
@@ -79,7 +85,7 @@ describe('TimelineDateEditor', () => {
         value={null}
         projectId="project-123"
         isSet={false}
-        formattedDisplay=""
+        formattedDisplay={null}
       />
     );
 
@@ -91,22 +97,12 @@ describe('TimelineDateEditor', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeVisible();
   });
 
-  it('keeps an unsaved date while resizing across the phone and desktop breakpoint', async () => {
+  it('keeps an unsaved date while resizing across the phone and desktop breakpoint', async ({
+    onTestFinished,
+  }) => {
     const user = userEvent.setup();
-    let desktop = false;
-    const listeners = new Set<(event: MediaQueryListEvent) => void>();
-    vi.spyOn(window, 'matchMedia').mockImplementation(query => ({
-      matches: desktop,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: (_type, listener) =>
-        listeners.add(listener as (event: MediaQueryListEvent) => void),
-      removeEventListener: (_type, listener) =>
-        listeners.delete(listener as (event: MediaQueryListEvent) => void),
-      dispatchEvent: vi.fn(),
-    }));
+    onTestFinished(() => vi.unstubAllGlobals());
+    vi.stubGlobal('innerWidth', 390);
 
     render(
       <TimelineDateEditorHarness
@@ -115,23 +111,23 @@ describe('TimelineDateEditor', () => {
         value={null}
         projectId="project-123"
         isSet={false}
-        formattedDisplay=""
+        formattedDisplay={null}
       />
     );
     await user.click(screen.getByRole('button', { name: 'Edit Completed date: Not set' }));
     await user.type(screen.getByRole('textbox', { name: 'Completed date' }), '9/20/2026');
 
     act(() => {
-      desktop = true;
-      listeners.forEach(listener => listener({ matches: true } as MediaQueryListEvent));
+      vi.stubGlobal('innerWidth', 1024);
+      window.dispatchEvent(new Event('resize'));
     });
     expect(screen.getByRole('dialog')).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Completed date' })).toHaveValue('9/20/2026');
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeVisible();
 
     act(() => {
-      desktop = false;
-      listeners.forEach(listener => listener({ matches: false } as MediaQueryListEvent));
+      vi.stubGlobal('innerWidth', 390);
+      window.dispatchEvent(new Event('resize'));
     });
     expect(screen.getByRole('textbox', { name: 'Completed date' })).toHaveValue('9/20/2026');
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -148,7 +144,7 @@ describe('TimelineDateEditor', () => {
       label: 'Completed',
       value: null,
       isSet: false,
-      formattedDisplay: '',
+      formattedDisplay: null,
     };
     const { rerender } = render(<TimelineDateEditorHarness {...props} projectId="project-a" />);
     await user.click(screen.getByRole('button', { name: 'Edit Completed date: Not set' }));

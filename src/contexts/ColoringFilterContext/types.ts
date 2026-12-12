@@ -78,16 +78,6 @@ export function getDefaultColoringFilters(): ColoringFilterState {
   };
 }
 
-export function normalizeColoringStatusFilters(filters: ColoringFilterState): ColoringFilterState {
-  if (
-    filters.selectedStatuses.length === 0 ||
-    (!filters.includeArchived && !filters.includeDestashed)
-  ) {
-    return filters;
-  }
-  return { ...filters, includeArchived: false, includeDestashed: false };
-}
-
 export function normalizeColoringPagination(
   currentPage: unknown,
   pageSize: unknown
@@ -105,29 +95,23 @@ export function normalizeColoringPagination(
   return { currentPage: normalizedPage, pageSize: normalizedPageSize };
 }
 
-export function getActiveColoringFilterCount(filters: ColoringFilterState): number {
+export function getColoringFilterPanelCount(filters: ColoringFilterState): number {
   let count = 0;
   if (filters.mysteryOnly) count++;
   if (filters.selectedStatuses.length === 0 && filters.includeArchived) count++;
   if (filters.selectedStatuses.length === 0 && filters.includeDestashed) count++;
-  if (filters.searchTerm.trim() !== '') count++;
-  count += filters.selectedStatuses.length;
   count += filters.selectedPublishers.length;
   count += filters.selectedIllustrators.length;
   count += filters.selectedTags.length;
   return count;
 }
 
-export function getColoringFilterPanelCount(filters: ColoringFilterState): number {
-  let count = 0;
-  if (filters.mysteryOnly) count++;
-  if (filters.selectedStatuses.length === 0 && filters.includeArchived) count++;
-  if (filters.selectedStatuses.length === 0 && filters.includeDestashed) count++;
-  count += filters.selectedStatuses.length;
-  count += filters.selectedPublishers.length;
-  count += filters.selectedIllustrators.length;
-  count += filters.selectedTags.length;
-  return count;
+export function getActiveColoringFilterCount(filters: ColoringFilterState): number {
+  return (
+    getColoringFilterPanelCount(filters) +
+    filters.selectedStatuses.length +
+    Number(filters.searchTerm.trim() !== '')
+  );
 }
 
 const ACTIVE_KEYS: Array<keyof ColoringFilterState> = [
@@ -138,7 +122,6 @@ const ACTIVE_KEYS: Array<keyof ColoringFilterState> = [
   'mysteryOnly',
   'includeArchived',
   'includeDestashed',
-  'searchTerm',
 ];
 
 export function getActiveColoringFilterResetPatch(): Partial<ColoringFilterState> {

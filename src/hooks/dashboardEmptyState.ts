@@ -122,8 +122,8 @@ export const buildDashboardEmptyState = (
 
   if (isUnfiltered) {
     return {
-      title: 'No projects yet',
-      description: 'Add your first project to start tracking your collection.',
+      title: 'No diamond paintings yet',
+      description: 'Add a kit you own or one on your wishlist.',
       isUnfiltered: true,
     };
   }

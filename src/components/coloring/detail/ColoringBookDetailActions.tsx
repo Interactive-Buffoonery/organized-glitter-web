@@ -18,10 +18,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { OVERVIEW_PATH } from '@/pages/coloringBookNavigation';
 import { buttonVariants } from '@/components/ui/variants';
 
 interface ColoringBookDetailActionsProps {
   dashboardPath: string;
+  onLibraryBack: () => boolean;
   updatePending: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -29,15 +31,29 @@ interface ColoringBookDetailActionsProps {
 
 export const ColoringBookDetailActions = ({
   dashboardPath,
+  onLibraryBack,
   updatePending,
   onEdit,
   onDelete,
 }: ColoringBookDetailActionsProps) => (
   <div className="flex items-center justify-between gap-3">
     <Button asChild variant="ghost" size="sm" className="pointer-coarse:min-h-11">
-      <Link to={dashboardPath}>
+      <Link
+        to={dashboardPath}
+        onClick={event => {
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.shiftKey
+          )
+            return;
+          if (onLibraryBack()) event.preventDefault();
+        }}
+      >
         <ChevronLeft className="mr-2 size-4" />
-        Coloring books
+        {dashboardPath === OVERVIEW_PATH ? 'Overview' : 'Coloring books'}
       </Link>
     </Button>
 
@@ -49,7 +65,7 @@ export const ColoringBookDetailActions = ({
         onClick={onEdit}
         disabled={updatePending}
         aria-label="Edit coloring book"
-        className="text-primary hover:bg-primary/10 hover:text-primary px-2.5 font-medium pointer-coarse:min-h-11"
+        className="text-foreground px-2.5 font-medium pointer-coarse:min-h-11"
       >
         Edit
       </Button>

@@ -1,14 +1,18 @@
-import { useMemo, useState } from 'react';
+import type { PhotoRequest } from '@/components/shared/ArtworkActions';
+import { useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ColoringPageCommandPanel } from '@/components/coloring/detail/page/ColoringPageCommandPanel';
-import { ColoringPageDetailHeader } from '@/components/coloring/detail/page/ColoringPageDetailHeader';
+import {
+  ColoringPageDetailHeader,
+  ColoringPageNavigation,
+} from '@/components/coloring/detail/page/ColoringPageDetailHeader';
 import { ColoringPagePhotoSection } from '@/components/coloring/detail/page/ColoringPagePhotoSection';
 import { ColoringDetailUnavailable } from '@/components/coloring/detail/ColoringDetailUnavailable';
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
+import { ColoringPageProgressNotes } from '@/components/coloring/ColoringPageProgressNotes';
 import MainLayout from '@/components/layout/MainLayout';
-import type { ProgressNoteDialogTarget } from '@/components/projects/ProgressNoteDialog';
 import { useColoringPageCommandExecutor } from '@/hooks/coloring/useColoringPageCommandExecutor';
 import { useColoringPageDetailData } from '@/hooks/coloring/useColoringPageDetailData';
 import { useDetailRetryState } from '@/hooks/coloring/useDetailRetryState';
@@ -20,7 +24,6 @@ import { useColoringPageStatusAction } from '@/hooks/coloring/useColoringPageSta
 import { useAppReady } from '@/hooks/useAppReady';
 import { useAuth } from '@/hooks/useAuth';
 import { usePageMetadata } from '@/hooks/usePageMetadata';
-import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import {
   getColoringBookDetailPath,
@@ -55,6 +58,21 @@ const ColoringPageDetail = () => {
   } = useColoringPageDetailData({ bookId, pageId, userId: user?.id });
   const pageRetry = useDetailRetryState('coloring page', `${pageId}:${location.key}`);
   const pagesRetry = useDetailRetryState('page navigation', `${bookId}:${location.key}`);
+  const progressRegionRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
+  const focusProgressComposer = () => {
+    const field = composerInputRef.current;
+    field?.focus({ preventScroll: true });
+    (field ?? progressRegionRef.current)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  const [photos, setPhotos] = useState<PhotoRequest | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [activePage, setActivePage] = useState(pageId);
+  if (activePage !== pageId) {
+    setActivePage(pageId);
+    setPhotos(null);
+    setEditOpen(false);
+  }
   const [retryError, setRetryError] = useState<unknown>(null);
   const displayedError = error ?? (pageRetry.isRetrying ? retryError : null);
   const failure = displayedError ? ErrorHandler.handleError(displayedError) : null;
@@ -72,7 +90,7 @@ const ColoringPageDetail = () => {
   usePageMetadata({
     title:
       page && book && !accessFailed
-        ? `Page ${page.pageNumber} in ${book.title || 'untitled coloring book'} | Organized Glitter`
+        ? `${page.revealedSubject.trim() || `Page ${page.pageNumber}`} in ${book.title || 'untitled coloring book'} | Organized Glitter`
         : isLoading
           ? 'Coloring page details | Organized Glitter'
           : failure && failure.type !== 'not_found'
@@ -85,20 +103,7 @@ const ColoringPageDetail = () => {
   const lifecycleDates = useColoringPageLifecycleDates(page, userTimezone, commandExecutor);
   const photoManager = useColoringPagePhotoManager(page, commandExecutor);
   const mediumSelection = useColoringPageMediumSelection(page, commandExecutor);
-  const mysteryReveal = useColoringPageMysteryReveal(page, commandExecutor);
-  const progressNoteTarget = useMemo<ProgressNoteDialogTarget | undefined>(() => {
-    if (!page || !book) return undefined;
-
-    const [pagePhotoThumbnail] = ColoringService.getPagePhotoUrls(page, '160x160');
-    const bookCoverThumbnail = ColoringService.getCoverImageUrl(book, '160x220');
-
-    return {
-      kind: 'coloring-page',
-      title: `Page ${page.pageNumber}`,
-      subtitle: book.title ? `Coloring · ${book.title}` : 'Coloring page',
-      thumbnailUrl: pagePhotoThumbnail || bookCoverThumbnail || null,
-    };
-  }, [book, page]);
+  const mysteryReveal = useColoringPageMysteryReveal(page, commandExecutor, userTimezone);
 
   if (isLoading && !pageRetry.isRetrying) {
     return (
@@ -145,15 +150,17 @@ const ColoringPageDetail = () => {
         primary={pageRetry.announcement}
         secondary={pagesRetry.announcement}
       />
-      <section className="container mx-auto max-w-6xl space-y-6 px-4 py-6 lg:py-8">
-        <ColoringPageDetailHeader
+      <div className="bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md">
+        <ColoringPageNavigation
           book={book}
-          page={page}
           previousPage={previousPage}
           nextPage={nextPage}
           returnTo={dashboardPath}
+          onEdit={() => setEditOpen(true)}
+          onLogProgress={focusProgressComposer}
         />
-
+      </div>
+      <section className="mx-auto max-w-[1200px] space-y-6 px-5 pb-16 lg:px-7 lg:pt-4 lg:pb-20">
         {failure && (
           <ColoringDetailRefreshNotice
             kind="page"
@@ -177,24 +184,30 @@ const ColoringPageDetail = () => {
           />
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-          <ColoringPagePhotoSection
-            page={page}
-            pagePhotoUrls={pagePhotoUrls}
-            leadPhotoUrl={pagePhotoUrls[0]}
-            progressNoteTarget={progressNoteTarget}
-            disabled={photoManager.isPending}
-            photoCropFile={photoManager.photoCropFile}
-            isPhotoCropDialogOpen={photoManager.isPhotoCropDialogOpen}
-            onPhotoUpload={photoManager.handlePhotoUpload}
-            onPhotoCropDialogOpenChange={photoManager.handlePhotoCropDialogOpenChange}
-            onPhotoCropComplete={photoManager.handlePhotoCropComplete}
-            onPhotoUseOriginal={photoManager.handlePhotoUseOriginal}
-            onSetMainPhoto={photoManager.setMainPhoto}
-            onPhotoDelete={photoManager.deletePhoto}
-          />
-
+        <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-14 lg:gap-y-6">
+          <div className="order-2 lg:order-first lg:col-span-2">
+            <ColoringPageDetailHeader book={book} page={page} returnTo={dashboardPath} />
+          </div>
+          <div className="order-1 -mx-5 min-w-0 lg:col-start-1 lg:row-start-2 lg:mx-0">
+            <ColoringPagePhotoSection
+              page={page}
+              request={photos}
+              onOpen={setPhotos}
+              pagePhotoUrls={pagePhotoUrls}
+              leadPhotoUrl={pagePhotoUrls[0]}
+              disabled={photoManager.isPending}
+              photoCropFile={photoManager.photoCropFile}
+              isPhotoCropDialogOpen={photoManager.isPhotoCropDialogOpen}
+              onPhotoUpload={photoManager.handlePhotoUpload}
+              onPhotoCropDialogOpenChange={photoManager.handlePhotoCropDialogOpenChange}
+              onPhotoCropComplete={photoManager.handlePhotoCropComplete}
+              onPhotoUseOriginal={photoManager.handlePhotoUseOriginal}
+              onSetMainPhoto={photoManager.setMainPhoto}
+              onPhotoDelete={photoManager.deletePhoto}
+            />
+          </div>
           <ColoringPageCommandPanel
+            key={page.id}
             page={page}
             book={book}
             mediums={mediums}
@@ -204,7 +217,18 @@ const ColoringPageDetail = () => {
             lifecycleDates={lifecycleDates}
             mediumSelection={mediumSelection}
             mysteryReveal={mysteryReveal}
+            returnTo={dashboardPath}
+            editOpen={editOpen}
+            onEditOpenChange={setEditOpen}
           />
+          <div ref={progressRegionRef} className="order-5 min-w-0 lg:col-start-1 lg:row-start-3">
+            <ColoringPageProgressNotes
+              key={page.id}
+              pageId={page.id}
+              onChoosePhoto={noteId => setPhotos({ mode: 'choose', noteId })}
+              composerInputRef={composerInputRef}
+            />
+          </div>
         </div>
       </section>
     </MainLayout>

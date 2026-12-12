@@ -1,3 +1,5 @@
+import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
+import { useProjectFormState, type ProjectFormUpdate } from '@/hooks/useProjectFormState';
 /**
  * @fileoverview React Query-based project editing hook with proper authentication dependencies
  *
@@ -42,11 +44,7 @@ import {
   isUncertainProjectSaveError,
 } from '@/utils/project/projectSaveError';
 import { hasErrorStatus, isImageMimeRejection, normalizeError } from '@/services/errors';
-import {
-  mapProjectServerFieldErrors,
-  validateProjectFormValues,
-  type ProjectFormFieldErrors,
-} from '@/schemas/project.schema';
+import { mapProjectServerFieldErrors, validateProjectFormValues } from '@/schemas/project.schema';
 import type { IncompatibleImageDetails } from '@/components/projects/IncompatibleImageDialog';
 import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
 import {
@@ -63,29 +61,6 @@ type EditProjectSessionDraft = {
 };
 
 const logger = createLogger('useEditProject');
-
-const clearChangedFieldErrors = (
-  errors: ProjectFormFieldErrors,
-  previous: ProjectFormValues,
-  next: ProjectFormValues
-): ProjectFormFieldErrors => {
-  const nextErrors = { ...errors };
-
-  for (const field of Object.keys(nextErrors) as Array<keyof ProjectFormValues>) {
-    const previousValue = previous[field];
-    const nextValue = next[field];
-    const changed =
-      Array.isArray(previousValue) || Array.isArray(nextValue)
-        ? JSON.stringify(previousValue) !== JSON.stringify(nextValue)
-        : previousValue !== nextValue;
-
-    if (changed) {
-      delete nextErrors[field];
-    }
-  }
-
-  return nextErrors;
-};
 
 /**
  * Prepare initial form data from project
@@ -145,6 +120,7 @@ const PROJECT_FORM_FIELDS = {
   imageUrl: true,
   imageFile: true,
   imageRemoved: true,
+  archivePreviousImage: true,
   tags: true,
   tagNames: true,
   tagIds: true,
@@ -268,15 +244,22 @@ export const useEditProject = (
       ? { projectId, revision: restoredSessionDraft.baselineRevision }
       : null
   );
-  const [formData, setFormData] = useState<ProjectFormValues | null>(
-    () => restoredSessionDraft?.formData ?? null
+  const {
+    formData,
+    setFormData,
+    fieldErrors,
+    setFieldErrors,
+    missingPhoto,
+    setMissingPhoto,
+    changeFormData,
+  } = useProjectFormState<ProjectFormValues | null>(
+    () => restoredSessionDraft?.formData ?? null,
+    restoredSessionDraft?.missingPhoto ?? false
   );
   const [submitting, setSubmitting] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [acceptedRevision, setAcceptedRevision] = useState<number | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<ProjectFormFieldErrors>({});
   const [imageCompatError, setImageCompatError] = useState<IncompatibleImageDetails | null>(null);
-  const [missingPhoto, setMissingPhoto] = useState(restoredSessionDraft?.missingPhoto ?? false);
   const [statusBeforeDateChange, setStatusBeforeDateChange] = useState<
     ProjectFormValues['status'] | null
   >(restoredSessionDraft?.statusBeforeDateChange ?? null);
@@ -364,23 +347,12 @@ export const useEditProject = (
     }
   }, [initialFormData, project?.id, formData]);
 
-  // Form data change handler (full data)
   const handleFormDataChange = useCallback(
-    (data: ProjectFormValues) => {
+    (update: ProjectFormUpdate) => {
       markChanged();
-      if (data.imageFile || data.imageRemoved) setMissingPhoto(false);
-      if (formData) {
-        setFieldErrors(errors => clearChangedFieldErrors(errors, formData, data));
-      }
-
-      setFormData(prev => {
-        if (prev && !hasProjectFormChanges(prev, data)) {
-          return prev;
-        }
-        return data;
-      });
+      changeFormData(update);
     },
-    [formData, markChanged]
+    [markChanged, changeFormData]
   );
 
   const useLatestRevision = useCallback(async () => {
@@ -398,6 +370,8 @@ export const useEditProject = (
     setConflict(false);
     return true;
   }, [projectId, refetchProject, user?.id]);
+
+  const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLDivElement>();
 
   // Submit handler with unified mutation
   const handleSubmit = useCallback(
@@ -418,6 +392,7 @@ export const useEditProject = (
       );
       setFieldErrors(validation.fieldErrors);
       if (!validation.isValid) {
+        focusInvalidField();
         const firstError = Object.values(validation.fieldErrors)[0];
         notifyError(
           'Could not save project',
@@ -547,6 +522,7 @@ export const useEditProject = (
       }
     },
     [
+      focusInvalidField,
       userTimezone,
       project,
       updateProjectMutation,
@@ -615,6 +591,7 @@ export const useEditProject = (
     companies: companiesList,
     artists: artistsList,
     formData: initialFormData ? formData : null,
+    fieldsRef,
     fieldErrors,
     conflict,
     draft,

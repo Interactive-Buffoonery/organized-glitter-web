@@ -1,20 +1,21 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { BookOpen, ChevronDown, ChevronRight, Gem } from 'lucide-react';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import SegmentedControl from '@/components/shared/SegmentedControl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { VisuallyHidden } from '@/components/ui/visually-hidden';
-import { cn } from '@/lib/utils';
-import { formatStatsDays, formatStatsNumber } from '@/lib/utils';
-import { getStatsChartMax } from '@/utils/stats';
-import type { StatsChartPoint, StatsTimeScope, StatsTopListGroup } from '@/types/stats';
+import { cn, formatStatsNumber } from '@/lib/utils';
+import type { StatsMonthFinish, StatsTopListGroup } from '@/types/stats';
+import { countUnit } from '@/utils/countUnit';
+import {
+  completionAxisMax,
+  formatFinishDuration,
+  readableCounts,
+  type CraftCounts,
+  type CraftVisibility,
+} from '@/utils/stats';
 
 export type CraftScope = 'all' | 'diamond' | 'coloring';
-
-function formatDelta(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '-';
-  if (value === 0) return '0';
-  return value > 0 ? `+${value}` : String(value);
-}
 
 interface StatsScopeControlProps {
   value: CraftScope;
@@ -56,44 +57,8 @@ export function StatsScopeControl({
       ariaLabel="Craft scope"
       value={value}
       onValueChange={onValueChange}
-      className="w-full flex-wrap gap-1 sm:w-auto sm:min-w-[420px]"
-      buttonClassName="flex-auto whitespace-normal"
-      options={options}
-    />
-  );
-}
-
-interface StatsTimeScopeControlProps {
-  years: readonly number[];
-  value: StatsTimeScope;
-  onValueChange: (scope: StatsTimeScope) => void;
-}
-
-export function StatsTimeScopeControl({ years, value, onValueChange }: StatsTimeScopeControlProps) {
-  const timeValue = value.kind === 'year' ? String(value.year) : 'all-time';
-  const options = [
-    ...years.map(year => ({
-      value: String(year),
-      label: String(year),
-    })),
-    {
-      value: 'all-time',
-      label: 'All time',
-    },
-  ];
-
-  return (
-    <SegmentedControl
-      variant="glass"
-      ariaLabel="Time scope"
-      value={timeValue}
-      onValueChange={next => {
-        onValueChange(
-          next === 'all-time' ? { kind: 'all-time' } : { kind: 'year', year: Number(next) }
-        );
-      }}
-      className="w-full sm:w-auto"
-      buttonClassName="px-3 text-xs sm:px-4 sm:text-sm"
+      className="w-full flex-wrap gap-1 max-[350px]:gap-0.5 min-[576px]:w-auto"
+      buttonClassName="min-h-11 flex-auto px-2 leading-tight whitespace-nowrap max-[405px]:px-1 max-[350px]:text-[13px] sm:px-3"
       options={options}
     />
   );
@@ -157,434 +122,6 @@ export function StatsEmptyState({ title, description }: StatsEmptyStateProps) {
   );
 }
 
-interface StatsCraftRegionProps {
-  id: string;
-  title: string;
-  accent?: 'primary' | 'teal';
-  children: ReactNode;
-  isSeparated?: boolean;
-}
-
-export function StatsCraftRegion({
-  id,
-  title,
-  accent = 'primary',
-  children,
-  isSeparated,
-}: StatsCraftRegionProps) {
-  return (
-    <section
-      aria-labelledby={id}
-      className={cn('space-y-5', isSeparated && 'border-border/60 border-t pt-6 md:pt-8')}
-    >
-      <h2
-        id={id}
-        className="text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight"
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'inline-block h-[2px] w-[22px] rounded-sm',
-            accent === 'teal' ? 'bg-aurora-teal' : 'bg-primary'
-          )}
-        />
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-interface LeadCompletionChartProps {
-  title: string;
-  summary: string;
-  points: readonly StatsChartPoint[];
-  scope: StatsTimeScope;
-  isLoading?: boolean;
-  emptyDescription: string;
-  accent?: 'primary' | 'teal';
-}
-
-const CHART_DEFAULT_WIDTH = 720;
-const CHART_HEIGHT = 260;
-const CHART_PLOT_TOP = 28;
-const CHART_BASELINE_Y = 215;
-const CHART_POINT_HIT_RADIUS = 22;
-
-function getChartTooltipTranslateX(activeIndex: number | null, pointCount: number): string {
-  if (pointCount === 1) return '-50%';
-  if (activeIndex === 0) return '0%';
-  if (activeIndex === pointCount - 1) return '-100%';
-  return '-50%';
-}
-
-function getChartHitTargetX(x: number, width: number): number {
-  return Math.min(width - CHART_POINT_HIT_RADIUS, Math.max(CHART_POINT_HIT_RADIUS, x));
-}
-
-export function LeadCompletionChart({
-  title,
-  summary,
-  points,
-  scope,
-  isLoading,
-  emptyDescription,
-  accent = 'primary',
-}: LeadCompletionChartProps) {
-  const chartId = useId();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<HTMLDivElement>(null);
-  const pointRefs = useRef<Array<SVGCircleElement | null>>([]);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-  const [measuredWidth, setMeasuredWidth] = useState<number>(CHART_DEFAULT_WIDTH);
-
-  useEffect(() => {
-    const node = svgRef.current;
-    if (!node || typeof ResizeObserver === 'undefined') return;
-
-    const observer = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const width = entry.contentRect.width;
-        if (width > 0) setMeasuredWidth(width);
-      }
-    });
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  const width = measuredWidth;
-  const baselineY = CHART_BASELINE_Y;
-  const plotTop = CHART_PLOT_TOP;
-  const plotHeight = baselineY - plotTop;
-  const max = getStatsChartMax(points.map(point => point.count));
-  const xStep = points.length > 1 ? width / (points.length - 1) : width;
-  const coordinates = points.map((point, index) => {
-    const x = points.length > 1 ? index * xStep : width / 2;
-    const y = baselineY - (point.count / max) * plotHeight;
-    return { x, y };
-  });
-  const linePath = coordinates
-    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
-    .join(' ');
-  const areaPath = coordinates.length
-    ? `${linePath} L ${coordinates[coordinates.length - 1].x} ${baselineY} L ${coordinates[0].x} ${baselineY} Z`
-    : '';
-  const activePoint = activeIndex === null ? null : points[activeIndex];
-  const activeCoordinate = activeIndex === null ? null : coordinates[activeIndex];
-  const total = points.reduce((sum, point) => sum + point.count, 0);
-  const strokeClass = accent === 'teal' ? 'stroke-aurora-teal' : 'stroke-primary';
-  const fillClass = accent === 'teal' ? 'fill-aurora-teal' : 'fill-primary';
-  const washFill =
-    accent === 'teal' ? 'hsl(var(--aurora-teal) / 0.08)' : 'hsl(var(--primary) / 0.08)';
-  const gridYs = [plotTop, plotTop + plotHeight * 0.33, plotTop + plotHeight * 0.66, baselineY];
-
-  useEffect(() => {
-    if (activeIndex === null) return;
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setActiveIndex(null);
-      }
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [activeIndex]);
-
-  if (isLoading) {
-    return <Skeleton className="h-[260px] w-full max-w-3xl rounded-xl md:h-[280px]" />;
-  }
-
-  if (points.length === 0 || total === 0) {
-    return <StatsEmptyState title="No completions yet" description={emptyDescription} />;
-  }
-
-  return (
-    <div ref={containerRef} className="relative w-full max-w-3xl">
-      <p id={`${chartId}-summary`} className="sr-only">
-        {summary}
-      </p>
-      <div ref={svgRef} className="relative h-[220px] w-full md:h-[260px]">
-        <svg
-          role="group"
-          aria-labelledby={`${chartId}-title ${chartId}-summary`}
-          viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
-          className="size-full overflow-visible"
-        >
-          <title id={`${chartId}-title`}>{title}</title>
-          {gridYs.map((y, index) => (
-            <line
-              key={y}
-              x1="0"
-              x2={width}
-              y1={y}
-              y2={y}
-              className={index === gridYs.length - 1 ? 'stroke-border' : 'stroke-border/60'}
-              strokeWidth="1"
-            />
-          ))}
-          {areaPath ? <path d={areaPath} fill={washFill} /> : null}
-          <path
-            d={linePath}
-            fill="none"
-            className={strokeClass}
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          {points.map((point, index) => {
-            const coordinate = coordinates[index];
-            const isActive = activeIndex === index;
-            const isFocused = focusedIndex === index;
-            const hitTargetX = getChartHitTargetX(coordinate.x, width);
-            return (
-              <g key={point.key}>
-                {isActive ? (
-                  <circle
-                    cx={coordinate.x}
-                    cy={coordinate.y}
-                    r={13}
-                    className={cn(fillClass, 'opacity-20')}
-                  />
-                ) : null}
-                {isFocused ? (
-                  <circle
-                    aria-hidden="true"
-                    data-chart-focus-ring
-                    cx={coordinate.x}
-                    cy={coordinate.y}
-                    r={10}
-                    fill="none"
-                    className="stroke-ring pointer-events-none"
-                    strokeWidth={3}
-                  />
-                ) : null}
-                <circle
-                  aria-hidden="true"
-                  data-chart-point-dot
-                  cx={coordinate.x}
-                  cy={coordinate.y}
-                  r={isActive ? 6 : 3.5}
-                  className={cn(fillClass, 'pointer-events-none')}
-                />
-                <circle
-                  ref={node => {
-                    pointRefs.current[index] = node;
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={chartPointLabel(point, scope)}
-                  aria-expanded={isActive}
-                  cx={hitTargetX}
-                  cy={coordinate.y}
-                  r={CHART_POINT_HIT_RADIUS}
-                  fill="transparent"
-                  pointerEvents="all"
-                  className="cursor-pointer outline-none"
-                  onFocus={() => {
-                    setFocusedIndex(index);
-                    setActiveIndex(index);
-                  }}
-                  onBlur={() => {
-                    setFocusedIndex(null);
-                    setActiveIndex(null);
-                  }}
-                  onClick={() => setActiveIndex(index)}
-                  onKeyDown={event => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      setActiveIndex(index);
-                    }
-                    if (event.key === 'ArrowRight') {
-                      event.preventDefault();
-                      const targetIndex = Math.min(points.length - 1, index + 1);
-                      setActiveIndex(targetIndex);
-                      pointRefs.current[targetIndex]?.focus();
-                    }
-                    if (event.key === 'ArrowLeft') {
-                      event.preventDefault();
-                      const targetIndex = Math.max(0, index - 1);
-                      setActiveIndex(targetIndex);
-                      pointRefs.current[targetIndex]?.focus();
-                    }
-                    if (event.key === 'Escape') {
-                      event.preventDefault();
-                      setActiveIndex(null);
-                    }
-                  }}
-                />
-              </g>
-            );
-          })}
-        </svg>
-        {activePoint && activeCoordinate ? (
-          <div
-            role="tooltip"
-            aria-live="polite"
-            className="border-border bg-popover text-popover-foreground pointer-events-none absolute min-w-40 rounded-xl border px-3 py-2 text-xs shadow-lg"
-            style={{
-              left: `${(activeCoordinate.x / width) * 100}%`,
-              top: `${(activeCoordinate.y / CHART_HEIGHT) * 100}%`,
-              transform: `translate(${getChartTooltipTranslateX(activeIndex, points.length)}, calc(-100% - 12px))`,
-            }}
-          >
-            <p className="font-semibold">{activePoint.label}</p>
-            <div className="text-muted-foreground mt-1 space-y-0.5">
-              <div className="flex justify-between gap-4">
-                <span>Completed</span>
-                <span className="text-foreground font-semibold tabular-nums">
-                  {formatStatsNumber(activePoint.count)}
-                </span>
-              </div>
-              {scope.kind === 'year' ? (
-                <>
-                  <div className="flex justify-between gap-4">
-                    <span>vs. previous year</span>
-                    <span className="text-foreground font-semibold tabular-nums">
-                      {formatDelta(activePoint.comparisonDelta)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span>Avg. finish time</span>
-                    <span className="text-foreground font-semibold tabular-nums">
-                      {formatStatsDays(activePoint.averageDays)}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="flex justify-between gap-4">
-                  <span>Cumulative</span>
-                  <span className="text-foreground font-semibold tabular-nums">
-                    {formatStatsNumber(activePoint.cumulativeCount)}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : null}
-      </div>
-      <div
-        aria-hidden="true"
-        className="text-muted-foreground relative mt-2 h-4 font-mono text-[0.65rem] tracking-[0.04em]"
-      >
-        {points.map((point, index) => {
-          const coordinate = coordinates[index];
-          const leftPercent = (coordinate.x / width) * 100;
-          return (
-            <span
-              key={point.key}
-              className={cn(
-                'absolute top-0 -translate-x-1/2 whitespace-nowrap',
-                scope.kind === 'year' && index % 2 === 1 && 'max-[540px]:hidden'
-              )}
-              style={{ left: `${leftPercent}%` }}
-            >
-              {point.label}
-            </span>
-          );
-        })}
-      </div>
-      <StatsDataTable
-        caption={title}
-        headers={
-          scope.kind === 'year'
-            ? [
-                'Month',
-                'Completed',
-                'Previous year',
-                'Change from previous year',
-                'Average finish time',
-              ]
-            : ['Year', 'Completed', 'Cumulative completed']
-        }
-        rows={
-          scope.kind === 'year'
-            ? points.map(point => [
-                point.label,
-                formatStatsNumber(point.count),
-                formatStatsNumber(point.count - (point.comparisonDelta ?? 0)),
-                formatDelta(point.comparisonDelta),
-                formatStatsDays(point.averageDays),
-              ])
-            : points.map(point => [
-                point.label,
-                formatStatsNumber(point.count),
-                formatStatsNumber(point.cumulativeCount),
-              ])
-        }
-      />
-    </div>
-  );
-}
-
-function chartPointLabel(point: StatsChartPoint, scope: StatsTimeScope): string {
-  if (scope.kind === 'all-time') {
-    return `${point.label}: ${formatStatsNumber(point.count)} completed, ${formatStatsNumber(point.cumulativeCount)} cumulative`;
-  }
-
-  return `${point.label}: ${formatStatsNumber(point.count)} completed, ${formatDelta(point.comparisonDelta)} from previous year, average finish time ${formatStatsDays(point.averageDays)}`;
-}
-
-interface StatsKeyValueColumnProps {
-  title: string;
-  unit?: string;
-  children: ReactNode;
-  isLoading?: boolean;
-}
-
-export function StatsKeyValueColumn({
-  title,
-  unit,
-  children,
-  isLoading,
-}: StatsKeyValueColumnProps) {
-  return (
-    <section className="min-w-0">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 className="text-foreground text-sm font-semibold">{title}</h3>
-        {unit ? <span className="text-muted-foreground text-xs">{unit}</span> : null}
-      </div>
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Skeleton key={index} className="h-8 w-full" />
-          ))}
-        </div>
-      ) : (
-        <dl className="divide-border/60 divide-y">{children}</dl>
-      )}
-    </section>
-  );
-}
-
-interface StatsKeyValueRowProps {
-  label: ReactNode;
-  value: ReactNode;
-  hint?: ReactNode;
-  valueClassName?: string;
-}
-
-export function StatsKeyValueRow({ label, value, hint, valueClassName }: StatsKeyValueRowProps) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
-      <dt className="text-foreground/85 min-w-0 text-sm leading-snug">
-        {label}
-        {hint ? <span className="text-muted-foreground mt-1 block text-xs">{hint}</span> : null}
-      </dt>
-      <dd
-        className={cn(
-          'text-foreground text-right text-base font-semibold tabular-nums',
-          valueClassName
-        )}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
-
 interface DefinitionTermProps {
   children: ReactNode;
   definition: string;
@@ -621,193 +158,394 @@ export function DefinitionTerm({ children, definition }: DefinitionTermProps) {
   );
 }
 
-export interface MostRepresentedGroup {
-  key: string;
+const FOCUS_RING =
+  'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none';
+
+interface StatsSelectProps<T extends string> {
   label: string;
-  group: StatsTopListGroup;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onValueChange: (value: T) => void;
+  className?: string;
+  ref?: Ref<HTMLSelectElement>;
 }
 
-interface MostRepresentedSwitcherProps {
-  groups: readonly MostRepresentedGroup[];
-  value: string;
-  onValueChange: (value: string) => void;
+export function StatsSelect<T extends string>({
+  label,
+  value,
+  options,
+  onValueChange,
+  className,
+  ref,
+}: StatsSelectProps<T>) {
+  return (
+    <span className="relative inline-flex items-center">
+      <select
+        ref={ref}
+        aria-label={label}
+        value={value}
+        onChange={event => onValueChange(event.target.value as T)}
+        className={cn(
+          'text-foreground min-h-11 cursor-pointer appearance-none rounded-md border-0 bg-transparent py-0 pr-[23px] pl-1.5 text-right font-[650]',
+          FOCUS_RING,
+          className
+        )}
+      >
+        {options.map(option => (
+          <option key={option.value} value={option.value} className="bg-background">
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-0 size-4" />
+    </span>
+  );
 }
 
-function MostRepresentedSwitcher({ groups, value, onValueChange }: MostRepresentedSwitcherProps) {
+export function CraftDot({ craft }: { craft: keyof CraftCounts }) {
+  return (
+    <i
+      aria-hidden="true"
+      className={cn(
+        'inline-block size-[11px] flex-none',
+        craft === 'diamond'
+          ? 'bg-primary rounded-[3px]'
+          : 'dark:bg-aurora-teal rounded-full bg-[#168579]'
+      )}
+    />
+  );
+}
+
+export function StatsLegend({
+  counts,
+  show,
+  isLoading,
+}: {
+  counts: CraftCounts;
+  show: CraftVisibility;
+  isLoading?: boolean;
+}) {
+  const keys = (['diamond', 'coloring'] as const).filter(craft => show[craft]);
   return (
     <div
-      className="bg-muted inline-flex flex-wrap gap-1 rounded-lg p-1"
-      aria-label="Most represented group"
+      role="group"
+      aria-label="Completed totals"
+      className="flex flex-wrap items-center gap-7 leading-[1.18] max-[575px]:gap-4 max-[405px]:gap-3.5"
     >
-      {groups.map(group => (
-        <button
-          key={group.key}
-          type="button"
-          aria-pressed={value === group.key}
-          className={cn(
-            'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-            value === group.key
-              ? 'bg-primary/10 text-primary'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-          onClick={() => onValueChange(group.key)}
+      {keys.map(craft => {
+        const count = counts[craft];
+        const unit = countUnit(count, craft === 'diamond' ? 'painting' : 'page');
+        return (
+          <span
+            key={craft}
+            className="flex items-center gap-2 text-base max-[575px]:gap-1.5 max-[575px]:text-[15px]"
+          >
+            <CraftDot craft={craft} />
+            {isLoading ? (
+              <Skeleton className="h-8 w-10" />
+            ) : (
+              <strong className="text-[30px] font-[630] tracking-[-1px] tabular-nums max-[575px]:text-[25px]">
+                {formatStatsNumber(count)}
+              </strong>
+            )}{' '}
+            {unit}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+const NARROW_SCREEN = '(max-width: 575px)';
+
+function subscribeToNarrowScreen(onChange: () => void) {
+  const query = window.matchMedia(NARROW_SCREEN);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function useNarrowScreen() {
+  return useSyncExternalStore(
+    subscribeToNarrowScreen,
+    () => window.matchMedia(NARROW_SCREEN).matches,
+    () => false
+  );
+}
+
+export interface CompletionColumn {
+  key: string;
+  label: string;
+  name: string;
+  counts: CraftCounts;
+}
+
+interface CompletionChartProps {
+  label: string;
+  columns: readonly CompletionColumn[];
+  show: CraftVisibility;
+  selectedKey?: string;
+  splitOnNarrowScreen?: boolean;
+  onSelect: (key: string) => void;
+}
+
+export function CompletionChart({
+  label,
+  columns,
+  show,
+  selectedKey,
+  splitOnNarrowScreen,
+  onSelect,
+}: CompletionChartProps) {
+  const isNarrow = useNarrowScreen();
+  const max = completionAxisMax(
+    columns.flatMap(column => [
+      show.diamond ? column.counts.diamond : 0,
+      show.coloring ? column.counts.coloring : 0,
+    ])
+  );
+  const chunkSize = isNarrow ? (splitOnNarrowScreen ? 6 : 5) : 12;
+  const axisWidth = `max(15px, ${formatStatsNumber(max).length}ch)`;
+  const scales: CompletionColumn[][] = [];
+  for (let start = 0; start < columns.length; start += chunkSize) {
+    scales.push(columns.slice(start, start + chunkSize));
+  }
+  const barHeight = (value: number) => `${(100 * value) / max}%`;
+
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="my-[22px] mb-7 grid gap-[22px] max-[575px]:my-[17px] max-[575px]:mb-[22px] min-[761px]:mt-7"
+    >
+      {scales.map(scale => (
+        <div
+          key={scale[0]?.key}
+          className="relative isolate text-[13px] tabular-nums"
+          style={{ paddingLeft: `calc(${axisWidth} + ${isNarrow ? 5 : 7}px)` }}
         >
-          {group.label}
-        </button>
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 bottom-8 -z-1 flex flex-col justify-between max-[575px]:bottom-[30px]"
+          >
+            {[max, max / 2, 0].map(tick => (
+              <div
+                key={tick}
+                className="text-muted-foreground flex h-0 items-center gap-[7px] text-[13px] max-[575px]:gap-[5px]"
+              >
+                <span className="text-right" style={{ width: axisWidth }}>
+                  {formatStatsNumber(tick)}
+                </span>
+                <span className="border-border flex-1 border-t" />
+              </div>
+            ))}
+          </div>
+          <div
+            className="grid"
+            style={{ gridTemplateColumns: `repeat(${scale.length}, minmax(0, 1fr))` }}
+          >
+            {scale.map(column => {
+              const description = `${column.name} · ${readableCounts(column.counts, show)}`;
+              return (
+                <button
+                  key={column.key}
+                  type="button"
+                  aria-label={description}
+                  title={description}
+                  aria-pressed={selectedKey === undefined ? undefined : column.key === selectedKey}
+                  onClick={() => onSelect(column.key)}
+                  className={cn(
+                    'group before:bg-primary/9 relative flex h-[196px] min-w-0 cursor-pointer flex-col items-center justify-end rounded-[9px] before:absolute before:inset-[-10px_2px_-3px] before:-z-1 before:rounded-[10px] before:opacity-0 hover:before:opacity-100 aria-pressed:before:opacity-100 max-[575px]:h-[110px] max-[575px]:before:inset-[-7px_2px_-2px]',
+                    FOCUS_RING
+                  )}
+                >
+                  <span className="flex h-[164px] w-full items-end justify-center gap-[3px] max-[575px]:h-20">
+                    {show.diamond ? (
+                      <span
+                        className="bg-primary block w-[clamp(7px,21%,22px)] rounded-t-[4px]"
+                        style={{ height: barHeight(column.counts.diamond) }}
+                      />
+                    ) : null}
+                    {show.coloring ? (
+                      <span
+                        className="dark:bg-aurora-teal block w-[clamp(7px,21%,22px)] rounded-t-[16px] bg-[#168579]"
+                        style={{ height: barHeight(column.counts.coloring) }}
+                      />
+                    ) : null}
+                  </span>
+                  <span className="text-muted-foreground group-aria-pressed:text-link h-8 text-sm leading-8 underline-offset-4 group-aria-pressed:font-[750] group-aria-pressed:underline max-[640px]:text-xs max-[575px]:h-[30px] max-[575px]:text-[13px] max-[575px]:leading-[30px]">
+                    {column.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       ))}
     </div>
   );
 }
 
-interface MostRepresentedListProps {
-  title: string;
-  groups: readonly MostRepresentedGroup[];
-  isLoading?: boolean;
-  isError?: boolean;
-  onRetry: () => void;
+function finishStamp(completedOn: string): string {
+  const [, month, day] = completedOn.split('-').map(Number);
+  const date = new Date(2000, month - 1, 1);
+  return `${date.toLocaleString('en-US', { month: 'short' })} ${day}`;
 }
 
-export function MostRepresentedList({
-  title,
-  groups,
-  isLoading,
-  isError,
-  onRetry,
-}: MostRepresentedListProps) {
-  const [activeKey, setActiveKey] = useState(groups[0]?.key ?? '');
-  const activeGroup = useMemo(
-    () => groups.find(group => group.key === activeKey) ?? groups[0],
-    [activeKey, groups]
-  );
-
-  useEffect(() => {
-    if (!groups.some(group => group.key === activeKey)) {
-      setActiveKey(groups[0]?.key ?? '');
-    }
-  }, [activeKey, groups]);
-
-  if (isError) {
-    return (
-      <StatsInlineRetry
-        title={`${title} did not load`}
-        description="Retry this list without replacing the chart."
-        onRetry={onRetry}
-      />
-    );
+export function FinishList({
+  label,
+  finishes,
+}: {
+  label: string;
+  finishes: readonly StatsMonthFinish[];
+}) {
+  if (finishes.length === 0) {
+    return <p className="text-muted-foreground py-7 text-sm">No finishes this month.</p>;
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-foreground text-sm font-semibold">{title}</h3>
-        <MostRepresentedSwitcher
-          groups={groups}
-          value={activeGroup?.key ?? ''}
-          onValueChange={setActiveKey}
-        />
-      </div>
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-8 w-full" />
-          ))}
-        </div>
-      ) : activeGroup ? (
-        <MostRepresentedRows label={activeGroup.label} group={activeGroup.group} />
-      ) : (
-        <StatsEmptyState title="No represented data yet" />
-      )}
-    </section>
+    <ul aria-label={label} className="divide-border divide-y">
+      {finishes.map(finish => {
+        const Icon = finish.craft === 'diamond' ? Gem : BookOpen;
+        const duration = formatFinishDuration(finish.startedOn, finish.completedOn);
+        return (
+          <li
+            key={`${finish.craft}-${finish.id}`}
+            className="grid grid-cols-[58px_minmax(0,1fr)_auto] items-center gap-3.5 py-3 max-[575px]:grid-cols-[48px_minmax(0,1fr)_auto] max-[575px]:gap-2.5 max-[575px]:text-[15px] max-[350px]:grid-cols-[42px_minmax(0,1fr)_auto] max-[350px]:gap-2 min-[761px]:py-2.5"
+          >
+            {finish.imageUrl ? (
+              <PrivateFileImage
+                src={finish.imageUrl}
+                alt=""
+                loading="lazy"
+                className={cn(
+                  'bg-muted block aspect-square w-full rounded-lg',
+                  finish.craft === 'diamond' ? 'object-cover' : 'bg-white object-contain'
+                )}
+              />
+            ) : (
+              <span
+                role="img"
+                aria-label="No photo"
+                className="border-border bg-muted/40 text-muted-foreground grid aspect-square w-full place-items-center rounded-lg border"
+              >
+                <Icon aria-hidden="true" className="size-[18px]" />
+              </span>
+            )}
+            <span className="flex min-w-0 flex-col gap-[3px]">
+              <b className="leading-[1.24] font-[640] [overflow-wrap:anywhere]">{finish.title}</b>
+              {finish.detail ? (
+                <small className="text-muted-foreground text-sm [overflow-wrap:anywhere] max-[575px]:text-[13px] max-[350px]:text-xs">
+                  {finish.detail}
+                </small>
+              ) : null}
+            </span>
+            <span className="flex flex-col items-end gap-0.5 text-sm max-[575px]:text-[13px] max-[350px]:text-xs">
+              <span>{finishStamp(finish.completedOn)}</span>
+              {duration ? <span className="text-muted-foreground">{duration}</span> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function MostRepresentedRows({ label, group }: { label: string; group: StatsTopListGroup }) {
+export function FinishListSkeleton() {
+  return (
+    <div className="space-y-3 py-3">
+      {[0, 1, 2].map(row => (
+        <div key={row} className="flex items-center gap-3.5">
+          <Skeleton className="size-[58px] rounded-lg" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export interface StatsDatum {
+  key: string;
+  term: ReactNode;
+  value: ReactNode;
+}
+
+export function StatsDatumList({
+  rows,
+  className,
+}: {
+  rows: readonly StatsDatum[];
+  className?: string;
+}) {
+  return (
+    <dl className={cn('divide-border mt-1.5 divide-y', className)}>
+      {rows.map(row => (
+        <div key={row.key} className="flex justify-between gap-3 py-[11px] text-[15px]">
+          <dt>{row.term}</dt>
+          <dd className="text-right font-[610] tabular-nums">{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function StatsDisclosure({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group border-border border-t">
+      <summary
+        className={cn(
+          'hover:bg-primary/9 flex min-h-[50px] cursor-pointer list-none items-center justify-between gap-3 text-base font-[620] [&::-webkit-details-marker]:hidden',
+          FOCUS_RING
+        )}
+      >
+        {title}
+        <ChevronRight
+          aria-hidden="true"
+          className="size-[18px] transition-transform group-open:rotate-90"
+        />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
+
+export function StatsRankList({
+  group,
+  craft,
+}: {
+  group: StatsTopListGroup;
+  craft: keyof CraftCounts;
+}) {
   const rows = [
     ...group.items.filter(item => item.count > 0),
     ...(group.otherCount > 0 ? [{ id: 'other', label: 'Other', count: group.otherCount }] : []),
   ];
-  const max = getStatsChartMax(rows.map(row => row.count));
-
   if (rows.length === 0) {
-    return <p className="text-muted-foreground text-sm">No {label.toLowerCase()} data yet.</p>;
+    return <p className="text-muted-foreground py-4 text-sm">Nothing to group yet.</p>;
   }
+  const max = Math.max(...rows.map(row => row.count));
 
   return (
-    <>
-      <ol className="divide-border/60 divide-y">
-        {rows.map(row => (
-          <li
-            key={row.id}
-            className="grid grid-cols-[minmax(0,1fr)_minmax(120px,36%)_auto] items-center gap-3 py-2.5 text-sm"
-          >
-            <span className="text-foreground min-w-0 truncate">{row.label}</span>
-            <span className="bg-muted h-1.5 overflow-hidden rounded-full" aria-hidden="true">
-              <span
-                className={cn(
-                  'block h-full rounded-full',
-                  row.id === 'other' ? 'bg-primary/45' : 'bg-primary'
-                )}
-                style={{ width: `${Math.max(6, (row.count / max) * 100)}%` }}
-              />
-            </span>
-            <span className="text-foreground min-w-8 text-right font-semibold tabular-nums">
-              {formatStatsNumber(row.count)}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <StatsDataTable
-        caption={`Most represented ${label}`}
-        headers={['Rank', 'Name', 'Count', 'Share of total']}
-        rows={rows.map((row, index) => [
-          String(index + 1),
-          row.label,
-          formatStatsNumber(row.count),
-          group.total > 0 ? `${Math.round((row.count / group.total) * 100)}%` : '-',
-        ])}
-      />
-    </>
-  );
-}
-
-interface StatsDataTableProps {
-  caption: string;
-  headers: readonly string[];
-  rows: readonly (readonly ReactNode[])[];
-}
-
-function StatsDataTable({ caption, headers, rows }: StatsDataTableProps) {
-  return (
-    <VisuallyHidden asChild>
-      <div>
-        <table>
-          <caption>{caption}</caption>
-          <thead>
-            <tr>
-              {headers.map(header => (
-                <th key={header} scope="col">
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                {row.map((cell, cellIndex) =>
-                  cellIndex === 0 ? (
-                    <th key={cellIndex} scope="row">
-                      {cell}
-                    </th>
-                  ) : (
-                    <td key={cellIndex}>{cell}</td>
-                  )
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </VisuallyHidden>
+    <ul className="divide-border mt-1.5 divide-y">
+      {rows.map(row => (
+        <li
+          key={row.id}
+          className="grid grid-cols-[1.35fr_1fr_minmax(26px,auto)] items-center gap-3 py-3 text-[15px]"
+        >
+          <span className="min-w-0 [overflow-wrap:anywhere]">{row.label}</span>
+          <i
+            aria-hidden="true"
+            className={cn(
+              'block h-[7px] rounded-[3px]',
+              craft === 'diamond' ? 'bg-primary' : 'dark:bg-aurora-teal bg-[#168579]'
+            )}
+            style={{ width: `${(100 * row.count) / max}%` }}
+          />
+          <b className="text-right font-semibold tabular-nums">{formatStatsNumber(row.count)}</b>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -407,6 +407,27 @@ try {
     assert.equal(row(id).posthog_verified_at, '');
   }
 
+  // A reused UUID can resolve again after a previously observed event row disappears.
+  const beforeDisappearance = requests.length;
+  handler = req => {
+    if (req.url.includes('deletion_status')) return { body: { results: [], next: null } };
+    if (req.method === 'DELETE') return { status: 202 };
+    return { body: { uuid, distinct_ids: identities } };
+  };
+  for (const configured of [false, true, true]) {
+    due(id);
+    await run(configured);
+  }
+  assert.deepEqual(
+    requests.slice(beforeDisappearance).map(req => req.method),
+    ['GET', 'GET'],
+    'disappearing event evidence must never authorize another DELETE'
+  );
+  assert.equal(row(id).posthog_status, 'blocked');
+  assert.equal(row(id).last_error, 'verification_attribution');
+  assert.equal(row(id).posthog_verified_at, '');
+  assert.deepEqual(JSON.parse(row(id).posthog_target).distinctIds, identities);
+
   // Lost acceptance followed by an absent person must preserve the same target.
   id = await create();
   const lostTarget = { host, projectId: '123', personId: uuid, distinctIds: [row(id).user_id] };

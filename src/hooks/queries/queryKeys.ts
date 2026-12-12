@@ -15,7 +15,9 @@
  * @since 2025-07-02
  */
 
+import type { ColoringPageColorReferencesKindOptions } from '@/types/pocketbase.types';
 import type { ProjectFilterCriteria } from '@/types/projectFilters';
+import type { RandomizerEligibility, RandomizerMode } from '@/types/randomizer';
 import { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 
 /**
@@ -246,6 +248,8 @@ export const queryKeys = {
   // Cross-craft notes feed keys
   notesFeed: {
     all: ['notesFeed'] as const,
+    streak: (userId: string) =>
+      [...queryKeys.notesFeed.all, 'streak', createUserKeyHash(userId)] as const,
     lists: () => [...queryKeys.notesFeed.all, 'list'] as const,
     list: (userId: string, params: NotesFeedQueryParams = {}) =>
       [
@@ -310,10 +314,24 @@ export const queryKeys = {
     },
     colorReferences: {
       all: ['color-references'] as const,
-      detail: (userId: string, pageId: string) =>
-        [...queryKeys.coloring.colorReferences.all, createUserKeyHash(userId), pageId] as const,
-      images: (userId: string, pageId: string, revision: string) =>
-        [...queryKeys.coloring.colorReferences.detail(userId, pageId), 'images', revision] as const,
+      detail: (userId: string, pageId: string, kind: ColoringPageColorReferencesKindOptions) =>
+        [
+          ...queryKeys.coloring.colorReferences.all,
+          createUserKeyHash(userId),
+          pageId,
+          kind,
+        ] as const,
+      images: (
+        userId: string,
+        pageId: string,
+        kind: ColoringPageColorReferencesKindOptions,
+        revision: string
+      ) =>
+        [
+          ...queryKeys.coloring.colorReferences.detail(userId, pageId, kind),
+          'images',
+          revision,
+        ] as const,
     },
     books: {
       all: ['coloring-books'] as const,
@@ -330,6 +348,14 @@ export const queryKeys = {
         [...queryKeys.coloring.pages.lists(), createStableKey(filters)] as const,
       details: () => [...queryKeys.coloring.pages.all, 'detail'] as const,
       detail: (pageId: string) => [...queryKeys.coloring.pages.details(), pageId] as const,
+      book: (bookId: string) => [...queryKeys.coloring.pages.all, 'book', bookId] as const,
+      bookPhotos: (bookId: string, userId: string) =>
+        [
+          ...queryKeys.coloring.pages.all,
+          'book-photos',
+          bookId,
+          createUserKeyHash(userId),
+        ] as const,
     },
     pageProgressNotes: {
       all: ['coloring-page-progress-notes'] as const,
@@ -352,6 +378,9 @@ export const queryKeys = {
     },
     mediums: {
       all: ['coloring-mediums'] as const,
+      usageAll: ['coloring-medium-usage'] as const,
+      usage: (userId: string) =>
+        [...queryKeys.coloring.mediums.usageAll, createUserKeyHash(userId)] as const,
       list: (userId?: string) =>
         userId
           ? ([...queryKeys.coloring.mediums.all, createUserKeyHash(userId)] as const)
@@ -390,6 +419,14 @@ export const queryKeys = {
       [...queryKeys.dashboardSettings.all, 'randomizerNextUp', createUserKeyHash(userId)] as const,
   },
 
+  randomizerTargets: {
+    all: ['randomizer-targets'] as const,
+    presence: (userId: string, mode: RandomizerMode) =>
+      [...queryKeys.randomizerTargets.all, 'presence', userId, mode] as const,
+    list: (userId: string, mode: RandomizerMode, eligibility: RandomizerEligibility) =>
+      [...queryKeys.randomizerTargets.all, userId, mode, eligibility] as const,
+  },
+
   // Stats and analytics keys
   stats: {
     all: ['stats'] as const,
@@ -407,6 +444,8 @@ export const queryKeys = {
       [...queryKeys.stats.all, 'completionTimes', createUserKeyHash(userId)] as const,
     collection: (userId: string) =>
       [...queryKeys.stats.all, 'collection', createUserKeyHash(userId)] as const,
+    companyProjectCounts: (userId: string) =>
+      [...queryKeys.stats.all, 'companyProjectCounts', createUserKeyHash(userId)] as const,
     artistProjectCounts: (userId: string) =>
       [...queryKeys.stats.all, 'artistProjectCounts', createUserKeyHash(userId)] as const,
     coloringSummary: (userId: string, year: number) =>
@@ -424,5 +463,21 @@ export const queryKeys = {
       [...queryKeys.stats.all, 'coloringCompletionTimes', createUserKeyHash(userId)] as const,
     coloringCollection: (userId: string) =>
       [...queryKeys.stats.all, 'coloringCollection', createUserKeyHash(userId)] as const,
+    completedKitsInMonth: (userId: string, year: number, month: number) =>
+      [
+        ...queryKeys.stats.all,
+        'completedKitsInMonth',
+        createUserKeyHash(userId),
+        year,
+        month,
+      ] as const,
+    completedPagesInMonth: (userId: string, year: number, month: number) =>
+      [
+        ...queryKeys.stats.all,
+        'completedPagesInMonth',
+        createUserKeyHash(userId),
+        year,
+        month,
+      ] as const,
   },
 } as const;

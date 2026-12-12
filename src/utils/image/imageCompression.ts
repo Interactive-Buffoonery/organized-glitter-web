@@ -2,14 +2,6 @@ import imageCompression from 'browser-image-compression';
 import { hasSupportedImageExtension, isSupportedImageMime } from '@/utils/image/imagePolicy';
 import { logger } from '@/utils/logger';
 
-export interface CompressionStats {
-  originalSizeMB: number;
-  compressedSizeMB: number;
-  compressionRatio: number;
-  originalDimensions: { width: number; height: number };
-  compressedDimensions: { width: number; height: number };
-}
-
 interface ValidationResult {
   isValid: boolean;
   error?: string;
@@ -41,13 +33,6 @@ export function formatFileSize(bytes: number): string {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
 
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
-
-export function getCompressionSummary(stats: CompressionStats): string {
-  if (stats.compressionRatio > 0) {
-    return `Reduced from ${stats.originalSizeMB}MB to ${stats.compressedSizeMB}MB (${stats.compressionRatio}% smaller)`;
-  }
-  return `Size optimized: ${stats.compressedSizeMB}MB`;
 }
 
 export function createImageCompressor(config: CompressionConfig) {

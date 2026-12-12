@@ -105,7 +105,7 @@ const deleteProjectFromDetail = async (page: Page) => {
   await page.getByRole('button', { name: 'More project actions' }).click();
   await page.getByRole('menuitem', { name: 'Delete project' }).click();
   const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleDescription(/permanently delete your project/i);
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
 };
 
@@ -175,6 +175,8 @@ test.describe('local atomic project deletion', () => {
     await expectRecordExists(pb, 'tags', created.tagId);
 
     await page.unroute(`**${projectDeletePath}`);
+    await page.mouse.move(0, 0);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
     await deleteProjectFromDetail(page);
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15_000 });
 

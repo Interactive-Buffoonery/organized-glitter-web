@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -26,25 +26,33 @@ type ImageLoadStatus = 'fallback' | 'error' | 'loading' | 'loaded';
 type RenderedImageLoadStatus = Exclude<ImageLoadStatus, 'fallback'>;
 
 interface ImageGalleryProps {
+  dialog?: { open: boolean; onOpenChange: (open: boolean) => void };
   imageUrl: string;
   alt: string;
   instagramStyle?: boolean;
+  naturalPreview?: boolean;
   /**
    * Controls how the preview image sits inside the preview box. `instagramStyle`
    * chooses the box ratio, while `previewFit` chooses crop versus letterbox.
    */
   previewFit?: PreviewFit;
   size?: 'small' | 'medium' | 'large' | 'full';
+  /** Pinned to the preview photo's top-left corner once it loads. Needs `previewFit="contain"`. */
+  overlay?: ReactNode;
 }
 
 const ImageGallery = ({
+  dialog,
   imageUrl,
   alt,
   instagramStyle = false,
+  naturalPreview = false,
   previewFit = 'cover',
   size = 'medium',
+  overlay,
 }: ImageGalleryProps) => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const { open, onOpenChange } = dialog ?? { open: localOpen, onOpenChange: setLocalOpen };
   const [retryNonce, setRetryNonce] = useState(0);
   const privateImageUrl = usePrivateFileUrl(imageUrl);
 
@@ -53,27 +61,29 @@ const ImageGallery = ({
   };
 
   return (
-    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <ImageGalleryBody
         key={`${imageUrl}:${retryNonce}`}
         imageUrl={imageUrl}
         canOpenInNewTab={privateImageUrl === imageUrl}
         alt={alt}
         instagramStyle={instagramStyle}
+        naturalPreview={naturalPreview}
         previewFit={previewFit}
         size={size}
+        overlay={overlay}
         retryNonce={retryNonce}
         onRetry={retry}
-        onClose={() => setIsDialogOpen(false)}
+        onClose={() => onOpenChange(false)}
       />
     </Dialog>
   );
 };
 
 type ImageGalleryBodyProps = Required<
-  Pick<ImageGalleryProps, 'instagramStyle' | 'previewFit' | 'size'>
+  Pick<ImageGalleryProps, 'instagramStyle' | 'naturalPreview' | 'previewFit' | 'size'>
 > &
-  Pick<ImageGalleryProps, 'imageUrl' | 'alt'> & {
+  Pick<ImageGalleryProps, 'imageUrl' | 'alt' | 'overlay'> & {
     canOpenInNewTab: boolean;
     retryNonce: number;
     onRetry: () => void;
@@ -85,15 +95,18 @@ const ImageGalleryBody = ({
   canOpenInNewTab,
   alt,
   instagramStyle,
+  naturalPreview,
   previewFit,
   size,
+  overlay,
   retryNonce,
   onRetry,
   onClose,
 }: ImageGalleryBodyProps) => {
   const [previewStatus, setPreviewStatus] = useState<RenderedImageLoadStatus>('loading');
   const [modalStatus, setModalStatus] = useState<RenderedImageLoadStatus>('loading');
-  const previewRatio = instagramStyle ? 1 : 4 / 3;
+  const [photoRatio, setPhotoRatio] = useState(1);
+  const previewRatio = naturalPreview ? Math.max(4 / 5, photoRatio) : instagramStyle ? 1 : 4 / 3;
 
   const shouldUseFallback =
     !imageUrl || imageUrl.includes('example.com') || isPlaceholderImage(imageUrl);
@@ -136,9 +149,15 @@ const ImageGalleryBody = ({
                       previewFit={previewFit}
                       retryNonce={retryNonce}
                       mode="preview"
+                      overlay={overlay}
                       status={previewImageLoadStatus}
                       onRetry={onRetry}
-                      onLoad={() => setPreviewStatus('loaded')}
+                      onLoad={event => {
+                        const { naturalWidth, naturalHeight } = event.currentTarget;
+                        if (naturalPreview && naturalHeight)
+                          setPhotoRatio(naturalWidth / naturalHeight);
+                        setPreviewStatus('loaded');
+                      }}
                       onError={() => handleImageError('preview')}
                     />
                   </div>
@@ -250,9 +269,10 @@ interface ImageContentProps {
   previewFit: PreviewFit;
   retryNonce: number;
   mode: ImageContentMode;
+  overlay?: ReactNode;
   status: ImageLoadStatus;
   onRetry: () => void;
-  onLoad: () => void;
+  onLoad: React.ReactEventHandler<HTMLImageElement>;
   onError: () => void;
 }
 
@@ -262,6 +282,7 @@ const ImageContent = ({
   previewFit,
   retryNonce,
   mode,
+  overlay,
   status,
   onRetry,
   onLoad,
@@ -273,6 +294,16 @@ const ImageContent = ({
       : previewFit === 'contain'
         ? 'size-full object-contain'
         : 'size-full object-cover transition-transform group-hover:scale-105 duration-300';
+
+  const pinOverlay = mode === 'preview' && previewFit === 'contain' && overlay != null;
+  const imageProps = {
+    src: imageUrl,
+    alt,
+    loading: 'lazy' as const,
+    decoding: 'async' as const,
+    onLoad,
+    onError,
+  };
 
   if (status === 'fallback') {
     return (
@@ -295,16 +326,21 @@ const ImageContent = ({
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
         </div>
       )}
-      <PrivateFileImage
-        key={retryNonce}
-        src={imageUrl}
-        alt={alt}
-        className={imageClasses}
-        loading="lazy"
-        decoding="async"
-        onLoad={onLoad}
-        onError={onError}
-      />
+      {pinOverlay ? (
+        <div className="[container-type:size] grid size-full place-items-center">
+          <div className="relative">
+            {/* Shrinks to fit the box but never upscales, so a small photo keeps its own size */}
+            <PrivateFileImage
+              key={retryNonce}
+              {...imageProps}
+              className="block max-h-[100cqh] max-w-[100cqw] object-contain"
+            />
+            {status === 'loaded' && overlay}
+          </div>
+        </div>
+      ) : (
+        <PrivateFileImage key={retryNonce} {...imageProps} className={imageClasses} />
+      )}
       {status === 'error' && (
         <div className="bg-muted text-muted-foreground absolute inset-0 flex size-full flex-col items-center justify-center p-4">
           <div className="text-muted-foreground mb-2">

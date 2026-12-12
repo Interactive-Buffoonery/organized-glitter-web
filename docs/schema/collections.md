@@ -29,6 +29,7 @@ compatible clients. Color-reference photos are already protected.
 | ------------------------------ | ------------- | ------------------------ | ------------------- |
 | `users`                        | `avatar`      | 1                        | Profile image       |
 | `projects`                     | `image`       | 1                        | Project image       |
+| `projects`                     | `album`       | 20                       | Past cover photos   |
 | `progress_notes`               | `image`       | 1                        | Progress note image |
 | `coloring_books`               | `cover_image` | 1                        | Book cover          |
 | `coloring_pages`               | `photos`      | 99                       | Page photos         |
@@ -135,7 +136,7 @@ Selects:
 
 Relations: `user` cascades on user delete; optional `company`; optional `artist`.
 
-Files: `image` protected, max 1.
+Files: `image` protected, max 1. `album` protected, max 20; holds past cover photos.
 
 Rules: user-owned CRUD. Create rules require optional company and artist
 relations to share the owner. The update request hook enforces the submitted
@@ -280,7 +281,7 @@ Required fields:
 
 Selects: `coloring_mediums.type` is `colored_pencil`, `alcohol_marker`,
 `water_based_marker`, `gel_pen`, `watercolor`, `pastel`, `other`,
-`acrylic_paint_pen`.
+`acrylic_paint_pen`, `acrylic_gel_pen`.
 
 Rules: user-owned CRUD, except `coloring_book_tags` is scoped through
 `book.user = @request.auth.id`; both create rules and update hooks also require
@@ -358,9 +359,12 @@ these collections.
 ### `coloring_page_color_references` (base)
 
 Required owner `user` and page `page` relations both cascade on parent deletion.
-The unique `idx_color_reference_page` index enforces one record per page. Optional
+Required select `kind` is `strip` (the printed color strip) or `swatch` (the
+user's own swatch sheet). The unique `idx_color_reference_page_kind` index
+enforces one record per page and kind, so each kind keeps its own photos and
+note. Optional
 plain-text `notes` permits 100,000 characters. `photos` permits 100 JPEG, PNG, WebP,
-or GIF files, each up to 50 MB, with `320x320f` thumbnails. This new file field is
+or GIF files, each up to 50 MB, with `320x320f`, `0x240` (iOS pinned strip), and `640x0` (web photo tiles) thumbnails. This new file field is
 **protected**, including originals and thumbnails; the older file-field policy
 above does not apply to it.
 
@@ -403,3 +407,29 @@ Resolution validates a Unicode/custom symbol, freezes it after resolution, and
 atomically replaces the request placeholder only on that requester's keys.
 Notifications run after commit and never fail a saved request. See the feature
 contract for rate limiting, notification behavior, and known limits.
+
+### `crafting_activity` (base)
+
+Server-derived activity for the Home crafting streak. Required `user` relation
+cascades on account deletion. Required `slot` date is the start of a UTC
+15-minute window. Unique index: (`user`, `slot`), so each user has at most one
+row per window. Both timestamps are autodates.
+
+Verified owners can list and view their own rows. Create, update, and delete are
+superuser-only. `pb_hooks/crafting_activity.pb.js` records a slot after any
+successful signed-in create, update, or delete request on the tracked crafting
+collections (including `/api/batch`) and after each custom write route. Superuser
+writes are not recorded. Logging failures leave a warning and never fail the
+write. Migration `1792700005` backfills slots from existing `created` and
+`updated` timestamps.
+
+### `crafting_day_marks` (base)
+
+Days a user marks as crafting days by hand. Required `user` relation cascades on
+account deletion. Required `day` text is `YYYY-MM-DD`. Unique index: (`user`,
+`day`). Both timestamps are autodates.
+
+Verified owners can create, list, view, and delete their own marks. Updates are
+not allowed. A create hook rejects days that are not real calendar dates or fall
+outside UTC today minus 8 days through UTC today plus 1 day, which covers the
+visible week in every time zone.

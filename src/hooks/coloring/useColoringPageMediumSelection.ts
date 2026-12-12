@@ -39,7 +39,7 @@ export function useColoringPageMediumSelection(
         page,
         { type: 'set-mediums', mediumIds: nextMediumIds },
         {
-          failureTitle: 'Mediums did not save',
+          failureTitle: 'Coloring mediums did not save',
           onFailure: () => {
             selectedMediumIdsRef.current = page.mediumIds;
             setSelectedMediumIds(page.mediumIds);

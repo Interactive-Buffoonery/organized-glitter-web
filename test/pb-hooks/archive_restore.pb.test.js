@@ -196,11 +196,11 @@ function loadHook() {
     DynamicModel: MockDynamicModel,
     ForbiddenError: MockForbiddenError,
     Record: MockRecord,
-    $apis: { requireAuth },
+    $apis: { requireAuth, bodyLimit: () => ({}) },
     $security: {
       sha256: value => createHash('sha256').update(value).digest('hex'),
     },
-    routerAdd: (method, path, handler, middleware) =>
+    routerAdd: (method, path, handler, ...middleware) =>
       routes.push({ method, path, handler, middleware }),
   });
 
@@ -302,7 +302,9 @@ describe('archive restore PocketBase routes', () => {
     expect(routes).toHaveLength(5);
     expect(requireAuth).toHaveBeenCalledTimes(5);
     expect(requireAuth.mock.calls).toEqual([['users'], ['users'], ['users'], ['users'], ['users']]);
-    expect(routes.every(route => route.middleware.collections[0] === 'users')).toBe(true);
+    expect(
+      routes.every(route => route.middleware.some(entry => entry.collections?.[0] === 'users'))
+    ).toBe(true);
   });
 
   it('rejects unverified users from every archive route', () => {

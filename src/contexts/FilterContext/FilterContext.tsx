@@ -6,7 +6,6 @@ import {
   DashboardViewType,
   FilterState,
   getActiveFilterResetPatch,
-  getDashboardFilterPanelResetPatch,
   getDefaultFilters,
 } from './types';
 import { ProjectFilterStatus } from '@/types/project';
@@ -150,11 +149,16 @@ export const useFilterHelpers = () => {
         setFilters(getDefaultFilters());
         resetSearchDraft();
       },
-      clearActiveFilters: () => {
-        setFilters(getActiveFilterResetPatch());
-        resetSearchDraft();
-      },
-      resetDashboardFilterPanel: () => setFilters(getDashboardFilterPanelResetPatch()),
+      clearActiveFilters: () => setFilters(getActiveFilterResetPatch()),
+      clearPanelFilters: () =>
+        setFilters(current => ({
+          ...getActiveFilterResetPatch(),
+          activeStatus: current.activeStatus,
+          ...(current.activeStatus !== 'everything' && {
+            includeArchived: current.includeArchived,
+            includeDestashed: current.includeDestashed,
+          }),
+        })),
     }),
     [setFilters, setPage, setPageSize, resetSearchDraft]
   );

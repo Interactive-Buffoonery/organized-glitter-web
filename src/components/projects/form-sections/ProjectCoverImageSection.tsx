@@ -12,9 +12,9 @@ interface ProjectCoverImageSectionProps {
   cropFile: File | null;
   isCropDialogOpen: boolean;
   onImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onImageRemove: () => void;
+  onImageRemove: (event: React.MouseEvent<HTMLElement>) => void;
   onCropImage: () => void;
-  onCropDialogOpenChange: (open: boolean) => void;
+  onCropDialogClose: () => void;
   onCropComplete: (file: File) => void;
   onUseOriginalImage: (file: File) => void;
 }
@@ -29,11 +29,11 @@ export const ProjectCoverImageSection = ({
   onImageChange,
   onImageRemove,
   onCropImage,
-  onCropDialogOpenChange,
+  onCropDialogClose,
   onCropComplete,
   onUseOriginalImage,
 }: ProjectCoverImageSectionProps) => (
-  <Section label="Cover Image" flush="lg">
+  <Section label="Cover" flush="lg">
     <ProjectImageDropzone
       imageUrl={imageUrl}
       isUploading={isUploading}
@@ -48,13 +48,14 @@ export const ProjectCoverImageSection = ({
       open={isCropDialogOpen}
       file={cropFile}
       title="Crop project image"
-      description="Choose a rectangle or square crop, then drag and zoom until the cover looks right."
       aspect={4 / 3}
       outputWidth={1200}
       outputHeight={900}
       presets={PROJECT_IMAGE_CROP_PRESETS}
       defaultPresetId="rectangle-4-3"
-      onOpenChange={onCropDialogOpenChange}
+      onOpenChange={open => {
+        if (!open) onCropDialogClose();
+      }}
       onCropComplete={onCropComplete}
       onUseOriginal={onUseOriginalImage}
     />

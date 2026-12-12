@@ -38,11 +38,19 @@ export interface NotesFeedLatestOptions {
   targets: NotesFeedLatestTarget[];
 }
 
+interface NotesFeedCoverFileDTO {
+  collectionName: typeof Collections.Projects | typeof Collections.ColoringBooks;
+  recordId: string;
+  filename: string;
+}
+
 interface NotesFeedSourceSummaryDTO {
   id: string;
   title: string;
   subtitle?: string;
   pageId?: string;
+  pageNumber?: number;
+  coverFile?: NotesFeedCoverFileDTO;
 }
 
 interface NotesFeedImageFileDTO {
@@ -141,6 +149,13 @@ const toDiamondFeedItem = (note: ProgressNoteListItem): NotesFeedItemDTO => {
       id: sourceId,
       title: note.project?.title || 'Untitled diamond painting',
       subtitle: subtitle || undefined,
+      coverFile: note.project?.imageFilename
+        ? {
+            collectionName: Collections.Projects,
+            recordId: sourceId,
+            filename: note.project.imageFilename,
+          }
+        : undefined,
     },
   };
 };
@@ -170,6 +185,14 @@ const toColoringFeedItem = (note: ColoringPageProgressNoteListItem): NotesFeedIt
       title: note.page?.bookTitle || 'Untitled coloring book',
       subtitle: subtitle || undefined,
       pageId: note.pageId,
+      pageNumber: note.page?.pageNumber,
+      coverFile: note.page?.bookCoverFilename
+        ? {
+            collectionName: Collections.ColoringBooks,
+            recordId: bookId,
+            filename: note.page.bookCoverFilename,
+          }
+        : undefined,
     },
   };
 };
@@ -358,6 +381,26 @@ const listMergedFeed = async (
 };
 
 export class NotesFeedService {
+  static async archive({
+    userId,
+    craft,
+    sourceId,
+    projectId,
+    year,
+    hasImage,
+  }: Omit<NotesFeedListOptions, 'page'>) {
+    const common = { userId, year, hasImage, feedOnly: true };
+    const [paintings, pages] = await Promise.all([
+      craft === 'coloring'
+        ? []
+        : ProgressNotesService.listAllForUser({ ...common, projectId: projectId ?? sourceId }),
+      craft === 'diamond'
+        ? []
+        : ColoringPageProgressNotesService.listAllForUser({ ...common, sourceId }),
+    ]);
+    return sortFeedItems([...paintings.map(toDiamondFeedItem), ...pages.map(toColoringFeedItem)]);
+  }
+
   static async listForUser(options: NotesFeedListOptions): Promise<NotesFeedPageResultDTO> {
     const perPage = options.perPage ?? NOTES_FEED_PER_PAGE;
     const adapters = getAdaptersForCraft(options.craft);

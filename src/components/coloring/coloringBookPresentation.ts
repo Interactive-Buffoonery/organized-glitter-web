@@ -7,10 +7,7 @@ import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
 import { countUnit } from '@/utils/countUnit';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
 
-export const formatColoringCompletionPercent = (book: ColoringBookCardData): string =>
-  `${Math.round(book.completionPercentage ?? 0)}%`;
-
-const getColoringCompletedPages = (book: ColoringBookCardData): number =>
+export const getColoringCompletedPages = (book: ColoringBookCardData): number =>
   Math.max(0, Math.min(book.completedPages ?? 0, book.totalPages));
 
 export const getColoringProgressLabel = (book: ColoringBookCardData): string =>
@@ -21,6 +18,15 @@ export const getColoringPublisherLabel = (book: ColoringBookCardData): string =>
 
 export const getColoringBookFormatLabel = (book: Pick<ColoringBookCardData, 'bookFormat'>) =>
   optionLabel(COLORING_BOOK_FORMAT_OPTIONS, book.bookFormat) || 'No format';
+
+export const getColoringBookMetadataLabel = (book: ColoringBookCardData): string =>
+  [
+    optionLabel(COLORING_BOOK_FORMAT_OPTIONS, book.bookFormat),
+    book.publisherName || book.series,
+    book.illustratorName,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 export const getColoringBookLanguageLabel = (value?: string) =>
   optionLabel(COLORING_BOOK_LANGUAGE_OPTIONS, value);

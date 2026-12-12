@@ -53,7 +53,7 @@ Avoid hardcoded gray/white surface classes unless an explicit implementation exc
 
 Choose the register before applying design-system rules:
 
-- **Product app register:** Authenticated product pages, dashboards, project/detail/edit flows, settings, and product overlays. Use semantic tokens, strict glass rules for grouped regions, the product Caveat H1 rule, product `SectionHeading` markers, flat content lists, and restrained berry accents. The page atmosphere (Light wash, Dark bloom) is the documented product-body exception. Decorative gradients stay out of chrome except for documented utility exceptions such as image scrims and progressive placeholder shimmer.
+- **Product app register:** Authenticated product pages, dashboards, project/detail/edit flows, settings, and product overlays. Use semantic tokens, strict glass rules for grouped regions, the product Caveat H1 rule, product `SectionHeading` headings, flat content lists, and restrained berry accents. The page atmosphere (Light wash, Dark bloom) is the documented product-body exception. Decorative gradients stay out of chrome except for documented utility exceptions such as image scrims and progressive placeholder shimmer.
 - **Marketing paper register:** Public home marketing surfaces may use Paper Register tokens, washi tape, scrapbook composition, Caveat accents beyond the H1, and texture gradients in `src/styles/scrapbook.css`. Keep this register inside `src/components/marketing/**`, `src/styles/scrapbook.css`, and marketing preview assets explicitly referenced by the home page.
 - **Public utility register:** `/links` uses the selected site palette with semantic tokens, flat semantic link blocks, Karla typography, and clear focus/touch states. It does not use `GlassPanel`, paper/washi materials, Caveat accents, or gradients. `html.utility-register` keeps the app shell opaque so safe-area padding cannot leak the product atmosphere.
 
@@ -191,7 +191,7 @@ Prefer the modern glass/iOS page patterns documented in `glass.md` when working 
 - `GlassPanel` for grouped content
 - consistent section rhythm inside panels
 - ghost Back/Edit/overflow buttons in sticky top bars, so the page H1 stays the visual anchor
-- `SectionHeading` for page-region markers: sentence case Karla plus the 2px primary dash, not uppercase eyebrow labels
+- `SectionHeading` for page-region headings: sentence case Karla at `text-base`, no dash, count, or uppercase eyebrow label
 
 ## Mobile touch targets
 
@@ -229,14 +229,26 @@ Date values remain date-only strings. Do not convert them through `new Date(valu
 or form submission; use the shared date-field helpers or existing date-only helpers in
 `src/utils/date/timezoneUtils.ts` when a date object is needed for display or calendar selection.
 
+## Detail sidebars
+
+Applies to the kit, coloring book and coloring page detail sidebars.
+
+- **Sections get a hairline.** `border-border/60` between sections, 24px above and below, headings at `SectionHeading` size. Equal gaps with nothing between them made the sidebar read as one long list.
+- **About is read-only.** Facts render as `DetailFields` rows. One Edit link in the heading opens the edit drawer, and Add on an empty row opens the same drawer. The book and the phone kit sidebar use the page's own Edit button instead. Inline editors made every row a 44px target, so rows sat further apart than sections, and the kit sidebar had six different ways to edit.
+- **Status, notes and tags edit in place.** They change often; the rest does not.
+- **Same formats everywhere.** Dates read "Mar 2", with the year only for past years (`formatDetailDate`). Links show the site name and open the full URL.
+- **Touch hides empty rows.** On coarse pointers an empty row is hidden, and one "Add details" link shows when every row is empty. A column of Add links is a column of 44px targets again.
+- **Book exception.** About stays collapsed on desktop so the full-width page grid stays near the top.
+
 ## Current product surfaces
 
-- Library (`/dashboard`): shared project collection shell with craft segmented control, one primary New project action, glass filter sidebars on desktop, and flat result grids/lists.
+- Library (`/dashboard`): shared project collection shell with craft segmented control, one craft-specific primary action on desktop, glass filter sidebars on desktop, and flat result grids/lists.
+- Diamond painting detail: photo-led on mobile; title above a main photo/journal column and 320px sticky metadata sidebar on desktop. The sidebar follows Detail sidebars above. Journal dates use Caveat as a scoped exception alongside the single Caveat H1; section headings remain Karla.
 - Project edit: opens as a drawer over the detail page rather than a route navigation. Desktop uses a right-side Radix `Sheet`; phones use a vaul `Drawer` at full viewport height. The `/projects/:id/edit` route remains as a direct-link fallback. See `glass.md` for the layout contract.
 - Coloring book edit: follows the same drawer-first pattern from `/coloring/:id`, with `/coloring/:id/edit` preserved as the direct-link fallback. Archive and Delete sit in the drawer footer alongside Cancel and Save changes.
 - Randomizer: wheel-first two-column layout. On phones the numbered wheel and result lead; on desktop the selection list sits on the left with the wheel on the right. Craft mode and status eligibility checkboxes sit above the target list. The wheel uses numbered segments with a text key mapping numbers to target names; it is the only full-palette data-visualization exception and must keep its pattern/key/reduced-motion support. Spin history lives in a collapsible accordion below the wheel.
 - Coloring books: cover-led detail pages with quiet chrome, dense page grids, mystery chips, and inline notes/tags. Publisher and illustrator taxonomy belongs to the coloring vertical, but the page still follows the shared library model.
-- Coloring pages: large flat artwork/photo canvas plus one right-rail glass panel for status, dates, mediums, and mystery reveal. Page photos preserve the whole artwork by default.
+- Coloring pages: a flat artwork canvas and progress journal, with a sticky 320px sidebar on desktop. Mobile leads with the photo, then the title, status, dates, colors and mystery reveal, then the journal. The sidebar follows Detail sidebars above. The approved journal uses Caveat dates alongside the single Caveat H1. Page photos preserve the whole artwork by default.
 
 ## Maintenance rules
 
@@ -248,9 +260,9 @@ or form submission; use the shared date-field helpers or existing date-only help
 
 The app icon uses Sarah's hand-drawn pink and lilac pieces with a raspberry diamond on a navy tile, without an added outer border. See [App icon](./app-icon.md) for the approved colors, editable source, and export command.
 
-Coloring page Color Codes & Swatches uses the existing control panel below
-Mediums, with the usual section heading and divider. Thumbnails and plain-text
-notes remain flat within that region. No additional panel or navigation is added.
+Coloring page Colors follows the summary strip and dates, with a two-column
+symbol, code and swatch key. Copy and Edit colors lead to the existing color
+workflow. Empty codes use a dashed swatch and Add code. No extra panel is added.
 
 ## Page-not-found recovery
 

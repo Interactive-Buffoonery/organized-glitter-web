@@ -1,15 +1,129 @@
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 import { requiredJobs } from '../ci-result.mjs';
 import {
   buildPhasePlan,
   ciJobForPhase,
+  phaseOutcome,
   parseArgs,
   formatValidationReport,
 } from '../run-local-validation.mjs';
 
 describe('local validation orchestrator', () => {
+  it('partitions all CI phases exactly once and rejects invalid selectors', () => {
+    const phases = buildPhasePlan('ci').map(([name]) => name);
+    expect(phases.flatMap(phase => buildPhasePlan('ci', phase))).toEqual(buildPhasePlan('ci'));
+    expect(() => buildPhasePlan('ci', 'static')).toThrow();
+    expect(() => parseArgs(['--profile=pr', '--base=origin/dev', '--phase=backend'])).toThrow();
+    expect(() => parseArgs(['--profile=ci', '--base=origin/dev', '--phase=typo'])).toThrow();
+    expect(parseArgs(['--profile=ci', '--base=origin/dev', '--phase=backend']).phase).toBe(
+      'backend'
+    );
+    expect(phaseOutcome('backend', 'ci', 'backend')).toBe('not-run');
+    expect(phaseOutcome('built-app', 'ci', 'backend')).toBe('delegated-to-ci-phase-built-app');
+    expect(phaseOutcome('static', 'ci', 'backend')).toBe('delegated-to-static-checks');
+  });
+
+  it('runs every CI phase in an isolated job and fails closed on the matrix result', () => {
+    const workflow = readFileSync(
+      new URL('../../.github/workflows/ci.yml', import.meta.url),
+      'utf8'
+    );
+    const backend = workflow.split('  backend-validation:')[1]?.split('  validation-phase:')[0];
+    const browser = workflow.split('  validation-phase:')[1]?.split('  complete-pr:')[0];
+    expect(backend).toContain('run: pnpm test:pr:ci --phase=backend');
+    expect(backend).not.toContain('container:');
+    for (const [phase] of buildPhasePlan('ci').slice(1)) expect(browser).toContain(`- ${phase}`);
+    expect(browser).toContain('fail-fast: false');
+    expect(browser).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
+    expect(browser).toContain('image: ${{ needs.browser-image.outputs.image }}');
+    const trustCheckout = 'run: git config --global --add safe.directory "$GITHUB_WORKSPACE"';
+    expect(browser).toContain(trustCheckout);
+    expect(browser.indexOf(trustCheckout)).toBeLessThan(
+      browser.indexOf('uses: ./.github/actions/setup-project')
+    );
+    expect(browser).not.toMatch(/playwright install(?:-deps)?/);
+    expect(workflow).toContain('run: node scripts/resolve-playwright-image.mjs');
+    expect(workflow).toContain('needs: [scope, backend-validation, validation-phase]');
+    expect(workflow).toContain('BACKEND_RESULT: ${{ needs.backend-validation.result }}');
+    expect(workflow).toContain('VALIDATION_RESULT: ${{ needs.validation-phase.result }}');
+  });
+
+  it('rejects every incomplete matrix outcome at the required gate', () => {
+    const workflow = readFileSync(
+      new URL('../../.github/workflows/ci.yml', import.meta.url),
+      'utf8'
+    );
+    const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
+    const command = gate.split('        run: |\n')[1];
+    const success = {
+      SCOPE_RESULT: 'success',
+      BACKEND_RESULT: 'success',
+      VALIDATION_RESULT: 'success',
+      REUSED_RUN: '',
+    };
+    expect(spawnSync('bash', ['-c', command], { env: success }).status).toBe(0);
+    for (const phase of ['SCOPE_RESULT', 'BACKEND_RESULT', 'VALIDATION_RESULT']) {
+      for (const outcome of ['failure', 'cancelled', 'skipped', '']) {
+        expect(
+          spawnSync('bash', ['-c', command], { env: { ...success, [phase]: outcome } }).status
+        ).not.toBe(0);
+      }
+    }
+  });
+
+  it('requires the dev push to match the merge queue proof before skipping validation', () => {
+    const workflow = readFileSync(
+      new URL('../../.github/workflows/ci.yml', import.meta.url),
+      'utf8'
+    );
+    const scope = workflow.split('  scope:')[1].split('  static-checks:')[0];
+    expect(scope).toContain("github.event_name == 'push' && github.ref == 'refs/heads/dev'");
+    expect(scope).toContain('!github.event.created && !github.event.forced');
+    expect(scope).toContain('CI_BASE_SHA: ${{ steps.scope.outputs.base_sha }}');
+    expect(workflow).toContain("github.event.merge_group.base_ref == 'refs/heads/dev'");
+    const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
+    expect(gate).toContain('REUSED_RUN: ${{ needs.scope.outputs.reused_run }}');
+    const command = gate.split('        run: |\n')[1];
+    const reuse = {
+      SCOPE_RESULT: 'success',
+      BACKEND_RESULT: 'skipped',
+      VALIDATION_RESULT: 'skipped',
+      REUSED_RUN: '42',
+    };
+    expect(spawnSync('bash', ['-c', command], { env: reuse }).status).toBe(0);
+    for (const run of ['', 'true', '0', '-42', '042']) {
+      expect(
+        spawnSync('bash', ['-c', command], { env: { ...reuse, REUSED_RUN: run } }).status
+      ).not.toBe(0);
+    }
+    for (const phase of ['SCOPE_RESULT', 'BACKEND_RESULT', 'VALIDATION_RESULT']) {
+      for (const outcome of ['failure', 'cancelled', 'skipped', 'success', '']) {
+        if (outcome === reuse[phase]) continue;
+        expect(
+          spawnSync('bash', ['-c', command], { env: { ...reuse, [phase]: outcome } }).status
+        ).not.toBe(0);
+      }
+    }
+  });
+
+  it('runs publication security even when other checks qualify for reuse', () => {
+    const workflow = readFileSync(
+      new URL('../../.github/workflows/ci.yml', import.meta.url),
+      'utf8'
+    );
+    const publication = workflow.split('  publication-security:')[1].split('  browser-image:')[0];
+    expect(publication).not.toContain('reused_run');
+    expect(publication).toContain('run: pnpm test:ci:build');
+    expect(publication).toContain('run: pnpm test:publication');
+  });
+
+  it('runs the same managed browser phase for PR and release validation', () => {
+    expect(buildPhasePlan('release')).toEqual(buildPhasePlan('pr'));
+  });
+
   it('delegates built-app browser suites from cloud to complete PR validation', () => {
     const builtApp = ['built-app', 'test:built-app'];
     expect(buildPhasePlan('pr')).toContainEqual(builtApp);
@@ -91,7 +205,7 @@ describe('local validation orchestrator', () => {
       new URL('../../.github/workflows/ci.yml', import.meta.url),
       'utf8'
     );
-    expect(workflow).toContain('run: pnpm test:pr:ci');
+    expect(workflow).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
     expect(workflow).toContain('.tmp/local-validation/*-ci/report.md');
     expect(workflow).toMatch(
       /needs: \[scope, static-checks, unit-tests, react-doctor, publication-security, complete-pr\]/
@@ -109,7 +223,7 @@ describe('local validation orchestrator', () => {
         .map(([name]) => ciJobForPhase(name))
         .filter(Boolean)
     );
-    for (const job of [...jobs, 'complete-pr']) {
+    for (const job of [...jobs, 'browser-image', 'backend-validation', 'validation-phase']) {
       const block = workflow.split(`\n  ${job}:\n`)[1]?.split(/\n  [a-z-]+:\n/)[0];
       expect(block, job).toContain(headRef);
     }

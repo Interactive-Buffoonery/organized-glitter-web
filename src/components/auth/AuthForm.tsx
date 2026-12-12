@@ -24,8 +24,8 @@ const loginSchema = z.object({
 const registerSchema = z
   .object({
     email: z.string().email('Valid email is required'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    confirmPassword: z.string().min(6, 'Please confirm your password'),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string().min(8, 'Please confirm your password'),
     username: z
       .string()
       .min(3, 'Username must be at least 3 characters')
@@ -181,13 +181,13 @@ const AuthForm: React.FC<AuthFormProps> = ({
 
         {error && (
           <div
-            className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-sm backdrop-blur-sm"
+            className="border-destructive/30 bg-card text-destructive-text rounded-lg border p-4 text-sm"
             role="alert"
             aria-live="polite"
           >
             <div className="flex items-start gap-3">
               <svg
-                className="mt-0.5 size-5 flex-shrink-0 text-red-500"
+                className="mt-0.5 size-5 shrink-0"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -201,14 +201,14 @@ const AuthForm: React.FC<AuthFormProps> = ({
                 />
               </svg>
               <div className="flex-1">
-                <p className="font-medium text-red-600">{error}</p>
+                <p className="font-medium">{error}</p>
                 {verificationEmail && type === 'login' && (
-                  <p className="mt-2 text-xs text-red-500/80">
+                  <p className="mt-2 text-xs">
                     Didn't receive the email? Check your spam folder or{' '}
                     <Link
                       to="/email-confirmation"
                       state={{ email: verificationEmail, ...authRedirectState }}
-                      className="underline hover:text-red-600"
+                      className="focus-visible:ring-ring rounded-sm underline underline-offset-2 hover:decoration-2 focus-visible:ring-2 focus-visible:outline-none"
                     >
                       request a new verification email
                     </Link>
@@ -218,9 +218,12 @@ const AuthForm: React.FC<AuthFormProps> = ({
                   error.toLowerCase().includes('password')) &&
                   type === 'login' &&
                   !verificationEmail && (
-                    <p className="mt-2 text-xs text-red-500/80">
+                    <p className="mt-2 text-xs">
                       Forgot your password?{' '}
-                      <Link to="/forgot-password" className="underline hover:text-red-600">
+                      <Link
+                        to="/forgot-password"
+                        className="focus-visible:ring-ring rounded-sm underline underline-offset-2 hover:decoration-2 focus-visible:ring-2 focus-visible:outline-none"
+                      >
                         Reset it here
                       </Link>
                     </p>
@@ -228,7 +231,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
                 {(error.toLowerCase().includes('connection') ||
                   error.toLowerCase().includes('offline') ||
                   error.toLowerCase().includes('network')) && (
-                  <p className="mt-2 text-xs text-red-500/80">
+                  <p className="mt-2 text-xs">
                     Please check your internet connection and try again.
                   </p>
                 )}

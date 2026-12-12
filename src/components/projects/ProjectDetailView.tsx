@@ -1,25 +1,16 @@
-/**
- * @fileoverview Project detail view component
- *
- * Editorial / airy layout: sticky meta sidebar on the right (desktop) or a
- * quiet inset list above the timeline (mobile). Whitespace separates regions
- * instead of stacked cards. iOS / macOS reading rhythm: hairline dividers
- * between rows, hover-revealed pencils.
- *
- * @author serabi
- * @since 2025-07-02
- */
-
+import { useMetadata } from '@/contexts/MetadataContext';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
-import { useState, useCallback, type Dispatch, type SetStateAction } from 'react';
+import { ArtworkActions, type PhotoRequest } from '@/components/shared/ArtworkActions';
+import { lazy, Suspense, useState, useCallback, useRef, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProjectType, ProjectStatus, ProgressNote } from '@/types/project';
-import type { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
-import ImageGallery from '@/components/projects/ImageGallery';
+import { ProjectCoverViewer } from '@/components/projects/ProjectCoverViewer';
 import ProjectCoverImageEditor from '@/components/projects/ProjectCoverImageEditor';
-import ProjectDetails from '@/components/projects/ProjectDetails';
+import { ProjectByline } from './ProjectDetailFacts';
+import { ProjectStatusSummary, ProjectKitAbout, ProjectKitTags } from './ProjectKitSummary';
+import { SectionHeading } from '@/components/shared/Section';
 import ProjectNotes from '@/components/projects/form/ProjectNotes';
 import ProjectProgressNotes from '@/components/projects/ProjectProgressNotes';
 import {
@@ -39,12 +30,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { PocketBaseUser } from '@/contexts/AuthContext';
-import { formatProjectDate } from '@/utils/date/formatProjectDate';
-import TimelineDateEditor, {
-  type TimelineDateEditorState,
-} from '@/components/projects/timeline/TimelineDateEditor';
-import type { DateFieldKey } from '@/hooks/mutations/projectCommands';
 import { cn } from '@/lib/utils';
+
+const KitPhotos = lazy(() => import('./KitPhotos'));
 
 interface ProjectDetailViewProps {
   project: ProjectType & {
@@ -57,62 +45,17 @@ interface ProjectDetailViewProps {
       selectedProjects: string[];
       shareUrl: string;
     };
-    /** Forwarded from the dashboard so the back button can restore filters. */
-    dashboardContext?: DashboardFilterContext;
   };
   onStatusChange: (status: ProjectStatus) => void;
+  statusTriggerRef?: RefObject<HTMLButtonElement | null>;
   onUpdateNotes: (notes: string) => Promise<void>;
   onArchive: () => void;
   onDelete: () => void;
   navigateToEdit: () => void;
   isSubmitting?: boolean;
+  savingStatus?: boolean;
   user: PocketBaseUser | null;
 }
-
-type TimelineStep = {
-  key: string;
-  dateKey: DateFieldKey;
-  label: string;
-  raw: string | null | undefined;
-  value: string;
-  isSet: boolean;
-};
-
-const buildTimeline = (project: ProjectType): TimelineStep[] => {
-  const make = (
-    key: string,
-    dateKey: DateFieldKey,
-    label: string,
-    raw: string | null | undefined
-  ): TimelineStep => {
-    const value = formatProjectDate(raw);
-    return { key, dateKey, label, raw, value, isSet: Boolean(raw) && value !== 'Not specified' };
-  };
-  return [
-    make('purchased', 'datePurchased', 'Purchased', project.datePurchased),
-    make('received', 'dateReceived', 'Received', project.dateReceived),
-    make('started', 'dateStarted', 'Started', project.dateStarted),
-    make('completed', 'dateCompleted', 'Completed', project.dateCompleted),
-  ];
-};
-
-const SectionLabel = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => (
-  <h2
-    className={cn(
-      'text-foreground mb-3 inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight',
-      className
-    )}
-  >
-    <span aria-hidden="true" className="bg-primary inline-block h-[2px] w-[22px] rounded-sm" />
-    {children}
-  </h2>
-);
 
 const ProjectActionsMenu = ({
   open,
@@ -135,7 +78,7 @@ const ProjectActionsMenu = ({
         size="icon-sm"
         aria-label="More project actions"
         disabled={isSubmitting}
-        className="text-muted-foreground/75 hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground min-h-11 min-w-11"
       >
         <MoreHorizontal className="size-[18px]" />
       </Button>
@@ -182,169 +125,75 @@ const ProjectDeleteDialog = ({
   </AlertDialog>
 );
 
-const ProjectHeroImage = ({ project }: { project: ProjectType }) => (
-  <div className="relative mx-auto max-w-[400px]">
-    {project.imageUrl ? (
-      <>
-        <div className="overflow-hidden rounded-2xl shadow-sm">
-          <ImageGallery imageUrl={project.imageUrl} alt={project.title} previewFit="contain" />
-        </div>
-        <div className="absolute top-3 right-3">
-          <ProjectCoverImageEditor project={project} />
-        </div>
-      </>
-    ) : (
-      <div className="bg-card border-border flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
-        <div className="flex max-w-[280px] flex-col items-center text-center">
+const ProjectHeroImage = ({
+  project,
+  onOpen,
+}: {
+  project: ProjectType;
+  onOpen: (request: PhotoRequest) => void;
+}) => (
+  <div className="relative mx-auto w-full sm:max-w-[490px]">
+    {!project.imageUrl && !project.album?.length && (
+      <div className="bg-card border-border mb-3 flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
+        <div className="flex max-w-[280px] flex-col items-center gap-4 text-center">
           <p className="text-foreground text-lg font-semibold">No cover photo yet</p>
-          <p className="text-muted-foreground mt-2 mb-5 text-sm leading-relaxed">
-            Add a photo of your kit or work in progress.
-          </p>
           <ProjectCoverImageEditor project={project} />
         </div>
       </div>
     )}
+    <ProjectCoverViewer key={project.imageUrl} project={project} />
+    <ArtworkActions kind="kit" onOpen={onOpen} />
   </div>
 );
 
-const HorizontalTimeline = ({
-  timeline,
-  projectId,
-  status,
-  editorState,
-  onEditorStateChange,
-}: {
-  timeline: TimelineStep[];
-  projectId: string;
-  status: ProjectStatus;
-  editorState: TimelineDateEditorState | null;
-  onEditorStateChange: Dispatch<SetStateAction<TimelineDateEditorState | null>>;
-}) => (
-  <div className="grid grid-cols-4">
-    {timeline.map((step, i) => {
-      const isFirst = i === 0;
-      const isLast = i === timeline.length - 1;
-      return (
-        <div key={step.key} className="relative flex flex-col items-start">
-          {!isLast && (
-            <span
-              aria-hidden="true"
-              className="bg-border absolute top-[5px] left-[12px] -z-0 h-px"
-              style={{ right: 0 }}
-            />
-          )}
-          <span
-            className={cn(
-              'relative z-10 size-3 rounded-full border-2',
-              step.isSet
-                ? 'border-primary bg-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.18)]'
-                : 'border-border bg-background'
-            )}
-          />
-          <p
-            className={cn(
-              'text-muted-foreground/80 mt-4 text-xs font-medium',
-              isFirst ? '-ml-px' : ''
-            )}
-          >
-            {step.label}
-          </p>
-          <TimelineDateEditor
-            dateKey={step.dateKey}
-            label={step.label}
-            value={step.raw}
-            projectId={projectId}
-            currentStatus={status}
-            isSet={step.isSet}
-            formattedDisplay={step.value}
-            className="mt-1 text-sm"
-            editorState={editorState}
-            onEditorStateChange={onEditorStateChange}
-          />
-        </div>
-      );
-    })}
-  </div>
-);
-
-const VerticalTimeline = ({
-  timeline,
-  projectId,
-  status,
-  editorState,
-  onEditorStateChange,
-}: {
-  timeline: TimelineStep[];
-  projectId: string;
-  status: ProjectStatus;
-  editorState: TimelineDateEditorState | null;
-  onEditorStateChange: Dispatch<SetStateAction<TimelineDateEditorState | null>>;
-}) => (
-  <div className="relative pl-[22px]">
-    <div className="bg-border absolute top-2 bottom-2 left-[6px] w-px" aria-hidden="true" />
-    {timeline.map(step => (
-      <div key={step.key} className="relative flex items-baseline justify-between gap-4 pb-[18px]">
-        <div
-          className={cn(
-            'absolute top-[5px] -left-[22px] size-[13px] rounded-full border-2',
-            step.isSet
-              ? 'border-primary bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.18)]'
-              : 'border-border bg-background'
-          )}
-        />
-        <span className="text-muted-foreground text-xs font-medium">{step.label}</span>
-        <TimelineDateEditor
-          dateKey={step.dateKey}
-          label={step.label}
-          value={step.raw}
-          projectId={projectId}
-          currentStatus={status}
-          isSet={step.isSet}
-          formattedDisplay={step.value}
-          className="text-sm"
-          editorState={editorState}
-          onEditorStateChange={onEditorStateChange}
-        />
-      </div>
-    ))}
-  </div>
-);
-
-const ProjectTitleBlock = ({ project }: { project: ProjectType }) => (
-  <div className="min-w-0 flex-1">
-    <h1
-      className={cn(
-        'font-handwritten text-foreground m-0 leading-[1.05] tracking-tight',
-        'text-[40px] sm:text-[clamp(40px,5.5vw,64px)]'
+const ProjectTitleBlock = ({ project }: { project: ProjectType }) => {
+  const { companies } = useMetadata();
+  const website = companies.find(company => company.id === project.companyId)?.website_url;
+  return (
+    <div className="min-w-0 flex-1">
+      <h1
+        className={cn(
+          'font-handwritten text-foreground m-0 leading-[1.05] tracking-tight break-words',
+          'text-3xl md:text-4xl'
+        )}
+      >
+        {project.title || 'Untitled Project'}
+      </h1>
+      {!project.title && (
+        <p className="text-destructive-text mt-1 text-xs">Warning: Project title is missing</p>
       )}
-    >
-      {project.title || 'Untitled Project'}
-    </h1>
-    {!project.title && (
-      <p className="text-destructive-text mt-1 text-xs">Warning: Project title is missing</p>
-    )}
-    {project.company && (
-      <div className="text-muted-foreground mt-2 text-base font-medium">{project.company}</div>
-    )}
-  </div>
-);
+      <ProjectByline project={project} companyWebsite={website} />
+    </div>
+  );
+};
 
 const ProjectDetailView = ({
   project,
   isMobile,
   navigationState,
   onStatusChange,
+  statusTriggerRef,
   onUpdateNotes,
   onArchive,
   onDelete,
   navigateToEdit,
   isSubmitting = false,
+  savingStatus = false,
   user,
 }: ProjectDetailViewProps) => {
+  const [photos, setPhotos] = useState<PhotoRequest | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-  const [dateEditorState, setDateEditorState] = useState<TimelineDateEditorState | null>(null);
   const navigate = useNavigate();
+  const progressRegionRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
+  const canLogProgress = ['progress', 'onhold', 'completed'].includes(project.status);
+  const focusProgressComposer = () => {
+    const region = progressRegionRef.current;
+    const field = composerInputRef.current;
+    field?.focus({ preventScroll: true });
+    (field ?? region)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
 
   const handleDeleteActionSelect = useCallback((event: Event) => {
     event.preventDefault();
@@ -357,29 +206,53 @@ const ProjectDetailView = ({
   const isFromRandomizer =
     navigationState?.from === 'randomizer' && Boolean(navigationState?.randomizerState);
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
-  const backLabel = isFromRandomizer ? 'Back to Randomizer' : 'Back to Library';
-  const dashboardContext = navigationState?.dashboardContext;
+  const fromOverview = navigationState?.from === 'overview';
+  const hasReturnEntry = fromOverview || navigationState?.from === 'library';
+  const destination = isFromRandomizer ? 'Randomizer' : fromOverview ? 'Overview' : 'Library';
+  const backLabel = (
+    <span className="truncate max-[360px]:sr-only">
+      <span className="max-[460px]:sr-only">Back to </span>
+      {destination}
+    </span>
+  );
 
-  const handleBackToDashboard = useCallback(() => {
-    navigate('/dashboard', {
-      state: dashboardContext ? { navigationContext: dashboardContext } : null,
-    });
-  }, [navigate, dashboardContext]);
+  const handleBack = useCallback(() => {
+    if (hasReturnEntry) navigate(-1);
+    else navigate('/dashboard');
+  }, [hasReturnEntry, navigate]);
 
-  const timeline = buildTimeline(project);
+  const note = (
+    <section className="group/notes min-w-0">
+      <SectionHeading className="mb-3 pr-14">Notes about this kit</SectionHeading>
+      <ProjectNotes
+        notes={project.generalNotes || ''}
+        sessionDraftKey={sessionDraftKeys.projectNotes(project.id)}
+        accountId={user?.id}
+        onSave={onUpdateNotes}
+        readOnly={isSubmitting}
+        variant="pinned"
+        placeholder="Add a note about this kit…"
+      />
+    </section>
+  );
 
   return (
     <div className="text-foreground">
       {/* Top bar: back link + edit + overflow */}
-      <div className="bg-background/85 sticky top-0 z-20 backdrop-blur-md">
+      <div className="bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md">
         <div
           className={cn(
-            'mx-auto flex items-center justify-between gap-4 py-3',
+            'mx-auto flex items-center justify-between gap-4 py-3 max-[360px]:gap-1',
             isMobile ? 'px-4' : 'max-w-[1200px] px-7'
           )}
         >
           {isFromRandomizer ? (
-            <Button asChild variant="ghost" size="sm" className="gap-1.5 pointer-coarse:min-h-11">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="min-w-11 shrink gap-1.5 max-[360px]:size-11 max-[360px]:p-0 pointer-coarse:min-h-11"
+            >
               <Link to={randomizerHref}>
                 <ChevronLeft className="size-4" />
                 {backLabel}
@@ -388,16 +261,21 @@ const ProjectDetailView = ({
           ) : (
             <Button
               type="button"
-              onClick={handleBackToDashboard}
+              onClick={handleBack}
               variant="ghost"
               size="sm"
-              className="gap-1.5"
+              className="min-h-11 min-w-11 shrink gap-1.5 max-[360px]:size-11 max-[360px]:p-0"
             >
               <ChevronLeft className="size-4" />
               {backLabel}
             </Button>
           )}
           <div className="flex items-center gap-1.5">
+            {canLogProgress && (
+              <Button type="button" size="sm" className="min-h-11" onClick={focusProgressComposer}>
+                Log progress
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -405,7 +283,7 @@ const ProjectDetailView = ({
               onClick={navigateToEdit}
               disabled={isSubmitting}
               aria-label="Edit project"
-              className="text-primary hover:bg-primary/10 hover:text-primary px-2.5 font-medium"
+              className="text-foreground min-h-11 px-2.5 font-medium"
             >
               Edit
             </Button>
@@ -420,104 +298,56 @@ const ProjectDetailView = ({
         </div>
       </div>
 
-      {isMobile ? (
-        // ─────── Mobile: single column, hero leads, inset details list
-        <div className="pb-16">
-          <div className="px-4 pt-5">
-            <ProjectHeroImage project={project} />
-          </div>
-
-          <div className="px-5 pt-6">
-            <ProjectTitleBlock project={project} />
-          </div>
-
-          <section className="px-5 pt-6">
-            <SectionLabel>Details</SectionLabel>
-            <ProjectDetails project={project} layout="list" onStatusChange={onStatusChange} />
-          </section>
-
-          <section className="px-5 pt-8">
-            <SectionLabel>Timeline</SectionLabel>
-            <VerticalTimeline
-              timeline={timeline}
-              projectId={project.id}
-              status={project.status}
-              editorState={dateEditorState}
-              onEditorStateChange={setDateEditorState}
-            />
-          </section>
-
-          <section className="group/notes px-5 pt-8">
-            <div className="mb-2 flex items-center justify-between">
-              <SectionLabel className="m-0">Notes</SectionLabel>
-            </div>
-            <ProjectNotes
-              notes={project.generalNotes || ''}
-              sessionDraftKey={sessionDraftKeys.projectNotes(project.id)}
-              accountId={user?.id}
-              onSave={onUpdateNotes}
-              readOnly={isSubmitting}
-              variant="inline"
-            />
-          </section>
-
-          <section className="px-5 pt-9">
-            <ProjectProgressNotes project={project} key={project.id} />
-          </section>
+      <div
+        className={cn(
+          'mx-auto grid max-w-[1200px] items-start gap-y-5',
+          isMobile ? 'px-5 pb-16' : 'grid-cols-[minmax(0,1fr)_320px] gap-x-14 px-7 pt-4 pb-20'
+        )}
+      >
+        <div className={isMobile ? '-mx-5 -mb-2' : 'col-start-1 row-start-2 min-w-0'}>
+          <ProjectHeroImage project={project} onOpen={setPhotos} />
         </div>
-      ) : (
-        // ─────── Desktop: two-column with sticky sidebar
-        <div className="mx-auto max-w-[1200px] px-7 pt-9 pb-20">
-          <div className="mb-8 flex flex-wrap items-start justify-between gap-8">
-            <ProjectTitleBlock project={project} />
-          </div>
-
-          <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-14">
-            {/* Main column */}
-            <div className="min-w-0">
-              <div className="mb-10">
-                <ProjectHeroImage project={project} />
-              </div>
-
-              <section className="mb-[72px]">
-                <SectionLabel>Timeline</SectionLabel>
-                <HorizontalTimeline
-                  timeline={timeline}
-                  projectId={project.id}
-                  status={project.status}
-                  editorState={dateEditorState}
-                  onEditorStateChange={setDateEditorState}
-                />
-              </section>
-
-              <section className="group/notes mb-[72px]">
-                <div className="mb-3 flex items-center justify-between">
-                  <SectionLabel className="m-0">Notes</SectionLabel>
-                </div>
-                <ProjectNotes
-                  notes={project.generalNotes || ''}
-                  sessionDraftKey={sessionDraftKeys.projectNotes(project.id)}
-                  accountId={user?.id}
-                  onSave={onUpdateNotes}
-                  readOnly={isSubmitting}
-                  variant="inline"
-                />
-              </section>
-
-              <section>
-                <ProjectProgressNotes project={project} key={project.id} />
-              </section>
-            </div>
-
-            {/* Sticky sidebar, meta only */}
-            <aside className="sticky top-[80px] self-start">
-              <SectionLabel>Details</SectionLabel>
-              <ProjectDetails project={project} layout="dl" onStatusChange={onStatusChange} />
-            </aside>
-          </div>
+        <header className={cn('min-w-0', !isMobile && 'col-span-2 row-start-1')}>
+          <ProjectTitleBlock project={project} />
+        </header>
+        <aside
+          className={cn(
+            'divide-border/60 min-w-0 divide-y *:py-6 *:first:pt-0',
+            !isMobile && 'col-start-2 row-span-2 row-start-2'
+          )}
+        >
+          <ProjectStatusSummary
+            key={project.id}
+            project={project}
+            statusTriggerRef={statusTriggerRef}
+            onStatusChange={onStatusChange}
+            disabled={isSubmitting}
+            savingStatus={savingStatus}
+          />
+          {note}
+          <ProjectKitTags project={project} />
+          <ProjectKitAbout compact={isMobile} project={project} onEdit={navigateToEdit} />
+        </aside>
+        <div className="min-w-0" ref={progressRegionRef}>
+          <ProjectProgressNotes
+            project={project}
+            key={project.id}
+            composerInputRef={composerInputRef}
+            onChoosePhoto={noteId => setPhotos({ mode: 'choose', noteId })}
+          />
         </div>
+      </div>
+
+      {photos && (
+        <Suspense fallback={null}>
+          <KitPhotos
+            key={project.id}
+            project={project}
+            request={photos}
+            onClose={() => setPhotos(null)}
+          />
+        </Suspense>
       )}
-
       <ProjectDeleteDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}

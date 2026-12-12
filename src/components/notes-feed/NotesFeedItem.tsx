@@ -1,99 +1,190 @@
-import { PrivateFileImage } from '@/components/image/PrivateFileImage';
-import { formatLocalDate, parseTimestamp } from '@/utils/date/timezoneUtils';
-import { Gem, Palette } from 'lucide-react';
+import { useState } from 'react';
+import { Gem, History, Palette } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import MarkdownContent from '@/components/notes/MarkdownContent';
+import ImageGallery from '@/components/projects/ImageGallery';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { textLinkActionClass } from '@/components/ui/variants';
+import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { cn } from '@/lib/utils';
-import type { NotesFeedItem as NotesFeedItemModel } from '@/hooks/queries/useNotesFeed';
+import { formatNoteDate } from '@/utils/date/timezoneUtils';
+import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
-/**
- * Format a feed date as a self-contained weekday label, e.g. "Thu, May 28".
- *
- * A bare ordinal ("the 28th") reads as a fragment once the month heading has
- * scrolled away, so each note carries a complete date. The month repeats the
- * timeline group heading on purpose - that is what keeps a note legible alone.
- *
- * Date-only strings (`yyyy-MM-dd`) are constructed in local time so a note
- * logged on the 1st never drifts to the previous day via UTC parsing; full
- * ISO timestamps fall back to `parseTimestamp`.
- */
-function formatDateLabel(value: string): string {
-  if (!value) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [year, month, day] = value.split('-').map(Number);
-    return formatLocalDate(new Date(year, month - 1, day), 'EEE, MMM d');
-  }
-  return formatLocalDate(parseTimestamp(value), 'EEE, MMM d');
+export function SourceCover({ item, large = false }: { item: Note; large?: boolean }) {
+  const Icon = item.kind === 'diamond' ? Gem : Palette;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'bg-muted ring-border/60 inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-1',
+        large ? 'size-[60px] sm:size-[72px]' : 'size-10'
+      )}
+    >
+      {item.source.coverUrl ? (
+        <PrivateFileImage
+          src={item.source.coverUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="size-full object-cover"
+        />
+      ) : (
+        <Icon className="text-muted-foreground size-5" />
+      )}
+    </span>
+  );
 }
 
-const craftConfig = {
-  diamond: {
-    Icon: Gem,
-    /** Diamond uses the dedicated diamond-* ramp; readable in both themes. */
-    nodeClass: 'bg-diamond-500 text-white',
-    label: 'Diamond painting note',
-  },
-  coloring: {
-    Icon: Palette,
-    /** No coloring-* ramp exists; the accent orchid is the closest token. */
-    nodeClass: 'bg-accent text-accent-foreground',
-    label: 'Coloring page note',
-  },
-} as const;
-
-/**
- * A single note as an entry on the journal timeline.
- *
- * The note hangs off the rail drawn by `NotesTimeline`: a craft-tinted node
- * sits on the spine, a quiet meta line carries the day and project context,
- * and the written note itself is the visual lead. The entry has no border or
- * card of its own - it takes its height from its content, so a one-line note
- * and a note with a photo read as genuinely different moments.
- */
-export function NotesFeedItem({ item }: { item: NotesFeedItemModel }) {
-  const dateLabel = formatDateLabel(item.date);
-  const { Icon, nodeClass, label } = craftConfig[item.kind];
-
+export function NotesFeedItem({
+  item,
+  scoped = false,
+  onHistory,
+  sameDay = false,
+}: {
+  item: Note;
+  scoped?: boolean;
+  onHistory?: (note: Note) => void;
+  sameDay?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const { source, imageUrl } = item;
+  const text = extractVisibleNoteText(item.content);
+  const long = !imageUrl && text.length > 280;
+  const dateLabel = formatNoteDate(
+    item.date,
+    !onHistory ? 'MMMM d, yyyy' : sameDay ? 'EEE, MMM d' : 'MMM d'
+  );
+  const diamond = item.kind === 'diamond';
+  const photo = imageUrl && (
+    <ImageGallery
+      imageUrl={imageUrl}
+      alt={source.title + ' · ' + formatNoteDate(item.date, 'MMMM d, yyyy')}
+      naturalPreview
+      previewFit="cover"
+      size="full"
+    />
+  );
   return (
-    <article className="relative pl-7">
-      {/* Craft node, centred on the rail. */}
-      <span
-        className={cn(
-          'border-background absolute top-0.5 left-0 grid size-3.5 -translate-x-px place-items-center rounded-full border-2',
-          nodeClass
+    <article
+      data-node-shape={diamond ? 'diamond' : 'circle'}
+      data-node-filled={Boolean(imageUrl)}
+      className="border-border/70 space-y-3 border-b py-4 last:border-0"
+    >
+      <div className="flex items-center gap-2.5">
+        {!scoped && <SourceCover item={item} />}
+        <div className="min-w-0 flex-1">
+          <Link
+            to={source.detailUrl}
+            className="hover:text-link line-clamp-2 w-fit max-w-full text-base leading-tight font-bold wrap-anywhere hover:underline sm:text-lg"
+          >
+            {source.title}
+          </Link>
+          <div className="text-muted-foreground mt-0.5 text-[13px] sm:text-sm">
+            <time dateTime={item.date.slice(0, 10)}>{dateLabel}</time>{' '}
+            <span className="sr-only">{diamond ? 'Diamond painting' : 'Coloring book'}</span>
+            <span aria-hidden> · {diamond ? 'Diamond painting' : 'Coloring'}</span>
+            {!diamond && source.pageNumber ? (
+              <>
+                {' '}
+                · <span>Page {source.pageNumber}</span>
+              </>
+            ) : null}
+          </div>
+        </div>
+        {onHistory && (
+          <button
+            type="button"
+            onClick={() => onHistory(item)}
+            className="text-muted-foreground hover:text-link flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium"
+          >
+            <History className="size-4" />
+            History
+          </button>
         )}
-      >
-        <Icon className="size-2" aria-hidden="true" strokeWidth={2.5} />
-        <span className="sr-only">{label}</span>
-      </span>
-
-      {/* Meta line: when, and which project the note belongs to. */}
-      <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-        <span className="text-foreground/70 font-mono">{dateLabel}</span>
-        <span aria-hidden="true">·</span>
-        <Link
-          to={item.source.detailUrl}
-          className="text-foreground hover:text-primary focus-visible:ring-ring rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-        >
-          {item.source.title}
-        </Link>
-        {item.source.subtitle ? <span>{item.source.subtitle}</span> : null}
       </div>
-
-      {/* The note itself - the visual lead. */}
-      <div className="text-foreground mt-2 text-[15px] leading-6">
-        <MarkdownContent content={item.content} />
-      </div>
-
-      {/* A progress photo breaks the text column on sm+ for visual rhythm. */}
-      {item.imageUrl ? (
-        <PrivateFileImage
-          src={item.imageUrl}
-          alt={`Progress update from ${dateLabel}`}
-          className="bg-muted mt-3 aspect-[4/3] w-full rounded-xl object-cover sm:-mr-6 sm:w-[calc(100%+1.5rem)] md:-mr-8 md:w-[calc(100%+2rem)]"
-          loading="lazy"
-        />
+      {photo}
+      {text ? (
+        <div className={cn('wrap-anywhere', imageUrl ? 'text-base' : 'text-lg leading-relaxed')}>
+          <div className={cn(long && !expanded && 'line-clamp-6')}>
+            <MarkdownContent content={item.content} />
+          </div>
+          {long && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+              className={textLinkActionClass}
+            >
+              {expanded ? 'Show less' : 'Show more'}
+            </button>
+          )}
+        </div>
+      ) : !photo ? (
+        <p className="text-muted-foreground text-sm">Logged progress on {source.title}</p>
       ) : null}
     </article>
+  );
+}
+
+export function NoteGridPhoto({ item }: { item: Note }) {
+  const [zoomed, setZoomed] = useState(false);
+  const { imageUrl, source } = item;
+  if (!imageUrl) return null;
+  const date = formatNoteDate(item.date, 'MMMM d, yyyy');
+  const label = source.title + ' · ' + date;
+  return (
+    <Dialog
+      onOpenChange={open => {
+        if (!open) setZoomed(false);
+      }}
+    >
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={'Open note · ' + label}
+          className="bg-muted block aspect-square w-full overflow-hidden"
+        >
+          <PrivateFileImage
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover"
+          />
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        onEscapeKeyDown={event => {
+          // The gallery can be visible before it takes over Escape from the note.
+          if (!zoomed) return;
+          event.preventDefault();
+          setZoomed(false);
+        }}
+        className="max-h-[90dvh] w-[calc(100%-1.5rem)] grid-rows-[auto_minmax(0,1fr)] gap-3 rounded-xl p-4 sm:p-5"
+      >
+        <div className="max-h-[25dvh] min-w-0 overflow-y-auto pr-12">
+          <DialogTitle className="wrap-anywhere">
+            <Link to={source.detailUrl} className="hover:text-link hover:underline">
+              {source.title}
+            </Link>
+          </DialogTitle>
+          <div className="text-muted-foreground mt-1 text-sm">
+            <time dateTime={item.date.slice(0, 10)}>{date}</time>
+            {item.kind === 'coloring' && source.pageNumber ? ' · Page ' + source.pageNumber : null}
+          </div>
+        </div>
+        <div className="min-w-0 space-y-3 overflow-y-auto overscroll-contain">
+          <ImageGallery
+            dialog={{ open: zoomed, onOpenChange: setZoomed }}
+            imageUrl={imageUrl}
+            alt={label}
+            previewFit="contain"
+            size="full"
+          />
+          <MarkdownContent content={item.content} />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

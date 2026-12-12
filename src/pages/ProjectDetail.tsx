@@ -30,6 +30,7 @@
  * @version 1.0.0 - Simplified navigation integration
  */
 
+import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useState } from 'react';
 import { usePostHog } from '@posthog/react';
@@ -41,7 +42,6 @@ import { useProjectDetailQuery } from '@/hooks/queries/useProjectDetailQuery';
 import type { NavigationContext } from '@/hooks/useNavigateToProject';
 import ProjectEditDrawer from '@/components/projects/ProjectEditDrawer';
 import { hasSessionDraft } from '@/services/auth/sessionRecovery';
-import type { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
 import { ProjectStatus, ProjectType } from '@/types/project';
 
 import LoadingState from '@/components/projects/LoadingState';
@@ -58,6 +58,11 @@ import {
 import { useUpdateProjectStatus } from '@/hooks/mutations/useUpdateProjectStatus';
 import { notify } from '@/lib/notifications';
 import { AnalyticsEvent } from '@/services/analytics-events';
+import { runPostWriteEffect } from '@/hooks/mutations/runPostWriteEffect';
+import { createLogger } from '@/utils/logger';
+import { PROJECT_STATUS_LABEL } from '@/utils/statusColors';
+
+const logger = createLogger('ProjectDetail');
 
 /**
  * ProjectDetail Component
@@ -95,8 +100,6 @@ const ProjectDetail = () => {
     projectData?: ProjectType;
     timestamp?: number;
     navigationContext?: NavigationContext;
-    /** Snapshot of the dashboard view at navigation time. Forwarded back. */
-    dashboardContext?: DashboardFilterContext;
     from?: string;
     randomizerState?: {
       selectedProjects: string[];
@@ -118,6 +121,7 @@ const ProjectDetail = () => {
     isAuthenticated,
     initialCheckComplete
   );
+  const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation();
   const updateStatusMutation = useUpdateProjectStatus();
   const updateNotesMutation = useUpdateProjectNotesSectionMutation();
   const archiveProjectMutation = useArchiveProjectMutation();
@@ -131,28 +135,34 @@ const ProjectDetail = () => {
 
   const handleUpdateStatus = async (newStatus: ProjectStatus): Promise<boolean> => {
     if (!projectId || !project) return false;
-
-    try {
-      await updateStatusMutation.mutateAsync({
-        projectId,
-        nextStatus: newStatus,
-        currentStatus: project.status,
-      });
-      posthog.capture(AnalyticsEvent.PROJECT_STATUS_CHANGED, { new_status: newStatus });
-      notify({
-        kind: 'info',
-        title: 'Status Updated',
-        description: `Project status changed to ${newStatus}`,
-      });
-      return true;
-    } catch (error) {
-      notify({
-        kind: 'error',
-        title: 'Failed to update project status',
-        description: error instanceof Error ? error.message : 'Please try again.',
-      });
-      return false;
-    }
+    return requestChange(project.status, newStatus, project.dateCompleted, async () => {
+      try {
+        await updateStatusMutation.mutateAsync({
+          projectId,
+          nextStatus: newStatus,
+          currentStatus: project.status,
+        });
+        runPostWriteEffect(logger, 'Project status analytics failed after save', () => {
+          posthog.capture(AnalyticsEvent.PROJECT_STATUS_CHANGED, {
+            new_status: newStatus,
+            surface: 'project_detail',
+          });
+        });
+        notify({
+          kind: 'info',
+          title: 'Status Updated',
+          description: `Kit status changed to ${PROJECT_STATUS_LABEL[newStatus]}`,
+        });
+        return true;
+      } catch (error) {
+        notify({
+          kind: 'error',
+          title: 'Failed to update project status',
+          description: error instanceof Error ? error.message : 'Please try again.',
+        });
+        return false;
+      }
+    });
   };
 
   const handleUpdateNotes = async (newNotes: string): Promise<void> => {
@@ -256,9 +266,11 @@ const ProjectDetail = () => {
 
   return (
     <MainLayout>
+      {dialog}
       <div className="text-foreground">
         <ProjectContentErrorBoundary projectId={projectId}>
           <ProjectDetailView
+            key={typedProject.id}
             project={typedProject}
             isMobile={isMobile}
             navigationState={
@@ -266,16 +278,17 @@ const ProjectDetail = () => {
                 ? {
                     from: navigationState.from,
                     randomizerState: navigationState.randomizerState,
-                    dashboardContext: navigationState.dashboardContext,
                   }
                 : undefined
             }
+            statusTriggerRef={triggerRef}
             onStatusChange={handleUpdateStatus}
             onUpdateNotes={handleUpdateNotes}
             onArchive={handleArchive}
             onDelete={handleDelete}
             navigateToEdit={navigateToEdit}
             isSubmitting={submitting}
+            savingStatus={updateStatusMutation.isPending}
             user={user}
           />
         </ProjectContentErrorBoundary>

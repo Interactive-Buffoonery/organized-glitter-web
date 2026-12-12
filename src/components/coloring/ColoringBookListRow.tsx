@@ -1,18 +1,13 @@
+import { StatusPill } from '@/components/shared/StatusPill';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Circle } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { cn } from '@/lib/utils';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
-import { getColoringBookStatusColor, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
-import {
-  formatColoringCompletionPercent,
-  getColoringActivityLabel,
-  getColoringProgressLabel,
-  getColoringPublisherLabel,
-} from './coloringBookPresentation';
+import { getColoringBookMetadataLabel, getColoringProgressLabel } from './coloringBookPresentation';
 
 interface ColoringBookListRowProps {
   book: ColoringBookCardData;
@@ -27,10 +22,10 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
 
   return (
     <Link
+      id={`library-item-book-row-${book.id}`}
       to={getColoringBookDetailPath(book.id, returnTo)}
-      state={{ returnTo }}
+      state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
       role="listitem"
-      aria-label={`Open coloring book ${book.title}`}
       className="glow-hover text-card-foreground focus-visible:ring-ring group border-border bg-card hover:border-primary/20 flex w-full overflow-hidden rounded-xl border text-left shadow-sm transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:outline-none"
     >
       <div className="bg-muted relative h-28 w-20 shrink-0 sm:h-32 sm:w-24">
@@ -54,8 +49,8 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
           <h3 className="group-hover:text-link line-clamp-1 text-sm leading-tight font-semibold transition-colors duration-200">
             {book.title}
           </h3>
-          <p className="text-muted-foreground mt-1 line-clamp-1 text-xs">
-            {getColoringPublisherLabel(book)}
+          <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
+            {getColoringBookMetadataLabel(book) || 'No publisher'}
           </p>
         </div>
 
@@ -65,25 +60,14 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
             className="h-1.5 flex-1"
             aria-label={`Completion for ${book.title}`}
           />
-          <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
-            {formatColoringCompletionPercent(book)}
-          </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-muted-foreground line-clamp-1 text-xs">
-            {getColoringProgressLabel(book)} · {getColoringActivityLabel(book)}
+            {getColoringProgressLabel(book)}
           </p>
           <div className="flex shrink-0 items-center gap-2">
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium',
-                getColoringBookStatusColor(book.status)
-              )}
-            >
-              <Circle className="size-2.5 fill-current" aria-hidden />
-              {statusLabel}
-            </span>
+            <StatusPill label={statusLabel} dotClassName={COLORING_BOOK_STATUS_DOT[book.status]} />
           </div>
         </div>
       </div>

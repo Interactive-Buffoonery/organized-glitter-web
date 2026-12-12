@@ -8,18 +8,24 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { CompactRowActions } from '@/components/manage-lists/CompactRowActions';
+import { restoreRowActionFocus } from '@/components/manage-lists/restoreRowActionFocus';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Loader2, Pencil } from 'lucide-react';
 import FormField from '@/components/projects/form/FormField';
-import type { Tag } from '@/types/tag';
+import type { Tag, TagFormValues } from '@/types/tag';
 import { TagNameField } from './TagNameField';
 import { TAG_NAME_MAX_LENGTH, validateTagName } from './tagNameValidation';
 import { ColorPicker } from './ColorPicker';
 import { useUpdateTag } from '@/hooks/mutations/useUpdateTag';
+import { useUpdateColoringTag } from '@/hooks/mutations/coloring/useUpdateColoringTag';
 import { logger } from '@/utils/logger';
 
 interface EditTagDialogProps {
   tag: Tag;
+  onCompactDelete?: (trigger: HTMLButtonElement) => void;
+  vocabulary?: 'diamond' | 'coloring';
 }
 
 /**
@@ -27,7 +33,7 @@ interface EditTagDialogProps {
  *
  * This component implements a two-level error handling approach:
  *
- * 1. Global Error Handling (useUpdateTag hook):
+ * 1. Global Error Handling (useUpdateTag / useUpdateColoringTag hooks):
  *    - Provides comprehensive error categorization and user-friendly toast notifications
  *    - Handles authentication errors, duplicate name errors, and general failures
  *    - Automatically invalidates relevant queries on success
@@ -41,21 +47,27 @@ interface EditTagDialogProps {
  * appropriate UI state management (dialog remains open for retry on errors).
  */
 
-const EditTagDialog = ({ tag }: EditTagDialogProps) => {
+const EditTagDialog = ({ tag, vocabulary = 'diamond', onCompactDelete }: EditTagDialogProps) => {
   const [tagName, setTagName] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const compactTrigger = useRef<HTMLButtonElement>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const initialTagRef = useRef(tag);
   const nameError =
     hasSubmitted || tagName.trim().length > TAG_NAME_MAX_LENGTH
       ? validateTagName(tagName)
       : undefined;
-  const updateTagMutation = useUpdateTag();
+  const updateDiamondTagMutation = useUpdateTag();
+  const updateColoringTagMutation = useUpdateColoringTag();
+  const updateTagMutation =
+    vocabulary === 'coloring' ? updateColoringTagMutation : updateDiamondTagMutation;
 
   const handleOpenChange = (open: boolean) => {
     setHasSubmitted(false);
     if (open) {
+      initialTagRef.current = tag;
       setTagName(tag.name);
       setSelectedColor(tag.color);
     }
@@ -71,26 +83,31 @@ const EditTagDialog = ({ tag }: EditTagDialogProps) => {
       return;
     }
 
+    const updates: Partial<TagFormValues> = { name: tagName.trim(), color: selectedColor };
+    if (vocabulary === 'coloring') {
+      const initialTag = initialTagRef.current;
+      if (updates.name === initialTag.name.trim()) delete updates.name;
+      if (updates.color === initialTag.color) delete updates.color;
+      if (updates.name === undefined && updates.color === undefined) {
+        setIsDialogOpen(false);
+        return;
+      }
+    }
+
     updateTagMutation.mutate(
-      {
-        id: tag.id,
-        updates: {
-          name: tagName.trim(),
-          color: selectedColor,
-        },
-      },
+      { id: tag.id, updates },
       {
         onSuccess: () => {
           setIsDialogOpen(false);
-          // Global success toast notification is handled by useUpdateTag hook.
+          // Global success toast notification is handled by the update hook.
         },
         onError: (error: unknown) => {
           // Component-level error handling for immediate user feedback
-          // This works alongside the global error handling in useUpdateTag hook
+          // This works alongside the global error handling in the update hook
           logger.error('EditTagDialog: Failed to update tag:', { error });
 
           // Keep dialog open so user can retry
-          // Global error toast is already shown by useUpdateTag hook, but we ensure
+          // Global error toast is already shown by the update hook, but we ensure
           // the user can immediately see the form is still available for retry
           const errorMessage =
             error instanceof Error ? error.message : 'An unexpected error occurred';
@@ -102,7 +119,7 @@ const EditTagDialog = ({ tag }: EditTagDialogProps) => {
             return;
           }
 
-          // For other errors, the global toast notification from useUpdateTag provides feedback
+          // For other errors, the global toast notification from the update hook provides feedback
           // Dialog remains open for user to retry or cancel
         },
       }
@@ -111,17 +128,37 @@ const EditTagDialog = ({ tag }: EditTagDialogProps) => {
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+      {onCompactDelete && (
+        <CompactRowActions
+          name={tag.name}
+          onEdit={trigger => {
+            compactTrigger.current = trigger;
+            handleOpenChange(true);
+          }}
+          onDelete={onCompactDelete}
+        />
+      )}
       <DialogTrigger asChild>
         <Button
+          type="button"
+          onClick={() => {
+            compactTrigger.current = null;
+          }}
           variant="ghost"
           size="sm"
-          className="text-primary hover:bg-primary/10 hover:text-primary"
+          className={cn(
+            'text-primary hover:bg-primary/10 hover:text-primary',
+            onCompactDelete && 'hidden sm:inline-flex'
+          )}
         >
           <Pencil className="size-4" />
-          <span className="sr-only">Edit</span>
+          <span className="sr-only">Edit {tag.name}</span>
         </Button>
       </DialogTrigger>
-      <DialogContent layout="keyboard-safe">
+      <DialogContent
+        layout="keyboard-safe"
+        onCloseAutoFocus={event => restoreRowActionFocus(event, compactTrigger.current)}
+      >
         <DialogHeader>
           <DialogTitle>Edit Tag</DialogTitle>
           <DialogDescription>Update the name and color of this tag.</DialogDescription>

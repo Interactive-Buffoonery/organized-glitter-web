@@ -1,5 +1,6 @@
 import { notify } from '@/lib/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ColoringTagService } from '@/services/pocketbase/coloringTags.service';
 import { TagService } from '@/services/pocketbase/tags.service';
 import { TagFormValues } from '@/types/tag';
 import { queryKeys } from '../queries/queryKeys';
@@ -15,8 +16,13 @@ import { runPostWriteEffect } from './runPostWriteEffect';
 
 const logger = createLogger('useCreateTag');
 
-async function createTag(data: TagFormValues): Promise<Tag> {
-  const response = await TagService.createTag(data);
+type CreateTagInput = TagFormValues & { craft?: 'diamond' | 'coloring' };
+
+async function createTag({ craft, ...data }: CreateTagInput): Promise<Tag> {
+  const response =
+    craft === 'coloring'
+      ? await ColoringTagService.createColoringTag(data)
+      : await TagService.createTag(data);
 
   if (isServiceResponseError(response)) {
     throw new Error(response.error?.message || 'Failed to create tag');
@@ -31,24 +37,20 @@ export function useCreateTag() {
 
   return useMutation({
     meta: { label: 'tag_create' },
-    mutationFn: (data: TagFormValues) => {
+    mutationFn: (data: CreateTagInput) => {
       requireAuthenticatedUser(user);
       return createTag(data);
     },
-    onSuccess: tag => {
+    onSuccess: (tag, { craft = 'diamond' }) => {
       runPostWriteEffect(logger, 'Tag creation analytics failed', () => {
         if (getCurrentUserId() === tag.userId) {
-          capture(AnalyticsEvent.TAG_CREATED, { craft: 'diamond' });
+          capture(AnalyticsEvent.TAG_CREATED, { craft });
         }
       });
 
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.lists(),
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.stats(),
-      });
+      const keys = craft === 'coloring' ? queryKeys.coloring.tags : queryKeys.tags;
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+      queryClient.invalidateQueries({ queryKey: keys.stats() });
 
       notify({
         kind: 'success',
@@ -65,7 +67,7 @@ export function useCreateTag() {
         notify({
           kind: 'error',
           title: 'Tag name already exists',
-          description: 'A tag with this name already exists in your list',
+          description: errorMessage,
         });
       } else {
         notify({

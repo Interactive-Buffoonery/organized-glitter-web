@@ -421,10 +421,8 @@ export function parseListedTestCount(output) {
   return count;
 }
 
-const managedInventory = {
-  smoke: { files: 13, tests: 29 },
-  full: { files: 13, tests: 29 },
-};
+const expectedInventory = { files: 15, tests: 64 };
+const managedInventory = { smoke: expectedInventory, full: expectedInventory };
 
 export function parseListedInventory(output, suite) {
   const expected = managedInventory[suite];
@@ -574,6 +572,11 @@ export const writeReport = ({
 
 export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
   const { configPath, harness, playwrightArgs } = parseArgs(argv);
+  const captureExamples =
+    harness.suite === 'legacy' &&
+    playwrightArgs.some(arg =>
+      ['--project=examples-desktop', '--project=examples-mobile'].includes(arg)
+    );
   const runDir = resolveRunDir(harness.runId);
   const pbPort = harness.fixedPorts ? 8090 : await getFreePort();
   const appPort = harness.fixedPorts ? 3000 : await getFreePort();
@@ -600,6 +603,7 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
     E2E_APP_URL: appUrl,
     E2E_FIXTURE_PROJECT_ID: 'localproject003',
     E2E_QA_SUITE: harness.suite,
+    E2E_CAPTURE_EXAMPLES: captureExamples ? '1' : '0',
     E2E_STORAGE_STATE: path.join(runDir, 'auth', 'user.json'),
     E2E_TEST_EMAIL: defaultTestEmail,
     E2E_TEST_PASSWORD: defaultTestPassword,
@@ -650,7 +654,11 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
 
     runSync({
       command: process.execPath,
-      args: ['scripts/bootstrap-local-pocketbase.mjs', '--seed', '--no-keepalive'],
+      args: [
+        'scripts/bootstrap-local-pocketbase.mjs',
+        captureExamples ? '--seed-examples' : '--seed',
+        '--no-keepalive',
+      ],
       env,
       logPath: path.join(logsDir, 'bootstrap.log'),
       label: 'PocketBase bootstrap',
@@ -695,7 +703,9 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
     await waitForHttp(appUrl, 'local build server', { processHandle: appProcess });
 
     const basePlaywrightArgs = ['exec', 'playwright', 'test', '--config', configPath];
-    const playwrightEnv = deletionPlaywrightEnvironment(env);
+    const playwrightEnv = captureExamples
+      ? withoutQaSuperuser(env)
+      : deletionPlaywrightEnvironment(env);
     const listResult = runSync({
       command: pnpm,
       args: [...basePlaywrightArgs, ...playwrightArgs, '--list'],

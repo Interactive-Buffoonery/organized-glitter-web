@@ -57,7 +57,12 @@ most 32 KiB.
 
 The server checks owner and changed fields in one transaction, then applies a
 partial update through normal PocketBase save hooks. Changes to other fields
-can merge. A changed field or lifecycle group returns HTTP 409 with
+can merge. A coloring-page status-only patch with an empty base completion
+date can follow a mobile completion that generated the date, even after an
+unrelated edit such as adding a medium. An explicit finish-date edit clears
+that exception, even when it saves the same date. The rest of the lifecycle
+group still has to match.
+A changed field or lifecycle group returns HTTP 409 with
 `reason = "field_conflict"` and `record` containing the current
 record. An operation ID reused with a different payload returns HTTP 409 with
 `reason = "operation_id_reused"`. A missing or inaccessible record returns
@@ -131,3 +136,9 @@ collections use the standard online collection APIs. They are not part of the
 v1 snapshot or apply allowlist. Fetch keys again after a request is resolved;
 server propagation appears on the next online fetch. See
 [Coloring Color Keys](../coloring-color-keys.md).
+
+The additive `crafting_activity` and `crafting_day_marks` collections use the
+standard online collection APIs and are not part of the v1 snapshot or apply
+allowlist. Successful `/api/mobile/sync/apply` writes record activity for the
+signed-in user, so native edits count toward the streak. A native streak can
+read both collections online; see [API Contract](../API_CONTRACT.md).

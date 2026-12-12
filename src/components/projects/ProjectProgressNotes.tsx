@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { SectionHeading } from '@/components/shared/Section';
-import { logger } from '@/utils/logger';
+import { createLogger } from '@/utils/logger';
 import {
   useAddProgressNoteMutation,
   useDeleteProgressNoteImageMutation,
@@ -8,21 +8,32 @@ import {
   useUpdateProgressNoteMutation,
 } from '@/hooks/mutations/useProjectDetailMutations';
 import { useProgressNotesQuery } from '@/hooks/queries/useProgressNotes';
-import { ProjectType } from '@/types/project';
-import ProgressNotesList from './timeline/ProgressNotesList';
+import type { ProgressNoteChanges, ProjectType } from '@/types/project';
+import { DetailProgressFeed } from './timeline/DetailProgressFeed';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Plus } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import ProgressNoteForm from './ProgressNoteForm';
+
 import type { MarkdownString } from '@/types/markdown';
-import { ProgressNoteDialog, type ProgressNoteDialogTarget } from './ProgressNoteDialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
+
+const logger = createLogger('ProjectProgressNotes');
 
 interface ProjectProgressNotesProps {
   project: ProjectType;
+  onChoosePhoto?: (noteId: string) => void;
+  composerInputRef?: React.Ref<HTMLTextAreaElement>;
 }
 
 const PROGRESS_NOTE_SKELETON_KEYS = ['first', 'second', 'third'];
 
-const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({ project }) => {
+const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
+  project,
+  composerInputRef,
+  onChoosePhoto,
+}) => {
   const { data: progressNotes = [], isLoading, error } = useProgressNotesQuery(project?.id || null);
   const addProgressNoteMutation = useAddProgressNoteMutation();
   const updateProgressNoteMutation = useUpdateProgressNoteMutation();
@@ -30,17 +41,6 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({ project }) 
   const deleteProgressNoteImageMutation = useDeleteProgressNoteImageMutation();
 
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const target = useMemo<ProgressNoteDialogTarget>(() => {
-    const detail = [project.company, project.artist].filter(Boolean).join(' · ');
-
-    return {
-      kind: 'diamond-project',
-      title: project.title,
-      subtitle: detail ? `Diamond painting · ${detail}` : 'Diamond painting',
-      thumbnailUrl: project.imageUrl ?? null,
-    };
-  }, [project.artist, project.company, project.imageUrl, project.title]);
-
   const handleAddNote = async (noteData: {
     date: string;
     content: MarkdownString;
@@ -61,17 +61,18 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({ project }) 
     }
   };
 
-  const handleUpdateNote = async (noteId: string, content: MarkdownString) => {
+  const handleUpdateNote = async (noteId: string, changes: ProgressNoteChanges) => {
     if (!project?.id) return;
 
     try {
       await updateProgressNoteMutation.mutateAsync({
         noteId,
         projectId: project.id,
-        content,
+        changes,
       });
     } catch (error) {
       logger.error('Error updating progress note:', error);
+      throw error;
     }
   };
 
@@ -96,12 +97,17 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({ project }) 
   };
 
   const isEmpty = !isLoading && !error && progressNotes.length === 0;
-  const addRowLabel = isEmpty ? 'Add your first progress note.' : 'Add a progress note.';
+  const showComposer = ['progress', 'onhold', 'completed'].includes(project.status);
 
   return (
     <section>
       <div className="mb-4">
-        <SectionHeading>Progress</SectionHeading>
+        <SectionHeading>
+          Progress
+          <span className="sr-only">
+            , {progressNotes.length} {progressNotes.length === 1 ? 'entry' : 'entries'}
+          </span>
+        </SectionHeading>
       </div>
 
       {isLoading ? (
@@ -123,36 +129,36 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({ project }) 
         </div>
       ) : (
         <div>
-          <button
-            type="button"
-            onClick={() => setAddDialogOpen(true)}
-            className={cn(
-              'group/add w-full text-left',
-              'rounded-md py-6 first:pt-0 sm:py-8',
-              'sm:grid sm:grid-cols-[88px_minmax(0,1fr)] sm:items-start sm:gap-6',
-              'focus-visible:ring-primary/40 focus-visible:ring-2 focus-visible:outline-none'
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className="border-border/70 text-muted-foreground/60 group-hover/add:border-primary/60 group-hover/add:text-primary hidden size-12 items-center justify-center rounded-full border border-dashed transition-colors sm:flex"
+          {showComposer ? (
+            <ProgressNoteForm
+              onSubmit={handleAddNote}
+              disabled={addProgressNoteMutation.isPending}
+              variant="composer"
+              composerInputRef={composerInputRef}
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="link"
+              className="min-h-11 px-0"
+              onClick={() => setAddDialogOpen(true)}
             >
-              <Plus className="size-5" />
-            </span>
-            <span
-              className={cn(
-                'flex items-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm',
-                'border-border/70 text-muted-foreground transition-colors',
-                'group-hover/add:border-primary/50 group-hover/add:text-foreground group-hover/add:bg-primary/5'
-              )}
-            >
-              <Plus className="size-4 sm:hidden" />
-              {addRowLabel}
-            </span>
-          </button>
+              <Plus className="size-4" />
+              Log progress
+            </Button>
+          )}
+          {isEmpty && (
+            <p className="text-muted-foreground mt-4 text-sm">
+              Photos and notes you log will show up here.
+            </p>
+          )}
 
           {!isEmpty && (
-            <ProgressNotesList
+            <DetailProgressFeed
+              craft="kit"
+              choosePhoto={
+                onChoosePhoto ? { label: 'Set as cover', onChoose: onChoosePhoto } : undefined
+              }
               progressNotes={progressNotes}
               onUpdateProgressNote={handleUpdateNote}
               onDeleteProgressNote={handleDeleteNote}
@@ -167,13 +173,34 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({ project }) 
         </div>
       )}
 
-      <ProgressNoteDialog
+      <DetailSheet
         open={addDialogOpen}
         onOpenChange={setAddDialogOpen}
-        onSubmit={handleAddNote}
-        disabled={addProgressNoteMutation.isPending}
-        target={target}
-      />
+        title="Log progress"
+        description={`Add progress to ${project.title}`}
+        dismissible={!addProgressNoteMutation.isPending}
+      >
+        <div className="mb-4 flex items-center gap-3">
+          {project.imageUrl && (
+            <PrivateFileImage
+              src={project.imageUrl}
+              alt=""
+              className="size-12 shrink-0 rounded-lg object-cover"
+            />
+          )}
+          <div className="min-w-0 wrap-anywhere">
+            <p className="font-semibold">{project.title}</p>
+            <p className="text-muted-foreground text-sm">
+              {[project.company, project.artist].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+        </div>
+        <ProgressNoteForm
+          onSubmit={handleAddNote}
+          disabled={addProgressNoteMutation.isPending}
+          variant="composer"
+        />
+      </DetailSheet>
     </section>
   );
 };

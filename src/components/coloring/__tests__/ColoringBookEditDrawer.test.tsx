@@ -324,6 +324,18 @@ describe('ColoringBookEditDrawer', () => {
       expect.objectContaining({ bookId: 'book-123', expectedRevision: 0 })
     );
 
+    refetchBookMock.mockResolvedValueOnce({
+      isError: false,
+      data: { ...bookState.data, id: 'different-book', revision: 12 },
+    });
+    await user.click(drawer.getByRole('button', { name: 'Keep my edits for a new save' }));
+    await waitFor(() =>
+      expect(notifyMock).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not load latest coloring book' })
+      )
+    );
+    expect(drawer.getByRole('alert')).toBeInTheDocument();
+
     await user.click(drawer.getByRole('button', { name: 'Keep my edits for a new save' }));
     await waitFor(() => expect(drawer.queryByRole('alert')).not.toBeInTheDocument());
     await waitFor(() => expect(drawer.getByRole('button', { name: 'Save changes' })).toHaveFocus());

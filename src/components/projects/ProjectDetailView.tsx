@@ -138,11 +138,8 @@ const ProjectHeroImage = ({ project }: { project: ProjectType }) => (
   <div className="relative mx-auto w-full sm:max-w-[480px]">
     {!project.imageUrl && (
       <div className="bg-card border-border mb-3 flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
-        <div className="flex max-w-[280px] flex-col items-center text-center">
+        <div className="flex max-w-[280px] flex-col items-center gap-4 text-center">
           <p className="text-foreground text-lg font-semibold">No cover photo yet</p>
-          <p className="text-muted-foreground mt-2 mb-5 text-sm leading-relaxed">
-            Add a photo of your kit or work in progress.
-          </p>
           <ProjectCoverImageEditor project={project} />
         </div>
       </div>

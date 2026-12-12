@@ -25,11 +25,32 @@ import { BookIllustratorsService } from '@/services/pocketbase/bookIllustrators.
 describe('complete taxonomy queries', () => {
   beforeEach(() => mocks.getList.mockReset());
 
-  const cases = [
+  const limitedLists = [
     { label: 'companies', count: 501, pageSize: 500, options: allCompaniesOptions },
     { label: 'artists', count: 501, pageSize: 500, options: artistsOptions },
+  ];
+  const cases = [
+    ...limitedLists,
     { label: 'tags', count: 201, pageSize: 200, options: tagsOptions },
   ];
+
+  for (const { label, options } of limitedLists) {
+    it(`offers support for the ${label} limit without caching partial data`, async () => {
+      mocks.getList.mockResolvedValue({ items: [], totalItems: 5_001, totalPages: 11 });
+      const client = new QueryClient();
+      const query = options('user-123');
+      try {
+        const error = await client.fetchQuery({ ...query, retry: false }).catch(error => error);
+        expect(error).toMatchObject({ reason: 'read_limit_exceeded' });
+        expect(error.message).toContain(`5,000 ${label}`);
+        expect(error.message).toContain('Contact your administrator');
+        expect(client.getQueryData(query.queryKey)).toBeUndefined();
+        expect(mocks.getList).toHaveBeenCalledTimes(1);
+      } finally {
+        client.clear();
+      }
+    });
+  }
 
   for (const { label, count, pageSize, options } of cases) {
     it(`includes all ${count} ${label} beyond the first page`, async () => {
@@ -59,25 +80,6 @@ describe('complete taxonomy queries', () => {
       }
     });
 
-    it.skipIf(label === 'tags')(
-      `offers support for the ${label} limit without caching partial data`,
-      async () => {
-        mocks.getList.mockResolvedValue({ items: [], totalItems: 5_001, totalPages: 11 });
-        const client = new QueryClient();
-        const query = options('user-123');
-        try {
-          const error = await client.fetchQuery({ ...query, retry: false }).catch(error => error);
-          expect(error).toMatchObject({ reason: 'read_limit_exceeded' });
-          expect(error.message).toContain(`5,000 ${label}`);
-          expect(error.message).toContain('Contact your administrator');
-          expect(client.getQueryData(query.queryKey)).toBeUndefined();
-          expect(mocks.getList).toHaveBeenCalledTimes(1);
-        } finally {
-          client.clear();
-        }
-      }
-    );
-
     it(`rejects ${label} when a subsequent page fails instead of caching an incomplete list`, async () => {
       mocks.getList
         .mockResolvedValueOnce({
@@ -99,6 +101,7 @@ describe('complete taxonomy queries', () => {
 });
 
 describe('complete coloring taxonomy queries', () => {
+  beforeEach(() => mocks.getList.mockReset());
   for (const [label, service] of [
     ['publishers', BookPublishersService],
     ['illustrators', BookIllustratorsService],
@@ -108,36 +111,39 @@ describe('complete coloring taxonomy queries', () => {
         id: `item-${index}`,
         name: `Name ${index}`,
       }));
-      const list = vi.spyOn(service, 'list').mockImplementation(async (_userId, params) => ({
-        items: items.slice(((params?.page ?? 1) - 1) * 500, (params?.page ?? 1) * 500),
-        totalItems: 501,
-        totalPages: 2,
-      }));
-      try {
-        const { items: result } = await service.listAll('user-123');
-        expect(result.map(item => item.id)).toEqual(items.map(item => item.id));
-        expect(list).toHaveBeenCalledTimes(2);
-        expect(list).toHaveBeenNthCalledWith(1, 'user-123', { page: 1, pageSize: 500 });
-        expect(list).toHaveBeenNthCalledWith(2, 'user-123', { page: 2, pageSize: 500 });
-      } finally {
-        list.mockRestore();
+      mocks.getList
+        .mockResolvedValueOnce({ items: items.slice(0, 500), totalItems: 501, totalPages: 2 })
+        .mockResolvedValueOnce({ items: items.slice(500), totalItems: 501, totalPages: 2 });
+
+      const result = await service.listAll('user-123');
+
+      expect(result.items).toStrictEqual(items);
+      expect(mocks.getList).toHaveBeenCalledTimes(2);
+      for (const page of [1, 2]) {
+        expect(mocks.getList).toHaveBeenNthCalledWith(
+          page,
+          page,
+          500,
+          expect.objectContaining({
+            filter: 'user = "user-123"',
+            sort: 'name,id',
+          })
+        );
       }
     });
 
     it(`rejects ${label} when a later page fails`, async () => {
-      const list = vi
-        .spyOn(service, 'list')
+      mocks.getList
         .mockResolvedValueOnce({
           items: [{ id: 'first', name: 'First' }],
           totalItems: 501,
           totalPages: 2,
         })
         .mockRejectedValueOnce(new Error('Second page unavailable'));
-      try {
-        await expect(service.listAll('user-123')).rejects.toThrow('Second page unavailable');
-      } finally {
-        list.mockRestore();
-      }
+
+      await expect(service.listAll('user-123')).rejects.toMatchObject({
+        message: 'Second page unavailable',
+      });
     });
   }
 });

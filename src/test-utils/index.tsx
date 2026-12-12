@@ -1,14 +1,7 @@
-/**
- * Simplified test utilities for Organized Glitter
- *
- * Provides minimal, focused testing infrastructure without complex abstractions.
- * Focuses on user-facing functionality and realistic test scenarios.
- */
-
-import React, { ReactElement } from 'react';
-import { render, RenderOptions, RenderResult, renderHook } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import { render, renderHook } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
-import type { ProjectType, ProjectStatus } from '@/types/project';
+import type { ProjectType } from '@/types/project';
 import TestWrapper from '@/test-utils/TestWrapper';
 
 // Re-export commonly used testing functions
@@ -16,23 +9,6 @@ export { screen, waitFor, fireEvent, act } from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';
 export { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-/**
- * Options for rendering components with providers
- */
-interface RenderWithProvidersOptions extends Omit<RenderOptions, 'wrapper'> {
-  initialRoute?: string;
-  user?: Partial<{
-    id: string;
-    email: string;
-    username: string;
-    verified: boolean;
-  }>;
-  queryClient?: QueryClient;
-}
-
-/**
- * Create a simple test query client with fast, non-retrying queries
- */
 export const createTestQueryClient = (): QueryClient => {
   return new QueryClient({
     defaultOptions: {
@@ -48,38 +24,29 @@ export const createTestQueryClient = (): QueryClient => {
   });
 };
 
-// TestWrapper component moved to TestWrapper.tsx for React Fast Refresh optimization
+interface ProviderOptions {
+  queryClient?: QueryClient;
+}
 
-/**
- * Render a component with all necessary providers
- *
- * @param ui - React component to render
- * @param options - Render options including initial route and user state
- * @returns Render result with additional utilities
- */
-export const renderWithProviders = (
-  ui: ReactElement,
-  options: RenderWithProvidersOptions = {}
-): RenderResult => {
-  const { queryClient = createTestQueryClient(), initialRoute = '/', ...renderOptions } = options;
+function createWrapper({ queryClient = createTestQueryClient() }: ProviderOptions = {}) {
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return <TestWrapper queryClient={queryClient}>{children}</TestWrapper>;
+  };
+}
 
-  const Wrapper = ({ children }: { children: React.ReactNode }) => (
-    <TestWrapper queryClient={queryClient} initialRoute={initialRoute}>
-      {children}
-    </TestWrapper>
-  );
+export function renderWithProviders(ui: ReactElement, options?: ProviderOptions) {
+  return render(ui, { wrapper: createWrapper(options) });
+}
 
-  return render(ui, { wrapper: Wrapper, ...renderOptions });
-};
+export function renderHookWithProviders<T>(hook: () => T, options?: ProviderOptions) {
+  return renderHook(hook, { wrapper: createWrapper(options) });
+}
 
-/**
- * Create mock project data for testing
- */
 export const createMockProject = (overrides: Partial<ProjectType> = {}): ProjectType => {
   return {
     id: `project-${Math.random().toString(36).substring(2, 11)}`,
     title: 'Test Diamond Painting',
-    status: 'wishlist' as ProjectStatus,
+    status: 'wishlist',
     company: 'Test Company',
     artist: 'Test Artist',
     width: 30,
@@ -103,9 +70,6 @@ export const createMockProject = (overrides: Partial<ProjectType> = {}): Project
   };
 };
 
-/**
- * Create mock user data for testing
- */
 export const createMockUser = (
   overrides: Partial<{
     id: string;
@@ -125,26 +89,4 @@ export const createMockUser = (
     updated: new Date().toISOString(),
     ...overrides,
   };
-};
-
-/**
- * Render a hook with all necessary providers
- *
- * @param hook - Hook function to test
- * @param options - Options including initial route and query client
- * @returns renderHook result with providers
- */
-export const renderHookWithProviders = <T,>(
-  hook: () => T,
-  options: RenderWithProvidersOptions = {}
-) => {
-  const { queryClient = createTestQueryClient(), initialRoute = '/' } = options;
-
-  const Wrapper = ({ children }: { children: React.ReactNode }) => (
-    <TestWrapper queryClient={queryClient} initialRoute={initialRoute}>
-      {children}
-    </TestWrapper>
-  );
-
-  return renderHook(hook, { wrapper: Wrapper });
 };

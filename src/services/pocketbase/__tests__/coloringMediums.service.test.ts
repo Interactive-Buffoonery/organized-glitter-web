@@ -1,143 +1,75 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ColoringMediumsService } from '../coloringMediums.service';
 
-const pbMock = vi.hoisted(() => {
-  const collectionMethods = {
-    getFirstListItem: vi.fn(),
-    getList: vi.fn(),
-    getFullList: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    getOne: vi.fn(),
-    delete: vi.fn(),
-  };
-
-  return {
-    pb: {
-      collection: vi.fn(() => collectionMethods),
-      filter: vi.fn((expr: string) => expr),
-    },
-    collectionMethods,
-    reset: () => {
-      Object.values(collectionMethods).forEach(method => method.mockReset());
-    },
-  };
-});
-
-vi.mock('@/lib/pocketbase', () => ({ pb: pbMock.pb }));
-vi.mock('@/services/auth', () => ({
-  isAuthenticated: vi.fn(() => true),
-  getCurrentUserId: vi.fn(() => 'user-123'),
+const records = vi.hoisted(() => ({
+  getFirstListItem: vi.fn(),
+  getFullList: vi.fn(),
+  create: vi.fn(),
 }));
 
-import { ColoringMediumsService } from '../coloringMediums.service';
+// Capture the outbound collection and payload without writing real coloring records.
+vi.mock('@/lib/pocketbase', async () => {
+  const { default: PocketBase } = await import('pocketbase');
+  return { pb: Object.assign(new PocketBase(), { collection: vi.fn(() => records) }) };
+});
+// Keep the existing account for owner-scoped creation.
+vi.mock('@/services/auth', () => ({
+  isAuthenticated: () => true,
+  getCurrentUserId: () => 'user-123',
+}));
+
+import { pb } from '@/lib/pocketbase';
 
 describe('ColoringMediumsService', () => {
   beforeEach(() => {
-    pbMock.reset();
+    vi.clearAllMocks();
   });
 
-  it('allows Other as an intentional medium name and other as a medium type', async () => {
-    pbMock.collectionMethods.getFirstListItem.mockRejectedValue({
-      type: 'not_found',
-      message: 'not found',
-      retryable: false,
-    });
-    pbMock.collectionMethods.create.mockResolvedValue({
-      id: 'medium-1',
-      user: 'user-123',
-      name: 'Other',
-      type: 'other',
-      brand: '',
-      color_count: 0,
-      notes: '',
-      created: '2026-01-01',
-      updated: '2026-01-01',
-    });
+  it.each([
+    { name: 'Other', type: 'other', brand: '', input: '', count: 0 },
+    { name: 'Posca', type: 'acrylic_paint_pen', brand: 'Uni', input: '24', count: 24 },
+  ] as const)(
+    'saves $type with its numeric color count',
+    async ({ name, type, brand, input, count }) => {
+      records.getFirstListItem.mockRejectedValue({
+        type: 'not_found',
+        message: 'not found',
+        retryable: false,
+      });
+      const fields = { name, type, brand, notes: '' };
+      const payload = { ...fields, color_count: count, user: 'user-123' };
+      records.create.mockResolvedValue({
+        ...payload,
+        id: 'medium-1',
+        created: '2026-01-01',
+        updated: '2026-01-01',
+      });
 
-    const result = await ColoringMediumsService.createColoringMedium({
-      name: 'Other',
-      type: 'other',
-      brand: '',
-      colorCount: '',
-      notes: '',
-    });
+      const result = await ColoringMediumsService.createColoringMedium({
+        ...fields,
+        colorCount: input,
+      });
 
-    expect(pbMock.collectionMethods.create).toHaveBeenCalledWith({
-      name: 'Other',
-      type: 'other',
-      brand: '',
-      color_count: 0,
-      notes: '',
-      user: 'user-123',
-    });
-    expect(result).toMatchObject({
-      id: 'medium-1',
-      name: 'Other',
-      type: 'other',
-      brand: '',
-      colorCount: 0,
-      notes: '',
-    });
-  });
+      expect(records.create).toHaveBeenCalledWith(payload);
+      expect(result).toMatchObject({ ...fields, id: 'medium-1', colorCount: count });
+    }
+  );
 
-  it('allows acrylic paint pen as a medium type', async () => {
-    pbMock.collectionMethods.getFirstListItem.mockRejectedValue({
-      type: 'not_found',
-      message: 'not found',
-      retryable: false,
-    });
-    pbMock.collectionMethods.create.mockResolvedValue({
-      id: 'medium-1',
-      user: 'user-123',
-      name: 'Posca',
-      type: 'acrylic_paint_pen',
-      brand: 'Uni',
-      color_count: 24,
-      notes: '',
-      created: '2026-01-01',
-      updated: '2026-01-01',
-    });
-
-    const result = await ColoringMediumsService.createColoringMedium({
-      name: 'Posca',
-      type: 'acrylic_paint_pen',
-      brand: 'Uni',
-      colorCount: '24',
-      notes: '',
-    });
-
-    expect(pbMock.collectionMethods.create).toHaveBeenCalledWith({
-      name: 'Posca',
-      type: 'acrylic_paint_pen',
-      brand: 'Uni',
-      color_count: 24,
-      notes: '',
-      user: 'user-123',
-    });
-    expect(result).toMatchObject({
-      id: 'medium-1',
-      name: 'Posca',
-      type: 'acrylic_paint_pen',
-      brand: 'Uni',
-      colorCount: 24,
-    });
-  });
-
-  it('counts how many of the user pages use each medium', async () => {
-    pbMock.collectionMethods.getFullList.mockResolvedValue([
+  it('counts how many of the requested user’s pages use each medium', async () => {
+    records.getFullList.mockResolvedValue([
       { mediums: ['pris', 'gel'] },
       { mediums: ['pris'] },
       { mediums: [] },
       {},
     ]);
 
-    await expect(ColoringMediumsService.getMediumUsageCounts('user-123')).resolves.toEqual({
+    await expect(ColoringMediumsService.getMediumUsageCounts('user-456')).resolves.toStrictEqual({
       pris: 2,
       gel: 1,
     });
-    expect(pbMock.pb.collection).toHaveBeenLastCalledWith('coloring_pages');
-    expect(pbMock.collectionMethods.getFullList).toHaveBeenCalledWith(
-      expect.objectContaining({ filter: 'book.user = {:userId}', fields: 'mediums' })
+    expect(pb.collection).toHaveBeenLastCalledWith('coloring_pages');
+    expect(records.getFullList).toHaveBeenCalledWith(
+      expect.objectContaining({ filter: 'book.user = "user-456"', fields: 'mediums' })
     );
   });
 });

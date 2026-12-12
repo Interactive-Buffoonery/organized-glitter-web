@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -140,6 +140,14 @@ describe('MediumPickerInline', () => {
     await userEvent.click(screen.getByRole('button', { name: 'All coloring mediums (3)' }));
     const drawer = await screen.findByRole('dialog');
     await userEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(drawer).toHaveAttribute('data-state', 'closed');
+    // jsdom resolves the exit animation but never dispatches its end event.
+    const animationName = getComputedStyle(drawer).animationName;
+    fireEvent(
+      drawer,
+      Object.assign(new Event('animationend', { bubbles: true }), { animationName })
+    );
+    await waitFor(() => expect(drawer).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

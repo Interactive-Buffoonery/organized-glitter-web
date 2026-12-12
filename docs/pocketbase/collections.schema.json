@@ -207,7 +207,7 @@
         "required": false,
         "system": false,
         "type": "select",
-        "values": ["lilac-dusk", "raspberry-sunrise"]
+        "values": ["lilac-dusk", "raspberry-sunrise", "berry-cream", "sorbet", "pool-party"]
       },
       {
         "help": "",
@@ -218,6 +218,17 @@
         "required": false,
         "system": false,
         "type": "bool"
+      },
+      {
+        "hidden": false,
+        "id": "select_web_palette",
+        "maxSelect": 1,
+        "name": "web_theme_palette",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": ["berry-cream", "lilac-dusk", "raspberry-sunrise", "sorbet", "pool-party"]
       }
     ],
     "indexes": [

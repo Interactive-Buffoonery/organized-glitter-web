@@ -43,41 +43,45 @@ export async function restoreProgressNotes({
   result: ArchiveImportResult;
 }): Promise<void> {
   const available = new Map(existing.map(note => [note.id, note]));
+  function take(id?: string) {
+    if (!id) return;
+    const saved = available.get(id);
+    available.delete(id);
+    return saved;
+  }
+
   const planned = [];
   for (const note of notes) {
     let archiveId = await restoreId?.(note.ref);
-    const missing = note.imagePath && !hasPhoto(note.imagePath);
-    const restored = archiveId ? available.get(archiveId) : undefined;
-    if (restored) {
-      available.delete(restored.id);
-      if (!note.imagePath || missing || restored.loadImage) {
-        result.skippedRecordCount++;
-        continue;
-      }
-    }
-    if (missing && !note.content.trim()) {
-      result.skippedRecordCount++;
-      continue;
-    }
-    // Share recovery IDs with iOS. A missing file leaves the full ID free, but
-    // an older restore may already have used it for just the caption.
-    if (missing || restored) {
-      archiveId = await restoreId?.(`${missing ? 'caption' : 'photo'}:${note.ref}`);
-      const recovery = archiveId ? available.get(archiveId) : undefined;
-      if (recovery) {
-        available.delete(recovery.id);
-        if (missing || recovery.loadImage) {
+    const restored = take(archiveId);
+    const withPhoto = Boolean(note.imagePath && hasPhoto(note.imagePath));
+
+    // A missing file leaves the full ID free. Older restores sometimes used
+    // that ID for just the caption. Either half can be edited or deleted.
+    if (note.imagePath && (existing.length > 0 || !withPhoto)) {
+      const captionId = await restoreId?.(`caption:${note.ref}`);
+      const caption = take(captionId);
+      const photoId = await restoreId?.(`photo:${note.ref}`);
+      const photo = take(photoId);
+      if (withPhoto) {
+        if (restored?.loadImage || photo?.loadImage) {
           result.skippedRecordCount++;
           continue;
         }
-        archiveId = undefined;
+        if (restored) archiveId = photo ? undefined : photoId;
+      } else {
+        if (restored || caption || photo || !note.content.trim()) {
+          result.skippedRecordCount++;
+          continue;
+        }
+        archiveId = captionId;
       }
+    } else if (restored) {
+      result.skippedRecordCount++;
+      continue;
     }
-    planned.push({
-      note,
-      archiveId,
-      noteKey: noteKeyFor(note, Boolean(note.imagePath) && !missing),
-    });
+
+    planned.push({ note, archiveId, noteKey: noteKeyFor(note, withPhoto) });
   }
 
   // Reserve source IDs before a different entry can claim them by content.

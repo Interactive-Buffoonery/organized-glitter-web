@@ -90,7 +90,7 @@ export function ColoringPagePhotoSection({
       />
 
       <div className="relative mx-auto w-full sm:max-w-[490px]">
-        <div className="overflow-hidden rounded-2xl">
+        <div className="mx-auto overflow-hidden rounded-2xl max-sm:portrait:max-w-[42svh]">
           {leadPhotoUrl ? (
             <ImageGallery
               imageUrl={leadPhotoUrl}

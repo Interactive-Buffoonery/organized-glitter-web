@@ -75,7 +75,7 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
   return (
     <div>
       <div
-        className="relative overflow-hidden sm:rounded-2xl"
+        className="relative mx-auto overflow-hidden sm:rounded-2xl max-sm:portrait:max-w-[42svh]"
         onTouchStart={event => {
           touchStartX.current = event.touches[0]?.clientX ?? null;
         }}

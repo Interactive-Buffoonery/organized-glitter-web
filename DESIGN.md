@@ -129,11 +129,11 @@ Surface rules are split by register, not relaxed globally:
 - **Marketing paper register:** The public home page may use paper, washi, scrapbook composition, Caveat accents, and material texture gradients only in the marketing subtree and `src/styles/scrapbook.css`.
 - **Public utility register:** `/links` is Sarah/brand utility chrome. It uses the selected Light or Dark palette mapped through semantic tokens, flat link blocks, and Karla typography. It does not use glass, paper, or gradients.
 
-Product app bodies use a viewport-fixed atmosphere that matches the native iOS app in Light (blush-to-lilac wash) and keeps a quieter navy-plus-lavender stage in Dark. `/links` stays a flat utility surface. The older four-bloom "aurora" tokens remain retired; `.aurora-bg` is now a transparent layout hook. Product visual interest still comes from typography, section rhythm, and the single berry primary voice, not from chrome gradients. Marketing paper texture is a separate public-home material.
+Berry Cream stays the web default in Light and Dark. Signed-in users can opt into Lilac Dusk, Raspberry Sunrise, Sorbet or Pool Party in Settings. Each palette follows the existing System, Light or Dark mode. Keep public pages on Berry Cream. Save web choices in `users.web_theme_palette` and iOS choices in `users.theme_palette` so choosing a palette on one platform leaves the other unchanged. `/links` stays a flat utility surface. The older four-bloom "aurora" tokens remain retired; `.aurora-bg` is now a transparent layout hook. Product visual interest still comes from typography, section rhythm, and the single berry primary voice, not from chrome gradients. Marketing paper texture is a separate public-home material.
 
 The product app register rejects the literal craft-store aesthetic (scrapbook fonts, bows, glitter graphics, chalkboard textures), generic SaaS dashboards (hero KPI tiles with gradient accents, "engagement" framing), and AI-slop tells (gradient hero text, identical card grids, drive-by glassmorphism, side-stripe colored borders). The "Glitter" in the name is a wink, never a visual instruction. The home page's scrapbook language is a scoped marketing register; it must not leak into app chrome. `/links` is a brand utility page, not a social profile product feature.
 
-The product app is berry-led but not berry-drenched. Berry Cream Light uses a berry primary (`hsl(336 62% 53%)`) with purple reserved for selected states and deliberate emphasis. Berry Cream after dark uses a lighter raspberry primary (`hsl(336 84% 75%)`) and a lavender accent. Primary should appear on roughly 10% or less of any screen. Surfaces are flat by default; the page atmosphere is the only product-body gradient. Depth in grouped regions still comes from glass translucency and section rhythm, not from extra chrome gradients.
+The default palette uses berry sparingly. Berry Cream Light uses a berry primary (`hsl(336 62% 53%)`) with purple reserved for selected states and deliberate emphasis. Berry Cream after dark uses a lighter raspberry primary (`hsl(336 84% 75%)`) and a lavender accent. Primary should appear on roughly 10% or less of any screen. Surfaces are flat by default; the page atmosphere is the only product-body gradient. Depth in grouped regions still comes from glass translucency and section rhythm, not from extra chrome gradients.
 
 **Key Characteristics:**
 
@@ -167,7 +167,7 @@ The product app is berry-led but not berry-drenched. Berry Cream Light uses a be
 
 ## 2. Colors: The Restrained Palette
 
-The two appearance modes use distinct palettes through the same semantic roles. Berry Cream Light uses warm pink surfaces, berry actions, and a purple accent. Berry Cream after dark uses a deep navy stage, raspberry actions, and a lavender accent. Components consume semantic tokens so the interaction language stays consistent across both modes.
+Every palette uses the same semantic roles in both modes. Berry Cream Light uses warm pink surfaces, berry actions, and a purple accent. Berry Cream after dark uses a deep navy stage, raspberry actions, and a lavender accent. Components consume semantic tokens so the interaction language stays consistent across both modes.
 
 ### Primary
 
@@ -183,7 +183,9 @@ The two appearance modes use distinct palettes through the same semantic roles. 
 
 ### Page Atmosphere
 
-The product page is not a flat fill. `.page-atmosphere` is a viewport-fixed layer behind the app:
+The four optional palettes use three soft gradients across the top of the viewport. Use the paired selected fill and text tokens for active navigation and segmented controls. Preserve status colors. Only the palette picker repeats the page gradient as a miniature preview.
+
+Berry Cream uses a fixed `.page-atmosphere` behind the app.
 
 - **Light:** a top-to-bottom blush-to-lilac wash (`hsl(340 79% 96%)` through `hsl(308 52% 94%)` to `hsl(259 74% 93%)`).
 - **Dark:** the navy `--background` stage with a quiet lavender bloom at `50% 118%` (`hsl(271 28% 52% / 0.45)` to `hsl(270 26% 34% / 0.22)`, then transparent). The bloom stays below the saturation of the grape iOS hotspot so it reads as atmosphere, not a spotlight.
@@ -254,7 +256,7 @@ The `/links` register does not use `GlassPanel`, paper tokens, washi tape, Cavea
 
 **The One-Voice Rule.** Primary appears on no more than 10% of any screen. Multiple primary CTAs in the same viewport is a design failure; the secondary should be `variant="glass"`, never a second filled `variant="default"` button.
 
-**The No-Gradient Rule.** Product UI gradients remain banned on chrome. No `linear-gradient`, `radial-gradient`, or `conic-gradient` may appear on buttons, panels, chips, headers, dividers, text, hover states, or focus states. The one product-body exception is `--page-atmosphere`, painted only on `.page-atmosphere`: the Light blush-to-lilac wash and the Dark navy-plus-lavender bloom. Other allowed exceptions stay narrow: the image scrim for controls over photos, the progressive placeholder shimmer, paper/washi texture gradients in `src/styles/scrapbook.css`, and non-shipped design previews under `docs/design-previews`. `/links` does not use gradients.
+**The No-Gradient Rule.** Product UI gradients remain banned on chrome. No `linear-gradient`, `radial-gradient`, or `conic-gradient` may appear on buttons, panels, chips, headers, dividers, text, hover states, or focus states. The one product-body exception is `--page-atmosphere`, painted on `.page-atmosphere` and reproduced in the palette swatches. Other allowed exceptions stay narrow: the image scrim for controls over photos, the progressive placeholder shimmer, paper/washi texture gradients in `src/styles/scrapbook.css`, and non-shipped design previews under `docs/design-previews`. `/links` does not use gradients.
 
 **The Hue-Plus-Label-Plus-Icon Rule.** Status states (Wishlist, In Stash, In Progress, Completed, Archived, Destashed) never communicate by hue alone. Every status chip carries an icon and a text label so the meaning survives color-blindness, low contrast, and `prefers-contrast: more`.
 

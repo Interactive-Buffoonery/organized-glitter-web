@@ -11,8 +11,8 @@ import { ErrorHandler } from './base/ErrorHandler';
 import { isAuthenticated, getCurrentUserId } from '@/services/auth';
 import { createLogger } from '@/utils/logger';
 import { FilterBuilder } from '@/services/pocketbase/base/filterBuilder';
-import { resolveThemePreference } from '@/lib/theme';
-import type { AppTheme } from '@/lib/theme';
+import { resolvePalette, resolveThemePreference } from '@/lib/theme';
+import type { AppTheme, Palette } from '@/lib/theme';
 
 const logger = createLogger('UsersService');
 
@@ -58,6 +58,7 @@ function toUserDTO(record: UsersResponse): UserDTO {
     avatar: record.avatar ?? '',
     timezone: record.timezone ?? '',
     themePreference: resolveThemePreference(record.theme_preference),
+    palette: resolvePalette(record.web_theme_palette),
     betaTester: record.beta_tester ?? false,
     verified: record.verified ?? false,
     emailVisibility: record.emailVisibility ?? false,
@@ -88,6 +89,7 @@ export class UsersService {
       username: string;
       timezone: string;
       theme_preference: AppTheme;
+      web_theme_palette: Palette;
       beta_tester: boolean;
       analytics_opt_out: boolean;
     }>

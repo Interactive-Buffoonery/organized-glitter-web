@@ -41,7 +41,11 @@ Use `text-link` for readable link text on public surfaces. Inline links in prose
 also need a persistent underline; the decorative `text-primary` color alone is
 not a sufficient text-link treatment in Berry Cream Light.
 
-Light uses the Berry Cream palette for warm pink surfaces and berry actions. Dark uses Berry Cream after dark: a deep navy stage, raspberry actions, and a lavender accent. Both palettes map into the same semantic token roles and component language. System follows the device's light or dark appearance.
+Berry Cream stays the web default in Light and Dark. Signed-in users can opt into Lilac Dusk, Raspberry Sunrise, Sorbet or Pool Party in Settings. Each palette follows the existing System, Light or Dark mode. Keep public pages on Berry Cream. Save web choices in `users.web_theme_palette` and iOS choices in `users.theme_palette` so choosing a palette on one platform leaves the other unchanged.
+
+The four optional palettes use three soft gradients across the top of the viewport. Use the paired selected fill and text tokens for active navigation and segmented controls. Preserve status colors. Only the palette picker repeats the page gradient as a miniature preview. See `src/styles/palettes.css`.
+
+By default, Light uses the Berry Cream palette for warm pink surfaces and berry actions. Dark uses Berry Cream after dark: a deep navy stage, raspberry actions, and a lavender accent. Both palettes map into the same semantic token roles and component language. System follows the device's light or dark appearance.
 
 New visitors start in System mode (matching the device light or dark appearance), including on public marketing, auth, and `/links` pages. Visitors can choose Light, Dark, or System, and the browser remembers their choice. Signing in applies the saved account preference; accounts without a saved preference use System. Browser preferences do not overwrite account preferences.
 
@@ -57,7 +61,7 @@ Choose the register before applying design-system rules:
 - **Marketing paper register:** Public home marketing surfaces may use Paper Register tokens, washi tape, scrapbook composition, Caveat accents beyond the H1, and texture gradients in `src/styles/scrapbook.css`. Keep this register inside `src/components/marketing/**`, `src/styles/scrapbook.css`, and marketing preview assets explicitly referenced by the home page.
 - **Public utility register:** `/links` uses the selected site palette with semantic tokens, flat semantic link blocks, Karla typography, and clear focus/touch states. It does not use `GlassPanel`, paper/washi materials, Caveat accents, or gradients. `html.utility-register` keeps the app shell opaque so safe-area padding cannot leak the product atmosphere.
 
-Berry Cream after dark is the Dark semantic palette. It does not define a separate component language or a general page-design direction.
+Berry Cream after dark is the default Dark palette. It does not define a separate component language or a general page-design direction.
 
 The public Astro blog at `/updates/` also uses the marketing paper register,
 scoped to `blog/src/`. It matches the site's signed-out header and footer and

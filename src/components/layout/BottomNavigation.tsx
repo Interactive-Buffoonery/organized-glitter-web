@@ -121,7 +121,7 @@ const BottomNavigation = memo(() => {
                 variant="ghost"
                 className={`h-auto min-h-[44px] min-w-[44px] flex-col gap-0 rounded-xl px-3 py-2 [&_svg]:size-6 ${
                   isActive
-                    ? 'bg-primary/10 hover:bg-primary/10 text-primary hover:text-primary'
+                    ? 'palette-selected bg-primary/10 hover:bg-primary/10 text-primary hover:text-primary'
                     : 'text-muted-foreground'
                 }`}
               >
@@ -199,7 +199,7 @@ const BottomNavigation = memo(() => {
                 variant="ghost"
                 className={`h-auto min-h-[44px] min-w-[44px] flex-col gap-0 rounded-xl px-3 py-2 [&_svg]:size-6 ${
                   isActive
-                    ? 'bg-primary/10 hover:bg-primary/10 text-primary hover:text-primary'
+                    ? 'palette-selected bg-primary/10 hover:bg-primary/10 text-primary hover:text-primary'
                     : 'text-muted-foreground'
                 }`}
               >

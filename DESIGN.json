@@ -2,7 +2,7 @@
   "name": "Organized Glitter",
   "description": "A multi-craft project tracker for hobbyists who actually finish things.",
   "register": "product",
-  "northStar": "The Quiet Notebook. iOS Settings restraint plus Apple Notes warmth, with Caveat-handwritten H1s as the personal-library signature. Glass is a structural means to that feel, never decoration. The page uses a viewport-fixed Berry Cream atmosphere; chrome stays flat.",
+  "northStar": "The Quiet Notebook. iOS Settings restraint plus Apple Notes warmth, with Caveat-handwritten H1s as the personal-library signature. Glass is a structural means to that feel, never decoration. The page uses a viewport-fixed atmosphere with Berry Cream as the default. Chrome stays flat.",
   "tokenSystem": {
     "format": "Tailwind v4 @theme inline + HSL CSS custom properties",
     "configLocation": "src/index.css",
@@ -203,8 +203,12 @@
       "Motion is never the only signal; status changes also update label, hue, and icon."
     ]
   },
+  "appearance": {
+    "palettes": "Berry Cream stays the web default in Light and Dark. Signed-in users can opt into Lilac Dusk, Raspberry Sunrise, Sorbet or Pool Party in Settings. Each palette follows the existing System, Light or Dark mode. Keep public pages on Berry Cream. Save web choices in `users.web_theme_palette` and iOS choices in `users.theme_palette` so choosing a palette on one platform leaves the other unchanged.",
+    "usage": "The four optional palettes use three soft gradients across the top of the viewport. Use the paired selected fill and text tokens for active navigation and segmented controls. Preserve status colors. Only the palette picker repeats the page gradient as a miniature preview."
+  },
   "gradients": {
-    "stance": "Banned on chrome. The product body uses one documented atmosphere (`--page-atmosphere` on `.page-atmosphere`): Light blush-to-lilac wash, Dark navy plus quiet lavender bloom. No new gradients on buttons, panels, chips, headers, or state.",
+    "stance": "Banned on chrome. The product body uses one documented atmosphere (`--page-atmosphere` on `.page-atmosphere`): Berry Cream by default or the selected account palette. Picker swatches preview that atmosphere. No new gradients on buttons, panels, chips, headers, or state.",
     "documented": [
       {
         "name": "page-atmosphere-light",

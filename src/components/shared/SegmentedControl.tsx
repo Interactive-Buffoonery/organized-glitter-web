@@ -71,7 +71,7 @@ function SegmentedControl<T extends string>({
                 'disabled:pointer-events-none',
                 isActive
                   ? cn(
-                      'text-foreground',
+                      'palette-selected text-foreground',
                       'bg-[hsl(var(--primary)/0.18)]',
                       'shadow-[inset_0_1px_0_hsl(var(--glass-highlight)),0_1px_4px_rgba(0,0,0,0.08)]',
                       'ring-1 ring-[hsl(var(--primary)/0.35)]'
@@ -110,6 +110,7 @@ function SegmentedControl<T extends string>({
             aria-label={option.accessibleLabel}
             className={cn(
               'min-w-0 flex-1 gap-2 px-3 py-2 pointer-coarse:min-h-11',
+              isActive && 'palette-selected',
               isFirst ? 'rounded-l-md' : 'rounded-l-none',
               isLast ? 'rounded-r-md' : 'rounded-r-none',
               buttonClassName

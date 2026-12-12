@@ -1,0 +1,177 @@
+html[data-palette='lilac-dusk'],
+html [data-sample='lilac-dusk'] {
+  --glow-left: #b694ff;
+  --glow-middle: #d8b5ff;
+  --glow-right: #ffbadf;
+  --background: 273.3 100% 98.2%;
+  --foreground: 276.9 24.1% 21.2%;
+  --primary: 280.4 56.6% 37.1%;
+  --selected: 267.8 100% 92%;
+  --selected-foreground: 280.3 55.2% 28%;
+  --card: 275 100% 97.6%;
+  --muted: 271.4 100% 95.9%;
+  --border: 272.3 12.1% 79%;
+}
+
+html.dark[data-palette='lilac-dusk'],
+html.dark [data-sample='lilac-dusk'] {
+  --glow-left: #46357f;
+  --glow-middle: #673b86;
+  --glow-right: #853e72;
+  --background: 244.8 36.2% 13.5%;
+  --foreground: 274.3 100% 97.3%;
+  --primary: 268.1 100% 84.1%;
+  --selected: 269.5 36.3% 35.1%;
+  --selected-foreground: 274.3 100% 97.3%;
+  --card: 252 37.5% 15.7%;
+  --muted: 255.9 37% 18%;
+  --border: 248.2 12.5% 34.5%;
+}
+
+html[data-palette='raspberry-sunrise'],
+html [data-sample='raspberry-sunrise'] {
+  --glow-left: #ff82ab;
+  --glow-middle: #ffbe96;
+  --glow-right: #e4bcff;
+  --background: 353.3 100% 98.2%;
+  --foreground: 325.7 33.3% 20.6%;
+  --primary: 335.4 68.5% 39.8%;
+  --selected: 333.6 100% 88.4%;
+  --selected-foreground: 340.6 71.6% 26.3%;
+  --card: 5 100% 97.6%;
+  --muted: 14.4 100% 95.1%;
+  --border: 337.5 14.8% 78.8%;
+}
+
+html.dark[data-palette='raspberry-sunrise'],
+html.dark [data-sample='raspberry-sunrise'] {
+  --glow-left: #8d255c;
+  --glow-middle: #8e3c50;
+  --glow-right: #51336d;
+  --background: 291 34.5% 11.4%;
+  --foreground: 336.9 100% 97.5%;
+  --primary: 339.4 100% 80%;
+  --selected: 328.5 53.9% 29.8%;
+  --selected-foreground: 321.4 100% 97.3%;
+  --card: 307.8 33.3% 13.5%;
+  --muted: 318.6 35.8% 15.9%;
+  --border: 300 9.6% 32.5%;
+}
+
+html[data-palette='sorbet'],
+html [data-sample='sorbet'] {
+  --glow-left: #ffcf61;
+  --glow-middle: #ff83b3;
+  --glow-right: #9888ff;
+  --background: 37.5 100% 96.9%;
+  --foreground: 288.4 30.7% 19.8%;
+  --primary: 335.7 70.1% 38%;
+  --selected: 166.4 79.9% 70.8%;
+  --selected-foreground: 166.7 47.4% 14.9%;
+  --card: 23.3 100% 96.5%;
+  --muted: 0 100% 94.7%;
+  --border: 0 9.3% 78.8%;
+}
+
+html.dark[data-palette='sorbet'],
+html.dark [data-sample='sorbet'] {
+  --glow-left: #a63847;
+  --glow-middle: #a21863;
+  --glow-right: #5643ba;
+  --background: 267.5 42.9% 11%;
+  --foreground: 316.4 100% 97.8%;
+  --primary: 331.5 100% 80.2%;
+  --selected: 167.1 100% 72.7%;
+  --selected-foreground: 190.3 40.8% 13.9%;
+  --card: 287.1 45.2% 12.2%;
+  --muted: 300 50% 13.3%;
+  --border: 273 12% 32.5%;
+}
+
+html[data-palette='pool-party'],
+html [data-sample='pool-party'] {
+  --glow-left: #51ecd8;
+  --glow-middle: #8ae5ff;
+  --glow-right: #ffe365;
+  --background: 173.3 60% 97.1%;
+  --foreground: 206.8 54% 17.1%;
+  --primary: 189.1 100% 22%;
+  --selected: 337.4 100% 79.2%;
+  --selected-foreground: 315.3 54% 17.1%;
+  --card: 180 60% 96.1%;
+  --muted: 188.6 82.4% 93.3%;
+  --border: 196.7 15.3% 76.9%;
+}
+
+html.dark[data-palette='pool-party'],
+html.dark [data-sample='pool-party'] {
+  --glow-left: #007477;
+  --glow-middle: #134c9e;
+  --glow-right: #493eb6;
+  --background: 211.7 72% 9.8%;
+  --foreground: 196 100% 97.1%;
+  --primary: 171.7 77.4% 68.8%;
+  --selected: 331.7 100% 76.3%;
+  --selected-foreground: 310.8 50.6% 15.1%;
+  --card: 212 73.8% 12%;
+  --muted: 213.8 75.3% 14.3%;
+  --border: 209 19.3% 31.6%;
+}
+
+html[data-palette],
+[data-sample]:not([data-sample='berry-cream']) {
+  --page-atmosphere:
+    radial-gradient(ellipse 58% 75% at 7% 23%, var(--glow-left), transparent 97%),
+    radial-gradient(ellipse 60% 63% at 94% 37%, var(--glow-right), transparent 98%),
+    radial-gradient(ellipse 61% 65% at 48% 33%, var(--glow-middle) 12%, transparent 100%);
+}
+
+html[data-palette] {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: var(--foreground);
+  --link: var(--primary);
+  --link-underline: var(--primary);
+  --ring: var(--primary);
+  --input: var(--border);
+  --glass-bg: var(--card) / 0.86;
+  --glass-border: var(--foreground) / 0.13;
+}
+
+html[data-palette] .page-atmosphere {
+  background-size: 100% 43%;
+}
+
+html[data-palette] .palette-selected {
+  background-color: hsl(var(--selected));
+  color: hsl(var(--selected-foreground));
+}
+
+.palette-sample {
+  background: var(--page-atmosphere) hsl(var(--background));
+}
+.palette-sample::after {
+  content: '';
+  display: block;
+  position: relative;
+  top: 65%;
+  left: 9%;
+  width: 32%;
+  height: 20%;
+  background: hsl(var(--selected, var(--primary)));
+  border: 1px solid hsl(var(--foreground) / 0.14);
+  border-radius: 1rem;
+}
+[data-sample='berry-cream'] {
+  --background: 308 52% 94%;
+  --selected: 336 62% 53%;
+  --page-atmosphere: var(--berry-cream);
+}
+.dark [data-sample='berry-cream'] {
+  --background: 240 42% 14%;
+  --selected: 336 84% 75%;
+}

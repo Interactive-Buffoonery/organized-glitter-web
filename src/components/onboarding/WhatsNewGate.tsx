@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +13,7 @@ import { showUserReportDialog } from '@/components/FeedbackDialogStore';
 import { getContactEmail, getSupportMailto } from '@/lib/contactConfig';
 
 // Bump to show the dialog again after the next release; update CHANGES to match.
-export const WHATS_NEW_RELEASE = '2026-11';
+export const WHATS_NEW_RELEASE = '2026-12-palettes';
 
 const CHANGES = [
   {
@@ -83,6 +83,7 @@ export function WhatsNewGate() {
 }
 
 function ReleaseNote({ userId, welcoming }: { userId: string; welcoming: boolean }) {
+  const navigate = useNavigate();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [dismissed, setDismissed] = useState(() => welcoming || hasSeen(userId));
 
@@ -120,8 +121,19 @@ function ReleaseNote({ userId, welcoming }: { userId: string; welcoming: boolean
         </DialogTitle>
         <div className="min-w-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6 sm:pb-6">
           <DialogDescription>
-            Hello all! I've been making some big changes to Organized Glitter.
+            Four new color palettes are available. Keep Berry Cream or try a new look in Settings.
           </DialogDescription>
+          <Button
+            type="button"
+            variant="link"
+            className="px-0"
+            onClick={() => {
+              close();
+              void navigate('/profile');
+            }}
+          >
+            Explore color palettes
+          </Button>
           <ul className="list-disc space-y-2 pl-5 text-sm">
             {CHANGES.map(({ title, text }) => (
               <li key={title}>

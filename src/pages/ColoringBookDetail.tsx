@@ -1,6 +1,6 @@
 import { useContext, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
 import MainLayout from '@/components/layout/MainLayout';
 import ColoringBookEditDrawer from '@/components/coloring/ColoringBookEditDrawer';
@@ -9,15 +9,13 @@ import { ColoringDetailUnavailable } from '@/components/coloring/detail/Coloring
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
 import { ColoringBookDetailsSection } from '@/components/coloring/detail/ColoringBookDetailsSection';
-import {
-  summarizeColoringBookDetails,
-  type ColoringBookMetadataItem,
-} from '@/components/coloring/detail/coloringBookDetailData';
+import { type ColoringBookMetadataItem } from '@/components/coloring/detail/coloringBookDetailData';
 import { ColoringBookHero } from '@/components/coloring/detail/ColoringBookHero';
 import { ColoringBookNotesSection } from '@/components/coloring/detail/ColoringBookNotesSection';
 import { ColoringBookPagesSection } from '@/components/coloring/detail/ColoringBookPagesSection';
 import { ColoringBookTagManager } from '@/components/coloring/ColoringBookTagManager';
-import { ColoringBookDisclosure } from '@/components/coloring/detail/ColoringBookDisclosure';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
+import { textLinkActionClass } from '@/components/ui/variants';
 import { SectionHeading } from '@/components/shared/Section';
 import { notify } from '@/lib/notifications';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,6 +43,7 @@ import {
   formatColoringBookDate,
   getColoringBookFormatLabel,
   getColoringBookLanguageLabel,
+  getColoringCompletedPages,
 } from '@/components/coloring/coloringBookPresentation';
 import type { Tag } from '@/types/tag';
 import {
@@ -243,7 +242,7 @@ const ColoringBookDetail = () => {
     publisher => publisher.id === book.publisherId
   )?.website_url;
   const detailItems: ColoringBookMetadataItem[] = [
-    { label: 'Publisher', value: publisherName },
+    { label: 'Publisher', value: publisherName, href: publisherUrl },
     { label: 'Illustrator', value: illustratorName },
     { label: 'Series', value: book.series },
     { label: 'Theme', value: book.theme },
@@ -256,12 +255,16 @@ const ColoringBookDetail = () => {
     },
     { label: 'Format', value: book.bookFormat ? getColoringBookFormatLabel(book) : '' },
     { label: 'Source link', value: book.sourceUrl, href: book.sourceUrl },
+  ];
+  const dates: ColoringBookMetadataItem[] = [
     { label: 'Purchased', value: formatColoringBookDate(book.datePurchased) },
     { label: 'Received', value: formatColoringBookDate(book.dateReceived) },
     { label: 'Started', value: formatColoringBookDate(book.dateStarted) },
     { label: 'Completed', value: formatColoringBookDate(book.dateCompleted) },
   ];
-  const detailSummary = summarizeColoringBookDetails(detailItems);
+  const openEditDrawer = () => setEditDrawerOpen(true);
+  const completedPercent =
+    book.totalPages > 0 ? Math.round((100 * getColoringCompletedPages(book)) / book.totalPages) : 0;
 
   return (
     <MainLayout>
@@ -270,7 +273,7 @@ const ColoringBookDetail = () => {
         primary={bookRetry.announcement}
         secondary={pagesRetry.announcement}
       />
-      <section className="container mx-auto space-y-6 px-4 py-6 lg:py-8">
+      <section className="container mx-auto space-y-4 px-4 py-4 lg:py-6">
         <ColoringBookDetailActions
           dashboardPath={dashboardPath}
           onLibraryBack={() => {
@@ -280,7 +283,7 @@ const ColoringBookDetail = () => {
             return true;
           }}
           updatePending={updatePending}
-          onEdit={() => setEditDrawerOpen(true)}
+          onEdit={openEditDrawer}
           onDelete={handleDelete}
         />
 
@@ -293,48 +296,114 @@ const ColoringBookDetail = () => {
           />
         )}
 
-        <header className="lg:border-border/60 space-y-2 lg:border-b lg:pb-6">
-          <h1 className="font-handwritten text-3xl leading-tight tracking-tight md:text-4xl">
-            {book.title}
-          </h1>
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
-            {publisherName &&
-              (publisherUrl ? (
-                <a
-                  href={publisherUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-foreground decoration-primary/50 inline-flex min-h-11 items-center underline decoration-2 underline-offset-4"
+        <div className="grid min-w-0 items-start gap-y-4 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-x-8">
+          <div className="contents lg:col-start-1 lg:row-start-1 lg:block lg:space-y-3">
+            <header className="order-1 flex min-w-0 items-start gap-4">
+              {coverUrl && (
+                <PrivateFileImage
+                  src={coverUrl}
+                  alt={`Cover of ${book.title || 'Untitled coloring book'}`}
+                  className="border-border/60 aspect-[3/4] w-20 shrink-0 rounded-lg border object-cover sm:w-28"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h1 className="font-handwritten text-3xl leading-tight tracking-tight wrap-anywhere md:text-4xl">
+                    {book.title || 'Untitled coloring book'}
+                  </h1>
+                  {book.isMystery && (
+                    <span className="bg-primary/10 text-primary rounded-lg px-2 py-1 text-xs">
+                      Mystery
+                    </span>
+                  )}
+                </div>
+                <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm wrap-anywhere">
+                  {publisherName &&
+                    (publisherUrl ? (
+                      <a
+                        href={publisherUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={textLinkActionClass}
+                      >
+                        {publisherName}
+                      </a>
+                    ) : (
+                      <span>{publisherName}</span>
+                    ))}
+                  {illustratorName && <span>Illustrated by {illustratorName}</span>}
+                  {book.series && <span>{book.series}</span>}
+                </div>
+                <button
+                  type="button"
+                  className={textLinkActionClass}
+                  onClick={openEditDrawer}
+                  disabled={updatePending}
                 >
-                  {publisherName}
-                </a>
-              ) : (
-                <span>{publisherName}</span>
-              ))}
-            {illustratorName && (
-              <span>
-                {publisherName ? '· ' : ''}Illustrated by {illustratorName}
-              </span>
-            )}
-            {book.series && (
-              <span>
-                {publisherName || illustratorName ? '· ' : ''}
-                {book.series}
-              </span>
-            )}
-            {book.isMystery && (
-              <span className="bg-primary/10 text-primary rounded-lg px-2 py-1 text-xs">
-                Mystery
-              </span>
-            )}
+                  {coverUrl ? 'Change cover' : 'Add cover'}
+                </button>
+              </div>
+            </header>
+
+            <section
+              className="order-5 flex flex-wrap items-center gap-x-3 gap-y-1"
+              aria-label="Tags"
+            >
+              <SectionHeading>Tags</SectionHeading>
+              <ColoringBookTagManager
+                selectedTags={tags}
+                disabled={updatePending || syncBookTags.isPending}
+                onTagsChange={handleTagsChange}
+                withSection={false}
+              />
+            </section>
+
+            <div className="order-3">
+              <ColoringBookNotesSection
+                key={book.id}
+                bookId={book.id}
+                accountId={user?.id}
+                notes={book.notes || ''}
+                onSave={handleNotesSave}
+                readOnly={updatePending}
+              />
+            </div>
           </div>
-        </header>
-        <div className="grid grid-cols-1 items-start gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-14">
-          <div className="order-2 min-w-0 lg:order-1 lg:col-start-1 lg:row-start-1">
+
+          <aside
+            className="contents lg:col-start-2 lg:row-start-1 lg:block lg:space-y-1"
+            aria-label="Book details"
+          >
+            <div className="order-2 space-y-1">
+              <ColoringBookHero
+                book={book}
+                coverUrl=""
+                updatePending={updatePending}
+                savingStatus={updateStatus.isPending}
+                triggerRef={triggerRef}
+                onStatusChange={handleStatusChange}
+              />
+              <p className="text-muted-foreground text-sm">{completedPercent}% completed</p>
+            </div>
+            <details className="group order-6 min-w-0">
+              <summary className="hover:text-link focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                About this book
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+              </summary>
+              <ColoringBookDetailsSection
+                items={detailItems}
+                dates={dates}
+                onEdit={openEditDrawer}
+                showHeading={false}
+              />
+            </details>
+          </aside>
+
+          <div className="order-4 min-w-0 lg:col-span-2 lg:row-start-2">
             {photosQuery.isError && (
               <ColoringDetailRefreshNotice
                 kind="book"
-                message="Could not load page progress photos. Page numbers are still available."
+                message="Could not load page progress photos. Saved page photos are still available."
                 retryable={ErrorHandler.handleError(photosQuery.error).retryable}
                 onRetry={() => {
                   void photosQuery.refetch();
@@ -346,6 +415,7 @@ const ColoringBookDetail = () => {
               key={book.id}
               book={book}
               pages={pages}
+              accountId={user?.id}
               latestPhotos={photosQuery.isError ? {} : photosQuery.data}
               isLoading={pagesQuery.isLoading}
               error={pagesQuery.error}
@@ -356,54 +426,6 @@ const ColoringBookDetail = () => {
               returnTo={dashboardPath}
             />
           </div>
-          <aside className="contents lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:block lg:space-y-6">
-            <div className="order-1 min-w-0">
-              <ColoringBookHero
-                book={book}
-                coverUrl={coverUrl}
-                updatePending={updatePending}
-                savingStatus={updateStatus.isPending}
-                triggerRef={triggerRef}
-                onStatusChange={handleStatusChange}
-              />
-            </div>
-            <div className="divide-border/60 lg:border-border/60 order-3 min-w-0 divide-y lg:space-y-6 lg:border-t lg:pt-6 [&>section+section]:lg:pt-6">
-              <ColoringBookDisclosure
-                title="About this book"
-                summary={detailSummary || 'Add details'}
-                summaryBelow={Boolean(detailSummary)}
-              >
-                <ColoringBookDetailsSection
-                  items={detailItems}
-                  onEdit={() => setEditDrawerOpen(true)}
-                />
-              </ColoringBookDisclosure>
-              <ColoringBookDisclosure
-                title="Tags"
-                summary={tags.map(tag => tag.name).join(', ') || 'No tags yet'}
-              >
-                <section className="space-y-3">
-                  <SectionHeading>Tags</SectionHeading>
-                  <ColoringBookTagManager
-                    selectedTags={tags}
-                    disabled={updatePending || syncBookTags.isPending}
-                    onTagsChange={handleTagsChange}
-                    withSection={false}
-                    emptyText="No tags yet."
-                  />
-                </section>
-              </ColoringBookDisclosure>
-              <ColoringBookDisclosure title="Notes" summary={book.notes || 'No notes yet'}>
-                <ColoringBookNotesSection
-                  bookId={book.id}
-                  accountId={user?.id}
-                  notes={book.notes || ''}
-                  onSave={handleNotesSave}
-                  readOnly={updatePending}
-                />
-              </ColoringBookDisclosure>
-            </div>
-          </aside>
         </div>
         {editDrawerOpen ? (
           <ColoringBookEditDrawer

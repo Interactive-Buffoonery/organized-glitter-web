@@ -1,6 +1,12 @@
-import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
-import ProjectNotes from '@/components/projects/form/ProjectNotes';
+import { useRef, useState } from 'react';
+import MarkdownContent from '@/components/notes/MarkdownContent';
+import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
 import { SectionHeading } from '@/components/shared/Section';
+import { textLinkActionClass } from '@/components/ui/variants';
+import { useSessionDraft } from '@/hooks/useSessionDraft';
+import { cn } from '@/lib/utils';
+import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
+import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
 interface ColoringBookNotesSectionProps {
   bookId: string;
@@ -16,21 +22,109 @@ export const ColoringBookNotesSection = ({
   notes,
   readOnly,
   onSave,
-}: ColoringBookNotesSectionProps) => (
-  <section className="space-y-4">
-    <SectionHeading>Notes</SectionHeading>
-    <div className="group/notes max-w-3xl">
-      <ProjectNotes
-        sessionDraftKey={sessionDraftKeys.coloringBookNotes(bookId)}
-        accountId={accountId}
-        notes={notes}
-        onSave={onSave}
-        readOnly={readOnly}
-        variant="inline"
-        placeholder="Add any notes about this coloring book..."
-        ariaLabel="Coloring book notes"
-        emptyPlaceholder="No notes yet. Click the pencil to add some thoughts."
-      />
-    </div>
-  </section>
-);
+}: ColoringBookNotesSectionProps) => {
+  const recovered = useSessionDraft<string>(
+    sessionDraftKeys.coloringBookNotes(bookId),
+    accountId,
+    (): string | undefined => (draft !== null && draft !== notes ? draft : undefined),
+    setRestoredDraft
+  );
+  const [draft, setDraft] = useState<string | null>(recovered ?? null);
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const restoreFocus = useRef(false);
+  const hasNotes = Boolean(notes.trim());
+  const long = extractVisibleNoteText(notes).length > 280 || notes.split('\n').length > 5;
+
+  function setRestoredDraft(value: string) {
+    setDraft(value);
+  }
+
+  const closeEditor = () => {
+    restoreFocus.current = true;
+    setDraft(null);
+  };
+
+  const save = async () => {
+    if (draft === null || saving || readOnly) return;
+    setSaving(true);
+    try {
+      await onSave(draft);
+      closeEditor();
+    } catch {
+      // The route reports the save error. Keep the editor and draft open for retry.
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="max-w-2xl" aria-label="Notes about this book">
+      <div className="flex flex-wrap items-center gap-x-3">
+        <SectionHeading>Notes about this book</SectionHeading>
+        {draft === null && (
+          <button
+            ref={button => {
+              if (button && restoreFocus.current) {
+                if (button.disabled) return;
+                restoreFocus.current = false;
+                button.focus();
+              }
+            }}
+            type="button"
+            className={textLinkActionClass}
+            onClick={() => setDraft(notes)}
+            disabled={readOnly}
+          >
+            {hasNotes ? 'Edit notes' : 'Add note'}
+          </button>
+        )}
+      </div>
+      {draft !== null ? (
+        <div className="space-y-2">
+          <RichTextEditor
+            value={draft}
+            onChange={setDraft}
+            placeholder="Add a note about this book"
+            ariaLabel="Coloring book notes"
+            disabled={saving || readOnly}
+          />
+          <div className="flex justify-end gap-5">
+            <button
+              type="button"
+              className={textLinkActionClass}
+              onClick={closeEditor}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={textLinkActionClass}
+              onClick={() => void save()}
+              disabled={saving || readOnly}
+            >
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </div>
+      ) : hasNotes ? (
+        <>
+          <div className={cn('text-sm wrap-anywhere', long && !expanded && 'line-clamp-4')}>
+            <MarkdownContent content={notes} />
+          </div>
+          {long && (
+            <button
+              type="button"
+              className={textLinkActionClass}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? 'Show less' : 'Show more'}
+            </button>
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+};

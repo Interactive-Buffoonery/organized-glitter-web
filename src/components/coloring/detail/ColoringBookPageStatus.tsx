@@ -31,7 +31,7 @@ export function ColoringBookPageStatus({
   });
 
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex w-fit max-w-full items-center gap-3">
       <ContactSheetCell
         bookId={book.id}
         page={page}

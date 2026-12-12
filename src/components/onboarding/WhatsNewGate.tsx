@@ -16,9 +16,26 @@ import { getContactEmail, getSupportMailto } from '@/lib/contactConfig';
 export const WHATS_NEW_RELEASE = '2026-11';
 
 const CHANGES = [
-  'Diamond painting kits and coloring books are together in Library. You can switch between them or turn off a tracker in Settings.',
-  'Kits, books, and coloring pages now show your photos first. Log progress on a kit or coloring page, then open Notes to see your updates and photos together.',
-  'For mystery coloring, use Colors on a page to match each symbol to a marker code. You can also save codes you tried and notes.',
+  {
+    title: 'Library',
+    text: "I've redesigned the Library to make it easier to browse, search, and filter your diamond paintings and coloring books.",
+  },
+  {
+    title: 'Notes',
+    text: 'I completely redid the Notes page. You can search your notes, jump to a month, filter by project, or browse your photos in a grid.',
+  },
+  {
+    title: 'Project pages',
+    text: "I've redesigned the kit, book, and coloring page layouts to make them easier to use. Please feel free to send in feedback!",
+  },
+  {
+    title: 'Cover photos',
+    text: "Keep previous cover photos in your kit's album and switch between them whenever you like.",
+  },
+  {
+    title: 'Colors',
+    text: "Track the colors you're using for a page, match mystery coloring symbols to marker codes, save colors you've tried, and upload photos of your color keys and swatches.",
+  },
 ];
 
 const ALLOWED_PATHS = new Set(['/overview', '/dashboard']);
@@ -103,11 +120,13 @@ function ReleaseNote({ userId, welcoming }: { userId: string; welcoming: boolean
         </DialogTitle>
         <div className="min-w-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6 sm:pb-6">
           <DialogDescription>
-            Hello all! I've made some changes to Organized Glitter:
+            Hello all! I've been making some big changes to Organized Glitter.
           </DialogDescription>
           <ul className="list-disc space-y-2 pl-5 text-sm">
-            {CHANGES.map(change => (
-              <li key={change}>{change}</li>
+            {CHANGES.map(({ title, text }) => (
+              <li key={title}>
+                <strong>{title}</strong>: {text}
+              </li>
             ))}
           </ul>
           <p className="text-muted-foreground text-sm wrap-anywhere">

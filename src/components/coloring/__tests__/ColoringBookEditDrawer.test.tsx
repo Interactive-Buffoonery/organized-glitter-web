@@ -332,9 +332,15 @@ describe('ColoringBookEditDrawer', () => {
     expect(panel).toHaveFocus();
     expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
     expect(within(panel).queryByText('Latest saved title')).not.toBeInTheDocument();
+    // A refresh can finish while the user is pressing Load saved book.
+    within(panel).getByRole('button', { name: 'Load saved book' }).focus();
+    await user.keyboard('[Space>]');
     bookState.data = { ...original, title: 'Spring Garden, Vol. 2', revision: 6 };
     view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
-    const comparison = within(panel);
+    await user.keyboard('[/Space]');
+    expect(drawer.getByRole('alert')).toHaveFocus();
+    expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    const comparison = within(drawer.getByRole('alert'));
     expect(comparison.getAllByRole('term').map(term => term.textContent)).toStrictEqual([
       'Latest saved title',
       'Your unsaved draft',
@@ -369,12 +375,11 @@ describe('ColoringBookEditDrawer', () => {
       notes: 'Last saved note',
     };
     view.rerender(<ColoringBookEditDrawer bookId="book-123" isOpen onOpenChange={onOpenChange} />);
-    expect(comparison.getAllByRole('definition').map(value => value.textContent)).toStrictEqual([
-      'Spring Garden, Vol. 3',
-      'Spring Garden',
-      'Last saved note',
-      'Empty',
-    ]);
+    expect(
+      within(drawer.getByRole('alert'))
+        .getAllByRole('definition')
+        .map(value => value.textContent)
+    ).toStrictEqual(['Spring Garden, Vol. 3', 'Spring Garden', 'Last saved note', 'Empty']);
     expect(updateBookMutateAsync).toHaveBeenCalledTimes(1);
     await user.click(drawer.getByRole('button', { name: 'Keep editing my draft' }));
     await waitFor(() => expect(drawer.queryByRole('alert')).not.toBeInTheDocument());

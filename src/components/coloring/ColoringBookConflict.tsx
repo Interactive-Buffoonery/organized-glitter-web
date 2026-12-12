@@ -117,7 +117,7 @@ export function ColoringBookConflict(props: Props) {
   const rows = revision === undefined ? [] : differences(props);
   const titleOnly = rows.length === 1 && rows[0].label === 'Title';
   return (
-    <ConflictNotice focusOnMount>
+    <ConflictNotice key={revision ?? 'loading'} focusOnMount>
       <p className="text-foreground text-sm font-medium">
         {titleOnly && originalTitle !== book.title
           ? 'The title changed elsewhere'

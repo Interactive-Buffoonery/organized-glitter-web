@@ -199,7 +199,7 @@ function ReleaseNote({
                 <li>
                   <strong>New themes!</strong> Give Organized Glitter a little more color with four
                   new themes, each available in light and dark mode.{' '}
-                  <em>Love the current look? That's also totally fine, you can keep them!</em>
+                  <em>Love the current look? That's also totally fine, you can keep it!</em>
                 </li>
                 {CHANGES.map(({ title, text }) => (
                   <li key={title}>

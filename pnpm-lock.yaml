@@ -170,8 +170,8 @@ importers:
         specifier: ^5.5.2
         version: 5.5.3
       pocketbase:
-        specifier: ^0.28.1
-        version: 0.28.1
+        specifier: ^0.29.0
+        version: 0.29.0
       posthog-js:
         specifier: ^1.457.14
         version: 1.457.14(@types/react@19.3.3)(react@19.3.1)
@@ -3276,8 +3276,8 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/wasm-node@4.70.1':
-    resolution: {integrity: sha512-ww9TL12X3ZRdFs8OZRKabAIp4DqD5LbLItEB4eUDBETI5qKLH9cjbP2IkxuImVLR4V8QzOu9OGQrN+ElRtS9Ew==}
+  '@rollup/wasm-node@4.70.2':
+    resolution: {integrity: sha512-KjDsuSIyX2GYnOAu77XJIWL8O3OGBHC5rUW8aHg/7igmE8WchMXzpOlQ11VVPN/Atyz7milpNHNLGkFVZaktGA==}
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
 
@@ -5934,8 +5934,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  pocketbase@0.28.1:
-    resolution: {integrity: sha512-/3ihkq+rvfcs0MQgrK4sEElOg6gfenHW9S/O+3BSO+V1yT+4B10+9aT22uTQUPqze9ItwNtwWyY5ZmdgVCTdVA==}
+  pocketbase@0.29.0:
+    resolution: {integrity: sha512-GIEcwI9zTeK++TMV97nIjMbcLvzTzvbQQF32af5WikWQpELHQosI5Rb6+y1ikVL2ezl0X+Itd9ds1USpYvGYug==}
 
   possible-typed-array-names@1.1.0:
     resolution: {integrity: sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==}
@@ -10229,51 +10229,51 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@rollup/plugin-babel@6.1.0(@babel/core@7.29.17)(@rollup/wasm-node@4.70.1)(@types/babel__core@7.20.5)':
+  '@rollup/plugin-babel@6.1.0(@babel/core@7.29.17)(@rollup/wasm-node@4.70.2)(@types/babel__core@7.20.5)':
     dependencies:
       '@babel/core': 7.29.17
       '@babel/helper-module-imports': 7.29.17
-      '@rollup/pluginutils': 5.6.0(@rollup/wasm-node@4.70.1)
+      '@rollup/pluginutils': 5.6.0(@rollup/wasm-node@4.70.2)
     optionalDependencies:
       '@types/babel__core': 7.20.5
-      rollup: '@rollup/wasm-node@4.70.1'
+      rollup: '@rollup/wasm-node@4.70.2'
     transitivePeerDependencies:
       - supports-color
 
-  '@rollup/plugin-node-resolve@16.0.3(@rollup/wasm-node@4.70.1)':
+  '@rollup/plugin-node-resolve@16.0.3(@rollup/wasm-node@4.70.2)':
     dependencies:
-      '@rollup/pluginutils': 5.6.0(@rollup/wasm-node@4.70.1)
+      '@rollup/pluginutils': 5.6.0(@rollup/wasm-node@4.70.2)
       '@types/resolve': 1.20.2
       deepmerge: 4.3.1
       is-module: 1.0.0
       resolve: 1.22.14
     optionalDependencies:
-      rollup: '@rollup/wasm-node@4.70.1'
+      rollup: '@rollup/wasm-node@4.70.2'
 
-  '@rollup/plugin-replace@6.0.3(@rollup/wasm-node@4.70.1)':
+  '@rollup/plugin-replace@6.0.3(@rollup/wasm-node@4.70.2)':
     dependencies:
-      '@rollup/pluginutils': 5.6.0(@rollup/wasm-node@4.70.1)
+      '@rollup/pluginutils': 5.6.0(@rollup/wasm-node@4.70.2)
       magic-string: 0.30.21
     optionalDependencies:
-      rollup: '@rollup/wasm-node@4.70.1'
+      rollup: '@rollup/wasm-node@4.70.2'
 
-  '@rollup/plugin-terser@1.1.0(@rollup/wasm-node@4.70.1)':
+  '@rollup/plugin-terser@1.1.0(@rollup/wasm-node@4.70.2)':
     dependencies:
       serialize-javascript: 7.1.5
       smob: 1.6.2
       terser: 5.51.4
     optionalDependencies:
-      rollup: '@rollup/wasm-node@4.70.1'
+      rollup: '@rollup/wasm-node@4.70.2'
 
-  '@rollup/pluginutils@5.6.0(@rollup/wasm-node@4.70.1)':
+  '@rollup/pluginutils@5.6.0(@rollup/wasm-node@4.70.2)':
     dependencies:
       '@types/estree': 1.0.11
       estree-walker: 2.0.2
       picomatch: 4.0.7
     optionalDependencies:
-      rollup: '@rollup/wasm-node@4.70.1'
+      rollup: '@rollup/wasm-node@4.70.2'
 
-  '@rollup/wasm-node@4.70.1':
+  '@rollup/wasm-node@4.70.2':
     dependencies:
       '@types/estree': 1.0.11
     optionalDependencies:
@@ -13329,7 +13329,7 @@ snapshots:
       commander: 9.5.0
       dotenv-flow: 4.1.0
 
-  pocketbase@0.28.1: {}
+  pocketbase@0.29.0: {}
 
   possible-typed-array-names@1.1.0: {}
 
@@ -14655,10 +14655,10 @@ snapshots:
       '@babel/core': 7.29.17
       '@babel/preset-env': 7.29.17(@babel/core@7.29.17)
       '@babel/runtime': 7.29.17
-      '@rollup/plugin-babel': 6.1.0(@babel/core@7.29.17)(@rollup/wasm-node@4.70.1)(@types/babel__core@7.20.5)
-      '@rollup/plugin-node-resolve': 16.0.3(@rollup/wasm-node@4.70.1)
-      '@rollup/plugin-replace': 6.0.3(@rollup/wasm-node@4.70.1)
-      '@rollup/plugin-terser': 1.1.0(@rollup/wasm-node@4.70.1)
+      '@rollup/plugin-babel': 6.1.0(@babel/core@7.29.17)(@rollup/wasm-node@4.70.2)(@types/babel__core@7.20.5)
+      '@rollup/plugin-node-resolve': 16.0.3(@rollup/wasm-node@4.70.2)
+      '@rollup/plugin-replace': 6.0.3(@rollup/wasm-node@4.70.2)
+      '@rollup/plugin-terser': 1.1.0(@rollup/wasm-node@4.70.2)
       '@trickfilm400/rollup-plugin-off-main-thread': 4.0.0
       ajv: 8.20.0
       common-tags: 1.8.2
@@ -14667,7 +14667,7 @@ snapshots:
       fs-extra: 9.1.0
       glob: 11.1.0
       pretty-bytes: 5.6.0
-      rollup: '@rollup/wasm-node@4.70.1'
+      rollup: '@rollup/wasm-node@4.70.2'
       source-map: 0.8.0
       stringify-object: 3.3.0
       strip-comments: 2.0.1

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ColorsSummary } from './ColorsSummary';
-import { BookFields } from '../ColoringBookDetailsSection';
+import { DetailFields } from '@/components/shared/DetailFields';
 import { Button } from '@/components/ui/button';
 import { ColoringPageDateLine } from './ColoringPageDateLine';
 import { FinishDatePrompt } from './FinishDatePrompt';
@@ -111,7 +111,7 @@ export function ColoringPageCommandPanel({
               Edit
             </Button>
           </div>
-          <BookFields
+          <DetailFields
             items={[
               {
                 label: 'Coloring mediums',

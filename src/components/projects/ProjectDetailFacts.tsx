@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import TimelineDateEditor, { type TimelineDateEditorState } from './timeline/TimelineDateEditor';
-import { PROJECT_DATES, formatKitDate } from './projectDetailDates';
+import { PROJECT_DATES } from './projectDetailDates';
+import { formatDetailDate } from '@/components/shared/detailDates';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import type { ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
@@ -57,7 +58,7 @@ export function ProjectDateRows({ project }: { project: ProjectType }) {
                 projectId={project.id}
                 currentStatus={project.status}
                 isSet={Boolean(value)}
-                formattedDisplay={value ? formatKitDate(value, timezone) : null}
+                formattedDisplay={value ? formatDetailDate(value, timezone) : null}
                 emptyDisplay={date.addLabel}
                 className="text-foreground decoration-primary/60 min-h-11 min-w-11 font-medium underline first-letter:uppercase"
                 editorState={editor}

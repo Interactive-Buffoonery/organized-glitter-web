@@ -8,11 +8,8 @@ import { ColoringBookDetailActions } from '@/components/coloring/detail/Coloring
 import { ColoringDetailUnavailable } from '@/components/coloring/detail/ColoringDetailUnavailable';
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
-import {
-  BookFields,
-  ColoringBookDetailsSection,
-} from '@/components/coloring/detail/ColoringBookDetailsSection';
-import { type ColoringBookMetadataItem } from '@/components/coloring/detail/coloringBookDetailData';
+import { ColoringBookDetailsSection } from '@/components/coloring/detail/ColoringBookDetailsSection';
+import { DetailFields, type DetailFieldItem } from '@/components/shared/DetailFields';
 import { ColoringBookHero } from '@/components/coloring/detail/ColoringBookHero';
 import { ColoringBookNotesSection } from '@/components/coloring/detail/ColoringBookNotesSection';
 import { ColoringBookPagesSection } from '@/components/coloring/detail/ColoringBookPagesSection';
@@ -23,7 +20,7 @@ import { SectionHeading } from '@/components/shared/Section';
 import { notify } from '@/lib/notifications';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import { formatKitDate } from '@/components/projects/projectDetailDates';
+import { formatDetailDateText } from '@/components/shared/detailDates';
 import { safeKitUrl } from '@/components/projects/projectDetailUrl';
 import { hasSessionDraft } from '@/services/auth/sessionRecovery';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
@@ -248,7 +245,7 @@ const ColoringBookDetail = () => {
     publisher => publisher.id === book.publisherId
   )?.website_url;
   const sourceHref = safeKitUrl(book.sourceUrl);
-  const detailItems: ColoringBookMetadataItem[] = [
+  const detailItems: DetailFieldItem[] = [
     { label: 'Publisher', value: publisherName, href: publisherUrl },
     { label: 'Illustrator', value: illustratorName },
     { label: 'Series', value: book.series },
@@ -263,15 +260,11 @@ const ColoringBookDetail = () => {
     { label: 'Format', value: book.bookFormat ? getColoringBookFormatLabel(book) : '' },
     { label: 'Source link', value: sourceHref && new URL(sourceHref).hostname, href: sourceHref },
   ];
-  const date = (value?: string) => {
-    const formatted = value ? formatKitDate(value, timezone) : null;
-    return formatted ? [formatted.day, formatted.year].filter(Boolean).join(', ') : '';
-  };
-  const dates: ColoringBookMetadataItem[] = [
-    { label: 'Bought', value: date(book.datePurchased) },
-    { label: 'Arrived', value: date(book.dateReceived) },
-    { label: 'Started', value: date(book.dateStarted) },
-    { label: 'Finished', value: date(book.dateCompleted) },
+  const dates: DetailFieldItem[] = [
+    { label: 'Bought', value: formatDetailDateText(book.datePurchased, timezone) },
+    { label: 'Arrived', value: formatDetailDateText(book.dateReceived, timezone) },
+    { label: 'Started', value: formatDetailDateText(book.dateStarted, timezone) },
+    { label: 'Finished', value: formatDetailDateText(book.dateCompleted, timezone) },
   ];
   const highlights = [...detailItems, ...dates].filter(
     item => item.value && ['Format', 'Bought', 'Started', 'Finished'].includes(item.label)
@@ -419,7 +412,7 @@ const ColoringBookDetail = () => {
             </div>
             {highlights.length > 0 && (
               <div className="hidden lg:mt-2 lg:block lg:group-has-[details[open]]/details:hidden">
-                <BookFields items={highlights} onEdit={openEditDrawer} />
+                <DetailFields items={highlights} onEdit={openEditDrawer} />
               </div>
             )}
             <details className="group border-border/60 order-6 min-w-0 lg:mt-6 lg:border-t lg:pt-4">

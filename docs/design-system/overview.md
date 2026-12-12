@@ -234,9 +234,9 @@ or form submission; use the shared date-field helpers or existing date-only help
 Applies to the kit, coloring book and coloring page detail sidebars.
 
 - **Sections get a hairline.** `border-border/60` between sections, 24px above and below, headings at `SectionHeading` size. Equal gaps with nothing between them made the sidebar read as one long list.
-- **About is read-only.** Facts render as `BookFields` rows. One Edit link in the heading opens the edit drawer, and Add on an empty row opens the same drawer. The book and the phone kit sidebar use the page's own Edit button instead. Inline editors made every row a 44px target, so rows sat further apart than sections, and the kit sidebar had six different ways to edit.
+- **About is read-only.** Facts render as `DetailFields` rows. One Edit link in the heading opens the edit drawer, and Add on an empty row opens the same drawer. The book and the phone kit sidebar use the page's own Edit button instead. Inline editors made every row a 44px target, so rows sat further apart than sections, and the kit sidebar had six different ways to edit.
 - **Status, notes and tags edit in place.** They change often; the rest does not.
-- **Same formats everywhere.** Dates read "Mar 2", with the year only for past years (`formatKitDate`). Links show the site name and open the full URL.
+- **Same formats everywhere.** Dates read "Mar 2", with the year only for past years (`formatDetailDate`). Links show the site name and open the full URL.
 - **Touch hides empty rows.** On coarse pointers an empty row is hidden, and one "Add details" link shows when every row is empty. A column of Add links is a column of 44px targets again.
 - **Book exception.** About stays collapsed on desktop so the full-width page grid stays near the top.
 

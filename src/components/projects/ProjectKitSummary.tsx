@@ -6,9 +6,8 @@ import { InlineTagManager } from '@/components/tags/InlineTagManager';
 import { StatusPopover } from '@/components/shared/StatusPopover';
 import { getProjectStatusPresentation, PROJECT_STATUS_OPTIONS } from './projectStatusPresentation';
 import { ProjectDateRows } from './ProjectDetailFacts';
-import { formatKitDate } from './projectDetailDates';
-import { BookFields } from '@/components/coloring/detail/ColoringBookDetailsSection';
-import type { ColoringBookMetadataItem } from '@/components/coloring/detail/coloringBookDetailData';
+import { formatDetailDateText } from '@/components/shared/detailDates';
+import { DetailFields, type DetailFieldItem } from '@/components/shared/DetailFields';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
@@ -58,11 +57,7 @@ export function ProjectKitAbout({
   const [expanded, setExpanded] = useState(false);
   const timezone = useUserTimezone();
   const href = safeKitUrl(project.sourceUrl);
-  const date = (value?: string) => {
-    const formatted = value ? formatKitDate(value, timezone) : null;
-    return formatted ? [formatted.day, formatted.year].filter(Boolean).join(', ') : undefined;
-  };
-  const items: ColoringBookMetadataItem[] = [
+  const items: DetailFieldItem[] = [
     {
       label: 'Drill shape',
       value:
@@ -93,8 +88,8 @@ export function ProjectKitAbout({
             : undefined,
     },
     { label: 'Kit link', value: href ? new URL(href).hostname : project.sourceUrl, href },
-    { label: 'Bought', value: date(project.datePurchased) },
-    { label: 'Arrived', value: date(project.dateReceived) },
+    { label: 'Bought', value: formatDetailDateText(project.datePurchased, timezone) },
+    { label: 'Arrived', value: formatDetailDateText(project.dateReceived, timezone) },
   ];
   return (
     <section>
@@ -125,7 +120,7 @@ export function ProjectKitAbout({
         </div>
       )}
       <div className={compact && !expanded ? 'max-lg:hidden' : undefined}>
-        <BookFields items={items} onEdit={onEdit} />
+        <DetailFields items={items} onEdit={onEdit} />
       </div>
     </section>
   );

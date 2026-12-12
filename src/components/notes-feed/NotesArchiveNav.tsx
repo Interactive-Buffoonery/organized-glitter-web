@@ -89,6 +89,7 @@ export function MonthIndex({ groups, onJump }: Pick<ArchiveControls, 'groups' | 
   useEffect(() => {
     const update = () => {
       let current = '';
+      let currentTop: number | undefined;
       const headerHeight =
         parseFloat(
           getComputedStyle(document.documentElement).getPropertyValue('--site-header-total-height')
@@ -97,7 +98,11 @@ export function MonthIndex({ groups, onJump }: Pick<ArchiveControls, 'groups' | 
         const el = document.getElementById(getNotesMonthAnchorId(group.key));
         if (!el) continue;
         if (!current) current = group.key;
-        if (el.getBoundingClientRect().top > headerHeight + 24) break;
+        const top = el.getBoundingClientRect().top;
+        if (top > headerHeight + 24) break;
+        // When several months start in one photo row, highlight the first.
+        if (top === currentTop) continue;
+        currentTop = top;
         current = group.key;
       }
       setActive(current);
@@ -122,7 +127,11 @@ export function MonthIndex({ groups, onJump }: Pick<ArchiveControls, 'groups' | 
               aria-label={label}
               aria-current={active === key ? 'location' : undefined}
               className="notes-month text-muted-foreground hover:text-link border-border relative block min-h-9 w-full border-l pl-4 text-left pointer-coarse:min-h-11"
-              onClick={() => onJump(key)}
+              onClick={() => {
+                // Consecutive jumps can replace the photos without scrolling.
+                setActive(key);
+                onJump(key);
+              }}
             >
               {label.replace(year, '').trim()}
             </button>

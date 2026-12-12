@@ -67,7 +67,7 @@ export function NotesFeedItem({
       size="full"
     />
   );
-  if (grid) return <div className="min-w-0">{photo}</div>;
+  if (grid) return photo;
   return (
     <article
       data-node-shape={diamond ? 'diamond' : 'circle'}

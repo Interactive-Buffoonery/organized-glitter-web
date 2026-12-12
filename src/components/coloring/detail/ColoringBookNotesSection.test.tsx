@@ -3,9 +3,10 @@ import { expect, it } from 'vitest';
 import { ColoringBookNotesSection } from './ColoringBookNotesSection';
 
 it.each([
-  ['<p>Try a blue palette</p>', null, true],
+  ['<img src="/unavailable">', null, true],
+  ['<p>Try a blue palette</p>', 'Try a blue palette', false],
   ['<strong>Blue</strong> for the border', 'Blue for the border', false],
-  ['<p>Try a blue palette</p>\n\nFinish the border', 'Finish the border', true],
+  ['<p>Try a blue palette</p>\n\nFinish the border', 'Try a blue palette Finish the border', false],
 ] as const)('keeps the book note readable for %s', (notes, preview, needsHint) => {
   render(
     <ColoringBookNotesSection

@@ -142,6 +142,12 @@ const toInitialValues = (book?: ColoringBookDTO): ColoringBookFormValues => {
   };
 };
 
+function sameTagIds(left: Tag[] = [], right: Tag[] = []) {
+  const leftIds = new Set(left.map(tag => tag.id));
+  const rightIds = new Set(right.map(tag => tag.id));
+  return leftIds.size === rightIds.size && left.every(tag => rightIds.has(tag.id));
+}
+
 export function ColoringBookForm({
   sessionDraftKey,
   accountId,
@@ -411,11 +417,7 @@ export function ColoringBookForm({
 
   const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLFormElement>();
 
-  const selectedTags = values.tags ?? [];
-  const openingTags = initialValues.tags ?? [];
-  const tagsChanged =
-    selectedTags.length !== openingTags.length ||
-    selectedTags.some(tag => !openingTags.some(original => original.id === tag.id));
+  const tagsChanged = !sameTagIds(values.tags, initialValues.tags);
   const expectedRevision =
     expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
   const submitValues = async () => {
@@ -492,7 +494,7 @@ export function ColoringBookForm({
         <ColoringBookConflict
           book={initialBook}
           draft={values}
-          tagsChanged={tagsChanged}
+          showTagDifference={tagsChanged && !sameTagIds(values.tags, initialBook.tags)}
           originalTitle={initialValues.title}
           expectedRevision={expectedRevision}
           publishers={publishers}

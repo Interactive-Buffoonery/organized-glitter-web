@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ConflictNotice } from '@/components/drafts/EditConflictPanel';
 import { Button } from '@/components/ui/button';
@@ -15,37 +16,55 @@ interface Props {
   book: ColoringBookDTO;
   draft: ColoringBookFormValues;
   originalTitle: string;
-  tagsChanged: boolean;
+  showTagDifference: boolean;
   expectedRevision: number;
   publishers: { id: string; name: string }[];
   illustrators: { id: string; name: string }[];
   onKeepDraft: (reviewedRevision?: number) => Promise<boolean>;
 }
 
-function differences({ book, draft, publishers, illustrators, tagsChanged }: Props) {
-  const rows: { label: string; saved: string; edit: string }[] = [];
+function tagList(tags: ColoringBookDTO['tags']) {
+  if (!tags?.length) return 'Empty';
+  return (
+    <ul className="list-disc space-y-1 pl-5">
+      {tags.map(tag => (
+        <li key={tag.id}>{tag.name}</li>
+      ))}
+    </ul>
+  );
+}
+
+function differences({ book, draft, publishers, illustrators, showTagDifference }: Props) {
+  const rows: { label: string; saved: ReactNode; edit: ReactNode }[] = [];
   function compare(label: string, saved: unknown, edit: unknown) {
     const left = String(saved ?? '').trim();
     const right = String(edit ?? '').trim();
     if (left !== right) rows.push({ label, saved: left || 'Empty', edit: right || 'Empty' });
   }
-  const name = (items: Props['publishers'], id?: string) =>
-    id ? (items.find(item => item.id === id)?.name ?? 'Unavailable') : '';
+  function compareEntry(
+    label: string,
+    items: Props['publishers'],
+    savedId: string,
+    savedName: string | undefined,
+    draftId = ''
+  ) {
+    if (savedId === draftId) return;
+    const name = (id: string) =>
+      id ? (items.find(item => item.id === id)?.name ?? 'Unavailable') : 'Empty';
+    const saved = savedName || name(savedId);
+    const edit = name(draftId);
+    rows.push({ label, saved, edit: saved === edit ? `${edit} (different entry)` : edit });
+  }
+
   compare('Title', book.title, draft.title);
-  if (book.publisherId !== draft.publisher) {
-    compare(
-      'Publisher',
-      book.publisherName || name(publishers, book.publisherId),
-      name(publishers, draft.publisher)
-    );
-  }
-  if (book.illustratorId !== draft.illustrator) {
-    compare(
-      'Illustrator',
-      book.illustratorName || name(illustrators, book.illustratorId),
-      name(illustrators, draft.illustrator)
-    );
-  }
+  compareEntry('Publisher', publishers, book.publisherId, book.publisherName, draft.publisher);
+  compareEntry(
+    'Illustrator',
+    illustrators,
+    book.illustratorId,
+    book.illustratorName,
+    draft.illustrator
+  );
   compare('Pages', book.totalPages, draft.totalPages);
   compare(
     'Format',
@@ -78,13 +97,8 @@ function differences({ book, draft, publishers, illustrators, tagsChanged }: Pro
   }
   compare('Source', book.sourceUrl, draft.sourceUrl);
   compare('Notes', book.notes, draft.notes);
-  if (tagsChanged) {
-    const labels = (tags: ColoringBookDTO['tags']) =>
-      tags
-        ?.map(tag => tag.name)
-        .sort()
-        .join(', ');
-    compare('Tags', labels(book.tags), labels(draft.tags));
+  if (showTagDifference) {
+    rows.push({ label: 'Tags', saved: tagList(book.tags), edit: tagList(draft.tags) });
   }
   if (draft.coverImage || draft.coverImageRemoved) {
     compare(

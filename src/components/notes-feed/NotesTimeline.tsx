@@ -40,7 +40,7 @@ export function NotesTimeline({
     >
       <h2
         id={'heading-' + key}
-        className="text-muted-foreground after:bg-border max-lg:bg-background/95 top-[var(--site-header-total-height,76px)] z-10 flex items-center gap-3 pt-4 pb-1 text-sm font-semibold after:h-px after:flex-1 max-lg:sticky"
+        className="palette-sticky-row text-muted-foreground after:bg-border max-lg:bg-background/95 top-[var(--site-header-total-height,76px)] z-10 flex items-center gap-3 pt-4 pb-1 text-sm font-semibold transition-colors duration-200 after:h-px after:flex-1 max-lg:sticky"
       >
         {label}
       </h2>

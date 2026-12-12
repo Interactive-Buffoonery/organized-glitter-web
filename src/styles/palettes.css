@@ -152,7 +152,7 @@ html[data-palette] .safari-edge-tint--top {
 }
 
 html[data-palette] .site-header-safe-area[data-scrolled='false'],
-html[data-palette] .site-header-safe-area[data-scrolled='false'] + main .detail-toolbar {
+html[data-palette] .site-header-safe-area[data-scrolled='false'] + main .palette-sticky-row {
   background-color: transparent;
   border-color: transparent;
   backdrop-filter: none;

@@ -18,6 +18,7 @@ const failureEventProperties: Partial<Record<string, ReadonlySet<string>>> = {
     'route_label',
     'has_field_errors',
   ]),
+  [AnalyticsEvent.NOTES_LOAD_RESULT]: new Set(['surface', 'outcome']),
   [AnalyticsEvent.MUTATION_FAILED]: new Set(['mutation_label', 'error_type', 'status']),
 };
 

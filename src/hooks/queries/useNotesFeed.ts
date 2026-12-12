@@ -1,4 +1,5 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getFileUrl } from '@/lib/pocketbase';
 import {
@@ -128,14 +129,20 @@ async function fetchNotesFeedPage({
   };
 }
 
+const AUTO_ARCHIVE_LIMIT = 300;
+
 export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFeedOptions = {}) {
   const { user } = useAuth();
   const userId = user?.id;
   const { enabled = true } = options;
+  const isHistory = !!(filters.projectId || filters.sourceId);
   const isMergedFeed = !filters.craft || filters.craft === 'all';
 
-  return useInfiniteQuery<NotesFeedPageResult>({
-    queryKey: queryKeys.notesFeed.list(userId || 'anonymous', filters),
+  const queryKey = queryKeys.notesFeed.list(userId || 'anonymous', filters);
+  const [requestedArchive, setRequestedArchive] = useState<string>();
+  const feed = useInfiniteQuery<NotesFeedPageResult>({
+    queryKey,
+    meta: { notesSurface: isHistory ? 'history' : 'feed' },
     queryFn: ({ pageParam }) =>
       fetchNotesFeedPage({ userId: userId!, pageParam: pageParam as NotesFeedPageParam, filters }),
     enabled: !!userId && enabled,
@@ -149,4 +156,22 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
       return lastPage.page < lastPage.totalPages ? { page: lastPage.page + 1 } : undefined;
     },
   });
+
+  const total = feed.data?.pages[0]?.totalItems;
+  const scope = JSON.stringify(queryKey);
+  const autoLoad = total !== undefined && total > 0 && total <= AUTO_ARCHIVE_LIMIT;
+  const loadFullArchive = autoLoad || requestedArchive === scope;
+  const archive = useQuery({
+    queryKey: [...queryKey, 'archive'],
+    meta: { notesSurface: isHistory ? 'history_archive' : 'archive' },
+    queryFn: async () =>
+      (await NotesFeedService.archive({ userId: userId!, ...filters })).map(toFeedItem),
+    enabled: !!userId && enabled && feed.hasNextPage && loadFullArchive,
+  });
+  return {
+    ...feed,
+    archive: feed.hasNextPage && loadFullArchive ? archive : undefined,
+    loadArchive:
+      feed.hasNextPage && !loadFullArchive ? () => setRequestedArchive(scope) : undefined,
+  };
 }

@@ -46,11 +46,16 @@ export async function restoreProgressNotes({
   const planned = [];
   for (const note of notes) {
     const archiveId = await restoreId?.(note.ref);
-    if (archiveId && available.delete(archiveId)) {
-      result.skippedRecordCount++;
-      continue;
-    }
     const missing = note.imagePath && !hasPhoto(note.imagePath);
+    const restored = archiveId ? available.get(archiveId) : undefined;
+    if (restored) {
+      available.delete(restored.id);
+      if (!note.imagePath || missing || restored.loadImage) {
+        result.skippedRecordCount++;
+        continue;
+      }
+      // An earlier restore saved only the caption. Keep it and match the photo separately.
+    }
     if (missing && !note.content.trim()) {
       result.skippedRecordCount++;
       continue;
@@ -58,7 +63,7 @@ export async function restoreProgressNotes({
     // A repaired ZIP can supply the missing photo without changing the manifest.
     planned.push({
       note,
-      archiveId: missing ? undefined : archiveId,
+      archiveId: missing || restored ? undefined : archiveId,
       noteKey: noteKeyFor(note, Boolean(note.imagePath) && !missing),
     });
   }

@@ -395,6 +395,7 @@ test.describe('local import/export workflows', () => {
     await save(0);
     await save(1);
     await save(1, 'Café');
+    await save(1, 'Partial');
     await openDataSettings(page);
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export full archive' }).click();
@@ -411,7 +412,7 @@ test.describe('local import/export workflows', () => {
     await save(1, 'café');
     await save(1, 'Cafe');
 
-    for (const created of [2, 0]) {
+    for (const created of [3, 1, 0]) {
       await page.reload();
       await uploadFile(page, 'Archive ZIP file', archive);
       await page.getByRole('button', { name: 'Import archive' }).click();
@@ -425,10 +426,18 @@ test.describe('local import/export workflows', () => {
       expect(notes.filter(note => note.image && !note.content)).toHaveLength(4);
       expect(
         notes
-          .filter(note => note.content)
+          .filter(note => note.content && note.image)
           .map(note => note.content?.trim())
           .sort()
-      ).toStrictEqual(['Cafe', 'Café', 'café']);
+      ).toStrictEqual(['Cafe', 'Café', 'Partial', 'café']);
+
+      // Older restores could save just the caption under the full note's restore ID.
+      if (created === 3) {
+        const partial = notes.find(note => note.content === 'Partial')!;
+        await pb.collection('progress_notes').update(partial.id, { image: null });
+      } else {
+        expect(notes.filter(note => note.content === 'Partial' && !note.image)).toHaveLength(1);
+      }
     }
   });
 

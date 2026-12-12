@@ -11,9 +11,9 @@ function customProperties(values: Record<string, string>): CSSProperties {
 
 export function HomeHero() {
   return (
-    <section className="relative z-10 px-5 pt-14 pb-12 md:px-8 md:pt-20 md:pb-16">
+    <section className="relative z-10 px-5 pt-8 pb-12 md:px-8 md:pt-20 md:pb-16">
       <div className="container mx-auto max-w-6xl">
-        <div className="grid grid-cols-1 items-center gap-12 [@media(min-width:900px)]:grid-cols-[1.02fr_0.98fr] [@media(min-width:900px)]:gap-14">
+        <div className="grid grid-cols-1 items-center gap-8 [@media(min-width:900px)]:grid-cols-[1.02fr_0.98fr] [@media(min-width:900px)]:gap-14">
           <div className="hero-copy max-w-xl">
             <h1 className="font-handwritten text-foreground mb-4 text-4xl leading-[1.03] font-semibold tracking-tight sm:text-5xl md:text-6xl">
               Organize your coloring books and diamond art

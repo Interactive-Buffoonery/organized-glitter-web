@@ -54,7 +54,6 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
   }, []);
 
   const isAuthPage = currentPage === 'Login' || currentPage === 'Register';
-  const shouldShowMobileBrandTitle = authPending || isLoggedIn || isAuthPage || logoFailed;
 
   const avatarConfig = useMemo(() => {
     if (!user) return undefined;
@@ -92,8 +91,8 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
           />
           <span
             className={cn(
-              'font-handwritten text-foreground text-2xl whitespace-nowrap',
-              shouldShowMobileBrandTitle ? 'inline' : 'hidden sm:inline'
+              'font-handwritten text-foreground inline text-2xl whitespace-nowrap',
+              !authPending && !isLoggedIn && !isAuthPage && 'max-sm:text-xl'
             )}
           >
             Organized Glitter

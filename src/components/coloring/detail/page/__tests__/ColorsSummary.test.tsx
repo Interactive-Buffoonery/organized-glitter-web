@@ -21,7 +21,8 @@ const state = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
-vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
+vi.mock('@/hooks/queries/coloring/useColorKeys', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/queries/coloring/useColorKeys')>()),
   useColorKeys: () => ({
     data: state.keysError ? undefined : state.rows,
     isPending: false,
@@ -29,8 +30,10 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
     refetch: () => state.refetch('keys'),
   }),
   useSymbolRequests: () => ({ data: {} }),
+  useColorKeyHistory: () => ({ data: [] }),
 }));
-vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
+vi.mock('@/hooks/queries/coloring/useColorReference', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/queries/coloring/useColorReference')>()),
   useColorReference: (_pageId: string, _userId: string, kind: 'strip' | 'swatch') => ({
     data: state.referenceError ? undefined : kind === 'strip' ? state.reference : state.swatch,
     isPending: false,
@@ -99,6 +102,7 @@ describe('Colors summary', () => {
 
   it('opens the selected color for editing from the page summary', async () => {
     const user = userEvent.setup();
+    await import('../ColorsDrawer');
     state.rows = [key(1, 'u:0031', '450'), key(2, 'u:0032', '453')];
     renderWithProviders(
       <ColorsSummary bookId="book-1" pageId="page-1" returnTo="/dashboard?craft=coloring" />

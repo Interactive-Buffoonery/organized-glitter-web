@@ -461,5 +461,21 @@ export const queryKeys = {
       [...queryKeys.stats.all, 'coloringCompletionTimes', createUserKeyHash(userId)] as const,
     coloringCollection: (userId: string) =>
       [...queryKeys.stats.all, 'coloringCollection', createUserKeyHash(userId)] as const,
+    completedKitsInMonth: (userId: string, year: number, month: number) =>
+      [
+        ...queryKeys.stats.all,
+        'completedKitsInMonth',
+        createUserKeyHash(userId),
+        year,
+        month,
+      ] as const,
+    completedPagesInMonth: (userId: string, year: number, month: number) =>
+      [
+        ...queryKeys.stats.all,
+        'completedPagesInMonth',
+        createUserKeyHash(userId),
+        year,
+        month,
+      ] as const,
   },
 } as const;

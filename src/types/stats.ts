@@ -18,16 +18,14 @@ export interface StatsSummaryResponse {
   statusBreakdown: StatsStatusBreakdown;
 }
 
-export type StatsTimeScope = { kind: 'year'; year: number } | { kind: 'all-time' };
-
-export interface StatsChartPoint {
-  key: string;
-  label: string;
-  count: number;
-  comparisonLabel?: string;
-  comparisonDelta?: number | null;
-  averageDays?: number | null;
-  cumulativeCount?: number;
+export interface StatsMonthFinish {
+  id: string;
+  craft: 'diamond' | 'coloring';
+  title: string;
+  detail: string;
+  startedOn: string | null;
+  completedOn: string;
+  imageUrl: string | null;
 }
 
 export interface MonthlyCompletionCount {

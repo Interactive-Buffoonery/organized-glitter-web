@@ -1,22 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
-import { SectionHeading } from '@/components/shared/Section';
 import {
+  CompletionChart,
   DefinitionTerm,
-  LeadCompletionChart,
-  MostRepresentedList,
-  type MostRepresentedGroup,
-  StatsCraftRegion,
+  FinishList,
+  FinishListSkeleton,
+  StatsDatumList,
+  StatsDisclosure,
   StatsEmptyState,
   StatsInlineRetry,
-  StatsKeyValueColumn,
-  StatsKeyValueRow,
+  StatsLegend,
+  StatsRankList,
   StatsRegionSkeleton,
   StatsScopeControl,
-  StatsTimeScopeControl,
+  StatsSelect,
+  type CompletionColumn,
   type CraftScope,
+  type StatsDatum,
 } from '@/components/stats/StatsPrimitives';
-import { GlassPanel } from '@/components/ui/glass-panel';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useAuth } from '@/hooks/useAuth';
@@ -28,6 +29,8 @@ import {
   useColoringCompletionsByMonth,
   useColoringCompletionsYearly,
   useColoringStatsSummary,
+  useCompletedKitsInMonth,
+  useCompletedPagesInMonth,
   useCompletionTimeStats,
   useCompletionsByMonth,
   useCompletionsYearly,
@@ -36,27 +39,58 @@ import {
 import type {
   CollectionStatsResponse,
   ColoringCollectionStatsResponse,
-  ColoringCompletionTimeStatsResponse,
-  ColoringStatsSummaryResponse,
-  CompletionTimeStatsResponse,
   CompletionsByMonthResponse,
   CompletionsYearlyResponse,
-  StatsSizeBucket,
-  StatsSplitItem,
-  StatsSummaryResponse,
-  StatsTimeScope,
+  StatsMonthFinish,
   StatsTopListGroup,
   StatsTopListItem,
 } from '@/types/stats';
-import { countUnit, type CountUnit } from '@/utils/countUnit';
 import {
-  monthlyCompletionsToChartPoints,
   normalizeTopListGroup,
-  yearlyCompletionsToChartPoints,
+  readableCounts,
+  type CraftCounts,
+  type CraftVisibility,
 } from '@/utils/stats';
-import { formatStatsDays, formatStatsNumber } from '@/lib/utils';
+import { cn, formatStatsDays, formatStatsNumber } from '@/lib/utils';
 
-const currentYear = new Date().getFullYear();
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const HEADING = 'text-foreground text-[17px] leading-[1.3] font-[650] tracking-[-0.25px]';
+const SUBHEADING = 'text-foreground text-base leading-[1.3] font-[650] tracking-[-0.25px]';
+const SECTION_RULE = 'border-border border-t pt-[22px] min-[761px]:pt-5';
+const GROUP_SELECT = 'text-link pl-0 text-sm font-semibold';
+
+type Period = number | 'all';
+type DiamondGroupKey = 'companies' | 'artists' | 'drillShapes' | 'sizes' | 'tags';
+type ColoringGroupKey = 'mediums' | 'publishers' | 'illustrators' | 'tags';
+
+const DIAMOND_GROUP_OPTIONS: readonly { value: DiamondGroupKey; label: string }[] = [
+  { value: 'companies', label: 'Companies' },
+  { value: 'artists', label: 'Artists' },
+  { value: 'drillShapes', label: 'Drill shapes' },
+  { value: 'sizes', label: 'Sizes' },
+  { value: 'tags', label: 'Tags' },
+];
+
+const COLORING_GROUP_OPTIONS: readonly { value: ColoringGroupKey; label: string }[] = [
+  { value: 'mediums', label: 'Mediums' },
+  { value: 'publishers', label: 'Publishers' },
+  { value: 'illustrators', label: 'Illustrators' },
+  { value: 'tags', label: 'Tags' },
+];
 
 interface QueryState<T> {
   data?: T;
@@ -65,26 +99,14 @@ interface QueryState<T> {
   refetch: () => unknown;
 }
 
-interface DiamondQueries {
-  summary: QueryState<StatsSummaryResponse>;
-  monthly: QueryState<CompletionsByMonthResponse>;
-  yearly: QueryState<CompletionsYearlyResponse>;
-  times: QueryState<CompletionTimeStatsResponse>;
-  collection: QueryState<CollectionStatsResponse>;
-}
-
-interface ColoringQueries {
-  summary: QueryState<ColoringStatsSummaryResponse>;
-  monthly: QueryState<CompletionsByMonthResponse>;
-  yearly: QueryState<CompletionsYearlyResponse>;
-  times: QueryState<ColoringCompletionTimeStatsResponse>;
-  collection: QueryState<ColoringCollectionStatsResponse>;
-}
-
 function retryAll(queries: readonly QueryState<unknown>[]) {
   queries.forEach(query => {
     void query.refetch();
   });
+}
+
+function activeQueries<T extends QueryState<unknown>>(entries: readonly [boolean, T][]): T[] {
+  return entries.filter(([isActive]) => isActive).map(([, query]) => query);
 }
 
 function getFallbackScope(
@@ -101,30 +123,59 @@ function getFallbackScope(
   return 'all';
 }
 
-function topLabel(items: readonly StatsTopListItem[] | undefined, fallback: string): string {
-  const item = items?.find(candidate => candidate.count > 0);
-  return item?.label ?? fallback;
+function shownTotal(counts: CraftCounts, show: CraftVisibility): number {
+  return (show.diamond ? counts.diamond : 0) + (show.coloring ? counts.coloring : 0);
 }
 
-function topSplitLabel(items: readonly StatsSplitItem[] | undefined, fallback: string): string {
-  const item = items?.find(candidate => candidate.count > 0);
-  return item?.label ?? fallback;
+function monthCountsFor(
+  diamond: CompletionsByMonthResponse | undefined,
+  coloring: CompletionsByMonthResponse | undefined,
+  field: 'count' | 'previousYearCount'
+): CraftCounts[] {
+  return MONTH_NAMES.map((_, index) => ({
+    diamond: diamond?.months.find(month => month.month === index + 1)?.[field] ?? 0,
+    coloring: coloring?.months.find(month => month.month === index + 1)?.[field] ?? 0,
+  }));
 }
 
-function sizeGroup(collection: CollectionStatsResponse | undefined): StatsTopListGroup {
-  const items =
-    collection?.sizeBuckets.map(bucket => ({
-      id: bucket.key,
-      label: bucket.label,
-      count: bucket.count,
-    })) ?? [];
-  return normalizeTopListGroup(
-    items,
-    items.reduce((sum, item) => sum + item.count, 0)
+function yearCountsFor(
+  diamond: CompletionsYearlyResponse | undefined,
+  coloring: CompletionsYearlyResponse | undefined
+): Map<number, CraftCounts> {
+  const years = new Map<number, CraftCounts>();
+  const entry = (year: number) => {
+    const counts = years.get(year) ?? { diamond: 0, coloring: 0 };
+    years.set(year, counts);
+    return counts;
+  };
+  diamond?.years.forEach(year => {
+    entry(year.year).diamond = year.count;
+  });
+  coloring?.years.forEach(year => {
+    entry(year.year).coloring = year.count;
+  });
+  return years;
+}
+
+function defaultMonthFor(
+  monthCounts: readonly CraftCounts[],
+  show: CraftVisibility,
+  year: number,
+  today: Date
+): number {
+  for (let month = 12; month >= 1; month -= 1) {
+    if (shownTotal(monthCounts[month - 1], show) > 0) return month;
+  }
+  return year === today.getFullYear() ? today.getMonth() + 1 : 12;
+}
+
+function sortFinishes(finishes: readonly StatsMonthFinish[]): StatsMonthFinish[] {
+  return [...finishes].sort(
+    (a, b) => b.completedOn.localeCompare(a.completedOn) || a.title.localeCompare(b.title)
   );
 }
 
-function topListGroup(
+function listGroup(
   group: StatsTopListGroup | undefined,
   items: readonly StatsTopListItem[] | undefined
 ): StatsTopListGroup {
@@ -134,415 +185,89 @@ function topListGroup(
   );
 }
 
-function yearsForControl(
-  diamond: CompletionsYearlyResponse | undefined,
-  coloring: CompletionsYearlyResponse | undefined,
-  timeScope: StatsTimeScope
-): number[] {
-  const years = new Set([currentYear]);
-  if (timeScope.kind === 'year') years.add(timeScope.year);
-  diamond?.years.forEach(year => years.add(year.year));
-  coloring?.years.forEach(year => years.add(year.year));
-  return Array.from(years)
-    .sort((a, b) => b - a)
-    .slice(0, 5);
+function splitGroup(items: readonly { key: string; label: string; count: number }[]) {
+  return normalizeTopListGroup(
+    items.map(item => ({ id: item.key, label: item.label, count: item.count })),
+    items.reduce((sum, item) => sum + item.count, 0)
+  );
 }
 
-function LeadReport({
-  title,
-  unit,
-  timeScope,
-  queries,
-  total,
-  accent,
-  emptyDescription,
-}: {
-  title: string;
-  unit: CountUnit;
-  timeScope: StatsTimeScope;
-  queries: DiamondQueries | ColoringQueries;
-  total: number | undefined;
-  accent?: 'primary' | 'teal';
-  emptyDescription: string;
-}) {
-  const points =
-    timeScope.kind === 'year'
-      ? monthlyCompletionsToChartPoints(queries.monthly.data?.months ?? [], timeScope.year)
-      : yearlyCompletionsToChartPoints(queries.yearly.data?.years ?? []);
-  const chartQuery = timeScope.kind === 'year' ? queries.monthly : queries.yearly;
-  const leadLabel =
-    timeScope.kind === 'year' ? `Completed in ${timeScope.year}` : 'Completed, all time';
-  const leadTotal = timeScope.kind === 'year' ? total : queries.yearly.data?.total;
-  const completionCount = leadTotal ?? points.reduce((sum, point) => sum + point.count, 0);
-  const completionSummary = `${formatStatsNumber(completionCount)} ${countUnit(completionCount, unit)} ${completionCount === 1 ? 'was' : 'were'} completed`;
+function diamondGroup(
+  collection: CollectionStatsResponse | undefined,
+  key: DiamondGroupKey
+): StatsTopListGroup {
+  switch (key) {
+    case 'companies':
+      return listGroup(collection?.topCompaniesGroup, collection?.topCompanies);
+    case 'artists':
+      return listGroup(collection?.topArtistsGroup, collection?.topArtists);
+    case 'drillShapes':
+      return splitGroup(collection?.drillShapeSplit ?? []);
+    case 'sizes':
+      return splitGroup(collection?.sizeBuckets ?? []);
+    case 'tags':
+      return listGroup(collection?.topTagsGroup, collection?.topTags);
+  }
+}
 
-  const leadNumber = (
-    <div className="space-y-3">
-      <div>
-        <p className="text-muted-foreground text-sm">{leadLabel}</p>
-        {queries.summary.isLoading || queries.yearly.isLoading ? (
-          <Skeleton className="mt-2 h-11 w-36" />
-        ) : (
-          <p className="text-foreground mt-1 flex flex-wrap items-baseline gap-2 text-4xl font-semibold tracking-tight tabular-nums">
-            {formatStatsNumber(leadTotal)}
-            <span className="text-muted-foreground text-base font-medium tracking-normal">
-              {countUnit(leadTotal, unit)}
-            </span>
-          </p>
-        )}
-      </div>
-      {timeScope.kind === 'year' ? (
-        <PriorYearsListLeft years={queries.yearly.data?.years ?? []} currentYear={timeScope.year} />
-      ) : null}
+function coloringGroup(
+  collection: ColoringCollectionStatsResponse | undefined,
+  key: ColoringGroupKey
+): StatsTopListGroup {
+  switch (key) {
+    case 'mediums':
+      return listGroup(collection?.topMediumsGroup, collection?.topMediums);
+    case 'publishers':
+      return listGroup(collection?.topPublishersGroup, collection?.topPublishers);
+    case 'illustrators':
+      return listGroup(collection?.topIllustratorsGroup, collection?.topIllustrators);
+    case 'tags':
+      return listGroup(collection?.topTagsGroup, collection?.topTags);
+  }
+}
+
+function countRow(key: string, term: ReactNode, value: number | undefined): StatsDatum {
+  return { key, term, value: formatStatsNumber(value) };
+}
+
+function QueryRegion({
+  query,
+  errorTitle,
+  children,
+}: {
+  query: QueryState<unknown>;
+  errorTitle: string;
+  children: ReactNode;
+}) {
+  if (query.isError) {
+    return (
+      <StatsInlineRetry className="mt-2" title={errorTitle} onRetry={() => retryAll([query])} />
+    );
+  }
+  if (query.isLoading) return <Skeleton className="mt-2 h-40 w-full rounded-xl" />;
+  return children;
+}
+
+function ByCraft({
+  show,
+  diamond,
+  coloring,
+}: {
+  show: CraftVisibility;
+  diamond: ReactNode;
+  coloring: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        show.diamond &&
+          show.coloring &&
+          'grid grid-cols-2 gap-12 max-[1023px]:gap-[30px] max-[760px]:grid-cols-1 max-[760px]:gap-[22px]'
+      )}
+    >
+      {show.diamond ? <section>{diamond}</section> : null}
+      {show.coloring ? <section>{coloring}</section> : null}
     </div>
-  );
-
-  const chart = chartQuery.isError ? (
-    <StatsInlineRetry
-      title={`${title} chart did not load`}
-      description="The rest of this report can stay visible while the chart retries."
-      onRetry={() => retryAll([chartQuery])}
-    />
-  ) : (
-    <LeadCompletionChart
-      title={`${title} completion chart`}
-      summary={
-        timeScope.kind === 'year'
-          ? `${completionSummary} in ${timeScope.year}. Each point compares the month with the previous year.`
-          : `${completionSummary} across all years.`
-      }
-      points={points}
-      scope={timeScope}
-      isLoading={chartQuery.isLoading}
-      emptyDescription={emptyDescription}
-      accent={accent}
-    />
-  );
-
-  return (
-    <article className="border-border/60 border-b pb-6">
-      <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
-        <div className="md:w-56 md:shrink-0 lg:w-64">{leadNumber}</div>
-        <div className="min-w-0 flex-1">{chart}</div>
-      </div>
-    </article>
-  );
-}
-
-function PriorYearsListLeft({
-  years,
-  currentYear,
-}: {
-  years: readonly { year: number; count: number }[];
-  currentYear: number;
-}) {
-  const priorYears = years
-    .filter(year => year.year < currentYear && year.count > 0)
-    .slice()
-    .sort((a, b) => b.year - a.year)
-    .slice(0, 3);
-
-  if (priorYears.length === 0) return null;
-
-  return (
-    <div className="space-y-1.5">
-      <p className="text-muted-foreground text-xs">Prior years</p>
-      <dl aria-label="Prior year totals" className="text-muted-foreground w-fit text-xs leading-6">
-        {priorYears.map(year => (
-          <div key={year.year} className="flex items-baseline justify-between gap-3">
-            <dt className="font-mono tracking-[0.04em]">{year.year}</dt>
-            <dd className="text-foreground font-semibold tabular-nums">
-              {formatStatsNumber(year.count)}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-function DiamondRegion({
-  queries,
-  timeScope,
-  isSeparated,
-}: {
-  queries: DiamondQueries;
-  timeScope: StatsTimeScope;
-  isSeparated?: boolean;
-}) {
-  const summary = queries.summary.data;
-  const collection = queries.collection.data;
-  const mostCommonSize = collection?.sizeBuckets.reduce<StatsSizeBucket | undefined>(
-    (mostCommon, bucket) =>
-      bucket.key !== 'unknown' && bucket.count > (mostCommon?.count ?? 0) ? bucket : mostCommon,
-    undefined
-  );
-  const groups: MostRepresentedGroup[] = [
-    {
-      key: 'companies',
-      label: 'Companies',
-      group: topListGroup(collection?.topCompaniesGroup, collection?.topCompanies),
-    },
-    {
-      key: 'artists',
-      label: 'Artists',
-      group: topListGroup(collection?.topArtistsGroup, collection?.topArtists),
-    },
-    {
-      key: 'tags',
-      label: 'Tags',
-      group: topListGroup(collection?.topTagsGroup, collection?.topTags),
-    },
-    {
-      key: 'sizes',
-      label: 'Sizes',
-      group: sizeGroup(collection),
-    },
-  ];
-
-  return (
-    <StatsCraftRegion id="diamond-stats-region" title="Diamond paintings" isSeparated={isSeparated}>
-      <LeadReport
-        title="Diamond paintings"
-        unit="painting"
-        timeScope={timeScope}
-        queries={queries}
-        total={summary?.metrics.completedThisYear}
-        emptyDescription="Complete diamond painting kits to show your diamond painting history!"
-      />
-      <section className="border-border/60 border-t pt-6" aria-labelledby="diamond-stats-grid">
-        <SectionHeading as="h3" id="diamond-stats-grid" className="mb-4">
-          Library &amp; timing
-        </SectionHeading>
-        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10 md:gap-y-6">
-          {queries.summary.isError ? (
-            <StatsInlineRetry
-              title="Diamond library stats did not load"
-              onRetry={() => retryAll([queries.summary])}
-            />
-          ) : (
-            <StatsKeyValueColumn title="Library" unit="kits" isLoading={queries.summary.isLoading}>
-              <StatsKeyValueRow
-                label="Total kits"
-                value={formatStatsNumber(summary?.metrics.totalKits)}
-              />
-              <StatsKeyValueRow
-                label="Wishlist"
-                value={formatStatsNumber(summary?.metrics.wishlistSize)}
-              />
-              <StatsKeyValueRow
-                label="In stash"
-                hint="arrived but not yet started"
-                value={formatStatsNumber(summary?.statusBreakdown.stash)}
-              />
-              <StatsKeyValueRow
-                label={
-                  <DefinitionTerm definition="Drills sorted and ready to start.">
-                    Kitted up
-                  </DefinitionTerm>
-                }
-                value={formatStatsNumber(summary?.statusBreakdown.kitted)}
-              />
-              <StatsKeyValueRow
-                label="In progress"
-                value={formatStatsNumber(summary?.metrics.inProgress)}
-              />
-              <StatsKeyValueRow
-                label="On hold"
-                value={formatStatsNumber(summary?.statusBreakdown.onhold)}
-              />
-              <StatsKeyValueRow
-                label="Completed"
-                hint={
-                  timeScope.kind === 'year' ? `in ${timeScope.year}` : 'all-time, across every year'
-                }
-                value={formatStatsNumber(
-                  timeScope.kind === 'year'
-                    ? summary?.metrics.completedThisYear
-                    : summary?.metrics.allTimeCompleted
-                )}
-              />
-            </StatsKeyValueColumn>
-          )}
-          {queries.times.isError ? (
-            <StatsInlineRetry
-              title="Diamond timing stats did not load"
-              onRetry={() => retryAll([queries.times])}
-            />
-          ) : (
-            <StatsKeyValueColumn
-              title="Typical timing"
-              unit="days"
-              isLoading={queries.times.isLoading}
-            >
-              <StatsKeyValueRow
-                label={
-                  <DefinitionTerm definition="Average time from received date to first worked on.">
-                    Average time in stash
-                  </DefinitionTerm>
-                }
-                value={formatStatsDays(queries.times.data?.averageStashDwellDays)}
-              />
-              <StatsKeyValueRow
-                label="Time to start"
-                hint="purchase to first worked on"
-                value={formatStatsDays(queries.times.data?.averageTimeToStartDays)}
-              />
-              <StatsKeyValueRow
-                label="Time to finish"
-                hint="first worked on to completed"
-                value={formatStatsDays(queries.times.data?.averageCompletionDays)}
-              />
-              <StatsKeyValueRow
-                label="Most common size"
-                value={mostCommonSize?.label ?? '-'}
-                valueClassName="max-w-44 text-sm whitespace-normal"
-              />
-              <StatsKeyValueRow
-                label="Most common company"
-                value={topLabel(collection?.topCompanies, '-')}
-                valueClassName="max-w-44 text-sm whitespace-normal"
-              />
-              <StatsKeyValueRow
-                label="Most common drill shape"
-                value={topSplitLabel(collection?.drillShapeSplit, '-')}
-                valueClassName="max-w-44 text-sm whitespace-normal"
-              />
-            </StatsKeyValueColumn>
-          )}
-        </div>
-      </section>
-      <MostRepresentedList
-        title="Most represented (all time)"
-        groups={groups}
-        isLoading={queries.collection.isLoading}
-        isError={queries.collection.isError}
-        onRetry={() => retryAll([queries.collection])}
-      />
-    </StatsCraftRegion>
-  );
-}
-
-function ColoringRegion({
-  queries,
-  timeScope,
-  isSeparated,
-}: {
-  queries: ColoringQueries;
-  timeScope: StatsTimeScope;
-  isSeparated?: boolean;
-}) {
-  const summary = queries.summary.data;
-  const collection = queries.collection.data;
-  const finishedBooks =
-    summary?.bookStatusBreakdown.completed ??
-    collection?.bookStatusSplit.find(item => item.key === 'completed')?.count;
-  const groups: MostRepresentedGroup[] = [
-    {
-      key: 'publishers',
-      label: 'Publishers',
-      group: topListGroup(collection?.topPublishersGroup, collection?.topPublishers),
-    },
-    {
-      key: 'illustrators',
-      label: 'Illustrators',
-      group: topListGroup(collection?.topIllustratorsGroup, collection?.topIllustrators),
-    },
-    {
-      key: 'mediums',
-      label: 'Coloring mediums',
-      group: topListGroup(collection?.topMediumsGroup, collection?.topMediums),
-    },
-    {
-      key: 'tags',
-      label: 'Tags',
-      group: topListGroup(collection?.topTagsGroup, collection?.topTags),
-    },
-  ];
-
-  return (
-    <StatsCraftRegion id="coloring-stats-region" title="Coloring" isSeparated={isSeparated}>
-      <LeadReport
-        title="Coloring"
-        unit="page"
-        timeScope={timeScope}
-        queries={queries}
-        total={summary?.metrics.completedPagesThisYear}
-        accent="teal"
-        emptyDescription="Complete coloring pages to show your coloring history!"
-      />
-      <section className="border-border/60 border-t pt-6" aria-labelledby="coloring-stats-grid">
-        <SectionHeading as="h3" id="coloring-stats-grid" className="mb-4">
-          Library &amp; timing
-        </SectionHeading>
-        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10 md:gap-y-6">
-          {queries.summary.isError ? (
-            <StatsInlineRetry
-              title="Coloring library stats did not load"
-              onRetry={() => retryAll([queries.summary])}
-            />
-          ) : (
-            <StatsKeyValueColumn title="Library" unit="books" isLoading={queries.summary.isLoading}>
-              <StatsKeyValueRow
-                label="Total books"
-                value={formatStatsNumber(summary?.metrics.totalBooks)}
-              />
-              <StatsKeyValueRow
-                label="Active right now"
-                value={formatStatsNumber(summary?.bookStatusBreakdown.in_progress)}
-              />
-              <StatsKeyValueRow
-                label="Active pages"
-                value={formatStatsNumber(summary?.metrics.activePages)}
-              />
-              <StatsKeyValueRow label="Finished books" value={formatStatsNumber(finishedBooks)} />
-              <StatsKeyValueRow
-                label="Wishlist"
-                value={formatStatsNumber(summary?.metrics.wishlistSize)}
-              />
-            </StatsKeyValueColumn>
-          )}
-          {queries.times.isError ? (
-            <StatsInlineRetry
-              title="Coloring timing stats did not load"
-              onRetry={() => retryAll([queries.times])}
-            />
-          ) : (
-            <StatsKeyValueColumn
-              title="Typical timing"
-              unit="days"
-              isLoading={queries.times.isLoading}
-            >
-              <StatsKeyValueRow
-                label="Average page completion time"
-                value={formatStatsDays(queries.times.data?.averagePageCompletionDays)}
-              />
-              <StatsKeyValueRow
-                label="Average time before starting the first page"
-                value={formatStatsDays(queries.times.data?.averageBookDwellDays)}
-              />
-              <StatsKeyValueRow
-                label="Most common publisher"
-                value={topLabel(collection?.topPublishers, '-')}
-                valueClassName="max-w-44 text-sm whitespace-normal"
-              />
-              <StatsKeyValueRow
-                label="Most common coloring medium"
-                value={topLabel(collection?.topMediums, '-')}
-                valueClassName="max-w-44 text-sm whitespace-normal"
-              />
-            </StatsKeyValueColumn>
-          )}
-        </div>
-      </section>
-      <MostRepresentedList
-        title="Most represented (all time)"
-        groups={groups}
-        isLoading={queries.collection.isLoading}
-        isError={queries.collection.isError}
-        onRetry={() => retryAll([queries.collection])}
-      />
-    </StatsCraftRegion>
   );
 }
 
@@ -554,9 +279,14 @@ export default function Stats() {
     coloring_books: canUseColoring,
     isLoading: verticalsLoading,
   } = useEnabledVerticals(user?.id);
+  const today = new Date();
+  const currentYear = today.getFullYear();
   const [scope, setScope] = useState<CraftScope>('all');
-  const [timeScope, setTimeScope] = useState<StatsTimeScope>({ kind: 'year', year: currentYear });
-  const selectedYear = timeScope.kind === 'year' ? timeScope.year : currentYear;
+  const [period, setPeriod] = useState<Period>(currentYear);
+  const [chosenMonth, setChosenMonth] = useState<number | null>(null);
+  const [diamondGroupKey, setDiamondGroupKey] = useState<DiamondGroupKey>('companies');
+  const [coloringGroupKey, setColoringGroupKey] = useState<ColoringGroupKey>('mediums');
+  const periodSelect = useRef<HTMLSelectElement>(null);
   const visibleScope = getFallbackScope(scope, canUseDiamond, canUseColoring);
 
   useEffect(() => {
@@ -565,82 +295,431 @@ export default function Stats() {
     }
   }, [canUseColoring, canUseDiamond, verticalsLoading]);
 
-  const wantsDiamond = visibleScope === 'all' || visibleScope === 'diamond';
-  const wantsColoring = visibleScope === 'all' || visibleScope === 'coloring';
-  const diamondEnabled = !verticalsLoading && canUseDiamond && wantsDiamond;
-  const coloringEnabled = !verticalsLoading && canUseColoring && wantsColoring;
-  const isYearScope = timeScope.kind === 'year';
-
-  const diamondQueries: DiamondQueries = {
-    summary: useStatsSummary(selectedYear, { enabled: diamondEnabled }),
-    monthly: useCompletionsByMonth(selectedYear, { enabled: diamondEnabled && isYearScope }),
-    yearly: useCompletionsYearly({ enabled: diamondEnabled }),
-    times: useCompletionTimeStats({ enabled: diamondEnabled }),
-    collection: useCollectionStats({ enabled: diamondEnabled }),
+  const show: CraftVisibility = {
+    diamond:
+      !verticalsLoading && canUseDiamond && (visibleScope === 'all' || visibleScope === 'diamond'),
+    coloring:
+      !verticalsLoading &&
+      canUseColoring &&
+      (visibleScope === 'all' || visibleScope === 'coloring'),
   };
-  const coloringQueries: ColoringQueries = {
-    summary: useColoringStatsSummary(selectedYear, { enabled: coloringEnabled }),
-    monthly: useColoringCompletionsByMonth(selectedYear, {
-      enabled: coloringEnabled && isYearScope,
-    }),
-    yearly: useColoringCompletionsYearly({ enabled: coloringEnabled }),
-    times: useColoringCompletionTimeStats({ enabled: coloringEnabled }),
-    collection: useColoringCollectionStats({ enabled: coloringEnabled }),
-  };
+  const isYear = period !== 'all';
+  const year = isYear ? period : currentYear;
 
-  const years = useMemo(
-    () => yearsForControl(diamondQueries.yearly.data, coloringQueries.yearly.data, timeScope),
-    [coloringQueries.yearly.data, diamondQueries.yearly.data, timeScope]
+  const diamondSummary = useStatsSummary(currentYear, { enabled: show.diamond });
+  const diamondMonthly = useCompletionsByMonth(year, { enabled: show.diamond && isYear });
+  const diamondYearly = useCompletionsYearly({ enabled: show.diamond });
+  const diamondTimes = useCompletionTimeStats({ enabled: show.diamond });
+  const diamondCollection = useCollectionStats({ enabled: show.diamond });
+  const coloringSummary = useColoringStatsSummary(currentYear, { enabled: show.coloring });
+  const coloringMonthly = useColoringCompletionsByMonth(year, {
+    enabled: show.coloring && isYear,
+  });
+  const coloringYearly = useColoringCompletionsYearly({ enabled: show.coloring });
+  const coloringTimes = useColoringCompletionTimeStats({ enabled: show.coloring });
+  const coloringCollection = useColoringCollectionStats({ enabled: show.coloring });
+
+  const monthCounts = monthCountsFor(diamondMonthly.data, coloringMonthly.data, 'count');
+  const previousMonthCounts = monthCountsFor(
+    diamondMonthly.data,
+    coloringMonthly.data,
+    'previousYearCount'
   );
-  const showDiamond = visibleScope === 'all' || visibleScope === 'diamond';
-  const showColoring = visibleScope === 'all' || visibleScope === 'coloring';
+  const monthlySettled =
+    (!show.diamond || diamondMonthly.data !== undefined || diamondMonthly.isError) &&
+    (!show.coloring || coloringMonthly.data !== undefined || coloringMonthly.isError);
+  const month =
+    chosenMonth ?? (monthlySettled ? defaultMonthFor(monthCounts, show, year, today) : null);
+
+  const kitFinishes = useCompletedKitsInMonth(year, month ?? 1, {
+    enabled: show.diamond && isYear && month !== null,
+  });
+  const pageFinishes = useCompletedPagesInMonth(year, month ?? 1, {
+    enabled: show.coloring && isYear && month !== null,
+  });
+
+  const yearCounts = yearCountsFor(
+    show.diamond ? diamondYearly.data : undefined,
+    show.coloring ? coloringYearly.data : undefined
+  );
+  const countsForYear = (entryYear: number) =>
+    yearCounts.get(entryYear) ?? { diamond: 0, coloring: 0 };
+  const yearsWithFinishes = [...yearCounts.keys()]
+    .filter(entryYear => shownTotal(countsForYear(entryYear), show) > 0)
+    .sort((a, b) => b - a);
+  const periodYears = [...new Set([currentYear, year, ...yearCounts.keys()])].sort((a, b) => b - a);
+  const firstYear = Math.min(currentYear, yearsWithFinishes.at(-1) ?? currentYear);
+  const chartYears = Array.from(
+    { length: currentYear - firstYear + 1 },
+    (_, index) => firstYear + index
+  );
+
+  const chartQueries = isYear
+    ? activeQueries<QueryState<unknown>>([
+        [show.diamond, diamondMonthly],
+        [show.coloring, coloringMonthly],
+      ])
+    : activeQueries<QueryState<unknown>>([
+        [show.diamond, diamondYearly],
+        [show.coloring, coloringYearly],
+      ]);
+  const yearlyQueries = activeQueries<QueryState<unknown>>([
+    [show.diamond, diamondYearly],
+    [show.coloring, coloringYearly],
+  ]);
+  const finishQueries = activeQueries<QueryState<StatsMonthFinish[]>>([
+    [show.diamond, kitFinishes],
+    [show.coloring, pageFinishes],
+  ]);
+  const chartLoading = chartQueries.some(query => query.isLoading);
+
+  const legendCounts: CraftCounts = isYear
+    ? { diamond: diamondMonthly.data?.total ?? 0, coloring: coloringMonthly.data?.total ?? 0 }
+    : { diamond: diamondYearly.data?.total ?? 0, coloring: coloringYearly.data?.total ?? 0 };
+
+  const columns: CompletionColumn[] = isYear
+    ? MONTH_NAMES.map((name, index) => ({
+        key: String(index + 1),
+        label: name.slice(0, 3),
+        name,
+        counts: monthCounts[index],
+      }))
+    : chartYears.map(entryYear => ({
+        key: String(entryYear),
+        label: String(entryYear),
+        name: String(entryYear),
+        counts: countsForYear(entryYear),
+      }));
+
+  const changePeriod = (next: Period) => {
+    setPeriod(next);
+    setChosenMonth(null);
+  };
+
+  const selectChartColumn = (key: string) => {
+    if (isYear) {
+      setChosenMonth(Number(key));
+      return;
+    }
+    changePeriod(Number(key));
+    periodSelect.current?.focus();
+  };
+
+  const monthName = month === null ? null : MONTH_NAMES[month - 1];
+  const finishes = sortFinishes(finishQueries.flatMap(query => query.data ?? []));
+  const hasEarlierYear = yearsWithFinishes.some(entryYear => entryYear < year);
+
+  const byYear = (
+    <>
+      <h2 className={HEADING}>By year</h2>
+      {yearlyQueries.some(query => query.isError) ? (
+        <StatsInlineRetry
+          className="mt-3"
+          title="Yearly totals did not load"
+          onRetry={() => retryAll(yearlyQueries)}
+        />
+      ) : yearlyQueries.some(query => query.isLoading) ? (
+        <Skeleton className="mt-3 h-24 w-full rounded-xl" />
+      ) : yearsWithFinishes.length === 0 ? (
+        <p className="text-muted-foreground py-4 text-sm">No finishes yet.</p>
+      ) : (
+        <StatsDatumList
+          rows={yearsWithFinishes.map(entryYear => ({
+            key: String(entryYear),
+            term: entryYear,
+            value: readableCounts(countsForYear(entryYear), show),
+          }))}
+        />
+      )}
+    </>
+  );
+
+  const kits = diamondSummary.data;
+  const books = coloringSummary.data;
+
+  const extras = (
+    <div className="mt-6">
+      <StatsDisclosure title="Library now">
+        <ByCraft
+          show={show}
+          diamond={
+            <>
+              <h3 className={SUBHEADING}>Diamond paintings</h3>
+              <QueryRegion query={diamondSummary} errorTitle="Diamond library did not load">
+                <StatsDatumList
+                  rows={[
+                    countRow('total', 'Total kits', kits?.metrics.totalKits),
+                    countRow('stash', 'In stash', kits?.statusBreakdown.stash),
+                    countRow(
+                      'kitted',
+                      <DefinitionTerm definition="Drills sorted and ready to start.">
+                        Kitted up
+                      </DefinitionTerm>,
+                      kits?.statusBreakdown.kitted
+                    ),
+                    countRow('progress', 'In progress', kits?.statusBreakdown.progress),
+                    countRow('onhold', 'On hold', kits?.statusBreakdown.onhold),
+                    countRow('completed', 'Completed', kits?.statusBreakdown.completed),
+                    countRow('purchased', 'Purchased', kits?.statusBreakdown.purchased),
+                    countRow('wishlist', 'Wishlist', kits?.statusBreakdown.wishlist),
+                    countRow('archived', 'Archived', kits?.statusBreakdown.archived),
+                    countRow('destashed', 'Destashed', kits?.statusBreakdown.destashed),
+                  ]}
+                />
+              </QueryRegion>
+            </>
+          }
+          coloring={
+            <>
+              <h3 className={SUBHEADING}>Coloring</h3>
+              <QueryRegion query={coloringSummary} errorTitle="Coloring library did not load">
+                <StatsDatumList
+                  rows={[
+                    countRow('total', 'Total books', books?.metrics.totalBooks),
+                    countRow('stash', 'In library', books?.bookStatusBreakdown.in_stash),
+                    countRow('progress', 'In progress', books?.bookStatusBreakdown.in_progress),
+                    countRow('completed', 'Completed', books?.bookStatusBreakdown.completed),
+                    countRow('purchased', 'Purchased', books?.bookStatusBreakdown.purchased),
+                    countRow('wishlist', 'Wishlist', books?.bookStatusBreakdown.wishlist),
+                    countRow('archived', 'Archived', books?.bookStatusBreakdown.archived),
+                    countRow('destashed', 'Destashed', books?.bookStatusBreakdown.destashed),
+                    countRow('pages', 'Active pages', books?.metrics.activePages),
+                  ]}
+                />
+              </QueryRegion>
+            </>
+          }
+        />
+      </StatsDisclosure>
+      <StatsDisclosure title="All-time averages">
+        <ByCraft
+          show={show}
+          diamond={
+            <>
+              <h3 className={SUBHEADING}>Diamond paintings</h3>
+              <QueryRegion query={diamondTimes} errorTitle="Diamond averages did not load">
+                <StatsDatumList
+                  rows={[
+                    {
+                      key: 'stash',
+                      term: 'Received to start',
+                      value: formatStatsDays(diamondTimes.data?.averageStashDwellDays),
+                    },
+                    {
+                      key: 'start',
+                      term: 'Purchase to start',
+                      value: formatStatsDays(diamondTimes.data?.averageTimeToStartDays),
+                    },
+                    {
+                      key: 'finish',
+                      term: 'Start to finish',
+                      value: formatStatsDays(diamondTimes.data?.averageCompletionDays),
+                    },
+                  ]}
+                />
+              </QueryRegion>
+            </>
+          }
+          coloring={
+            <>
+              <h3 className={SUBHEADING}>Coloring</h3>
+              <QueryRegion query={coloringTimes} errorTitle="Coloring averages did not load">
+                <StatsDatumList
+                  rows={[
+                    {
+                      key: 'dwell',
+                      term: 'Book acquired to first page',
+                      value: formatStatsDays(coloringTimes.data?.averageBookDwellDays),
+                    },
+                    {
+                      key: 'page',
+                      term: 'Start to finish a page',
+                      value: formatStatsDays(coloringTimes.data?.averagePageCompletionDays),
+                    },
+                  ]}
+                />
+              </QueryRegion>
+            </>
+          }
+        />
+      </StatsDisclosure>
+      <StatsDisclosure title="Collection breakdown">
+        <ByCraft
+          show={show}
+          diamond={
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className={SUBHEADING}>Diamond paintings</h3>
+                <StatsSelect
+                  label="Group Diamond paintings by"
+                  value={diamondGroupKey}
+                  options={DIAMOND_GROUP_OPTIONS}
+                  onValueChange={setDiamondGroupKey}
+                  className={GROUP_SELECT}
+                />
+              </div>
+              <QueryRegion
+                query={diamondCollection}
+                errorTitle="Diamond collection breakdown did not load"
+              >
+                <StatsRankList
+                  craft="diamond"
+                  group={diamondGroup(diamondCollection.data, diamondGroupKey)}
+                />
+              </QueryRegion>
+            </>
+          }
+          coloring={
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className={SUBHEADING}>Coloring</h3>
+                <StatsSelect
+                  label="Group Coloring by"
+                  value={coloringGroupKey}
+                  options={COLORING_GROUP_OPTIONS}
+                  onValueChange={setColoringGroupKey}
+                  className={GROUP_SELECT}
+                />
+              </div>
+              <QueryRegion
+                query={coloringCollection}
+                errorTitle="Coloring collection breakdown did not load"
+              >
+                <StatsRankList
+                  craft="coloring"
+                  group={coloringGroup(coloringCollection.data, coloringGroupKey)}
+                />
+              </QueryRegion>
+            </>
+          }
+        />
+      </StatsDisclosure>
+    </div>
+  );
 
   return (
     <MainLayout currentPage="Stats">
-      <div className="container mx-auto px-4 py-6">
-        <header className="mb-6">
+      <div className="container mx-auto max-w-[1040px] px-4 py-6 md:px-8">
+        <header className="mb-[26px] flex items-center justify-between gap-4 max-[760px]:mb-[18px] max-[575px]:flex-wrap max-[575px]:gap-3 min-[576px]:max-[640px]:gap-2">
           <h1 className="text-foreground font-handwritten text-3xl leading-tight tracking-tight md:text-4xl">
             Stats
           </h1>
+          {verticalsLoading ? (
+            <Skeleton className="h-11 w-full min-[576px]:w-[360px]" />
+          ) : canUseDiamond || canUseColoring ? (
+            <StatsScopeControl
+              value={visibleScope}
+              onValueChange={setScope}
+              canUseDiamond={canUseDiamond}
+              canUseColoring={canUseColoring}
+            />
+          ) : null}
         </header>
 
-        <GlassPanel className="space-y-6 p-4 sm:p-5 md:space-y-8 md:p-6">
-          <div className="mb-2 flex flex-col gap-3 md:mb-4 lg:flex-row lg:items-start lg:justify-between">
-            {verticalsLoading ? (
-              <Skeleton className="h-11 w-full sm:w-[420px]" />
+        {verticalsLoading ? (
+          <StatsRegionSkeleton />
+        ) : !canUseDiamond && !canUseColoring ? (
+          <StatsEmptyState
+            title="No craft verticals are enabled"
+            description="Enable diamond painting or coloring in settings to see stats here."
+          />
+        ) : (
+          <>
+            <div className="mb-[18px] flex items-center justify-between gap-3 max-[575px]:mb-2.5">
+              <h2 className={HEADING}>Completed</h2>
+              <StatsSelect
+                ref={periodSelect}
+                label="Completion period"
+                value={String(period)}
+                options={[
+                  ...periodYears.map(entryYear => ({
+                    value: String(entryYear),
+                    label: String(entryYear),
+                  })),
+                  { value: 'all', label: 'All time' },
+                ]}
+                onValueChange={value => changePeriod(value === 'all' ? 'all' : Number(value))}
+              />
+            </div>
+            <StatsLegend counts={legendCounts} show={show} isLoading={chartLoading} />
+
+            {chartQueries.some(query => query.isError) ? (
+              <StatsInlineRetry
+                className="my-7"
+                title="Completion chart did not load"
+                description="The rest of your stats stay visible while the chart retries."
+                onRetry={() => retryAll(chartQueries)}
+              />
+            ) : chartLoading ? (
+              <Skeleton className="my-7 h-[196px] w-full rounded-xl max-[575px]:h-[242px]" />
             ) : (
-              <StatsScopeControl
-                value={visibleScope}
-                onValueChange={setScope}
-                canUseDiamond={canUseDiamond}
-                canUseColoring={canUseColoring}
+              <CompletionChart
+                label={isYear ? 'Completions by month' : 'Completions by year'}
+                columns={columns}
+                show={show}
+                selectedKey={isYear && month !== null ? String(month) : undefined}
+                splitOnNarrowScreen={isYear}
+                onSelect={selectChartColumn}
               />
             )}
-            <StatsTimeScopeControl years={years} value={timeScope} onValueChange={setTimeScope} />
-          </div>
 
-          {verticalsLoading ? (
-            <StatsRegionSkeleton />
-          ) : !canUseDiamond && !canUseColoring ? (
-            <StatsEmptyState
-              title="No craft verticals are enabled"
-              description="Enable diamond painting or coloring in settings to see stats here."
-            />
-          ) : (
-            <>
-              {showDiamond ? (
-                <DiamondRegion queries={diamondQueries} timeScope={timeScope} />
-              ) : null}
-              {showColoring ? (
-                <ColoringRegion
-                  queries={coloringQueries}
-                  timeScope={timeScope}
-                  isSeparated={showDiamond}
-                />
-              ) : null}
-            </>
-          )}
-        </GlassPanel>
+            {isYear ? (
+              <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-[52px] max-[1023px]:gap-[30px] max-[760px]:grid-cols-1 max-[760px]:gap-[22px]">
+                <section className={SECTION_RULE}>
+                  {month === null || monthName === null ? (
+                    <FinishListSkeleton />
+                  ) : (
+                    <>
+                      <h2 className={HEADING}>
+                        {monthName} {year}
+                      </h2>
+                      <p className="text-muted-foreground mt-1 mb-2.5 text-sm">
+                        {readableCounts(monthCounts[month - 1], show)}
+                      </p>
+                      {finishQueries.some(query => query.isError) ? (
+                        <StatsInlineRetry
+                          title="Finishes did not load"
+                          onRetry={() => retryAll(finishQueries)}
+                        />
+                      ) : finishQueries.some(query => query.isLoading) ? (
+                        <FinishListSkeleton />
+                      ) : (
+                        <FinishList label={`${monthName} ${year} finishes`} finishes={finishes} />
+                      )}
+                    </>
+                  )}
+                </section>
+                <aside className={SECTION_RULE}>
+                  {hasEarlierYear && month !== null && monthName !== null ? (
+                    <>
+                      <h2 className={HEADING}>In {monthName}</h2>
+                      <StatsDatumList
+                        rows={[
+                          {
+                            key: 'current',
+                            term: year,
+                            value: readableCounts(monthCounts[month - 1], show),
+                          },
+                          {
+                            key: 'previous',
+                            term: year - 1,
+                            value: readableCounts(previousMonthCounts[month - 1], show),
+                          },
+                        ]}
+                      />
+                      <div className="border-border mt-6 mb-[22px] border-t min-[761px]:mb-5" />
+                    </>
+                  ) : null}
+                  {byYear}
+                </aside>
+              </div>
+            ) : (
+              <section className={SECTION_RULE}>{byYear}</section>
+            )}
+
+            {extras}
+          </>
+        )}
       </div>
     </MainLayout>
   );

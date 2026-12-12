@@ -131,3 +131,35 @@ export function useColoringCollectionStats(options: StatsQueryOptions = {}) {
     ...queryFreshness('interactive'),
   });
 }
+
+export function useCompletedKitsInMonth(
+  year: number,
+  month: number,
+  options: StatsQueryOptions = {}
+) {
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  return useQuery({
+    queryKey: queryKeys.stats.completedKitsInMonth(userId || 'anonymous', year, month),
+    queryFn: () => projectsService.getCompletedInMonth(userId!, year, month),
+    enabled: !!userId && (options.enabled ?? true),
+    ...queryFreshness('interactive'),
+  });
+}
+
+export function useCompletedPagesInMonth(
+  year: number,
+  month: number,
+  options: StatsQueryOptions = {}
+) {
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  return useQuery({
+    queryKey: queryKeys.stats.completedPagesInMonth(userId || 'anonymous', year, month),
+    queryFn: () => ColoringService.getCompletedPagesInMonth(userId!, year, month),
+    enabled: !!userId && (options.enabled ?? true),
+    ...queryFreshness('interactive'),
+  });
+}

@@ -48,8 +48,17 @@ export default function NotesFeedPage() {
 
 function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boolean }) {
   const [history, setHistory] = useState<Note | null>(null);
-  const { feed, filters, projectProps, selected, visible, unavailable, showNewer, loadMore } =
-    useNotesJournal(diamond, coloring);
+  const {
+    feed,
+    filters,
+    jumping,
+    projectProps,
+    selected,
+    visible,
+    unavailable,
+    showNewer,
+    loadMore,
+  } = useNotesJournal(diamond, coloring);
   const { search, grid, craft, onSearch, onClearFilters, hasActiveFilters } = filters;
   return (
     <div className="relative mx-auto max-w-[1280px] px-3 py-5 sm:px-6 lg:grid lg:grid-cols-1 lg:px-0">
@@ -150,7 +159,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
           </>
         )}
       </div>
-      <NotesSidebar {...filters} />
+      <NotesSidebar {...filters} jumping={jumping} />
       <NotesHistory history={history} onClose={() => setHistory(null)} />
     </div>
   );

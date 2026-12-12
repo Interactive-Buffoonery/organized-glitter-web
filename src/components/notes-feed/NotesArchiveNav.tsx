@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { getNotesMonthAnchorId, type NotesFeedMonthGroup } from './groupItemsByMonth';
@@ -26,7 +26,12 @@ export function NotesSearch({ search, onSearch }: Pick<ArchiveControls, 'search'
   );
 }
 
-export function NotesSidebar(controls: ArchiveControls) {
+function pageScrollY() {
+  const end = document.documentElement.scrollHeight - window.innerHeight;
+  return Math.max(0, Math.min(window.scrollY, end));
+}
+
+export function NotesSidebar({ jumping, ...controls }: ArchiveControls & { jumping: boolean }) {
   const sidebar = useRef<HTMLElement>(null);
   const months = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -43,19 +48,25 @@ export function NotesSidebar(controls: ArchiveControls) {
     });
     observer.observe(list);
 
-    // Native scrollTop clamps at both edges and keeps tabbed-to months reachable.
-    let previous = Math.max(0, window.scrollY);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    // A month jump replaces the feed window. Keep the selected button in place
+    // and resume following the page from its new position.
+    const viewport = months.current;
+    if (!viewport || jumping) return;
+    let previous = pageScrollY();
     const followPage = () => {
-      const current = Math.max(0, window.scrollY);
-      if (viewport.clientHeight) viewport.scrollTop += current - previous;
+      const current = pageScrollY();
+      if (viewport.clientHeight) {
+        viewport.scrollTop = current === 0 ? 0 : viewport.scrollTop + current - previous;
+      }
       previous = current;
     };
     window.addEventListener('scroll', followPage, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', followPage);
-    };
-  }, []);
+    return () => window.removeEventListener('scroll', followPage);
+  }, [jumping]);
 
   return (
     <aside ref={sidebar} className="notes-sidebar relative col-start-1 row-start-1 hidden lg:block">

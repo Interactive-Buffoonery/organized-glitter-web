@@ -89,7 +89,7 @@ export function ColoringPagePhotoSection({
         onUseOriginal={onPhotoUseOriginal}
       />
 
-      <div className="relative mx-auto w-full sm:max-w-[540px]">
+      <div className="relative mx-auto w-full sm:max-w-[490px]">
         <div className="overflow-hidden rounded-2xl">
           {leadPhotoUrl ? (
             <ImageGallery

@@ -8,7 +8,10 @@ import { ColoringBookDetailActions } from '@/components/coloring/detail/Coloring
 import { ColoringDetailUnavailable } from '@/components/coloring/detail/ColoringDetailUnavailable';
 import { ColoringDetailRefreshNotice } from '@/components/coloring/detail/ColoringDetailRefreshNotice';
 import { ColoringDetailRetryAnnouncements } from '@/components/coloring/detail/ColoringDetailRetryAnnouncements';
-import { ColoringBookDetailsSection } from '@/components/coloring/detail/ColoringBookDetailsSection';
+import {
+  BookFields,
+  ColoringBookDetailsSection,
+} from '@/components/coloring/detail/ColoringBookDetailsSection';
 import { type ColoringBookMetadataItem } from '@/components/coloring/detail/coloringBookDetailData';
 import { ColoringBookHero } from '@/components/coloring/detail/ColoringBookHero';
 import { ColoringBookNotesSection } from '@/components/coloring/detail/ColoringBookNotesSection';
@@ -262,6 +265,9 @@ const ColoringBookDetail = () => {
     { label: 'Started', value: formatColoringBookDate(book.dateStarted) },
     { label: 'Completed', value: formatColoringBookDate(book.dateCompleted) },
   ];
+  const highlights = [...detailItems, ...dates].filter(
+    item => item.value && ['Format', 'Purchased', 'Started', 'Completed'].includes(item.label)
+  );
   const openEditDrawer = () => setEditDrawerOpen(true);
   const completedPercent =
     book.totalPages > 0 ? Math.round((100 * getColoringCompletedPages(book)) / book.totalPages) : 0;
@@ -273,7 +279,7 @@ const ColoringBookDetail = () => {
         primary={bookRetry.announcement}
         secondary={pagesRetry.announcement}
       />
-      <section className="container mx-auto space-y-4 px-4 py-4 lg:py-6">
+      <section className="mx-auto max-w-[1200px] space-y-3 px-4 py-3 lg:px-7">
         <ColoringBookDetailActions
           dashboardPath={dashboardPath}
           onLibraryBack={() => {
@@ -296,15 +302,27 @@ const ColoringBookDetail = () => {
           />
         )}
 
-        <div className="grid min-w-0 items-start gap-y-4 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-x-8">
-          <div className="contents lg:col-start-1 lg:row-start-1 lg:block lg:space-y-3">
-            <header className="order-1 flex min-w-0 items-start gap-4">
+        <div className="grid min-w-0 items-start gap-y-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-10 lg:gap-y-5">
+          <div
+            className={`contents lg:col-start-1 lg:row-start-1 lg:grid lg:items-start lg:gap-x-8 lg:gap-y-2 ${coverUrl ? 'lg:grid-cols-[minmax(9rem,26%)_minmax(0,1fr)]' : 'lg:grid-cols-1'}`}
+          >
+            <header className="order-1 flex min-w-0 items-start gap-4 lg:contents">
               {coverUrl && (
-                <PrivateFileImage
-                  src={coverUrl}
-                  alt={`Cover of ${book.title || 'Untitled coloring book'}`}
-                  className="border-border/60 aspect-[3/4] w-20 shrink-0 rounded-lg border object-cover sm:w-28"
-                />
+                <div className="flex w-24 shrink-0 flex-col items-center lg:row-span-3 lg:w-full">
+                  <PrivateFileImage
+                    src={coverUrl}
+                    alt={`Cover of ${book.title || 'Untitled coloring book'}`}
+                    className="aspect-[3/4] w-full rounded-lg object-contain"
+                  />
+                  <button
+                    type="button"
+                    className={textLinkActionClass}
+                    onClick={openEditDrawer}
+                    disabled={updatePending}
+                  >
+                    Change cover
+                  </button>
+                </div>
               )}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -318,35 +336,39 @@ const ColoringBookDetail = () => {
                   )}
                 </div>
                 <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm wrap-anywhere">
-                  {publisherName &&
-                    (publisherUrl ? (
-                      <a
-                        href={publisherUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={textLinkActionClass}
-                      >
-                        {publisherName}
-                      </a>
-                    ) : (
-                      <span>{publisherName}</span>
-                    ))}
+                  <span className="hidden sm:contents">
+                    {publisherName &&
+                      (publisherUrl ? (
+                        <a
+                          href={publisherUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={textLinkActionClass}
+                        >
+                          {publisherName}
+                        </a>
+                      ) : (
+                        <span>{publisherName}</span>
+                      ))}
+                  </span>
                   {illustratorName && <span>Illustrated by {illustratorName}</span>}
-                  {book.series && <span>{book.series}</span>}
+                  {book.series && <span className="hidden sm:inline">{book.series}</span>}
                 </div>
-                <button
-                  type="button"
-                  className={textLinkActionClass}
-                  onClick={openEditDrawer}
-                  disabled={updatePending}
-                >
-                  {coverUrl ? 'Change cover' : 'Add cover'}
-                </button>
+                {!coverUrl && (
+                  <button
+                    type="button"
+                    className={textLinkActionClass}
+                    onClick={openEditDrawer}
+                    disabled={updatePending}
+                  >
+                    Add cover
+                  </button>
+                )}
               </div>
             </header>
 
             <section
-              className="order-5 flex flex-wrap items-center gap-x-3 gap-y-1"
+              className="order-5 flex flex-wrap items-center gap-x-3 gap-y-1 lg:order-2"
               aria-label="Tags"
             >
               <SectionHeading>Tags</SectionHeading>
@@ -371,7 +393,7 @@ const ColoringBookDetail = () => {
           </div>
 
           <aside
-            className="contents lg:col-start-2 lg:row-start-1 lg:block lg:space-y-1"
+            className="group/details contents lg:col-start-2 lg:row-start-1 lg:block lg:space-y-1"
             aria-label="Book details"
           >
             <div className="order-2 space-y-1">
@@ -383,8 +405,15 @@ const ColoringBookDetail = () => {
                 triggerRef={triggerRef}
                 onStatusChange={handleStatusChange}
               />
-              <p className="text-muted-foreground text-sm">{completedPercent}% completed</p>
+              <p className="text-muted-foreground text-sm max-lg:sr-only">
+                {completedPercent}% completed
+              </p>
             </div>
+            {highlights.length > 0 && (
+              <div className="hidden lg:block lg:group-has-[details[open]]/details:hidden">
+                <BookFields items={highlights} onEdit={openEditDrawer} />
+              </div>
+            )}
             <details className="group order-6 min-w-0">
               <summary className="hover:text-link focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 About this book

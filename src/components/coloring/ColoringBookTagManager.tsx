@@ -135,7 +135,7 @@ export function ColoringBookTagManager({
   };
 
   const content = (
-    <div className="space-y-2">
+    <div className={withSection ? 'space-y-2' : 'flex flex-wrap items-center gap-2'}>
       {selectedTags.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {selectedTags.map(tag => (

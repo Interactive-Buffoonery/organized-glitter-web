@@ -92,6 +92,7 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
           key={active.url}
           imageUrl={active.url}
           alt={isCover ? project.title : `Previous cover of ${project.title}`}
+          naturalPreview
           previewFit="contain"
           size="full"
           overlay={

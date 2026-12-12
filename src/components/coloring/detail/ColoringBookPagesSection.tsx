@@ -76,10 +76,10 @@ export const ColoringBookPagesSection = ({
 
   return (
     <section className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <SectionHeading>Pages</SectionHeading>
         {showPages && (
-          <div className="flex flex-wrap items-center justify-end gap-x-3">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 sm:order-last">
             <span className="text-muted-foreground text-sm">
               {getColoringCompletedPages(book)} of {book.totalPages} done
             </span>
@@ -94,17 +94,19 @@ export const ColoringBookPagesSection = ({
             )}
           </div>
         )}
+        {showPages && !isLoading && featuredPage && (
+          <div className="max-sm:w-full">
+            <ColoringBookPageStatus
+              key={featuredPage.id}
+              book={book}
+              page={featuredPage}
+              photo={latestPhotos[featuredPage.id]}
+              returnTo={returnTo}
+              onEdit={() => setEditedPageId(featuredPage.id)}
+            />
+          </div>
+        )}
       </div>
-      {showPages && !isLoading && featuredPage && (
-        <ColoringBookPageStatus
-          key={featuredPage.id}
-          book={book}
-          page={featuredPage}
-          photo={latestPhotos[featuredPage.id]}
-          returnTo={returnTo}
-          onEdit={() => setEditedPageId(featuredPage.id)}
-        />
-      )}
 
       {showPages && (
         <p className="sr-only" aria-live="polite" aria-atomic="true">

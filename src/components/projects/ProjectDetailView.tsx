@@ -133,7 +133,7 @@ const ProjectHeroImage = ({
   project: ProjectType;
   onOpen: (request: PhotoRequest) => void;
 }) => (
-  <div className="relative mx-auto w-full sm:max-w-[600px]">
+  <div className="relative mx-auto w-full sm:max-w-[490px]">
     {!project.imageUrl && !project.album?.length && (
       <div className="bg-card border-border mb-3 flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
         <div className="flex max-w-[280px] flex-col items-center gap-4 text-center">

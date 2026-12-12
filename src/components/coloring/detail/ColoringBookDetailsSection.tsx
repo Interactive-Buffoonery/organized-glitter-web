@@ -2,7 +2,7 @@ import { SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import type { ColoringBookMetadataItem } from './coloringBookDetailData';
 
-const BookFields = ({
+export const BookFields = ({
   items,
   onEdit,
 }: {

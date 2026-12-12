@@ -7,6 +7,7 @@ import type { OverviewCraftFilter, OverviewFeedItem } from '@/services/pocketbas
 interface OverviewActivityListProps {
   items: OverviewFeedItem[];
   activeCraftFilter: OverviewCraftFilter;
+  firstProjectCraft?: OverviewCraftFilter;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -21,6 +22,7 @@ const EMPTY_COPY: Record<OverviewCraftFilter, string> = {
 export function OverviewActivityList({
   items,
   activeCraftFilter,
+  firstProjectCraft,
   isLoading,
   isError,
   onRetry,
@@ -50,6 +52,23 @@ export function OverviewActivityList({
         <Button type="button" variant="glass" onClick={onRetry}>
           Try again
         </Button>
+      </div>
+    );
+  }
+
+  if (firstProjectCraft && items.length === 0) {
+    return (
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        {firstProjectCraft !== 'coloring' && (
+          <Button asChild className="min-h-11">
+            <Link to="/projects/new">Add your first kit</Link>
+          </Button>
+        )}
+        {firstProjectCraft !== 'diamond' && (
+          <Button asChild className="min-h-11">
+            <Link to="/projects/new?craft=coloring">Add your first book</Link>
+          </Button>
+        )}
       </div>
     );
   }

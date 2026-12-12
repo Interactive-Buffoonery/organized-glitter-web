@@ -1,3 +1,4 @@
+import { createLogger } from '@/utils/logger';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
   Collections,
@@ -47,6 +48,7 @@ export interface OverviewSnapshot {
 }
 
 export interface OverviewData {
+  isLibraryEmpty: boolean;
   generatedAt: string;
   items: OverviewFeedItem[];
   snapshot: OverviewSnapshot;
@@ -76,6 +78,7 @@ type ExpandedColoringPageRecord = ColoringPagesResponse & {
 };
 
 const EMPTY_OVERVIEW_DATA: OverviewData = {
+  isLibraryEmpty: false,
   generatedAt: '',
   items: [],
   snapshot: {
@@ -221,6 +224,27 @@ const mapPageToNoteTarget = (page: ExpandedColoringPageRecord): NoteTarget => {
 
 const toNotesFeedTargetKey = (craft: NotesFeedCraft, id: string): NotesFeedTargetKey =>
   `${craft}:${id}`;
+
+const logger = createLogger('OverviewService');
+
+// No activity can also mean everything is on a wishlist, in storage or finished.
+async function isLibraryEmpty(userId: string, diamond: boolean, coloring: boolean) {
+  const options = {
+    filter: pb.filter('user = {:userId}', { userId }),
+    fields: 'id',
+    skipTotal: true,
+  };
+  try {
+    const [kits, books] = await Promise.all([
+      diamond ? pb.collection(Collections.Projects).getList(1, 1, options) : null,
+      coloring ? pb.collection(Collections.ColoringBooks).getList(1, 1, options) : null,
+    ]);
+    return !kits?.items.length && !books?.items.length;
+  } catch (error) {
+    logger.warn('Could not confirm an empty library', error);
+    return false;
+  }
+}
 
 export class OverviewService {
   static empty(): OverviewData {
@@ -420,6 +444,11 @@ export class OverviewService {
 
       return {
         generatedAt: new Date().toISOString(),
+        isLibraryEmpty:
+          items.length === 0 &&
+          completedProjects.totalItems === 0 &&
+          completedPages.totalItems === 0 &&
+          (await isLibraryEmpty(userId, canUseDiamond, canUseColoring)),
         items,
         snapshot: {
           diamondActiveCount: projects.length,

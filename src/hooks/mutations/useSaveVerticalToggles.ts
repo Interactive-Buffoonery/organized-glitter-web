@@ -30,9 +30,9 @@ export const useSaveVerticalToggles = (userId: string | undefined) => {
     mutationFn: saveVerticalToggles,
     mutationKey: ['saveVerticalToggles', userId],
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.dashboardSettings.verticals(variables.userId),
-      });
+      const queryKey = queryKeys.dashboardSettings.verticals(variables.userId);
+      queryClient.setQueryData(queryKey, variables.verticals);
+      void queryClient.invalidateQueries({ queryKey });
       logger.info(`Saved vertical toggles for user ${variables.userId}`);
     },
     onError: (error, variables) => {

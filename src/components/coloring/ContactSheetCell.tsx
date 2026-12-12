@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { cn } from '@/lib/utils';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
@@ -15,6 +15,7 @@ interface ContactSheetCellProps {
   latestPhoto?: string;
   featured?: boolean;
   id?: string;
+  gridView?: { filter: string; expanded: boolean };
 }
 
 export function ContactSheetCell({
@@ -25,8 +26,8 @@ export function ContactSheetCell({
   latestPhoto,
   featured = false,
   id,
+  gridView,
 }: ContactSheetCellProps) {
-  const location = useLocation();
   const hidden = isMysteryBook && !page.revealedSubject?.trim();
   const photo = hidden
     ? undefined
@@ -34,7 +35,7 @@ export function ContactSheetCell({
   return (
     <Link
       id={id}
-      state={id ? { bookGrid: { key: location.key, pageId: page.id } } : undefined}
+      state={gridView ? { bookGrid: { ...gridView, pageId: page.id } } : undefined}
       to={getColoringPageDetailPath(bookId, page.id, returnTo)}
       className={cn(
         'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',

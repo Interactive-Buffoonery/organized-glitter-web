@@ -30,7 +30,8 @@ interface ColoringBookPagesSectionProps {
 const filters = ['All', 'In progress', 'Done', 'Not started'] as const;
 type PageFilter = (typeof filters)[number];
 
-let lastGridView: { entry: string; filter: PageFilter; expanded: boolean } | undefined;
+type GridView = { filter: PageFilter; expanded: boolean; pageId?: string };
+let lastGridView: (GridView & { entry: string }) | undefined;
 
 const matches = (page: ColoringPageDTO, filter: PageFilter) =>
   filter === 'All' ||
@@ -64,12 +65,17 @@ export const ColoringBookPagesSection = ({
   const showPages = !accessFailed && (!error || hasLoadedData);
   const location = useLocation();
   const entry = accountId ? `${accountId}:${location.key}:${book.id}` : undefined;
-  const grid = location.state?.bookGrid as { key: string; pageId: string } | undefined;
-  const returning =
-    accountId && grid && lastGridView?.entry === `${accountId}:${grid.key}:${book.id}`;
-  const savedView =
-    returning || (entry && lastGridView?.entry === entry) ? lastGridView : undefined;
-  const returnPage = useRef(returning ? grid.pageId : undefined);
+  const [view, setView] = useState<GridView>(() => {
+    if (entry && lastGridView?.entry === entry) return lastGridView;
+    const grid = location.state?.bookGrid as GridView | undefined;
+    if (grid && filters.includes(grid.filter) && typeof grid.pageId === 'string') return grid;
+    return { filter: 'All', expanded: false };
+  });
+  const returned = view.pageId ? pages.find(page => page.id === view.pageId) : undefined;
+  const outsideFilter = returned && !matches(returned, view.filter);
+  const filter = outsideFilter ? 'All' : view.filter;
+  const expanded = outsideFilter || view.expanded;
+  const returnPage = useRef(view.pageId);
   useLayoutEffect(() => {
     const id = returnPage.current;
     if (!id || isLoading || !showPages || !pages.length) return;
@@ -79,8 +85,6 @@ export const ColoringBookPagesSection = ({
     });
     return () => cancelAnimationFrame(frame);
   }, [isLoading, showPages, pages.length]);
-  const [filter, setFilter] = useState<PageFilter>(savedView?.filter ?? 'All');
-  const [expanded, setExpanded] = useState(savedView?.expanded ?? false);
   useLayoutEffect(() => {
     if (entry) lastGridView = { entry, filter, expanded };
   }, [entry, filter, expanded]);
@@ -167,7 +171,7 @@ export const ColoringBookPagesSection = ({
                 type="button"
                 variant="ghost"
                 aria-pressed={filter === label}
-                onClick={() => setFilter(label)}
+                onClick={() => setView({ filter: label, expanded })}
                 className={
                   filter === label
                     ? 'bg-foreground text-background hover:bg-foreground hover:text-background min-h-11 shrink-0 rounded-full border px-2.5 text-xs'
@@ -187,8 +191,7 @@ export const ColoringBookPagesSection = ({
                 const pageId = event.target.value;
                 if (!pageId) return;
                 flushSync(() => {
-                  setFilter('All');
-                  setExpanded(true);
+                  setView({ filter: 'All', expanded: true });
                 });
                 focusPage(pageId);
               }}
@@ -215,6 +218,7 @@ export const ColoringBookPagesSection = ({
             <ContactSheetCell
               key={page.id}
               id={`book-grid-page-${page.id}`}
+              gridView={{ filter, expanded }}
               bookId={book.id}
               page={page}
               latestPhoto={latestPhotos[page.id]}
@@ -229,7 +233,7 @@ export const ColoringBookPagesSection = ({
           type="button"
           variant="link"
           className="text-foreground decoration-primary/50 min-h-11 px-0 underline decoration-2 underline-offset-4"
-          onClick={() => setExpanded(true)}
+          onClick={() => setView({ filter, expanded: true })}
         >
           Show all {pages.length} pages
         </Button>

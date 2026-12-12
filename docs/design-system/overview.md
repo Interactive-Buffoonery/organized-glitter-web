@@ -240,15 +240,25 @@ Applies to the kit, coloring book and coloring page detail sidebars.
 - **Touch hides empty rows.** On coarse pointers an empty row is hidden, and one "Add details" link shows when every row is empty. A column of Add links is a column of 44px targets again.
 - **Book exception.** About stays collapsed on desktop so the full-width page grid stays near the top.
 
+## Progress journal
+
+Applies to the progress notes on the kit and coloring page detail pages. Grid view is unchanged.
+
+- **Months get a label and a rule.** A small muted month label with a hairline filling the row, the same as the Notes page. Notes used to run together with nothing marking where a month started.
+- **The date leads.** A bold day number with a muted weekday ("9 Wed"), in Karla. On desktop it sits in a sticky left column; on phones it sits above the note with the menu at the trailing edge.
+- **A photo and its text are one object.** The photo sits on top and the text sits on `bg-card` underneath, sharing one set of rounded corners. Text-only notes stay flat with larger text. Only photo notes get a surface, so photos stand out and text notes stay quiet.
+- **Hairlines between notes.** `border-border/60` with 20px above and below, and none after the last note in a month.
+- **Tried and dropped.** A card around every note and a tinted panel behind text-only notes both made every note the same weight again. No calendar badges, tape, shadows or handwritten dates.
+
 ## Current product surfaces
 
 - Library (`/dashboard`): shared project collection shell with craft segmented control, one craft-specific primary action on desktop, glass filter sidebars on desktop, and flat result grids/lists.
-- Diamond painting detail: photo-led on mobile; title above a main photo/journal column and 320px sticky metadata sidebar on desktop. The sidebar follows Detail sidebars above. Journal dates use Caveat as a scoped exception alongside the single Caveat H1; section headings remain Karla.
+- Diamond painting detail: photo-led on mobile; title above a main photo/journal column and 320px sticky metadata sidebar on desktop. The sidebar follows Detail sidebars and the journal follows Progress journal above.
 - Project edit: opens as a drawer over the detail page rather than a route navigation. Desktop uses a right-side Radix `Sheet`; phones use a vaul `Drawer` at full viewport height. The `/projects/:id/edit` route remains as a direct-link fallback. See `glass.md` for the layout contract.
 - Coloring book edit: follows the same drawer-first pattern from `/coloring/:id`, with `/coloring/:id/edit` preserved as the direct-link fallback. Archive and Delete sit in the drawer footer alongside Cancel and Save changes.
 - Randomizer: wheel-first two-column layout. On phones the numbered wheel and result lead; on desktop the selection list sits on the left with the wheel on the right. Craft mode and status eligibility checkboxes sit above the target list. The wheel uses numbered segments with a text key mapping numbers to target names; it is the only full-palette data-visualization exception and must keep its pattern/key/reduced-motion support. Spin history lives in a collapsible accordion below the wheel.
 - Coloring books: cover-led detail pages with quiet chrome, dense page grids, mystery chips, and inline notes/tags. Publisher and illustrator taxonomy belongs to the coloring vertical, but the page still follows the shared library model.
-- Coloring pages: a flat artwork canvas and progress journal, with a sticky 320px sidebar on desktop. Mobile leads with the photo, then the title, status, dates, colors and mystery reveal, then the journal. The sidebar follows Detail sidebars above. The approved journal uses Caveat dates alongside the single Caveat H1. Page photos preserve the whole artwork by default.
+- Coloring pages: a flat artwork canvas and progress journal, with a sticky 320px sidebar on desktop. Mobile leads with the photo, then the title, status, dates, colors and mystery reveal, then the journal. The sidebar follows Detail sidebars and the journal follows Progress journal above. Page photos preserve the whole artwork by default.
 
 ## Maintenance rules
 

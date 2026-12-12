@@ -88,12 +88,18 @@ Hosted deployment coverage remains `e2e/hosted/authenticated.spec.ts`,
 Both harness inventories explicitly exclude `e2e/screen-review/`. The screen
 atlas remains a separate visual-review tool and is not a CI correctness gate.
 
-For the complete developer Playwright inventory, including all authenticated
-specs and the three screen-review projects, use the disposable harness with
-every project selected:
+For Library and Stats screenshots, run `pnpm qa:screens`. From a clean
+committed checkout on Midnight Pro, use `process-gate pnpm qa:screens`.
+The disposable app uses the checked-in example library, including sample
+artwork. No existing database or hosted login is required. Desktop Chromium
+and 320px WebKit capture light mode. Look for `library.png` and `stats.png`
+under `.tmp/pocketbase-release-qa/<run>/artifacts/test-results/`. Inspect
+the four images before sharing. Keep the rest of the run directory private.
+
+For the public and authenticated developer projects, run:
 
 ```bash
-pnpm qa:release:local -- --project=public --project=authenticated --project=screen-review-desktop --project=screen-review-mobile-chrome --project=screen-review-mobile-safari
+pnpm qa:release:local -- --project=public --project=authenticated
 ```
 
 This uses `playwright.config.ts` against the harness's isolated app and

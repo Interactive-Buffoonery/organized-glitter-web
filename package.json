@@ -68,6 +68,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:report": "playwright show-report",
+    "qa:screens": "node scripts/run-local-release-qa.mjs --project=examples-desktop --project=examples-mobile",
     "qa:release:local": "node scripts/run-local-release-qa.mjs",
     "mobile:ios-sim": "node e2e/screen-review/ios-simulator-review.mjs",
     "deadcode:knip": "VITE_APP_VERSION=deadcode-sweep knip --no-progress --include exports",

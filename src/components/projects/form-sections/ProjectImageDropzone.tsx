@@ -8,6 +8,7 @@ import { dispatchSyntheticChange } from './dispatchSyntheticChange';
 interface ProjectImageDropzoneProps {
   imageUrl?: string;
   isUploading: boolean;
+  cropDisabled?: boolean;
   uploadError?: string | null;
   selectedFileName?: string;
   onImageChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -18,6 +19,7 @@ interface ProjectImageDropzoneProps {
 export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
   imageUrl,
   isUploading,
+  cropDisabled,
   uploadError,
   selectedFileName,
   onImageChange,
@@ -76,9 +78,10 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
                 type="button"
                 variant="glass"
                 size="icon-sm"
-                disabled={isUploading}
+                disabled={isUploading || cropDisabled}
                 onClick={onCropImage}
                 aria-label="Crop image"
+                title="Crop image"
                 className="size-11"
               >
                 <Scissors />

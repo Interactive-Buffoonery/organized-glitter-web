@@ -25,6 +25,9 @@ import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 import { COLORING_COVER_CROP_PRESETS, normalizeImageFile } from '@/utils/image/imagePolicy';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
+import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
+import { notifyError } from '@/lib/notifications';
+import { loadCoverForCrop } from '@/utils/image/imageUtils';
 import { useAuth } from '@/hooks/useAuth';
 import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
 import { useDirtyFormGuard } from '@/hooks/useDirtyFormGuard';
@@ -85,7 +88,6 @@ type ColoringSessionDraft = {
   statusBeforeDateChange: ColoringBookFormValues['status'] | null;
   missingPhoto: boolean;
   cropFile: File | null;
-  cropOpen: boolean;
   baselineRevision?: number;
 };
 
@@ -184,7 +186,6 @@ export function ColoringBookForm({
             statusBeforeDateChange,
             missingPhoto,
             cropFile,
-            cropOpen: isCropDialogOpen,
             baselineRevision:
               expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision,
           }
@@ -193,7 +194,6 @@ export function ColoringBookForm({
       restoredSessionDraft.current = draft;
       setValues(draft.values);
       setCropFile(draft.cropFile);
-      setIsCropDialogOpen(draft.cropOpen);
       setStatusBeforeDateChange(draft.statusBeforeDateChange ?? null);
       setMissingPhoto(draft.missingPhoto ?? false);
     }
@@ -204,9 +204,6 @@ export function ColoringBookForm({
   );
   const [cropFile, setCropFile] = useState<File | null>(
     restoredSessionDraft.current?.cropFile ?? null
-  );
-  const [isCropDialogOpen, setIsCropDialogOpen] = useState(
-    restoredSessionDraft.current?.cropOpen ?? false
   );
   const [restoredCoverImage] = useState(values.coverImage);
   const [initialBookUpdatedAt] = useState(initialBook?.updatedAt);
@@ -246,7 +243,7 @@ export function ColoringBookForm({
     baseline: coloringBookDraftValues(initialValues),
     values: coloringBookDraftValues(
       values,
-      missingPhoto || (isCropDialogOpen && Boolean(cropFile)),
+      missingPhoto || Boolean(cropFile),
       statusBeforeDateChange
     ),
     baselineUpdatedAt: initialBookUpdatedAt,
@@ -296,6 +293,32 @@ export function ColoringBookForm({
   }, [expectedRevisionOverride, saveButtonId]);
   const [fieldErrors, setFieldErrors] = useState<ColoringBookFormFieldErrors>({});
   const [previewUrl, setPreviewUrl] = useState(coverUrl ?? '');
+  const cropSourceUrl = usePrivateFileUrl(coverUrl);
+  const [recropFile, setRecropFile] = useState<File | null>(null);
+  const [loadingCover, setLoadingCover] = useState(false);
+
+  useEffect(() => {
+    if (!loadingCover) return;
+    if (isSaving || !previewUrl || cropFile) {
+      setLoadingCover(false);
+      return;
+    }
+
+    let active = true;
+    void loadCoverForCrop(cropSourceUrl)
+      .then(file => {
+        if (active) setRecropFile(file);
+      })
+      .catch(() => {
+        if (active) notifyError('Could not load image for cropping', 'Please try again.');
+      })
+      .finally(() => {
+        if (active) setLoadingCover(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [cropSourceUrl, loadingCover, isSaving, previewUrl, cropFile]);
 
   useEffect(() => {
     if (!restoredCoverImage) return;
@@ -397,13 +420,12 @@ export function ColoringBookForm({
 
     const normalizedFile = normalizeImageFile(file);
     setCropFile(normalizedFile);
-    setIsCropDialogOpen(true);
   };
 
   const handleRemoveImage = () => {
     setMissingPhoto(false);
     setCropFile(null);
-    setIsCropDialogOpen(false);
+    setRecropFile(null);
     setField('coverImage', null);
     setField('coverImageRemoved', true);
     if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
@@ -546,6 +568,11 @@ export function ColoringBookForm({
             isSubmitting={isSaving}
             onFileChange={handleFileChange}
             onRemoveImage={handleRemoveImage}
+            cropLoading={loadingCover}
+            onCropImage={() => {
+              if (values.coverImage) setRecropFile(values.coverImage);
+              else setLoadingCover(true);
+            }}
           />
           {statusAndTags}
         </aside>
@@ -580,23 +607,22 @@ export function ColoringBookForm({
       ) : null}
 
       <ImageCropDialog
-        open={isCropDialogOpen}
-        file={cropFile}
+        open={Boolean(recropFile ?? cropFile)}
+        file={recropFile ?? cropFile}
         title="Crop your cover"
         aspect={3 / 4}
         outputWidth={900}
         outputHeight={1200}
         presets={COLORING_COVER_CROP_PRESETS}
         defaultPresetId="cover-3-4"
-        onOpenChange={setIsCropDialogOpen}
-        onCropComplete={file => {
-          setCropFile(file);
-          applyCoverImage(file);
+        onOpenChange={open => {
+          if (!open) {
+            setRecropFile(null);
+            setCropFile(null);
+          }
         }}
-        onUseOriginal={file => {
-          setCropFile(file);
-          applyCoverImage(file);
-        }}
+        onCropComplete={applyCoverImage}
+        onUseOriginal={recropFile ? undefined : applyCoverImage}
       />
     </form>
   );

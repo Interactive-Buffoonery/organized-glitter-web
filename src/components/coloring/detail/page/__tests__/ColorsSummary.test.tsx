@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { ColorKey } from '@/services/pocketbase/colorKeys.service';
+import { renderWithProviders } from '@/test-utils';
 import { ColorsSummary } from '../ColorsSummary';
 
 const state = vi.hoisted(() => ({
@@ -20,7 +21,8 @@ const state = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
-vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
+vi.mock('@/hooks/queries/coloring/useColorKeys', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/queries/coloring/useColorKeys')>()),
   useColorKeys: () => ({
     data: state.keysError ? undefined : state.rows,
     isPending: false,
@@ -28,8 +30,10 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
     refetch: () => state.refetch('keys'),
   }),
   useSymbolRequests: () => ({ data: {} }),
+  useColorKeyHistory: () => ({ data: [] }),
 }));
-vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
+vi.mock('@/hooks/queries/coloring/useColorReference', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/queries/coloring/useColorReference')>()),
   useColorReference: (_pageId: string, _userId: string, kind: 'strip' | 'swatch') => ({
     data: state.referenceError ? undefined : kind === 'strip' ? state.reference : state.swatch,
     isPending: false,
@@ -94,6 +98,29 @@ describe('Colors summary', () => {
       expect.stringContaining('/coloring/book-1/pages/page-1/colors')
     );
     expect(screen.queryByRole('link', { name: 'Track the colors used for this page' })).toBeNull();
+  });
+
+  it('reveals the rest of a long palette without opening the editor', async () => {
+    const user = userEvent.setup();
+    state.rows = Array.from({ length: 7 }, (_, i) => key(i, `u:003${i + 1}`, String(450 + i)));
+    renderSummary();
+    expect(screen.queryByText('456')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show all 7 colors' }));
+    expect(screen.getByRole('link', { name: /^Edit .*456/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Show less' }));
+    expect(screen.queryByText('456')).toBeNull();
+  });
+
+  it('opens the selected color for editing from the page summary', async () => {
+    const user = userEvent.setup();
+    await import('../ColorsDrawer');
+    state.rows = [key(1, 'u:0031', '450'), key(2, 'u:0032', '453')];
+    renderWithProviders(
+      <ColorsSummary bookId="book-1" pageId="page-1" returnTo="/dashboard?craft=coloring" />
+    );
+
+    await user.click(screen.getByRole('link', { name: /^Edit .*453/ }));
+    expect(await screen.findByDisplayValue('453')).toBeVisible();
   });
 
   it('shows photos even before any symbols are set up', () => {

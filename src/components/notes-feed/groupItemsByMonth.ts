@@ -1,12 +1,12 @@
 import { formatLocalDate, formatNoteDate } from '@/utils/date/timezoneUtils';
 import type { NotesFeedItem } from '@/hooks/queries/useNotesFeed';
 
-export interface NotesFeedMonthGroup {
+export interface NotesFeedMonthGroup<T = NotesFeedItem> {
   /** Stable `yyyy-MM` key for React lists and grouping. */
   key: string;
   /** Display label, e.g. "May 2026". */
   label: string;
-  items: NotesFeedItem[];
+  items: T[];
 }
 
 export function getNotesMonthAnchorId(monthKey: string): string {
@@ -23,7 +23,7 @@ function monthLabel(key: string): string {
   return formatLocalDate(new Date(year, month - 1, 1), 'MMMM yyyy');
 }
 
-function warnIfItemsAreUnsorted(items: NotesFeedItem[]): void {
+function warnIfItemsAreUnsorted(items: readonly { date: string }[]): void {
   if (!import.meta.env.DEV) return;
 
   for (let index = 1; index < items.length; index += 1) {
@@ -42,10 +42,12 @@ function warnIfItemsAreUnsorted(items: NotesFeedItem[]): void {
  * new bucket whenever the month key changes, so both the group order and the
  * item order within each group are preserved without re-sorting.
  */
-export function groupItemsByMonth(items: NotesFeedItem[]): NotesFeedMonthGroup[] {
+export function groupItemsByMonth<T extends { date: string }>(
+  items: readonly T[]
+): NotesFeedMonthGroup<T>[] {
   warnIfItemsAreUnsorted(items);
 
-  const groups: NotesFeedMonthGroup[] = [];
+  const groups: NotesFeedMonthGroup<T>[] = [];
 
   for (const item of items) {
     const key = monthKey(item.date);

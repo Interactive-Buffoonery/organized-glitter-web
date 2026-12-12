@@ -1,14 +1,7 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
+import { DialogTrigger, DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -70,7 +63,7 @@ function KitRelationRow({
   const missingOption = currentValue !== noSelection && !options.some(o => o.id === currentValue);
   const fallbackLabel = optionsLoading || optionsFailed ? `Saved ${field}` : `Unavailable ${field}`;
   return (
-    <div className="border-border/40 flex min-h-11 items-center justify-between gap-3 border-b py-0.5">
+    <div className="flex min-h-11 items-center justify-between gap-3 py-0.5">
       <dt className="text-muted-foreground shrink-0">{label}</dt>
       <dd className="flex w-full max-w-54 min-w-0 items-center gap-1.5">
         <Select
@@ -103,72 +96,74 @@ function KitRelationRow({
             )}
           </SelectContent>
         </Select>
-        <Dialog open={open} onOpenChange={onOpenChange}>
-          <DialogTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-primary min-h-11 min-w-11 px-1.5 aria-disabled:opacity-50"
-              aria-label={`Add ${field}`}
-              aria-disabled={saving}
-            >
-              Add
-            </Button>
-          </DialogTrigger>
-          <DialogContent layout="keyboard-safe" showCloseButton={!isSubmitting}>
-            <DialogTitle>Add {field}</DialogTitle>
-            <DialogDescription className="sr-only">
-              Add a new {field} to your list and select it for this kit.
-            </DialogDescription>
-            <form
-              onSubmit={event => {
-                event.preventDefault();
-                void save();
-              }}
-              className="space-y-4"
-            >
+        <DetailSheet
+          open={open}
+          onOpenChange={onOpenChange}
+          title={`Add ${field}`}
+          description={`Add a new ${field} to your list and select it for this kit.`}
+          showCloseButton={!isSubmitting}
+          trigger={
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-primary min-h-11 min-w-11 px-1.5 aria-disabled:opacity-50"
+                aria-label={`Add ${field}`}
+                aria-disabled={saving}
+              >
+                Add
+              </Button>
+            </DialogTrigger>
+          }
+        >
+          <form
+            onSubmit={event => {
+              event.preventDefault();
+              void save();
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label htmlFor={inputId}>Name</Label>
+              <Input
+                id={inputId}
+                value={name}
+                onChange={event => setName(event.target.value)}
+                required
+                readOnly={isSubmitting || !!created}
+                className="min-h-11"
+              />
+            </div>
+            {field === 'company' && (
               <div className="space-y-2">
-                <Label htmlFor={inputId}>Name</Label>
+                <Label htmlFor={`${inputId}-website`}>Website URL</Label>
                 <Input
-                  id={inputId}
-                  value={name}
-                  onChange={event => setName(event.target.value)}
-                  required
+                  id={`${inputId}-website`}
+                  type="url"
+                  value={website}
+                  onChange={event => setWebsite(event.target.value)}
                   readOnly={isSubmitting || !!created}
                   className="min-h-11"
                 />
               </div>
-              {field === 'company' && (
-                <div className="space-y-2">
-                  <Label htmlFor={`${inputId}-website`}>Website URL</Label>
-                  <Input
-                    id={`${inputId}-website`}
-                    type="url"
-                    value={website}
-                    onChange={event => setWebsite(event.target.value)}
-                    readOnly={isSubmitting || !!created}
-                    className="min-h-11"
-                  />
-                </div>
-              )}
-              {created && !isSubmitting && (
-                <p role="alert" className="text-destructive-text text-sm">
-                  {created.name} was added to your list. Try saving again to attach it to this kit.
-                </p>
-              )}
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="ghost" className="min-h-11">
-                    {isSubmitting ? 'Close' : 'Cancel'}
-                  </Button>
-                </DialogClose>
-                <Button type="submit" className="min-h-11" disabled={!canSave}>
-                  {saving ? 'Saving...' : 'Save'}
+            )}
+            {created && !isSubmitting && (
+              <p role="alert" className="text-destructive-text text-sm">
+                {created.name} was added to your list. Try saving again to attach it to this kit.
+              </p>
+            )}
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="ghost" className="min-h-11">
+                  {isSubmitting ? 'Close' : 'Cancel'}
                 </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+              </DialogClose>
+              <Button type="submit" className="min-h-11" disabled={!canSave}>
+                {saving ? 'Saving...' : 'Save'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DetailSheet>
       </dd>
     </div>
   );

@@ -8,6 +8,7 @@ import { getColoringPageStatusLabel } from '@/utils/statusColors';
 
 export interface UseColoringPageStatusActionResult {
   isPending: boolean;
+  isSavingStatus: boolean;
   changeStatus: (status: ColoringPageStatus) => Promise<ColoringPageDTO | null>;
 }
 
@@ -54,6 +55,7 @@ export function useColoringPageStatusAction(
 
   return {
     isPending: commandExecutor.isPending,
+    isSavingStatus: commandExecutor.pendingCommand === 'set-status',
     changeStatus,
   };
 }

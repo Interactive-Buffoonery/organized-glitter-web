@@ -8,11 +8,10 @@ import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { formatDateInUserTimezone } from '@/utils/date/timezoneUtils';
 
 import { Button } from '@/components/ui/button';
-import { ImageCropDialog } from '@/components/image/ImageCropDialog';
 import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
 import { Label } from '@/components/ui/label';
 import { useProgressNoteForm } from '@/hooks/useProgressNoteForm';
-import { PROGRESS_NOTE_CROP_PRESETS } from '@/utils/image/imagePolicy';
+import { ProgressNoteCropDialog } from './ProgressNoteForm/ProgressNoteCropDialog';
 
 import { DateInput } from './ProgressNoteForm/DateInput';
 import { ImageUpload } from './ProgressNoteForm/ImageUpload';
@@ -59,19 +58,13 @@ const ProgressNoteForm = ({
   const isDialogSheet = variant === 'dialog-sheet';
 
   const cropDialog = (
-    <ImageCropDialog
-      open={isCropDialogOpen}
-      file={cropFile}
-      title="Crop progress photo"
-      aspect={4 / 3}
-      outputWidth={1200}
-      outputHeight={900}
-      presets={PROGRESS_NOTE_CROP_PRESETS}
-      defaultPresetId="fit-4-3"
-      onOpenChange={setIsCropDialogOpen}
-      onCropComplete={handleCropComplete}
-      onUseOriginal={handleUseOriginalImage}
-      onAfterClose={handleCropDialogClosed}
+    <ProgressNoteCropDialog
+      isCropDialogOpen={isCropDialogOpen}
+      cropFile={cropFile}
+      setIsCropDialogOpen={setIsCropDialogOpen}
+      handleCropComplete={handleCropComplete}
+      handleUseOriginalImage={handleUseOriginalImage}
+      handleCropDialogClosed={handleCropDialogClosed}
     />
   );
 
@@ -135,9 +128,14 @@ const ProgressNoteForm = ({
     </Button>
   );
 
-  if (variant === 'composer') {
+  const isColoringComposer = variant === 'coloring-composer';
+  if (variant === 'composer' || isColoringComposer) {
     return (
-      <form onSubmit={handleSubmit} className="border-border/60 bg-card rounded-xl border p-3">
+      <form
+        aria-label="Add a progress note"
+        onSubmit={handleSubmit}
+        className="border-border/60 bg-card rounded-xl border p-3"
+      >
         {cropDialog}
         <Textarea
           ref={composerInputRef}
@@ -145,7 +143,7 @@ const ProgressNoteForm = ({
           onChange={event => handleContentChange(event.target.value)}
           disabled={areInputsDisabled}
           placeholder="Add a progress note"
-          aria-label="Add a progress note"
+          aria-label={isColoringComposer ? 'Progress note' : 'Add a progress note'}
           className="min-h-20 resize-y border-0 bg-transparent p-1 shadow-none"
         />
         {imageFile && (
@@ -208,7 +206,11 @@ const ProgressNoteForm = ({
               />
             </PopoverContent>
           </Popover>
-          <Button type="submit" className="ml-auto min-h-11" disabled={isFormDisabled}>
+          <Button
+            type="submit"
+            className="ml-auto min-h-11"
+            disabled={isFormDisabled || (isColoringComposer && !content.trim() && !imageFile)}
+          >
             {isCompressing ? 'Preparing photo...' : isSubmitting ? 'Saving...' : 'Save'}
           </Button>
         </div>

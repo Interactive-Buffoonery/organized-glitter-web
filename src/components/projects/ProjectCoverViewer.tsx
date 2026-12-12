@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, Trash2 } from 'lucide-react';
 import ImageGallery from '@/components/projects/ImageGallery';
-import ProjectCoverImageEditor from '@/components/projects/ProjectCoverImageEditor';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import {
   AlertDialog,
@@ -76,7 +75,7 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
   return (
     <div>
       <div
-        className="relative overflow-hidden sm:rounded-2xl"
+        className="relative mx-auto overflow-hidden sm:rounded-2xl max-sm:portrait:max-w-[42svh]"
         onTouchStart={event => {
           touchStartX.current = event.touches[0]?.clientX ?? null;
         }}
@@ -93,6 +92,7 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
           key={active.url}
           imageUrl={active.url}
           alt={isCover ? project.title : `Previous cover of ${project.title}`}
+          naturalPreview
           previewFit="contain"
           size="full"
           overlay={
@@ -103,11 +103,6 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
             )
           }
         />
-        {isCover && (
-          <div className="absolute top-3 right-3">
-            <ProjectCoverImageEditor project={project} />
-          </div>
-        )}
         {canStep && (
           <>
             <Button
@@ -186,9 +181,9 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
         </div>
       )}
 
-      <div className="mt-3 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:px-0">
-        {hasAlbum &&
-          items.map(item => (
+      {hasAlbum && (
+        <div className="mt-3 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:px-0">
+          {items.map(item => (
             <button
               key={item.key}
               type="button"
@@ -212,8 +207,8 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
               />
             </button>
           ))}
-        <ProjectCoverImageEditor project={project} mode="album" />
-      </div>
+        </div>
+      )}
     </div>
   );
 }

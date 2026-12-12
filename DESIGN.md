@@ -437,8 +437,9 @@ The template for pages with a primary action at the bottom (forms, multi-step fl
 
 Coloring page detail uses a flat photo and journal beside a sticky 320px sidebar
 with a 56px gap on desktop. Mobile leads with the photo before its Caveat H1,
-byline and controls. The three-box strip summarizes medium, colors and photos;
-the date line shows set dates and the next missing date. Colors uses a two-column
+byline and labeled status picker. Dates, the progress composer and About rows
+follow the kit layout. Page dates show saved dates and the next missing date.
+Colors uses a two-column
 key with Copy and Edit colors. The approved journal uses Caveat dates on a dashed
 thread as a scoped exception to the single handwritten moment rule.
 

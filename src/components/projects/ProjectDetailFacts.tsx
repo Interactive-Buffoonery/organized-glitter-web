@@ -10,8 +10,14 @@ import { safeKitUrl } from './projectDetailUrl';
 export type KitField =
   'size' | 'totalDiamonds' | 'drillShape' | 'colorCount' | 'kitCategory' | 'sourceUrl';
 
-export function ProjectByline({ project }: { project: ProjectType }) {
-  const href = safeKitUrl(project.sourceUrl);
+export function ProjectByline({
+  project,
+  companyWebsite,
+}: {
+  project: ProjectType;
+  companyWebsite?: string;
+}) {
+  const href = safeKitUrl(companyWebsite);
   return (
     <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-1.5 text-sm">
       {project.company &&
@@ -55,9 +61,13 @@ export function ProjectSpecs({
       key: 'size',
       label: 'size',
       value:
-        project.width || project.height
-          ? `${project.width ?? '?'} × ${project.height ?? '?'} cm`
-          : undefined,
+        project.width && project.height
+          ? `${project.width} × ${project.height} cm`
+          : project.width
+            ? `${project.width} cm wide`
+            : project.height
+              ? `${project.height} cm tall`
+              : undefined,
     },
     { key: 'totalDiamonds', label: 'drills', value: project.totalDiamonds?.toLocaleString() },
     { key: 'colorCount', label: 'colors', value: project.colorCount?.toLocaleString() },
@@ -65,10 +75,7 @@ export function ProjectSpecs({
   return (
     <dl className="text-sm">
       {items.map(({ key, label, value }) => (
-        <div
-          key={key}
-          className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b"
-        >
+        <div key={key} className="flex min-h-11 items-center justify-between gap-4">
           <dt className="text-muted-foreground first-letter:uppercase">{label}</dt>
           <dd className="min-w-0 text-right">
             <Button
@@ -116,10 +123,7 @@ export function ProjectDateRows({
       {dates.map(date => {
         const value = project[date.key];
         return (
-          <div
-            key={date.key}
-            className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b last:border-b-0"
-          >
+          <div key={date.key} className="flex min-h-11 items-center justify-between gap-4">
             <dt className="text-muted-foreground">{date.label}</dt>
             <dd>
               <TimelineDateEditor

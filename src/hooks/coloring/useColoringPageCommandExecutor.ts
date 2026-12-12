@@ -15,6 +15,7 @@ interface ColoringPageCommandFailureOptions {
 
 export interface UseColoringPageCommandExecutorResult {
   isPending: boolean;
+  pendingCommand?: ColoringPageCommand['type'];
   execute: (
     pageId: string,
     command: ColoringPageCommand,
@@ -25,7 +26,7 @@ export interface UseColoringPageCommandExecutorResult {
 export function useColoringPageCommandExecutor(
   surface?: ColoringPageMutationSurface
 ): UseColoringPageCommandExecutorResult {
-  const { mutateAsync, isPending } = useUpdateColoringPage(surface);
+  const { mutateAsync, isPending, variables } = useUpdateColoringPage(surface);
 
   const execute = useCallback(
     async (
@@ -54,5 +55,5 @@ export function useColoringPageCommandExecutor(
     [mutateAsync]
   );
 
-  return { isPending, execute };
+  return { isPending, pendingCommand: isPending ? variables?.command.type : undefined, execute };
 }

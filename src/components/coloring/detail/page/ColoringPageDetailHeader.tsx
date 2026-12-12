@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import {
@@ -13,19 +13,33 @@ export function ColoringPageNavigation({
   nextPage,
   returnTo,
   onEdit,
+  onLogProgress,
 }: {
   book: ColoringBookDTO;
   previousPage: ColoringPageDTO | null;
   nextPage: ColoringPageDTO | null;
   returnTo: string;
   onEdit: () => void;
+  onLogProgress: () => void;
 }) {
+  const { state } = useLocation();
   return (
-    <nav aria-label="Coloring page" className="flex items-center justify-between gap-2">
-      <Button asChild variant="ghost" size="touch" className="min-w-0 shrink justify-start px-2">
-        <Link to={getColoringBookDetailPath(book.id, returnTo)}>
-          <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{book.title}</span>
+    <nav
+      aria-label="Coloring page"
+      className="mx-auto flex max-w-[1200px] items-center justify-between gap-1 px-4 py-3 lg:px-7"
+    >
+      <Button
+        asChild
+        variant="ghost"
+        size="sm"
+        className="min-h-11 min-w-11 shrink max-[480px]:size-11 max-[480px]:p-0"
+      >
+        <Link
+          to={getColoringBookDetailPath(book.id, returnTo)}
+          state={{ bookGrid: state?.bookGrid }}
+        >
+          <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate max-[480px]:sr-only">Back to {book.title}</span>
         </Link>
       </Button>
       <div className="flex shrink-0 items-center">
@@ -39,6 +53,7 @@ export function ColoringPageNavigation({
             <Button key={label} asChild variant="ghost" size="icon-touch">
               <Link
                 to={getColoringPageDetailPath(book.id, page.id, returnTo)}
+                state={{ bookGrid: state?.bookGrid }}
                 aria-label={`${label} coloring page, page ${page.pageNumber}`}
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -57,8 +72,21 @@ export function ColoringPageNavigation({
             </Button>
           )
         )}
-        <Button type="button" variant="ghost" size="touch" className="px-2" onClick={onEdit}>
-          <Pencil className="size-4" aria-hidden="true" />
+        <Button
+          type="button"
+          size="sm"
+          className="min-h-11 max-[360px]:px-2 sm:mx-1.5"
+          onClick={onLogProgress}
+        >
+          Log progress
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 min-w-11 px-2"
+          onClick={onEdit}
+        >
           Edit
         </Button>
       </div>
@@ -75,15 +103,17 @@ export function ColoringPageDetailHeader({
   page: ColoringPageDTO;
   returnTo?: string;
 }) {
+  const { state } = useLocation();
   return (
-    <header className="lg:border-border/60 min-w-0 space-y-2 lg:border-b lg:pb-6">
-      <h1 className="font-handwritten text-4xl leading-tight tracking-tight md:text-5xl">
+    <header className="min-w-0 space-y-2">
+      <h1 className="font-handwritten text-foreground m-0 text-3xl leading-[1.05] tracking-tight break-words md:text-4xl">
         {page.revealedSubject.trim() || `Page ${page.pageNumber}`}
       </h1>
-      <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-sm [overflow-wrap:anywhere]">
         <Link
           to={getColoringBookDetailPath(book.id, returnTo)}
-          className="text-foreground decoration-primary/50 inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4"
+          state={{ bookGrid: state?.bookGrid }}
+          className="text-foreground decoration-primary/50 inline-flex min-h-11 min-w-0 items-center font-semibold underline decoration-2 underline-offset-4"
         >
           {book.title}
         </Link>

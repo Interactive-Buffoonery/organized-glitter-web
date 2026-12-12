@@ -406,20 +406,16 @@ test('returns from nested coloring pages to the original Library entry', async (
   const navigation = page.getByRole('navigation', { name: 'Coloring page' });
   const back = page.getByRole('link', { name: 'Coloring books', exact: true });
   const scrollY = () => page.evaluate(() => window.scrollY);
-  const cases = [{ width: 320, target: navigation }];
+  const backToBook = navigation.getByRole('link', { name: `Back to ${title}`, exact: true });
+  const bookByline = page
+    .locator('header')
+    .filter({
+      has: page.getByRole('heading', { name: 'Page 2', exact: true }),
+    })
+    .getByRole('link', { name: title, exact: true });
+  const cases = [{ width: 320, target: backToBook }];
   if (browserName === 'chromium') {
-    cases.push(
-      {
-        width: 1280,
-        target: page.locator('header').filter({
-          has: page.getByRole('heading', { name: 'Page 2', exact: true }),
-        }),
-      },
-      {
-        width: 1280,
-        target: page.getByRole('complementary', { name: 'Page details' }),
-      }
-    );
+    cases.push({ width: 1280, target: bookByline }, { width: 1280, target: backToBook });
   }
 
   let pageUrl = '';
@@ -438,7 +434,7 @@ test('returns from nested coloring pages to the original Library entry', async (
     await page.getByRole('link', { name: 'Next coloring page, page 2' }).click();
     await expect(page.getByRole('heading', { name: 'Page 2', exact: true })).toBeVisible();
     pageUrl = page.url();
-    await target.getByRole('link', { name: title, exact: true }).click();
+    await target.click();
     await back.click();
     await expect(page).toHaveURL(url => url.pathname + url.search === library);
     await expect(book).toBeFocused();
@@ -460,7 +456,7 @@ test('returns from nested coloring pages to the original Library entry', async (
 
   // A copied page URL carries the filters but has no Library entry to restore.
   await page.goto(pageUrl);
-  await navigation.getByRole('link', { name: title, exact: true }).click();
+  await backToBook.click();
   await back.click();
   await expect(page).toHaveURL(url => url.pathname + url.search === library);
   await expect.poll(scrollY).toBe(0);
@@ -469,7 +465,7 @@ test('returns from nested coloring pages to the original Library entry', async (
   await page.goto('/overview');
   await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
   await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
-  await navigation.getByRole('link', { name: title, exact: true }).click();
+  await backToBook.click();
   await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page).toHaveURL(/\/overview$/);
 });

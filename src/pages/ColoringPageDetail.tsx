@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import type { PhotoRequest } from '@/components/shared/ArtworkActions';
+import { useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ColoringPageCommandPanel } from '@/components/coloring/detail/page/ColoringPageCommandPanel';
@@ -57,7 +58,21 @@ const ColoringPageDetail = () => {
   } = useColoringPageDetailData({ bookId, pageId, userId: user?.id });
   const pageRetry = useDetailRetryState('coloring page', `${pageId}:${location.key}`);
   const pagesRetry = useDetailRetryState('page navigation', `${bookId}:${location.key}`);
+  const progressRegionRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
+  const focusProgressComposer = () => {
+    const field = composerInputRef.current;
+    field?.focus({ preventScroll: true });
+    (field ?? progressRegionRef.current)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  const [photos, setPhotos] = useState<PhotoRequest | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [activePage, setActivePage] = useState(pageId);
+  if (activePage !== pageId) {
+    setActivePage(pageId);
+    setPhotos(null);
+    setEditOpen(false);
+  }
   const [retryError, setRetryError] = useState<unknown>(null);
   const displayedError = error ?? (pageRetry.isRetrying ? retryError : null);
   const failure = displayedError ? ErrorHandler.handleError(displayedError) : null;
@@ -135,15 +150,17 @@ const ColoringPageDetail = () => {
         primary={pageRetry.announcement}
         secondary={pagesRetry.announcement}
       />
-      <section className="container mx-auto space-y-6 px-4 py-6 lg:py-8">
+      <div className="bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md">
         <ColoringPageNavigation
           book={book}
           previousPage={previousPage}
           nextPage={nextPage}
           returnTo={dashboardPath}
           onEdit={() => setEditOpen(true)}
+          onLogProgress={focusProgressComposer}
         />
-
+      </div>
+      <section className="mx-auto max-w-[1200px] space-y-6 px-5 pb-16 lg:px-7 lg:pt-4 lg:pb-20">
         {failure && (
           <ColoringDetailRefreshNotice
             kind="page"
@@ -167,13 +184,15 @@ const ColoringPageDetail = () => {
           />
         )}
 
-        <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-14 lg:gap-y-8">
+        <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-14 lg:gap-y-6">
           <div className="order-2 lg:order-first lg:col-span-2">
             <ColoringPageDetailHeader book={book} page={page} returnTo={dashboardPath} />
           </div>
-          <div className="order-1 -mx-4 min-w-0 lg:col-start-1 lg:row-start-2 lg:mx-0">
+          <div className="order-1 -mx-5 min-w-0 lg:col-start-1 lg:row-start-2 lg:mx-0">
             <ColoringPagePhotoSection
               page={page}
+              request={photos}
+              onOpen={setPhotos}
               pagePhotoUrls={pagePhotoUrls}
               leadPhotoUrl={pagePhotoUrls[0]}
               disabled={photoManager.isPending}
@@ -187,24 +206,28 @@ const ColoringPageDetail = () => {
               onPhotoDelete={photoManager.deletePhoto}
             />
           </div>
-          <div className="order-3 min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:self-start">
-            <ColoringPageCommandPanel
-              page={page}
-              book={book}
-              mediums={mediums}
-              isMediumsLoading={isMediumsLoading}
-              userTimezone={userTimezone}
-              statusAction={statusAction}
-              lifecycleDates={lifecycleDates}
-              mediumSelection={mediumSelection}
-              mysteryReveal={mysteryReveal}
-              returnTo={dashboardPath}
-              editOpen={editOpen}
-              onEditOpenChange={setEditOpen}
+          <ColoringPageCommandPanel
+            key={page.id}
+            page={page}
+            book={book}
+            mediums={mediums}
+            isMediumsLoading={isMediumsLoading}
+            userTimezone={userTimezone}
+            statusAction={statusAction}
+            lifecycleDates={lifecycleDates}
+            mediumSelection={mediumSelection}
+            mysteryReveal={mysteryReveal}
+            returnTo={dashboardPath}
+            editOpen={editOpen}
+            onEditOpenChange={setEditOpen}
+          />
+          <div ref={progressRegionRef} className="order-5 min-w-0 lg:col-start-1 lg:row-start-3">
+            <ColoringPageProgressNotes
+              key={page.id}
+              pageId={page.id}
+              onChoosePhoto={noteId => setPhotos({ mode: 'choose', noteId })}
+              composerInputRef={composerInputRef}
             />
-          </div>
-          <div className="order-4 min-w-0 lg:col-start-1 lg:row-start-3">
-            <ColoringPageProgressNotes key={page.id} pageId={page.id} />
           </div>
         </div>
       </section>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
 import {
   Select,
   SelectContent,
@@ -58,93 +58,91 @@ export default function KitFieldEditor({
     mutation.mutate(input, { onSuccess: onClose });
   };
   return (
-    <Dialog
+    <DetailSheet
+      title={label}
+      description={`Update this kit's ${label.toLowerCase()}.`}
       open
       onOpenChange={open => {
         if (!open && !mutation.isPending) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-sm">
-        <DialogTitle>{label}</DialogTitle>
-        <DialogDescription>Update this kit's {label.toLowerCase()}.</DialogDescription>
-        <form onSubmit={save} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="kit-field-value">{field === 'size' ? 'Width (cm)' : label}</Label>
-            {field === 'drillShape' || field === 'kitCategory' ? (
-              <Select
-                value={value || 'empty'}
-                onValueChange={next => setValue(next === 'empty' ? '' : next)}
-                disabled={mutation.isPending}
-              >
-                <SelectTrigger id="kit-field-value" className="min-h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {field === 'drillShape' && <SelectItem value="empty">Not set</SelectItem>}
-                  {(field === 'drillShape'
-                    ? [
-                        ['round', 'Round'],
-                        ['square', 'Square'],
-                      ]
-                    : [
-                        ['full', 'Full sized kit'],
-                        ['mini', 'Mini kit'],
-                      ]
-                  ).map(([key, text]) => (
-                    <SelectItem key={key} value={key}>
-                      {text}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Input
-                id="kit-field-value"
-                value={value}
-                onChange={event => setValue(event.target.value)}
-                type={numeric ? 'number' : field === 'sourceUrl' ? 'url' : 'text'}
-                min={numeric ? 1 : undefined}
-                step={field === 'size' ? 'any' : 1}
-                disabled={mutation.isPending}
-                className="min-h-11"
-              />
-            )}
-          </div>
-          {field === 'size' && (
-            <div className="space-y-2">
-              <Label htmlFor="kit-height">Height (cm)</Label>
-              <Input
-                id="kit-height"
-                type="number"
-                min="1"
-                step="any"
-                value={height}
-                onChange={event => setHeight(event.target.value)}
-                disabled={mutation.isPending}
-                className="min-h-11"
-              />
-            </div>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11"
-              onClick={onClose}
+      <form onSubmit={save} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="kit-field-value">{field === 'size' ? 'Width (cm)' : label}</Label>
+          {field === 'drillShape' || field === 'kitCategory' ? (
+            <Select
+              value={value || 'empty'}
+              onValueChange={next => setValue(next === 'empty' ? '' : next)}
               disabled={mutation.isPending}
             >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
+              <SelectTrigger id="kit-field-value" className="min-h-11">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {field === 'drillShape' && <SelectItem value="empty">Not set</SelectItem>}
+                {(field === 'drillShape'
+                  ? [
+                      ['round', 'Round'],
+                      ['square', 'Square'],
+                    ]
+                  : [
+                      ['full', 'Full sized kit'],
+                      ['mini', 'Mini kit'],
+                    ]
+                ).map(([key, text]) => (
+                  <SelectItem key={key} value={key}>
+                    {text}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input
+              id="kit-field-value"
+              value={value}
+              onChange={event => setValue(event.target.value)}
+              type={numeric ? 'number' : field === 'sourceUrl' ? 'url' : 'text'}
+              min={numeric ? 1 : undefined}
+              step={field === 'size' ? 'any' : 1}
+              disabled={mutation.isPending}
               className="min-h-11"
-              disabled={mutation.isPending || (field === 'kitCategory' && !value)}
-            >
-              {mutation.isPending ? 'Saving...' : 'Save'}
-            </Button>
+            />
+          )}
+        </div>
+        {field === 'size' && (
+          <div className="space-y-2">
+            <Label htmlFor="kit-height">Height (cm)</Label>
+            <Input
+              id="kit-height"
+              type="number"
+              min="1"
+              step="any"
+              value={height}
+              onChange={event => setHeight(event.target.value)}
+              disabled={mutation.isPending}
+              className="min-h-11"
+            />
           </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11"
+            onClick={onClose}
+            disabled={mutation.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            className="min-h-11"
+            disabled={mutation.isPending || (field === 'kitCategory' && !value)}
+          >
+            {mutation.isPending ? 'Saving...' : 'Save'}
+          </Button>
+        </div>
+      </form>
+    </DetailSheet>
   );
 }

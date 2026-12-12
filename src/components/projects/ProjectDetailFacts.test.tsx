@@ -33,9 +33,10 @@ describe('project detail facts', () => {
     render(<ProjectSpecs project={{ ...project, colorCount: 58 }} onEdit={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Edit 58 colors' })).toBeVisible();
   });
-  it('links the company to the kit and credits the artist', () => {
+  it('links the company to its website separately from the kit and credits the artist', () => {
     render(
       <ProjectByline
+        companyWebsite="https://example.com/studio"
         project={{
           ...project,
           company: 'Diamond Art Club',
@@ -46,12 +47,16 @@ describe('project detail facts', () => {
     );
     expect(screen.getByRole('link', { name: /Diamond Art Club/ })).toHaveAttribute(
       'href',
-      'https://example.com/kit'
+      'https://example.com/studio'
     );
     expect(screen.getByText(/art by Lena/)).toBeVisible();
   });
-  it('uses plain company text when there is no kit URL', () => {
-    render(<ProjectByline project={{ ...project, company: 'Diamond Art Club' }} />);
+  it('keeps the company plain when only the kit has a URL', () => {
+    render(
+      <ProjectByline
+        project={{ ...project, company: 'Diamond Art Club', sourceUrl: 'https://example.com/kit' }}
+      />
+    );
     expect(screen.getByText('Diamond Art Club')).toBeVisible();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });

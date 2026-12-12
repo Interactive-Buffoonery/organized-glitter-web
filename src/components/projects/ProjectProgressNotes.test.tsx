@@ -14,7 +14,6 @@ vi.mock('@/hooks/mutations/useProjectDetailMutations', () => ({
 vi.mock('./ProgressNoteForm', () => ({
   default: () => <textarea placeholder="Add a progress note" />,
 }));
-vi.mock('./ProgressNoteDialog', () => ({ ProgressNoteDialog: () => null }));
 it('keeps the progress composer available while on hold', () => {
   const project: ProjectType = {
     id: 'kit',

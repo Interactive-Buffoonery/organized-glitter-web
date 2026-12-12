@@ -2,14 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ImagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
+import { DialogTrigger } from '@/components/ui/dialog';
 import { captureSessionIdentity } from '@/services/auth/sessionIdentity';
 import { reportPhotoPreparationFailure } from '@/services/photoPreparationAnalytics';
 import { useAuth } from '@/hooks/useAuth';
@@ -241,7 +235,83 @@ function ColorReferenceEditor({
           </Button>
         </p>
       )}
-      <Dialog
+      <DetailSheet
+        title={`Add ${copy.photo}s`}
+        description="Choose photos to preview before saving."
+        trigger={
+          <>
+            {photoCount ? (
+              <div className="space-y-2">
+                {currentImage ? (
+                  <ColorReferenceViewer
+                    {...currentImage}
+                    thumbnail={currentImage.tile}
+                    index={current + 1}
+                    label={copy.photo}
+                  />
+                ) : (
+                  <div aria-hidden="true" className="bg-muted h-56 animate-pulse rounded-md" />
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="text-muted-foreground hover:text-destructive-text min-h-11 px-0"
+                    disabled={disabled || !currentFilename}
+                    aria-label={`Remove ${copy.photo} ${current + 1}`}
+                    onClick={async () => {
+                      if (!currentFilename) return;
+                      if (await confirmDelete(`Remove this ${copy.photo}?`)) {
+                        if (active.current)
+                          void runSave({ action: 'remove', filename: currentFilename }, () => {});
+                      }
+                    }}
+                  >
+                    Remove
+                  </Button>
+                  {addPhotoTrigger()}
+                  {photoCount > 1 ? (
+                    <div className="ml-auto flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-11"
+                        aria-label="Previous photo"
+                        disabled={current === 0}
+                        onClick={() => setShown(current - 1)}
+                      >
+                        <ChevronLeft aria-hidden="true" />
+                      </Button>
+                      <span aria-live="polite" className="text-sm tabular-nums">
+                        {current + 1} of {photoCount}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-11"
+                        aria-label="Next photo"
+                        disabled={current === photoCount - 1}
+                        onClick={() => setShown(current + 1)}
+                      >
+                        <ChevronRight aria-hidden="true" />
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : !query.isPending && !query.isError ? (
+              <div className="bg-muted/30 flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-6 text-center">
+                <div className="space-y-1">
+                  <p className="text-muted-foreground text-sm">{copy.empty}</p>
+                  {copy.hint ? <p className="text-muted-foreground text-sm">{copy.hint}</p> : null}
+                </div>
+                {addPhotoTrigger()}
+              </div>
+            ) : null}
+          </>
+        }
         open={uploadOpen}
         onOpenChange={open => {
           if (!busy.current && !preparing) {
@@ -250,81 +320,7 @@ function ColorReferenceEditor({
           }
         }}
       >
-        {photoCount ? (
-          <div className="space-y-2">
-            {currentImage ? (
-              <ColorReferenceViewer
-                {...currentImage}
-                thumbnail={currentImage.tile}
-                index={current + 1}
-                label={copy.photo}
-              />
-            ) : (
-              <div aria-hidden="true" className="bg-muted h-56 animate-pulse rounded-md" />
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="link"
-                className="text-muted-foreground hover:text-destructive-text min-h-11 px-0"
-                disabled={disabled || !currentFilename}
-                aria-label={`Remove ${copy.photo} ${current + 1}`}
-                onClick={async () => {
-                  if (!currentFilename) return;
-                  if (await confirmDelete(`Remove this ${copy.photo}?`)) {
-                    if (active.current)
-                      void runSave({ action: 'remove', filename: currentFilename }, () => {});
-                  }
-                }}
-              >
-                Remove
-              </Button>
-              {addPhotoTrigger()}
-              {photoCount > 1 ? (
-                <div className="ml-auto flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-11"
-                    aria-label="Previous photo"
-                    disabled={current === 0}
-                    onClick={() => setShown(current - 1)}
-                  >
-                    <ChevronLeft aria-hidden="true" />
-                  </Button>
-                  <span aria-live="polite" className="text-sm tabular-nums">
-                    {current + 1} of {photoCount}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-11"
-                    aria-label="Next photo"
-                    disabled={current === photoCount - 1}
-                    onClick={() => setShown(current + 1)}
-                  >
-                    <ChevronRight aria-hidden="true" />
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ) : !query.isPending && !query.isError ? (
-          <div className="bg-muted/30 flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-6 text-center">
-            <div className="space-y-1">
-              <p className="text-muted-foreground text-sm">{copy.empty}</p>
-              {copy.hint ? <p className="text-muted-foreground text-sm">{copy.hint}</p> : null}
-            </div>
-            {addPhotoTrigger()}
-          </div>
-        ) : null}
-        <DialogContent className="max-h-[85dvh] overflow-y-auto [&>button:last-child]:size-11">
-          <DialogHeader>
-            <DialogTitle>Add {copy.photo}s</DialogTitle>
-            <DialogDescription>Choose photos to preview before saving.</DialogDescription>
-          </DialogHeader>
+        <div className="space-y-4">
           <input
             ref={libraryInput}
             type="file"
@@ -432,8 +428,8 @@ function ColorReferenceEditor({
               {save.isPending ? 'Saving…' : uploadNeedsRetry ? 'Retry photos' : 'Save photos'}
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </DetailSheet>
       {query.data?.notes && !editing && (
         <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">{query.data.notes}</p>
       )}
@@ -444,6 +440,7 @@ function ColorReferenceEditor({
           </label>
           <Textarea
             ref={noteInput}
+            data-color-draft={notes !== baseline.current || undefined}
             id={`color-reference-notes-${kind}`}
             autoCorrect="off"
             autoCapitalize="none"

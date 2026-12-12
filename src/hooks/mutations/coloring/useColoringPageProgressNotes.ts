@@ -1,3 +1,4 @@
+import type { ProgressNoteChanges } from '@/types/project';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -98,17 +99,15 @@ export const useUpdateColoringPageProgressNoteMutation = () => {
     meta: { label: 'coloring_progress_note_update' },
     mutationFn: async ({
       noteId,
-      content,
+      changes,
     }: {
       noteId: string;
       pageId: string;
-      content: MarkdownString;
-    }) => {
-      return ColoringPageProgressNotesService.updateContent(noteId, content);
-    },
-    onSuccess: async (_, { pageId }) => {
+      changes: ProgressNoteChanges;
+    }) => ColoringPageProgressNotesService.update(noteId, changes),
+    onSuccess: async (_, { pageId, changes }) => {
       capture(AnalyticsEvent.COLORING_PAGE_PROGRESS_NOTE_UPDATED);
-      await invalidatePageProgressNotes(queryClient, pageId, false);
+      await invalidatePageProgressNotes(queryClient, pageId, Boolean(changes.date));
 
       notify({
         kind: 'success',

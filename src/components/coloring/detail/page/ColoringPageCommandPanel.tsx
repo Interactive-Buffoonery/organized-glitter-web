@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ColorsSummary } from './ColorsSummary';
 import { DetailSpecStrip } from './DetailSpecStrip';
 import { ColoringPageDateLine } from './ColoringPageDateLine';
@@ -9,14 +8,11 @@ import type { UseColoringPageLifecycleDatesResult } from '@/hooks/coloring/useCo
 import type { UseColoringPageMediumSelectionResult } from '@/hooks/coloring/useColoringPageMediumSelection';
 import type { UseColoringPageMysteryRevealResult } from '@/hooks/coloring/useColoringPageMysteryReveal';
 import type { UseColoringPageStatusActionResult } from '@/hooks/coloring/useColoringPageStatusAction';
-import { useColorKeys } from '@/hooks/queries/coloring/useColorKeys';
-import { useAuth } from '@/hooks/useAuth';
 import { SectionHeading } from '@/components/shared/Section';
 import { MediumPickerInline } from '@/components/coloring/mediums/MediumPickerInline';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import type { ColoringMediumRecord } from '@/types/coloringMedium';
-import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { ColoringPageLifecycleDateSection } from './ColoringPageLifecycleDateSection';
 import { ColoringPageMysteryRevealSection } from './ColoringPageMysteryRevealSection';
@@ -54,8 +50,6 @@ export function ColoringPageCommandPanel({
   const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
     subject: 'page',
   });
-  const { user } = useAuth();
-  const keys = useColorKeys(page.id, user?.id ?? '');
   const [isDatesOpen, setIsDatesOpen] = useState(false);
   const [isMediumsOpen, setIsMediumsOpen] = useState(false);
   const selectedMediums = mediums.filter(medium =>
@@ -64,9 +58,12 @@ export function ColoringPageCommandPanel({
   const today = getCurrentDateInUserTimezone(userTimezone);
   const editDate = () => setIsDatesOpen(true);
   return (
-    <aside className="space-y-6 lg:sticky lg:top-24" aria-label="Page details">
+    <aside
+      className="contents lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block lg:space-y-6 lg:self-start"
+      aria-label="Page details"
+    >
       {dialog}
-      <div className="space-y-3">
+      <div className="order-3 min-w-0">
         <ColoringPageStatusSection
           status={page.status}
           triggerRef={triggerRef}
@@ -76,6 +73,7 @@ export function ColoringPageCommandPanel({
             )
           }
           disabled={statusAction.isPending}
+          saving={statusAction.isSavingStatus}
         />
         <FinishDatePrompt
           key={`${page.id}:${page.status}`}
@@ -88,47 +86,6 @@ export function ColoringPageCommandPanel({
             void lifecycleDates.saveCompletedAt();
           }}
         />
-        <DetailSpecStrip
-          items={[
-            {
-              id: 'medium',
-              label: 'coloring mediums',
-              value: selectedMediums.length
-                ? selectedMediums.map(medium => medium.name).join(', ')
-                : undefined,
-              onClick: () => setIsMediumsOpen(open => !open),
-              expanded: isMediumsOpen,
-              controls: 'coloring-page-mediums',
-            },
-            {
-              id: 'colors',
-              label: 'colors',
-              value: keys.isError
-                ? 'Unavailable'
-                : keys.isPending
-                  ? 'Loading…'
-                  : keys.data?.length
-                    ? String(keys.data.length)
-                    : undefined,
-              onClick: () =>
-                document
-                  .getElementById('page-colors')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-            },
-          ]}
-        />
-        {isMediumsOpen && (
-          <div className="border-border bg-card/60 rounded-lg border p-4">
-            <MediumPickerInline
-              key={page.id}
-              id="coloring-page-mediums"
-              mediums={mediums}
-              isLoading={isMediumsLoading}
-              selection={mediumSelection}
-              onDone={() => setIsMediumsOpen(false)}
-            />
-          </div>
-        )}
         <ColoringPageDateLine
           startedAt={page.startedAt}
           completedAt={page.completedAt}
@@ -139,56 +96,66 @@ export function ColoringPageCommandPanel({
           }
         />
       </div>
-      <section className="border-border/60 hidden space-y-4 border-t pt-6 lg:block">
-        <SectionHeading>About this page</SectionHeading>
-        <dl className="space-y-3 text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Book</dt>
-            <dd className="min-w-0 text-right">
-              <Link
-                className="decoration-primary/50 underline decoration-2 underline-offset-4"
-                to={getColoringBookDetailPath(book.id, returnTo)}
-              >
-                {book.title}
-              </Link>
-            </dd>
-          </div>
-          {book.illustratorName && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Illustrator</dt>
-              <dd className="text-right">{book.illustratorName}</dd>
+      <div className="order-4 min-w-0 space-y-6">
+        <section>
+          <SectionHeading className="mb-3">About this page</SectionHeading>
+          <DetailSpecStrip
+            items={[
+              {
+                id: 'medium',
+                label: 'coloring mediums',
+                value: selectedMediums.length
+                  ? selectedMediums.map(medium => medium.name).join(', ')
+                  : undefined,
+                onClick: () => setIsMediumsOpen(open => !open),
+                expanded: isMediumsOpen,
+                controls: 'coloring-page-mediums',
+              },
+            ]}
+          />
+          {isMediumsOpen && (
+            <div className="border-border bg-card/60 rounded-lg border p-4">
+              <MediumPickerInline
+                key={page.id}
+                id="coloring-page-mediums"
+                mediums={mediums}
+                isLoading={isMediumsLoading}
+                selection={mediumSelection}
+                onDone={() => setIsMediumsOpen(false)}
+              />
             </div>
           )}
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Page</dt>
-            <dd>
-              {page.pageNumber} of {book.totalPages}
-            </dd>
-          </div>
-        </dl>
-      </section>
-      <div id="page-colors" className="scroll-mt-24">
-        <ColorsSummary bookId={book.id} pageId={page.id} returnTo={returnTo} />
-      </div>
-      {book.isMystery && (
-        <div className="border-border/60 border-t pt-6">
-          <ColoringPageMysteryRevealSection
-            page={page}
-            userTimezone={userTimezone}
-            isEditingReveal={mysteryReveal.isEditingReveal}
-            revealedSubject={mysteryReveal.revealedSubject}
-            revealedDate={mysteryReveal.revealedDate}
-            onRevealedDateChange={mysteryReveal.setRevealedDate}
-            onStartEditing={mysteryReveal.startRevealEditing}
-            onCancelEditing={mysteryReveal.cancelRevealEditing}
-            onRevealedSubjectChange={mysteryReveal.setRevealedSubject}
-            onRevealSubmit={mysteryReveal.submitReveal}
-            onClearReveal={mysteryReveal.clearReveal}
-            disabled={mysteryReveal.isPending}
+        </section>
+        <div id="page-colors" className="scroll-mt-[calc(var(--site-header-total-height)+5.5rem)]">
+          <ColorsSummary
+            bookLabel={`${book.title}, page ${page.pageNumber}`}
+            bookId={book.id}
+            pageId={page.id}
+            returnTo={returnTo}
           />
         </div>
-      )}
-      <Dialog
+        {book.isMystery && (
+          <div>
+            <ColoringPageMysteryRevealSection
+              page={page}
+              userTimezone={userTimezone}
+              isEditingReveal={mysteryReveal.isEditingReveal}
+              revealedSubject={mysteryReveal.revealedSubject}
+              revealedDate={mysteryReveal.revealedDate}
+              onRevealedDateChange={mysteryReveal.setRevealedDate}
+              onStartEditing={mysteryReveal.startRevealEditing}
+              onCancelEditing={mysteryReveal.cancelRevealEditing}
+              onRevealedSubjectChange={mysteryReveal.setRevealedSubject}
+              onRevealSubmit={mysteryReveal.submitReveal}
+              onClearReveal={mysteryReveal.clearReveal}
+              disabled={mysteryReveal.isPending}
+            />
+          </div>
+        )}
+      </div>
+      <DetailSheet
+        title={editOpen ? 'Edit page' : 'Page dates'}
+        description="Update this page’s dates and mediums."
         open={editOpen || isDatesOpen}
         onOpenChange={open => {
           if (!open) {
@@ -197,10 +164,7 @@ export function ColoringPageCommandPanel({
           }
         }}
       >
-        <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editOpen ? 'Edit page' : 'Page dates'}</DialogTitle>
-          </DialogHeader>
+        <div className="space-y-6">
           {(editOpen || isDatesOpen) && (
             <ColoringPageLifecycleDateSection
               startedAtValue={lifecycleDates.startedAtValue}
@@ -224,8 +188,8 @@ export function ColoringPageCommandPanel({
               selection={mediumSelection}
             />
           )}
-        </DialogContent>
-      </Dialog>
+        </div>
+      </DetailSheet>
     </aside>
   );
 }

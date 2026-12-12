@@ -47,9 +47,18 @@ const sheetVariants = cva(
 interface SheetContentProps
   extends
     React.ComponentPropsWithRef<typeof SheetPrimitive.Content>,
-    VariantProps<typeof sheetVariants> {}
+    VariantProps<typeof sheetVariants> {
+  showCloseButton?: boolean;
+}
 
-function SheetContent({ side = 'right', className, children, ref, ...props }: SheetContentProps) {
+function SheetContent({
+  side = 'right',
+  showCloseButton = true,
+  className,
+  children,
+  ref,
+  ...props
+}: SheetContentProps) {
   return (
     <SheetPrimitive.Portal>
       <SheetOverlay />
@@ -59,10 +68,15 @@ function SheetContent({ side = 'right', className, children, ref, ...props }: Sh
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="border-border bg-background text-foreground ring-offset-background hover:bg-muted focus:ring-ring absolute top-4 right-4 flex size-8 items-center justify-center rounded-md border shadow-sm transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:pointer-events-none">
-          <X className="size-4" aria-hidden="true" />
-          <span className="sr-only">Close</span>
-        </SheetPrimitive.Close>
+        {showCloseButton && (
+          <SheetPrimitive.Close
+            type="button"
+            className="border-border bg-background text-foreground ring-offset-background hover:bg-muted focus:ring-ring absolute top-4 right-4 flex size-8 items-center justify-center rounded-md border shadow-sm transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:pointer-events-none"
+          >
+            <X className="size-4" aria-hidden="true" />
+            <span className="sr-only">Close</span>
+          </SheetPrimitive.Close>
+        )}
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );

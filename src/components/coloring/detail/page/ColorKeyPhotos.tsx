@@ -11,13 +11,34 @@ const TABS = [
 ] as const;
 
 /** Color strip and swatch photos for a page, one kind at a time. */
-export function ColorKeyPhotos({ pageId }: { pageId: string }) {
+export function ColorKeyPhotos({
+  pageId,
+  initialKind,
+}: {
+  pageId: string;
+  initialKind?: ColorReferenceKind;
+}) {
   const { user } = useAuth();
   if (!user) return null;
-  return <ColorKeyPhotoTabs key={`${user.id}:${pageId}`} pageId={pageId} userId={user.id} />;
+  return (
+    <ColorKeyPhotoTabs
+      key={`${user.id}:${pageId}`}
+      pageId={pageId}
+      userId={user.id}
+      initialKind={initialKind}
+    />
+  );
 }
 
-function ColorKeyPhotoTabs({ pageId, userId }: { pageId: string; userId: string }) {
+function ColorKeyPhotoTabs({
+  pageId,
+  userId,
+  initialKind,
+}: {
+  pageId: string;
+  userId: string;
+  initialKind?: ColorReferenceKind;
+}) {
   const strip = useColorReference(pageId, userId, 'strip');
   const swatch = useColorReference(pageId, userId, 'swatch');
   const counts: Record<ColorReferenceKind, number> = {
@@ -26,7 +47,7 @@ function ColorKeyPhotoTabs({ pageId, userId }: { pageId: string; userId: string 
   };
   // Choose once both kinds load (or wait offline), then keep the tab so later
   // count changes never unmount an editor the user is working in.
-  const [selected, setSelected] = useState<ColorReferenceKind | null>(null);
+  const [selected, setSelected] = useState<ColorReferenceKind | null>(initialKind ?? null);
   const settled = [strip, swatch].every(q => !q.isPending || q.fetchStatus === 'paused');
   if (!selected && settled) {
     setSelected(counts.swatch ? 'swatch' : 'strip');

@@ -382,7 +382,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await expect(
       page.getByRole('button', { name: 'Add coloring mediums', exact: true })
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add page photos', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add a photo', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'add start date', exact: true }).click();
     const dates = page.getByRole('dialog', { name: 'Page dates' });
@@ -409,7 +409,8 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
       '/api/stats/coloring/summary',
       { query: { year } }
     );
-    await page.getByRole('radio', { name: 'Completed', exact: true }).click();
+    await page.getByRole('button', { name: /^Page status:/ }).click();
+    await page.getByRole('button', { name: 'Completed', exact: true }).click();
     await expect
       .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).completed_at)
       .toBe(`${accountDate} 00:00:00.000Z`);
@@ -448,9 +449,10 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await page.getByRole('button', { name: 'Save reveal', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('A sleeping owl');
     const composer = page.getByRole('form', { name: 'Add a progress note', exact: true });
-    await composer
-      .getByRole('textbox', { name: 'Progress note', exact: true })
-      .fill('Finished the leaves with two greens.');
+    await page.getByRole('button', { name: 'Log progress', exact: true }).click();
+    const note = composer.getByRole('textbox', { name: 'Progress note', exact: true });
+    await expect(note).toBeFocused();
+    await note.fill('Finished the leaves with two greens.');
     await composer.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(
       page.getByText('Finished the leaves with two greens.', { exact: true })

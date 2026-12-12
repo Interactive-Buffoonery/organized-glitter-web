@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, type Ref } from 'react';
 import { SectionHeading } from '@/components/shared/Section';
 
-import DetailJournalThread from './detail/page/DetailJournalThread';
+import { DetailProgressFeed } from '@/components/projects/timeline/DetailProgressFeed';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useAddColoringPageProgressNoteMutation,
@@ -10,9 +10,9 @@ import {
   useUpdateColoringPageProgressNoteMutation,
 } from '@/hooks/mutations/coloring/useColoringPageProgressNotes';
 import { useColoringPageProgressNotes } from '@/hooks/queries/coloring/useColoringPageProgressNotes';
-import { ProgressNoteComposer } from './detail/page/ProgressNoteComposer';
+import ProgressNoteForm from '@/components/projects/ProgressNoteForm';
 import type { MarkdownString } from '@/types/markdown';
-import type { ProgressNote } from '@/types/project';
+import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('ColoringPageProgressNotes');
@@ -20,9 +20,15 @@ const COLORING_PROGRESS_NOTE_SKELETON_KEYS = ['first', 'second', 'third'];
 
 interface ColoringPageProgressNotesProps {
   pageId: string;
+  onChoosePhoto?: (noteId: string) => void;
+  composerInputRef?: Ref<HTMLTextAreaElement>;
 }
 
-export function ColoringPageProgressNotes({ pageId }: ColoringPageProgressNotesProps) {
+export function ColoringPageProgressNotes({
+  pageId,
+  composerInputRef,
+  onChoosePhoto,
+}: ColoringPageProgressNotesProps) {
   const { data: pageNotes = [], isLoading, error } = useColoringPageProgressNotes(pageId);
   const addNote = useAddColoringPageProgressNoteMutation();
   const updateNote = useUpdateColoringPageProgressNoteMutation();
@@ -57,9 +63,9 @@ export function ColoringPageProgressNotes({ pageId }: ColoringPageProgressNotesP
     }
   };
 
-  const handleUpdateNote = async (noteId: string, content: MarkdownString) => {
+  const handleUpdateNote = async (noteId: string, changes: ProgressNoteChanges) => {
     try {
-      await updateNote.mutateAsync({ noteId, pageId, content });
+      await updateNote.mutateAsync({ noteId, pageId, changes });
     } catch (error) {
       logger.error('Error updating coloring page progress note:', error);
       throw error;
@@ -112,14 +118,23 @@ export function ColoringPageProgressNotes({ pageId }: ColoringPageProgressNotesP
         </div>
       ) : (
         <div>
-          <ProgressNoteComposer onSubmit={handleAddNote} disabled={addNote.isPending} />
+          <ProgressNoteForm
+            variant="coloring-composer"
+            composerInputRef={composerInputRef}
+            onSubmit={handleAddNote}
+            disabled={addNote.isPending}
+          />
           {progressNotes.length === 0 && (
-            <p className="text-muted-foreground mt-6 text-sm">
+            <p className="text-muted-foreground mt-4 text-sm">
               Photos and notes you log will show up here.
             </p>
           )}
           {progressNotes.length > 0 && (
-            <DetailJournalThread
+            <DetailProgressFeed
+              craft="coloring"
+              choosePhoto={
+                onChoosePhoto ? { label: 'Set as main photo', onChoose: onChoosePhoto } : undefined
+              }
               progressNotes={progressNotes}
               onUpdateProgressNote={handleUpdateNote}
               onDeleteProgressNote={handleDeleteNote}

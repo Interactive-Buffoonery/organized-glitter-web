@@ -35,6 +35,7 @@ export interface Project {
   dateCompleted?: string;
   generalNotes?: string;
   imageUrl?: string;
+  imageFilename?: string;
   /** Raw filenames of past cover photos; resolve via resolveFileUrl() */
   album?: string[];
   sourceUrl?: string;
@@ -50,12 +51,19 @@ export interface Project {
   revision?: number;
 }
 
+export interface ProgressNoteChanges {
+  content?: MarkdownString;
+  date?: string;
+  imageFile?: File;
+}
+
 export interface ProgressNote {
   id: string;
   projectId: string;
   content: MarkdownString;
   date: string;
   imageUrl?: string;
+  imageFilename?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,6 +78,7 @@ export interface ProjectFormValues extends Omit<
   | 'updatedAt'
   | 'revision'
   | 'album'
+  | 'imageFilename'
   | 'companyId'
   | 'artistId'
   | 'progressNotes'

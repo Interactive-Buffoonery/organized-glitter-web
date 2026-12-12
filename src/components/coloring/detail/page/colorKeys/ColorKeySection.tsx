@@ -62,16 +62,24 @@ const useOnline = () =>
     () => true
   );
 
+const rowTarget = (row: ColorKey): EntryTarget => ({
+  row,
+  symbol: row.symbol,
+  position: row.position,
+});
+
 export function ColorKeySection({
   pageId,
   bookLabel = '',
   photos,
+  initialRow,
 }: {
   pageId: string;
   /** Prefills "Book and page" in a symbol request. */
   bookLabel?: string;
   /** Color strip photos and notes, shown under the heading. */
   photos?: ReactNode;
+  initialRow?: ColorKey;
 }) {
   const { user } = useAuth();
   if (!user) return null;
@@ -83,6 +91,7 @@ export function ColorKeySection({
       email={user.email ?? ''}
       bookLabel={bookLabel}
       photos={photos}
+      initialRow={initialRow}
     />
   );
 }
@@ -93,12 +102,14 @@ function ColorKeyEditor({
   email,
   bookLabel,
   photos,
+  initialRow,
 }: {
   pageId: string;
   userId: string;
   email: string;
   bookLabel: string;
   photos: ReactNode;
+  initialRow?: ColorKey;
 }) {
   const query = useColorKeys(pageId, userId);
   const rows = query.data ?? [];
@@ -129,7 +140,9 @@ function ColorKeyEditor({
   const [setupSymbols, setSetupSymbols] = useState<string[]>(DEFAULT_SETUP_SYMBOLS);
   const [off, setOff] = useState<Set<string>>(() => new Set());
   const [picker, setPicker] = useState<'setup' | 'add' | null>(null);
-  const [entry, setEntry] = useState<EntryTarget | null>(null);
+  const [entry, setEntry] = useState<EntryTarget | null>(() =>
+    initialRow ? rowTarget(initialRow) : null
+  );
   const saveOpenEntry = useRef<(() => Promise<boolean>) | null>(null);
   // Moving to another row saves the open one first, so a draft is never dropped silently.
   // Only the latest tap, Cancel, Save, Save and next or Delete decides what opens after a slow save.
@@ -147,12 +160,6 @@ function ColorKeyEditor({
     if (target) setEntry(target);
     else closeEntry();
   };
-  const rowTarget = (row: ColorKey): EntryTarget => ({
-    row,
-    symbol: row.symbol,
-    position: row.position,
-  });
-
   const editingIndex = entry?.row ? rows.findIndex(row => row.id === entry.row?.id) : -1;
   const liveEntry: EntryTarget | null =
     entry?.row && editingIndex >= 0
@@ -315,7 +322,7 @@ function ColorKeyEditor({
     />
   ) : null;
   return (
-    <Section variant="bordered" className="space-y-3" landmark={false}>
+    <Section className="space-y-3" landmark={false}>
       <div className="flex items-center gap-3">
         <SectionHeading id={`color-keys-${pageId}`} tabIndex={-1} className="flex-1 outline-none">
           Color key

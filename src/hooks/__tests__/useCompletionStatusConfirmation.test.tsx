@@ -133,7 +133,7 @@ describe('completion status confirmation', () => {
     expect(save).toHaveBeenCalledExactlyOnceWith('onhold');
   });
 
-  it('focuses the picked page status and blocks another pick during a save', async () => {
+  it('refocuses the page status picker and blocks another pick during a save', async () => {
     const save = vi.fn();
     const Harness = () => {
       const { confirm, dialog, triggerRef } = useCompletionStatusConfirmation();
@@ -144,6 +144,7 @@ describe('completion status confirmation', () => {
             status="completed"
             triggerRef={triggerRef}
             disabled={saving}
+            saving={saving}
             onStatusChange={status => {
               void confirm().then(confirmed => {
                 if (!confirmed) return;
@@ -158,14 +159,17 @@ describe('completion status confirmation', () => {
     };
     render(<Harness />);
     const user = userEvent.setup();
-    const onHold = screen.getByRole('radio', { name: 'On hold' });
-    await user.click(onHold);
+    const trigger = screen.getByRole('button', { name: 'Page status: Completed' });
+    await user.click(trigger);
+    await user.click(await screen.findByRole('button', { name: 'On hold' }));
     await user.click(await screen.findByRole('button', { name: 'Change status' }));
-    await waitFor(() => expect(onHold).toHaveFocus());
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(onHold).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
 
-    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Saving status…');
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog', { name: 'Page status' })).not.toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(save).toHaveBeenCalledExactlyOnceWith('on_hold');
   });

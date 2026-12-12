@@ -135,6 +135,14 @@ function toProgressNoteListItem(record: ProgressNoteRecordWithExpand): ProgressN
 }
 
 export class ProgressNotesService {
+  static async getProjectForNote(userId: string, noteId: string): Promise<string> {
+    const filter = pb.filter('id = {:noteId} && project.user = {:userId}', { noteId, userId });
+    const record = await pb.collection(Collections.ProgressNotes).getFirstListItem(filter, {
+      fields: 'project',
+    });
+    return record.project;
+  }
+
   /** List all progress notes for a project */
   static async listByProject(projectId: string): Promise<ProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
@@ -324,6 +332,7 @@ export class ProgressNotesService {
 
   /** Create a progress note (supports image file upload via FormData) */
   static async create(data: {
+    archiveId?: string;
     project: string;
     content: MarkdownString;
     date: string;
@@ -336,6 +345,7 @@ export class ProgressNotesService {
         date: data.date,
       };
 
+      if (data.archiveId) payload.id = data.archiveId;
       if (data.imageFile) {
         payload.image = data.imageFile;
       }

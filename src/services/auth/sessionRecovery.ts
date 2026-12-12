@@ -537,6 +537,10 @@ export function reportInvalidSession(token: string): void {
   for (const listener of invalidSessionListeners) listener(token);
 }
 
+export function allowInvalidSessionRetry(token: string): void {
+  if (lastReportedToken === token) lastReportedToken = null;
+}
+
 export function subscribeToInvalidSession(listener: (token: string) => void): () => void {
   invalidSessionListeners.add(listener);
   return () => invalidSessionListeners.delete(listener);

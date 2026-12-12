@@ -36,7 +36,7 @@ it('keeps the welcome tour off project pages when navigating away from the dashb
     { initialRoute: '/overview', queryClient }
   );
   act(() => signInForTest('crafter'));
-  await screen.findByRole('dialog', { name: 'Organize both of your crafts' });
+  await screen.findByRole('dialog', { name: 'Welcome to Organized Glitter!' });
 
   await act(() => navigate('/projects/kit'));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

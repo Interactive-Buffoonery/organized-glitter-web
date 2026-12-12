@@ -300,7 +300,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
               size="lg"
               className="text-base pointer-coarse:min-h-11"
             >
-              <Link to="/projects/new">Add New Project</Link>
+              <Link to="/projects/new">Add your first kit</Link>
             </Button>
           ) : getDashboardFilterPanelCount(filters) > 0 ? (
             <Button

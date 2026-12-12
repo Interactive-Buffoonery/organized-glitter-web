@@ -3,7 +3,7 @@ import type {
   ArchiveColoringBook,
   ArchiveColoringPage,
   ArchiveDiamondProject,
-  ArchiveProgressNote,
+  ProgressNoteRestoreRef,
 } from '@/features/import-export/archive/types';
 
 const LEGACY_RECOVERY_STORAGE_PREFIX = 'og:archive-import-recovery:v1';
@@ -642,7 +642,7 @@ export async function fingerprintArchiveManifest(manifestJson: string): Promise<
 export async function deriveArchiveRecordId(
   userId: string,
   archiveFingerprint: string,
-  ref: ArchiveColoringBook['ref'] | ArchiveProgressNote['ref']
+  ref: ArchiveColoringBook['ref'] | ProgressNoteRestoreRef
 ): Promise<string> {
   const identity = `${userId}\0${archiveFingerprint}\0${ref}`;
   return (await fingerprintArchiveManifest(identity)).slice(0, 15);

@@ -1,6 +1,6 @@
 import { preparePhotoFileForUpload } from '@/utils/image/preparePhotoFileForUpload';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
-import type { ArchiveProgressNote, ArchiveImportResult } from './types';
+import type { ArchiveProgressNote, ArchiveImportResult, ProgressNoteRestoreRef } from './types';
 import { sha256Bytes } from './v3/canonical';
 
 export interface SavedProgressNote {
@@ -36,7 +36,7 @@ export async function restoreProgressNotes({
 }: {
   notes: ArchiveProgressNote[];
   existing: SavedProgressNote[];
-  restoreId?: (ref: ArchiveProgressNote['ref']) => Promise<string>;
+  restoreId?: (ref: ProgressNoteRestoreRef) => Promise<string>;
   hasPhoto: (path: string) => boolean;
   loadOriginal: (path: string) => Promise<File | undefined>;
   create: (note: NoteFields, image?: File) => Promise<{ id: string } | void>;
@@ -45,7 +45,7 @@ export async function restoreProgressNotes({
   const available = new Map(existing.map(note => [note.id, note]));
   const planned = [];
   for (const note of notes) {
-    const archiveId = await restoreId?.(note.ref);
+    let archiveId = await restoreId?.(note.ref);
     const missing = note.imagePath && !hasPhoto(note.imagePath);
     const restored = archiveId ? available.get(archiveId) : undefined;
     if (restored) {
@@ -54,16 +54,28 @@ export async function restoreProgressNotes({
         result.skippedRecordCount++;
         continue;
       }
-      // An earlier restore saved only the caption. Keep it and match the photo separately.
     }
     if (missing && !note.content.trim()) {
       result.skippedRecordCount++;
       continue;
     }
-    // A repaired ZIP can supply the missing photo without changing the manifest.
+    // Share recovery IDs with iOS. A missing file leaves the full ID free, but
+    // an older restore may already have used it for just the caption.
+    if (missing || restored) {
+      archiveId = await restoreId?.(`${missing ? 'caption' : 'photo'}:${note.ref}`);
+      const recovery = archiveId ? available.get(archiveId) : undefined;
+      if (recovery) {
+        available.delete(recovery.id);
+        if (missing || recovery.loadImage) {
+          result.skippedRecordCount++;
+          continue;
+        }
+        archiveId = undefined;
+      }
+    }
     planned.push({
       note,
-      archiveId: missing || restored ? undefined : archiveId,
+      archiveId,
       noteKey: noteKeyFor(note, Boolean(note.imagePath) && !missing),
     });
   }

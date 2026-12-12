@@ -56,7 +56,7 @@ import type {
   ArchiveColoringMedium,
   ArchiveColoringPage,
   ArchiveDiamondProject,
-  ArchiveProgressNote,
+  ProgressNoteRestoreRef,
   ArchiveImportResult,
   ArchiveWarning,
   OrganizedGlitterArchiveManifestV1,
@@ -231,7 +231,7 @@ export interface ArchiveImportAdapter {
     albumFiles?: File[]
   ): Promise<{ id: string }>;
   addDiamondTags(projectId: string, tagNames: string[]): Promise<void>;
-  getArchiveProgressNoteId?(ref: ArchiveProgressNote['ref']): Promise<string>;
+  getArchiveProgressNoteId?(ref: ProgressNoteRestoreRef): Promise<string>;
   listDiamondProgressNotes(projectId: string): Promise<SavedProgressNote[]>;
   createDiamondProgressNote: CreateProgressNote;
   listExistingColoringBooks(): Promise<

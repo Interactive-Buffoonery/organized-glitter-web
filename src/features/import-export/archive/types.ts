@@ -44,6 +44,8 @@ export interface ArchiveWarning {
 }
 
 export type ArchiveProgressNote = ArchiveDiamondProgressNote | ArchiveColoringPageProgressNote;
+export type ProgressNoteRestoreRef =
+  ArchiveProgressNote['ref'] | `${'caption' | 'photo'}:${ArchiveProgressNote['ref']}`;
 
 interface ArchiveDiamondProgressNote {
   ref: `project-note:${string}`;

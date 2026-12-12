@@ -26,6 +26,7 @@ type ImageLoadStatus = 'fallback' | 'error' | 'loading' | 'loaded';
 type RenderedImageLoadStatus = Exclude<ImageLoadStatus, 'fallback'>;
 
 interface ImageGalleryProps {
+  dialog?: { open: boolean; onOpenChange: (open: boolean) => void };
   imageUrl: string;
   alt: string;
   instagramStyle?: boolean;
@@ -41,6 +42,7 @@ interface ImageGalleryProps {
 }
 
 const ImageGallery = ({
+  dialog,
   imageUrl,
   alt,
   instagramStyle = false,
@@ -49,7 +51,8 @@ const ImageGallery = ({
   size = 'medium',
   overlay,
 }: ImageGalleryProps) => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const { open, onOpenChange } = dialog ?? { open: localOpen, onOpenChange: setLocalOpen };
   const [retryNonce, setRetryNonce] = useState(0);
   const privateImageUrl = usePrivateFileUrl(imageUrl);
 
@@ -58,7 +61,7 @@ const ImageGallery = ({
   };
 
   return (
-    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <ImageGalleryBody
         key={`${imageUrl}:${retryNonce}`}
         imageUrl={imageUrl}
@@ -71,7 +74,7 @@ const ImageGallery = ({
         overlay={overlay}
         retryNonce={retryNonce}
         onRetry={retry}
-        onClose={() => setIsDialogOpen(false)}
+        onClose={() => onOpenChange(false)}
       />
     </Dialog>
   );

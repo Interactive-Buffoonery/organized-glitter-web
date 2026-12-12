@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import MarkdownContent from '@/components/notes/MarkdownContent';
 import ImageGallery from '@/components/projects/ImageGallery';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { textLinkActionClass } from '@/components/ui/variants';
 import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { cn } from '@/lib/utils';
@@ -40,13 +41,11 @@ export function NotesFeedItem({
   scoped = false,
   onHistory,
   sameDay = false,
-  grid = false,
 }: {
   item: Note;
   scoped?: boolean;
   onHistory?: (note: Note) => void;
   sameDay?: boolean;
-  grid?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { source, imageUrl } = item;
@@ -61,13 +60,11 @@ export function NotesFeedItem({
     <ImageGallery
       imageUrl={imageUrl}
       alt={source.title + ' · ' + formatNoteDate(item.date, 'MMMM d, yyyy')}
-      naturalPreview={!grid}
-      instagramStyle={grid}
+      naturalPreview
       previewFit="cover"
       size="full"
     />
   );
-  if (grid) return photo;
   return (
     <article
       data-node-shape={diamond ? 'diamond' : 'circle'}
@@ -127,5 +124,67 @@ export function NotesFeedItem({
         <p className="text-muted-foreground text-sm">Logged progress on {source.title}</p>
       ) : null}
     </article>
+  );
+}
+
+export function NoteGridPhoto({ item }: { item: Note }) {
+  const [zoomed, setZoomed] = useState(false);
+  const { imageUrl, source } = item;
+  if (!imageUrl) return null;
+  const date = formatNoteDate(item.date, 'MMMM d, yyyy');
+  const label = source.title + ' · ' + date;
+  return (
+    <Dialog
+      onOpenChange={open => {
+        if (!open) setZoomed(false);
+      }}
+    >
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={'Open note · ' + label}
+          className="bg-muted block aspect-square w-full overflow-hidden"
+        >
+          <PrivateFileImage
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover"
+          />
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        onEscapeKeyDown={event => {
+          // The gallery can be visible before it takes over Escape from the note.
+          if (!zoomed) return;
+          event.preventDefault();
+          setZoomed(false);
+        }}
+        className="max-h-[90dvh] w-[calc(100%-1.5rem)] grid-rows-[auto_minmax(0,1fr)] gap-3 rounded-xl p-4 sm:p-5"
+      >
+        <div className="max-h-[25dvh] min-w-0 overflow-y-auto pr-12">
+          <DialogTitle className="wrap-anywhere">
+            <Link to={source.detailUrl} className="hover:text-link hover:underline">
+              {source.title}
+            </Link>
+          </DialogTitle>
+          <div className="text-muted-foreground mt-1 text-sm">
+            <time dateTime={item.date.slice(0, 10)}>{date}</time>
+            {item.kind === 'coloring' && source.pageNumber ? ' · Page ' + source.pageNumber : null}
+          </div>
+        </div>
+        <div className="min-w-0 space-y-3 overflow-y-auto overscroll-contain">
+          <ImageGallery
+            dialog={{ open: zoomed, onOpenChange: setZoomed }}
+            imageUrl={imageUrl}
+            alt={label}
+            previewFit="contain"
+            size="full"
+          />
+          <MarkdownContent content={item.content} />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

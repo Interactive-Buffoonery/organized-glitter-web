@@ -441,9 +441,7 @@ export function FinishList({
             </span>
             <span className="flex flex-col items-end gap-0.5 text-sm max-[575px]:text-[13px] max-[350px]:text-xs">
               <span>{finishStamp(finish.completedOn)}</span>
-              {duration ? (
-                <small className="text-muted-foreground text-[inherit]">{duration}</small>
-              ) : null}
+              {duration ? <span className="text-muted-foreground">{duration}</span> : null}
             </span>
           </li>
         );

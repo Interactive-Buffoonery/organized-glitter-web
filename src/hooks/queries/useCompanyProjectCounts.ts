@@ -15,6 +15,7 @@ export function useCompanyProjectCounts(hasCompanies: boolean) {
       userId,
       freshness: 'frequent',
     }),
+    refetchOnMount: 'always',
     retry: false,
   });
 }

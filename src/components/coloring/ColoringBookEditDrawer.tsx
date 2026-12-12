@@ -32,11 +32,8 @@ import { useFocusAfterEditRecovery } from '@/hooks/useFocusAfterEditRecovery';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import { notify } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
-import type { ColoringBookSubmitValues } from '@/schemas/coloring/coloringBook.schema';
-import { getColoringBookSaveErrorMessage } from '@/components/coloring/getColoringBookSaveErrorMessage';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
-import { hasErrorStatus } from '@/services/errors';
 
 const COLORING_DASHBOARD_PATH = '/dashboard?craft=coloring';
 const FORM_ID = 'coloring-book-edit-drawer-form';
@@ -63,15 +60,12 @@ const ColoringBookEditDrawer = ({
   const bookQuery = useColoringBook(bookId);
   const publishersQuery = useBookPublishers(user?.id);
   const illustratorsQuery = useBookIllustrators(user?.id);
-  const saveEdit = useSaveColoringBookEdit();
   const archiveBook = useUpdateColoringBook();
   const deleteBook = useDeleteColoringBook();
   const createPublisher = useCreateBookPublisher();
   const createIllustrator = useCreateBookIllustrator();
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null);
   const [draftBlocked, setDraftBlocked] = useState(false);
-  const [conflict, setConflict] = useState(false);
-  const [acceptedRevision, setAcceptedRevision] = useState<number | null>(null);
   const draftRetireRef = useRef<(() => void) | null>(null);
   const dismissRef = useRef<(() => boolean) | null>(null);
 
@@ -85,7 +79,13 @@ const ColoringBookEditDrawer = ({
 
   const authReady = initialCheckComplete && !authLoading;
   const book =
-    authReady && user?.id && bookQuery.data?.userId === user.id ? bookQuery.data : undefined;
+    authReady && user?.id && bookQuery.data?.id === bookId && bookQuery.data?.userId === user.id
+      ? bookQuery.data
+      : undefined;
+  const saveEdit = useSaveColoringBookEdit(book, bookQuery.refetch, () => {
+    onSaved?.();
+    onOpenChange(false);
+  });
   const recoverAndFocus = useFocusAfterEditRecovery({
     active: Boolean(isOpen && book && user?.id),
     identity: `${user?.id ?? 'signed-out'}:${bookId ?? ''}`,
@@ -110,54 +110,6 @@ const ColoringBookEditDrawer = ({
 
   const TitleEl = isPhone ? DrawerTitle : SheetTitle;
   const DescriptionEl = isPhone ? DrawerDescription : SheetDescription;
-
-  const handleSubmit = async (
-    values: ColoringBookSubmitValues,
-    onConfirmedSave: () => void,
-    expectedRevision?: number,
-    changedTagIds?: string[]
-  ) => {
-    if (!book) return false;
-
-    try {
-      await saveEdit.saveColoringBookEdit(
-        book,
-        values,
-        onConfirmedSave,
-        expectedRevision ?? book.revision ?? 0,
-        changedTagIds
-      );
-      onSaved?.();
-      onOpenChange(false);
-      return true;
-    } catch (error) {
-      if (hasErrorStatus(error, 409)) {
-        setConflict(true);
-        return false;
-      }
-      notify({
-        kind: 'error',
-        title: 'Could not update coloring book',
-        description: getColoringBookSaveErrorMessage(error),
-      });
-      return false;
-    }
-  };
-
-  const useLatestRevision = async () => {
-    const latest = await bookQuery.refetch();
-    if (latest.isError || !latest.data || latest.data.userId !== user?.id) {
-      notify({
-        kind: 'error',
-        title: 'Could not load latest coloring book',
-        description: 'Your edits are still here. Try again.',
-      });
-      return false;
-    }
-    setAcceptedRevision(latest.data.revision ?? 0);
-    setConflict(false);
-    return true;
-  };
 
   const handleArchive = async () => {
     if (!book) return;
@@ -225,11 +177,11 @@ const ColoringBookEditDrawer = ({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
-        {conflict && book && (
+        {saveEdit.conflict && book && (
           <EditConflictPanel
             itemName="coloring book"
             detailPath={`/coloring/${book.id}`}
-            onUseLatest={() => recoverAndFocus(useLatestRevision)}
+            onUseLatest={() => recoverAndFocus(saveEdit.acceptLatestRevision)}
             focusOnMount
           />
         )}
@@ -242,8 +194,8 @@ const ColoringBookEditDrawer = ({
             layout="drawer"
             showFooter={false}
             initialBook={book}
-            expectedRevisionOverride={acceptedRevision ?? undefined}
-            onSessionDraftConflict={setConflict}
+            expectedRevisionOverride={saveEdit.acceptedRevision}
+            onSessionDraftConflict={saveEdit.setConflict}
             coverUrl={ColoringService.getCoverImageUrl(book)}
             publishers={publishersQuery.data?.items ?? []}
             illustrators={illustratorsQuery.data?.items ?? []}
@@ -251,7 +203,7 @@ const ColoringBookEditDrawer = ({
             submitLabel="Save changes"
             submittingLabel="Saving…"
             onCancel={() => onOpenChange(false)}
-            onSubmit={handleSubmit}
+            onSubmit={saveEdit.handleSubmit}
             onDraftBlockChange={setDraftBlocked}
             draftRetireRef={draftRetireRef}
             dismissRef={dismissRef}

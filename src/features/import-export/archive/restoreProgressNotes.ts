@@ -1,3 +1,4 @@
+import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import { preparePhotoFileForUpload } from '@/utils/image/preparePhotoFileForUpload';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 import type { ArchiveProgressNote, ArchiveImportResult, ProgressNoteRestoreRef } from './types';
@@ -25,9 +26,18 @@ async function digest(file: Blob): Promise<string> {
   return sha256Bytes(new Uint8Array(await file.arrayBuffer()));
 }
 
+function mayHaveSaved(error: unknown): boolean {
+  if (!ErrorHandler.isPocketBaseError(error)) return false;
+  return (
+    error.type === 'network' ||
+    (error.type === 'server' && (error.status ?? 0) >= 500) ||
+    (error.type === 'validation' && Boolean(error.fieldErrors?.id))
+  );
+}
+
 export async function restoreProgressNotes({
   notes,
-  existing,
+  listExisting,
   restoreId,
   hasPhoto,
   loadOriginal,
@@ -35,13 +45,14 @@ export async function restoreProgressNotes({
   result,
 }: {
   notes: ArchiveProgressNote[];
-  existing: SavedProgressNote[];
+  listExisting: () => Promise<SavedProgressNote[]>;
   restoreId?: (ref: ProgressNoteRestoreRef) => Promise<string>;
   hasPhoto: (path: string) => boolean;
   loadOriginal: (path: string) => Promise<File | undefined>;
   create: (note: NoteFields, image?: File) => Promise<{ id: string } | void>;
   result: ArchiveImportResult;
 }): Promise<void> {
+  const existing = await listExisting();
   const available = new Map(existing.map(note => [note.id, note]));
   function take(id?: string) {
     if (!id) return;
@@ -125,14 +136,22 @@ export async function restoreProgressNotes({
       }
     }
     if (original) image ??= await preparePhotoFileForUpload(original);
-    const saved = await create(
-      {
-        content: note.content,
-        date: note.date,
-        archiveId,
-      },
-      image
-    );
+    let saved;
+    try {
+      saved = await create({ content: note.content, date: note.date, archiveId }, image);
+    } catch (error) {
+      // A lost response can trigger a browser retry before this import finishes.
+      // Confirm the write in the same journal without sending another create.
+      if (!archiveId || !mayHaveSaved(error)) throw error;
+      saved = (await listExisting()).find(row => row.id === archiveId);
+      if (!saved || noteKeyFor(saved, Boolean(saved.loadImage)) !== noteKey) throw error;
+      if (image && saved.loadImage) {
+        const hash = await digest(await saved.loadImage());
+        if (hash !== (await digest(image)) && (!original || hash !== (await digest(original)))) {
+          throw error;
+        }
+      }
+    }
     if (saved?.id) result.refMap[note.ref] = saved.id;
     result.createdProgressNoteCount++;
     if (image) result.importedPhotoCount++;

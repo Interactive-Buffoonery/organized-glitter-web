@@ -1053,7 +1053,7 @@ export async function importArchiveBundle(
         const parentId = created.id;
         await restoreProgressNotes({
           notes: project.progressNotes,
-          existing: await adapter.listDiamondProgressNotes(parentId),
+          listExisting: () => adapter.listDiamondProgressNotes(parentId),
           ...journal,
           create: (note, image) => adapter.createDiamondProgressNote(parentId, note, image),
           result,
@@ -1463,7 +1463,7 @@ export async function importArchiveBundle(
           const parentId = createdPage.id;
           await restoreProgressNotes({
             notes: page.progressNotes,
-            existing: await adapter.listColoringPageProgressNotes(parentId),
+            listExisting: () => adapter.listColoringPageProgressNotes(parentId),
             ...journal,
             create: (note, image) => adapter.createColoringPageProgressNote(parentId, note, image),
             result,

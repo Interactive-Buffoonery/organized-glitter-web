@@ -106,17 +106,17 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
 
   const datePurchased = getFieldValue(row, EXPECTED_COLUMNS.datePurchased.aliases);
   if (datePurchased) {
-    project.datePurchased = validateDate(datePurchased);
+    project.datePurchased = getCsvCalendarDay(datePurchased);
   }
 
   const dateStarted = getFieldValue(row, EXPECTED_COLUMNS.dateStarted.aliases);
   if (dateStarted) {
-    project.dateStarted = validateDate(dateStarted);
+    project.dateStarted = getCsvCalendarDay(dateStarted);
   }
 
   const dateCompleted = getFieldValue(row, EXPECTED_COLUMNS.dateCompleted.aliases);
   if (dateCompleted) {
-    project.dateCompleted = validateDate(dateCompleted);
+    project.dateCompleted = getCsvCalendarDay(dateCompleted);
   }
 
   const notes = getTextFieldValue(row, EXPECTED_COLUMNS.generalNotes.aliases);
@@ -155,7 +155,7 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
 
   const dateReceived = getFieldValue(row, EXPECTED_COLUMNS.dateReceived.aliases);
   if (dateReceived) {
-    project.dateReceived = validateDate(dateReceived);
+    project.dateReceived = getCsvCalendarDay(dateReceived);
   }
 
   // Handle tags - parse semicolon-separated tag names
@@ -245,7 +245,7 @@ export const parseCsvToProjects = (
 };
 
 /** Decode like FileReader.readAsText: a UTF-16 byte order mark picks the encoding, otherwise UTF-8. */
-const readCsvText = async (file: File) => {
+export const readCsvText = async (file: File) => {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const encoding =
     bytes[0] === 0xff && bytes[1] === 0xfe
@@ -342,7 +342,7 @@ const isReadableTime = (suffix: string) => {
  * move it and validation can reject impossible dates. Text that cannot be
  * read safely is returned as is, so validation reports it.
  */
-const validateDate = (dateStr: string): string | undefined => {
+export const getCsvCalendarDay = (dateStr: string): string | undefined => {
   if (!dateStr) return undefined;
 
   for (const pattern of DATE_PARTS) {

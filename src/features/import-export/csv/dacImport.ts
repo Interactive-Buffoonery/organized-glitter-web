@@ -1,7 +1,9 @@
 import Papa from 'papaparse';
 
 import type { ProjectCreateDTO } from '@/types/project';
+import { getCsvCalendarDay, readCsvText } from '@/utils/csv/csvImport';
 import { safeDateString } from '@/utils/date/dateHelpers';
+import { parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
 
 const DAC_PRODUCTS_HEADER = 'Products';
 const DAC_DATE_HEADER = 'Date';
@@ -63,6 +65,14 @@ function splitRawProducts(products: string): string[] {
     .filter(Boolean);
 }
 
+function parseOrderDate(value: string): string | undefined {
+  const day = getCsvCalendarDay(value);
+  if (!day || !parseDateOnlyAsLocalDate(day)) return undefined;
+
+  // Only convert timestamps to UTC after checking the original calendar day.
+  return value.includes(':') ? safeDateString(value) || undefined : day;
+}
+
 export function parseDacCsvContent(csvContent: string): DacCsvPreview {
   if (!csvContent.trim()) {
     throw new Error('DAC CSV content is empty');
@@ -92,7 +102,7 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
       return;
     }
 
-    const parsedDate = rawDate ? safeDateString(rawDate) || undefined : undefined;
+    const parsedDate = parseOrderDate(rawDate);
     if (rawDate && !parsedDate) {
       warnings.push({
         row: rowNumber,
@@ -169,8 +179,8 @@ export function markDacDuplicateProjects(
 
 export async function parseDacCsvFile(file: File): Promise<DacCsvPreview> {
   const text =
-    typeof file.text === 'function'
-      ? await file.text()
+    typeof file.arrayBuffer === 'function'
+      ? await readCsvText(file)
       : await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result ?? ''));

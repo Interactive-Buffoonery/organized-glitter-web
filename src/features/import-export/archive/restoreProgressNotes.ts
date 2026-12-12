@@ -29,6 +29,7 @@ export async function restoreProgressNotes({
   notes,
   existing,
   restoreId,
+  hasPhoto,
   loadOriginal,
   create,
   result,
@@ -36,6 +37,7 @@ export async function restoreProgressNotes({
   notes: ArchiveProgressNote[];
   existing: SavedProgressNote[];
   restoreId?: (ref: ArchiveProgressNote['ref']) => Promise<string>;
+  hasPhoto: (path: string) => boolean;
   loadOriginal: (path: string) => Promise<File | undefined>;
   create: (note: NoteFields, image?: File) => Promise<{ id: string } | void>;
   result: ArchiveImportResult;
@@ -48,7 +50,17 @@ export async function restoreProgressNotes({
       result.skippedRecordCount++;
       continue;
     }
-    planned.push({ note, archiveId, noteKey: noteKeyFor(note, Boolean(note.imagePath)) });
+    const missing = note.imagePath && !hasPhoto(note.imagePath);
+    if (missing && !note.content.trim()) {
+      result.skippedRecordCount++;
+      continue;
+    }
+    // A repaired ZIP can supply the missing photo without changing the manifest.
+    planned.push({
+      note,
+      archiveId: missing ? undefined : archiveId,
+      noteKey: noteKeyFor(note, Boolean(note.imagePath) && !missing),
+    });
   }
 
   // Reserve source IDs before a different entry can claim them by content.
@@ -75,10 +87,6 @@ export async function restoreProgressNotes({
   for (const { note, archiveId, noteKey } of pending) {
     const counts = matches.get(noteKey);
     const original = note.imagePath ? await loadOriginal(note.imagePath) : undefined;
-    if (note.imagePath && !original && !note.content.trim()) {
-      result.skippedRecordCount++;
-      continue;
-    }
     let image: File | undefined;
     if (counts?.size) {
       let hash = original ? await digest(original) : '';
@@ -100,7 +108,7 @@ export async function restoreProgressNotes({
       {
         content: note.content,
         date: note.date,
-        archiveId: note.imagePath && !original ? undefined : archiveId,
+        archiveId,
       },
       image
     );

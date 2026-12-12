@@ -854,8 +854,11 @@ export async function importArchiveBundle(
 ): Promise<ArchiveImportResult> {
   const extractionBudget = { expandedBytes: 0 };
   const warnings = [...bundle.warnings];
-  const loadOriginal = (path: string) =>
-    readPhotoFile(bundle.zip, path, warnings, extractionBudget);
+  const journal = {
+    restoreId: adapter.getArchiveProgressNoteId,
+    hasPhoto: (path: string) => Boolean(bundle.zip.file(path)),
+    loadOriginal: (path: string) => readPhotoFile(bundle.zip, path, warnings, extractionBudget),
+  };
   const result: ArchiveImportResult = {
     success: true,
     createdProjectCount: 0,
@@ -1051,8 +1054,7 @@ export async function importArchiveBundle(
         await restoreProgressNotes({
           notes: project.progressNotes,
           existing: await adapter.listDiamondProgressNotes(parentId),
-          restoreId: adapter.getArchiveProgressNoteId,
-          loadOriginal,
+          ...journal,
           create: (note, image) => adapter.createDiamondProgressNote(parentId, note, image),
           result,
         });
@@ -1462,8 +1464,7 @@ export async function importArchiveBundle(
           await restoreProgressNotes({
             notes: page.progressNotes,
             existing: await adapter.listColoringPageProgressNotes(parentId),
-            restoreId: adapter.getArchiveProgressNoteId,
-            loadOriginal,
+            ...journal,
             create: (note, image) => adapter.createColoringPageProgressNote(parentId, note, image),
             result,
           });

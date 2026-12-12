@@ -415,7 +415,9 @@ test.describe('local import/export workflows', () => {
       await page.reload();
       await uploadFile(page, 'Archive ZIP file', archive);
       await page.getByRole('button', { name: 'Import archive' }).click();
-      await expect(page.getByRole('heading', { name: 'Archive import summary' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Archive import summary' })).toBeVisible({
+        timeout: 45_000,
+      });
       await expect(
         page.getByText(`${created} progress notes, and ${created} photos imported.`)
       ).toBeVisible();

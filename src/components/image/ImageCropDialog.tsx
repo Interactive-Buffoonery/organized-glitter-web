@@ -27,7 +27,7 @@ interface ImageCropDialogProps {
   defaultPresetId?: string;
   onOpenChange: (open: boolean) => void;
   onCropComplete: (file: File) => void;
-  onUseOriginal: (file: File) => void;
+  onUseOriginal?: (file: File) => void;
   onAfterClose?: () => void;
 }
 
@@ -160,7 +160,7 @@ export function ImageCropDialog({
   );
 
   const handleUseOriginal = useCallback(() => {
-    if (!file) return;
+    if (!file || !onUseOriginal) return;
 
     onUseOriginal(file);
     handleOpenChange(false);
@@ -313,14 +313,16 @@ export function ImageCropDialog({
           >
             Cancel
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleUseOriginal}
-            disabled={!file || isProcessing}
-          >
-            Skip crop
-          </Button>
+          {onUseOriginal && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleUseOriginal}
+              disabled={!file || isProcessing}
+            >
+              Skip crop
+            </Button>
+          )}
           <Button
             type="button"
             onClick={handleCropConfirm}

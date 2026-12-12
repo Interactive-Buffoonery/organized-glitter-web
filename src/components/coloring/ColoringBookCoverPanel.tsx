@@ -1,6 +1,6 @@
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import type { ChangeEvent } from 'react';
-import { X } from 'lucide-react';
+import { Scissors, X } from 'lucide-react';
 import { CoverDropzone } from '@/components/image/CoverDropzone';
 import { dispatchSyntheticChange } from '@/components/projects/form-sections/dispatchSyntheticChange';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,8 @@ interface ColoringBookCoverPanelProps {
   isSubmitting: boolean;
   onFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onRemoveImage: () => void;
+  onCropImage: () => void;
+  cropLoading: boolean;
 }
 
 export function ColoringBookCoverPanel({
@@ -22,6 +24,8 @@ export function ColoringBookCoverPanel({
   isSubmitting,
   onFileChange,
   onRemoveImage,
+  onCropImage,
+  cropLoading,
 }: ColoringBookCoverPanelProps) {
   return (
     <Section label="Cover" flush="lg">
@@ -37,17 +41,31 @@ export function ColoringBookCoverPanel({
                 alt=""
                 className="aspect-[3/4] w-full object-cover"
               />
-              <Button
-                type="button"
-                variant="glass-destructive"
-                size="icon-sm"
-                className="absolute top-2 right-2 size-11"
-                onClick={onRemoveImage}
-                disabled={isSubmitting}
-                aria-label="Remove cover image"
-              >
-                <X className="size-4" />
-              </Button>
+              <div className="absolute top-2 right-2 flex gap-2">
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="icon-sm"
+                  className="size-11"
+                  onClick={onCropImage}
+                  disabled={isSubmitting || cropLoading}
+                  aria-label="Crop cover image"
+                  title="Crop cover image"
+                >
+                  <Scissors />
+                </Button>
+                <Button
+                  type="button"
+                  variant="glass-destructive"
+                  size="icon-sm"
+                  className="size-11"
+                  onClick={onRemoveImage}
+                  disabled={isSubmitting}
+                  aria-label="Remove cover image"
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
             </div>
             <Label
               htmlFor="coloring-cover"

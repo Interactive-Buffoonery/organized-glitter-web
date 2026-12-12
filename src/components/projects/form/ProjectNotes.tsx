@@ -1,3 +1,4 @@
+import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 import { useState } from 'react';
 import { createLogger } from '@/utils/logger';
 import FormField from './FormField';
@@ -65,6 +66,7 @@ const ProjectNotes = ({
   const [restoredNotes] = useState(restored);
   const [isEditing, setIsEditing] = useState(restoredNotes !== undefined);
   const [editableNotes, setEditableNotes] = useState(restoredNotes ?? notes ?? '');
+  const [expanded, setExpanded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Form-mode (controlled by parent)
@@ -160,25 +162,40 @@ const ProjectNotes = ({
   }
 
   if (variant === 'pinned') {
+    const long = extractVisibleNoteText(notes).length > 200 || notes.split('\n').length > 5;
     return (
       <div className="relative text-sm">
         <button
           type="button"
           onClick={handleEdit}
-          aria-label="Edit notes"
-          className={`${TEXT_LINK_CLASSES} absolute -top-12 right-0 min-h-11 px-2`}
+          aria-label={notes.trim() ? 'Edit notes' : 'Add note'}
+          className={
+            notes.trim()
+              ? `${TEXT_LINK_CLASSES} absolute -top-12 right-0 min-h-11 px-2`
+              : `${TEXT_LINK_CLASSES} min-h-11`
+          }
         >
-          Edit
+          {notes.trim() ? 'Edit' : 'Add note'}
         </button>
         {hasLegacyHtml ? (
           legacyMessage
         ) : notes.trim() ? (
-          <MarkdownContent content={notes} />
-        ) : (
-          <p className="text-muted-foreground">
-            {emptyPlaceholder || 'Add a note about this kit.'}
-          </p>
-        )}
+          <>
+            <div className={long && !expanded ? 'line-clamp-5' : undefined}>
+              <MarkdownContent content={notes} className="text-sm" />
+            </div>
+            {long && (
+              <button
+                type="button"
+                className={`${TEXT_LINK_CLASSES} min-h-11`}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? 'Show less' : 'Show more'}
+              </button>
+            )}
+          </>
+        ) : null}
       </div>
     );
   }

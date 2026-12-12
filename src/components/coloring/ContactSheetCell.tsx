@@ -29,7 +29,7 @@ export function ContactSheetCell({
   const hidden = isMysteryBook && !page.revealedSubject?.trim();
   const photo = hidden
     ? undefined
-    : ColoringService.getPagePhotoUrls(page, '320x420')[0] || latestPhoto;
+    : ColoringService.getPagePhotoUrls(page, '480x600f')[0] || latestPhoto;
   return (
     <Link
       id={id}

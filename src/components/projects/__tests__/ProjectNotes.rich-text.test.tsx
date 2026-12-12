@@ -34,9 +34,9 @@ vi.mock('@/components/notes/RichTextEditor.lazy', () => ({
 afterEach(clearSessionDrafts);
 
 describe('ProjectNotes rich text', () => {
-  it('shows the pinned empty prompt for whitespace notes', () => {
+  it('offers to add a note for whitespace notes', () => {
     render(<ProjectNotes notes={'  \n '} variant="pinned" />);
-    expect(screen.getByText('Add a note about this kit.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add note' })).toBeInTheDocument();
   });
 
   it('explains legacy HTML in the pinned project note', () => {

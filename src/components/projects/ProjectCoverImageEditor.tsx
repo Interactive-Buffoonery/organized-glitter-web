@@ -117,7 +117,7 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
       {isAlbum ? (
         <button
           type="button"
-          className="border-border text-muted-foreground hover:border-primary hover:text-primary focus-visible:ring-ring flex size-14 shrink-0 items-center justify-center rounded-lg border-2 border-dashed transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
+          className="text-primary focus-visible:ring-ring flex min-h-11 items-center gap-1 text-sm font-medium focus-visible:ring-2 disabled:opacity-50"
           aria-label={buttonLabel}
           title={buttonLabel}
           disabled={isSubmitting}
@@ -128,6 +128,7 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
           ) : (
             <ImagePlus className="size-5" />
           )}
+          Add photo
         </button>
       ) : (
         <Button

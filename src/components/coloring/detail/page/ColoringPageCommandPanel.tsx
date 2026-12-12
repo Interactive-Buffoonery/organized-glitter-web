@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ColorsSummary } from './ColorsSummary';
 import { DetailSpecStrip } from './DetailSpecStrip';
 import { ColoringPageDateLine } from './ColoringPageDateLine';
@@ -9,14 +8,11 @@ import type { UseColoringPageLifecycleDatesResult } from '@/hooks/coloring/useCo
 import type { UseColoringPageMediumSelectionResult } from '@/hooks/coloring/useColoringPageMediumSelection';
 import type { UseColoringPageMysteryRevealResult } from '@/hooks/coloring/useColoringPageMysteryReveal';
 import type { UseColoringPageStatusActionResult } from '@/hooks/coloring/useColoringPageStatusAction';
-import { useColorKeys } from '@/hooks/queries/coloring/useColorKeys';
-import { useAuth } from '@/hooks/useAuth';
 import { SectionHeading } from '@/components/shared/Section';
 import { MediumPickerInline } from '@/components/coloring/mediums/MediumPickerInline';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DetailSheet } from '@/components/shared/DetailSheet';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import type { ColoringMediumRecord } from '@/types/coloringMedium';
-import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { ColoringPageLifecycleDateSection } from './ColoringPageLifecycleDateSection';
 import { ColoringPageMysteryRevealSection } from './ColoringPageMysteryRevealSection';
@@ -54,8 +50,6 @@ export function ColoringPageCommandPanel({
   const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
     subject: 'page',
   });
-  const { user } = useAuth();
-  const keys = useColorKeys(page.id, user?.id ?? '');
   const [isDatesOpen, setIsDatesOpen] = useState(false);
   const [isMediumsOpen, setIsMediumsOpen] = useState(false);
   const selectedMediums = mediums.filter(medium =>
@@ -65,7 +59,7 @@ export function ColoringPageCommandPanel({
   const editDate = () => setIsDatesOpen(true);
   return (
     <aside
-      className="contents lg:sticky lg:top-[calc(var(--site-header-total-height)+5.5rem)] lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block lg:space-y-6 lg:self-start"
+      className="contents lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block lg:space-y-6 lg:self-start"
       aria-label="Page details"
     >
       {dialog}
@@ -102,8 +96,8 @@ export function ColoringPageCommandPanel({
           }
         />
       </div>
-      <div className="order-5 min-w-0 space-y-6">
-        <section className="border-border/60 border-t pt-6">
+      <div className="order-4 min-w-0 space-y-6">
+        <section>
           <SectionHeading className="mb-3">About this page</SectionHeading>
           <DetailSpecStrip
             items={[
@@ -116,21 +110,6 @@ export function ColoringPageCommandPanel({
                 onClick: () => setIsMediumsOpen(open => !open),
                 expanded: isMediumsOpen,
                 controls: 'coloring-page-mediums',
-              },
-              {
-                id: 'colors',
-                label: 'colors',
-                value: keys.isError
-                  ? 'Unavailable'
-                  : keys.isPending
-                    ? 'Loading…'
-                    : keys.data?.length
-                      ? String(keys.data.length)
-                      : undefined,
-                onClick: () =>
-                  document
-                    .getElementById('page-colors')
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
               },
             ]}
           />
@@ -146,39 +125,17 @@ export function ColoringPageCommandPanel({
               />
             </div>
           )}
-          <dl className="hidden text-sm lg:block">
-            <div className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b last:border-b-0">
-              <dt className="text-muted-foreground">Book</dt>
-              <dd className="min-w-0 text-right [overflow-wrap:anywhere]">
-                <Link
-                  className="decoration-primary/50 underline decoration-2 underline-offset-4"
-                  to={getColoringBookDetailPath(book.id, returnTo)}
-                >
-                  {book.title}
-                </Link>
-              </dd>
-            </div>
-            {book.illustratorName && (
-              <div className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b last:border-b-0">
-                <dt className="text-muted-foreground">Illustrator</dt>
-                <dd className="min-w-0 text-right [overflow-wrap:anywhere]">
-                  {book.illustratorName}
-                </dd>
-              </div>
-            )}
-            <div className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b last:border-b-0">
-              <dt className="text-muted-foreground">Page</dt>
-              <dd>
-                {page.pageNumber} of {book.totalPages}
-              </dd>
-            </div>
-          </dl>
         </section>
         <div id="page-colors" className="scroll-mt-[calc(var(--site-header-total-height)+5.5rem)]">
-          <ColorsSummary bookId={book.id} pageId={page.id} returnTo={returnTo} />
+          <ColorsSummary
+            bookLabel={`${book.title}, page ${page.pageNumber}`}
+            bookId={book.id}
+            pageId={page.id}
+            returnTo={returnTo}
+          />
         </div>
         {book.isMystery && (
-          <div className="border-border/60 border-t pt-6">
+          <div>
             <ColoringPageMysteryRevealSection
               page={page}
               userTimezone={userTimezone}
@@ -196,7 +153,9 @@ export function ColoringPageCommandPanel({
           </div>
         )}
       </div>
-      <Dialog
+      <DetailSheet
+        title={editOpen ? 'Edit page' : 'Page dates'}
+        description="Update this page’s dates and mediums."
         open={editOpen || isDatesOpen}
         onOpenChange={open => {
           if (!open) {
@@ -205,10 +164,7 @@ export function ColoringPageCommandPanel({
           }
         }}
       >
-        <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editOpen ? 'Edit page' : 'Page dates'}</DialogTitle>
-          </DialogHeader>
+        <div className="space-y-6">
           {(editOpen || isDatesOpen) && (
             <ColoringPageLifecycleDateSection
               startedAtValue={lifecycleDates.startedAtValue}
@@ -232,8 +188,8 @@ export function ColoringPageCommandPanel({
               selection={mediumSelection}
             />
           )}
-        </DialogContent>
-      </Dialog>
+        </div>
+      </DetailSheet>
     </aside>
   );
 }

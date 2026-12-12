@@ -306,6 +306,7 @@ function EntryForm({
     // Escape closes the form the way it closes a dialog.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <form
+      data-color-draft={changed || busy || undefined}
       aria-label={label}
       onSubmit={onSubmit}
       onKeyDown={event => {

@@ -1,17 +1,6 @@
-/**
- * @fileoverview Project detail view component
- *
- * Editorial / airy layout: sticky meta sidebar on the right (desktop) or a
- * quiet inset list above the timeline (mobile). Whitespace separates regions
- * instead of stacked cards. iOS / macOS reading rhythm: hairline dividers
- * between rows, hover-revealed pencils.
- *
- * @author serabi
- * @since 2025-07-02
- */
-
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
-import { useState, useCallback, useRef, type RefObject } from 'react';
+import { ArtworkActions, type PhotoRequest } from '@/components/shared/ArtworkActions';
+import { lazy, Suspense, useState, useCallback, useRef, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -42,6 +31,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { PocketBaseUser } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+
+const KitPhotos = lazy(() => import('./KitPhotos'));
 
 interface ProjectDetailViewProps {
   project: ProjectType & {
@@ -134,9 +125,15 @@ const ProjectDeleteDialog = ({
   </AlertDialog>
 );
 
-const ProjectHeroImage = ({ project }: { project: ProjectType }) => (
-  <div className="relative mx-auto w-full sm:max-w-[480px]">
-    {!project.imageUrl && (
+const ProjectHeroImage = ({
+  project,
+  onOpen,
+}: {
+  project: ProjectType;
+  onOpen: (request: PhotoRequest) => void;
+}) => (
+  <div className="relative mx-auto w-full sm:max-w-[600px]">
+    {!project.imageUrl && !project.album?.length && (
       <div className="bg-card border-border mb-3 flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
         <div className="flex max-w-[280px] flex-col items-center gap-4 text-center">
           <p className="text-foreground text-lg font-semibold">No cover photo yet</p>
@@ -144,7 +141,8 @@ const ProjectHeroImage = ({ project }: { project: ProjectType }) => (
         </div>
       </div>
     )}
-    <ProjectCoverViewer project={project} />
+    <ProjectCoverViewer key={project.imageUrl} project={project} />
+    <ArtworkActions kind="kit" onOpen={onOpen} />
   </div>
 );
 
@@ -179,6 +177,7 @@ const ProjectDetailView = ({
   savingStatus = false,
   user,
 }: ProjectDetailViewProps) => {
+  const [photos, setPhotos] = useState<PhotoRequest | null>(null);
   const relationEditors = useProjectKitRelations(project.id);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -220,8 +219,8 @@ const ProjectDetailView = ({
   }, [hasReturnEntry, navigate]);
 
   const note = (
-    <section className="group/notes border-border/60 border-t pt-6">
-      <SectionHeading className="mb-3">Note</SectionHeading>
+    <section className="group/notes min-w-0">
+      <SectionHeading className="mb-3 pr-14">Notes about this kit</SectionHeading>
       <ProjectNotes
         notes={project.generalNotes || ''}
         sessionDraftKey={sessionDraftKeys.projectNotes(project.id)}
@@ -229,7 +228,7 @@ const ProjectDetailView = ({
         onSave={onUpdateNotes}
         readOnly={isSubmitting}
         variant="pinned"
-        emptyPlaceholder="Keep a note about this kit."
+        placeholder="Add a note about this kit…"
       />
     </section>
   );
@@ -296,74 +295,61 @@ const ProjectDetailView = ({
         </div>
       </div>
 
-      {isMobile ? (
-        <div className="pb-16">
-          <ProjectHeroImage project={project} />
-          <div className="space-y-6 px-5 pt-6">
-            <ProjectTitleBlock project={project} />
-            <ProjectStatusSummary
-              key={project.id}
-              project={project}
-              statusTriggerRef={statusTriggerRef}
-              onStatusChange={onStatusChange}
-              disabled={isSubmitting}
-              savingStatus={savingStatus}
-            />
-            <div ref={progressRegionRef} className="border-border/60 border-t pt-5">
-              <ProjectProgressNotes
-                project={project}
-                key={project.id}
-                composerInputRef={composerInputRef}
-              />
-            </div>
-            <ProjectKitAbout
-              disabled={isSubmitting}
-              project={project}
-              relationEditors={relationEditors}
-            />
-            <ProjectKitTags project={project} />
-            {note}
-          </div>
+      <div
+        className={cn(
+          'mx-auto grid max-w-[1200px] items-start gap-y-5',
+          isMobile ? 'px-5 pb-16' : 'grid-cols-[minmax(0,1fr)_320px] gap-x-14 px-7 pt-4 pb-20'
+        )}
+      >
+        <div className={isMobile ? '-mx-5 -mb-2' : 'col-start-1 row-start-2 min-w-0'}>
+          <ProjectHeroImage project={project} onOpen={setPhotos} />
         </div>
-      ) : (
-        <div className="mx-auto max-w-[1200px] px-7 pt-4 pb-20">
-          <header className="border-border/60 mb-5 border-b pb-4">
-            <ProjectTitleBlock project={project} />
-          </header>
-          <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-14">
-            <div className="min-w-0">
-              <div className="mb-6">
-                <ProjectHeroImage project={project} />
-              </div>
-              <div ref={progressRegionRef}>
-                <ProjectProgressNotes
-                  project={project}
-                  key={project.id}
-                  composerInputRef={composerInputRef}
-                />
-              </div>
-              <div className="mt-6">{note}</div>
-            </div>
-            <aside className="sticky top-[calc(var(--site-header-total-height)+5.5rem)] space-y-6 self-start">
-              <ProjectStatusSummary
-                key={project.id}
-                project={project}
-                statusTriggerRef={statusTriggerRef}
-                onStatusChange={onStatusChange}
-                disabled={isSubmitting}
-                savingStatus={savingStatus}
-              />
-              <ProjectKitAbout
-                disabled={isSubmitting}
-                project={project}
-                relationEditors={relationEditors}
-              />
-              <ProjectKitTags project={project} />
-            </aside>
-          </div>
+        <header className={cn('min-w-0', !isMobile && 'col-span-2 row-start-1')}>
+          <ProjectTitleBlock project={project} />
+        </header>
+        <aside
+          className={cn(
+            'min-w-0 space-y-5',
+            !isMobile && 'col-start-2 row-span-2 row-start-2 space-y-6'
+          )}
+        >
+          <ProjectStatusSummary
+            key={project.id}
+            project={project}
+            statusTriggerRef={statusTriggerRef}
+            onStatusChange={onStatusChange}
+            disabled={isSubmitting}
+            savingStatus={savingStatus}
+          />
+          {note}
+          <ProjectKitTags project={project} />
+          <ProjectKitAbout
+            compact={isMobile}
+            disabled={isSubmitting}
+            project={project}
+            relationEditors={relationEditors}
+          />
+        </aside>
+        <div className="min-w-0" ref={progressRegionRef}>
+          <ProjectProgressNotes
+            project={project}
+            key={project.id}
+            composerInputRef={composerInputRef}
+            onChoosePhoto={noteId => setPhotos({ mode: 'choose', noteId })}
+          />
         </div>
-      )}
+      </div>
 
+      {photos && (
+        <Suspense fallback={null}>
+          <KitPhotos
+            key={project.id}
+            project={project}
+            request={photos}
+            onClose={() => setPhotos(null)}
+          />
+        </Suspense>
+      )}
       <ProjectDeleteDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}

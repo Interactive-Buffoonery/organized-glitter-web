@@ -29,10 +29,7 @@ export function ColoringPageDateLine({
           ? [formatted.day, formatted.year].filter(Boolean).join(', ')
           : date.addLabel;
         return (
-          <div
-            key={date.field}
-            className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b last:border-b-0"
-          >
+          <div key={date.field} className="flex min-h-11 items-center justify-between gap-4">
             <dt className="text-muted-foreground">{date.label}</dt>
             <dd>
               <Button

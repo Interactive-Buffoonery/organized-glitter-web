@@ -16,10 +16,7 @@ export function DetailSpecStrip({
   return (
     <dl className="text-sm">
       {items.map(item => (
-        <div
-          key={item.id}
-          className="border-border/40 flex min-h-11 items-center justify-between gap-4 border-b"
-        >
+        <div key={item.id} className="flex min-h-11 items-center justify-between gap-4">
           <dt className="text-muted-foreground shrink-0 first-letter:uppercase">{item.label}</dt>
           <dd className="min-w-0 text-right">
             <Button

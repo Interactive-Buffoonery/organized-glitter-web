@@ -1,3 +1,4 @@
+import { lazy, Suspense, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Section, SectionHeading } from '@/components/shared/Section';
@@ -14,15 +15,18 @@ import { copyColorKeys } from './colorKeys/copyColorKeys';
 import { ColorKeyRowContent } from './colorKeys/ColorKeyRowContent';
 import { colorKeyLabel, requestFor } from './colorKeys/symbolName';
 
+const ColorsDrawer = lazy(() => import('./ColorsDrawer'));
+
 const MAX_THUMBNAILS = 4;
 
 interface ColorsSummaryProps {
   bookId: string;
+  bookLabel?: string;
   pageId: string;
   returnTo: string;
 }
 
-/** Read-only view of a page's color key, strip and swatch photos; editing lives on the colors page. */
+/** Quick edits open over the page. The links also support opening the full editor separately. */
 export function ColorsSummary(props: ColorsSummaryProps) {
   const { user } = useAuth();
   if (!user) return null;
@@ -31,10 +35,18 @@ export function ColorsSummary(props: ColorsSummaryProps) {
 
 function ColorsSummaryContent({
   bookId,
+  bookLabel,
   pageId,
   returnTo,
   userId,
 }: ColorsSummaryProps & { userId: string }) {
+  const [editor, setEditor] = useState<'strip' | 'swatch' | 'colors' | null>(null);
+  const openEditor = (event: MouseEvent, tab: 'strip' | 'swatch' | 'colors' = 'colors') => {
+    if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
+      return;
+    event.preventDefault();
+    setEditor(tab);
+  };
   const keys = useColorKeys(pageId, userId);
   const strip = useColorReference(pageId, userId, 'strip');
   const swatch = useColorReference(pageId, userId, 'swatch');
@@ -54,7 +66,17 @@ function ColorsSummaryContent({
     references.every(reference => !reference.data?.photos.length && !reference.data?.notes.trim());
 
   return (
-    <Section variant="bordered" className="space-y-3" landmark={false}>
+    <Section className="space-y-3" landmark={false}>
+      {editor && (
+        <Suspense fallback={null}>
+          <ColorsDrawer
+            pageId={pageId}
+            bookLabel={bookLabel ?? ''}
+            initialKind={editor === 'colors' ? undefined : editor}
+            onClose={() => setEditor(null)}
+          />
+        </Suspense>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading>Colors</SectionHeading>
         {!isEmpty && (
@@ -70,7 +92,9 @@ function ColorsSummaryContent({
               </Button>
             )}
             <Button asChild variant="link" className="min-h-11 px-0">
-              <Link to={colorsPath}>Edit colors</Link>
+              <Link to={colorsPath} onClick={event => openEditor(event)}>
+                Edit colors
+              </Link>
             </Button>
           </div>
         )}
@@ -102,11 +126,34 @@ function ColorsSummaryContent({
         </Button>
       ) : (
         <>
-          <SummaryPhotos reference={strip.data} userId={userId} label="Strip photo" />
-          <SummaryPhotos reference={swatch.data} userId={userId} label="Swatch photo" />
+          <div className="grid grid-cols-2 gap-3">
+            {(
+              [
+                ['strip', 'Color strip', strip.data],
+                ['swatch', 'Swatches', swatch.data],
+              ] as const
+            ).map(([kind, label, reference]) =>
+              reference && (reference.photos.length > 0 || reference.notes.trim()) ? (
+                <div key={kind} className="relative min-w-0">
+                  <SummaryPhotos
+                    reference={reference}
+                    userId={userId}
+                    label={kind === 'strip' ? 'Strip photo' : 'Swatch photo'}
+                  />
+                  <Link
+                    className="block min-h-11 py-2 text-sm font-medium after:absolute after:inset-0"
+                    to={colorsPath}
+                    onClick={event => openEditor(event, kind)}
+                  >
+                    <span className="block">{label}</span>
+                  </Link>
+                </div>
+              ) : null
+            )}
+          </div>
           {rows.length ? (
             <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-              {rows.map(row => {
+              {rows.slice(0, 6).map(row => {
                 const request = requestFor(row.symbol, requests);
                 return (
                   <li
@@ -118,6 +165,7 @@ function ColorsSummaryContent({
                     <Link
                       to={colorsPath}
                       className="hover:bg-muted/60 focus-visible:ring-ring/50 flex min-h-11 items-center gap-2 rounded-md px-1 focus-visible:ring-2"
+                      onClick={event => openEditor(event)}
                       aria-label={`Edit ${colorKeyLabel(row, request)}`}
                     >
                       <ColorKeyRowContent
@@ -168,18 +216,23 @@ function SummaryPhotos({
     return (
       <p role="alert" className="text-sm">
         Could not load photos.{' '}
-        <Button type="button" variant="link" onClick={() => void images.refetch()}>
+        <Button
+          type="button"
+          variant="link"
+          className="relative z-10"
+          onClick={() => void images.refetch()}
+        >
           Try again
         </Button>
       </p>
     );
   return (
-    <ul aria-label={`${label}s`} className="flex gap-2">
+    <ul aria-label={`${label}s`} className="grid grid-cols-2 gap-2">
       {Array.from({ length: tileCount }, (_, index) => {
         const image = images.data?.[index];
         const isLast = index === tileCount - 1;
         return (
-          <li key={image?.filename ?? index} className="relative size-14 shrink-0">
+          <li key={image?.filename ?? index} className="relative aspect-square min-w-0">
             {image ? (
               <PrivateFileImage
                 src={image.thumbnail}

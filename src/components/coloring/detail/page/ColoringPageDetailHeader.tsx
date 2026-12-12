@@ -99,7 +99,7 @@ export function ColoringPageDetailHeader({
   returnTo?: string;
 }) {
   return (
-    <header className="lg:border-border/60 min-w-0 space-y-2 lg:border-b lg:pb-4">
+    <header className="min-w-0 space-y-2">
       <h1 className="font-handwritten text-foreground m-0 text-3xl leading-[1.05] tracking-tight break-words md:text-4xl">
         {page.revealedSubject.trim() || `Page ${page.pageNumber}`}
       </h1>

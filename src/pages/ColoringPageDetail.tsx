@@ -1,3 +1,4 @@
+import type { PhotoRequest } from '@/components/shared/ArtworkActions';
 import { useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -64,7 +65,14 @@ const ColoringPageDetail = () => {
     field?.focus({ preventScroll: true });
     (field ?? progressRegionRef.current)?.scrollIntoView({ block: 'center', behavior: 'instant' });
   };
+  const [photos, setPhotos] = useState<PhotoRequest | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [activePage, setActivePage] = useState(pageId);
+  if (activePage !== pageId) {
+    setActivePage(pageId);
+    setPhotos(null);
+    setEditOpen(false);
+  }
   const [retryError, setRetryError] = useState<unknown>(null);
   const displayedError = error ?? (pageRetry.isRetrying ? retryError : null);
   const failure = displayedError ? ErrorHandler.handleError(displayedError) : null;
@@ -183,6 +191,8 @@ const ColoringPageDetail = () => {
           <div className="order-1 -mx-5 min-w-0 lg:col-start-1 lg:row-start-2 lg:mx-0">
             <ColoringPagePhotoSection
               page={page}
+              request={photos}
+              onOpen={setPhotos}
               pagePhotoUrls={pagePhotoUrls}
               leadPhotoUrl={pagePhotoUrls[0]}
               disabled={photoManager.isPending}
@@ -211,13 +221,11 @@ const ColoringPageDetail = () => {
             editOpen={editOpen}
             onEditOpenChange={setEditOpen}
           />
-          <div
-            ref={progressRegionRef}
-            className="border-border/60 order-4 min-w-0 border-t pt-5 lg:col-start-1 lg:row-start-3 lg:border-0 lg:pt-0"
-          >
+          <div ref={progressRegionRef} className="order-5 min-w-0 lg:col-start-1 lg:row-start-3">
             <ColoringPageProgressNotes
               key={page.id}
               pageId={page.id}
+              onChoosePhoto={noteId => setPhotos({ mode: 'choose', noteId })}
               composerInputRef={composerInputRef}
             />
           </div>

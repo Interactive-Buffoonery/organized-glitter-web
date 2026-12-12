@@ -87,7 +87,7 @@ export function DetailProgressFeed({
         )}
       </div>
 
-      <div className="mt-1 space-y-6">
+      <div className={cn('mt-1', showingGrid ? 'space-y-6' : 'space-y-3')}>
         {groups.map(({ key, label, items }) => (
           <section
             key={key}
@@ -96,12 +96,17 @@ export function DetailProgressFeed({
             tabIndex={-1}
             className="scroll-mt-[calc(var(--site-header-total-height,76px)+5.5rem)]"
           >
-            <h3 className="text-muted-foreground mb-2 text-sm font-semibold">
+            <h3
+              className={cn(
+                'text-muted-foreground text-sm font-semibold',
+                showingGrid
+                  ? 'mb-2'
+                  : 'after:bg-border flex items-center gap-3 pt-2 pb-1 after:h-px after:flex-1'
+              )}
+            >
               {label || 'Undated'}
             </h3>
-            <div
-              className={cn(showingGrid ? 'grid grid-cols-3 gap-2 sm:grid-cols-4' : 'space-y-5')}
-            >
+            <div className={showingGrid ? 'grid grid-cols-3 gap-2 sm:grid-cols-4' : undefined}>
               {items.map(note => (
                 <DetailProgressEntry
                   key={note.id}

@@ -1,7 +1,6 @@
 import { NotesFeedItem } from './NotesFeedItem';
 import { getNotesMonthAnchorId, type NotesFeedMonthGroup } from './groupItemsByMonth';
 import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
-import { cn } from '@/lib/utils';
 
 export function NotesTimeline({
   groups,
@@ -14,6 +13,24 @@ export function NotesTimeline({
   scoped: boolean;
   onHistory: (item: Note) => void;
 }) {
+  if (grid) {
+    return (
+      <div className="mt-3 grid grid-cols-3 gap-0.5 [--radius:0px]">
+        {groups.flatMap(({ key, items }) =>
+          items.map((item, index) => (
+            <div
+              key={item.id}
+              id={index === 0 ? getNotesMonthAnchorId(key) : undefined}
+              className="min-w-0 scroll-mt-[var(--site-header-total-height,76px)]"
+            >
+              <NotesFeedItem item={item} grid />
+            </div>
+          ))
+        )}
+      </div>
+    );
+  }
+
   return groups.map(({ key, label, items }) => (
     <section
       key={key}
@@ -27,12 +44,11 @@ export function NotesTimeline({
       >
         {label}
       </h2>
-      <div className={cn(grid && 'mt-3 grid grid-cols-3 gap-1')}>
+      <div>
         {items.map((item, index) => (
           <NotesFeedItem
             key={item.id}
             item={item}
-            grid={grid}
             scoped={scoped}
             onHistory={onHistory}
             sameDay={items[index - 1]?.date === item.date}

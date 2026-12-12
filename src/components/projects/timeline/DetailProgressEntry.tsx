@@ -12,7 +12,7 @@ import {
 import { textLinkActionClass } from '@/components/ui/variants';
 import { cn } from '@/lib/utils';
 import type { ProgressNote } from '@/types/project';
-import { formatNoteDate } from '@/utils/date/timezoneUtils';
+import { formatLocalDate, parseNoteDate } from '@/utils/date/timezoneUtils';
 import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
 import ImageGallery from '../ImageGallery';
@@ -43,7 +43,9 @@ export function DetailProgressEntry({
 }: DetailProgressEntryProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const date = formatNoteDate(note.date, 'MMMM d, yyyy') || 'Undated';
+  const parsedDate = parseNoteDate(note.date);
+  const date = parsedDate ? formatLocalDate(parsedDate, 'MMMM d, yyyy') : 'Undated';
+  const text = grid ? '' : extractVisibleNoteText(note.content);
   const hasPhoto = Boolean(note.imageUrl);
   const photo = note.imageUrl && (
     <ImageGallery
@@ -51,6 +53,7 @@ export function DetailProgressEntry({
       alt={`Progress photo from ${date}`}
       instagramStyle={grid}
       naturalPreview={!grid}
+      previewClassName={text ? 'rounded-b-none bg-card' : undefined}
       previewFit={grid ? 'cover' : 'contain'}
       size="full"
     />
@@ -58,17 +61,31 @@ export function DetailProgressEntry({
 
   if (grid) return <div className="min-w-0">{photo}</div>;
 
-  const text = extractVisibleNoteText(note.content);
   const long = !hasPhoto && text.length > 280;
   return (
-    <article className="min-w-0 space-y-1.5">
-      <div className="flex min-h-9 items-center justify-between gap-2">
+    <article className="border-border/60 grid min-w-0 grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 border-b py-5 last:border-0 sm:grid-cols-[4rem_minmax(0,1fr)_auto]">
+      {parsedDate ? (
         <time
-          dateTime={note.date.slice(0, 10)}
-          className="text-muted-foreground text-sm font-semibold"
+          dateTime={formatLocalDate(parsedDate, 'yyyy-MM-dd')}
+          className="top-[calc(var(--site-header-total-height,76px)+1rem)] flex items-baseline gap-2 max-sm:self-center sm:sticky sm:flex-col sm:gap-1"
         >
-          {formatNoteDate(note.date, 'MMM d') || 'Undated'}
+          <span className="sr-only">{date}</span>
+          <span
+            aria-hidden="true"
+            className="text-2xl leading-none font-bold tabular-nums sm:text-3xl"
+          >
+            {parsedDate.getDate()}
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground text-sm font-semibold">
+            {formatLocalDate(parsedDate, 'EEE')}
+          </span>
         </time>
+      ) : (
+        <span className="text-muted-foreground text-sm font-semibold max-sm:self-center">
+          Undated
+        </span>
+      )}
+      <div className="col-start-2 row-start-1 sm:col-start-3">
         {(onEdit || onDelete || (hasPhoto && (choosePhoto || onRemovePhoto))) && (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
@@ -114,27 +131,29 @@ export function DetailProgressEntry({
           </DropdownMenu>
         )}
       </div>
-      {photo}
-      {text ? (
-        <div>
-          <MarkdownContent
-            content={note.content}
-            className={cn(!hasPhoto && 'text-lg', long && !expanded && 'line-clamp-6')}
-          />
-          {long && (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
-              className={textLinkActionClass}
-            >
-              {expanded ? 'Show less' : 'Show more'}
-            </button>
-          )}
-        </div>
-      ) : !photo ? (
-        <p className="text-muted-foreground text-sm">Logged progress</p>
-      ) : null}
+      <div className="col-span-full row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+        {photo}
+        {text ? (
+          <div className={hasPhoto ? 'bg-card rounded-b-lg p-3' : undefined}>
+            <MarkdownContent
+              content={note.content}
+              className={cn(!hasPhoto && 'text-lg', long && !expanded && 'line-clamp-6')}
+            />
+            {long && (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+                className={textLinkActionClass}
+              >
+                {expanded ? 'Show less' : 'Show more'}
+              </button>
+            )}
+          </div>
+        ) : !photo ? (
+          <p className="text-muted-foreground text-sm">Logged progress</p>
+        ) : null}
+      </div>
     </article>
   );
 }

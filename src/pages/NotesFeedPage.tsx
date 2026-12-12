@@ -8,7 +8,7 @@ import { NotesTimeline } from '@/components/notes-feed/NotesTimeline';
 import { ArchivePrompt, NotesHistory } from '@/components/notes-feed/NotesHistory';
 import { useNotesJournal } from '@/components/notes-feed/useNotesJournal';
 import { ProjectPicker, ProjectStrip } from '@/components/notes-feed/NotesProjects';
-import { MonthIndex, NotesSearch } from '@/components/notes-feed/NotesArchiveNav';
+import { NotesSidebar } from '@/components/notes-feed/NotesArchiveNav';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { textLinkActionClass } from '@/components/ui/variants';
@@ -48,12 +48,21 @@ export default function NotesFeedPage() {
 
 function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boolean }) {
   const [history, setHistory] = useState<Note | null>(null);
-  const { feed, filters, projectProps, selected, visible, unavailable, showNewer, loadMore } =
-    useNotesJournal(diamond, coloring);
+  const {
+    feed,
+    filters,
+    jumping,
+    projectProps,
+    selected,
+    visible,
+    unavailable,
+    showNewer,
+    loadMore,
+  } = useNotesJournal(diamond, coloring);
   const { search, grid, craft, onSearch, onClearFilters, hasActiveFilters } = filters;
   return (
-    <div className="relative mx-auto max-w-[1280px] px-3 py-5 sm:px-6">
-      <div className="mx-auto max-w-[580px]">
+    <div className="relative mx-auto max-w-[1280px] px-3 py-5 sm:px-6 lg:grid lg:grid-cols-1 lg:px-0">
+      <div className="col-start-1 row-start-1 mx-auto w-full max-w-[580px]">
         <header className="flex items-center justify-between gap-2">
           <h1 className="font-handwritten text-4xl leading-tight tracking-tight sm:text-[42px]">
             Notes
@@ -150,12 +159,7 @@ function NotesJournal({ diamond, coloring }: { diamond: boolean; coloring: boole
           </>
         )}
       </div>
-      <aside className="notes-sidebar absolute inset-y-6 hidden lg:block">
-        <div className="notes-sidebar-content sticky overflow-y-auto px-1 py-1">
-          <NotesSearch {...filters} />
-          <MonthIndex {...filters} />
-        </div>
-      </aside>
+      <NotesSidebar {...filters} jumping={jumping} />
       <NotesHistory history={history} onClose={() => setHistory(null)} />
     </div>
   );

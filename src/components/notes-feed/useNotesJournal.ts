@@ -128,6 +128,7 @@ export function useNotesJournal(diamond: boolean, coloring: boolean) {
   return {
     feed,
     filters,
+    jumping: jump !== null,
     projectProps,
     selected,
     visible,

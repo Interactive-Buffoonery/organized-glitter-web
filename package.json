@@ -202,7 +202,7 @@
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
     "@posthog/cli": "^0.20.2",
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.3",

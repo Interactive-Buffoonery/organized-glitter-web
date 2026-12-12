@@ -1,4 +1,4 @@
-import { NotesFeedItem } from './NotesFeedItem';
+import { NoteGridPhoto, NotesFeedItem } from './NotesFeedItem';
 import { getNotesMonthAnchorId, type NotesFeedMonthGroup } from './groupItemsByMonth';
 import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 
@@ -15,7 +15,7 @@ export function NotesTimeline({
 }) {
   if (grid) {
     return (
-      <div className="mt-3 grid grid-cols-3 gap-0.5 [--radius:0px]">
+      <div className="mt-3 grid grid-cols-3 gap-0.5">
         {groups.flatMap(({ key, items }) =>
           items.map((item, index) => (
             <div
@@ -23,7 +23,7 @@ export function NotesTimeline({
               id={index === 0 ? getNotesMonthAnchorId(key) : undefined}
               className="min-w-0 scroll-mt-[var(--site-header-total-height,76px)]"
             >
-              <NotesFeedItem item={item} grid />
+              <NoteGridPhoto item={item} />
             </div>
           ))
         )}

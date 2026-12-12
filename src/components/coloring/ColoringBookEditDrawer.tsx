@@ -4,7 +4,6 @@ import { Archive, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { ColoringBookForm } from '@/components/coloring/ColoringBookForm';
-import { EditConflictPanel } from '@/components/drafts/EditConflictPanel';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import {
@@ -28,7 +27,6 @@ import { useBookPublishers } from '@/hooks/queries/coloring/useBookPublishers';
 import { useColoringBook } from '@/hooks/queries/coloring/useColoringBook';
 import { useAuth } from '@/hooks/useAuth';
 import { useKeyboardSafeViewportStyle } from '@/hooks/useKeyboardSafeViewportStyle';
-import { useFocusAfterEditRecovery } from '@/hooks/useFocusAfterEditRecovery';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import { notify } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
@@ -37,6 +35,7 @@ import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 
 const COLORING_DASHBOARD_PATH = '/dashboard?craft=coloring';
 const FORM_ID = 'coloring-book-edit-drawer-form';
+const SAVE_BUTTON_ID = 'coloring-drawer-save';
 
 type ConfirmationAction = 'archive' | 'delete';
 
@@ -86,11 +85,6 @@ const ColoringBookEditDrawer = ({
     onSaved?.();
     onOpenChange(false);
   });
-  const recoverAndFocus = useFocusAfterEditRecovery({
-    active: Boolean(isOpen && book && user?.id),
-    identity: `${user?.id ?? 'signed-out'}:${bookId ?? ''}`,
-    saveButtonId: 'coloring-drawer-save',
-  });
   const bookUnavailable = authReady && !bookQuery.isLoading && !book;
   const submitting = saveEdit.isPending || archiveBook.isPending || deleteBook.isPending;
   const titleText = book?.title || 'Edit coloring book';
@@ -100,13 +94,11 @@ const ColoringBookEditDrawer = ({
   const illustratorName = book?.illustratorId
     ? illustratorsQuery.data?.items.find(illustrator => illustrator.id === book.illustratorId)?.name
     : '';
-  const headerSubtitle = [
-    titleText,
-    publisherName,
-    illustratorName ? `Illustrated by ${illustratorName}` : '',
-  ]
-    .filter(Boolean)
-    .join(' - ');
+  const headerSubtitle = saveEdit.conflict
+    ? publisherName || illustratorName
+    : [titleText, publisherName, illustratorName ? `Illustrated by ${illustratorName}` : '']
+        .filter(Boolean)
+        .join(' - ');
 
   const TitleEl = isPhone ? DrawerTitle : SheetTitle;
   const DescriptionEl = isPhone ? DrawerDescription : SheetDescription;
@@ -177,25 +169,19 @@ const ColoringBookEditDrawer = ({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
-        {saveEdit.conflict && book && (
-          <EditConflictPanel
-            itemName="coloring book"
-            detailPath={`/coloring/${book.id}`}
-            onUseLatest={() => recoverAndFocus(saveEdit.acceptLatestRevision)}
-            focusOnMount
-          />
-        )}
         {book ? (
           <ColoringBookForm
             sessionDraftKey={sessionDraftKeys.coloringBookEdit(book.id, 'drawer')}
             accountId={user?.id}
             key={`${user?.id ?? 'signed-out'}:${book.id}`}
             formId={FORM_ID}
+            saveButtonId={SAVE_BUTTON_ID}
             layout="drawer"
             showFooter={false}
             initialBook={book}
             expectedRevisionOverride={saveEdit.acceptedRevision}
             onSessionDraftConflict={saveEdit.setConflict}
+            onKeepDraft={saveEdit.conflict ? saveEdit.acceptLatestRevision : undefined}
             coverUrl={ColoringService.getCoverImageUrl(book)}
             publishers={publishersQuery.data?.items ?? []}
             illustrators={illustratorsQuery.data?.items ?? []}
@@ -257,12 +243,12 @@ const ColoringBookEditDrawer = ({
             Cancel
           </Button>
           <Button
-            id="coloring-drawer-save"
+            id={SAVE_BUTTON_ID}
             className="min-h-11"
             variant="default"
             type="submit"
             form={FORM_ID}
-            disabled={submitting || !book || draftBlocked}
+            disabled={submitting || !book || draftBlocked || saveEdit.conflict}
           >
             {submitting ? 'Saving…' : 'Save changes'}
           </Button>

@@ -21,6 +21,7 @@ import type { ColoringBookDTO } from '@/services/pocketbase/coloring.service';
 import type { Tag } from '@/types/tag';
 import { ProjectFormFooter } from '@/components/projects/form/ProjectFormFooter';
 import { cn } from '@/lib/utils';
+import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 import { COLORING_COVER_CROP_PRESETS, normalizeImageFile } from '@/utils/image/imagePolicy';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
@@ -37,6 +38,7 @@ import {
   DraftRecoveryPanel,
   DraftStorageError,
 } from '@/components/drafts/DraftRecoveryPanel';
+import { ColoringBookConflict } from './ColoringBookConflict';
 import { Section } from './ColoringBookFormPrimitives';
 import { ColoringBookAcquisitionFields } from './ColoringBookAcquisitionFields';
 import { ColoringBookBibliographyFields } from './ColoringBookBibliographyFields';
@@ -69,6 +71,7 @@ interface ColoringBookFormProps {
     changedTagIds?: string[]
   ) => Promise<boolean>;
   expectedRevisionOverride?: number;
+  onKeepDraft?: (reviewedRevision?: number) => Promise<boolean>;
   onSessionDraftConflict?: (conflict: boolean) => void;
   onDraftBlockChange?: (blocked: boolean) => void;
   draftRetireRef?: RefObject<(() => void) | null>;
@@ -139,6 +142,12 @@ const toInitialValues = (book?: ColoringBookDTO): ColoringBookFormValues => {
   };
 };
 
+function sameTagIds(left: Tag[] = [], right: Tag[] = []) {
+  const leftIds = new Set(left.map(tag => tag.id));
+  const rightIds = new Set(right.map(tag => tag.id));
+  return leftIds.size === rightIds.size && left.every(tag => rightIds.has(tag.id));
+}
+
 export function ColoringBookForm({
   sessionDraftKey,
   accountId,
@@ -156,6 +165,7 @@ export function ColoringBookForm({
   onCancel,
   onSubmit,
   expectedRevisionOverride,
+  onKeepDraft,
   onSessionDraftConflict,
   onDraftBlockChange,
   draftRetireRef,
@@ -278,7 +288,12 @@ export function ColoringBookForm({
   }, [dismissRef, confirmDiscard, onCancel]);
   const photoChoicePending = missingPhoto && !values.coverImage && !values.coverImageRemoved;
   const draftBlocked = draft.pending || photoChoicePending;
+  const saveBlocked = draftBlocked || Boolean(onKeepDraft);
   useEffect(() => onDraftBlockChange?.(draftBlocked), [onDraftBlockChange, draftBlocked]);
+  useEffect(() => {
+    if (expectedRevisionOverride === undefined || !saveButtonId) return;
+    return focusWhenRootInteractive(document.getElementById(saveButtonId));
+  }, [expectedRevisionOverride, saveButtonId]);
   const [fieldErrors, setFieldErrors] = useState<ColoringBookFormFieldErrors>({});
   const [previewUrl, setPreviewUrl] = useState(coverUrl ?? '');
 
@@ -402,8 +417,11 @@ export function ColoringBookForm({
 
   const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLFormElement>();
 
+  const tagsChanged = !sameTagIds(values.tags, initialValues.tags);
+  const expectedRevision =
+    expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
   const submitValues = async () => {
-    if (isSaving || submitLockRef.current || draftBlocked) return false;
+    if (isSaving || submitLockRef.current || saveBlocked) return false;
 
     const validation = validateColoringBookForm(values, {
       existingTotalPages: initialBook?.totalPages,
@@ -421,16 +439,10 @@ export function ColoringBookForm({
         draft.saved();
         allowLeave();
       };
-      const selectedTagIds = (validation.values.tags ?? []).map(tag => tag.id);
-      const openingTagIds = (initialValues.tags ?? []).map(tag => tag.id);
-      const changedTagIds =
-        selectedTagIds.length !== openingTagIds.length ||
-        selectedTagIds.some(tagId => !openingTagIds.includes(tagId))
-          ? selectedTagIds
-          : undefined;
       if (!initialBook) return await onSubmit(validation.values, onConfirmedSave);
-      const expectedRevision =
-        expectedRevisionOverride ?? restoredBaselineRevision ?? initialBookRevision;
+      const changedTagIds = tagsChanged
+        ? (validation.values.tags ?? []).map(tag => tag.id)
+        : undefined;
       return changedTagIds === undefined
         ? await onSubmit(validation.values, onConfirmedSave, expectedRevision)
         : await onSubmit(validation.values, onConfirmedSave, expectedRevision, changedTagIds);
@@ -478,6 +490,18 @@ export function ColoringBookForm({
       }}
     >
       {dialog}
+      {initialBook && onKeepDraft && (
+        <ColoringBookConflict
+          book={initialBook}
+          draft={values}
+          showTagDifference={tagsChanged && !sameTagIds(values.tags, initialBook.tags)}
+          originalTitle={initialValues.title}
+          expectedRevision={expectedRevision}
+          publishers={publishers}
+          illustrators={illustrators}
+          onKeepDraft={onKeepDraft}
+        />
+      )}
       {draft.recoverable && (
         <DraftRecoveryPanel
           changedOnServer={draft.recoverable.baselineUpdatedAt !== initialBook?.updatedAt}
@@ -547,7 +571,7 @@ export function ColoringBookForm({
         <ProjectFormFooter
           saveButtonId={saveButtonId}
           submitting={isSaving}
-          disabled={draftBlocked}
+          disabled={saveBlocked}
           onCancel={handleCancel}
           onSubmit={() => void submitValues()}
           submitLabel={submitLabel}

@@ -367,7 +367,9 @@ describe('EditColoringBook page', () => {
     const form = within(view.container);
 
     await user.click(form.getByRole('button', { name: 'Save changes' }));
-    await user.click(form.getByRole('button', { name: 'Keep my edits for a new save' }));
+    bookState.data = { ...bookState.data, title: 'Newer book', revision: 7 };
+    view.rerender(<EditColoringBook />);
+    await user.click(form.getByRole('button', { name: 'Keep editing my draft' }));
     useParamsMock.mockReturnValue({ id: 'book-456' });
     bookState.data = { ...bookState.data, id: 'book-456', title: 'Second book', revision: 0 };
     view.rerender(<EditColoringBook />);

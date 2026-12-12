@@ -100,7 +100,7 @@ export function useSaveColoringBookEdit(
     }
   };
 
-  const acceptLatestRevision = async () => {
+  const acceptLatestRevision = async (reviewedRevision?: number) => {
     if (!book) return false;
     const latest = await refetch();
     if (
@@ -116,7 +116,16 @@ export function useSaveColoringBookEdit(
       });
       return false;
     }
-    setAcceptedRevision(latest.data.revision ?? 0);
+    if (reviewedRevision === undefined) return false;
+    if (latest.data.revision !== reviewedRevision) {
+      notify({
+        kind: 'warning',
+        title: 'This book changed again',
+        description: 'Check the latest saved details before continuing.',
+      });
+      return false;
+    }
+    setAcceptedRevision(reviewedRevision);
     setConflict(false);
     return true;
   };

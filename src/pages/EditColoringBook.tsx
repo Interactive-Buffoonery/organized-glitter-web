@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import { ColoringBookForm } from '@/components/coloring/ColoringBookForm';
-import { EditConflictPanel } from '@/components/drafts/EditConflictPanel';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useBookIllustrators } from '@/hooks/queries/coloring/useBookIllustrators';
@@ -13,7 +12,6 @@ import { useCreateBookIllustrator } from '@/hooks/mutations/coloring/useCreateBo
 import { useCreateBookPublisher } from '@/hooks/mutations/coloring/useCreateBookPublisher';
 import { useSaveColoringBookEdit } from '@/hooks/mutations/coloring/useSaveColoringBookEdit';
 import { useAppReady } from '@/hooks/useAppReady';
-import { useFocusAfterEditRecovery } from '@/hooks/useFocusAfterEditRecovery';
 import { usePageMetadata } from '@/hooks/usePageMetadata';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 
@@ -34,11 +32,6 @@ const EditColoringBookSession = () => {
     bookQuery.data?.id === id && bookQuery.data?.userId === user?.id ? bookQuery.data : undefined;
   const saveEdit = useSaveColoringBookEdit(book, bookQuery.refetch, bookId => {
     navigate(`/coloring/${bookId}`);
-  });
-  const recoverAndFocus = useFocusAfterEditRecovery({
-    active: Boolean(book && user?.id),
-    identity: `${user?.id ?? 'signed-out'}:${id ?? ''}`,
-    saveButtonId: 'coloring-edit-save',
   });
   useAppReady();
   usePageMetadata({
@@ -112,14 +105,6 @@ const EditColoringBookSession = () => {
           </div>
         </div>
 
-        {saveEdit.conflict && (
-          <EditConflictPanel
-            itemName="coloring book"
-            detailPath={`/coloring/${book.id}`}
-            onUseLatest={() => recoverAndFocus(saveEdit.acceptLatestRevision)}
-            focusOnMount
-          />
-        )}
         <ColoringBookForm
           sessionDraftKey={sessionDraftKeys.coloringBookEdit(book.id, 'page')}
           accountId={user?.id}
@@ -127,6 +112,7 @@ const EditColoringBookSession = () => {
           initialBook={book}
           expectedRevisionOverride={saveEdit.acceptedRevision}
           onSessionDraftConflict={saveEdit.setConflict}
+          onKeepDraft={saveEdit.conflict ? saveEdit.acceptLatestRevision : undefined}
           saveButtonId="coloring-edit-save"
           coverUrl={ColoringService.getCoverImageUrl(book)}
           publishers={publishersQuery.data?.items ?? []}

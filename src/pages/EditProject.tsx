@@ -149,9 +149,6 @@ const EditProjectSession = () => {
             <h1 className="text-foreground mt-3 truncate text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
               {formData?.title?.trim() || project.title || 'Untitled project'}
             </h1>
-            <p className="text-muted-foreground mt-1.5 text-sm">
-              Make changes below. Nothing saves until you hit Save changes.
-            </p>
           </div>
 
           <DropdownMenu>

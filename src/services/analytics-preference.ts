@@ -7,6 +7,51 @@ import { getCurrentUser, onAuthChange } from '@/services/auth';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { createLogger } from '@/utils/logger';
 
+import { isBetaSite } from '@/utils/analytics/betaSite';
+
+type BetaChoice = 'activity' | 'replay' | null;
+const betaKey = 'og:beta:participation:v1';
+let betaChoice: BetaChoice = null;
+
+export function getBetaChoice() {
+  return betaChoice;
+}
+
+function readBetaChoice(): BetaChoice {
+  try {
+    const choice = localStorage.getItem(betaKey);
+    return choice === 'activity' || choice === 'replay' ? choice : null;
+  } catch {
+    return null;
+  }
+}
+
+let betaVerificationPending = false;
+let verifiedBetaAccount: string | null = null;
+
+function applyBetaChoice(choice: BetaChoice) {
+  betaChoice = choice;
+  const accountId = getCurrentUser()?.id ?? null;
+  publish({
+    accountId,
+    enabled: !!choice && accountId === verifiedBetaAccount,
+    ready: true,
+    saving: false,
+    loadFailed: false,
+  });
+}
+
+export function setBetaChoice(choice: BetaChoice) {
+  if (!isBetaSite()) return;
+  try {
+    if (choice) localStorage.setItem(betaKey, choice);
+    else localStorage.removeItem(betaKey);
+  } catch {
+    logger.warn('Could not save beta participation in this browser');
+  }
+  applyBetaChoice(choice);
+}
+
 const logger = createLogger('AnalyticsPreference');
 export const ACCOUNT_CONSENT_STORAGE_KEY = 'og:analytics:account-consent';
 const HEALTHY_PREFERENCE_REFRESH_MS = 5 * 60_000;
@@ -38,10 +83,16 @@ export function getAnalyticsEnabled(): boolean {
   );
 }
 
+function optOutCapturing(): void {
+  posthog.opt_out_capturing();
+  // Opting out blocks sends but leaves a running replay recorder going until told to stop.
+  posthog.sessionRecording?.startIfEnabledOrStop();
+}
+
 export function syncAnalyticsConsent(): void {
   if (!posthog.config.token) return;
   if (isDeletionAnalyticsCapabilityDisabled()) {
-    posthog.opt_out_capturing();
+    optOutCapturing();
     return;
   }
   if (getAnalyticsEnabled()) {
@@ -54,7 +105,7 @@ export function syncAnalyticsConsent(): void {
     }
   } else {
     if (!getCurrentUser() && posthog.get_property('$user_id')) posthog.reset();
-    posthog.opt_out_capturing();
+    optOutCapturing();
   }
 }
 
@@ -74,7 +125,7 @@ function rememberConsent(accountId: string, enabled: boolean): void {
 
 function publish(next: typeof state): void {
   state = next;
-  if (next.ready && next.accountId && !next.saving) {
+  if (!isBetaSite() && next.ready && next.accountId && !next.saving) {
     rememberConsent(next.accountId, next.enabled);
   }
   syncAnalyticsConsent();
@@ -109,12 +160,61 @@ export function clearRememberedAnalyticsConsent(accountId: string): void {
   } catch {
     logger.warn('Could not clear remembered analytics preference');
   }
-  if (state.ready && !state.accountId) {
+  if (!isBetaSite() && state.ready && !state.accountId) {
     publish({ ...state, enabled: getSignedOutAnalyticsEnabled() });
   }
 }
 
 export function initializeAnalyticsPreference(): () => void {
+  if (isBetaSite()) {
+    betaChoice = readBetaChoice();
+    let verifiedToken: string | undefined;
+    const verify = (token?: string) => {
+      const accountId = getCurrentUser()?.id;
+      if (token && token === verifiedToken && accountId === verifiedBetaAccount) return;
+      const check = ++generation;
+      verifiedToken = undefined;
+      verifiedBetaAccount = null;
+      betaVerificationPending = !!accountId;
+      applyBetaChoice(betaChoice);
+      if (!accountId) return;
+      void UsersService.verifySession(accountId)
+        .catch(() => {
+          if (check === generation) logger.warn('Beta analytics session could not be verified');
+          return false;
+        })
+        .then(valid => {
+          if (check !== generation) return;
+          betaVerificationPending = false;
+          if (valid && accountId === getCurrentUser()?.id) {
+            verifiedToken = token;
+            verifiedBetaAccount = accountId;
+          }
+          applyBetaChoice(betaChoice);
+        });
+    };
+    const retry = () => {
+      if (betaChoice && !verifiedBetaAccount && !betaVerificationPending && getCurrentUser())
+        verify();
+    };
+    const stop = onAuthChange(verify, true);
+    window.addEventListener('online', retry);
+    window.addEventListener('focus', retry);
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.key === betaKey) applyBetaChoice(readBetaChoice());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      stop();
+      generation++;
+      betaVerificationPending = false;
+      window.removeEventListener('online', retry);
+      window.removeEventListener('focus', retry);
+      verifiedBetaAccount = null;
+      window.removeEventListener('storage', onStorage);
+      applyBetaChoice(null);
+    };
+  }
   let active = true;
   let unsubscribeRecord: (() => Promise<void>) | undefined;
   let unsubscribeConnect: (() => Promise<void>) | undefined;
@@ -241,7 +341,7 @@ export function initializeAnalyticsPreference(): () => void {
 
 export async function setAnalyticsEnabled(enabled: boolean): Promise<void> {
   const accountId = getCurrentUser()?.id;
-  if (!accountId || accountId !== state.accountId || !state.ready || state.saving) {
+  if (isBetaSite() || !accountId || accountId !== state.accountId || !state.ready || state.saving) {
     throw new Error('Account analytics preference is not ready');
   }
   const currentGeneration = generation;
@@ -285,12 +385,13 @@ export function captureAccountAnalyticsEvent(
   const capture = () => {
     if (getAnalyticsEnabled()) posthog.capture(event, properties);
   };
-  if (state.ready) {
+  const ready = () => state.ready && !betaVerificationPending;
+  if (ready()) {
     capture();
     return;
   }
   const unsubscribe = subscribeAnalyticsPreference(() => {
-    if (state.accountId !== accountId || state.ready) {
+    if (state.accountId !== accountId || ready()) {
       unsubscribe();
       window.clearTimeout(timeout);
       if (state.accountId === accountId) capture();

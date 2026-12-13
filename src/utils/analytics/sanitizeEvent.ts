@@ -60,6 +60,32 @@ function sanitizeProperty(value: unknown): unknown {
   return value;
 }
 
+const EMAIL = /[^\s"'<>@:;=]+@[^\s"'<>@;]+\.[a-z]{2,}/gi;
+const EMBEDDED_URL = /https?:\/\/[^\s"'<>]+|(?<![\w.:/])\/[^\s"'<>]*/gi;
+
+function scrubEmbeddedText(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value
+      .replace(EMAIL, '[redacted]')
+      .replace(EMBEDDED_URL, match => String(sanitizeProperty(match)));
+  }
+  if (Array.isArray(value)) return value.map(scrubEmbeddedText);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, property]) => [key, scrubEmbeddedText(property)])
+    );
+  }
+  return value;
+}
+
+/** Click events carry element chains with links and attributes embedded in longer strings. */
+export function sanitizeAutocaptureEvent(event: CaptureResult): CaptureResult {
+  return sanitizeAnalyticsEvent({
+    ...event,
+    properties: scrubEmbeddedText(event.properties) as CaptureResult['properties'],
+  });
+}
+
 export function sanitizeAnalyticsEvent(event: CaptureResult): CaptureResult {
   const properties = sanitizeProperty(event.properties) as CaptureResult['properties'];
   const allowedProperties = eventPropertyAllowlists[event.event];

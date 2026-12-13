@@ -79,6 +79,15 @@ export class UsersService {
     return client.collection(Collections.Users).authRefresh();
   }
 
+  static async verifySession(userId: string): Promise<boolean> {
+    verifyOwnership(userId);
+    const record = await pb.collection(Collections.Users).getOne(userId, {
+      fields: 'id',
+      requestKey: 'beta-session-check',
+    });
+    return record.id === userId;
+  }
+
   /** Get a user profile by ID */
   static async getProfile(userId: string): Promise<UserDTO> {
     return ErrorHandler.handleAsync(async () => {

@@ -3,7 +3,8 @@ import { getNotePreview, isLegacyHtmlNote } from './progressNoteContent';
 function legacyNoteText(notes: string) {
   // Template contents stay inert. Only text ever leaves the fragment.
   const template = document.createElement('template');
-  template.innerHTML = notes;
+  // Keep Markdown autolinks from being parsed as empty HTML elements.
+  template.innerHTML = notes.replace(/<(https?:\/\/[^<>\s]+)>/gi, '&lt;$1&gt;');
   const fragment = template.content;
   fragment
     .querySelectorAll('script,style,noscript,iframe,object,svg,math,template,head,title,[hidden]')

@@ -24,13 +24,3 @@ onRecordCreate(e => {
   if (e.record.collection().fields.getByName('total_minutes')) e.record.set('total_minutes', 0);
   e.next();
 }, 'projects');
-
-onRecordUpdate(e => {
-  if (e.record.collection().fields.getByName('total_minutes')) {
-    e.record.set(
-      'total_minutes',
-      require(`${__hooks}/time_entries.js`).totalMinutes(e.app, e.record.id)
-    );
-  }
-  e.next();
-}, 'projects');

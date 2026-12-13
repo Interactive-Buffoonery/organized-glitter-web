@@ -8,19 +8,11 @@ Current implementation in `src/index.css` defines these Tailwind font tokens:
 
 - `font-sans`: Karla, used as the default body family.
 - `font-handwritten`: Caveat, used as a friendly accent. Default use is the page H1; project create/edit forms may instead use it for the small rotated `Adding`/`Editing` label above a Karla H1.
-- `font-mono`: JetBrains Mono, used for verbatim technical strings.
+- `font-mono`: OpenMono Kinky for exact values and short, right-aligned links at the end of a section. Use semibold for these links and a single arrow glyph, as in “More about me →”.
 
-### Decision: no Quicksand/display font
+## Font hosting
 
-The audit found stale guidance saying Quicksand Variable / `font-display` exists and is applied to headings. Current code does not define `font-display`, and dependencies do not include Quicksand.
-
-Decision: do not restore Quicksand. The canonical app font stack is Karla + Caveat + JetBrains Mono.
-
-Do not add new `font-display` usage unless a future design-system decision reintroduces a display font.
-
-## Fonts and external CDNs
-
-App UI fonts should be self-hosted through `@fontsource` / `@fontsource-variable` packages. Do not add Google Fonts `<link>` tags or third-party font CDNs to the React app shell.
+Self-host all app fonts. Karla and Caveat come from Fontsource. The app bundles Latin subsets of [OpenMono Kinky](https://github.com/anomalyco/openmono/tree/6a91729ee0fcdd22894bac658db77145cf128401/fonts/OpenMonoKinky/woff2) Regular and SemiBold. Other scripts use the system monospace fallback. Keep the license in `public/fonts/` and check the offline cache budget when refreshing fonts.
 
 Transactional email templates may need separate compatibility decisions. If remote email fonts are retained, document that as an explicit exception.
 
@@ -150,20 +142,9 @@ See [`glass.md`](./glass.md) for the detailed glass style guide, including the
 Dialog close-button contract (glass icon button, coarse-pointer sizing, and the
 `showCloseButton` opt-out for media dialogs).
 
-Canonical product app glass surfaces should use existing primitives/tokens such as:
+Use these shared styles for glass surfaces and highlights so they stay consistent across themes.
 
 - `GlassPanel` from `src/components/ui/glass-panel.tsx`
-- `--glass-bg`
-- `--glass-border`
-- `--glass-highlight`
-
-### Decision: no alpha-white glass utilities
-
-The audit found `bg-white/*` classes used for glass-like highlights/surfaces. These can create a frosted look, but they hardcode white opacity values and can drift across themes.
-
-Decision: do not use alpha-white utilities for product app glass surfaces or highlights. Use semantic glass primitives and variables instead:
-
-- `GlassPanel`
 - `--glass-bg`
 - `--glass-border`
 - `--glass-highlight`

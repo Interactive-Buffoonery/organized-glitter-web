@@ -18,7 +18,7 @@ export function SarahSignature() {
               I started Organized Glitter because I wanted to track both hobbies in one place, and I
               hadn't quite found a way to do it that worked well for me. Thank you for visiting!
             </p>
-            <Link to="/about" className="sig-link">
+            <Link to="/about" className="sig-link font-mono">
               More about me
               <span className="arrow" aria-hidden="true">
                 →

@@ -4,6 +4,7 @@ import { ColoringBookNotesSection } from './ColoringBookNotesSection';
 
 it.each([
   ['<img src="/unavailable">', null, true],
+  ['<p>Palette</p>\n\n<https://example.com>', 'Palette <https://example.com>', false],
   ['<p>Try a blue palette</p>', 'Try a blue palette', false],
   ['<strong>Blue</strong> for the border', 'Blue for the border', false],
   ['<p>Try a blue palette</p>\n\nFinish the border', 'Try a blue palette Finish the border', false],

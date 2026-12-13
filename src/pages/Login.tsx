@@ -1,3 +1,4 @@
+import { betaSite } from '@/constants/betaSite';
 import { captureAccountAnalyticsEvent } from '@/services/analytics-preference';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -202,7 +203,9 @@ const Login = () => {
                 <p className="text-muted-foreground text-lg">
                   {authRedirectState?.sessionExpired
                     ? 'Your session expired. Sign in again to continue.'
-                    : 'Sign in to access your coloring and diamond art collection'}
+                    : betaSite
+                      ? 'Sign in with your usual account. Changes you make here also appear on the main site.'
+                      : 'Sign in to access your coloring and diamond art collection'}
                 </p>
               </div>
 

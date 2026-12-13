@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { searchForWorkspaceRoot } from 'vite';
+import { isBetaSite } from './src/lib/betaSite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js';
 import path from 'node:path';
@@ -56,7 +57,7 @@ function preserveStartupScriptOrder(): Plugin {
   };
 }
 
-function deploymentOutput(env: Record<string, string>): Plugin {
+function deploymentOutput(env: Record<string, string>, betaSite: boolean): Plugin {
   const origin = configuredOrigin(env.VITE_APP_URL) || 'http://localhost:3000';
   const contact = env.VITE_CONTACT_EMAIL?.trim() || '';
   if (contact && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(contact)) {
@@ -67,6 +68,14 @@ function deploymentOutput(env: Record<string, string>): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
+        if (betaSite) {
+          html = html
+            .replace('<title>', '<title>Beta · ')
+            .replace(
+              'name="apple-mobile-web-app-title" content="Organized Glitter"',
+              'name="apple-mobile-web-app-title" content="OG Beta"'
+            );
+        }
         return (
           contact
             ? html
@@ -104,6 +113,7 @@ export default defineConfig(({ mode }) => {
   const dependencyRoot =
     path.basename(worktreeParent) === '.worktrees' ? path.dirname(worktreeParent) : projectRoot;
   const env = { ...loadEnv(mode, projectRoot, ''), ...process.env } as Record<string, string>;
+  const betaSite = isBetaSite(env.VITE_DEPLOYMENT_ENVIRONMENT, env.VITE_APP_URL);
   if (isProduction && !env.VITE_POCKETBASE_URL)
     throw new Error('VITE_POCKETBASE_URL is required for production builds');
 
@@ -141,7 +151,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       staticPages(),
-      deploymentOutput(env),
+      deploymentOutput(env, betaSite),
       { name: 'og-app-icon-links', transformIndexHtml: injectAppIconLinks },
       injectPublicAnalyticsConfig(env, buildId),
       tailwindcss(),
@@ -171,8 +181,8 @@ export default defineConfig(({ mode }) => {
         },
         includeAssets: ['site-icon.ico', 'site-touch-icon.png'],
         manifest: {
-          name: 'Organized Glitter',
-          short_name: 'Organized Glitter',
+          name: betaSite ? 'Organized Glitter Beta' : 'Organized Glitter',
+          short_name: betaSite ? 'OG Beta' : 'Organized Glitter',
           description:
             'A coloring book and diamond art tracker for stash status, progress photos, and completed projects',
           id: '/',

@@ -1,3 +1,4 @@
+import { betaSite, mainSiteUrl } from '@/constants/betaSite';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from 'next-themes';
@@ -7,6 +8,7 @@ import {
   ChartColumn,
   Check,
   Download,
+  ExternalLink,
   Heart,
   LogOut,
   Mail,
@@ -209,6 +211,12 @@ export function MobileAccountMenu({
               </MenuSection>
 
               <MenuSection title="App">
+                {betaSite && (
+                  <MenuLink to={mainSiteUrl} onSelect={closeDrawer}>
+                    <ExternalLink className="text-primary size-4" aria-hidden />
+                    Go to the main site
+                  </MenuLink>
+                )}
                 {SUBSCRIBE_TO_UPDATES_URL && (
                   <a
                     href={SUBSCRIBE_TO_UPDATES_URL}

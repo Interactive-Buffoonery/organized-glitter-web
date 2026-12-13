@@ -1,3 +1,4 @@
+import { betaSite } from '@/constants/betaSite';
 import { captureAccountAnalyticsEvent } from '@/services/analytics-preference';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect } from 'react';
@@ -193,7 +194,9 @@ const Register = () => {
                   <span className="text-primary">Organized Glitter</span>
                 </h1>
                 <p className="text-muted-foreground text-lg">
-                  Create your account to start organizing your collection
+                  {betaSite
+                    ? 'Your account and collection work on both the beta and the main site.'
+                    : 'Create your account to start organizing your collection'}
                 </p>
               </div>
 

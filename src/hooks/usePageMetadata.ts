@@ -1,3 +1,4 @@
+import { betaSite } from '@/constants/betaSite';
 import { useEffect } from 'react';
 
 interface OpenGraphMetadata {
@@ -163,7 +164,7 @@ export function usePageMetadata({
       updateStructuredData(structuredData),
     ];
 
-    document.title = title;
+    document.title = betaSite ? `Beta · ${title}` : title;
 
     if (description) {
       if (existingDescription) {

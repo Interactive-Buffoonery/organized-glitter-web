@@ -774,6 +774,23 @@ button:focus-visible {
   margin: 0 0 1.4rem;
 }
 
+.post-content ul,
+.post-content ol {
+  padding-inline-start: 1.5em;
+}
+
+.post-content ul {
+  list-style: disc outside;
+}
+
+.post-content ol {
+  list-style: decimal outside;
+}
+
+.post-content li + li {
+  margin-top: 0.35em;
+}
+
 .post-content h2,
 .post-content h3,
 .post-content h4 {

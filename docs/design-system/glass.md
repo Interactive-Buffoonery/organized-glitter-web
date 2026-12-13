@@ -339,7 +339,7 @@ preservation-first.
   are auth chrome, not part of the app surface, and the gradients/marketing
   on them serve a different purpose.
 - Public home marketing paper surfaces: use the Paper Register in `DESIGN.md`
-  and `overview.md`. Paper notes, washi tape, and marketing scrapbook surfaces
+  and `overview.md`. Paper notes and marketing scrapbook surfaces
   should not be converted to `<GlassPanel>`.
 - `/links` public utility page: use the selected site palette and flat
   anchor blocks. Do not add glass, paper, or gradients.
@@ -407,12 +407,12 @@ footer actions only.
 The public home page is not a glass page. It uses the marketing paper register
 to introduce the product before authentication.
 
-- Use Paper Register tokens and `src/styles/scrapbook.css` for paper, washi,
+- Use Paper Register tokens and `src/styles/scrapbook.css` for paper,
   material texture gradients, and scrapbook composition.
 - Keep the Paper Register scoped to `src/components/marketing/**`,
   `src/styles/scrapbook.css`, and marketing preview assets explicitly
   referenced by the home page.
-- Caveat may appear on overlines, tape labels, feature titles, scribble
+- Caveat may appear on overlines, craft labels, feature titles, scribble
   accents, and Sarah note text in this register.
 - Literal product preview assets may show product UI, including the randomizer
   wheel palette. Do not turn wheel colors into generic marketing decoration.
@@ -604,7 +604,7 @@ For public marketing and utility surfaces:
 
 - [ ] Public home marketing uses Paper Register tokens and
       `src/styles/scrapbook.css`, with no `<GlassPanel>` requirement
-- [ ] Public home paper/washi/Caveat accents stay in
+- [ ] Public home paper/Caveat accents stay in
       `src/components/marketing/**`, `src/styles/scrapbook.css`, or marketing
       preview assets explicitly referenced by the home page
 - [ ] `/links` uses the selected site palette, flat

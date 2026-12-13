@@ -56,7 +56,8 @@ async function readComments(config, post, page, signal) {
     page: String(page),
     _fields: 'id,post,parent,status,author_name,content',
   });
-  const response = await fetch(url, { signal, redirect: 'error' });
+  // Spacefast supports manual redirects. Reject every non-2xx WordPress response.
+  const response = await fetch(url, { signal, redirect: 'manual' });
   if (!response.ok) return failure(502);
   return reply({
     comments: publicComments(await response.json(), post),
@@ -65,7 +66,7 @@ async function readComments(config, post, page, signal) {
 }
 
 async function submitContact(config, input, signal) {
-  const page = await fetch(config.contact, { signal, redirect: 'error' });
+  const page = await fetch(config.contact, { signal, redirect: 'manual' });
   if (!page.ok) return failure(502);
   const body = contactFields(await page.text(), input);
   const url = new URL('/wp-admin/admin-ajax.php?action=grunion-contact-form', config.contact);
@@ -74,7 +75,7 @@ async function submitContact(config, input, signal) {
     body,
     headers: { Accept: 'application/json' },
     signal,
-    redirect: 'error',
+    redirect: 'manual',
   });
   return response.ok && (await response.json()).success === true
     ? reply({ ok: true })
@@ -92,7 +93,7 @@ async function commentAccount(request, config, signal) {
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { Authorization: token },
-    redirect: 'error',
+    redirect: 'manual',
     signal,
   });
   if (response.status === 401 || response.status === 403) return null;

@@ -25,26 +25,48 @@ function ScribbleUnderline() {
 export function ScrapbookFeatures() {
   return (
     <section
-      className="relative z-10 scroll-mt-(--site-header-total-height) px-4 py-8 pb-14 md:pb-16"
+      className="relative z-10 scroll-mt-(--site-header-total-height) px-4 pt-[42px] pb-[52px] min-[900px]:pt-[84px] min-[900px]:pb-[110px] sm:pt-[60px] sm:pb-[70px]"
       id="features"
     >
       <div className="container mx-auto max-w-5xl">
         <article className="features-sheet paper-shadow">
+          <div className="feature-spotlight">
+            <div>
+              <h2 className="feat-title-hand">
+                Can't decide what to work on?
+                <ScribbleUnderline />
+              </h2>
+              <p className="feat-body">
+                Use the <strong>randomizer wheel</strong>! It knows what kits or coloring books are
+                currently being worked on and lets you randomly choose what to work on today.
+              </p>
+            </div>
+            <div>
+              <img
+                src="/images/marketing/randomizer-screenshot.png"
+                alt="Screenshot of the Organized Glitter randomizer with colorful numbered wheel segments"
+                width={916}
+                height={892}
+                className="wheel-preview"
+                loading="lazy"
+              />
+            </div>
+          </div>
           <div className="feature-grid">
             <section className="feature-item">
-              <h2 className="feat-title-hand">Progress notes &amp; photos</h2>
               <div className="feature-photo__frame">
                 <img
-                  src="/images/marketing/diamond-art-in-progress.webp"
-                  alt="A diamond painting in progress, with placed drills, unfinished canvas, and decorative washi tape"
-                  width={720}
-                  height={960}
+                  src="/images/marketing/princess-of-earth.webp"
+                  alt="Placed drills beside the unfinished canvas of Princess of Earth"
+                  width={672}
+                  height={900}
                   className="feature-photo__image"
                   loading="lazy"
                   decoding="async"
                 />
               </div>
-              <p className="feat-body mt-4">
+              <h2 className="feature-photo__caption">Progress notes &amp; photos</h2>
+              <p className="feat-body">
                 Save photos of your WIPs, add notes, and look back at your notes over time.
               </p>
             </section>
@@ -56,13 +78,24 @@ export function ScrapbookFeatures() {
                 you're into mystery coloring books, you can track what each mystery page reveals
                 when you're done.
               </p>
-              <div className="feature-photo__frame mt-4">
+              <div className="mystery-portrait mt-4">
+                <div className="feature-photo__frame">
+                  <img
+                    src="/images/marketing/floral-portrait.webp"
+                    alt="The finished mystery portrait framed by flowers"
+                    width={720}
+                    height={960}
+                    className="feature-photo__image feature-photo__image--mystery"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
                 <img
                   src="/images/marketing/coloring-in-progress.webp"
-                  alt="A partially colored portrait with flowers emerging from a mystery coloring page"
+                  alt="The same portrait with the background still uncolored"
+                  className="mystery-portrait__before"
                   width={720}
                   height={960}
-                  className="feature-photo__image feature-photo__image--mystery"
                   loading="lazy"
                   decoding="async"
                 />
@@ -89,28 +122,6 @@ export function ScrapbookFeatures() {
                 and anything else you might want to sort by quickly in the future.
               </p>
             </section>
-          </div>
-          <div className="feature-spotlight">
-            <div>
-              <h2 className="feat-title-hand">
-                Can't decide what to work on?
-                <ScribbleUnderline />
-              </h2>
-              <p className="feat-body">
-                Use the <strong>randomizer wheel</strong>! It knows what kits or coloring books are
-                currently being worked on and lets you randomly choose what to work on today.
-              </p>
-            </div>
-            <div>
-              <img
-                src="/images/marketing/randomizer-screenshot.png"
-                alt="Screenshot of the Organized Glitter randomizer with colorful numbered wheel segments"
-                width={916}
-                height={892}
-                className="wheel-preview"
-                loading="lazy"
-              />
-            </div>
           </div>
         </article>
       </div>

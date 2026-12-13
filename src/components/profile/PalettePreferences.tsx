@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/hooks/queries/queryKeys';
@@ -7,7 +7,22 @@ import { PALETTES, resolvePalette, type Palette } from '@/lib/theme';
 import { UsersService } from '@/services/pocketbase/users.service';
 import type { UserDTO } from '@/services/types';
 
-export function PalettePreferences({ userId, current }: { userId: string; current?: Palette }) {
+export function PalettePreferences({
+  userId,
+  current,
+  focusKey,
+}: {
+  userId: string;
+  current?: Palette;
+  focusKey?: string;
+}) {
+  const checked = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focusKey) return;
+    checked.current?.focus({ preventScroll: true });
+    checked.current?.scrollIntoView({ block: 'center' });
+  }, [focusKey]);
+
   const [pending, setPending] = useState<Palette>();
   const client = useQueryClient();
   const key = queryKeys.user.profile(userId);
@@ -42,6 +57,7 @@ export function PalettePreferences({ userId, current }: { userId: string; curren
           >
             <input
               className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+              ref={selected === value ? checked : undefined}
               type="radio"
               name="palette"
               value={value}

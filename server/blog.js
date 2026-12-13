@@ -93,7 +93,7 @@ async function commentAccount(request, config, signal) {
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { Authorization: token },
-    redirect: 'error',
+    redirect: 'manual',
     signal,
   });
   if (response.status === 401 || response.status === 403) return null;

@@ -53,14 +53,16 @@ export async function resolvePlaywrightImage(
   }
 }
 
-export function lockedPlaywrightVersion() {
+export function lockedPlaywrightVersion(cwd = process.cwd()) {
   const output = execFileSync(
     'pnpm',
     ['list', '--lockfile-only', '--depth=0', '--json', '@playwright/test'],
-    { encoding: 'utf8' }
+    { cwd, encoding: 'utf8' }
   );
   const [project] = JSON.parse(output);
-  return project?.devDependencies?.['@playwright/test']?.version;
+  const version = project?.devDependencies?.['@playwright/test']?.version;
+  if (!version) throw new Error('Missing @playwright/test version in pnpm-lock.yaml.');
+  return version;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

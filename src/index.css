@@ -131,7 +131,7 @@
   }
 
   /* Spacefast fixes its notice to bottom: 0 with an inline !important. */
-  body.has-bottom-nav > spacefast-privacy {
+  body.has-bottom-nav spacefast-privacy {
     translate: 0 calc(-1 * var(--bottom-nav-total-height));
   }
 

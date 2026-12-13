@@ -85,7 +85,11 @@ function TargetRow({
       <span className="min-w-0">
         <span className="text-foreground group-hover:text-primary flex items-center gap-1.5 text-sm font-semibold transition-colors">
           <CraftIcon aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
-          <span className="truncate">{target.title}</span>
+          <span
+            className={target.kind === 'coloring-page' ? 'line-clamp-2 wrap-anywhere' : 'truncate'}
+          >
+            {target.title}
+          </span>
         </span>
         {target.subtitle ? (
           <span className="text-muted-foreground mt-0.5 block truncate text-xs">

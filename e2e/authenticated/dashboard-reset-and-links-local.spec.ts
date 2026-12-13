@@ -463,7 +463,7 @@ test('returns from nested coloring pages to the original Library entry', async (
 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/overview');
-  await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+  await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ }).click();
   await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
   await backToBook.click();
   await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
@@ -654,3 +654,15 @@ for (const entry of managedLists) {
     }
   });
 }
+
+test('opens the progress picker from desktop Overview and identifies the book before the page', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/overview');
+  const bookPage = /Local Garden Coloring Book\s*Page 1 · Coloring/;
+  await expect(page.getByRole('link', { name: bookPage })).toBeVisible();
+  await page.getByRole('button', { name: 'Add new item' }).click();
+  await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: bookPage })).toBeVisible();
+});

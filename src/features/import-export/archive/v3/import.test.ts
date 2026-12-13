@@ -10,7 +10,10 @@ import type {
   ArchiveItemV3,
   ArchivePartManifestV3,
 } from '@/features/import-export/archive/v3/types';
-import type { ArchiveRestoreCapabilities } from '@/services/pocketbase/archiveRestoreV3.service';
+import {
+  parseRestoreItemResponse,
+  type ArchiveRestoreCapabilities,
+} from '@/services/pocketbase/archiveRestoreV3.service';
 import { importArchiveV3Parts } from './import';
 
 const backupId = '123e4567-e89b-42d3-a456-426614174000';
@@ -182,6 +185,41 @@ describe('v3 archive import preflight', () => {
       })
     ).rejects.toThrow(/asset digest mismatch/i);
     expect(restoreItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('v3 archive restore receipts', () => {
+  const item = assetItem(new Uint8Array([1, 2, 3]));
+  const receipt = {
+    outcome: 'created',
+    itemId: 'asset:photo-1',
+    targetRecordId: 'saved-page',
+    scaffoldedParentCount: 2,
+    assetOutcomes: [{ assetId: 'photo-1', outcome: 'created' }],
+  };
+
+  it.each([
+    ['a different item', { itemId: 'asset:other' }],
+    ['an empty target', { targetRecordId: '' }],
+    ['an unknown outcome', { outcome: 'pending' }],
+    ['an impossible parent count', { scaffoldedParentCount: 3 }],
+    ['a missing photo', { assetOutcomes: [] }],
+    ['a different photo', { assetOutcomes: [{ assetId: 'photo-2', outcome: 'created' }] }],
+    ['an unknown photo outcome', { assetOutcomes: [{ assetId: 'photo-1', outcome: 'pending' }] }],
+  ])('stops restore for %s', (_reason, change) => {
+    expect(() => parseRestoreItemResponse(item, { ...receipt, ...change })).toThrow(TypeError);
+  });
+
+  it('accepts a confirmed photo and a replayed project without photos', () => {
+    const replay = {
+      outcome: 'already_applied',
+      itemId: 'project:1',
+      targetRecordId: 'saved-project',
+      scaffoldedParentCount: 0,
+      assetOutcomes: [],
+    };
+    expect(parseRestoreItemResponse(item, receipt)).toStrictEqual(receipt);
+    expect(parseRestoreItemResponse(projectItem('project:1'), replay)).toStrictEqual(replay);
   });
 });
 

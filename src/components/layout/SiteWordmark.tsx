@@ -7,7 +7,7 @@ export function SiteWordmark({ compact = false }: { compact?: boolean }) {
       className={cn(
         'inline-flex items-center gap-2.5 whitespace-nowrap',
         betaSite && 'lg:max-xl:flex-col lg:max-xl:items-start lg:max-xl:gap-0',
-        betaSite && compact && 'max-[400px]:flex-col max-[400px]:items-start max-[400px]:gap-0'
+        betaSite && compact && 'max-sm:flex-wrap max-sm:gap-y-0'
       )}
     >
       <span

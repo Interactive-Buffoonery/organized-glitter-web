@@ -103,6 +103,16 @@ describe('AnalyticsProvider on the beta site', () => {
     expect(snapshot?.properties.$snapshot_data).toEqual([{ data: '/projects/a' }]);
   });
 
+  it('removes account tokens from replay navigation and links', async () => {
+    await renderProvider();
+    const url = 'https://beta.organizedglitter.app/auth/verify-email/private-token?next=secret';
+    const recording = posthog.config.session_recording;
+    const request = { name: url, entryType: 'navigation', startTime: 0, duration: 0 };
+    const safeUrl = 'https://beta.organizedglitter.app/auth/verify-email/[redacted]';
+    expect(recording?.maskCapturedNetworkRequestFn?.(request)?.name).toBe(safeUrl);
+    expect(recording?.maskAttributeFn?.('href', url)).toBe(safeUrl);
+  });
+
   it('drops file links, file tokens, record IDs and email addresses from click events', async () => {
     await renderProvider();
     const sent = JSON.stringify(posthog.capture('$autocapture', autocaptureProperties));

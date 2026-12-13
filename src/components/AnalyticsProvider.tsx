@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { PostHogProvider } from '@posthog/react';
 import posthog, { type CaptureResult, type PostHogConfig } from 'posthog-js';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { sanitizeAnalyticsPath } from '@/utils/analytics/sanitizePath';
 import { isBetaSite } from '@/utils/analytics/betaSite';
 import {
   isAllowedAnalyticsEvent,
@@ -26,7 +27,16 @@ const posthogHost = import.meta.env.VITE_PUBLIC_POSTHOG_HOST?.trim();
 
 const betaSite = isBetaSite();
 
-// Beta only: session replay and click tracking, with typed input, notes and file tokens hidden.
+function replayUrl(value: string) {
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '[redacted]';
+    return url.origin + sanitizeAnalyticsPath(url.pathname);
+  } catch {
+    return '[redacted]';
+  }
+}
+
 const betaOptions: Partial<PostHogConfig> = {
   // Replay waits for the project's remote config, which this flag would block.
   advanced_disable_flags: false,
@@ -38,26 +48,18 @@ const betaOptions: Partial<PostHogConfig> = {
     maskAllInputs: true,
     maskTextSelector: '[contenteditable]',
     blockSelector: 'input[type="file"]',
-    maskAttributeFn: (_name, value) => value.replace(/([?&]token=)[^&#\s"']*/gi, '$1[redacted]'),
+    maskCapturedNetworkRequestFn: request => ({ ...request, name: replayUrl(request.name) }),
+    maskAttributeFn: (name, value) => {
+      if (name === 'href' || name === 'src' || name === 'action') return replayUrl(value);
+      return value.replace(/([?&]token=)[^&#\s"']*/gi, '$1[redacted]');
+    },
     recordHeaders: false,
     recordBody: false,
   },
-  // Element text and these attributes can hold craft titles, tag names and file names.
   autocapture: {
-    element_attribute_ignorelist: [
-      'aria-label',
-      'aria-description',
-      'aria-valuetext',
-      'title',
-      'alt',
-      'placeholder',
-      'value',
-      'src',
-      'srcset',
-      'download',
-    ],
+    dom_event_allowlist: ['click'],
+    element_attribute_ignorelist: ['data-value', 'href', 'src', 'title', 'aria-label'],
   },
-  mask_all_element_attributes: false,
 };
 
 const sanitizeOutgoingEvent = (event: CaptureResult) => {

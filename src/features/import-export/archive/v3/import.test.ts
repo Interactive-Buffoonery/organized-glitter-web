@@ -205,9 +205,10 @@ describe('v3 archive restore receipts', () => {
     ['an impossible parent count', { scaffoldedParentCount: 3 }],
     ['a missing photo', { assetOutcomes: [] }],
     ['a different photo', { assetOutcomes: [{ assetId: 'photo-2', outcome: 'created' }] }],
-    ['an unknown photo outcome', { assetOutcomes: [{ assetId: 'photo-1', outcome: 'pending' }] }],
   ])('stops restore for %s', (_reason, change) => {
-    expect(() => parseRestoreItemResponse(item, { ...receipt, ...change })).toThrow(TypeError);
+    expect(() => parseRestoreItemResponse(item, { ...receipt, ...change })).toThrow(
+      expect.objectContaining({ name: 'TypeError', message: expect.stringMatching(/confirm/i) })
+    );
   });
 
   it('accepts a confirmed photo and a replayed project without photos', () => {

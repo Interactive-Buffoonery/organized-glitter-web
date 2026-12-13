@@ -136,6 +136,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/', // Ensure all assets load from root path
     define: {
+      'import.meta.env.OG_BLOG_ENABLED': JSON.stringify(String(env.BLOG_ENABLED === 'true')),
       'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),
       __APP_BUILD_ID__: JSON.stringify(buildId),
       __APP_TEST_ENV__: JSON.stringify(process.env.APP_TEST_ENV || ''),
@@ -269,6 +270,7 @@ export default defineConfig(({ mode }) => {
           terms: fileURLToPath(new URL('./terms.html', import.meta.url)),
           ...(env.BLOG_ENABLED === 'true'
             ? {
+                landingPost: fileURLToPath(new URL('./src/landing-post.ts', import.meta.url)),
                 blogNavigation: fileURLToPath(
                   new URL('./src/blog-navigation.tsx', import.meta.url)
                 ),

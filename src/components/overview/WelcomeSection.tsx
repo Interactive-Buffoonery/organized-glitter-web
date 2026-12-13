@@ -1,16 +1,19 @@
 import { memo, useMemo } from 'react';
+import { LatestUpdates } from './LatestUpdates';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import type { UseEnabledVerticalsResult } from '@/hooks/useEnabledVerticals';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface WelcomeSectionProps {
+  userId?: string;
   displayName: string;
   verticals: UseEnabledVerticalsResult;
   isLoadingProfile?: boolean;
 }
 
 function WelcomeSectionComponent({
+  userId,
   displayName,
   verticals,
   isLoadingProfile = false,
@@ -44,11 +47,14 @@ function WelcomeSectionComponent({
         </h1>
         <p className="text-muted-foreground text-sm">{todayLabel}</p>
       </div>
-      <AddItemMenu
-        placement="overview"
-        verticals={verticals}
-        showTrigger={!isMobile && !isTablet}
-      />
+      <div className="ml-auto flex items-center gap-4 empty:hidden">
+        {userId && <LatestUpdates userId={userId} />}
+        <AddItemMenu
+          placement="overview"
+          verticals={verticals}
+          showTrigger={!isMobile && !isTablet}
+        />
+      </div>
     </header>
   );
 }

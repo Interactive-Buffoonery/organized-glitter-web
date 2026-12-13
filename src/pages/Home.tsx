@@ -3,6 +3,7 @@ import MainLayout from '@/components/layout/MainLayout';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { cn } from '@/lib/utils';
+import { LatestPost } from '@/components/marketing/LatestPost';
 import { HomeHero } from '@/components/marketing/HomeHero';
 import { TwoCraftsSplit } from '@/components/marketing/TwoCraftsSplit';
 import { ScrapbookFeatures } from '@/components/marketing/ScrapbookFeatures';
@@ -34,6 +35,7 @@ const Home = () => {
       <HomeHero />
 
       <TwoCraftsSplit />
+      <LatestPost />
 
       <div
         ref={featRef}

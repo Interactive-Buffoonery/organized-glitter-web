@@ -87,6 +87,25 @@ body {
   background: hsl(var(--background));
 }
 
+html:not([data-palette]) .page-atmosphere {
+  display: none;
+}
+
+html[data-palette] body {
+  --paper-bg: var(--card);
+  --paper-bg-warm: var(--muted);
+  --paper-edge: var(--border);
+  --paper-fg: var(--foreground);
+  --paper-muted: var(--muted-foreground);
+  --paper-link: var(--link);
+  background: transparent;
+}
+
+html[data-palette] .subscribe-form {
+  --paper-link: var(--link);
+  background: hsl(var(--muted));
+}
+
 :where(.site-header, .blog-main, .site-footer) a,
 .skip-link {
   color: hsl(var(--link));
@@ -763,7 +782,7 @@ button:focus-visible {
 .post-content blockquote {
   margin-left: 0;
   padding-left: 1rem;
-  border-left: 3px solid hsl(336 62% 53%);
+  border-left: 3px solid hsl(var(--paper-link));
 }
 
 .post-content figcaption {

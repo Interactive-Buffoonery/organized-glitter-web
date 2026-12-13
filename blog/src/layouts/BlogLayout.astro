@@ -74,6 +74,7 @@ const year = new Date().getFullYear();
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="page-atmosphere" aria-hidden="true"></div>
     <div id="blog-navigation-root"></div>
     {navigationAssets && <script is:inline src="/updates/navigation.js" data-entry={navigationAssets.entry} data-styles={JSON.stringify(navigationAssets.styles)} defer></script>}
     <header id="blog-guest-header" class="site-header" aria-label="Site header">

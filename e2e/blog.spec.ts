@@ -141,6 +141,7 @@ async function saveBlogSession(page: Page, expired = false, themePreference = 'l
     name: 'Blog reader',
     verified: true,
     theme_preference: themePreference,
+    web_theme_palette: 'pool-party',
     avatar: '',
   };
   await page.route('**/api/**', route => {
@@ -176,6 +177,9 @@ test.describe('signed-in blog navigation', () => {
       route.fulfill({ contentType: 'text/html', body: '<h1>Login destination</h1>' })
     );
     await page.goto('/updates/');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
+    await page.goto('/contact');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
     await page
       .getByRole('button', { name: isMobile ? 'Open account menu' : 'Account menu', exact: true })
       .click();
@@ -184,6 +188,7 @@ test.describe('signed-in blog navigation', () => {
     expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
     await page.goto('/updates/');
     await expect(page.getByRole('link', { name: 'Login', exact: true })).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-palette');
     await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toHaveCount(0);
     await expect(page.getByRole('contentinfo')).toBeVisible();
   });
@@ -192,6 +197,7 @@ test.describe('signed-in blog navigation', () => {
     await saveBlogSession(page, true);
     await page.goto('/updates/');
     await expect(page.getByRole('link', { name: 'Login', exact: true })).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-palette');
     await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toHaveCount(0);
   });

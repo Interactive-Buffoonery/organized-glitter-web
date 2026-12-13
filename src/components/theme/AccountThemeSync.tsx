@@ -10,11 +10,16 @@ import { resolveThemePreference } from '@/lib/theme';
 export function AccountThemeSync() {
   const { user, isLoading: authLoading } = useAuth();
   const { setTheme } = useTheme();
-  const { data: profileData } = useUserProfileQuery(user?.id);
+  const blogPage = document.getElementById('blog-navigation-root') !== null;
+  const { data: profileData } = useUserProfileQuery(user?.id, {
+    refetchOnWindowFocus: blogPage ? 'always' : true,
+  });
   const { pathname } = useLocation();
   const productPage = APP_ROUTES.find(route => matchPath(route.path, pathname))?.protected;
   const palette =
-    productPage && user?.id && profileData?.id === user.id ? profileData.palette : undefined;
+    (productPage || blogPage) && user?.id && profileData?.id === user.id
+      ? profileData.palette
+      : undefined;
 
   useLayoutEffect(() => {
     if (!palette || palette === 'berry-cream') return;

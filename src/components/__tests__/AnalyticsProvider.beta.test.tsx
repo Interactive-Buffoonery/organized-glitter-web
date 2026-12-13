@@ -1,8 +1,8 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import posthog from 'posthog-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setAnalyticsEnabled } from '@/services/analytics-preference';
+import { AnalyticsPreference } from '../profile/AnalyticsPreference';
 
 const { auth, authListeners } = vi.hoisted(() => {
   vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_synthetic_analytics_test');
@@ -38,11 +38,11 @@ vi.mock('@/services/pocketbase/users.service', () => ({
 
 import { AnalyticsProvider } from '../AnalyticsProvider';
 
-async function renderProvider() {
+async function renderProvider(accept = true) {
   render(
     <MemoryRouter>
       <AnalyticsProvider>
-        <div />
+        <AnalyticsPreference />
       </AnalyticsProvider>
     </MemoryRouter>
   );
@@ -50,6 +50,7 @@ async function renderProvider() {
     authListeners.forEach(callback => callback());
     await Promise.resolve();
   });
+  if (accept) fireEvent.click(screen.getByRole('button', { name: 'Continue to beta' }));
 }
 
 const fileUrl =
@@ -69,9 +70,6 @@ describe('AnalyticsProvider on the beta site', () => {
   });
 
   afterEach(async () => {
-    await act(async () => {
-      await setAnalyticsEnabled(true);
-    });
     Reflect.deleteProperty(navigator, 'doNotTrack');
     vi.restoreAllMocks();
     vi.useRealTimers();
@@ -120,20 +118,26 @@ describe('AnalyticsProvider on the beta site', () => {
     expect(sent).not.toMatch(/synthetic-file-token|private-photo|rec123|private-project|@example/);
   });
 
-  it('keeps replay and click tracking off when analytics is off or Do Not Track is on', async () => {
-    await renderProvider();
-    const stopRecording = vi.spyOn(posthog.sessionRecording!, 'stopRecording');
-    await act(async () => {
-      await setAnalyticsEnabled(false);
-    });
-    expect(stopRecording).toHaveBeenCalled();
+  it('waits for Continue and lets testers opt out of replay without losing clicks', async () => {
+    await renderProvider(false);
+    expect(posthog.capture('$autocapture', autocaptureProperties)).toBeUndefined();
+    expect(posthog.sessionRecordingStarted()).toBe(false);
+    const replay = () => screen.getByRole('switch', { name: 'Allow Session Replay' });
+    expect(replay()).toBeChecked();
+    fireEvent.click(replay());
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to beta' }));
+    expect(replay()).not.toBeChecked();
+    expect(posthog.capture('$snapshot', { $snapshot_data: [] })).toBeUndefined();
+    expect(posthog.capture('$autocapture', autocaptureProperties)?.event).toBe('$autocapture');
+    fireEvent.click(replay());
+    expect(posthog.config.disable_session_recording).toBe(false);
+    fireEvent.click(replay());
     expect(posthog.sessionRecording?.isReplayOff).toBe(true);
     expect(posthog.capture('$snapshot', { $snapshot_data: [] })).toBeUndefined();
-    expect(posthog.capture('$autocapture', autocaptureProperties)).toBeUndefined();
+  });
 
-    await act(async () => {
-      await setAnalyticsEnabled(true);
-    });
+  it('respects Do Not Track after accepting beta participation', async () => {
+    await renderProvider();
     Object.defineProperty(navigator, 'doNotTrack', { configurable: true, value: '1' });
     expect(posthog.sessionRecording?.isReplayOff).toBe(true);
     expect(posthog.capture('$snapshot', { $snapshot_data: [] })).toBeUndefined();

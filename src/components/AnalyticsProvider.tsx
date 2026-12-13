@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { PostHogProvider } from '@posthog/react';
 import posthog, { type CaptureResult, type PostHogConfig } from 'posthog-js';
 import { useAnalytics } from '@/hooks/useAnalytics';
@@ -18,9 +18,13 @@ import { createLogger } from '@/utils/logger';
 
 import {
   getAnalyticsEnabled,
+  getBetaChoice,
+  subscribeAnalyticsPreference,
   initializeAnalyticsPreference,
   syncAnalyticsConsent,
 } from '@/services/analytics-preference';
+
+import { BetaParticipation } from './BetaParticipation';
 
 const posthogKey = import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string | undefined;
 const posthogHost = import.meta.env.VITE_PUBLIC_POSTHOG_HOST?.trim();
@@ -63,7 +67,7 @@ const betaOptions: Partial<PostHogConfig> = {
 };
 
 const sanitizeOutgoingEvent = (event: CaptureResult) => {
-  if (betaSite && event.event === '$snapshot') return event;
+  if (betaSite && event.event === '$snapshot') return getBetaChoice() === 'replay' ? event : null;
   if (betaSite && event.event === '$autocapture') {
     return enrichWebAnalyticsEvent(sanitizeAutocaptureEvent(event));
   }
@@ -105,22 +109,38 @@ const posthogOptions: Partial<PostHogConfig> = {
   mask_all_element_attributes: true,
   mask_all_text: true,
   mask_personal_data_properties: true,
-  ...(betaSite && betaOptions),
 };
 
-// Initialize before React effects, including child capture calls, can run.
-let posthogClient =
-  posthogKey?.trim() && posthogHost ? posthog.init(posthogKey, posthogOptions) : undefined;
-
-if (posthogClient) {
-  if (installDeletionAnalyticsFence()) syncAnalyticsConsent();
-  else {
-    disableDeletionAnalyticsForPage();
-    posthogClient = undefined;
-    createLogger('AnalyticsProvider').error(
-      'Analytics disabled because deletion transport protection is unavailable'
-    );
+function initializeClient() {
+  if (!posthogKey?.trim() || !posthogHost) return;
+  const client = posthog.init(posthogKey, {
+    ...posthogOptions,
+    ...(betaSite && { ...betaOptions, disable_session_recording: getBetaChoice() !== 'replay' }),
+  });
+  if (!client) return;
+  if (installDeletionAnalyticsFence()) {
+    syncAnalyticsConsent();
+    return client;
   }
+  disableDeletionAnalyticsForPage();
+  createLogger('AnalyticsProvider').error(
+    'Analytics disabled because deletion transport protection is unavailable'
+  );
+}
+
+// The beta must not even load remote recording configuration before Continue.
+let posthogClient = betaSite ? undefined : initializeClient();
+
+function updateBetaClient() {
+  const choice = getBetaChoice();
+  if (!posthogClient) {
+    if (choice) posthogClient = initializeClient();
+    return;
+  }
+  posthogClient.set_config({
+    autocapture: choice ? betaOptions.autocapture : false,
+    disable_session_recording: choice !== 'replay',
+  });
 }
 
 /**
@@ -137,19 +157,30 @@ const AnalyticsEffects: React.FC = () => {
  * If either the key or host is missing, renders children without PostHog.
  */
 export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  useEffect(() => initializeAnalyticsPreference(), []);
+  useEffect(() => {
+    const unsubscribe = betaSite ? subscribeAnalyticsPreference(updateBetaClient) : undefined;
+    const stop = initializeAnalyticsPreference();
+    return () => {
+      stop();
+      unsubscribe?.();
+    };
+  }, []);
 
-  if (!posthogClient) {
-    if (import.meta.env.DEV) {
+  const choice = useSyncExternalStore(subscribeAnalyticsPreference, getBetaChoice);
+  const client = !betaSite || choice ? posthogClient : undefined;
+  const content = betaSite ? <BetaParticipation>{children}</BetaParticipation> : children;
+
+  if (!client) {
+    if (import.meta.env.DEV && !betaSite) {
       console.debug('[analytics] PostHog key or host missing, analytics disabled');
     }
-    return <>{children}</>;
+    return <>{content}</>;
   }
 
   return (
-    <PostHogProvider client={posthogClient}>
+    <PostHogProvider client={client}>
       <AnalyticsEffects />
-      {children}
+      {content}
     </PostHogProvider>
   );
 };

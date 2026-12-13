@@ -7,6 +7,47 @@ import { getCurrentUser, onAuthChange } from '@/services/auth';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { createLogger } from '@/utils/logger';
 
+import { isBetaSite } from '@/utils/analytics/betaSite';
+
+type BetaChoice = 'activity' | 'replay' | null;
+const betaKey = 'og:beta:participation:v1';
+let betaChoice: BetaChoice = null;
+
+export function getBetaChoice() {
+  return betaChoice;
+}
+
+function readBetaChoice(): BetaChoice {
+  try {
+    const choice = localStorage.getItem(betaKey);
+    return choice === 'activity' || choice === 'replay' ? choice : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyBetaChoice(choice: BetaChoice) {
+  betaChoice = choice;
+  publish({
+    accountId: getCurrentUser()?.id ?? null,
+    enabled: !!choice,
+    ready: true,
+    saving: false,
+    loadFailed: false,
+  });
+}
+
+export function setBetaChoice(choice: BetaChoice) {
+  if (!isBetaSite()) return;
+  try {
+    if (choice) localStorage.setItem(betaKey, choice);
+    else localStorage.removeItem(betaKey);
+  } catch {
+    logger.warn('Could not save beta participation in this browser');
+  }
+  applyBetaChoice(choice);
+}
+
 const logger = createLogger('AnalyticsPreference');
 export const ACCOUNT_CONSENT_STORAGE_KEY = 'og:analytics:account-consent';
 const HEALTHY_PREFERENCE_REFRESH_MS = 5 * 60_000;
@@ -80,7 +121,7 @@ function rememberConsent(accountId: string, enabled: boolean): void {
 
 function publish(next: typeof state): void {
   state = next;
-  if (next.ready && next.accountId && !next.saving) {
+  if (!isBetaSite() && next.ready && next.accountId && !next.saving) {
     rememberConsent(next.accountId, next.enabled);
   }
   syncAnalyticsConsent();
@@ -115,12 +156,25 @@ export function clearRememberedAnalyticsConsent(accountId: string): void {
   } catch {
     logger.warn('Could not clear remembered analytics preference');
   }
-  if (state.ready && !state.accountId) {
+  if (!isBetaSite() && state.ready && !state.accountId) {
     publish({ ...state, enabled: getSignedOutAnalyticsEnabled() });
   }
 }
 
 export function initializeAnalyticsPreference(): () => void {
+  if (isBetaSite()) {
+    betaChoice = readBetaChoice();
+    const stop = onAuthChange(() => applyBetaChoice(betaChoice), true);
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.key === betaKey) applyBetaChoice(readBetaChoice());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      stop();
+      window.removeEventListener('storage', onStorage);
+      applyBetaChoice(null);
+    };
+  }
   let active = true;
   let unsubscribeRecord: (() => Promise<void>) | undefined;
   let unsubscribeConnect: (() => Promise<void>) | undefined;
@@ -247,7 +301,7 @@ export function initializeAnalyticsPreference(): () => void {
 
 export async function setAnalyticsEnabled(enabled: boolean): Promise<void> {
   const accountId = getCurrentUser()?.id;
-  if (!accountId || accountId !== state.accountId || !state.ready || state.saving) {
+  if (isBetaSite() || !accountId || accountId !== state.accountId || !state.ready || state.saving) {
     throw new Error('Account analytics preference is not ready');
   }
   const currentGeneration = generation;

@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { matchPath, useLocation } from 'react-router-dom';
+import { APP_ROUTES } from '@/components/routing/routeDefinitions';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTheme } from 'next-themes';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -9,6 +11,20 @@ export function AccountThemeSync() {
   const { user, isLoading: authLoading } = useAuth();
   const { setTheme } = useTheme();
   const { data: profileData } = useUserProfileQuery(user?.id);
+  const { pathname } = useLocation();
+  const productPage = APP_ROUTES.find(route => matchPath(route.path, pathname))?.protected;
+  const palette =
+    productPage && user?.id && profileData?.id === user.id ? profileData.palette : undefined;
+
+  useLayoutEffect(() => {
+    if (!palette || palette === 'berry-cream') return;
+    const root = document.documentElement;
+    root.dataset.palette = palette;
+    return () => {
+      delete root.dataset.palette;
+    };
+  }, [palette]);
+
   const lastAppliedUserThemeRef = useRef<string | null>(null);
 
   useEffect(() => {

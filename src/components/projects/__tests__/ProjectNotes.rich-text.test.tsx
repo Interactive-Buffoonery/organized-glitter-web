@@ -39,23 +39,25 @@ describe('ProjectNotes rich text', () => {
     expect(screen.getByRole('button', { name: 'Add note' })).toBeInTheDocument();
   });
 
-  it('explains legacy HTML in the pinned project note', () => {
-    render(<ProjectNotes notes="<p>Existing project details</p>" variant="pinned" />);
-    expect(
-      screen.getByText('This note uses an older format. Edit it to view or update its contents.')
-    ).toBeInTheDocument();
+  it('shows older kit notes as text without loading embedded media or scripts', () => {
+    render(
+      <ProjectNotes
+        notes={'<p>Blue &amp; gold<br>Use 310</p><img src="/tracking"><script>hidden()</script>'}
+        variant="pinned"
+      />
+    );
+    expect(screen.getByText('Blue & gold Use 310')).toBeVisible();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
-  it('preserves the pinned legacy explanation while read-only during save', async () => {
+  it('keeps the older note readable while read-only during save', async () => {
     const notes = '<p>Original <strong>project details</strong></p>';
     const user = userEvent.setup();
     const { rerender } = render(<ProjectNotes notes={notes} variant="pinned" />);
     await user.click(screen.getByRole('button', { name: 'Edit notes' }));
     expect(screen.getByRole('textbox', { name: 'Project notes' })).toHaveValue(notes);
     rerender(<ProjectNotes notes={notes} variant="pinned" readOnly />);
-    expect(
-      screen.getByText('This note uses an older format. Edit it to view or update its contents.')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Original project details')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Edit notes' })).not.toBeInTheDocument();
   });
 
@@ -111,9 +113,7 @@ describe('ProjectNotes rich text', () => {
       const user = userEvent.setup();
       const onSave = vi.fn();
       render(<ProjectNotes notes={notes} onSave={onSave} variant="inline" />);
-      expect(
-        screen.getByText('This note uses an older format. Edit it to view or update its contents.')
-      ).toBeInTheDocument();
+      expect(screen.getByText('Saved kit details')).toBeVisible();
       await user.click(screen.getByRole('button', { name: 'Edit notes' }));
       expect(screen.getByRole('textbox', { name: 'Project notes' })).toHaveValue(notes);
       await user.click(screen.getByRole('button', { name: 'Cancel' }));

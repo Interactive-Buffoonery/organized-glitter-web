@@ -75,8 +75,9 @@ const DashboardHeader = ({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 lg:hidden">
         <div className="flex items-center gap-2">
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <SearchProjects
+              compact
               searchTerm={filters.searchTerm}
               resetVersion={searchDraftResetVersion}
               onSearchChange={updateSearch}
@@ -84,6 +85,7 @@ const DashboardHeader = ({
             />
           </div>
           <Button
+            type="button"
             variant="outline"
             size="icon-touch"
             className="shrink-0"
@@ -130,6 +132,7 @@ const DashboardHeader = ({
           </div>
 
           <Button
+            type="button"
             variant="outline"
             size="sm"
             className="ml-auto"

@@ -85,8 +85,17 @@ After confirmation, send the users token and:
 
 The server transaction verifies the proof and any still-linked OAuth identity,
 saves a private cleanup job, and calls PocketBase's existing user deletion.
-Existing relation cascades remove owned records and attached files. Existing
-Apple hooks queue encrypted grants for revocation in the same transaction.
+Both the guarded route and dashboard deletion remove the user's projects
+and coloring books through PocketBase before deleting the user. This order
+lets PocketBase cascade through notes, pages, tags and files before deleting
+list items that were in use. List guards still reject references from other
+accounts. If a page has another owner's progress note, color key or
+reference, deletion stops for ownership review. Apple hooks queue grant
+revocation in the same transaction.
+
+PocketBase processes file removal after commit. A deletion receipt confirms
+database deletion. It does not prove that every storage operation succeeded.
+Check storage errors separately and reconcile any retained attachments.
 A database or queue failure rolls back the user deletion, job and proof
 consumption. No external vendor request runs inside the transaction.
 

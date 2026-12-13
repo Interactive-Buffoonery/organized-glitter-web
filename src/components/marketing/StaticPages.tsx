@@ -35,7 +35,7 @@ function StaticSiteHeader() {
             height={32}
             className="size-8 flex-shrink-0 object-contain"
           />
-          <span className="font-handwritten text-foreground hidden text-2xl whitespace-nowrap sm:inline">
+          <span className="font-handwritten text-foreground text-xl whitespace-nowrap sm:text-2xl">
             Organized Glitter
           </span>
         </Link>

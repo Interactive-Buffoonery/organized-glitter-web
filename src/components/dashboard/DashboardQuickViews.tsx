@@ -40,7 +40,7 @@ const DashboardQuickViews = ({ compact = false }: DashboardQuickViewsProps) => {
           type="button"
           variant="outline"
           size="sm"
-          className={cn(!compact && 'justify-between')}
+          className={cn(compact ? 'min-h-11' : 'justify-between')}
           aria-label={triggerLabel}
         >
           <span className={cn('truncate', compact && 'max-w-[8rem]')}>

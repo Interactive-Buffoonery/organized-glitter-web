@@ -16,12 +16,12 @@ export const THEME_OPTIONS: ReadonlyArray<{ value: AppTheme; label: string; desc
     {
       value: 'light',
       label: 'Light',
-      description: 'Use the bright Berry Cream palette.',
+      description: 'Always use light mode.',
     },
     {
       value: 'dark',
       label: 'Dark',
-      description: 'Use the Berry Cream after dark palette.',
+      description: 'Always use dark mode.',
     },
   ];
 
@@ -64,4 +64,18 @@ export function getThemeColorScheme(
 
 export function getThemeLabel(theme: AppTheme): string {
   return THEME_OPTIONS.find(option => option.value === theme)?.label ?? 'System';
+}
+
+export const PALETTES = [
+  { value: 'berry-cream', label: 'Berry Cream' },
+  { value: 'lilac-dusk', label: 'Lilac Dusk' },
+  { value: 'raspberry-sunrise', label: 'Raspberry Sunrise' },
+  { value: 'sorbet', label: 'Sorbet' },
+  { value: 'pool-party', label: 'Pool Party' },
+] as const;
+
+export type Palette = (typeof PALETTES)[number]['value'];
+
+export function resolvePalette(value: unknown): Palette {
+  return PALETTES.find(option => option.value === value)?.value ?? 'berry-cream';
 }

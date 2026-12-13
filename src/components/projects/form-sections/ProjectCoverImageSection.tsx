@@ -7,6 +7,7 @@ import { Section } from './ProjectFormSectionPrimitives';
 interface ProjectCoverImageSectionProps {
   imageUrl: string;
   isUploading: boolean;
+  cropDisabled?: boolean;
   uploadError?: string | null;
   selectedFileName?: string;
   cropFile: File | null;
@@ -16,12 +17,13 @@ interface ProjectCoverImageSectionProps {
   onCropImage: () => void;
   onCropDialogClose: () => void;
   onCropComplete: (file: File) => void;
-  onUseOriginalImage: (file: File) => void;
+  onUseOriginalImage?: (file: File) => void;
 }
 
 export const ProjectCoverImageSection = ({
   imageUrl,
   isUploading,
+  cropDisabled,
   uploadError,
   selectedFileName,
   cropFile,
@@ -37,6 +39,7 @@ export const ProjectCoverImageSection = ({
     <ProjectImageDropzone
       imageUrl={imageUrl}
       isUploading={isUploading}
+      cropDisabled={cropDisabled}
       uploadError={uploadError}
       selectedFileName={selectedFileName}
       onImageChange={onImageChange}

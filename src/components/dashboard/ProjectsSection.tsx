@@ -54,7 +54,7 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
   const hasUnavailableResults = !!hasLoadError && dashboardData.projects.length === 0;
 
   return (
-    <div className="space-y-6 lg:col-span-3">
+    <div className="space-y-3 lg:col-span-3 lg:space-y-6">
       {errorNotice}
 
       <DashboardStatusSegments
@@ -70,8 +70,6 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
         totalItemsIsEstimate={dashboardData.totalItemsIsEstimate}
         isLoading={dashboardData.isLoadingProjects}
         showCount={!hasUnavailableResults}
-        sortField={filters.sortField}
-        sortDirection={filters.sortDirection}
         activeFilterCount={filterSummary.count}
         activeFilterLabel={filterSummary.count > 0 ? filterSummary.activeText : null}
         onClearAll={clearActiveFilters}

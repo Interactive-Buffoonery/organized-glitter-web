@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Lightbulb } from 'lucide-react';
+import { ArrowLeft, Lightbulb } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import {
   Accordion,
@@ -65,18 +65,6 @@ const getEmptyCopy = (mode: RandomizerMode) => {
     ctaLabel: 'Add project',
     ctaHref: '/projects/new',
   };
-};
-
-const getOneItemNotice = (mode: RandomizerMode) => {
-  if (mode === 'coloring-book') {
-    return 'Only one book is selected. We recommend selecting more books before spinning the wheel.';
-  }
-
-  if (mode === 'coloring-page') {
-    return 'Only one page is selected. We recommend selecting more pages before spinning the wheel.';
-  }
-
-  return 'Only one project is selected. We recommend selecting more projects before spinning the wheel.';
 };
 
 const getNoSelectionCopy = (mode: RandomizerMode) => {
@@ -156,12 +144,12 @@ const ProjectRandomizer: React.FC = () => {
   const selectorTitle = getSelectorTitle(mode);
   const spinLabel = getSpinLabel(mode);
   const emptyCopy = getEmptyCopy(mode);
-  const oneItemNotice = getOneItemNotice(mode);
+  const statusFilters = React.useRef<HTMLFieldSetElement>(null);
   const noSelectionCopy = getNoSelectionCopy(mode);
   const hasLoadedTargetsSuccessfully = !isLoadingTargets && !error;
   const hasNoTargets = hasLoadedTargetsSuccessfully && !stats.hasTargets;
   const hasNoSelection = hasLoadedTargetsSuccessfully && stats.hasTargets && !stats.hasSelection;
-  const isOneItemNoticeVisible = hasLoadedTargetsSuccessfully && stats.selectedCount === 1;
+  const showChooseMore = hasLoadedTargetsSuccessfully && stats.selectedCount === 1;
 
   const targetSelector = (
     <RandomizerTargetSelector
@@ -213,11 +201,20 @@ const ProjectRandomizer: React.FC = () => {
                     labelMode="number"
                   />
 
-                  {isOneItemNoticeVisible && (
-                    <Alert className="mt-6 max-w-lg text-left">
-                      <Lightbulb className="size-4" />
-                      <AlertDescription>{oneItemNotice}</AlertDescription>
-                    </Alert>
+                  {showChooseMore && (
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="touch"
+                      className="mt-5 min-w-50"
+                      onClick={() => {
+                        statusFilters.current?.focus({ preventScroll: true });
+                        statusFilters.current?.scrollIntoView({ block: 'nearest' });
+                      }}
+                    >
+                      <ArrowLeft aria-hidden="true" className="-rotate-90 md:rotate-0" />
+                      Choose more {selectorTitle.toLowerCase()}
+                    </Button>
                   )}
 
                   {hasNoTargets && (
@@ -338,6 +335,7 @@ const ProjectRandomizer: React.FC = () => {
           </section>
           <section aria-label="Choose items" className="min-w-0 space-y-6">
             <RandomizerControlsPanel
+              statusRef={statusFilters}
               mode={mode}
               eligibility={eligibility}
               onEligibilityChange={updateEligibility}

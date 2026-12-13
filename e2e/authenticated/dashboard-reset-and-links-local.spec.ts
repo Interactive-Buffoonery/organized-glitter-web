@@ -666,3 +666,19 @@ test('opens the progress picker from desktop Overview and identifies the book be
   await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: bookPage })).toBeVisible();
 });
+
+test('focuses status filters without changing the single project on the wheel', async ({
+  page,
+}) => {
+  await page.goto('/randomizer');
+  const choices = page.getByRole('region', { name: 'Choose items' });
+  await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
+  await choices.getByRole('button', { name: 'Deselect all', exact: true }).click();
+  await choices.getByRole('button', { name: /^Select Local Active Kit/ }).click();
+  await page.getByRole('button', { name: 'Choose more projects' }).click();
+  await expect(choices.getByRole('group', { name: 'Project status' })).toBeFocused();
+  await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Spin the wheel to randomly select from 1 item/ })
+  ).toBeEnabled();
+});

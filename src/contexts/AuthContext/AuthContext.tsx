@@ -22,6 +22,7 @@ import { queryClient } from '@/lib/queryClient';
 // pb-boundary-ignore
 import { pb } from '@/lib/pocketbase';
 import {
+  allowInvalidSessionRetry,
   captureSessionDrafts,
   clearSessionDrafts,
   completeSessionRecovery,
@@ -270,21 +271,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     };
 
+    const sessionIdentityTracker = getSessionIdentityTracker(pb.authStore);
     const removeInvalidSessionListener = subscribeToInvalidSession(token => {
       if (token !== pb.authStore.token || !pb.authStore.record) return;
       const invalidAccountId = pb.authStore.record.id;
-      const invalidIdentity = getSessionIdentityTracker(pb.authStore).capture();
+      const invalidIdentity = sessionIdentityTracker.capture();
+      const isCurrent = () =>
+        token === pb.authStore.token && sessionIdentityTracker.isCurrent(invalidIdentity);
       const claimId = crypto.randomUUID();
       void deletionIntents
         .claimSignOut(POCKETBASE_URL, invalidAccountId, invalidIdentity.epoch, claimId)
         .then(async claimed => {
-          if (
-            !claimed ||
-            token !== pb.authStore.token ||
-            !getSessionIdentityTracker(pb.authStore).isCurrent(invalidIdentity)
-          ) {
-            if (claimed)
-              await deletionIntents.releaseSignOut(POCKETBASE_URL, invalidAccountId, claimId);
+          if (!claimed) {
+            if (isCurrent()) allowInvalidSessionRetry(token);
+            return;
+          }
+          if (!isCurrent()) {
+            await deletionIntents.releaseSignOut(POCKETBASE_URL, invalidAccountId, claimId);
             return;
           }
           const activeAccountId = activeUserIdRef.current;
@@ -298,11 +301,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           pb.authStore.clear();
         })
         .catch(() => {
+          if (isCurrent()) allowInvalidSessionRetry(token);
           authLogger.warn('Account recovery could not be checked; retaining session and drafts');
         });
     });
     const removeListener = initializeAuth();
-    const sessionIdentityTracker = getSessionIdentityTracker(pb.authStore);
 
     let refreshPromise: Promise<void> | null = null;
     let failedRefresh = { token: '', at: 0 };

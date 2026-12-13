@@ -243,6 +243,25 @@ describe('useAuth Integration Tests', () => {
       const tokenExpiringIn = (seconds: number) =>
         `header.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds }))}.sig`;
 
+      it('recovers the draft on the next 401 after a failed sign-out claim', async () => {
+        const account = createMockUser({ id: 'retry-sign-out' });
+        setupMockAuthState(true, account);
+        const token = tokenExpiringIn(7 * 86400);
+        pocketBaseMock.authStore.token = token;
+        deletionStore.claimSignOut.mockRejectedValueOnce(new Error('Storage unavailable'));
+        renderUseAuthHook();
+        const unregister = registerSessionDraft('project', account.id, () => ({ title: 'Unsent' }));
+        try {
+          await act(async () => reportInvalidSession(token));
+          expect(pocketBaseMock.authStore.clear).not.toHaveBeenCalled();
+          await act(async () => reportInvalidSession(token));
+          expect(peekSessionDraft('project', account.id)).toStrictEqual({ title: 'Unsent' });
+          expect(pocketBaseMock.authStore.clear).toHaveBeenCalledTimes(1);
+        } finally {
+          unregister();
+        }
+      });
+
       it.each([
         ['renews a session that is more than a day old', 3 * 86400, true],
         ['leaves a session from the last day alone', 6.9 * 86400, false],

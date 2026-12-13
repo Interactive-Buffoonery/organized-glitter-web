@@ -2,28 +2,36 @@
 // LocalAuthStore (pocketbase_auth, token, record with legacy model fallback).
 // BaseAuthStore.isValid reads the JWT exp claim in seconds. Keep this adapter
 // aligned when upgrading the SDK or configuring a custom auth store.
-// This only chooses a navigation link; it must never authorize access.
+// This only sets navigation and appearance; it must never authorize access.
 (function () {
-  function hasCurrentSession() {
+  function currentAccount() {
     try {
       var session = JSON.parse(window.localStorage.getItem('pocketbase_auth') || 'null');
       var record = session && (session.record || session.model);
-      if (!session || !session.token || !record || !record.id) return false;
+      if (!session || !session.token || !record || !record.id) return null;
 
       var parts = session.token.split('.');
-      if (parts.length !== 3) return false;
+      if (parts.length !== 3) return null;
       var encoded = parts[1].replace(/-/g, '+').replace(/_/g, '/');
       var padding = encoded.length % 4;
       if (padding) encoded += '='.repeat(4 - padding);
       var payload = JSON.parse(window.atob(encoded));
-      return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now();
+      return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now() ? record : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
   function updateActions() {
-    var isMember = hasCurrentSession();
+    var account = currentAccount();
+    var isMember = !!account;
+    var palette = account && account.web_theme_palette;
+    if (['lilac-dusk', 'raspberry-sunrise', 'sorbet', 'pool-party'].includes(palette)) {
+      document.documentElement.dataset.palette = palette;
+    } else {
+      delete document.documentElement.dataset.palette;
+    }
+
     document.querySelectorAll('[data-static-auth="guest"]').forEach(function (actions) {
       actions.hidden = isMember;
     });

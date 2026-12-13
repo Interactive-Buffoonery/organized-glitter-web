@@ -1,4 +1,5 @@
 ---
+import ReaderForm from '../components/ReaderForm.astro';
 import Subscribe from '../components/Subscribe.astro';
 import BlogLayout from '../layouts/BlogLayout.astro';
 import { formatEditorialDate } from '../lib/dates.mjs';
@@ -41,6 +42,7 @@ const isSupportPage = !post.publishedAt;
       <div class="post-content" set:html={post.html} />
       {!isSupportPage && <a class="back-link post-end-link" href="/updates/">All updates</a>}
     </article>
+    {post.publishedAt && <ReaderForm post={post} />}
     {post.publishedAt && <Subscribe />}
   </div>
 </BlogLayout>

@@ -134,3 +134,53 @@ for (const target of ['entry'] as const) {
     expect(coldLoad.documents).toHaveLength(1);
   });
 }
+
+test('public pages show the signed-in palette and reset on logout', async ({ page, context }) => {
+  const record = {
+    id: 'paletteuser0001',
+    collectionId: '_pb_users_auth_',
+    collectionName: 'users',
+    verified: true,
+    email: 'palette@example.invalid',
+    web_theme_palette: 'pool-party',
+    last_seen_announcement: '',
+  };
+  const payload = Buffer.from(
+    JSON.stringify({ id: record.id, exp: Math.floor(Date.now() / 1000) + 86400 })
+  ).toString('base64url');
+  const session = { token: `e30.${payload}.fixture`, record };
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    const json = path.endsWith('/auth-refresh')
+      ? session
+      : path.endsWith('/records/' + record.id)
+        ? record
+        : { items: [], totalItems: 0 };
+    return route.fulfill({ json });
+  });
+  await page.goto('/');
+  const root = page.locator('html');
+  await expect(root).not.toHaveAttribute('data-palette');
+  await page.evaluate(
+    value => localStorage.setItem('pocketbase_auth', value),
+    JSON.stringify(session)
+  );
+  for (const path of ['/about', '/links', '/privacy', '/terms', '/']) {
+    await page.goto(path);
+    await expect.soft(root, path).toHaveAttribute('data-palette', 'pool-party', { timeout: 5000 });
+  }
+  await expect(page.locator('.home-marketing-bg')).toHaveCSS('background-image', 'none');
+  const screenshots = process.env.E2E_LIBRARY_SCREENSHOTS;
+  if (screenshots) {
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await page.screenshot({ path: `${screenshots}/home-${width}.png`, animations: 'disabled' });
+    }
+  }
+  const otherTab = await context.newPage();
+  await otherTab.goto('/terms');
+  await otherTab.evaluate(() => localStorage.removeItem('pocketbase_auth'));
+  await expect(page.getByRole('link', { name: 'Login', exact: true }).first()).toBeVisible();
+  await expect(root).not.toHaveAttribute('data-palette');
+});

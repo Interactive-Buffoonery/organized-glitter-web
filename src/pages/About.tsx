@@ -113,26 +113,35 @@ const About = () => {
 
               <div>
                 <p className="text-foreground/90 text-base leading-relaxed md:text-lg">
-                  When I started diamond painting, I quickly fell in love with the craft. Then I was
-                  introduced to the Disney mystery coloring books and acrylic paint markers, and I
-                  fell in love with coloring. I tried every tracker I could find for both crafts,
-                  and none of them felt quite right for me.
+                  Hi! I&apos;m Sarah. I fell in love with diamond painting a couple years back, and
+                  it&apos;s become a really important part of my life. Then, after I started diamond
+                  painting, someone introduced me to Disney mystery coloring books and acrylic paint
+                  markers. So now I have two crafty hobbies that I want to track.
                 </p>
                 <p className="text-foreground/90 mt-4 text-base leading-relaxed md:text-lg">
-                  I also really enjoy tech and programming. I decided to build my own tracker, and
-                  I&apos;ve learned a lot in the process! Organized Glitter is the result of me
-                  combining tech with my love of crafts, and I&apos;m so excited to share it with
-                  everyone else.
+                  I tried a variety of different methods of tracking, and there was always something
+                  I wished I could do a little differently. I also really enjoy techy stuff. I
+                  decided to build my own tracker, so I figured... how hard could it be to make my
+                  own?
                 </p>
                 <p className="text-foreground/90 mt-4 text-base leading-relaxed md:text-lg">
-                  Whether you&apos;re tracking your diamond painting works in progress, trying to
-                  color through a specific coloring book, planning your next projects out, or
-                  looking back on what you&apos;ve done so far this year - I hope Organized Glitter
-                  makes your creative experience just a little easier and more fun.
+                  (HAHAHA. It&apos;s challenging. I&apos;ve learned a <em>lot</em>.)
+                </p>
+                <p className="text-foreground/90 mt-4 text-base leading-relaxed md:text-lg">
+                  I figured if I was looking for something like this, there were probably other
+                  people looking for it too. I hope you get as much use out of it as I do. And if
+                  there&apos;s something you wish it did a little differently,{' '}
+                  <a
+                    href="/contact"
+                    className="text-link focus-visible:outline-primary underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    please tell me
+                  </a>
+                  .
                 </p>
 
                 <div className="mt-10 text-right">
-                  <p className="font-handwritten text-primary inline-block text-2xl leading-tight">
+                  <p className="font-handwritten text-primary inline-block text-2xl leading-tight italic">
                     thanks for being here,
                     <br />
                     sarah

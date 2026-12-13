@@ -1,0 +1,40 @@
+---
+interface Props {
+  post?: { id: number; commentsOpen: boolean };
+  contactUrl?: string;
+}
+const { post, contactUrl } = Astro.props;
+const open = !post || post.commentsOpen;
+---
+<section class="reader" id={post ? 'comments' : 'contact'} aria-labelledby="reader-title" data-post={post?.id}>
+  {post ? (
+    <>
+      <h2 id="reader-title">Comments</h2>
+      <div data-discussion></div>
+      <p data-load-status role="status"></p>
+      <button class="text-action" type="button" data-more hidden>Show more comments</button>
+    </>
+  ) : (
+    <>
+      <h1 id="reader-title">Contact</h1>
+      <p>Have a question or feedback about Organized Glitter? Send me a message and I’ll get back to you by email.</p>
+    </>
+  )}
+  {open ? (
+    <form method="post" action={post ? '/api/blog/comments' : '/api/blog/contact'} data-ph-no-capture>
+      {post && <div class="reply-heading"><h3>Leave a comment</h3><button class="text-action" type="button" data-cancel hidden>Cancel reply</button></div>}
+      <div class="identity">
+        <label>Name<input type="text" name="name" autocomplete="name" required maxlength="100" /></label>
+        <label>Email<input type="email" name="email" autocomplete="email" required maxlength="100" /></label>
+      </div>
+      <label>{post ? 'Comment' : 'Message'}<textarea name="message" required rows="5" maxlength="5000"></textarea></label>
+      <label hidden>Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <p class="notice">{post ? 'Your name and comment will be public. Your email stays private.' : 'Your message goes straight to my inbox.'} <a href="/updates/privacy-policy/">Privacy policy</a></p>
+      <button class="button-primary" type="submit" disabled>{post ? 'Post comment' : 'Send message'}</button>
+    </form>
+  ) : <p>Comments are closed.</p>}
+  <p role="status" data-result tabindex="-1"></p>
+  {contactUrl && <a href={contactUrl} data-fallback hidden>Open the WordPress contact form</a>}
+  <noscript>{contactUrl ? <a href={contactUrl}>Open the WordPress contact form</a> : 'Enable JavaScript to see comments.'}</noscript>
+</section>
+<script src="../lib/reader.ts"></script>

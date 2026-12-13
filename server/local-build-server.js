@@ -1,3 +1,4 @@
+import { blogRequest } from './blog.js';
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
@@ -719,6 +720,29 @@ export function createLocalBuildRequestHandler({
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
+      if (url.pathname.startsWith('/api/blog/')) {
+        const config = await fs
+          .readFile(path.join(staticDir, 'blog-config.json'), 'utf8')
+          .then(JSON.parse)
+          .catch(() => ({}));
+        if (
+          req.method === 'POST' &&
+          !feedbackRateLimiter.check(
+            getFeedbackClientIp(req, feedbackLimiterConfig.trustedProxyHops)
+          ).allowed
+        ) {
+          sendJson(res, 429, { ok: false });
+          return;
+        }
+        const request = new Request(url, {
+          method: req.method,
+          headers: req.headers,
+          ...(req.method === 'POST' ? { body: req, duplex: 'half' } : {}),
+        });
+        const result = await blogRequest(request, config);
+        sendJson(res, result.status, await result.json(), { 'Cache-Control': 'no-store' });
+        return;
+      }
       if (url.pathname === '/api/send-feedback') {
         await handleFeedback(req, res, {
           rateLimiter: feedbackRateLimiter,

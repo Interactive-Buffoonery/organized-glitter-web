@@ -1,3 +1,4 @@
+import { betaSite, mainSiteUrl } from '@/constants/betaSite';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Link } from 'react-router-dom';
-import { Bell, LogOut, Download, Heart, Mail, Settings } from 'lucide-react';
+import { ExternalLink, Bell, LogOut, Download, Heart, Mail, Settings } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import AvatarDisplay from '@/components/profile/AvatarDisplay';
 import type { AvatarConfig } from '@/types/avatar';
@@ -76,6 +77,14 @@ export function AuthMenu({
               Profile & settings
             </Link>
           </DropdownMenuItem>
+          {betaSite && (
+            <DropdownMenuItem asChild>
+              <a href={mainSiteUrl}>
+                <ExternalLink className="mr-2 size-4" aria-hidden />
+                Go to the main site
+              </a>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={handleFeedback}>
             <Mail className="mr-2 size-4" />
             Send Feedback

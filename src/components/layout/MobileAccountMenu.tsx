@@ -1,3 +1,4 @@
+import { betaSite, mainSiteUrl } from '@/constants/betaSite';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from 'next-themes';
@@ -7,6 +8,7 @@ import {
   ChartColumn,
   Check,
   Download,
+  ExternalLink,
   Heart,
   LogOut,
   Mail,
@@ -34,6 +36,7 @@ import { useUpdateThemePreferenceMutation } from '@/hooks/mutations/useUpdateThe
 import { THEME_OPTIONS, isAppTheme, resolveThemePreference } from '@/lib/theme';
 import type { AppTheme } from '@/lib/theme';
 import type { AvatarConfig } from '@/types/avatar';
+import { ThemeShortcut } from './ThemeShortcut';
 import { InstallAppDialog } from './InstallAppDialog';
 import { useAccountMenuActions } from './useAccountMenuActions';
 
@@ -206,9 +209,16 @@ export function MobileAccountMenu({
                     </SelectContent>
                   </Select>
                 </div>
+                {user && <ThemeShortcut userId={user.id} closeDrawer={closeDrawer} />}
               </MenuSection>
 
               <MenuSection title="App">
+                {betaSite && (
+                  <MenuLink to={mainSiteUrl} onSelect={closeDrawer}>
+                    <ExternalLink className="text-primary size-4" aria-hidden />
+                    Go to the main site
+                  </MenuLink>
+                )}
                 {SUBSCRIBE_TO_UPDATES_URL && (
                   <a
                     href={SUBSCRIBE_TO_UPDATES_URL}

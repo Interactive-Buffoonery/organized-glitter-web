@@ -7,6 +7,7 @@ import { publicUrl } from '@/lib/publicUrl';
 
 import React, { useEffect } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
+import { FooterContactLink } from '@/components/layout/SiteFooter';
 import { ExternalLink, Heart, Camera } from 'lucide-react';
 import { createLogger } from '@/utils/logger';
 import { useAppReady } from '@/hooks/useAppReady';
@@ -285,12 +286,13 @@ const LinksPage: React.FC = () => {
             </a>
           </div>
 
-          <footer className="mt-8 text-center">
-            <p className="text-muted-foreground text-sm leading-relaxed">
+          <footer className="text-muted-foreground mt-8 text-center text-sm">
+            <FooterContactLink />
+            <p className="leading-relaxed">
               Made with <Heart className="text-destructive-text inline size-3" aria-hidden="true" />{' '}
               for coloring and diamond art enthusiasts
             </p>
-            <p className="text-muted-foreground mt-1 text-xs">© 2026 Organized Glitter</p>
+            <p className="mt-1 text-xs">© 2026 Organized Glitter</p>
           </footer>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { betaSite } from '@/constants/betaSite';
+import { SiteWordmark } from '@/components/layout/SiteWordmark';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -80,7 +82,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
         <Link
           to="/"
           className="focus-visible:ring-ring focus-visible:ring-offset-background flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-          aria-label="Organized Glitter home"
+          aria-label={betaSite ? 'Organized Glitter Beta home' : 'Organized Glitter home'}
         >
           <img
             src="/images/logo.png"
@@ -90,14 +92,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
             onError={() => setLogoFailed(true)}
             className="size-10 flex-shrink-0 object-contain"
           />
-          <span
-            className={cn(
-              'font-handwritten text-foreground inline text-2xl whitespace-nowrap',
-              !authPending && !isLoggedIn && !isAuthPage && 'max-sm:text-xl'
-            )}
-          >
-            Organized Glitter
-          </span>
+          <SiteWordmark compact={!authPending && !isLoggedIn && !isAuthPage} />
         </Link>
 
         {isLoggedIn && (

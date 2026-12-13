@@ -7,7 +7,7 @@ const STYLESHEET = /<link rel="stylesheet" crossorigin href="\/assets\/[^"]+\.cs
 const STYLESHEET_MARKER = '<!-- og-app-stylesheet -->';
 const PAGE_MARKER = '<!-- og-static-page -->';
 const AUTH_ACTIONS_MARKER = '<!-- og-static-auth-actions -->';
-const AUTH_ACTIONS_SCRIPT = '<script src="/js/static-auth-actions.js?v=1" defer></script>';
+const AUTH_ACTIONS_SCRIPT = '<script src="/js/static-auth-actions.js?v=2" defer></script>';
 
 export function injectStaticAuthActions(html) {
   return html.replace(AUTH_ACTIONS_MARKER, AUTH_ACTIONS_SCRIPT);
@@ -84,6 +84,7 @@ export function staticPages() {
           configFile: false,
           root: config.root,
           mode: config.mode,
+          define: config.define,
           resolve: { alias: { '@': path.join(config.root, 'src') } },
           esbuild: { jsx: 'automatic' },
           logLevel: 'error',

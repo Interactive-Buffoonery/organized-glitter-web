@@ -44,7 +44,11 @@ function WelcomeSectionComponent({
         </h1>
         <p className="text-muted-foreground text-sm">{todayLabel}</p>
       </div>
-      {!isMobile && !isTablet && <AddItemMenu placement="overview" verticals={verticals} />}
+      <AddItemMenu
+        placement="overview"
+        verticals={verticals}
+        showTrigger={!isMobile && !isTablet}
+      />
     </header>
   );
 }

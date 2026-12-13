@@ -76,7 +76,8 @@ Required fields: `email`, `username`, `password`, `tokenKey`.
 Non-system fields: `avatar` protected file, `beta_tester` bool, `timezone` text,
 `theme_preference` select (`system`, `light`, `dark`, `catppuccin-latte`,
 `catppuccin-frappe`, `catppuccin-macchiato`, `catppuccin-mocha`),
-`coloring_walkthrough_seen` bool.
+`coloring_walkthrough_seen` bool, `default_currency` text (ISO 4217 code such
+as `USD`, optional).
 
 The app offers only `system`, `light`, and `dark`. Dark renders Berry Cream
 after dark. The Catppuccin values remain accepted by the current collection
@@ -133,6 +134,14 @@ Selects:
   `archived`, `destashed`, `onhold`, `kitted`
 - `kit_category`: `full`, `mini`
 - `drill_shape`: `round`, `square`
+- `outcome`: `kept`, `gifted`
+- `drill_coverage`: `full`, `partial`
+
+Import fields, all optional: `price`, `shipping_cost`, `tax`, `total_paid`
+(decimals, min 0), `currency` (ISO 4217 code such as `USD`), `rating`
+(integer 0 to 5). Like `width`, a 0 reads as blank, so a free kit shows no price.
+
+`total_minutes` holds the project's total crafting time in minutes.
 
 Relations: `user` cascades on user delete; optional `company`; optional `artist`.
 

@@ -520,6 +520,18 @@ export const ProjectsDrillShapeOptions = {
 	"square": "square",
 } as const
 export type ProjectsDrillShapeOptions = typeof ProjectsDrillShapeOptions[keyof typeof ProjectsDrillShapeOptions]
+
+export const ProjectsOutcomeOptions = {
+	"kept": "kept",
+	"gifted": "gifted",
+} as const
+export type ProjectsOutcomeOptions = typeof ProjectsOutcomeOptions[keyof typeof ProjectsOutcomeOptions]
+
+export const ProjectsDrillCoverageOptions = {
+	"full": "full",
+	"partial": "partial",
+} as const
+export type ProjectsDrillCoverageOptions = typeof ProjectsDrillCoverageOptions[keyof typeof ProjectsDrillCoverageOptions]
 export type ProjectsRecord = {
 	album?: FileNameString[]
 	artist?: RecordIdString
@@ -530,6 +542,7 @@ export type ProjectsRecord = {
 	company_name_sort?: string
 	company_sort_order?: number
 	created: IsoAutoDateString
+	currency?: string
 	date_completed?: IsoDateString
 	date_completed_has_value?: number
 	date_purchased?: IsoDateString
@@ -538,19 +551,27 @@ export type ProjectsRecord = {
 	date_received_has_value?: number
 	date_started?: IsoDateString
 	date_started_has_value?: number
+	drill_coverage?: ProjectsDrillCoverageOptions
 	drill_shape?: ProjectsDrillShapeOptions
 	general_notes?: HTMLString
 	height?: number
 	id: string
 	image?: FileNameString
 	kit_category: ProjectsKitCategoryOptions
+	outcome?: ProjectsOutcomeOptions
+	price?: number
+	rating?: number
 	revision?: number
+	shipping_cost?: number
 	source_url?: string
 	status: ProjectsStatusOptions
 	status_order?: number
+	tax?: number
 	title: string
 	title_sort?: string
 	total_diamonds?: number
+	total_minutes?: number
+	total_paid?: number
 	updated: IsoAutoDateString
 	user: RecordIdString
 	width?: number
@@ -660,6 +681,7 @@ export type UsersRecord = {
 	beta_tester?: boolean
 	coloring_walkthrough_seen?: boolean
 	created: IsoAutoDateString
+	default_currency?: string
 	email: string
 	emailVisibility?: boolean
 	id: string

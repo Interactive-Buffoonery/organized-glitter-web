@@ -127,7 +127,7 @@
     "fontStack": {
       "display": "Caveat Variable, Caveat, cursive",
       "ui": "Karla, ui-sans-serif, system-ui, sans-serif",
-      "mono": "JetBrains Mono Variable, ui-monospace, SFMono-Regular, monospace"
+      "mono": "OpenMono Kinky, ui-monospace, SFMono-Regular, monospace"
     },
     "selfHosted": true,
     "loadedVia": "@fontsource/* in src/index.css",

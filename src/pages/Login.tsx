@@ -1,3 +1,4 @@
+import { betaSite } from '@/constants/betaSite';
 import { captureAccountAnalyticsEvent } from '@/services/analytics-preference';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -196,13 +197,15 @@ const Login = () => {
                   tabIndex={-1}
                   className="mb-4 text-3xl font-semibold md:text-4xl"
                 >
-                  Welcome Back to <br />
+                  Welcome back to <br />
                   <span className="text-primary">Organized Glitter</span>
                 </h1>
                 <p className="text-muted-foreground text-lg">
                   {authRedirectState?.sessionExpired
                     ? 'Your session expired. Sign in again to continue.'
-                    : 'Sign in to access your coloring and diamond art collection'}
+                    : betaSite
+                      ? 'Sign in with your usual account. Changes you make here also appear on the main site.'
+                      : 'Sign in to access your coloring and diamond art collection'}
                 </p>
               </div>
 

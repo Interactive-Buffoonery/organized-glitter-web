@@ -36,6 +36,7 @@
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › opens the compact row actions for book_illustrators and restores focus",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › keeps Add in place while the progress picker loads",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › opens the progress picker from desktop Overview and identifies the book before the page",
+  "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › keeps a progress note draft when Overview switches to bottom navigation",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › focuses status filters without changing the single project on the wheel",
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › imports CSV and DAC data, attaches bulk photos, exports and restores an archive",
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › restores missing same-day progress photos once when replaying an export",

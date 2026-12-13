@@ -2702,6 +2702,16 @@
       {
         "help": "",
         "hidden": false,
+        "id": "bool_project_price_has_value",
+        "name": "price_has_value",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "bool"
+      },
+      {
+        "help": "",
+        "hidden": false,
         "id": "number_project_shipping_cost",
         "max": null,
         "min": 0,
@@ -2711,6 +2721,16 @@
         "required": false,
         "system": false,
         "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "bool_project_shipping_cost_has_value",
+        "name": "shipping_cost_has_value",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "bool"
       },
       {
         "help": "",
@@ -2728,6 +2748,16 @@
       {
         "help": "",
         "hidden": false,
+        "id": "bool_project_tax_has_value",
+        "name": "tax_has_value",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "bool"
+      },
+      {
+        "help": "",
+        "hidden": false,
         "id": "number_project_total_paid",
         "max": null,
         "min": 0,
@@ -2737,6 +2767,16 @@
         "required": false,
         "system": false,
         "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "bool_project_total_paid_has_value",
+        "name": "total_paid_has_value",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "bool"
       },
       {
         "autogeneratePattern": "",

@@ -139,7 +139,8 @@ Selects:
 
 Import fields, all optional: `price`, `shipping_cost`, `tax`, `total_paid`
 (decimals, min 0), `currency` (ISO 4217 code such as `USD`), `rating`
-(integer 0 to 5). Like `width`, a 0 reads as blank, so a free kit shows no price.
+(integer 0 to 5). Each amount has a matching `_has_value` flag. Set it to true
+when entering an amount, including zero, and false when clearing it.
 
 `total_minutes` holds the project's total crafting time in minutes.
 

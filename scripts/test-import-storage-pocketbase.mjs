@@ -88,6 +88,17 @@ try {
   const total = async project =>
     (await admin.collection('projects').getOne(project.id)).total_minutes;
 
+  const amounts = ['price', 'shipping_cost', 'tax', 'total_paid'];
+  const freeKit = await kit(owner);
+  const flags = amounts.map(name => name + '_has_value');
+  const projects = owner.client.collection('projects');
+  await projects.update(freeKit.id, Object.fromEntries(flags.map(flag => [flag, true])));
+  const saved = await projects.getOne(freeKit.id);
+  for (const flag of flags) {
+    assert.equal(freeKit[flag], false, 'a blank amount stays unset');
+    assert.equal(saved[flag], true, 'an explicit zero survives a round trip');
+  }
+
   // total_minutes: undated and finished entries count; a running timer does not.
   const first = await kit(owner);
   const second = await kit(owner);

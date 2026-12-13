@@ -590,18 +590,22 @@ export type ProjectsRecord = {
 	kit_category: ProjectsKitCategoryOptions
 	outcome?: ProjectsOutcomeOptions
 	price?: number
+	price_has_value?: boolean
 	rating?: number
 	revision?: number
 	shipping_cost?: number
+	shipping_cost_has_value?: boolean
 	source_url?: string
 	status: ProjectsStatusOptions
 	status_order?: number
 	tax?: number
+	tax_has_value?: boolean
 	title: string
 	title_sort?: string
 	total_diamonds?: number
 	total_minutes?: number
 	total_paid?: number
+	total_paid_has_value?: boolean
 	updated: IsoAutoDateString
 	user: RecordIdString
 	width?: number

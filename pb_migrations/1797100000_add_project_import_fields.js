@@ -1,22 +1,23 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// ponytail: 0 reads as blank, matching width/height; a free kit reads as no price. Add a
-// *_has_value flag like width_has_value if a recorded zero ever needs to differ from blank.
-const money = name => ({
-  id: `number_project_${name}`,
-  name,
-  type: 'number',
-  min: 0,
-  max: null,
-  onlyInt: false,
-  required: false,
-});
-
 const projectFields = [
-  money('price'),
-  money('shipping_cost'),
-  money('tax'),
-  money('total_paid'),
+  ...['price', 'shipping_cost', 'tax', 'total_paid'].flatMap(name => [
+    {
+      id: `number_project_${name}`,
+      name,
+      type: 'number',
+      min: 0,
+      max: null,
+      onlyInt: false,
+      required: false,
+    },
+    {
+      id: `bool_project_${name}_has_value`,
+      name: `${name}_has_value`,
+      type: 'bool',
+      required: false,
+    },
+  ]),
   {
     id: 'text_project_currency',
     name: 'currency',

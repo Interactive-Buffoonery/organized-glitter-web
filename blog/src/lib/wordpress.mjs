@@ -36,7 +36,7 @@ async function fetchPage(url, fetchImpl, timeoutMs, signal) {
   const response = await fetchImpl(url, {
     headers: { Accept: 'application/json' },
     signal: signal ?? AbortSignal.timeout(timeoutMs),
-    redirect: 'error',
+    redirect: 'manual',
   });
   if (!response.ok) {
     throw new Error(`WordPress returned HTTP ${response.status} for ${url}`);
@@ -63,7 +63,7 @@ export async function fetchPublishedPosts({
   fetchImpl = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   maxPages = DEFAULT_MAX_PAGES,
-  revision,
+  revision = Date.now(),
   signal,
 } = {}) {
   const api = wordpressApiUrl(apiUrl);
@@ -77,7 +77,7 @@ export async function fetchPublishedPosts({
     url.searchParams.set('per_page', '100');
     url.searchParams.set('page', String(page));
     url.searchParams.set('_embed', '1');
-    if (revision !== undefined) url.searchParams.set('og_refresh', String(revision));
+    url.searchParams.set('og_refresh', String(revision));
     const result = await fetchPage(url, fetchImpl, timeoutMs, signal);
     if (page === 1) {
       expectedTotal = result.total;

@@ -91,16 +91,18 @@ export function PrivacyPolicy() {
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
             <strong>Beta site.</strong> On beta.organizedglitter.app ONLY, PostHog also tracks
-            clicks automatically and records sessions so we can see where things go wrong. These
-            recorded sessions - Replays - hide what you type in form fields, but they can show your
-            email address, craft titles, notes, and photos.
+            clicks automatically after you choose Continue to beta. You can turn off Allow Session
+            Replay before continuing or later under Privacy in Account settings. These recorded
+            sessions - Replays - hide what you type in form fields, but they can show your email
+            address, craft titles, notes, and photos. To stop sharing beta activity, choose Leave
+            beta and use the main site. Your beta choices apply in this browser.
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
-            To stop your browser from sending new analytics and error reports to PostHog, turn off
-            Usage analytics under Privacy in Account settings. This also stops beta recordings and
-            automatic click tracking. Other signed-in devices apply your choice when they sync. We
-            also respect your browser&apos;s Do Not Track setting. Our server can still send
-            technical error reports to PostHog without your account ID.
+            On the main site, turn off Usage analytics under Privacy in Account settings to stop
+            your browser from sending new analytics and error reports to PostHog. Other signed-in
+            devices apply your choice when they sync. Both sites respect your browser&apos;s Do Not
+            Track setting. Our server can still send technical error reports to PostHog without your
+            account ID.
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
             <strong>Spacefast Stats.</strong> Our web host, Spacefast, counts requests and daily

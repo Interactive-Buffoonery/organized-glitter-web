@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
-test('palette opt-in survives reload and can return to Berry Cream', async ({ page, baseURL }) => {
+test('new accounts start in Raspberry Sunrise and can switch to Berry Cream', async ({
+  page,
+  baseURL,
+}) => {
   assertLocalE2ETargets({
     appUrl: baseURL,
     pocketBaseUrl: process.env.VITE_POCKETBASE_URL,
@@ -9,7 +12,7 @@ test('palette opt-in survives reload and can return to Berry Cream', async ({ pa
   });
 
   await page.goto('/profile');
-  const original = page.getByRole('radio', { name: 'Berry Cream' });
+  const original = page.getByRole('radio', { name: 'Raspberry Sunrise' });
   await expect(original).toBeChecked();
   const select = async (name: string) => {
     const choice = page.getByRole('radio', { name });
@@ -25,7 +28,9 @@ test('palette opt-in survives reload and can return to Berry Cream', async ({ pa
   try {
     await select('Pool Party');
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
-  } finally {
     await select('Berry Cream');
+    await expect(page.locator('html')).not.toHaveAttribute('data-palette');
+  } finally {
+    await select('Raspberry Sunrise');
   }
 });

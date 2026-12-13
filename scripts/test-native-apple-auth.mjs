@@ -172,6 +172,7 @@ try {
   });
   assert.equal(result.status, 200, JSON.stringify(result.body));
   const webUserId = result.body.record.id;
+  assert.equal(result.body.record.web_theme_palette, 'raspberry-sunrise');
   grantDb = new DatabaseSync(path.join(dataDir, 'data.db'));
   const failedIdentity = createHash('sha256').update('apple-test-grant-fail').digest('hex');
   grantDb.exec(`CREATE TRIGGER fail_test_grant BEFORE INSERT ON apple_oauth_grants
@@ -504,6 +505,7 @@ try {
   assert.equal(first.body.record.verified, true);
   assert.ok(first.body.token);
   assert.equal(first.body.meta.isNew, true);
+  assert.equal(first.body.record.web_theme_palette, 'raspberry-sunrise');
   const nativeCiphertext = grantDb
     .prepare('SELECT ciphertext FROM apple_oauth_grants WHERE user_id = ?')
     .get(first.body.record.id)?.ciphertext;

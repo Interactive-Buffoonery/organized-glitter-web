@@ -69,3 +69,33 @@ it('rejects non-decimal amounts instead of silently changing the cost', () => {
   );
   expect(Object.keys(fieldErrors).sort()).toEqual(['price', 'shippingCost', 'tax']);
 });
+
+it('saves kit details and clears them without erasing omitted fields', async () => {
+  const form = {
+    title: 'Aurora',
+    userId: 'owner',
+    status: 'wishlist' as const,
+    rating: 4,
+    drillCoverage: 'partial' as const,
+    outcome: 'gifted' as const,
+  };
+  const created = await buildCreateProjectFormData(toCreateProjectInput(form, form.userId));
+  expect(Object.fromEntries(created)).toMatchObject({
+    rating: '4',
+    drill_coverage: 'partial',
+    outcome: 'gifted',
+  });
+  const edited = await buildUpdateProjectFormData(
+    toUpdateProjectInput('kit', { ...form, rating: null, drillCoverage: undefined, outcome: null }),
+    form.userId
+  );
+  expect(Object.fromEntries(edited)).toMatchObject({ rating: '', outcome: '' });
+  expect(edited.has('drill_coverage')).toBe(false);
+  const kit = toExpandedProject({
+    rating: 0,
+    drill_coverage: 'partial',
+  } as ProjectsResponse);
+  expect(kit.drillCoverage).toBe('partial');
+  expect(kit.rating).toBeUndefined();
+  expect(kit.outcome).toBeUndefined();
+});

@@ -174,6 +174,8 @@ export const queryKeys = {
   projects: {
     /** Base key for all project queries */
     all: ['projects'] as const,
+    sessions: (userId: string, projectId: string) =>
+      ['projects', 'sessions', createUserKeyHash(userId), projectId] as const,
     /** Base key for project list queries */
     lists: () => [...queryKeys.projects.all, 'list'] as const,
     /** Specific project list with user and parameters - uses stable serialization */

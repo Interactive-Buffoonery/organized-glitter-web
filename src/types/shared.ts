@@ -39,6 +39,10 @@ export interface Project {
   /** Raw filenames of past cover photos; resolve via resolveFileUrl() */
   album?: string[];
   sourceUrl?: string;
+  totalMinutes?: number;
+  rating?: number;
+  outcome?: 'kept' | 'gifted';
+  drillCoverage?: 'full' | 'partial';
   price?: number;
   shippingCost?: number;
   tax?: number;
@@ -90,6 +94,10 @@ export interface ProjectFormValues extends Omit<
   | 'progressImages'
   | 'width'
   | 'height'
+  | 'totalMinutes'
+  | 'rating'
+  | 'outcome'
+  | 'drillCoverage'
   | 'price'
   | 'shippingCost'
   | 'tax'
@@ -105,6 +113,9 @@ export interface ProjectFormValues extends Omit<
   archivePreviousImage?: boolean;
   width?: string; // Keep as string for form input
   height?: string; // Keep as string for form input
+  rating?: number | null;
+  outcome?: Project['outcome'] | null;
+  drillCoverage?: Project['drillCoverage'] | null;
   price?: string | number;
   shippingCost?: string | number;
   tax?: string | number;

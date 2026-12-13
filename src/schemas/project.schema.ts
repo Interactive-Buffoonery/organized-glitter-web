@@ -115,6 +115,9 @@ export const BaseProjectFormObjectSchema = z.object({
     .optional()
     .nullable()
     .or(z.literal('')),
+  rating: z.number().int().min(1).max(5).nullish(),
+  outcome: z.enum(['kept', 'gifted']).nullish(),
+  drillCoverage: z.enum(['full', 'partial']).nullish(),
   price: amount,
   shippingCost: amount,
   tax: amount,
@@ -220,6 +223,7 @@ const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof ProjectFormValues> = {
   kit_category: 'kitCategory',
   source_url: 'sourceUrl',
   tag_ids: 'tagIds',
+  drill_coverage: 'drillCoverage',
   shipping_cost: 'shippingCost',
   total_paid: 'totalPaid',
   total_diamonds: 'totalDiamonds',
@@ -247,6 +251,9 @@ const FORM_FIELD_NAMES = new Set<keyof ProjectFormValues>([
   'tagIds',
   'tags',
   'title',
+  'rating',
+  'outcome',
+  'drillCoverage',
   'price',
   'shippingCost',
   'tax',

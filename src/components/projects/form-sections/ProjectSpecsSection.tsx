@@ -66,6 +66,23 @@ export const ProjectSpecsSection = ({
         <FieldError field="drillShape" message={fieldErrors.drillShape} />
       </div>
 
+      <div className="col-span-2 space-y-2">
+        <Label className="text-foreground text-sm font-medium">Drill coverage</Label>
+        <SegmentedControl
+          variant="glass"
+          ariaLabel="Drill coverage"
+          buttonClassName="min-h-11 px-1"
+          value={formData.drillCoverage ?? ''}
+          onValueChange={value => onFieldChange('drillCoverage', value || null)}
+          options={[
+            { value: 'full', label: 'Full drill' },
+            { value: 'partial', label: 'Partial drill' },
+            { value: '', label: 'Not set' },
+          ]}
+          disabled={isSubmitting}
+        />
+        <FieldError field="drillCoverage" message={fieldErrors.drillCoverage} />
+      </div>
       <div className="space-y-2">
         <Label htmlFor="totalDiamonds" className="text-foreground text-sm font-medium">
           Total diamonds

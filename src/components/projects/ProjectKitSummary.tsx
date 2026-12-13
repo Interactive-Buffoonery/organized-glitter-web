@@ -1,5 +1,5 @@
 import { useState, type RefObject } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Star } from 'lucide-react';
 import { SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import { InlineTagManager } from '@/components/tags/InlineTagManager';
@@ -41,6 +41,12 @@ export function ProjectStatusSummary({
         />
       </div>
       <ProjectDateRows project={project} />
+      {project.outcome && (
+        <dl className="flex justify-between gap-3 py-1 text-sm">
+          <dt className="text-muted-foreground">Outcome</dt>
+          <dd>{project.outcome === 'kept' ? 'Kept' : 'Gifted'}</dd>
+        </dl>
+      )}
     </div>
   );
 }
@@ -84,6 +90,12 @@ export function ProjectKitAbout({
         project.drillShape && project.drillShape[0].toUpperCase() + project.drillShape.slice(1),
     },
     {
+      label: 'Drill coverage',
+      value:
+        project.drillCoverage &&
+        (project.drillCoverage === 'full' ? 'Full drill' : 'Partial drill'),
+    },
+    {
       label: 'Size',
       value:
         project.width && project.height
@@ -109,6 +121,26 @@ export function ProjectKitAbout({
     },
     { label: 'Kit link', value: href ? new URL(href).hostname : project.sourceUrl, href },
     ...kitCostRows(project),
+    {
+      label: 'Rating',
+      value: project.rating ? (
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden className="inline-flex">
+            {[1, 2, 3, 4, 5].map(stars => (
+              <Star
+                key={stars}
+                className={
+                  stars <= (project.rating ?? 0)
+                    ? 'text-primary size-4 fill-current'
+                    : 'text-muted-foreground/40 size-4 fill-current'
+                }
+              />
+            ))}
+          </span>
+          {project.rating} of 5
+        </span>
+      ) : undefined,
+    },
     { label: 'Bought', value: formatDetailDateText(project.datePurchased, timezone) },
     { label: 'Arrived', value: formatDetailDateText(project.dateReceived, timezone) },
   ];

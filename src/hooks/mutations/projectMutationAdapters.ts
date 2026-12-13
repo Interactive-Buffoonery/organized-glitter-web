@@ -15,7 +15,7 @@ const appendIfPresent = (
   formData.append(key, String(value));
 };
 
-function writeKitCosts(form: FormData, input: CreateProjectInput | UpdateProjectInput) {
+function writeKitDetails(form: FormData, input: CreateProjectInput | UpdateProjectInput) {
   const amounts = {
     price: input.price,
     shipping_cost: input.shippingCost,
@@ -28,6 +28,10 @@ function writeKitCosts(form: FormData, input: CreateProjectInput | UpdateProject
     form.set(key + '_has_value', String(amount !== null));
   }
   if (input.currency !== undefined) form.set('currency', input.currency ?? '');
+  if (input.rating !== undefined)
+    form.set('rating', input.rating == null ? '' : String(input.rating));
+  if (input.outcome !== undefined) form.set('outcome', input.outcome ?? '');
+  if (input.drillCoverage !== undefined) form.set('drill_coverage', input.drillCoverage ?? '');
 }
 
 export const buildCreateProjectFormData = async (input: CreateProjectInput): Promise<FormData> => {
@@ -39,7 +43,7 @@ export const buildCreateProjectFormData = async (input: CreateProjectInput): Pro
 
   const formData = new FormData();
 
-  writeKitCosts(formData, input);
+  writeKitDetails(formData, input);
   appendIfPresent(formData, 'title', input.title);
   appendIfPresent(formData, 'user', input.userId);
   appendIfPresent(formData, 'status', input.status ?? 'wishlist');
@@ -125,7 +129,7 @@ export const buildUpdateProjectFormData = async (
     input.imageRemoved
   );
 
-  writeKitCosts(formData, input);
+  writeKitDetails(formData, input);
 
   // Project updates use one tri-state contract: undefined omits the field, null
   // clears it, and a concrete value replaces it. PocketBase receives clears as

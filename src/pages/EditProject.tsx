@@ -202,6 +202,7 @@ const EditProjectSession = () => {
         >
           {formData ? (
             <ProjectFormSections
+              savedProject={project}
               formData={formData}
               companies={companies}
               artists={artists}

@@ -92,6 +92,11 @@ export const useProjectUpdateUnified = () => {
           ...(input.kitCategory !== undefined ? { kitCategory: input.kitCategory } : {}),
           ...(input.width !== undefined ? { width: input.width ?? undefined } : {}),
           ...(input.height !== undefined ? { height: input.height ?? undefined } : {}),
+          ...(input.rating !== undefined ? { rating: input.rating ?? undefined } : {}),
+          ...(input.outcome !== undefined ? { outcome: input.outcome ?? undefined } : {}),
+          ...(input.drillCoverage !== undefined
+            ? { drillCoverage: input.drillCoverage ?? undefined }
+            : {}),
           ...(input.price !== undefined ? { price: input.price ?? undefined } : {}),
           ...(input.shippingCost !== undefined
             ? { shippingCost: input.shippingCost ?? undefined }

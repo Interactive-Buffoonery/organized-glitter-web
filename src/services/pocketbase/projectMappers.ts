@@ -3,8 +3,12 @@ import type { Project, ProjectStatus } from '@/types/project';
 import type { ProjectDTO } from '@/services/types';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 
-function kitCosts(record: ProjectsResponse) {
+function kitDetails(record: ProjectsResponse) {
   return {
+    totalMinutes: record.total_minutes ?? 0,
+    rating: record.rating || undefined,
+    outcome: record.outcome || undefined,
+    drillCoverage: record.drill_coverage || undefined,
     price: record.price_has_value ? record.price : undefined,
     shippingCost: record.shipping_cost_has_value ? record.shipping_cost : undefined,
     tax: record.tax_has_value ? record.tax : undefined,
@@ -29,7 +33,7 @@ export function toProjectDTO(record: ProjectsResponse): ProjectDTO {
     dateCompleted: normalizeDateOnlyValue(record.date_completed),
     width: record.width || undefined,
     height: record.height || undefined,
-    ...kitCosts(record),
+    ...kitDetails(record),
     totalDiamonds: record.total_diamonds || undefined,
     colorCount: record.color_count || undefined,
     generalNotes: record.general_notes || '',
@@ -82,7 +86,7 @@ function toProjectBase(record: ProjectsResponse): Omit<Project, 'company' | 'art
     dateCompleted: normalizeDateOnlyValue(record.date_completed) || undefined,
     width: record.width || undefined,
     height: record.height || undefined,
-    ...kitCosts(record),
+    ...kitDetails(record),
     totalDiamonds: record.total_diamonds || undefined,
     colorCount: record.color_count || undefined,
     generalNotes: record.general_notes || '',

@@ -13,6 +13,9 @@ type ProjectCommandFields = {
   dateReceived?: string | null;
   width?: number | null;
   height?: number | null;
+  rating?: ProjectFormValues['rating'];
+  outcome?: ProjectFormValues['outcome'];
+  drillCoverage?: ProjectFormValues['drillCoverage'];
   price?: number | null;
   shippingCost?: number | null;
   tax?: number | null;
@@ -108,6 +111,9 @@ const mapCreateProjectFormFields = (formData: ProjectFormValues): ProjectCommand
   dateReceived: normalizeCreateString(formData.dateReceived),
   width: normalizeCreateNumber(formData.width),
   height: normalizeCreateNumber(formData.height),
+  rating: formData.rating,
+  outcome: formData.outcome,
+  drillCoverage: formData.drillCoverage,
   price: normalizeCreateNumber(formData.price),
   shippingCost: normalizeCreateNumber(formData.shippingCost),
   tax: normalizeCreateNumber(formData.tax),
@@ -132,6 +138,9 @@ const mapUpdateProjectFormFields = (formData: ProjectFormValues): ProjectCommand
   dateReceived: normalizeUpdateString(formData.dateReceived),
   width: normalizeUpdateNumber(formData.width),
   height: normalizeUpdateNumber(formData.height),
+  rating: formData.rating,
+  outcome: formData.outcome,
+  drillCoverage: formData.drillCoverage,
   price: normalizeUpdateNumber(formData.price),
   shippingCost: normalizeUpdateNumber(formData.shippingCost),
   tax: normalizeUpdateNumber(formData.tax),

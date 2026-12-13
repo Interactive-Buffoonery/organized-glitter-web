@@ -609,15 +609,121 @@ button:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.contact-frame {
+.reader {
+  margin-top: 1.5rem;
+  padding: clamp(1.1rem, 4vw, 2.25rem);
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 24px hsl(324 17% 24% / 0.06);
+  overflow-wrap: anywhere;
+}
+
+.reader :is(h1, h2) {
+  margin: 0;
+  font:
+    700 clamp(2.25rem, 5vw, 3rem)/1.1 Caveat,
+    cursive;
+}
+.reader p {
+  margin: 0.75rem 0 0;
+}
+.reader p:empty {
+  display: none;
+}
+.reader form,
+.reader .identity {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.reader form {
+  margin-top: 1.5rem;
+}
+.reader label {
+  font-weight: 700;
+  min-width: 0;
+}
+.reader :is(input, textarea) {
   display: block;
   width: 100%;
-  height: 80svh;
-  min-height: 480px;
-  margin-bottom: 1.4rem;
-  border: 1px solid hsl(var(--paper-edge));
-  border-radius: 3px;
-  background: hsl(var(--paper-bg));
+  margin-top: 0.35rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid hsl(var(--muted-foreground) / 0.7);
+  border-radius: 0.65rem;
+  color: inherit;
+  background: hsl(var(--background) / 0.45);
+  font:
+    400 1rem/1.5 'Karla Variable',
+    sans-serif;
+  resize: vertical;
+}
+.reader :is(input, textarea):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.reader .notice {
+  margin: 0;
+  font-size: 0.93rem;
+  color: hsl(var(--muted-foreground));
+}
+.reader button {
+  cursor: pointer;
+  font-family: inherit;
+}
+.reader button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.reader .button-primary {
+  font-size: 1rem;
+  background: hsl(var(--link));
+}
+.reader .text-action {
+  color: hsl(var(--link));
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: underline;
+}
+.reader .reply-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.reader h3 {
+  margin: 0;
+}
+.reader article {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--border));
+}
+.reader article p {
+  white-space: pre-wrap;
+}
+.reader article article {
+  margin-left: 1rem;
+  border-left: 2px solid hsl(var(--border));
+  padding: 0 0 0 0.8rem;
+  border-top: 0;
+}
+.reader article article article {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: none;
+}
+@media (min-width: 560px) {
+  .reader .identity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reader .button-primary {
+    justify-self: start;
+  }
 }
 
 .post-content p,
@@ -626,6 +732,23 @@ button:focus-visible {
 .post-content blockquote,
 .post-content figure {
   margin: 0 0 1.4rem;
+}
+
+.post-content ul,
+.post-content ol {
+  padding-inline-start: 1.5em;
+}
+
+.post-content ul {
+  list-style: disc outside;
+}
+
+.post-content ol {
+  list-style: decimal outside;
+}
+
+.post-content li + li {
+  margin-top: 0.35em;
 }
 
 .post-content h2,

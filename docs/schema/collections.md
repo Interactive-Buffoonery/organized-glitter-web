@@ -201,6 +201,44 @@ and delete. It writes with SQL, so the project's `revision` and `updated` do not
 change and no realtime event fires for the project. Client writes to
 `total_minutes` are replaced with the computed sum.
 
+### `kit_colors` (base)
+
+Required fields: `user`, `project`, `catalog`, `code`.
+
+Fields: `name`, `drill_type` and `color_problem` optional text,
+`bags_required` and `bags_short` numbers with decimals, `added_to_spares` bool.
+
+Relations: `user` cascades on user delete; `project` cascades on project delete.
+
+Unique index: `(project, catalog, code, drill_type)`.
+
+Rules: owner only, and `project.user` must be the same user. Updates keep
+`user` and `project`.
+
+### `spare_drills` (base)
+
+Required fields: `user`, `catalog`, `code`.
+
+Fields: optional `name`; stock counts `round`, `square`, `special`,
+`crystal_round`, `crystal_square`, `crystal_special` are numbers, min 0,
+decimals allowed (partial bags).
+
+Unique index: `(user, catalog, code)`.
+
+Rules: owner only. Updates keep `user`.
+
+### `custom_colors` (base)
+
+Required fields: `user`, `code`.
+
+Fields: optional `name`; optional `hex` matching `#RRGGBB`.
+
+Unique index: `(user, code)`.
+
+Rules: owner only. Updates keep `user`.
+
+The `user` relation cascades on all three, so account deletion removes them.
+
 ### `tags`, `artists`, `companies` (base)
 
 Required fields:

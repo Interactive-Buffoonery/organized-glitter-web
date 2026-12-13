@@ -39,7 +39,10 @@ const server = spawn(
     `--hooksDir=${hooksDir}`,
     `--migrationsDir=${path.join(directory, 'migrations')}`,
   ],
-  { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, POSTHOG_PROJECT_KEY: '' } }
+  {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, POSTHOG_PROJECT_KEY: '' },
+  }
 );
 server.stdout.on('data', chunk => (output += chunk.toString()));
 server.stderr.on('data', chunk => (output += chunk.toString()));
@@ -89,7 +92,11 @@ try {
   const first = await kit(owner);
   const second = await kit(owner);
   const entries = owner.client.collection('time_entries');
-  const undated = await entries.create({ user: owner.id, project: first.id, minutes: 30 });
+  const undated = await entries.create({
+    user: owner.id,
+    project: first.id,
+    minutes: 30,
+  });
   const dated = await entries.create({
     user: owner.id,
     project: first.id,
@@ -120,9 +127,34 @@ try {
   assert.equal(await total(first), 10, 'clients cannot overwrite the total');
 
   // Owner only, and the parent project must belong to the same user.
+  const ownerColor = await owner.client.collection('kit_colors').create({
+    user: owner.id,
+    project: first.id,
+    catalog: 'DMC',
+    code: '310',
+    drill_type: 'square',
+    bags_required: 1.5,
+  });
+  const ownerSpare = await owner.client.collection('spare_drills').create({
+    user: owner.id,
+    catalog: 'DMC',
+    code: '310',
+    round: 12.5,
+    crystal_square: 0.25,
+  });
+  assert.equal(ownerSpare.round, 12.5, 'decimal spare stock is kept');
+  assert.equal(ownerSpare.crystal_square, 0.25);
+  const ownerCustom = await owner.client.collection('custom_colors').create({
+    user: owner.id,
+    code: 'GLOW-1',
+    hex: '#A1B2C3',
+  });
   const otherKit = await kit(other);
   const records = {
     time_entries: [dated, { user: other.id, project: first.id, minutes: 5 }],
+    kit_colors: [ownerColor, { user: other.id, project: first.id, catalog: 'DMC', code: '1' }],
+    spare_drills: [ownerSpare, { user: owner.id, catalog: 'DMC', code: '2' }],
+    custom_colors: [ownerCustom, { user: owner.id, code: 'GLOW-2' }],
   };
   for (const [name, [record, foreignCreate]] of Object.entries(records)) {
     const collection = other.client.collection(name);
@@ -133,6 +165,43 @@ try {
     await reject(collection.delete(record.id), 404);
   }
   await reject(entries.update(dated.id, { project: otherKit.id }), 404);
+  await reject(
+    owner.client.collection('kit_colors').create({
+      user: owner.id,
+      project: otherKit.id,
+      catalog: 'DMC',
+      code: '3',
+    }),
+    400
+  );
+
+  // Unique indexes reject duplicates.
+  await reject(
+    owner.client.collection('kit_colors').create({
+      user: owner.id,
+      project: first.id,
+      catalog: 'DMC',
+      code: '310',
+      drill_type: 'square',
+    }),
+    400
+  );
+  await owner.client.collection('kit_colors').create({
+    user: owner.id,
+    project: first.id,
+    catalog: 'DMC',
+    code: '310',
+    drill_type: 'round',
+  });
+  await reject(
+    owner.client.collection('spare_drills').create({ user: owner.id, catalog: 'DMC', code: '310' }),
+    400
+  );
+  await reject(
+    owner.client.collection('custom_colors').create({ user: owner.id, code: 'GLOW-1' }),
+    400
+  );
+  await other.client.collection('custom_colors').create({ user: other.id, code: 'GLOW-1' });
 
   console.log('Import storage PocketBase tests passed.');
 } catch (error) {

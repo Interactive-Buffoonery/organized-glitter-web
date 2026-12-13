@@ -66,8 +66,26 @@ const betaOptions: Partial<PostHogConfig> = {
   },
 };
 
+type ReplayEvent = { type?: number; data?: { href?: unknown } };
+
+// Replay meta events and event properties carry the page URL, which can hold account tokens.
+function sanitizeReplayEvent(event: CaptureResult): CaptureResult {
+  const { $snapshot_data: data, ...properties } = event.properties;
+  const safeProperties = sanitizeAnalyticsEvent({ ...event, properties }).properties;
+  const safeData = Array.isArray(data)
+    ? data.map((item: ReplayEvent) =>
+        item?.type === 4 && typeof item.data?.href === 'string'
+          ? { ...item, data: { ...item.data, href: replayUrl(item.data.href) } }
+          : item
+      )
+    : data;
+  return { ...event, properties: { ...safeProperties, $snapshot_data: safeData } };
+}
+
 const sanitizeOutgoingEvent = (event: CaptureResult) => {
-  if (betaSite && event.event === '$snapshot') return getBetaChoice() === 'replay' ? event : null;
+  if (betaSite && event.event === '$snapshot') {
+    return getBetaChoice() === 'replay' ? sanitizeReplayEvent(event) : null;
+  }
   if (betaSite && event.event === '$autocapture') {
     return enrichWebAnalyticsEvent(sanitizeAutocaptureEvent(event));
   }

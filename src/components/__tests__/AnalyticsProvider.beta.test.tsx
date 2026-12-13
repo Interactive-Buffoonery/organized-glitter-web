@@ -109,6 +109,11 @@ describe('AnalyticsProvider on the beta site', () => {
     const safeUrl = 'https://beta.organizedglitter.app/auth/verify-email/[redacted]';
     expect(recording?.maskCapturedNetworkRequestFn?.(request)?.name).toBe(safeUrl);
     expect(recording?.maskAttributeFn?.('href', url)).toBe(safeUrl);
+    const snapshot = posthog.capture('$snapshot', {
+      $current_url: url,
+      $snapshot_data: [{ type: 4, data: { href: url, width: 320, height: 640 } }],
+    });
+    expect(JSON.stringify(snapshot?.properties)).not.toMatch(/private-token|secret/);
   });
 
   it('drops file links, file tokens, record IDs and email addresses from click events', async () => {

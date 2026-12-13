@@ -126,6 +126,7 @@
   "dependencies": {
     "@dnd-kit/helpers": "0.5.3",
     "@dnd-kit/react": "0.5.3",
+    "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/karla": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
     "@hookform/resolvers": "^7.0.12",
@@ -212,7 +213,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
     "@typescript/native": "npm:typescript@7.0.2",
-    "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^4.1.11",
     "@vitest/ui": "^4.1.11",
     "astro": "^7.3.5",

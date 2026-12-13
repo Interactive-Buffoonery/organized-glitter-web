@@ -61,6 +61,8 @@ export async function fetchPublishedPosts({
   maxPages = DEFAULT_MAX_PAGES,
 } = {}) {
   const api = wordpressApiUrl(apiUrl);
+  // Give each build a fresh WordPress cache key shared by all archive pages.
+  const revision = Date.now();
   const posts = [];
   let expectedTotal;
   let expectedPages;
@@ -71,6 +73,7 @@ export async function fetchPublishedPosts({
     url.searchParams.set('per_page', '100');
     url.searchParams.set('page', String(page));
     url.searchParams.set('_embed', '1');
+    url.searchParams.set('og_refresh', String(revision));
     const result = await fetchPage(url, fetchImpl, timeoutMs);
     if (page === 1) {
       expectedTotal = result.total;

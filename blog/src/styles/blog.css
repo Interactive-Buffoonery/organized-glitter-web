@@ -330,7 +330,7 @@ button:focus-visible {
   filter: brightness(1.06);
 }
 
-.hero-photo {
+.updates-hero-photo {
   width: 100%;
   max-width: 492px;
   margin: 0;
@@ -341,7 +341,7 @@ button:focus-visible {
   transform: rotate(0.8deg);
 }
 
-.hero-photo img {
+.updates-hero-photo img {
   display: block;
   width: 100%;
   height: 300px;
@@ -349,7 +349,7 @@ button:focus-visible {
   object-position: center 43%;
 }
 
-.hero-photo figcaption {
+.updates-hero-photo figcaption {
   padding-top: 0.4rem;
   color: hsl(var(--paper-muted));
   font-family: Caveat, cursive;
@@ -901,11 +901,11 @@ button:focus-visible {
     max-width: 640px;
   }
 
-  .hero-photo {
+  .updates-hero-photo {
     justify-self: center;
   }
 
-  .hero-photo img {
+  .updates-hero-photo img {
     height: clamp(190px, 55vw, 300px);
   }
 }

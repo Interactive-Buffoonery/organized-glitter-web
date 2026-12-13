@@ -10,12 +10,12 @@ const endpoint = new URL('/wp-json/organized-glitter/v1/sparkles/' + postId, sou
 ---
 
 <div class="sparkle" data-sparkle={postId} data-endpoint={endpoint.href} hidden>
-  <button type="button" aria-pressed="false" aria-label="Sparkle this post" aria-describedby="sparkle-count">
+  <button type="button" aria-pressed="false" aria-label="Like this post" aria-describedby="sparkle-count">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
       <path d="M10 4C11 11 12 12 19 13C12 14 11 15 10 22C9 15 8 14 1 13C8 12 9 11 10 4Z"/>
       <path d="M19 1L20 4L23 5L20 6L19 9L18 6L15 5L18 4Z"/>
     </svg>
-    <span data-action>Sparkle</span>
+    <span data-action>Like</span>
     <span id="sparkle-count"></span>
   </button>
   <span role="status"></span>

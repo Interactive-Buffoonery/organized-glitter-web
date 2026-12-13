@@ -8,7 +8,7 @@ async function initSparkle(root: HTMLElement) {
 
   function display(count: number, active: boolean) {
     button.setAttribute('aria-pressed', String(active));
-    label.textContent = active ? 'Sparkled' : 'Sparkle';
+    label.textContent = active ? 'Liked' : 'Like';
     total.textContent = String(count);
   }
 
@@ -51,7 +51,7 @@ async function initSparkle(root: HTMLElement) {
       localStorage.setItem(key, (active ? 'yes:' : 'no:') + receipt);
       display(count, active);
     } catch {
-      status.textContent = 'Couldn’t save that sparkle. Please try again.';
+      status.textContent = 'Couldn’t save your like. Please try again.';
     } finally {
       button.disabled = false;
     }

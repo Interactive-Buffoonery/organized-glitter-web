@@ -662,9 +662,19 @@ test('opens the progress picker from desktop Overview and identifies the book be
   await page.goto('/overview');
   const bookPage = /Local Garden Coloring Book\s*Page 1 · Coloring/;
   await expect(page.getByRole('link', { name: bookPage })).toBeVisible();
-  await page.getByRole('button', { name: 'Add new item' }).click();
-  await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: bookPage })).toBeVisible();
+  const add = page.getByRole('button', { name: 'Add new item' });
+  const target = page.getByRole('dialog').getByRole('button', { name: bookPage });
+  for (const step of ['picker', 'editor']) {
+    await add.press('Enter');
+    await page.getByRole('menuitem', { name: 'Add a progress note' }).press('Enter');
+    await expect(target).toBeVisible();
+    if (step === 'editor') {
+      await target.click();
+      await expect(page.getByRole('dialog', { name: /Add progress note to/ })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect.soft(add, `Focus after closing the ${step}`).toBeFocused();
+  }
 });
 
 test('focuses status filters without changing the single project on the wheel', async ({

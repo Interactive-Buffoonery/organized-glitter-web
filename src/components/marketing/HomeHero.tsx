@@ -1,3 +1,4 @@
+import { betaSite, mainSiteUrl } from '@/constants/betaSite';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { FavouriteIcon, Tick01Icon } from '@hugeicons/core-free-icons';
 import { Link } from 'react-router-dom';
@@ -46,13 +47,18 @@ export function HomeHero() {
             </h1>
 
             <p className="text-muted-foreground mb-7 max-w-lg text-base leading-relaxed md:text-lg">
-              Organized Glitter is designed to allow you to track your coloring books and pages, and
-              your diamond art projects, all in the same web app!
+              {betaSite
+                ? 'Try new features with your usual account. You’re editing the same collection you use on the main site.'
+                : 'Organized Glitter is a web app for tracking both your coloring books and pages and your diamond art projects!'}
             </p>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="shimmer h-11 text-base md:h-10">
-                <Link to="/register">Start tracking - it's free</Link>
+                {betaSite ? (
+                  <Link to="/login">Sign in to the beta</Link>
+                ) : (
+                  <Link to="/register">Start tracking - it's free</Link>
+                )}
               </Button>
               <Button
                 asChild
@@ -60,7 +66,11 @@ export function HomeHero() {
                 variant="outline"
                 className="text-foreground h-11 text-base md:h-10"
               >
-                <a href="#features">See what it does</a>
+                {betaSite ? (
+                  <a href={mainSiteUrl}>Go to the main site</a>
+                ) : (
+                  <a href="#features">See what it does</a>
+                )}
               </Button>
             </div>
 

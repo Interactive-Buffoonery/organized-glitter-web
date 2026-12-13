@@ -15,9 +15,11 @@ export function AccountThemeSync() {
     refetchOnWindowFocus: blogPage ? 'always' : true,
   });
   const { pathname } = useLocation();
-  const productPage = APP_ROUTES.find(route => matchPath(route.path, pathname))?.protected;
+  const page = APP_ROUTES.find(route => matchPath(route.path, pathname));
+  const usesPalette =
+    page && (page.protected || ['/', '/about', '/links', '/privacy', '/terms'].includes(page.path));
   const palette =
-    (productPage || blogPage) && user?.id && profileData?.id === user.id
+    (usesPalette || blogPage) && user?.id && profileData?.id === user.id
       ? profileData.palette
       : undefined;
 

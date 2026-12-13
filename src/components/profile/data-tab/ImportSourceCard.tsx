@@ -1,3 +1,4 @@
+import { betaSite } from '@/constants/betaSite';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { ImportStepRail, type ImportStep } from './ImportStepRail';
@@ -37,6 +38,11 @@ export function ImportSourceCard({
         </div>
         {description && (
           <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">{description}</p>
+        )}
+        {betaSite && step === 2 && (
+          <p className="text-sm font-medium">
+            This import also updates your collection on the main site.
+          </p>
         )}
         <ImportStepRail currentStep={step} className="pt-1" />
       </header>

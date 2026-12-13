@@ -18,14 +18,18 @@ export function AccountThemeSync() {
   const page = APP_ROUTES.find(route => matchPath(route.path, pathname));
   const usesPalette =
     page && (page.protected || ['/', '/about', '/links', '/privacy', '/terms'].includes(page.path));
-  const palette =
-    (usesPalette || blogPage) && user?.id && profileData?.id === user.id
+  const palette = !user?.id
+    ? 'lilac-dusk'
+    : (usesPalette || blogPage) && profileData?.id === user.id
       ? profileData.palette
       : undefined;
 
   useLayoutEffect(() => {
-    if (!palette || palette === 'berry-cream') return;
     const root = document.documentElement;
+    if (!palette || palette === 'berry-cream') {
+      delete root.dataset.palette;
+      return;
+    }
     root.dataset.palette = palette;
     return () => {
       delete root.dataset.palette;
@@ -36,6 +40,7 @@ export function AccountThemeSync() {
 
   useEffect(() => {
     if (!user?.id) {
+      if (lastAppliedUserThemeRef.current) setTheme('system');
       lastAppliedUserThemeRef.current = null;
       return;
     }

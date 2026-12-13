@@ -22,10 +22,26 @@
     }
   }
 
+  var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function updateMode() {
+    var preference;
+    try {
+      preference = window.localStorage.getItem('theme');
+    } catch {
+      // Follow the system when storage is unavailable.
+    }
+    var dark = preference === 'dark' || (preference !== 'light' && systemDark.matches);
+    var root = document.documentElement;
+    root.classList.toggle('dark', dark);
+    root.dataset.theme = dark ? 'dark' : 'light';
+  }
+
   function updateActions() {
+    updateMode();
     var account = currentAccount();
     var isMember = !!account;
-    var palette = account && account.web_theme_palette;
+    var palette = account ? account.web_theme_palette : 'lilac-dusk';
     if (['lilac-dusk', 'raspberry-sunrise', 'sorbet', 'pool-party'].includes(palette)) {
       document.documentElement.dataset.palette = palette;
     } else {
@@ -41,8 +57,10 @@
   }
 
   updateActions();
+  systemDark.addEventListener('change', updateMode);
   window.addEventListener('pageshow', updateActions);
   window.addEventListener('storage', function (event) {
+    if (event.key === 'theme') updateMode();
     if (event.key === 'pocketbase_auth' || event.key === null) updateActions();
   });
 })();

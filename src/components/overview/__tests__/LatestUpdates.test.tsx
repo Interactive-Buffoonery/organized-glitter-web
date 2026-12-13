@@ -23,6 +23,7 @@ it('keeps the two latest local articles and skips links outside the blog', () =>
 it('remembers opening the preview per account until another post appears', async () => {
   const first = { title: 'Flowers', url: '/updates/flowers/', excerpt: 'New kit' };
   const second = { title: 'Books', url: '/updates/books/', excerpt: 'New pages' };
+  const newest = { title: 'Pens', url: '/updates/pens/', excerpt: 'New supplies' };
   const preview = (userId: string, posts = [first, second]) => (
     <UpdatesPopover userId={userId} posts={posts} />
   );
@@ -39,12 +40,14 @@ it('remembers opening the preview per account until another post appears', async
   rerender(preview('other'));
   expect(screen.getByText(/unread/i)).toBeInTheDocument();
   rerender(preview('reader', [second]));
+  expect(screen.queryByText(/unread/i)).not.toBeInTheDocument();
+  rerender(preview('reader', [newest, first]));
   expect(screen.getByText(/unread/i)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /unread/i }));
   fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
-  rerender(preview('reader', [first]));
+  rerender(preview('reader', [second]));
   expect(screen.queryByText(/unread/i)).not.toBeInTheDocument();
-  for (const post of [first, second]) {
+  for (const post of [first, second, newest]) {
     localStorage.removeItem('organized-glitter:latest-post:reader:' + post.url);
   }
 });

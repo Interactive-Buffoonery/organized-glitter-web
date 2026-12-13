@@ -17,9 +17,10 @@ export function LatestUpdates({ userId }: { userId: string }) {
 }
 
 export function UpdatesPopover({ userId, posts }: { userId: string; posts: PostPreview[] }) {
-  const key = `organized-glitter:latest-post:${userId}:${posts[0].url}`;
-  const [opened, setOpened] = useState('');
-  let unread = opened !== key;
+  const keys = posts.map(post => `organized-glitter:latest-post:${userId}:${post.url}`);
+  const [key] = keys;
+  const [opened, setOpened] = useState<string[]>([]);
+  let unread = !opened.includes(key);
   try {
     unread = unread && !localStorage.getItem(key);
   } catch {
@@ -28,7 +29,7 @@ export function UpdatesPopover({ userId, posts }: { userId: string; posts: PostP
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
-      if (event.key === key && event.newValue) setOpened(key);
+      if (event.key === key && event.newValue) setOpened([key]);
     }
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -36,9 +37,9 @@ export function UpdatesPopover({ userId, posts }: { userId: string; posts: PostP
 
   function onOpenChange(open: boolean) {
     if (!open) return;
-    setOpened(key);
+    setOpened(keys);
     try {
-      localStorage.setItem(key, 'seen');
+      for (const postKey of keys) localStorage.setItem(postKey, 'seen');
     } catch {
       // Keep the in-memory dismissal for this visit.
     }

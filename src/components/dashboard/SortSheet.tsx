@@ -3,8 +3,6 @@ import { usePostHog } from '@posthog/react';
 import { cn } from '@/lib/utils';
 import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
-import DashboardQuickViews from './DashboardQuickViews';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
 import { AnalyticsEvent } from '@/services/analytics-events';
@@ -106,7 +104,7 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
   const isMobile = useIsMobile();
   const posthog = usePostHog();
   const { filters } = useFilters();
-  const { updateSort, updateViewType } = useFilterHelpers();
+  const { updateSort } = useFilterHelpers();
   const titleId = useId();
   const descriptionId = useId();
 
@@ -131,21 +129,8 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent className="h-[85dvh]" aria-describedby={descriptionId}>
-          <DrawerTitle className="sr-only">View and sort projects</DrawerTitle>
+          <DrawerTitle className="sr-only">Sort Projects</DrawerTitle>
           <DrawerDescription className="sr-only">Choose how projects are ordered</DrawerDescription>
-          <div className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-6">
-            <div className="min-w-36 flex-1">
-              <LibraryViewToggle
-                activeView={filters.viewType}
-                onViewChange={nextView => {
-                  updateViewType(nextView);
-                  posthog.capture(AnalyticsEvent.DASHBOARD_VIEW_TOGGLED, { to: nextView });
-                  onOpenChange(false);
-                }}
-              />
-            </div>
-            <DashboardQuickViews compact onSelect={() => onOpenChange(false)} />
-          </div>
           <SortList
             selectedId={selectedId}
             onSelect={handleSelect}

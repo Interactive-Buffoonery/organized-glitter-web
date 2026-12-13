@@ -463,7 +463,7 @@ test('returns from nested coloring pages to the original Library entry', async (
 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/overview');
-  await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+  await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ }).click();
   await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
   await backToBook.click();
   await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
@@ -654,3 +654,70 @@ for (const entry of managedLists) {
     }
   });
 }
+
+test('keeps Add in place while the progress picker loads', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/overview');
+    const add = page.getByRole('button', { name: 'Add new item', includeHidden: true });
+    await expect(page.getByRole('link', { name: /Local Garden Coloring Book/ })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const before = await add.boundingBox();
+    await add.click();
+    const note = page.getByRole('menuitem', { name: 'Add a progress note' });
+    const download = Promise.withResolvers<void>();
+    await page.route('**/*', async route => {
+      if (route.request().resourceType() === 'script') await download.promise;
+      await route.continue();
+    });
+    try {
+      await note.click();
+      await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeVisible();
+      expect.soft(await add.boundingBox(), `Add at ${width}px`).toStrictEqual(before);
+    } finally {
+      download.resolve();
+      await page.unrouteAll({ behavior: 'wait' });
+    }
+    await expect(
+      page.getByRole('dialog', { name: 'In-progress pages and projects' })
+    ).toBeVisible();
+  }
+});
+
+test('opens the progress picker from desktop Overview and identifies the book before the page', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/overview');
+  const bookPage = /Local Garden Coloring Book\s*Page 1 · Coloring/;
+  await expect(page.getByRole('link', { name: bookPage })).toBeVisible();
+  const add = page.getByRole('button', { name: 'Add new item' });
+  const target = page.getByRole('dialog').getByRole('button', { name: bookPage });
+  for (const step of ['picker', 'editor']) {
+    await add.press('Enter');
+    await page.getByRole('menuitem', { name: 'Add a progress note' }).press('Enter');
+    await expect(target).toBeVisible();
+    if (step === 'editor') {
+      await target.click();
+      await expect(page.getByRole('dialog', { name: /Add progress note to/ })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect.soft(add, `Focus after closing the ${step}`).toBeFocused();
+  }
+});
+
+test('focuses status filters without changing the single project on the wheel', async ({
+  page,
+}) => {
+  await page.goto('/randomizer');
+  const choices = page.getByRole('region', { name: 'Choose items' });
+  await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
+  await choices.getByRole('button', { name: 'Deselect all', exact: true }).click();
+  await choices.getByRole('button', { name: /^Select Local Active Kit/ }).click();
+  await page.getByRole('button', { name: 'Choose more projects' }).click();
+  await expect(choices.getByRole('group', { name: 'Project status' })).toBeFocused();
+  await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Spin the wheel to randomly select from 1 item/ })
+  ).toBeEnabled();
+});

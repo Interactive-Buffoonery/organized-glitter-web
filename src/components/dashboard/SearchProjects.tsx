@@ -102,7 +102,7 @@ const SearchProjects = ({
         <Input
           id={inputId}
           type="text"
-          placeholder={compact ? 'Search' : 'Search project titles'}
+          placeholder={compact ? 'Search titles' : 'Search project titles'}
           value={local}
           onChange={e => setLocal(e.target.value)}
           className={cn(

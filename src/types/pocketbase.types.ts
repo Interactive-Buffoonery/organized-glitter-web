@@ -38,6 +38,7 @@ export const Collections = {
 	Projects: "projects",
 	RandomizerSpins: "randomizer_spins",
 	Tags: "tags",
+	TimeEntries: "time_entries",
 	UserDashboardSettings: "user_dashboard_settings",
 	UserDashboardStats: "user_dashboard_stats",
 	UserYearlyStats: "user_yearly_stats",
@@ -603,6 +604,18 @@ export type TagsRecord = {
 	user: RecordIdString
 }
 
+export type TimeEntriesRecord = {
+	created: IsoAutoDateString
+	ended_at?: IsoDateString
+	id: string
+	minutes?: number
+	note?: string
+	project: RecordIdString
+	started_at?: IsoDateString
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
 export type UserDashboardSettingsRecord<Tcoloring_navigation_context = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Tvertical_enabled = unknown> = {
 	coloring_navigation_context?: null | Tcoloring_navigation_context
 	created: IsoAutoDateString
@@ -729,6 +742,7 @@ export type ProjectTagsResponse<Texpand = unknown> = Required<ProjectTagsRecord>
 export type ProjectsResponse<Texpand = unknown> = Required<ProjectsRecord> & BaseSystemFields<Texpand>
 export type RandomizerSpinsResponse<Tmetadata = unknown, Tselected_projects = unknown, Texpand = unknown> = Required<RandomizerSpinsRecord<Tmetadata, Tselected_projects>> & BaseSystemFields<Texpand>
 export type TagsResponse<Texpand = unknown> = Required<TagsRecord> & BaseSystemFields<Texpand>
+export type TimeEntriesResponse<Texpand = unknown> = Required<TimeEntriesRecord> & BaseSystemFields<Texpand>
 export type UserDashboardSettingsResponse<Tcoloring_navigation_context = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Tvertical_enabled = unknown, Texpand = unknown> = Required<UserDashboardSettingsRecord<Tcoloring_navigation_context, Tnavigation_context, Trandomizer_next_up, Tvertical_enabled>> & BaseSystemFields<Texpand>
 export type UserDashboardStatsResponse<Texpand = unknown> = Required<UserDashboardStatsRecord> & BaseSystemFields<Texpand>
 export type UserYearlyStatsResponse<Tstatus_breakdown = unknown, Texpand = unknown> = Required<UserYearlyStatsRecord<Tstatus_breakdown>> & BaseSystemFields<Texpand>
@@ -805,6 +819,7 @@ export type CollectionRecords = {
 	projects: ProjectsRecord
 	randomizer_spins: RandomizerSpinsRecord
 	tags: TagsRecord
+	time_entries: TimeEntriesRecord
 	user_dashboard_settings: UserDashboardSettingsRecord
 	user_dashboard_stats: UserDashboardStatsRecord
 	user_yearly_stats: UserYearlyStatsRecord
@@ -844,6 +859,7 @@ export type CollectionResponses = {
 	projects: ProjectsResponse
 	randomizer_spins: RandomizerSpinsResponse
 	tags: TagsResponse
+	time_entries: TimeEntriesResponse
 	user_dashboard_settings: UserDashboardSettingsResponse
 	user_dashboard_stats: UserDashboardStatsResponse
 	user_yearly_stats: UserYearlyStatsResponse

@@ -180,6 +180,27 @@ Rules: list/view/update/delete through `project.user`; create also requires
 The update request hook validates changed project and tag relations against the
 authenticated owner.
 
+### `time_entries` (base)
+
+Required fields: `user`, `project`.
+
+Fields: `started_at` and `ended_at` optional dates, `minutes` integer min 0,
+`note` optional text. No `started_at` means an undated entry. `started_at`
+without `ended_at` is a running timer.
+
+Relations: `user` cascades on user delete; `project` cascades on project delete.
+
+Indexes: `(project)` and `(user, project)`.
+
+Rules: owner only, and `project.user` must be the same user. Updates keep
+`user` and may move an entry only to another project the user owns.
+
+`projects.total_minutes` is derived. The `time_entries` hook keeps it equal to
+the sum of the project's non-running entries after every create, update, move
+and delete. It writes with SQL, so the project's `revision` and `updated` do not
+change and no realtime event fires for the project. Client writes to
+`total_minutes` are replaced with the computed sum.
+
 ### `tags`, `artists`, `companies` (base)
 
 Required fields:

@@ -74,6 +74,26 @@ async function read(files: Files, timeZone = 'UTC'): Promise<GemsFlowExport> {
 }
 
 describe('readGemsFlowExport', () => {
+  it('points to the spreadsheet row after multiline notes and blank lines', async () => {
+    const projects = kits({ Notes: 'first\nsecond' }, { 'Project ID': 'p2', Unit: 'yards' });
+    const result = await read({ 'projects.csv': projects.replace('\r\n"p2"', '\r\n\r\n"p2"') });
+    expect(result.warnings).toContainEqual(
+      expect.objectContaining({ code: 'unknown_unit', row: 4 })
+    );
+  });
+
+  it('keeps a comma in a tag name when the project lists its tag IDs', async () => {
+    const result = await read({
+      'projects.csv': kits({ Tags: 'Red, white' }),
+      'gemsflow_collection.json': JSON.stringify({
+        format: 'gemsflow-collection',
+        projects: [{ id: 'p1', tags: ['t1'] }],
+        tags: [{ id: 't1', label: 'Red, white' }],
+      }),
+    });
+    expect(result.kits[0].tags).toEqual(['Red, white']);
+  });
+
   it.each([
     ['inches', { Width: '10', Height: '12.5', Unit: 'in' }, { width: 25.4, height: 31.75 }],
     [

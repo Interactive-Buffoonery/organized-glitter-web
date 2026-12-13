@@ -212,7 +212,6 @@ class Reader {
     // Papa detects CRLF, LF and CR-only row endings; a bare LF inside quotes stays in the field.
     const parsed = Papa.parse<Row>(text, {
       header: true,
-      skipEmptyLines: 'greedy',
       delimiter: ',',
       transformHeader: header => header.trim(),
     });
@@ -223,10 +222,13 @@ class Reader {
       return undefined;
     }
     const badRows = new Set(parsed.errors.map(error => error.row));
-    for (const row of badRows) if (row !== undefined) this.warn('invalid_row', name, row + 2);
-    return parsed.data
-      .map((row, index) => ({ row, line: index + 2 }))
-      .filter((_, index) => !badRows.has(index));
+    return parsed.data.flatMap((row, index) => {
+      if (Object.values(row).every(value => !String(value).trim())) return [];
+      const line = index + 2;
+      if (!badRows.has(index)) return [{ row, line }];
+      this.warn('invalid_row', name, line);
+      return [];
+    });
   }
 
   date(value: string | undefined, file: string, line: number, column: string) {
@@ -304,6 +306,7 @@ function parseYesNo(value?: string) {
 }
 
 type CollectionJson = {
+  projectTags: Map<string, string[]>;
   workLogs: Map<string, { recordId: string; timeStarted: number; timeEnded: number }[]>;
   tags: { id?: string; label: string; color?: string; description?: string; position?: number }[];
 };
@@ -319,17 +322,20 @@ async function readCollectionJson(reader: Reader): Promise<CollectionJson | unde
   }
   const record = data as { format?: unknown; projects?: unknown; tags?: unknown };
   if (record?.format !== 'gemsflow-collection') return undefined;
+  const tagIds = new Map<string, string[]>();
   const workLogs: CollectionJson['workLogs'] = new Map();
   for (const project of Array.isArray(record.projects) ? record.projects : []) {
-    // ponytail: the project key name is unverified; sample exports were read for CSV rows only.
     const id = project?.id ?? project?.projectId;
+    if (id !== undefined && Array.isArray(project?.tags) && project.tags.length) {
+      tagIds.set(String(id), project.tags);
+    }
     const logs = (Array.isArray(project?.workLogRecords) ? project.workLogRecords : []).filter(
       (log: { timeStarted?: unknown; timeEnded?: unknown }) =>
         Number.isFinite(log?.timeStarted) && Number.isFinite(log?.timeEnded)
     );
     if (id !== undefined && logs.length) workLogs.set(String(id), logs);
   }
-  const tags = (Array.isArray(record.tags) ? record.tags : [])
+  const tags: CollectionJson['tags'] = (Array.isArray(record.tags) ? record.tags : [])
     .filter((tag: { label?: unknown }) => typeof tag?.label === 'string' && tag.label.trim())
     .map((tag: Record<string, unknown>) => ({
       id: tag.id === undefined ? undefined : String(tag.id),
@@ -339,7 +345,13 @@ async function readCollectionJson(reader: Reader): Promise<CollectionJson | unde
         typeof tag.description === 'string' && tag.description ? tag.description : undefined,
       position: typeof tag.position === 'number' ? tag.position : undefined,
     }));
-  return { workLogs, tags };
+  const labels = new Map(tags.map(tag => [tag.id, tag.label]));
+  const projectTags = new Map<string, string[]>();
+  for (const [id, ids] of tagIds) {
+    const names = ids.map(tagId => labels.get(String(tagId)));
+    if (names.every((name): name is string => name !== undefined)) projectTags.set(id, names);
+  }
+  return { workLogs, tags, projectTags };
 }
 
 async function openZip(file: Blob): Promise<JSZip | GemsFlowReadError> {
@@ -437,7 +449,9 @@ export async function readGemsFlowExport(
     const rawRating = reader.number(row.Rating, file, line, 'Rating');
     const rating = rawRating ? Math.min(5, Math.max(1, Math.round(rawRating))) : undefined;
 
-    const tags = (clean(row.Tags)?.split(',') ?? []).map(tag => tag.trim()).filter(Boolean);
+    const tags =
+      collection?.projectTags.get(sourceId) ??
+      (clean(row.Tags)?.split(',') ?? []).map(tag => tag.trim()).filter(Boolean);
     const dateAbandoned = reader.date(row['Date Abandoned'], file, line, 'Date Abandoned');
     let status = mapped[0];
     if (dateAbandoned) {

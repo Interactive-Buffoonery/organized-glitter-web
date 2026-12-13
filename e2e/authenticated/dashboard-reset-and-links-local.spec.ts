@@ -706,6 +706,21 @@ test('opens the progress picker from desktop Overview and identifies the book be
   }
 });
 
+test('keeps a progress note draft when Overview switches to bottom navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/overview');
+  await page.getByRole('button', { name: 'Add new item' }).click();
+  await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ }).click();
+  const caption = dialog.getByRole('textbox', { name: 'Progress note content' });
+  await caption.fill('Finished the garden path');
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(page.locator('body')).toHaveClass(/has-bottom-nav/);
+  await expect(caption).toHaveText('Finished the garden path');
+});
+
 test('focuses status filters without changing the single project on the wheel', async ({
   page,
 }) => {

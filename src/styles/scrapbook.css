@@ -42,8 +42,7 @@
       0 9px 24px #04041d55,
       0 24px 50px #03021966;
   }
-  .hero-library img,
-  .hero-screen img {
+  .hero-library img {
     width: 100%;
   }
   .hero-phone {
@@ -52,82 +51,25 @@
     top: 23%;
     transform: rotate(3.8deg);
     aspect-ratio: 474 / 990;
+    background: #151531;
     border-radius: 17% / 8.14%;
-    background: linear-gradient(
-      115deg,
-      #777779,
-      #d9d8d5 7%,
-      #454547 14%,
-      #929295 32%,
-      #38383c 51%,
-      #bdbdbf 75%,
-      #49494d 91%,
-      #c0bfc2
-    );
     box-shadow:
       0 2px 3px #0009,
       2px 10px 18px #03021388;
   }
-  .hero-phone::before {
-    content: '';
+  .hero-phone img {
     position: absolute;
-    inset: 0.47% 1%;
-    border-radius: 16.45% / 7.8%;
-    background: #050506;
+    top: 6.57%;
+    left: 3.59%;
+    width: 92.82%;
+    height: 90.2%;
   }
   .hero-phone::after {
     content: '';
     position: absolute;
-    top: 19%;
-    left: -1.15%;
-    width: 1.6%;
-    height: 4%;
-    border-radius: 30%;
-    background: linear-gradient(#b5b5ba, #525257 14%, #76777a 90%, #aaa);
-  }
-  .hero-volume,
-  .hero-power {
-    position: absolute;
-    left: -1.15%;
-    width: 1.6%;
-    height: 7.2%;
-    top: 27%;
-    border-radius: 30%;
-    background: linear-gradient(#a6a6ad, #535359 9%, #77777d 92%, #bbb);
-  }
-  .hero-volume + .hero-volume {
-    top: 36%;
-  }
-  .hero-power {
-    left: 99.55%;
-    top: 31%;
-    height: 11%;
-  }
-  .hero-screen {
-    position: absolute;
-    inset: 1.72% 3.59%;
-    overflow: hidden;
-    background: #151531;
-    border-radius: 14.55% / 6.7%;
-  }
-  .hero-screen svg {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  .hero-screen img {
-    display: block;
-    height: 93.4%;
-  }
-  .hero-screen::after {
-    content: '';
-    position: absolute;
-    bottom: 0.6%;
-    left: 33%;
-    width: 34%;
-    height: 0.5%;
-    border-radius: 99px;
-    background: #fff;
+    /* The frame extends 6 units beyond each side for the buttons. */
+    inset: 0 -1.266%;
+    background: url('/images/marketing/phone-frame.svg') center / 100% 100% no-repeat;
   }
   .hero-photo {
     width: 49%;

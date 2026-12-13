@@ -16,6 +16,7 @@
     );
   }
 
+  html[data-palette] .home-marketing-bg,
   .dark .home-marketing-bg {
     background: transparent;
   }

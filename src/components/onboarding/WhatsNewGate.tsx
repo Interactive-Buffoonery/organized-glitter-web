@@ -85,6 +85,10 @@ export function WhatsNewGate() {
       key={user.id}
       userId={user.id}
       accountRelease={user.last_seen_announcement}
+      accountSupportsPalettes={
+        typeof user.web_theme_palette === 'string' &&
+        typeof user.last_seen_announcement === 'string'
+      }
       welcoming={user.coloring_walkthrough_seen !== true}
     />
   );
@@ -94,25 +98,37 @@ function ReleaseNote({
   userId,
   welcoming,
   accountRelease,
+  accountSupportsPalettes,
 }: {
   userId: string;
   welcoming: boolean;
   accountRelease?: string;
+  accountSupportsPalettes: boolean;
 }) {
   const navigate = useNavigate();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [cached] = useState(() => localRelease(userId));
   const [dismissed, setDismissed] = useState(welcoming);
   const { data: profile, isLoading } = useUserProfileQuery(userId);
+  const supported = profile
+    ? profile.palette !== undefined && profile.lastSeenAnnouncement !== undefined
+    : accountSupportsPalettes;
   const alreadySeen =
     accountRelease === WHATS_NEW_RELEASE || profile?.lastSeenAnnouncement === WHATS_NEW_RELEASE;
 
   useEffect(() => {
     if (welcoming || alreadySeen) cacheRelease(userId);
-    else if (cached === WHATS_NEW_RELEASE) saveRelease(userId);
-  }, [userId, welcoming, alreadySeen, cached]);
+    else if (supported && !isLoading && cached === WHATS_NEW_RELEASE) saveRelease(userId);
+  }, [userId, welcoming, alreadySeen, cached, supported, isLoading]);
 
-  if (isLoading || welcoming || dismissed || alreadySeen || cached === WHATS_NEW_RELEASE)
+  if (
+    !supported ||
+    isLoading ||
+    welcoming ||
+    dismissed ||
+    alreadySeen ||
+    cached === WHATS_NEW_RELEASE
+  )
     return null;
 
   const themesOnly =
@@ -151,7 +167,7 @@ function ReleaseNote({
               <DialogDescription className="text-foreground">
                 I was inspired by{' '}
                 <a
-                  className="text-primary underline underline-offset-2"
+                  className="text-link underline underline-offset-2"
                   href="https://pagebound.co/"
                   target="_blank"
                   rel="noreferrer"
@@ -180,7 +196,7 @@ function ReleaseNote({
               <p className="text-sm">
                 You can switch things up anytime in{' '}
                 <Link
-                  className="text-primary underline underline-offset-2"
+                  className="text-link underline underline-offset-2"
                   to="/profile"
                   onClick={close}
                 >
@@ -214,7 +230,7 @@ function ReleaseNote({
                   <>
                     {' '}
                     Email me at{' '}
-                    <a className="text-primary underline underline-offset-2" href={mailto}>
+                    <a className="text-link underline underline-offset-2" href={mailto}>
                       {contactEmail}
                     </a>
                     .

@@ -16,8 +16,9 @@ it('skips the current release after welcome, while still showing it to a returni
     { initialRoute: '/overview' }
   );
 
-  const returning = { coloring_walkthrough_seen: true };
-  act(() => signInForTest('new-crafter'));
+  const fields = { web_theme_palette: '', last_seen_announcement: '' };
+  const returning = { ...fields, coloring_walkthrough_seen: true };
+  act(() => signInForTest('new-crafter', { ...fields, coloring_walkthrough_seen: false }));
   act(() => signInForTest('new-crafter', returning));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 

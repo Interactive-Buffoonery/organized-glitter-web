@@ -6,14 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   user: { id: 'user-1', coloring_walkthrough_seen: true } as Record<string, unknown> | null,
-  profileRelease: '',
+  profileRelease: '' as string | undefined,
   save: vi.fn().mockResolvedValue(undefined),
   contactEmail: 'help@example.com',
   showUserReportDialog: vi.fn(),
 }));
 
 vi.mock('@/hooks/queries/useUserProfileQuery', () => ({
-  useUserProfileQuery: () => ({ data: { lastSeenAnnouncement: state.profileRelease } }),
+  useUserProfileQuery: () => ({
+    data: { palette: 'berry-cream', lastSeenAnnouncement: state.profileRelease },
+  }),
 }));
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
@@ -50,6 +52,17 @@ describe('WhatsNewGate', () => {
     state.showUserReportDialog.mockClear();
     state.save.mockClear();
     state.profileRelease = '';
+  });
+
+  it('waits for account storage before announcing palettes or retrying a dismissal', () => {
+    state.profileRelease = undefined;
+    const { unmount } = renderAt();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    unmount();
+
+    localStorage.setItem('organized-glitter:whats-new:user-1', '2026-12-palettes');
+    renderAt();
+    expect(state.save).not.toHaveBeenCalled();
   });
 
   it('shows once per account until dismissed', async () => {

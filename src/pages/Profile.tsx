@@ -258,11 +258,13 @@ const Profile = () => {
                         currentThemePreference={profileData?.themePreference}
                         onThemeUpdate={handleThemeUpdate}
                       />
-                      <PalettePreferences
-                        key={user.id}
-                        userId={user.id}
-                        current={profileData?.palette}
-                      />
+                      {profileData?.palette && profileData.lastSeenAnnouncement !== undefined && (
+                        <PalettePreferences
+                          key={user.id}
+                          userId={user.id}
+                          current={profileData.palette}
+                        />
+                      )}
                       <TimezonePreferences onTimezoneUpdate={handleTimezoneUpdate} />
                     </div>
                   </SettingsSection>

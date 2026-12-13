@@ -59,7 +59,10 @@ function toUserDTO(record: UsersResponse): UserDTO {
     avatar: record.avatar ?? '',
     timezone: record.timezone ?? '',
     themePreference: resolveThemePreference(record.theme_preference),
-    palette: resolvePalette(record.web_theme_palette),
+    palette:
+      typeof record.web_theme_palette === 'string'
+        ? resolvePalette(record.web_theme_palette)
+        : undefined,
     lastSeenAnnouncement: record.last_seen_announcement,
     betaTester: record.beta_tester ?? false,
     verified: record.verified ?? false,

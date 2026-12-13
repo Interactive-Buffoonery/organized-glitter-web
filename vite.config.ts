@@ -136,6 +136,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/', // Ensure all assets load from root path
     define: {
+      'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),
       __APP_BUILD_ID__: JSON.stringify(buildId),
       __APP_TEST_ENV__: JSON.stringify(process.env.APP_TEST_ENV || ''),
       // dist/index.html is the static landing; app routes fall back to the SPA shell.

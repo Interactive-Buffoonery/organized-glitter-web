@@ -7,11 +7,33 @@ The Function handles known app deep links, unknown paths, and `/glimmer/*`.
 Feedback goes directly to PocketBase. Hashed Vite assets retain their long-lived
 browser cache rule.
 
-With `BLOG_ENABLED=true`, the combined build also includes Astro's static
-`/updates/` pages, RSS, and sitemap. The blog owns that path, including missing
-post 404s; it must not fall through to the React app shell or the service
-worker's navigation fallback. See the [website configuration](./official-deployment.md) for
-build commands, MailPoet checks, and the separate production cutover.
+## WordPress updates
+
+With `BLOG_ENABLED=true` and `WORDPRESS_API_URL` configured, Astro builds the
+layout, scripts, newsletter pages and Contact form. The staging step removes
+the static article, archive, RSS and sitemap files from the upload because
+Spacefast would serve those ahead of the Function. Static exports still work
+without staging. Keep `/updates/` out of the service worker's app fallback.
+
+The Function reads published posts from the configured public WordPress API.
+The first request in each 30-second window refreshes a worker's copy. The
+WordPress query includes the window number so its upstream cache cannot keep
+serving the previous build's results. A complete response replaces the list,
+including when the last post is unpublished. Articles, paginated archives,
+RSS, both sitemaps and comment permissions use the same source. Password
+protected posts are excluded. The site does not need a webhook or editor token.
+
+During an outage a warm worker may serve previously public content for up to
+five minutes from its last successful refresh. A failed refresh blocks comment
+requests until WordPress recovers. A cold worker or an expired copy returns
+503 with a short retry interval. The Contact form and support pages remain
+independent. The build still requires a complete source snapshot for the
+static export.
+
+On a staged candidate verify `/updates/`, an article, `/updates/rss.xml`,
+`/updates/sitemap.xml` and `/sitemap.xml`. Check a missing article returns 404. Confirm the version stays the same across a publish and edit on a test
+WordPress site. See [website configuration](./official-deployment.md) for
+service settings and production cutover.
 
 ## Static landing and app shell
 

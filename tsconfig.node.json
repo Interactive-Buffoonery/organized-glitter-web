@@ -24,6 +24,8 @@
     "scripts/pwa-module-preloads.mjs",
     "server/local-build-server.js",
     "server/blog.js",
+    "server/live-blog.js",
+    "blog/src/lib/*.mjs",
     "api/send-feedback.js",
     "server/app-route-policy.js",
     "server/deployment-config.js"

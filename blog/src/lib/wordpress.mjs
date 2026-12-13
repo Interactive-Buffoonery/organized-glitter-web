@@ -4,6 +4,15 @@ const DEFAULT_MAX_PAGES = 50;
 const DEFAULT_WORDPRESS_API_URL = undefined;
 export const PUBLIC_PAGE_SLUGS = ['privacy-policy', 'subscription-confirmed'];
 
+export const STATIC_BLOG_PATHS = new Set([
+  ...PUBLIC_PAGE_SLUGS,
+  'contact',
+  '404.html',
+  'theme.js',
+  'navigation.js',
+  'mailpoet-frame.js',
+]);
+
 export function isSafeSourceUrl(url) {
   return (
     url.protocol === 'https:' ||
@@ -23,35 +32,30 @@ export function wordpressApiUrl(value = DEFAULT_WORDPRESS_API_URL) {
   return url;
 }
 
-async function fetchPage(url, fetchImpl, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetchImpl(url, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      throw new Error(`WordPress returned HTTP ${response.status} for ${url}`);
-    }
-    const totalHeader = response.headers.get('x-wp-total');
-    const pagesHeader = response.headers.get('x-wp-totalpages');
-    if (!/^(0|[1-9]\d*)$/.test(totalHeader ?? '') || !/^(0|[1-9]\d*)$/.test(pagesHeader ?? '')) {
-      throw new Error('WordPress omitted valid pagination totals');
-    }
-    const total = Number(totalHeader);
-    const pages = Number(pagesHeader);
-    if (!Number.isSafeInteger(total) || !Number.isSafeInteger(pages)) {
-      throw new Error('WordPress omitted valid pagination totals');
-    }
-    const posts = await response.json();
-    if (!Array.isArray(posts)) {
-      throw new Error('WordPress posts response is not an array');
-    }
-    return { posts, total, pages };
-  } finally {
-    clearTimeout(timer);
+async function fetchPage(url, fetchImpl, timeoutMs, signal) {
+  const response = await fetchImpl(url, {
+    headers: { Accept: 'application/json' },
+    signal: signal ?? AbortSignal.timeout(timeoutMs),
+    redirect: 'error',
+  });
+  if (!response.ok) {
+    throw new Error(`WordPress returned HTTP ${response.status} for ${url}`);
   }
+  const totalHeader = response.headers.get('x-wp-total');
+  const pagesHeader = response.headers.get('x-wp-totalpages');
+  if (!/^(0|[1-9]\d*)$/.test(totalHeader ?? '') || !/^(0|[1-9]\d*)$/.test(pagesHeader ?? '')) {
+    throw new Error('WordPress omitted valid pagination totals');
+  }
+  const total = Number(totalHeader);
+  const pages = Number(pagesHeader);
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(pages)) {
+    throw new Error('WordPress omitted valid pagination totals');
+  }
+  const posts = await response.json();
+  if (!Array.isArray(posts)) {
+    throw new Error('WordPress posts response is not an array');
+  }
+  return { posts, total, pages };
 }
 
 export async function fetchPublishedPosts({
@@ -59,6 +63,8 @@ export async function fetchPublishedPosts({
   fetchImpl = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   maxPages = DEFAULT_MAX_PAGES,
+  revision,
+  signal,
 } = {}) {
   const api = wordpressApiUrl(apiUrl);
   const posts = [];
@@ -71,7 +77,8 @@ export async function fetchPublishedPosts({
     url.searchParams.set('per_page', '100');
     url.searchParams.set('page', String(page));
     url.searchParams.set('_embed', '1');
-    const result = await fetchPage(url, fetchImpl, timeoutMs);
+    if (revision !== undefined) url.searchParams.set('og_refresh', String(revision));
+    const result = await fetchPage(url, fetchImpl, timeoutMs, signal);
     if (page === 1) {
       expectedTotal = result.total;
       expectedPages = result.pages;

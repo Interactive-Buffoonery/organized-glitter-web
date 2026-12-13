@@ -554,7 +554,9 @@
   }
 
   .sig-link {
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
+    margin-inline-start: auto;
     align-items: center;
     gap: 4px;
     min-height: 44px;

@@ -169,6 +169,7 @@ Use the shared color names in components. [Base colors](src/index.css) and [pale
 - Put the page title above the content. Use `container mx-auto px-4 py-6` for the page. Let lists, photos, grids and text sit directly on it.
 - Use Caveat for the page title. On create and edit forms, put **Adding** or **Editing** in Caveat above the project name in Karla. Long names are easier to read that way. Journal dates also use Caveat.
 - Use Karla for controls, body text and section headings. Keep paragraphs around 65 to 75 characters wide. Use JetBrains Mono for values someone may need to copy exactly, such as a kit ID.
+- Use arrow glyphs such as `→` and `←` in link and button text. Avoid typed substitutes such as `->`, `-->` and `<-`.
 - Use `SectionHeading` once for each group. Write **About this kit** in sentence case. Leave out decorative marks, uppercase labels and counts beside the heading. A screen reader can announce a useful count separately.
 - Group related controls in one `GlassPanel`, such as the Library filters. Use `Section` and 24px of space on either side of a thin divider between groups. Skip the divider above the first group.
 - Keep panels separate. Reuse the [panel's border, blur and shadow](docs/design-system/glass.md). Avoid nested panels, white overlays and a shadow on every item.

@@ -19,7 +19,10 @@ export function SarahSignature() {
               hadn't quite found a way to do it that worked well for me. Thank you for visiting!
             </p>
             <Link to="/about" className="sig-link">
-              More about me <span className="arrow">-&gt;</span>
+              More about me
+              <span className="arrow" aria-hidden="true">
+                →
+              </span>
             </Link>
           </div>
         </aside>

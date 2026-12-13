@@ -172,6 +172,7 @@ export async function allowSubmission(email) {
   return ++record.count <= 5;
 }
 
+/** @returns {Promise<Response>} */
 export async function blogRequest(request, config) {
   const url = new URL(request.url);
   const contact = url.pathname === '/api/blog/contact';

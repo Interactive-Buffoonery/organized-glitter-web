@@ -133,7 +133,7 @@ export type GemsFlowWarningCode =
 export interface GemsFlowWarning {
   code: GemsFlowWarningCode;
   file: string;
-  /** 1-based line of the record in its CSV, counting the header. */
+  /** Row as a spreadsheet shows it: the header is row 1, and a record with line breaks in a field is still one row. */
   row?: number;
   column?: string;
 }
@@ -192,7 +192,7 @@ class Reader {
     return new Uint8Array(await blob.arrayBuffer());
   }
 
-  /** Rows with their CSV line, or undefined when the file is absent or lacks a required column. */
+  /** Rows with their spreadsheet row number, or undefined when the file is absent or lacks a required column. */
   async csv(name: string, required: string[]) {
     const bytes = await this.bytes(name);
     if (!bytes) return undefined;
@@ -500,11 +500,11 @@ export async function readGemsFlowExport(
   result.tags = [...tagsByLabel.values()];
 
   await readWorkLog(reader, result, kitFor, collection, timeZone);
+  const loggedByKit = new Map<string, number>();
+  for (const entry of result.timeEntries)
+    loggedByKit.set(entry.kitItemId, (loggedByKit.get(entry.kitItemId) ?? 0) + entry.minutes);
   for (const kit of result.kits) {
-    const logged = result.timeEntries
-      .filter(entry => entry.kitItemId === kit.itemId)
-      .reduce((sum, entry) => sum + entry.minutes, 0);
-    const remainder = (loggedMinutes.get(kit.sourceId) ?? 0) - logged;
+    const remainder = (loggedMinutes.get(kit.sourceId) ?? 0) - (loggedByKit.get(kit.itemId) ?? 0);
     if (remainder > 1)
       result.timeEntries.push({
         itemId: idOf('time', kit.sourceId, 'hours-logged'),

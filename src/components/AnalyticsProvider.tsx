@@ -150,7 +150,7 @@ function initializeClient() {
 let posthogClient = betaSite ? undefined : initializeClient();
 
 function updateBetaClient() {
-  const choice = getBetaChoice();
+  const choice = getAnalyticsEnabled() ? getBetaChoice() : null;
   if (!posthogClient) {
     if (choice) posthogClient = initializeClient();
     return;
@@ -184,8 +184,9 @@ export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, []);
 
-  const choice = useSyncExternalStore(subscribeAnalyticsPreference, getBetaChoice);
-  const client = !betaSite || choice ? posthogClient : undefined;
+  const enabled = useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsEnabled);
+  // Keep the app mounted when a session check completes or the account changes.
+  const client = betaSite ? posthog : posthogClient;
   const content = betaSite ? <BetaParticipation>{children}</BetaParticipation> : children;
 
   if (!client) {
@@ -197,7 +198,7 @@ export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   return (
     <PostHogProvider client={client}>
-      <AnalyticsEffects />
+      {(!betaSite || (enabled && posthogClient)) && <AnalyticsEffects />}
       {content}
     </PostHogProvider>
   );

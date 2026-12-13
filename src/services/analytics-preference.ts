@@ -26,11 +26,14 @@ function readBetaChoice(): BetaChoice {
   }
 }
 
+let verifiedBetaAccount: string | null = null;
+
 function applyBetaChoice(choice: BetaChoice) {
   betaChoice = choice;
+  const accountId = getCurrentUser()?.id ?? null;
   publish({
-    accountId: getCurrentUser()?.id ?? null,
-    enabled: !!choice,
+    accountId,
+    enabled: !!choice && accountId === verifiedBetaAccount,
     ready: true,
     saving: false,
     loadFailed: false,
@@ -164,13 +167,30 @@ export function clearRememberedAnalyticsConsent(accountId: string): void {
 export function initializeAnalyticsPreference(): () => void {
   if (isBetaSite()) {
     betaChoice = readBetaChoice();
-    const stop = onAuthChange(() => applyBetaChoice(betaChoice), true);
+    const stop = onAuthChange(() => {
+      const check = ++generation;
+      const accountId = getCurrentUser()?.id;
+      verifiedBetaAccount = null;
+      applyBetaChoice(betaChoice);
+      if (!accountId) return;
+      void UsersService.verifySession(accountId)
+        .then(valid => {
+          if (!valid || check !== generation || accountId !== getCurrentUser()?.id) return;
+          verifiedBetaAccount = accountId;
+          applyBetaChoice(betaChoice);
+        })
+        .catch(() => {
+          if (check === generation) logger.warn('Beta analytics session could not be verified');
+        });
+    }, true);
     const onStorage = (event: StorageEvent) => {
       if (!event.key || event.key === betaKey) applyBetaChoice(readBetaChoice());
     };
     window.addEventListener('storage', onStorage);
     return () => {
       stop();
+      generation++;
+      verifiedBetaAccount = null;
       window.removeEventListener('storage', onStorage);
       applyBetaChoice(null);
     };

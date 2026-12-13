@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import posthog from 'posthog-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UsersService } from '@/services/pocketbase/users.service';
+import { getAnalyticsEnabled } from '@/services/analytics-preference';
 import { AnalyticsPreference } from '../profile/AnalyticsPreference';
 
 const { auth, authListeners } = vi.hoisted(() => {
@@ -29,6 +31,7 @@ vi.mock('@/services/auth', () => ({
 }));
 vi.mock('@/services/pocketbase/users.service', () => ({
   UsersService: {
+    verifySession: vi.fn(async () => true),
     getAnalyticsOptOut: async () => false,
     updateAnalyticsOptOut: async (_id: string, optOut: boolean) => optOut,
     subscribeAnalyticsPreference: async () => async () => {},
@@ -73,6 +76,34 @@ describe('AnalyticsProvider on the beta site', () => {
     Reflect.deleteProperty(navigator, 'doNotTrack');
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it('keeps a cached account disabled when a newer session fails verification', async () => {
+    localStorage.setItem('og:beta:participation:v1', 'replay');
+    let resolve!: (valid: boolean) => void;
+    const pending = new Promise<boolean>(done => {
+      resolve = done;
+    });
+    const init = vi.spyOn(posthog, 'init');
+    vi.mocked(UsersService.verifySession)
+      .mockReturnValueOnce(pending)
+      .mockRejectedValueOnce(new Error('revoked'));
+    const root = document.createElement('div');
+    root.id = 'root';
+    document.body.append(root);
+    try {
+      await renderProvider(false);
+      expect(getAnalyticsEnabled()).toBe(false);
+      expect(root.dataset.appReady).toBeUndefined();
+      await act(async () => resolve(true));
+      expect(getAnalyticsEnabled()).toBe(false);
+      expect(init).not.toHaveBeenCalled();
+      await act(async () => authListeners.forEach(callback => callback()));
+      expect(getAnalyticsEnabled()).toBe(true);
+      expect(posthog.get_distinct_id()).toBe(auth.user.id);
+    } finally {
+      root.remove();
+    }
   });
 
   it('turns on replay and click tracking with typed text, file inputs and file tokens hidden', async () => {

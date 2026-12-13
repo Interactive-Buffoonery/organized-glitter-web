@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
   getBetaChoice,
+  getAnalyticsPreference,
   setBetaChoice,
   subscribeAnalyticsPreference,
 } from '@/services/analytics-preference';
@@ -46,7 +47,9 @@ export function BetaParticipation({ children }: { children: ReactNode }) {
   const [replay, setReplay] = useState(true);
   const { pathname } = useLocation();
   const showEntry = !choice && !['/privacy', '/terms'].includes(pathname);
-  useAppReady(showEntry);
+  const { ready } = useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsPreference);
+  useAppReady(ready && showEntry);
+  if (!ready) return null;
   if (!showEntry) return <>{children}</>;
 
   return (

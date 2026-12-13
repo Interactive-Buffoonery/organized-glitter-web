@@ -131,6 +131,7 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
         <div>
           {showComposer ? (
             <ProgressNoteForm
+              target={{ kind: 'diamond-project', id: project.id }}
               onSubmit={handleAddNote}
               disabled={addProgressNoteMutation.isPending}
               variant="composer"
@@ -196,6 +197,7 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
           </div>
         </div>
         <ProgressNoteForm
+          target={{ kind: 'diamond-project', id: project.id }}
           onSubmit={handleAddNote}
           disabled={addProgressNoteMutation.isPending}
           variant="composer"

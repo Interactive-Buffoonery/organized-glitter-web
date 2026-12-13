@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -84,4 +84,53 @@ describe('useRecoverableDraft', () => {
     const bGeneration = getDraftGeneration(bIdentity)!;
     expect(readFormDraft(bIdentity, bGeneration, validate).draft).toBeNull();
   });
+});
+
+it('restores interrupted progress notes only on their target and starts fresh after save', async () => {
+  const { default: ProgressNoteForm } = await import('@/components/projects/ProgressNoteForm');
+  const composer = (id: string) => (
+    <ProgressNoteForm
+      target={{ kind: 'diamond-project', id }}
+      variant="composer"
+      onSubmit={async () => true}
+    />
+  );
+  const input = () => screen.getByRole('textbox', { name: 'Add a progress note' });
+  const first = render(composer('kit-a'));
+  fireEvent.change(input(), { target: { value: 'Halfway through the sky' } });
+  first.unmount();
+  const other = render(composer('kit-b'));
+  expect(input()).toHaveValue('');
+  expect(screen.queryByRole('button', { name: 'Restore draft' })).toBeNull();
+  other.unmount();
+  const reopened = render(composer('kit-a'));
+  fireEvent.click(screen.getByRole('button', { name: 'Restore draft' }));
+  expect(input()).toHaveValue('Halfway through the sky');
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+  expect(input()).toHaveValue('');
+  fireEvent.change(input(), { target: { value: 'Next section' } });
+  reopened.unmount();
+  render(composer('kit-a'));
+  fireEvent.click(screen.getByRole('button', { name: 'Restore draft' }));
+  expect(input()).toHaveValue('Next section');
+});
+
+it('holds automatic reloads until the last unfinished form is closed', async () => {
+  const { requestAutomaticReload } = await import('@/utils/pwa/automaticReload');
+  vi.useFakeTimers();
+  const first = renderHook(() => useDraft({ title: 'First change' }));
+  const second = renderHook(() => useDraft({ title: 'Second change' }));
+  let reloads = 0;
+  const reload = () => {
+    reloads++;
+  };
+  requestAutomaticReload(reload);
+  requestAutomaticReload(reload);
+  first.unmount();
+  act(() => vi.runOnlyPendingTimers());
+  expect(reloads).toBe(0);
+  second.unmount();
+  act(() => vi.runOnlyPendingTimers());
+  expect(reloads).toBe(1);
+  vi.useRealTimers();
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { useAuth } from '@/hooks/useAuth';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import { notify } from '@/lib/notifications';
@@ -135,6 +136,8 @@ export function useRecoverableDraft<T>({
   );
   const dirty = Boolean(values && baseline && JSON.stringify(values) !== JSON.stringify(baseline));
 
+  useAutomaticReloadBlocker(dirty);
+
   useEffect(() => {
     if (!identity) flush();
     if (!identity || !decision?.ready || decision.key !== key || !decision.generation || !values) {
@@ -150,9 +153,8 @@ export function useRecoverableDraft<T>({
       baselineUpdatedAt,
       dirty,
     };
-    cancelTimer();
-    timer.current = setTimeout(flush, checkpointDelay);
-    return cancelTimer;
+    // Continuous typing should still reach storage between keystrokes.
+    timer.current ??= setTimeout(flush, checkpointDelay);
   }, [identity, key, decision, values, baselineUpdatedAt, dirty, flush, cancelTimer]);
 
   useEffect(() => {
@@ -160,7 +162,11 @@ export function useRecoverableDraft<T>({
       if (document.visibilityState === 'hidden') flush();
     };
     document.addEventListener('visibilitychange', onHidden);
-    return () => document.removeEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', flush);
+    };
   }, [flush]);
 
   useEffect(() => () => flush(), [flush]);
@@ -186,21 +192,24 @@ export function useRecoverableDraft<T>({
     discard();
   }, [discard]);
 
-  const saved = useCallback(() => {
-    retired.current = true;
-    latest.current = null;
-    ownsDraft.current = false;
-    cancelTimer();
-    if (identity && !removeFormDraft(identity)) {
-      setStorageFailed(true);
-      notify({
-        kind: 'warning',
-        title: 'Saved, but local draft remains',
-        description:
-          'Saved to your account, but the old draft could not be cleared from this device. Check your library before using it.',
-      });
-    }
-  }, [identity, cancelTimer]);
+  const saved = useCallback(
+    (options?: { keepEditing: boolean }) => {
+      retired.current = !options?.keepEditing;
+      latest.current = null;
+      ownsDraft.current = false;
+      cancelTimer();
+      if (identity && !removeFormDraft(identity)) {
+        setStorageFailed(true);
+        notify({
+          kind: 'warning',
+          title: 'Saved, but local draft remains',
+          description:
+            'Saved to your account, but the old draft could not be cleared from this device. Check your library before using it.',
+        });
+      }
+    },
+    [identity, cancelTimer]
+  );
 
   return {
     pending,

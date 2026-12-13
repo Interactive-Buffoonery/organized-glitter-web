@@ -1,4 +1,13 @@
-import { useId, useRef } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
+import type { NoteTargetRef } from '@/hooks/useAddNoteFlow';
+import {
+  DraftPhotoReminder,
+  DraftRecoveryPanel,
+  DraftStorageError,
+} from '@/components/drafts/DraftRecoveryPanel';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Camera, CalendarDays } from 'lucide-react';
 
 import { Textarea } from '@/components/ui/textarea';
@@ -17,14 +26,40 @@ import { DateInput } from './ProgressNoteForm/DateInput';
 import { ImageUpload } from './ProgressNoteForm/ImageUpload';
 import type { ProgressNoteFormProps } from './ProgressNoteForm/types';
 
-const ProgressNoteForm = ({
+type NewNoteProps = ProgressNoteFormProps & { target: NoteTargetRef };
+type NewNoteDraft = { content: string; date: string; photo: boolean };
+
+function isNewNoteDraft(value: unknown): value is NewNoteDraft {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'content' in value &&
+    typeof value.content === 'string' &&
+    'date' in value &&
+    typeof value.date === 'string' &&
+    'photo' in value &&
+    typeof value.photo === 'boolean'
+  );
+}
+
+function ProgressNoteForm(props: NewNoteProps) {
+  const { user } = useAuth();
+  const { kind, id } = props.target;
+  return (
+    <NoteEditor key={JSON.stringify([user?.id, kind, id])} {...props} ownerAccountId={user?.id} />
+  );
+}
+
+const NoteEditor = ({
+  target,
+  ownerAccountId,
   onSubmit,
   onSuccess,
   disabled = false,
   variant = 'default',
   composerInputRef,
   initialDate,
-}: ProgressNoteFormProps) => {
+}: NewNoteProps & { ownerAccountId?: string }) => {
   const {
     date,
     content,
@@ -36,7 +71,7 @@ const ProgressNoteForm = ({
     isSubmitting,
     isCompressing,
     compressionProgress,
-    handleSubmit,
+    handleSubmit: submit,
     handleImageChange,
     handleDateChange,
     handleContentChange,
@@ -46,9 +81,55 @@ const ProgressNoteForm = ({
     handleUseOriginalImage,
     handleCropDialogClosed,
     setIsCropDialogOpen,
-    isFormDisabled,
-    areInputsDisabled,
-  } = useProgressNoteForm({ onSubmit, onSuccess, disabled, initialDate });
+    isFormDisabled: submitDisabled,
+    areInputsDisabled: inputsDisabled,
+  } = useProgressNoteForm({
+    onSubmit,
+    onSuccess: () => {
+      setNeedsPhoto(false);
+      draft.saved({ keepEditing: true });
+      onSuccess?.();
+    },
+    disabled,
+    initialDate,
+  });
+
+  const [baseline] = useState(() => ({ content: '', date, photo: false }));
+  const [needsPhoto, setNeedsPhoto] = useState(false);
+  const values = useMemo(
+    () => ({ content, date, photo: Boolean(imageFile || needsPhoto) }),
+    [content, date, imageFile, needsPhoto]
+  );
+  const draft = useRecoverableDraft({
+    kind: target.kind === 'diamond-project' ? 'kit-progress-new' : 'coloring-progress-new',
+    ownerAccountId,
+    recordId: target.id,
+    baseline,
+    values,
+    validate: isNewNoteDraft,
+    onRestore: saved => {
+      handleContentChange(saved.content);
+      handleDateChange(saved.date);
+      setNeedsPhoto(saved.photo);
+    },
+  });
+  useAutomaticReloadBlocker(isSubmitting || isCompressing || isCropDialogOpen);
+  const areInputsDisabled = inputsDisabled || draft.pending;
+  const missingPhoto = needsPhoto && !imageFile;
+  const isFormDisabled = submitDisabled || draft.pending || missingPhoto;
+  const handleSubmit = (event: React.FormEvent) => {
+    if (isFormDisabled) return event.preventDefault();
+    return submit(event);
+  };
+  const recovery = (
+    <>
+      {draft.recoverable && (
+        <DraftRecoveryPanel onRestore={draft.restore} onDiscard={draft.discard} />
+      )}
+      {draft.storageFailed && <DraftStorageError />}
+      {missingPhoto && <DraftPhotoReminder onContinue={() => setNeedsPhoto(false)} />}
+    </>
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const timezone = useUserTimezone();
@@ -70,6 +151,7 @@ const ProgressNoteForm = ({
 
   const formFields = (
     <>
+      {recovery}
       <DateInput
         value={date}
         onChange={handleDateChange}
@@ -136,6 +218,7 @@ const ProgressNoteForm = ({
         onSubmit={handleSubmit}
         className="border-border/60 bg-card rounded-xl border p-3"
       >
+        {recovery}
         {cropDialog}
         <Textarea
           ref={composerInputRef}

@@ -77,9 +77,10 @@ fixture values:
 node scripts/check-browser-discovery.mjs
 ```
 
-Both commands run in `pnpm test:ci:static`, locally and in CI. When a spec is
-added to or removed from a managed suite, update the counts in
-`scripts/run-local-release-qa.mjs`.
+Both commands run in `pnpm test:ci:static`, locally and in CI. When a test is
+added to, renamed in or removed from a managed suite, update its ID in
+`scripts/managed-browser-inventory.json`. A mismatch lists each added and
+missing test ID, so you can fix the file and confirm with the command above.
 
 The manual visual inventory remains `e2e/screen-review/screen-review.spec.ts`.
 Hosted deployment coverage remains `e2e/hosted/authenticated.spec.ts`,

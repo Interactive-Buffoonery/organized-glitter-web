@@ -28,21 +28,21 @@ node scripts/generate-app-icons.mjs
 The existing renderer exports each asset at its intended pixel size. It does
 not require a development server or a font. Keep generated files committed.
 
-| Asset                                 | Treatment                                                           |
-| ------------------------------------- | ------------------------------------------------------------------- |
-| `docs/icons/app-icon-1024.png`        | Opaque square for the native app icon; iOS supplies the corner mask |
-| `public/images/logo.png`              | 512px rounded tile for the header, loading screen, and links page   |
-| `public/android-chrome-192x192.png`   | 192px rounded install icon                                          |
-| `public/android-chrome-512x512.png`   | 512px rounded install icon                                          |
-| `public/android-maskable-512x512.png` | Opaque square, with artwork scaled to fit the central safe circle   |
-| `public/apple-touch-icon.png`         | 180px opaque square; the device supplies the corner mask            |
-| `public/favicon-32x32.png`            | 32px rounded icon                                                   |
-| `public/favicon-16x16.png`            | 16px rounded icon                                                   |
-| `public/favicon.ico`                  | The exact 16px and 32px PNG renders packaged as ICO entries         |
-| `public/site-icon-16x16.png`          | Served favicon under a distinct path on Spacefast                   |
-| `public/site-icon-32x32.png`          | Served favicon under a distinct path on Spacefast                   |
-| `public/site-icon.ico`                | ICO fallback under a distinct path on Spacefast                     |
-| `public/site-touch-icon.png`          | Served Apple touch icon under a distinct path on Spacefast          |
+| Asset                                 | Treatment                                                            |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| `docs/icons/app-icon-1024.png`        | Opaque square for the native app icon; iOS supplies the corner mask  |
+| `public/images/logo.png`              | 512px rounded tile for the header, loading screen, links and install |
+| `public/android-chrome-192x192.png`   | 192px rounded install icon                                           |
+| `public/android-chrome-512x512.png`   | Legacy 512px install URL, identical to the logo                      |
+| `public/android-maskable-512x512.png` | Opaque square, with artwork scaled to fit the central safe circle    |
+| `public/apple-touch-icon.png`         | 180px opaque square; the device supplies the corner mask             |
+| `public/favicon-32x32.png`            | 32px rounded icon                                                    |
+| `public/favicon-16x16.png`            | 16px rounded icon                                                    |
+| `public/favicon.ico`                  | The exact 16px and 32px PNG renders packaged as ICO entries          |
+| `public/site-icon-16x16.png`          | Served favicon under a distinct path on Spacefast                    |
+| `public/site-icon-32x32.png`          | Served favicon under a distinct path on Spacefast                    |
+| `public/site-icon.ico`                | ICO fallback under a distinct path on Spacefast                      |
+| `public/site-touch-icon.png`          | Served Apple touch icon under a distinct path on Spacefast           |
 
 The native repository receives the approved square and rounded artwork as
 static assets, with no application-code dependency between the repositories.

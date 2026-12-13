@@ -1,3 +1,4 @@
+import { betaSite } from '@/constants/betaSite';
 import * as React from 'react';
 import { AlertCircle, Check, FileArchive, UploadCloud, X } from 'lucide-react';
 
@@ -220,6 +221,11 @@ export function MultipartRestorePanel({
         </fieldset>
       )}
 
+      {betaSite && selectedFiles.length > 0 && !busy && (
+        <p className="text-sm font-medium">
+          This restore also updates your collection on the main site.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

@@ -67,6 +67,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
   return (
     <header
       ref={headerRef}
+      data-scrolled={scrolled}
       className={cn(
         'site-header-safe-area sticky top-0 z-40 transition-colors duration-200',
         scrolled
@@ -115,7 +116,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
                   className={cn(
                     'rounded-lg px-2.5 py-1.5 text-sm font-semibold tracking-tight transition-colors',
                     isActive
-                      ? 'bg-primary/8 text-foreground'
+                      ? 'palette-selected bg-primary/8 text-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >

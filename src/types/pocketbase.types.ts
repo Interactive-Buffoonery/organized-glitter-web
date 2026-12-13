@@ -647,9 +647,13 @@ export const UsersThemePreferenceOptions = {
 export const UsersThemePaletteOptions = {
 	"lilac-dusk": "lilac-dusk",
 	"raspberry-sunrise": "raspberry-sunrise",
+	"berry-cream": "berry-cream",
+	"sorbet": "sorbet",
+	"pool-party": "pool-party",
 } as const
 export type UsersThemePaletteOptions = typeof UsersThemePaletteOptions[keyof typeof UsersThemePaletteOptions]
 export type UsersThemePreferenceOptions = typeof UsersThemePreferenceOptions[keyof typeof UsersThemePreferenceOptions]
+export type UsersWebThemePaletteOptions = UsersThemePaletteOptions
 export type UsersRecord = {
 	analytics_opt_out?: boolean
 	avatar?: FileNameString
@@ -659,6 +663,7 @@ export type UsersRecord = {
 	email: string
 	emailVisibility?: boolean
 	id: string
+	last_seen_announcement?: string
 	password: string
 	theme_palette?: UsersThemePaletteOptions
 	theme_preference?: UsersThemePreferenceOptions
@@ -667,6 +672,7 @@ export type UsersRecord = {
 	updated: IsoAutoDateString
 	username: string
 	verified?: boolean
+	web_theme_palette?: UsersWebThemePaletteOptions
 }
 
 // Response types include system fields and match responses from the PocketBase API

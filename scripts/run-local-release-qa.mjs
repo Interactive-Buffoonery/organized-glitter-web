@@ -421,7 +421,7 @@ export function parseListedTestCount(output) {
   return count;
 }
 
-const expectedInventory = { files: 15, tests: 67 };
+const expectedInventory = { files: 16, tests: 68 };
 const managedInventory = { smoke: expectedInventory, full: expectedInventory };
 
 export function parseListedInventory(output, suite) {

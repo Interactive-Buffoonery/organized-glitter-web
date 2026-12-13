@@ -209,6 +209,7 @@ const Overview = () => {
       <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch} hasInfrastructureError={false}>
         <div className="container mx-auto px-4 py-8 lg:py-12">
           <WelcomeSection
+            userId={user?.id}
             displayName={displayName}
             isLoadingProfile={profileLoading}
             verticals={verticals}

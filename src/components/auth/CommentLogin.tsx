@@ -69,8 +69,8 @@ export function CommentLogin({ container }: { container: HTMLElement }) {
   return (
     <>
       <p className="notice">
-        Sign in or fill in the guest fields below. Signing in for the first time may create an
-        Organized Glitter account.
+        Sign in with your Organized Glitter account or comment as a guest below. If you don’t
+        already have an account, signing in on the Updates page for the first time will create one.
       </p>
       <SocialLogin forComments onProviderLogin={signIn} loading={pending} />
       {error && <p role="alert">{error}</p>}

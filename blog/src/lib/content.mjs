@@ -192,6 +192,7 @@ export function normalizePosts(rawPosts, sourceOrigin) {
       }
       return {
         id: raw.id,
+        commentsOpen: raw.comment_status === 'open',
         slug: raw.slug,
         url: `/updates/${raw.slug}/`,
         title,

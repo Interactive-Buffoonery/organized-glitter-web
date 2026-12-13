@@ -4,6 +4,20 @@
 @import './styles/scrapbook.css';
 @import './styles/palettes.css';
 
+@font-face {
+  font-family: 'OpenMono Kinky';
+  src: url('./fonts/OpenMonoKinky-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'OpenMono Kinky';
+  src: url('./fonts/OpenMonoKinky-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
@@ -12,8 +26,8 @@
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-handwritten: Caveat, 'Caveat Variable', cursive;
   --font-mono:
-    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    'Liberation Mono', 'Courier New', monospace;
+    'OpenMono Kinky', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
 
   --breakpoint-xs: 30rem;
 
@@ -272,7 +286,7 @@
  * ── Paper register ──────────────────────────────────────────────────
  * A deliberately non-themed sub-system used by the marketing scrapbook
  * surfaces (HomeHero subtree: TwoCraftsSplit, ScrapbookFeatures,
- * SarahSignature). Real paper and washi tape don't recolor when a user
+ * SarahSignature). Real paper doesn't recolor when a user
  * flips dark mode, so these tokens are defined once on :root and only
  * lightly softened under .dark to keep them comfortable in low light.
  * The feature and signature cards override these roles locally with themed
@@ -295,13 +309,6 @@
     --marketing-bg-start: 340 79% 96%;
     --marketing-bg-middle: 308 52% 94%;
     --marketing-bg-end: 259 74% 93%;
-
-    /* Washi tape palette */
-    --washi-sage: 151 49% 87%;
-    --washi-peach: 342 84% 90%;
-    --washi-sky: 228 80% 91%;
-    --washi-butter: 43 92% 86%;
-    --washi-dusty: 276 72% 91%;
   }
 
   /*

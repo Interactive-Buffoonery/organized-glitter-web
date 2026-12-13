@@ -84,8 +84,6 @@ const Profile = () => {
     }
   }, [profileData]);
 
-  const isBetaTester = profileData?.betaTester ?? false;
-
   const updateTimezoneMutation = useUpdateTimezoneMutation();
   const updateThemePreferenceMutation = useUpdateThemePreferenceMutation();
 
@@ -243,7 +241,6 @@ const Profile = () => {
                   setName={setName}
                   userId={user?.id}
                   avatarUrl={avatarUrl}
-                  isBetaTester={isBetaTester}
                   isVerified={profileData?.verified}
                   createdAt={profileData?.createdAt}
                   onAvatarUpdate={handleAvatarUpdate}

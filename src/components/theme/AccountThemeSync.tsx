@@ -12,9 +12,11 @@ export function AccountThemeSync() {
   const { setTheme } = useTheme();
   const { data: profileData } = useUserProfileQuery(user?.id);
   const { pathname } = useLocation();
-  const productPage = APP_ROUTES.find(route => matchPath(route.path, pathname))?.protected;
+  const page = APP_ROUTES.find(route => matchPath(route.path, pathname));
+  const usesPalette =
+    page && (page.protected || ['/', '/about', '/links', '/privacy', '/terms'].includes(page.path));
   const palette =
-    productPage && user?.id && profileData?.id === user.id ? profileData.palette : undefined;
+    usesPalette && user?.id && profileData?.id === user.id ? profileData.palette : undefined;
 
   useLayoutEffect(() => {
     if (!palette || palette === 'berry-cream') return;

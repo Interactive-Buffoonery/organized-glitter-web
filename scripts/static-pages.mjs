@@ -84,6 +84,7 @@ export function staticPages() {
           configFile: false,
           root: config.root,
           mode: config.mode,
+          define: config.define,
           resolve: { alias: { '@': path.join(config.root, 'src') } },
           esbuild: { jsx: 'automatic' },
           logLevel: 'error',

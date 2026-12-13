@@ -105,8 +105,8 @@ export function PrivacyPolicy() {
             account ID.
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
-            <strong>Spacefast Stats.</strong> Our web host, Spacefast, counts requests and daily
-            visitors and shows us which pages and files get the most traffic. These counts are
+            <strong>Spacefast Stats.</strong> Our front end web host, Spacefast, counts requests and
+            daily visitors and shows us which pages and files get the most traffic. These counts are
             separate from PostHog and aren&apos;t affected by your Account settings.
           </p>
           <p className="text-foreground/90 leading-relaxed">

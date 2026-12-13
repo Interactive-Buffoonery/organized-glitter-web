@@ -21,7 +21,6 @@ import { SettingsSection } from '@/components/profile/SettingsSection';
 import { SignInMethods } from '@/components/profile/SignInMethods';
 import AvatarDisplay from '@/components/profile/AvatarDisplay';
 import { AvatarManager } from '@/components/profile/AvatarManager';
-import { BetaTesterIcon } from '@/components/auth/icons';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { useAuth } from '@/hooks/useAuth';
 import { logger } from '@/utils/logger';
@@ -36,7 +35,6 @@ interface AccountSettingsProps {
   setName: React.Dispatch<React.SetStateAction<string>>;
   userId?: string;
   avatarUrl: string | null;
-  isBetaTester?: boolean;
   isVerified?: boolean;
   createdAt?: string;
   onAvatarUpdate?: (config: AvatarConfig) => Promise<void>;
@@ -133,7 +131,6 @@ const AccountSettings = ({
   setName,
   userId,
   avatarUrl,
-  isBetaTester = false,
   isVerified = false,
   createdAt,
   onAvatarUpdate,
@@ -253,17 +250,9 @@ const AccountSettings = ({
         </div>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
-            <h2 className="text-foreground truncate text-xl font-semibold tracking-tight sm:text-2xl">
-              {hasUsername ? trimmedName : 'Diamond Art Enthusiast'}
-            </h2>
-            {isBetaTester && (
-              <span className="text-primary inline-flex items-center gap-1.5 text-xs font-semibold">
-                <BetaTesterIcon className="size-3.5" />
-                Beta tester
-              </span>
-            )}
-          </div>
+          <h2 className="text-foreground truncate text-xl font-semibold tracking-tight sm:text-2xl">
+            {hasUsername ? trimmedName : 'Diamond Art Enthusiast'}
+          </h2>
           {email && <p className="text-muted-foreground truncate text-sm">{email}</p>}
           {memberSince && <p className="text-muted-foreground text-xs">{memberSince}</p>}
           {onAvatarUpdate && (

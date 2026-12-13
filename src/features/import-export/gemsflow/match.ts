@@ -14,7 +14,71 @@ export function restoredProjectId(accountId: string, itemId: string) {
   ).slice(0, 15);
 }
 
-export type GemsFlowLibraryKit = LibraryMatchFields & { id: string };
+/** Kit fields a match may fill. Status and title always stay as the library has them. */
+const FILL_FIELDS = [
+  'outcome',
+  'tags',
+  'drillShape',
+  'drillCoverage',
+  'width',
+  'height',
+  'colorCount',
+  'totalDiamonds',
+  'artist',
+  'company',
+  'sourceUrl',
+  'price',
+  'shippingCost',
+  'tax',
+  'totalCost',
+  'currency',
+  'rating',
+  'datePurchased',
+  'dateReceived',
+  'dateStarted',
+  'dateCompleted',
+  'dateAbandoned',
+  'notes',
+] as const satisfies readonly (keyof GemsFlowKit)[];
+type FillField = (typeof FILL_FIELDS)[number];
+const MONEY_AMOUNTS = ['price', 'shippingCost', 'tax', 'totalCost'] as const;
+
+/**
+ * A library kit in app terms. Pass a blank amount (`*_has_value` false) as
+ * undefined; an unrated kit may be 0, as PocketBase stores it.
+ */
+export type GemsFlowLibraryKit = LibraryMatchFields &
+  Partial<Record<FillField, unknown>> & { id: string };
+
+export type GemsFlowFill = Partial<Pick<GemsFlowKit, FillField>>;
+
+/** Blank is not zero: 0 is a real amount, but a 0 rating means unrated. */
+const isBlank = (field: FillField, value: unknown) =>
+  value == null ||
+  (typeof value === 'string' && !value.trim()) ||
+  (Array.isArray(value) && value.length === 0) ||
+  (field === 'rating' && value === 0);
+
+/**
+ * The GemsFlow values that would fill blanks on a matched library kit. Never
+ * overwrites a value. Money stays in one currency: no amounts fill across
+ * different currencies, and a currency never relabels amounts already there.
+ */
+export function blanksToFill(kit: GemsFlowKit, library: GemsFlowLibraryKit): GemsFlowFill {
+  const libraryCurrency = isBlank('currency', library.currency) ? undefined : library.currency;
+  const otherCurrency = Boolean(
+    kit.currency && libraryCurrency && kit.currency !== libraryCurrency
+  );
+  const hasAmount = MONEY_AMOUNTS.some(field => !isBlank(field, library[field]));
+  const patch: Record<string, unknown> = {};
+  for (const field of FILL_FIELDS) {
+    const money = field === 'currency' || (MONEY_AMOUNTS as readonly string[]).includes(field);
+    if (money && otherCurrency) continue;
+    if (field === 'currency' && hasAmount) continue;
+    if (isBlank(field, library[field]) && !isBlank(field, kit[field])) patch[field] = kit[field];
+  }
+  return patch as GemsFlowFill;
+}
 
 export interface GemsFlowKitMatch {
   kit: GemsFlowKit;
@@ -48,4 +112,49 @@ export function matchGemsFlowKits(
     if (match) Object.assign(result, { kind: 'match', libraryId: match.id });
   });
   return results;
+}
+
+/** `fill` is only for matches. An imported kit is always skipped. */
+export type GemsFlowChoice = 'fill' | 'skip' | 'new';
+
+export interface GemsFlowImportPlan {
+  counts: Record<GemsFlowKitMatch['kind'], number>;
+  create: GemsFlowKit[];
+  /** Matches with at least one blank to fill. */
+  fill: { kit: GemsFlowKit; libraryId: string; patch: GemsFlowFill }[];
+  canImport: boolean;
+}
+
+/**
+ * Turns the review into work. Defaults: new kits are created, matches fill
+ * blanks. Choices are keyed by kit `itemId`.
+ */
+export function planGemsFlowImport(
+  matches: readonly GemsFlowKitMatch[],
+  library: readonly GemsFlowLibraryKit[],
+  choices: ReadonlyMap<string, GemsFlowChoice> = new Map()
+): GemsFlowImportPlan {
+  const byId = new Map(library.map(kit => [kit.id, kit]));
+  const plan: GemsFlowImportPlan = {
+    counts: { new: 0, match: 0, imported: 0 },
+    create: [],
+    fill: [],
+    canImport: false,
+  };
+  for (const { kit, kind, libraryId } of matches) {
+    plan.counts[kind]++;
+    if (kind === 'imported') continue;
+    const choice = choices.get(kit.itemId) ?? (kind === 'match' ? 'fill' : 'new');
+    if (choice === 'skip') continue;
+    const target =
+      kind === 'match' && choice === 'fill' && libraryId ? byId.get(libraryId) : undefined;
+    if (!target) {
+      plan.create.push(kit);
+      continue;
+    }
+    const patch = blanksToFill(kit, target);
+    if (Object.keys(patch).length) plan.fill.push({ kit, libraryId: target.id, patch });
+  }
+  plan.canImport = plan.create.length + plan.fill.length > 0;
+  return plan;
 }

@@ -20,6 +20,7 @@ export type PickerMode = { kind: 'targets' } | { kind: 'book'; bookId: string };
 interface NoteTargetPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   mode?: PickerMode;
   verticals?: VerticalToggles;
   initialDate?: string;
@@ -168,6 +169,7 @@ function filterBookTargets(targets: NoteTarget[], searchTerm: string): NoteTarge
 export function NoteTargetPicker({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   mode = TARGETS_MODE,
   verticals,
   initialDate,
@@ -221,6 +223,7 @@ export function NoteTargetPicker({
   };
 
   const listOpen = open && selectedTarget === null;
+  const onListCloseAutoFocus = selectedTarget ? undefined : onCloseAutoFocus;
   const list = (
     <TargetList
       targets={visibleTargets}
@@ -235,7 +238,7 @@ export function NoteTargetPicker({
     <>
       {isMobile ? (
         <Drawer open={listOpen} onOpenChange={value => !value && closeAll()}>
-          <DrawerContent className="h-[70dvh]">
+          <DrawerContent className="h-[70dvh]" onCloseAutoFocus={onListCloseAutoFocus}>
             <DrawerTitle className="sr-only">{copy.heading}</DrawerTitle>
             <div className="flex h-full flex-col">
               <header className="space-y-3 px-4 pt-2 pb-3">
@@ -263,7 +266,10 @@ export function NoteTargetPicker({
         </Drawer>
       ) : (
         <Dialog open={listOpen} onOpenChange={value => !value && closeAll()}>
-          <DialogContent className="flex max-h-[70dvh] flex-col overflow-hidden">
+          <DialogContent
+            className="flex max-h-[70dvh] flex-col overflow-hidden"
+            onCloseAutoFocus={onListCloseAutoFocus}
+          >
             <DialogHeader>
               <DialogTitle>{copy.heading}</DialogTitle>
             </DialogHeader>
@@ -289,6 +295,7 @@ export function NoteTargetPicker({
       <ProgressNoteDialog
         open={selectedTarget !== null}
         onOpenChange={value => !value && closeAll()}
+        onCloseAutoFocus={onCloseAutoFocus}
         onSubmit={handleSubmit}
         disabled={isSubmitting}
         target={selectedTarget ?? undefined}

@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react';
+import { lazy, useRef, useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ProtectedLazyRoute } from '@/components/routing/ProtectedLazyRoute';
@@ -27,6 +27,7 @@ interface AddItemMenuProps {
 export function AddItemMenu({ placement, verticals, onNavigate }: AddItemMenuProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const addButton = useRef<HTMLButtonElement>(null);
   const [pickerState, setPickerState] = useState<'idle' | 'open' | 'closed'>('idle');
   const bottomNav = placement === 'bottom-nav';
   const { diamond_painting, coloring_books, isLoading } = verticals;
@@ -41,7 +42,7 @@ export function AddItemMenu({ placement, verticals, onNavigate }: AddItemMenuPro
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger asChild ref={addButton}>
           {bottomNav ? (
             <Button
               type="button"
@@ -104,6 +105,10 @@ export function AddItemMenu({ placement, verticals, onNavigate }: AddItemMenuPro
           <NoteTargetPicker
             open={pickerState === 'open'}
             onOpenChange={open => setPickerState(open ? 'open' : 'closed')}
+            onCloseAutoFocus={event => {
+              event.preventDefault();
+              addButton.current?.focus();
+            }}
             verticals={{ diamond_painting, coloring_books }}
           />
         </ProtectedLazyRoute>

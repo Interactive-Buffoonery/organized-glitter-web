@@ -655,6 +655,35 @@ for (const entry of managedLists) {
   });
 }
 
+test('keeps Add in place while the progress picker loads', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/overview');
+    const add = page.getByRole('button', { name: 'Add new item', includeHidden: true });
+    await expect(page.getByRole('link', { name: /Local Garden Coloring Book/ })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const before = await add.boundingBox();
+    await add.click();
+    const note = page.getByRole('menuitem', { name: 'Add a progress note' });
+    const download = Promise.withResolvers<void>();
+    await page.route('**/*', async route => {
+      if (route.request().resourceType() === 'script') await download.promise;
+      await route.continue();
+    });
+    try {
+      await note.click();
+      await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeVisible();
+      expect.soft(await add.boundingBox(), `Add at ${width}px`).toStrictEqual(before);
+    } finally {
+      download.resolve();
+      await page.unrouteAll({ behavior: 'wait' });
+    }
+    await expect(
+      page.getByRole('dialog', { name: 'In-progress pages and projects' })
+    ).toBeVisible();
+  }
+});
+
 test('opens the progress picker from desktop Overview and identifies the book before the page', async ({
   page,
 }) => {

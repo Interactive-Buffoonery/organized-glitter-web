@@ -38,10 +38,16 @@ export function getAnalyticsEnabled(): boolean {
   );
 }
 
+function optOutCapturing(): void {
+  posthog.opt_out_capturing();
+  // Opting out blocks sends but leaves a running replay recorder going until told to stop.
+  posthog.sessionRecording?.startIfEnabledOrStop();
+}
+
 export function syncAnalyticsConsent(): void {
   if (!posthog.config.token) return;
   if (isDeletionAnalyticsCapabilityDisabled()) {
-    posthog.opt_out_capturing();
+    optOutCapturing();
     return;
   }
   if (getAnalyticsEnabled()) {
@@ -54,7 +60,7 @@ export function syncAnalyticsConsent(): void {
     }
   } else {
     if (!getCurrentUser() && posthog.get_property('$user_id')) posthog.reset();
-    posthog.opt_out_capturing();
+    optOutCapturing();
   }
 }
 

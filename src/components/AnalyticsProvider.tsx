@@ -1,8 +1,13 @@
 import React, { useEffect } from 'react';
 import { PostHogProvider } from '@posthog/react';
-import posthog, { type PostHogConfig } from 'posthog-js';
+import posthog, { type CaptureResult, type PostHogConfig } from 'posthog-js';
 import { useAnalytics } from '@/hooks/useAnalytics';
-import { isAllowedAnalyticsEvent, sanitizeAnalyticsEvent } from '@/utils/analytics/sanitizeEvent';
+import { isBetaSite } from '@/utils/analytics/betaSite';
+import {
+  isAllowedAnalyticsEvent,
+  sanitizeAnalyticsEvent,
+  sanitizeAutocaptureEvent,
+} from '@/utils/analytics/sanitizeEvent';
 import { enrichWebAnalyticsEvent } from '@/utils/analytics/webContext';
 import {
   disableDeletionAnalyticsForPage,
@@ -19,12 +24,55 @@ import {
 const posthogKey = import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string | undefined;
 const posthogHost = import.meta.env.VITE_PUBLIC_POSTHOG_HOST?.trim();
 
+const betaSite = isBetaSite();
+
+// Beta only: session replay and click tracking, with typed input, notes and file tokens hidden.
+const betaOptions: Partial<PostHogConfig> = {
+  // Replay waits for the project's remote config, which this flag would block.
+  advanced_disable_flags: false,
+  disable_session_recording: false,
+  enable_recording_console_log: false,
+  // The project setting can turn on console log capture by itself; drop every record.
+  logs: { beforeSend: () => null },
+  session_recording: {
+    maskAllInputs: true,
+    maskTextSelector: '[contenteditable]',
+    blockSelector: 'input[type="file"]',
+    maskAttributeFn: (_name, value) => value.replace(/([?&]token=)[^&#\s"']*/gi, '$1[redacted]'),
+    recordHeaders: false,
+    recordBody: false,
+  },
+  // Element text and these attributes can hold craft titles, tag names and file names.
+  autocapture: {
+    element_attribute_ignorelist: [
+      'aria-label',
+      'aria-description',
+      'aria-valuetext',
+      'title',
+      'alt',
+      'placeholder',
+      'value',
+      'src',
+      'srcset',
+      'download',
+    ],
+  },
+  mask_all_element_attributes: false,
+};
+
+const sanitizeOutgoingEvent = (event: CaptureResult) => {
+  if (betaSite && event.event === '$snapshot') return event;
+  if (betaSite && event.event === '$autocapture') {
+    return enrichWebAnalyticsEvent(sanitizeAutocaptureEvent(event));
+  }
+  return isAllowedAnalyticsEvent(event.event)
+    ? enrichWebAnalyticsEvent(sanitizeAnalyticsEvent(event))
+    : null;
+};
+
 const posthogOptions: Partial<PostHogConfig> = {
   api_host: posthogHost,
-  before_send: event =>
-    event && getAnalyticsEnabled() && isAllowedAnalyticsEvent(event.event)
-      ? enrichWebAnalyticsEvent(sanitizeAnalyticsEvent(event))
-      : null,
+  before_send: event => (event && getAnalyticsEnabled() ? sanitizeOutgoingEvent(event) : null),
   opt_out_capturing_by_default: !getAnalyticsEnabled(),
   ui_host: 'https://us.posthog.com',
   advanced_disable_flags: true,
@@ -45,7 +93,6 @@ const posthogOptions: Partial<PostHogConfig> = {
   persistence: 'localStorage',
   cross_subdomain_cookie: false,
   secure_cookie: true,
-  // Session recording requires a separate privacy review.
   disable_session_recording: true,
   disable_surveys: true,
   // Batch events to reduce network requests
@@ -56,6 +103,7 @@ const posthogOptions: Partial<PostHogConfig> = {
   mask_all_element_attributes: true,
   mask_all_text: true,
   mask_personal_data_properties: true,
+  ...(betaSite && betaOptions),
 };
 
 // Initialize before React effects, including child capture calls, can run.

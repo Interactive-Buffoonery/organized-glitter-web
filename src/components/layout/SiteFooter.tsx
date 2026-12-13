@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 
 import { tipsEnabled } from '@/constants/tips';
 import { UPDATES_URL } from '@/constants/updates';
+import { getSupportUrl } from '@/lib/contactConfig';
 
 interface SiteFooterProps {
   currentPage?: string;
@@ -15,6 +16,15 @@ const footerLinks = [
 ] as const;
 
 const supportLink = { label: 'Support', page: 'Support', path: '/support' } as const;
+
+export function FooterContactLink() {
+  const url = getSupportUrl();
+  return url ? (
+    <a href={url} className="hover:text-foreground inline-flex min-h-11 items-center">
+      Contact
+    </a>
+  ) : null;
+}
 
 export function SiteFooter({ currentPage = '' }: SiteFooterProps) {
   const year = new Date().getFullYear();
@@ -43,6 +53,7 @@ export function SiteFooter({ currentPage = '' }: SiteFooterProps) {
               </Link>
             )
           )}
+          <FooterContactLink />
           {UPDATES_URL && (
             <a
               href={UPDATES_URL}

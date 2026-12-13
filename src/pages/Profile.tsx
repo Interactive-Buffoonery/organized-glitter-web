@@ -260,6 +260,7 @@ const Profile = () => {
                           key={user.id}
                           userId={user.id}
                           current={profileData.palette}
+                          focusKey={location.hash === '#color-palette' ? location.key : undefined}
                         />
                       )}
                       <TimezonePreferences onTimezoneUpdate={handleTimezoneUpdate} />

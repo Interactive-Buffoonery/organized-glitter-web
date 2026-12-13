@@ -83,24 +83,28 @@ export function PrivacyPolicy() {
         <section className="mb-10">
           <h2 className="text-foreground mb-3 text-xl font-semibold">Third-Party Services</h2>
           <p className="text-foreground/90 mb-3 leading-relaxed">
-            <strong>PostHog Analytics.</strong> We use PostHog to see which parts of Organized
-            Glitter are used and to help find problems. When you&apos;re signed in, this activity is
-            linked to your account ID. PostHog respects the Do Not Track browser setting. We do not
-            use PostHog for advertising. On organizedglitter.app, we do not use session recording or
-            automatic click tracking. We only send specific product events we have chosen to
-            measure, such as page views and feature usage. We do not send your name, email address,
-            craft titles, notes, or photos as product analytics. You can turn off usage analytics
-            and error reports in Account settings under Privacy. This choice is saved to your
-            account and applies across signed-in devices.
+            <strong>PostHog Analytics.</strong> We use PostHog to see which features people use and
+            to find problems. When you&apos;re signed in, we link this activity to your account ID.
+            We don&apos;t use PostHog for advertising. On organizedglitter.app, we track specific
+            events such as page views and feature use. These events exclude your name, email
+            address, craft titles, notes, and photos.
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
-            <strong>Beta Site.</strong> On beta.organizedglitter.app only, we also use PostHog
-            session recording and automatic click tracking to find and fix problems during the beta.
-            Session recording keeps a replay of what happens on the page, with typed input hidden. A
-            replay can still show other things on the page, such as craft titles, notes, and your
-            email address. Automatic click tracking records which buttons and links are used,
-            without their text. Turning off usage analytics in Account settings, or using Do Not
-            Track, turns both off.
+            <strong>Beta site.</strong> Only on beta.organizedglitter.app, PostHog also tracks
+            clicks automatically and records sessions so we can see where things go wrong. Replays
+            hide what you type in form fields. They can still show what&apos;s on the page,
+            including your email address, craft titles, notes, and photos.
+          </p>
+          <p className="text-foreground/90 mb-3 leading-relaxed">
+            To turn off PostHog analytics and error reports, go to Privacy in Account settings. This
+            also turns off beta recordings and automatic click tracking. Your choice applies across
+            devices where you&apos;re signed in. PostHog also respects your browser&apos;s Do Not
+            Track setting.
+          </p>
+          <p className="text-foreground/90 mb-3 leading-relaxed">
+            <strong>Spacefast Stats.</strong> Our web host, Spacefast, counts requests and daily
+            visitors and shows us which pages and files get the most traffic. These counts are
+            separate from PostHog and aren&apos;t affected by your Account settings.
           </p>
           <p className="text-foreground/90 leading-relaxed">
             <strong>Error Tracking.</strong> We collect technical information about errors (such as

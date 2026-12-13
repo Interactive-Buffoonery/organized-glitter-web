@@ -4,6 +4,9 @@ import '../styles/blog.css';
 import { siteOrigin } from '../lib/deployment.mjs';
 import { injectAppIconLinks } from '../../../scripts/app-icon-links.mjs';
 
+import { isBetaSite } from '../../../src/lib/betaSite';
+
+const betaSite = isBetaSite(process.env.VITE_DEPLOYMENT_ENVIRONMENT, siteOrigin);
 const manifestPath = process.env.BLOG_NAVIGATION_MANIFEST;
 let navigationAssets: { entry: string; styles: string[] } | undefined;
 if (manifestPath) {
@@ -56,7 +59,7 @@ const year = new Date().getFullYear();
     <meta name="theme-color" content="#f8e8f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#151533" media="(prefers-color-scheme: dark)" />
     <script is:inline src="/updates/theme.js"></script>
-    <title>{pageTitle}</title>
+    <title>{betaSite ? `Beta · ${pageTitle}` : pageTitle}</title>
     <meta name="description" content={description} />
     {noIndex && <meta name="robots" content="noindex, follow" />}
     <link rel="canonical" href={canonicalUrl} />
@@ -79,9 +82,10 @@ const year = new Date().getFullYear();
     {navigationAssets && <script is:inline src="/updates/navigation.js" data-entry={navigationAssets.entry} data-styles={JSON.stringify(navigationAssets.styles)} defer></script>}
     <header id="blog-guest-header" class="site-header" aria-label="Site header">
       <div class="site-header-inner">
-        <a class="brand" href="/" aria-label="Organized Glitter home">
+        <a class="brand" href="/" aria-label={betaSite ? 'Organized Glitter Beta home' : 'Organized Glitter home'}>
           <img src="/images/logo.png" alt="" width="32" height="32" />
           <span class="brand-name">Organized Glitter</span>
+          {betaSite && <span class="beta-label">Beta</span>}
         </a>
         <div class="header-actions">
           <a class="header-login" href="/login">Login</a>

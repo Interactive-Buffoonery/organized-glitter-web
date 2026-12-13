@@ -23,9 +23,10 @@ import {
 
 interface DashboardQuickViewsProps {
   compact?: boolean;
+  onSelect?: () => void;
 }
 
-const DashboardQuickViews = ({ compact = false }: DashboardQuickViewsProps) => {
+const DashboardQuickViews = ({ compact = false, onSelect }: DashboardQuickViewsProps) => {
   const { filters, setFilters, resetSearchDraft } = useFilters();
   const posthog = usePostHog();
 
@@ -40,7 +41,7 @@ const DashboardQuickViews = ({ compact = false }: DashboardQuickViewsProps) => {
           type="button"
           variant="outline"
           size="sm"
-          className={cn(!compact && 'justify-between')}
+          className={cn(compact ? 'min-h-11' : 'justify-between')}
           aria-label={triggerLabel}
         >
           <span className={cn('truncate', compact && 'max-w-[8rem]')}>
@@ -59,6 +60,7 @@ const DashboardQuickViews = ({ compact = false }: DashboardQuickViewsProps) => {
                 onSelect={() => {
                   setFilters(getDashboardQuickViewResetPatch());
                   resetSearchDraft();
+                  onSelect?.();
                 }}
               >
                 Clear quick view
@@ -77,6 +79,7 @@ const DashboardQuickViews = ({ compact = false }: DashboardQuickViewsProps) => {
                 onSelect={() => {
                   setFilters(getDashboardQuickViewPatch(quickView));
                   resetSearchDraft();
+                  onSelect?.();
                   posthog.capture(AnalyticsEvent.DASHBOARD_PRESET_CHIP_CLICKED, {
                     preset: quickView.id,
                   });

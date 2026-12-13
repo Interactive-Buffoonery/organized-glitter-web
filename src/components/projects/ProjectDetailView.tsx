@@ -344,6 +344,7 @@ const ProjectDetailView = ({
             key={project.id}
             project={project}
             request={photos}
+            onLogProgress={canLogProgress ? focusProgressComposer : undefined}
             onClose={() => setPhotos(null)}
           />
         </Suspense>

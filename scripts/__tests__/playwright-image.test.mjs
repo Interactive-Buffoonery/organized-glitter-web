@@ -1,4 +1,4 @@
-import { copyFileSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -10,20 +10,18 @@ it('resolves the browser image from the lockfile without installing project depe
   const job = workflow.split('  browser-image:')[1].split('  backend-validation:')[0];
   expect(job).toContain('uses: pnpm/action-setup@');
   expect(job).not.toMatch(/setup-project|pnpm install/);
-  const fixture = mkdtempDisposableSync(join(tmpdir(), 'playwright-lock-'));
+  const fixture = mkdtempSync(join(tmpdir(), 'playwright-lock-'));
   try {
-    const lockfile = join(fixture.path, 'pnpm-lock.yaml');
-    copyFileSync('package.json', join(fixture.path, 'package.json'));
+    const lockfile = join(fixture, 'pnpm-lock.yaml');
+    copyFileSync('package.json', join(fixture, 'package.json'));
     copyFileSync('pnpm-lock.yaml', lockfile);
     const importer = parse(readFileSync(lockfile, 'utf8')).importers['.'];
-    expect(lockedPlaywrightVersion(fixture.path)).toBe(
+    expect(lockedPlaywrightVersion(fixture)).toBe(
       importer.devDependencies['@playwright/test'].version
     );
     writeFileSync(lockfile, "lockfileVersion: '9.0'\nimporters:\n  .: {}\n");
-    expect(() => lockedPlaywrightVersion(fixture.path)).toThrow(
-      /@playwright\/test.*pnpm-lock.yaml/
-    );
+    expect(() => lockedPlaywrightVersion(fixture)).toThrow(/@playwright\/test.*pnpm-lock.yaml/);
   } finally {
-    fixture.remove();
+    rmSync(fixture, { recursive: true, force: true });
   }
 });

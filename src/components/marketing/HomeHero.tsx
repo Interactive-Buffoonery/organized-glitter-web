@@ -46,8 +46,8 @@ export function HomeHero() {
             </h1>
 
             <p className="text-muted-foreground mb-7 max-w-lg text-base leading-relaxed md:text-lg">
-              Organized Glitter is designed to allow you to track your coloring books and pages, and
-              your diamond art projects, all in the same web app!
+              Organized Glitter is a web app for tracking both your coloring books and pages and
+              your diamond art projects!
             </p>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -46,6 +46,16 @@ function createDateFieldSchema(label: string) {
   );
 }
 
+const amount = z.preprocess(
+  value => {
+    if (value === '' || value == null) return undefined;
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim();
+    return /^-?(?:\d+\.?\d*|\.\d+)$/.test(trimmed) ? Number(trimmed) : value;
+  },
+  z.number({ error: 'Enter a number.' }).nonnegative('Enter zero or a positive amount.').optional()
+);
+
 // Define the base object schema first
 export const BaseProjectFormObjectSchema = z.object({
   id: z
@@ -105,6 +115,14 @@ export const BaseProjectFormObjectSchema = z.object({
     .optional()
     .nullable()
     .or(z.literal('')),
+  price: amount,
+  shippingCost: amount,
+  tax: amount,
+  totalPaid: amount,
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$|^$/, 'Choose a currency.')
+    .optional(),
   totalDiamonds: z.preprocess(
     val => {
       if (val === '' || val === undefined || val === null) return undefined;
@@ -202,6 +220,8 @@ const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof ProjectFormValues> = {
   kit_category: 'kitCategory',
   source_url: 'sourceUrl',
   tag_ids: 'tagIds',
+  shipping_cost: 'shippingCost',
+  total_paid: 'totalPaid',
   total_diamonds: 'totalDiamonds',
   color_count: 'colorCount',
 };
@@ -227,6 +247,11 @@ const FORM_FIELD_NAMES = new Set<keyof ProjectFormValues>([
   'tagIds',
   'tags',
   'title',
+  'price',
+  'shippingCost',
+  'tax',
+  'totalPaid',
+  'currency',
   'totalDiamonds',
   'userId',
   'width',

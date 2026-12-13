@@ -39,6 +39,11 @@ export interface Project {
   /** Raw filenames of past cover photos; resolve via resolveFileUrl() */
   album?: string[];
   sourceUrl?: string;
+  price?: number;
+  shippingCost?: number;
+  tax?: number;
+  totalPaid?: number;
+  currency?: string;
   totalDiamonds?: number;
   colorCount?: number;
   kitCategory?: 'full' | 'mini';
@@ -85,6 +90,10 @@ export interface ProjectFormValues extends Omit<
   | 'progressImages'
   | 'width'
   | 'height'
+  | 'price'
+  | 'shippingCost'
+  | 'tax'
+  | 'totalPaid'
   | 'totalDiamonds'
   | 'colorCount'
   | 'drillShape'
@@ -96,6 +105,10 @@ export interface ProjectFormValues extends Omit<
   archivePreviousImage?: boolean;
   width?: string; // Keep as string for form input
   height?: string; // Keep as string for form input
+  price?: string | number;
+  shippingCost?: string | number;
+  tax?: string | number;
+  totalPaid?: string | number;
   totalDiamonds?: string | number; // Allow both string (from form) and number (converted)
   colorCount?: string | number;
   kitCategory?: 'full' | 'mini';

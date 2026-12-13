@@ -45,6 +45,26 @@ export function ProjectStatusSummary({
   );
 }
 
+function kitCostRows(project: ProjectType): DetailFieldItem[] {
+  const amounts = [
+    ['Price', project.price],
+    ['Shipping', project.shippingCost],
+    ['Tax', project.tax],
+    ['Total paid', project.totalPaid],
+  ] as const;
+  const currency = project.currency;
+  const format = new Intl.NumberFormat(undefined, {
+    ...(currency && /^[A-Z]{3}$/.test(currency)
+      ? { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }
+      : {}),
+    maximumFractionDigits: 12,
+  });
+  const rows = amounts.flatMap(([label, value]) =>
+    value == null ? [] : [{ label, value: format.format(value) }]
+  );
+  return rows.length && currency ? [...rows, { label: 'Currency', value: currency }] : rows;
+}
+
 export function ProjectKitAbout({
   project,
   compact = false,
@@ -88,6 +108,7 @@ export function ProjectKitAbout({
             : undefined,
     },
     { label: 'Kit link', value: href ? new URL(href).hostname : project.sourceUrl, href },
+    ...kitCostRows(project),
     { label: 'Bought', value: formatDetailDateText(project.datePurchased, timezone) },
     { label: 'Arrived', value: formatDetailDateText(project.dateReceived, timezone) },
   ];

@@ -13,6 +13,11 @@ type ProjectCommandFields = {
   dateReceived?: string | null;
   width?: number | null;
   height?: number | null;
+  price?: number | null;
+  shippingCost?: number | null;
+  tax?: number | null;
+  totalPaid?: number | null;
+  currency?: string | null;
   totalDiamonds?: number | null;
   colorCount?: number | null;
   generalNotes?: string | null;
@@ -103,6 +108,11 @@ const mapCreateProjectFormFields = (formData: ProjectFormValues): ProjectCommand
   dateReceived: normalizeCreateString(formData.dateReceived),
   width: normalizeCreateNumber(formData.width),
   height: normalizeCreateNumber(formData.height),
+  price: normalizeCreateNumber(formData.price),
+  shippingCost: normalizeCreateNumber(formData.shippingCost),
+  tax: normalizeCreateNumber(formData.tax),
+  totalPaid: normalizeCreateNumber(formData.totalPaid),
+  currency: normalizeCreateString(formData.currency),
   totalDiamonds: normalizeCreateNumber(formData.totalDiamonds),
   colorCount: normalizeCreateNumber(formData.colorCount),
   generalNotes: normalizeCreateString(formData.generalNotes),
@@ -122,6 +132,11 @@ const mapUpdateProjectFormFields = (formData: ProjectFormValues): ProjectCommand
   dateReceived: normalizeUpdateString(formData.dateReceived),
   width: normalizeUpdateNumber(formData.width),
   height: normalizeUpdateNumber(formData.height),
+  price: normalizeUpdateNumber(formData.price),
+  shippingCost: normalizeUpdateNumber(formData.shippingCost),
+  tax: normalizeUpdateNumber(formData.tax),
+  totalPaid: normalizeUpdateNumber(formData.totalPaid),
+  currency: normalizeUpdateString(formData.currency),
   totalDiamonds: normalizeUpdateNumber(formData.totalDiamonds),
   colorCount: normalizeUpdateNumber(formData.colorCount),
   generalNotes: normalizeUpdateString(formData.generalNotes),

@@ -14,6 +14,7 @@ import {
 } from '@/hooks/useCompletionDateStatus';
 import { RemoveCoverDialog } from '@/components/projects/RemoveCoverDialog';
 import { ProjectCoverImageSection } from '@/components/projects/form-sections/ProjectCoverImageSection';
+import { ProjectCostsSection } from '@/components/projects/form-sections/ProjectCostsSection';
 import { ProjectDatesSection } from '@/components/projects/form-sections/ProjectDatesSection';
 import { ProjectKitInfoSection } from '@/components/projects/form-sections/ProjectKitInfoSection';
 import { ProjectSourceNotesSection } from '@/components/projects/form-sections/ProjectSourceNotesSection';
@@ -345,6 +346,13 @@ const ProjectFormSections = ({
           colorCountProps={colorCountProps}
           widthProps={widthProps}
           heightProps={heightProps}
+          onFieldChange={handleInputChange}
+        />
+
+        <ProjectCostsSection
+          formData={formData}
+          isSubmitting={isSubmitting}
+          fieldErrors={fieldErrors}
           onFieldChange={handleInputChange}
         />
 

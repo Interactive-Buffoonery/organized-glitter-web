@@ -94,6 +94,11 @@ export interface ProjectDTO {
   dateCompleted: string;
   width: number | undefined;
   height: number | undefined;
+  price?: number;
+  shippingCost?: number;
+  tax?: number;
+  totalPaid?: number;
+  currency?: string;
   totalDiamonds: number | undefined;
   colorCount: number | undefined;
   generalNotes: string;

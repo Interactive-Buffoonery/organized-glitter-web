@@ -1,0 +1,71 @@
+import { expect, it } from 'vitest';
+import { validateProjectFormValues } from '@/schemas/project.schema';
+import { toExpandedProject } from '@/services/pocketbase/projectMappers';
+import type { ProjectsResponse } from '@/types/pocketbase.types';
+import { toCreateProjectInput, toUpdateProjectInput } from '../projectCommands';
+import { buildCreateProjectFormData, buildUpdateProjectFormData } from '../projectMutationAdapters';
+
+it('keeps free, cleared and unedited kit amounts distinct', async () => {
+  const form = {
+    title: 'Aurora',
+    userId: 'owner',
+    status: 'wishlist' as const,
+    price: '0',
+    shippingCost: '4.5',
+    tax: '',
+    totalPaid: '3.25',
+    currency: 'EUR',
+  };
+  const created = await buildCreateProjectFormData(toCreateProjectInput(form, form.userId));
+  expect(Object.fromEntries(created)).toMatchObject({
+    price: '0',
+    price_has_value: 'true',
+    shipping_cost: '4.5',
+    shipping_cost_has_value: 'true',
+    total_paid: '3.25',
+    total_paid_has_value: 'true',
+    currency: 'EUR',
+  });
+  expect(created.has('tax')).toBe(false);
+  const edited = await buildUpdateProjectFormData(
+    toUpdateProjectInput('kit', { ...form, shippingCost: '', tax: '0', totalPaid: undefined }),
+    form.userId
+  );
+  expect(Object.fromEntries(edited)).toMatchObject({
+    shipping_cost: '',
+    shipping_cost_has_value: 'false',
+    tax: '0',
+    tax_has_value: 'true',
+  });
+  expect(edited.has('total_paid')).toBe(false);
+  expect(edited.has('total_paid_has_value')).toBe(false);
+  const kit = toExpandedProject({
+    price: 0,
+    price_has_value: true,
+    shipping_cost: 0,
+    shipping_cost_has_value: false,
+    tax: 0,
+    tax_has_value: true,
+    total_paid: 3.25,
+    total_paid_has_value: true,
+    currency: 'EUR',
+  } as ProjectsResponse);
+  expect(kit).toMatchObject({ price: 0, tax: 0, totalPaid: 3.25, currency: 'EUR' });
+  expect(kit.shippingCost).toBeUndefined();
+});
+
+it('rejects non-decimal amounts instead of silently changing the cost', () => {
+  const { fieldErrors } = validateProjectFormValues(
+    {
+      title: 'Aurora',
+      userId: 'abcdefghijklmno',
+      status: 'wishlist',
+      price: '1e3',
+      shippingCost: '0x10',
+      tax: '-2',
+      totalPaid: '3.25',
+    },
+    '2026-12-13'
+  );
+  expect(Object.keys(fieldErrors).sort()).toEqual(['price', 'shippingCost', 'tax']);
+});

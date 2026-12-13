@@ -121,6 +121,7 @@ export async function startAppleFixture({ extraHooks = [], testEnv = {} } = {}) 
     const oauthUrl = `http://127.0.0.1:${oauthServer.address().port}`;
     for (const file of [
       'native_apple_auth.pb.js',
+      'appearance.pb.js',
       'auth_sign_in_methods.pb.js',
       'account_deletion.pb.js',
       'account_deletion.js',

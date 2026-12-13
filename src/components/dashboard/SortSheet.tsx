@@ -29,7 +29,7 @@ const SortList = ({ selectedId, onSelect, titleId, descriptionId, resultCount }:
       : 'Choose how projects are ordered';
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <header className="px-4 pt-2 pb-3 md:px-6 md:pt-0">
         <h2 id={titleId} className="text-lg font-semibold">
           Sort Projects
@@ -128,11 +128,7 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent
-          className="h-[85dvh]"
-          aria-labelledby={titleId}
-          aria-describedby={descriptionId}
-        >
+        <DrawerContent className="h-[85dvh]" aria-describedby={descriptionId}>
           <DrawerTitle className="sr-only">Sort Projects</DrawerTitle>
           <DrawerDescription className="sr-only">Choose how projects are ordered</DrawerDescription>
           <SortList

@@ -421,22 +421,56 @@ export function parseListedTestCount(output) {
   return count;
 }
 
-const expectedInventory = { files: 15, tests: 67 };
-const managedInventory = { smoke: expectedInventory, full: expectedInventory };
+const inventoryFile = 'scripts/managed-browser-inventory.json';
+const expectedTestIds = JSON.parse(readFileSync(path.join(rootDir, inventoryFile), 'utf8'));
+const inventoryFor = ids => ({
+  ids,
+  files: new Set(ids.map(id => id.split(' › ')[1])).size,
+  tests: ids.length,
+});
+// playwright.ci.config.ts renames the smoke projects for the full suite.
+const fullProject = name =>
+  name === 'mobile-webkit-smoke' ? 'authenticated-webkit-full' : name.replace(/-smoke$/, '-full');
+const managedInventory = {
+  smoke: inventoryFor(expectedTestIds),
+  full: inventoryFor(
+    expectedTestIds.map(id => id.replace(/^\[([^\]]+)\]/, (_, name) => `[${fullProject(name)}]`))
+  ),
+};
 
-export function parseListedInventory(output, suite) {
+const testId = (project, file, title) => `[${project}] › ${file} › ${title}`;
+
+/** Names the tests that differ so the inventory can be fixed without a full rerun. */
+export function assertManagedTestIds(actualIds, suite, source) {
   const expected = managedInventory[suite];
   if (!expected) throw new Error(`Managed inventory is unavailable for ${suite}.`);
+  const actual = new Set(actualIds);
+  const wanted = new Set(expected.ids);
+  const added = [...actual].filter(id => !wanted.has(id));
+  const missing = [...wanted].filter(id => !actual.has(id));
+  if (added.length === 0 && missing.length === 0 && actualIds.length === expected.tests) return;
+  throw new Error(
+    [
+      `${source} found ${actualIds.length} tests; the ${suite} inventory expects ${expected.tests}.`,
+      ...added.map(id => `  added: ${id}`),
+      ...missing.map(id => `  missing: ${id}`),
+      `Update ${inventoryFile} if the change is intended, then confirm with ` +
+        '`node scripts/check-browser-discovery.mjs` (no browsers or backend needed).',
+    ].join('\n')
+  );
+}
+
+export function parseListedInventory(output, suite) {
   const match = output.match(/Total:\s+(\d+)\s+tests?\s+in\s+(\d+)\s+files?/);
   if (!match) throw new Error('Playwright did not report a complete managed test inventory.');
-  const actual = { tests: Number(match[1]), files: Number(match[2]) };
-  if (actual.tests !== expected.tests || actual.files !== expected.files) {
-    throw new Error(
-      `The ${suite} suite expected ${expected.tests} tests in ${expected.files} files, ` +
-        `but Playwright discovered ${actual.tests} tests in ${actual.files} files.`
-    );
+  const ids = [...output.matchAll(/^\s*\[([^\]]+)\] › (.+?):\d+:\d+ › (.+)$/gm)].map(
+    ([, project, file, title]) => testId(project, file, title)
+  );
+  if (ids.length !== Number(match[1])) {
+    throw new Error(`Playwright listed ${ids.length} test lines but reported ${match[1]} tests.`);
   }
-  return actual;
+  assertManagedTestIds(ids, suite, 'Playwright discovery');
+  return { tests: ids.length, files: Number(match[2]) };
 }
 
 const collectReportTests = (suites, parents = [], inheritedFile = '') => {
@@ -451,6 +485,8 @@ const collectReportTests = (suites, parents = [], inheritedFile = '') => {
           ...test,
           file: spec.file || file,
           title: [...nextParents, spec.title].filter(Boolean).join(' › '),
+          // The safe QA reporter writes the full describe path into each spec title.
+          specTitle: spec.title,
         });
       }
     }
@@ -467,11 +503,18 @@ export function validateManagedPlaywrightReport(report, suite) {
   if (report.runStatus !== 'passed') throw new Error('Playwright run did not pass.');
   const tests = collectReportTests(report.suites);
   if (tests.length === 0) throw new Error('Playwright structured report contained no tests.');
-  if (tests.length !== expected.tests) {
-    throw new Error(
-      `Playwright structured report contained ${tests.length} tests; expected ${expected.tests}.`
-    );
-  }
+  const testDir = path.join(rootDir, 'e2e');
+  assertManagedTestIds(
+    tests.map(test =>
+      testId(
+        test.projectName,
+        path.relative(testDir, path.resolve(testDir, test.file)),
+        test.specTitle
+      )
+    ),
+    suite,
+    'Playwright structured report'
+  );
   if (Array.isArray(report.errors) && report.errors.length > 0) {
     throw new Error('Playwright structured report contained run errors.');
   }

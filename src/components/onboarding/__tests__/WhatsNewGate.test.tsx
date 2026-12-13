@@ -6,16 +6,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   user: { id: 'user-1', coloring_walkthrough_seen: true } as Record<string, unknown> | null,
+  profileRelease: '' as string | undefined,
+  save: vi.fn().mockResolvedValue(undefined),
   contactEmail: 'help@example.com',
   showUserReportDialog: vi.fn(),
 }));
 
+vi.mock('@/hooks/queries/useUserProfileQuery', () => ({
+  useUserProfileQuery: () => ({
+    data: { palette: 'berry-cream', lastSeenAnnouncement: state.profileRelease },
+  }),
+}));
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
     user: state.user,
     isAuthenticated: !!state.user,
     initialCheckComplete: true,
   }),
+}));
+vi.mock('@/services/pocketbase/users.service', () => ({
+  UsersService: { markAnnouncementSeen: state.save },
 }));
 vi.mock('@/lib/contactConfig', () => ({
   getContactEmail: () => state.contactEmail,
@@ -40,6 +50,19 @@ describe('WhatsNewGate', () => {
     state.user = { id: 'user-1', coloring_walkthrough_seen: true };
     state.contactEmail = 'help@example.com';
     state.showUserReportDialog.mockClear();
+    state.save.mockClear();
+    state.profileRelease = '';
+  });
+
+  it('waits for account storage before announcing palettes or retrying a dismissal', () => {
+    state.profileRelease = undefined;
+    const { unmount } = renderAt();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    unmount();
+
+    localStorage.setItem('organized-glitter:whats-new:user-1', '2026-12-palettes');
+    renderAt();
+    expect(state.save).not.toHaveBeenCalled();
   });
 
   it('shows once per account until dismissed', async () => {
@@ -60,6 +83,30 @@ describe('WhatsNewGate', () => {
     state.user = { id: 'user-2', coloring_walkthrough_seen: true };
     renderAt();
     expect(screen.getByRole('dialog', { name: "What's new" })).toBeInTheDocument();
+  });
+
+  it('honors a dismissal from another device when the sign-in record is stale', () => {
+    state.profileRelease = '2026-12-palettes';
+    renderAt();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('remembers a dismissal on a fresh browser', () => {
+    state.user = { ...state.user, last_seen_announcement: '2026-12-palettes' };
+    renderAt();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows only themes after the previous release and saves on Settings', async () => {
+    localStorage.setItem('organized-glitter:whats-new:user-1', '2026-11');
+    renderAt();
+    expect(screen.getByRole('dialog', { name: 'A little more color!' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'my favorite book tracker' })).toHaveAttribute(
+      'href',
+      'https://pagebound.co/'
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(state.save).toHaveBeenCalledWith('user-1', '2026-12-palettes');
   });
 
   it('opens the feedback form from the dialog', async () => {

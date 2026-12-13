@@ -1,12 +1,21 @@
 import { memo, useMemo } from 'react';
+import { AddItemMenu } from '@/components/layout/AddItemMenu';
+import { useMobileDevice } from '@/hooks/use-mobile';
+import type { UseEnabledVerticalsResult } from '@/hooks/useEnabledVerticals';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface WelcomeSectionProps {
   displayName: string;
+  verticals: UseEnabledVerticalsResult;
   isLoadingProfile?: boolean;
 }
 
-function WelcomeSectionComponent({ displayName, isLoadingProfile = false }: WelcomeSectionProps) {
+function WelcomeSectionComponent({
+  displayName,
+  verticals,
+  isLoadingProfile = false,
+}: WelcomeSectionProps) {
+  const { isMobile, isTablet } = useMobileDevice();
   // First name for the H1: full displayName if it's a single token, otherwise first token.
   const firstName = useMemo(() => {
     const trimmed = displayName.trim();
@@ -35,6 +44,11 @@ function WelcomeSectionComponent({ displayName, isLoadingProfile = false }: Welc
         </h1>
         <p className="text-muted-foreground text-sm">{todayLabel}</p>
       </div>
+      <AddItemMenu
+        placement="overview"
+        verticals={verticals}
+        showTrigger={!isMobile && !isTablet}
+      />
     </header>
   );
 }

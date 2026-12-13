@@ -46,6 +46,10 @@ type SessionTrackedOptions = SendOptions & {
 // sharing the same default requestKey ("GET /api/collections/<name>/records").
 pb.autoCancellation(false);
 
+// AuthContext verifies the failed token and captures drafts before signing out.
+// The SDK's automatic 401 cleanup would clear the session before that finishes.
+pb.autoClearAuthStore(false);
+
 if (import.meta.env.DEV || __APP_TEST_ENV__ === 'test') {
   // Make PocketBase client available for debugging
   if (typeof window !== 'undefined') {

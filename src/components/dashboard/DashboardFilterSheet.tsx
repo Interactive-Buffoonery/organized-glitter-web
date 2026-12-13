@@ -51,16 +51,14 @@ const DashboardFilterSheet = ({
       <Button
         type="button"
         variant="outline"
-        className={cn(
-          'relative min-h-11 shrink-0',
-          hasActiveFilters && 'border-primary text-primary'
-        )}
+        size="icon-touch"
+        className={cn('relative shrink-0', hasActiveFilters && 'border-primary text-primary')}
         onClick={() => setOpen(true)}
         aria-label={hasActiveFilters ? undefined : 'Open filters'}
         aria-describedby={hasActiveFilters ? triggerDescriptionId : undefined}
       >
         <SlidersHorizontal className="size-5" />
-        <span>Filters</span>
+        <span className="sr-only">Filters</span>
         {hasActiveFilters && (
           <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
             {filterPanelSummary.count}

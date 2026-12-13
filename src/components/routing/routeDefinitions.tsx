@@ -7,7 +7,6 @@ import {
   LegacyNewColoringBookRedirect,
   ProfileListRedirect,
 } from '@/components/routing/routeRedirects';
-import Login from '@/pages/Login';
 import NotFound from '@/pages/NotFound';
 
 const RootRoute = lazy(() =>
@@ -18,6 +17,7 @@ const ConfirmPasswordReset = lazy(() => import('@/pages/ConfirmPasswordReset'));
 const EmailConfirmation = lazy(() => import('@/pages/EmailConfirmation'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const LinksPage = lazy(() => import('@/pages/LinksPage'));
+const Login = lazy(() => import('@/pages/Login'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 const Register = lazy(() => import('@/pages/Register'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
@@ -87,6 +87,7 @@ export const APP_ROUTES: RouteDef[] = [
   {
     path: '/login',
     element: Login,
+    suspense: 'bare',
     verticalAccess: 'public',
     metadata: { title: 'Log in | Organized Glitter' },
     pageOwnsMetadata: true,

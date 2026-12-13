@@ -11,6 +11,7 @@ import { useAvatar } from '@/hooks/useAvatar';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import AccountSettings from '@/components/profile/AccountSettings';
 import { DataImportExportSections } from '@/features/import-export/components/DataImportExportSections';
+import { PalettePreferences } from '@/components/profile/PalettePreferences';
 import { ThemePreferences } from '@/components/profile/ThemePreferences';
 import { TimezonePreferences } from '@/components/profile/TimezonePreferences';
 import { VerticalToggles } from '@/components/profile/VerticalToggles';
@@ -202,7 +203,7 @@ const Profile = () => {
             }}
             className="w-full"
           >
-            <div className="border-border/50 bg-background sticky top-[var(--site-header-total-height)] z-10 -mx-4 border-b px-4 pt-2 pb-4 md:mx-0 md:px-0">
+            <div className="palette-sticky-row border-border/50 bg-background sticky top-[var(--site-header-total-height)] z-10 -mx-4 border-b px-4 pt-2 pb-4 transition-colors duration-200 md:mx-0 md:px-0">
               <div className="overflow-x-auto">
                 <TabsList className="flex w-max min-w-full">
                   <TabsTrigger
@@ -257,6 +258,14 @@ const Profile = () => {
                         currentThemePreference={profileData?.themePreference}
                         onThemeUpdate={handleThemeUpdate}
                       />
+                      {profileData?.palette && profileData.lastSeenAnnouncement !== undefined && (
+                        <PalettePreferences
+                          key={user.id}
+                          userId={user.id}
+                          current={profileData.palette}
+                          focusKey={location.hash === '#color-palette' ? location.key : undefined}
+                        />
+                      )}
                       <TimezonePreferences onTimezoneUpdate={handleTimezoneUpdate} />
                     </div>
                   </SettingsSection>

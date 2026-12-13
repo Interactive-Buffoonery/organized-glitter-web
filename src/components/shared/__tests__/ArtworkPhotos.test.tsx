@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import { renderWithProviders } from '@/test-utils';
 import { ArtworkPhotos } from '../ArtworkPhotos';
 
 it('requires a fresh preview when the attachment changes on a selected progress entry', () => {
@@ -61,4 +62,34 @@ it('returns keyboard focus to the gallery opener on Escape', async () => {
   expect(screen.getByRole('dialog')).toBeVisible();
   await user.keyboard('{Escape}');
   await waitFor(() => expect(opener).toHaveFocus());
+});
+
+it('closes the album and moves focus to the progress note instead of the opener', async () => {
+  function Album() {
+    const input = useRef<HTMLTextAreaElement>(null);
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <textarea ref={input} aria-label="Progress note" />
+        {open && (
+          <ArtworkPhotos
+            kind="kit"
+            browse
+            saved={[]}
+            notes={[]}
+            addPhoto={null}
+            onChoose={async () => false}
+            onDelete={async () => false}
+            onClose={() => setOpen(false)}
+            onLogProgress={() => input.current?.focus()}
+          />
+        )}
+      </>
+    );
+  }
+  const user = userEvent.setup();
+  renderWithProviders(<Album />);
+  await user.click(screen.getByRole('button', { name: 'Log progress' }));
+  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Progress note' })).toHaveFocus());
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

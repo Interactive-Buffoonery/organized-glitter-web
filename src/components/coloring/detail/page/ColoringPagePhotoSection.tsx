@@ -15,6 +15,7 @@ const ArtworkPhotos = lazy(() =>
 
 interface ColoringPagePhotoSectionProps {
   request: PhotoRequest | null;
+  onLogProgress: () => void;
   onOpen: (request: PhotoRequest | null) => void;
   page: ColoringPageDTO;
   pagePhotoUrls: string[];
@@ -54,6 +55,7 @@ function PagePhotoUploadInput({ ref, onChange, disabled }: PagePhotoUploadInputP
 export function ColoringPagePhotoSection({
   page,
   request,
+  onLogProgress,
   onOpen,
   pagePhotoUrls,
   leadPhotoUrl,
@@ -126,6 +128,7 @@ export function ColoringPagePhotoSection({
           <ArtworkPhotos
             key={page.id}
             kind="page"
+            onLogProgress={onLogProgress}
             notes={notes.data ?? []}
             disabled={disabled}
             saved={pagePhotoUrls.map((url, index) => ({

@@ -11,10 +11,12 @@ export default function KitPhotos({
   project,
   request,
   onClose,
+  onLogProgress,
 }: {
   project: ProjectType;
   request: PhotoRequest;
   onClose: () => void;
+  onLogProgress?: () => void;
 }) {
   const notes = useProgressNotesQuery(project.id);
   const album = useProjectCoverAlbum(project.id);
@@ -45,6 +47,7 @@ export default function KitPhotos({
         <ProjectCoverImageEditor project={project} mode={project.imageUrl ? 'album' : 'cover'} />
       }
       onClose={onClose}
+      onLogProgress={onLogProgress}
       onChoose={async ({ filename, noteId }) => {
         if (noteId)
           await copy.mutateAsync({ filename, noteId, expectedPhoto: project.imageFilename ?? '' });

@@ -23,6 +23,7 @@ export interface ProgressNoteDialogTarget {
 interface ProgressNoteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   onSubmit: (noteData: {
     date: string;
     content: MarkdownString;
@@ -89,6 +90,7 @@ function ProgressNoteTargetHeader({ target }: { target: ProgressNoteDialogTarget
 export function ProgressNoteDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   onSubmit,
   disabled = false,
   target,
@@ -97,6 +99,7 @@ export function ProgressNoteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         layout="keyboard-safe-sheet"
         className="progress-note-dialog-content border-border bg-card text-card-foreground flex flex-col overflow-hidden p-0 shadow-xl"
       >

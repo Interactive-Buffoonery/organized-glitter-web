@@ -12,7 +12,7 @@
  * - No React Query concerns
  */
 
-import type { AppTheme } from '@/lib/theme';
+import type { AppTheme, Palette } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Error contract
@@ -57,6 +57,8 @@ export interface UserDTO {
   avatar: string;
   timezone: string;
   themePreference: AppTheme;
+  palette?: Palette;
+  lastSeenAnnouncement?: string;
   betaTester: boolean;
   verified: boolean;
   emailVisibility: boolean;

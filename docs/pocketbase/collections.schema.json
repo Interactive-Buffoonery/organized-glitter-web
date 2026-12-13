@@ -207,7 +207,7 @@
         "required": false,
         "system": false,
         "type": "select",
-        "values": ["lilac-dusk", "raspberry-sunrise"]
+        "values": ["lilac-dusk", "raspberry-sunrise", "berry-cream", "sorbet", "pool-party"]
       },
       {
         "help": "",
@@ -218,6 +218,32 @@
         "required": false,
         "system": false,
         "type": "bool"
+      },
+      {
+        "hidden": false,
+        "id": "select_web_palette",
+        "maxSelect": 1,
+        "name": "web_theme_palette",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": ["berry-cream", "lilac-dusk", "raspberry-sunrise", "sorbet", "pool-party"]
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text_last_seen_announcement",
+        "max": 64,
+        "min": 0,
+        "name": "last_seen_announcement",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
       }
     ],
     "indexes": [

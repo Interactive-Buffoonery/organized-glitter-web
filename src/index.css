@@ -2,6 +2,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './styles/scrapbook.css';
+@import './styles/palettes.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -130,6 +131,11 @@
     --site-header-total-height: calc(77px + env(safe-area-inset-top, 0px));
   }
 
+  /* Spacefast fixes its notice to bottom: 0 with an inline !important. */
+  body.has-bottom-nav spacefast-privacy {
+    translate: 0 calc(-1 * var(--bottom-nav-total-height));
+  }
+
   /* Berry Cream */
   :root,
   [data-theme='light'] {
@@ -181,7 +187,8 @@
     --glass-highlight: 0 0% 100% / 0.6;
 
     /* Product page atmosphere. Matches iOS Berry Cream light wash. */
-    --page-atmosphere: linear-gradient(
+    --page-atmosphere: var(--berry-cream);
+    --berry-cream: linear-gradient(
       180deg,
       hsl(340 79% 96%) 0%,
       hsl(308 52% 94%) 48%,
@@ -246,7 +253,8 @@
 
     /* Quiet lavender bloom over the navy stage. Lower saturation than the
        iOS grape hotspot so it reads as atmosphere, not a spotlight. */
-    --page-atmosphere: radial-gradient(
+    --page-atmosphere: var(--berry-cream);
+    --berry-cream: radial-gradient(
       ellipse 120% 76% at 50% 118%,
       hsl(271 28% 52% / 0.45) 0%,
       hsl(270 26% 34% / 0.22) 42%,

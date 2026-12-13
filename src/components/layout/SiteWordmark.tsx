@@ -12,7 +12,7 @@ export function SiteWordmark({ compact = false }: { compact?: boolean }) {
     >
       <span
         className={cn(
-          'font-handwritten text-foreground text-2xl',
+          'font-handwritten text-foreground inline text-2xl',
           compact && 'max-sm:text-xl',
           betaSite && 'lg:max-xl:leading-6',
           betaSite && compact && 'max-[400px]:leading-5'

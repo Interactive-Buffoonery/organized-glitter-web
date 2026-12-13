@@ -1,8 +1,8 @@
 {
   "name": "Organized Glitter",
-  "description": "A multi-craft project tracker for hobbyists who actually finish things.",
+  "description": "Track diamond paintings, coloring books and progress photos.",
   "register": "product",
-  "northStar": "The Quiet Notebook. iOS Settings restraint plus Apple Notes warmth, with Caveat-handwritten H1s as the personal-library signature. Glass is a structural means to that feel, never decoration. The page uses a viewport-fixed atmosphere with Berry Cream as the default. Chrome stays flat.",
+  "northStar": "Give project photos room. Make the next action easy to find. Keep lists flat and group related controls in a single panel.",
   "tokenSystem": {
     "format": "Tailwind v4 @theme inline + HSL CSS custom properties",
     "configLocation": "src/index.css",
@@ -150,8 +150,8 @@
       "mono": { "size": "0.8125rem", "weight": 400, "lineHeight": 1.5 }
     },
     "rules": [
-      "Caveat appears once per page on the H1 only.",
-      "Karla everywhere else; weight contrast carries hierarchy.",
+      "Use Caveat for the page title, journal dates and the Adding or Editing label above a Karla project title.",
+      "Use Karla for section headings, body text and controls.",
       "Mobile inputs use 16px to defeat iOS Safari zoom-on-focus.",
       "Body line length capped 65-75ch."
     ]
@@ -204,11 +204,11 @@
     ]
   },
   "appearance": {
-    "palettes": "Berry Cream stays the web default in Light and Dark. Signed-in users can opt into Lilac Dusk, Raspberry Sunrise, Sorbet or Pool Party in Settings. Each palette follows the existing System, Light or Dark mode. Keep public pages on Berry Cream. Save web choices in `users.web_theme_palette` and iOS choices in `users.theme_palette` so choosing a palette on one platform leaves the other unchanged.",
-    "usage": "The four optional palettes use three soft gradients across the top of the viewport. Use the paired selected fill and text tokens for active navigation and segmented controls. Preserve status colors. Only the palette picker repeats the page gradient as a miniature preview."
+    "palettes": "New accounts and iOS start in Raspberry Sunrise. Keep saved choices. Existing web accounts with an empty preference and public pages use Berry Cream. Web uses users.web_theme_palette and iOS uses users.theme_palette. All five palettes support System, Light and Dark.",
+    "usage": "Lilac Dusk, Raspberry Sunrise, Sorbet and Pool Party share one background behind the header and sticky rows. Restore their backgrounds on scroll. Use the paired selected fill and text tokens for active navigation and segmented controls. Preserve status colors. Only the palette picker repeats the page gradient as a miniature preview."
   },
   "gradients": {
-    "stance": "Banned on chrome. The product body uses one documented atmosphere (`--page-atmosphere` on `.page-atmosphere`): Berry Cream by default or the selected account palette. Picker swatches preview that atmosphere. No new gradients on buttons, panels, chips, headers, or state.",
+    "stance": "Banned on chrome. The product body uses one documented atmosphere (`--page-atmosphere` on `.page-atmosphere`): Berry Cream on public pages or the account palette in the app. Picker swatches preview that atmosphere. No new gradients on buttons, panels, chips, headers, or state.",
     "documented": [
       {
         "name": "page-atmosphere-light",
@@ -259,7 +259,7 @@
       "usage": "Secondary controls inside or near a GlassPanel. Do not use for top-bar Back, Edit, or overflow chrome; those are ghost buttons."
     },
     "button-glass-destructive": {
-      "html": "<button type=\"button\" class=\"inline-flex h-9 items-center justify-center gap-2 rounded-md bg-destructive/80 px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_hsl(var(--glass-highlight))] backdrop-blur-xl backdrop-saturate-150 transition-all hover:bg-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none\">Remove</button>",
+      "html": "<button type=\"button\" class=\"inline-flex h-9 items-center justify-center gap-2 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground shadow-[inset_0_1px_0_hsl(var(--glass-highlight))] backdrop-blur-xl backdrop-saturate-150 transition-all hover:bg-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none\">Remove</button>",
       "usage": "Inline destructive actions. AlertDialog confirms need the className workaround (variant prop is dropped by shadcn)."
     },
     "panel": {
@@ -268,7 +268,7 @@
       "usage": "Signature container. One per page region; use Section helper inside for grouped controls."
     },
     "section": {
-      "html": "<div class=\"space-y-6\"><section class=\"\"><h3 class=\"text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight\"><span aria-hidden=\"true\" class=\"bg-primary inline-block h-[2px] w-[22px] rounded-sm\"></span>Display</h3><div class=\"mt-3\"><!-- fields --></div></section><section class=\"border-border/60 border-t pt-6\"><h3 class=\"text-foreground inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight\"><span aria-hidden=\"true\" class=\"bg-primary inline-block h-[2px] w-[22px] rounded-sm\"></span>Sync</h3><div class=\"mt-3\"><!-- fields --></div></section></div>",
+      "html": "<div class=\"space-y-6\"><section class=\"\"><h3 class=\"text-foreground text-base font-semibold tracking-tight\">Display</h3><div class=\"mt-3\"><!-- fields --></div></section><section class=\"border-border/60 border-t pt-6\"><h3 class=\"text-foreground text-base font-semibold tracking-tight\">Sync</h3><div class=\"mt-3\"><!-- fields --></div></section></div>",
       "usage": "Section rhythm inside panels. Hairline divider above every group except the first."
     },
     "chip-status": {
@@ -279,7 +279,7 @@
       "html": "<input type=\"text\" class=\"flex h-9 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:text-sm shadow-xs transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none\" />",
       "rules": [
         "Mobile font-size 16px to defeat iOS Safari zoom.",
-        "Date inputs left-align text to defeat iOS Safari centering."
+        "Use DateField and store dates as date-only strings."
       ]
     },
     "bottom-nav": {
@@ -309,7 +309,7 @@
     ],
     "coloringPages": [
       "The artwork/photo canvas stays large and flat.",
-      "Status, dates, mediums, and mystery reveal live in one right-rail GlassPanel.",
+      "Place status, dates, mediums and mystery reveal beside the photo on desktop and below it on phones.",
       "Page photos default to preserving the whole page because they are documentary records first."
     ]
   },

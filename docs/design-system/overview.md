@@ -1,10 +1,6 @@
 # Design system overview
 
-This overview is the source of truth for high-level Organized Glitter design-system decisions. `AGENTS.md` should link here instead of duplicating detailed design rules.
-
-## Status
-
-Working document. Update it whenever typography, color, glass, or page-surface rules change.
+Start with [How to design for Organized Glitter](../../DESIGN.md) for the rules and examples. This page covers the web components and the reasons for a few exceptions.
 
 ## Typography
 
@@ -41,11 +37,9 @@ Use `text-link` for readable link text on public surfaces. Inline links in prose
 also need a persistent underline; the decorative `text-primary` color alone is
 not a sufficient text-link treatment in Berry Cream Light.
 
-Berry Cream stays the web default in Light and Dark. Signed-in users can opt into Lilac Dusk, Raspberry Sunrise, Sorbet or Pool Party in Settings. Each palette follows the existing System, Light or Dark mode. Keep public pages on Berry Cream. Save web choices in `users.web_theme_palette` and iOS choices in `users.theme_palette` so choosing a palette on one platform leaves the other unchanged.
+[The account creation hook](../../pb_hooks/appearance.pb.js) sets `web_theme_palette` to `raspberry-sunrise` when a new record has no web choice. Keep that decision out of sign-in and profile reads. Existing accounts with an empty value keep Berry Cream. iOS reads its own `theme_palette` and defaults to Raspberry Sunrise.
 
-The four optional palettes use three soft gradients across the top of the viewport. Use the paired selected fill and text tokens for active navigation and segmented controls. Preserve status colors. Only the palette picker repeats the page gradient as a miniature preview. See `src/styles/palettes.css`.
-
-By default, Light uses the Berry Cream palette for warm pink surfaces and berry actions. Dark uses Berry Cream after dark: a deep navy stage, raspberry actions, and a lavender accent. Both palettes map into the same semantic token roles and component language. System follows the device's light or dark appearance.
+Use [the shared palette styles](../../src/styles/palettes.css) for Lilac Dusk, Raspberry Sunrise, Sorbet and Pool Party. The picker shows each background in miniature. Keep the Settings picker and announcement hidden until the profile supports both `web_theme_palette` and `last_seen_announcement`.
 
 New visitors start in System mode (matching the device light or dark appearance), including on public marketing, auth, and `/links` pages. Visitors can choose Light, Dark, or System, and the browser remembers their choice. Signing in applies the saved account preference; accounts without a saved preference use System. Browser preferences do not overwrite account preferences.
 
@@ -53,21 +47,11 @@ In Light, quiet interactive hover and highlighted option surfaces use `secondary
 
 Avoid hardcoded gray/white surface classes unless an explicit implementation exception applies. Product code should prefer semantic tokens such as `bg-card`, `bg-background`, `text-foreground`, and `border-border`; glass surfaces should prefer `GlassPanel` and the glass variables below.
 
-## Surface Registers
+## Page backgrounds
 
-Choose the register before applying design-system rules:
-
-- **Product app register:** Authenticated product pages, dashboards, project/detail/edit flows, settings, and product overlays. Use semantic tokens, strict glass rules for grouped regions, the product Caveat H1 rule, product `SectionHeading` headings, flat content lists, and restrained berry accents. The page atmosphere (Light wash, Dark bloom) is the documented product-body exception. Decorative gradients stay out of chrome except for documented utility exceptions such as image scrims and progressive placeholder shimmer.
-- **Marketing paper register:** Public home marketing surfaces may use Paper Register tokens, washi tape, scrapbook composition, Caveat accents beyond the H1, and texture gradients in `src/styles/scrapbook.css`. Keep this register inside `src/components/marketing/**`, `src/styles/scrapbook.css`, and marketing preview assets explicitly referenced by the home page.
-- **Public utility register:** `/links` uses the selected site palette with semantic tokens, flat semantic link blocks, Karla typography, and clear focus/touch states. It does not use `GlassPanel`, paper/washi materials, Caveat accents, or gradients. `html.utility-register` keeps the app shell opaque so safe-area padding cannot leak the product atmosphere.
-
-Berry Cream after dark is the default Dark palette. It does not define a separate component language or a general page-design direction.
-
-The public Astro blog at `/updates/` also uses the marketing paper register,
-scoped to `blog/src/`. It matches the site's signed-out header and footer and
-the existing WordPress blog's editorial layout. This explicit extension uses
-the approved craft image, Caveat display headings, cream paper sections, and
-Karla reading text. It does not change the product or `/links` registers.
+- In the app, draw `.page-atmosphere` once behind the viewport. On the four new palettes, `SiteHeader` and rows with `palette-sticky-row` start transparent. The header's `data-scrolled` state restores their backgrounds as content moves beneath them. Keep dividers between groups of fields.
+- The home page and the Astro blog at `/updates/` can use paper, washi tape and handwritten labels. Keep those styles in `src/components/marketing/`, `src/styles/scrapbook.css` and `blog/src/`. Use Karla for articles. Keep the signed-out header and footer consistent.
+- Use `html.utility-register` on `/links` to cover the whole viewport, including safe areas, with a solid background. Use plain links and Karla.
 
 ## Feedback notifications
 
@@ -246,13 +230,7 @@ Applies to the kit, coloring book and coloring page detail sidebars.
 
 ## Progress journal
 
-Applies to the progress notes on the kit and coloring page detail pages. Grid view is unchanged.
-
-- **Months get a label and a rule.** A small muted month label with a hairline filling the row, the same as the Notes page. Notes used to run together with nothing marking where a month started.
-- **The date leads.** A bold day number with a muted weekday ("9 Wed"), in Karla. On desktop it sits in a sticky left column; on phones it sits above the note with the menu at the trailing edge.
-- **A photo and its text are one object.** The photo sits on top and the text sits on `bg-card` underneath, sharing one set of rounded corners. Text-only notes stay flat with larger text. Only photo notes get a surface, so photos stand out and text notes stay quiet.
-- **Hairlines between notes.** `border-border/60` with 20px above and below, and none after the last note in a month.
-- **Tried and dropped.** A card around every note and a tinted panel behind text-only notes both made every note the same weight again. No calendar badges, tape, shadows or handwritten dates.
+Kit and coloring page journals use [JournalEntryRow](../../src/components/shared/JournalEntryRow.tsx). Keep the handwritten date above the entry on phones and to its left on desktop. Align the markers on one dashed line. Keep the photo with its text and leave text-only entries flat. Grid view keeps its own layout.
 
 ## Current product surfaces
 

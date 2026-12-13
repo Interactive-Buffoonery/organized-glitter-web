@@ -40,5 +40,11 @@ it('remembers opening the preview per account until another post appears', async
   expect(screen.getByText(/unread/i)).toBeInTheDocument();
   rerender(preview('reader', [second]));
   expect(screen.getByText(/unread/i)).toBeInTheDocument();
-  localStorage.removeItem('organized-glitter:latest-post:reader');
+  fireEvent.click(screen.getByRole('button', { name: /unread/i }));
+  fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
+  rerender(preview('reader', [first]));
+  expect(screen.queryByText(/unread/i)).not.toBeInTheDocument();
+  for (const post of [first, second]) {
+    localStorage.removeItem('organized-glitter:latest-post:reader:' + post.url);
+  }
 });

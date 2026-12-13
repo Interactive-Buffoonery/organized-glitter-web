@@ -47,7 +47,7 @@ function WelcomeSectionComponent({
         </h1>
         <p className="text-muted-foreground text-sm">{todayLabel}</p>
       </div>
-      <div className="ml-auto flex items-center gap-4 empty:hidden">
+      <div className="ml-auto flex items-center gap-4 empty:hidden max-lg:not-has-[[data-updates-trigger]]:hidden">
         {userId && <LatestUpdates userId={userId} />}
         <AddItemMenu
           placement="overview"

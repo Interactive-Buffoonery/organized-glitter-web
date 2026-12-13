@@ -1,5 +1,5 @@
 import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -17,21 +17,28 @@ export function LatestUpdates({ userId }: { userId: string }) {
 }
 
 export function UpdatesPopover({ userId, posts }: { userId: string; posts: PostPreview[] }) {
-  const key = `organized-glitter:latest-post:${userId}`;
-  const newest = posts[0].url;
+  const key = `organized-glitter:latest-post:${userId}:${posts[0].url}`;
   const [opened, setOpened] = useState('');
-  let unread = opened !== key + newest;
+  let unread = opened !== key;
   try {
-    unread = unread && localStorage.getItem(key) !== newest;
+    unread = unread && !localStorage.getItem(key);
   } catch {
     // Storage can be blocked in private browsing.
   }
 
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key === key && event.newValue) setOpened(key);
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [key]);
+
   function onOpenChange(open: boolean) {
     if (!open) return;
-    setOpened(key + newest);
+    setOpened(key);
     try {
-      localStorage.setItem(key, newest);
+      localStorage.setItem(key, 'seen');
     } catch {
       // Keep the in-memory dismissal for this visit.
     }
@@ -42,6 +49,7 @@ export function UpdatesPopover({ userId, posts }: { userId: string; posts: PostP
       <PopoverTrigger asChild>
         <button
           type="button"
+          data-updates-trigger
           className="group hover:text-link flex min-h-11 shrink-0 items-center gap-2 rounded-md text-sm font-semibold"
         >
           {unread && (

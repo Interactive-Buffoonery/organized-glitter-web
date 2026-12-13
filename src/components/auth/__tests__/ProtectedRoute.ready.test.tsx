@@ -61,9 +61,8 @@ describe('ProtectedRoute mount readiness', () => {
       expect(screen.queryByRole('link', { name: 'Get Started' })).not.toBeInTheDocument();
       expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
       expect(screen.getByText('Organized Glitter')).toHaveClass('inline');
-      expect(screen.getByRole('main')).toHaveStyle({
-        paddingBottom: 'var(--bottom-nav-total-height)',
-      });
+      // jsdom resolves the variable to 0px without the app stylesheet.
+      expect(screen.getByRole('main').style.paddingBottom).toBe('var(--bottom-nav-total-height)');
       expect(useHideSplashMock).toHaveBeenCalled();
       expect(useHideSplashMock.mock.calls.every(call => call.length === 0)).toBe(true);
       expect(useAppReadyMock).not.toHaveBeenCalled();

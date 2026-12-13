@@ -90,16 +90,17 @@ export function PrivacyPolicy() {
             address, craft titles, notes, and photos.
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
-            <strong>Beta site.</strong> Only on beta.organizedglitter.app, PostHog also tracks
-            clicks automatically and records sessions so we can see where things go wrong. Replays
-            hide what you type in form fields. They can still show what&apos;s on the page,
-            including your email address, craft titles, notes, and photos.
+            <strong>Beta site.</strong> On beta.organizedglitter.app ONLY, PostHog also tracks
+            clicks automatically and records sessions so we can see where things go wrong. These
+            recorded sessions - Replays - hide what you type in form fields, but they can show your
+            email address, craft titles, notes, and photos.
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
-            To turn off PostHog analytics and error reports, go to Privacy in Account settings. This
-            also turns off beta recordings and automatic click tracking. Your choice applies across
-            devices where you&apos;re signed in. PostHog also respects your browser&apos;s Do Not
-            Track setting.
+            To stop your browser from sending new analytics and error reports to PostHog, turn off
+            Usage analytics under Privacy in Account settings. This also stops beta recordings and
+            automatic click tracking. Other signed-in devices apply your choice when they sync. We
+            also respect your browser&apos;s Do Not Track setting. Our server can still send
+            technical error reports to PostHog without your account ID.
           </p>
           <p className="text-foreground/90 mb-3 leading-relaxed">
             <strong>Spacefast Stats.</strong> Our web host, Spacefast, counts requests and daily

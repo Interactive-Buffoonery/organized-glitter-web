@@ -26,6 +26,7 @@ function readBetaChoice(): BetaChoice {
   }
 }
 
+let betaVerificationPending = false;
 let verifiedBetaAccount: string | null = null;
 
 function applyBetaChoice(choice: BetaChoice) {
@@ -167,22 +168,38 @@ export function clearRememberedAnalyticsConsent(accountId: string): void {
 export function initializeAnalyticsPreference(): () => void {
   if (isBetaSite()) {
     betaChoice = readBetaChoice();
-    const stop = onAuthChange(() => {
-      const check = ++generation;
+    let verifiedToken: string | undefined;
+    const verify = (token?: string) => {
       const accountId = getCurrentUser()?.id;
+      if (token && token === verifiedToken && accountId === verifiedBetaAccount) return;
+      const check = ++generation;
+      verifiedToken = undefined;
       verifiedBetaAccount = null;
+      betaVerificationPending = !!accountId;
       applyBetaChoice(betaChoice);
       if (!accountId) return;
       void UsersService.verifySession(accountId)
-        .then(valid => {
-          if (!valid || check !== generation || accountId !== getCurrentUser()?.id) return;
-          verifiedBetaAccount = accountId;
-          applyBetaChoice(betaChoice);
-        })
         .catch(() => {
           if (check === generation) logger.warn('Beta analytics session could not be verified');
+          return false;
+        })
+        .then(valid => {
+          if (check !== generation) return;
+          betaVerificationPending = false;
+          if (valid && accountId === getCurrentUser()?.id) {
+            verifiedToken = token;
+            verifiedBetaAccount = accountId;
+          }
+          applyBetaChoice(betaChoice);
         });
-    }, true);
+    };
+    const retry = () => {
+      if (betaChoice && !verifiedBetaAccount && !betaVerificationPending && getCurrentUser())
+        verify();
+    };
+    const stop = onAuthChange(verify, true);
+    window.addEventListener('online', retry);
+    window.addEventListener('focus', retry);
     const onStorage = (event: StorageEvent) => {
       if (!event.key || event.key === betaKey) applyBetaChoice(readBetaChoice());
     };
@@ -190,6 +207,9 @@ export function initializeAnalyticsPreference(): () => void {
     return () => {
       stop();
       generation++;
+      betaVerificationPending = false;
+      window.removeEventListener('online', retry);
+      window.removeEventListener('focus', retry);
       verifiedBetaAccount = null;
       window.removeEventListener('storage', onStorage);
       applyBetaChoice(null);
@@ -365,12 +385,13 @@ export function captureAccountAnalyticsEvent(
   const capture = () => {
     if (getAnalyticsEnabled()) posthog.capture(event, properties);
   };
-  if (state.ready) {
+  const ready = () => state.ready && !betaVerificationPending;
+  if (ready()) {
     capture();
     return;
   }
   const unsubscribe = subscribeAnalyticsPreference(() => {
-    if (state.accountId !== accountId || state.ready) {
+    if (state.accountId !== accountId || ready()) {
       unsubscribe();
       window.clearTimeout(timeout);
       if (state.accountId === accountId) capture();

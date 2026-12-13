@@ -184,7 +184,7 @@ export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, []);
 
-  const enabled = useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsEnabled);
+  useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsEnabled);
   // Keep the app mounted when a session check completes or the account changes.
   const client = betaSite ? posthog : posthogClient;
   const content = betaSite ? <BetaParticipation>{children}</BetaParticipation> : children;
@@ -198,7 +198,7 @@ export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   return (
     <PostHogProvider client={client}>
-      {(!betaSite || (enabled && posthogClient)) && <AnalyticsEffects />}
+      {posthogClient && <AnalyticsEffects />}
       {content}
     </PostHogProvider>
   );

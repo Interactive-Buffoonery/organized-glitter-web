@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import posthog from 'posthog-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UsersService } from '@/services/pocketbase/users.service';
-import { getAnalyticsEnabled } from '@/services/analytics-preference';
+import { AnalyticsEvent } from '@/services/analytics-events';
+import { captureAccountAnalyticsEvent, getAnalyticsEnabled } from '@/services/analytics-preference';
 import { AnalyticsPreference } from '../profile/AnalyticsPreference';
 
 const { auth, authListeners } = vi.hoisted(() => {
@@ -11,7 +12,7 @@ const { auth, authListeners } = vi.hoisted(() => {
   vi.stubEnv('VITE_PUBLIC_POSTHOG_HOST', 'https://example.test/glimmer');
   vi.stubGlobal('location', { ...window.location, hostname: 'beta.organizedglitter.app' });
   return {
-    authListeners: new Set<() => void>(),
+    authListeners: new Set<(token?: string) => void>(),
     auth: {
       user: { id: 'beta-account', created: '2026-01-01' },
       isAuthenticated: true,
@@ -23,7 +24,7 @@ const { auth, authListeners } = vi.hoisted(() => {
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
 vi.mock('@/services/auth', () => ({
   getCurrentUser: () => auth.user,
-  onAuthChange: (callback: () => void) => {
+  onAuthChange: (callback: (token?: string) => void) => {
     authListeners.add(callback);
     callback();
     return () => authListeners.delete(callback);
@@ -104,6 +105,35 @@ describe('AnalyticsProvider on the beta site', () => {
     } finally {
       root.remove();
     }
+  });
+
+  it('retries verification on reconnect without repeating page views or losing sign-in', async () => {
+    await renderProvider();
+    const capture = vi.spyOn(posthog, 'capture');
+    const verify = vi.mocked(UsersService.verifySession);
+    verify.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => authListeners.forEach(callback => callback()));
+    expect(getAnalyticsEnabled()).toBe(false);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(getAnalyticsEnabled()).toBe(true);
+    await act(async () => {
+      authListeners.forEach(callback => callback('new-session'));
+      captureAccountAnalyticsEvent(AnalyticsEvent.AUTH_LOGIN_SUCCEEDED, { method: 'password' });
+      expect(capture).not.toHaveBeenCalledWith(
+        AnalyticsEvent.AUTH_LOGIN_SUCCEEDED,
+        expect.anything()
+      );
+    });
+    expect(capture).toHaveBeenCalledWith(AnalyticsEvent.AUTH_LOGIN_SUCCEEDED, {
+      method: 'password',
+    });
+    verify.mockClear();
+    await act(async () => authListeners.forEach(callback => callback('new-session')));
+    expect(verify).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalledWith(AnalyticsEvent.PAGE_VIEW, expect.anything());
+    expect(capture).not.toHaveBeenCalledWith(AnalyticsEvent.SESSION_CONTEXT, expect.anything());
   });
 
   it('turns on replay and click tracking with typed text, file inputs and file tokens hidden', async () => {

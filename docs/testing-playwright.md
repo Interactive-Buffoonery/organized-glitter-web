@@ -47,8 +47,14 @@ turn a missing test into a green result. Required seed fixtures are checked
 before Playwright starts.
 
 Pull requests and releases run the same `pnpm qa:browser` suite.
+Two single-worker Playwright processes share the build and local PocketBase.
+One runs login and every test that uses the seeded account, across both browsers.
+The other runs public tests and tests that create their own disposable users.
+Keep new seeded-account tests in the shared group. Both processes finish before
+the harness checks their combined results against the full inventory.
+
 The older `pnpm qa:browser:full` and `pnpm qa:browser:full:ci` commands
-retain their project names, fixture setup, and report paths. The validation
+run serially with the same fixtures and report paths. The validation
 plan also runs the separate blog, standalone 404, PWA navigation, cold-load,
 and protected-file rotation checks.
 

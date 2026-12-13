@@ -401,6 +401,58 @@ export const runPlaywright = (
     });
   });
 
+export const smokeGroups = {
+  shared: ['authenticated-chromium-smoke', 'mobile-webkit-smoke'],
+  independent: [
+    'public-chromium-smoke',
+    'public-webkit-smoke',
+    'disposable-chromium-smoke',
+    'disposable-webkit-smoke',
+  ],
+};
+
+export function combineSmokeReports(reports) {
+  const stats = { expected: 0, skipped: 0, unexpected: 0, flaky: 0 };
+  for (const report of reports) {
+    for (const key of Object.keys(stats)) {
+      const count = report.stats[key];
+      if (!Number.isSafeInteger(count) || count < 0)
+        throw new Error('Invalid browser result count.');
+      stats[key] += count;
+    }
+  }
+  return {
+    runStatus: reports.every(report => report.runStatus === 'passed') ? 'passed' : 'failed',
+    suites: reports.flatMap(report => report.suites),
+    errors: reports.flatMap(report => report.errors),
+    stats,
+  };
+}
+
+async function runSmokeGroups(command, args, env) {
+  const runs = Object.entries(smokeGroups).map(async ([group, projects]) => {
+    const outputFile = path.join(path.dirname(env.PLAYWRIGHT_JSON_OUTPUT_FILE), `${group}.json`);
+    const result = await runPlaywright(
+      command,
+      [...args, ...projects.map(name => `--project=${name}`)],
+      {
+        ...env,
+        PLAYWRIGHT_JSON_OUTPUT_FILE: outputFile,
+        PLAYWRIGHT_OUTPUT_DIR: path.join(env.PLAYWRIGHT_OUTPUT_DIR, group),
+      }
+    );
+    return { ...result, report: JSON.parse(readFileSync(outputFile, 'utf8')) };
+  });
+  const results = await Promise.allSettled(runs);
+  const groups = results.map(result => {
+    if (result.status === 'rejected') throw result.reason;
+    return result.value;
+  });
+  const report = combineSmokeReports(groups.map(group => group.report));
+  writeFileSync(env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify(report), { mode: 0o600 });
+  return { status: groups.find(group => group.status !== 0)?.status ?? 0 };
+}
+
 export function seedRandomizerFixturesForSuite({ suite, env, logsDir, runCommand = runSync }) {
   if (suite !== 'full') return [];
   const result = runCommand({
@@ -762,7 +814,8 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
         ? parseListedTestCount(listedOutput)
         : parseListedInventory(listedOutput, harness.suite).tests;
 
-    const result = await runPlaywright(
+    const run = harness.suite === 'smoke' ? runSmokeGroups : runPlaywright;
+    const result = await run(
       pnpm,
       [...basePlaywrightArgs, ...playwrightArgs, '--retries=0'],
       playwrightEnv

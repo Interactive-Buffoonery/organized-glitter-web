@@ -32,12 +32,16 @@ export const Collections = {
 	Companies: "companies",
 	CraftingActivity: "crafting_activity",
 	CraftingDayMarks: "crafting_day_marks",
+	CustomColors: "custom_colors",
+	KitColors: "kit_colors",
 	MobileSyncReceipts: "mobile_sync_receipts",
 	ProgressNotes: "progress_notes",
 	ProjectTags: "project_tags",
 	Projects: "projects",
 	RandomizerSpins: "randomizer_spins",
+	SpareDrills: "spare_drills",
 	Tags: "tags",
+	TimeEntries: "time_entries",
 	UserDashboardSettings: "user_dashboard_settings",
 	UserDashboardStats: "user_dashboard_stats",
 	UserYearlyStats: "user_yearly_stats",
@@ -471,6 +475,32 @@ export type CompaniesRecord = {
 	website_url?: string
 }
 
+export type CustomColorsRecord = {
+	code: string
+	created: IsoAutoDateString
+	hex?: string
+	id: string
+	name?: string
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
+export type KitColorsRecord = {
+	added_to_spares?: boolean
+	bags_required?: number
+	bags_short?: number
+	catalog: string
+	code: string
+	color_problem?: string
+	created: IsoAutoDateString
+	drill_type?: string
+	id: string
+	name?: string
+	project: RecordIdString
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
 export type MobileSyncReceiptsRecord = {
 	id: string
 	operation_id: string
@@ -520,6 +550,18 @@ export const ProjectsDrillShapeOptions = {
 	"square": "square",
 } as const
 export type ProjectsDrillShapeOptions = typeof ProjectsDrillShapeOptions[keyof typeof ProjectsDrillShapeOptions]
+
+export const ProjectsOutcomeOptions = {
+	"kept": "kept",
+	"gifted": "gifted",
+} as const
+export type ProjectsOutcomeOptions = typeof ProjectsOutcomeOptions[keyof typeof ProjectsOutcomeOptions]
+
+export const ProjectsDrillCoverageOptions = {
+	"full": "full",
+	"partial": "partial",
+} as const
+export type ProjectsDrillCoverageOptions = typeof ProjectsDrillCoverageOptions[keyof typeof ProjectsDrillCoverageOptions]
 export type ProjectsRecord = {
 	album?: FileNameString[]
 	artist?: RecordIdString
@@ -530,6 +572,7 @@ export type ProjectsRecord = {
 	company_name_sort?: string
 	company_sort_order?: number
 	created: IsoAutoDateString
+	currency?: string
 	date_completed?: IsoDateString
 	date_completed_has_value?: number
 	date_purchased?: IsoDateString
@@ -538,19 +581,31 @@ export type ProjectsRecord = {
 	date_received_has_value?: number
 	date_started?: IsoDateString
 	date_started_has_value?: number
+	drill_coverage?: ProjectsDrillCoverageOptions
 	drill_shape?: ProjectsDrillShapeOptions
 	general_notes?: HTMLString
 	height?: number
 	id: string
 	image?: FileNameString
 	kit_category: ProjectsKitCategoryOptions
+	outcome?: ProjectsOutcomeOptions
+	price?: number
+	price_has_value?: boolean
+	rating?: number
 	revision?: number
+	shipping_cost?: number
+	shipping_cost_has_value?: boolean
 	source_url?: string
 	status: ProjectsStatusOptions
 	status_order?: number
+	tax?: number
+	tax_has_value?: boolean
 	title: string
 	title_sort?: string
 	total_diamonds?: number
+	total_minutes?: number
+	total_paid?: number
+	total_paid_has_value?: boolean
 	updated: IsoAutoDateString
 	user: RecordIdString
 	width?: number
@@ -572,12 +627,40 @@ export type RandomizerSpinsRecord<Tmetadata = unknown, Tselected_projects = unkn
 	user: RecordIdString
 }
 
+export type SpareDrillsRecord = {
+	catalog: string
+	code: string
+	created: IsoAutoDateString
+	crystal_round?: number
+	crystal_special?: number
+	crystal_square?: number
+	id: string
+	name?: string
+	round?: number
+	special?: number
+	square?: number
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
 export type TagsRecord = {
 	color: string
 	created: IsoAutoDateString
 	id: string
 	name: string
 	slug: string
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
+export type TimeEntriesRecord = {
+	created: IsoAutoDateString
+	ended_at?: IsoDateString
+	id: string
+	minutes?: number
+	note?: string
+	project: RecordIdString
+	started_at?: IsoDateString
 	updated: IsoAutoDateString
 	user: RecordIdString
 }
@@ -660,6 +743,7 @@ export type UsersRecord = {
 	beta_tester?: boolean
 	coloring_walkthrough_seen?: boolean
 	created: IsoAutoDateString
+	default_currency?: string
 	email: string
 	emailVisibility?: boolean
 	id: string
@@ -701,12 +785,16 @@ export type ColoringTagsResponse<Texpand = unknown> = Required<ColoringTagsRecor
 export type CompaniesResponse<Texpand = unknown> = Required<CompaniesRecord> & BaseSystemFields<Texpand>
 export type CraftingActivityResponse<Texpand = unknown> = Required<CraftingActivityRecord> & BaseSystemFields<Texpand>
 export type CraftingDayMarksResponse<Texpand = unknown> = Required<CraftingDayMarksRecord> & BaseSystemFields<Texpand>
+export type CustomColorsResponse<Texpand = unknown> = Required<CustomColorsRecord> & BaseSystemFields<Texpand>
+export type KitColorsResponse<Texpand = unknown> = Required<KitColorsRecord> & BaseSystemFields<Texpand>
 export type MobileSyncReceiptsResponse<Texpand = unknown> = Required<MobileSyncReceiptsRecord> & BaseSystemFields<Texpand>
 export type ProgressNotesResponse<Texpand = unknown> = Required<ProgressNotesRecord> & BaseSystemFields<Texpand>
 export type ProjectTagsResponse<Texpand = unknown> = Required<ProjectTagsRecord> & BaseSystemFields<Texpand>
 export type ProjectsResponse<Texpand = unknown> = Required<ProjectsRecord> & BaseSystemFields<Texpand>
 export type RandomizerSpinsResponse<Tmetadata = unknown, Tselected_projects = unknown, Texpand = unknown> = Required<RandomizerSpinsRecord<Tmetadata, Tselected_projects>> & BaseSystemFields<Texpand>
+export type SpareDrillsResponse<Texpand = unknown> = Required<SpareDrillsRecord> & BaseSystemFields<Texpand>
 export type TagsResponse<Texpand = unknown> = Required<TagsRecord> & BaseSystemFields<Texpand>
+export type TimeEntriesResponse<Texpand = unknown> = Required<TimeEntriesRecord> & BaseSystemFields<Texpand>
 export type UserDashboardSettingsResponse<Tcoloring_navigation_context = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Tvertical_enabled = unknown, Texpand = unknown> = Required<UserDashboardSettingsRecord<Tcoloring_navigation_context, Tnavigation_context, Trandomizer_next_up, Tvertical_enabled>> & BaseSystemFields<Texpand>
 export type UserDashboardStatsResponse<Texpand = unknown> = Required<UserDashboardStatsRecord> & BaseSystemFields<Texpand>
 export type UserYearlyStatsResponse<Tstatus_breakdown = unknown, Texpand = unknown> = Required<UserYearlyStatsRecord<Tstatus_breakdown>> & BaseSystemFields<Texpand>
@@ -777,12 +865,16 @@ export type CollectionRecords = {
 	companies: CompaniesRecord
 	crafting_activity: CraftingActivityRecord
 	crafting_day_marks: CraftingDayMarksRecord
+	custom_colors: CustomColorsRecord
+	kit_colors: KitColorsRecord
 	mobile_sync_receipts: MobileSyncReceiptsRecord
 	progress_notes: ProgressNotesRecord
 	project_tags: ProjectTagsRecord
 	projects: ProjectsRecord
 	randomizer_spins: RandomizerSpinsRecord
+	spare_drills: SpareDrillsRecord
 	tags: TagsRecord
+	time_entries: TimeEntriesRecord
 	user_dashboard_settings: UserDashboardSettingsRecord
 	user_dashboard_stats: UserDashboardStatsRecord
 	user_yearly_stats: UserYearlyStatsRecord
@@ -816,12 +908,16 @@ export type CollectionResponses = {
 	companies: CompaniesResponse
 	crafting_activity: CraftingActivityResponse
 	crafting_day_marks: CraftingDayMarksResponse
+	custom_colors: CustomColorsResponse
+	kit_colors: KitColorsResponse
 	mobile_sync_receipts: MobileSyncReceiptsResponse
 	progress_notes: ProgressNotesResponse
 	project_tags: ProjectTagsResponse
 	projects: ProjectsResponse
 	randomizer_spins: RandomizerSpinsResponse
+	spare_drills: SpareDrillsResponse
 	tags: TagsResponse
+	time_entries: TimeEntriesResponse
 	user_dashboard_settings: UserDashboardSettingsResponse
 	user_dashboard_stats: UserDashboardStatsResponse
 	user_yearly_stats: UserYearlyStatsResponse

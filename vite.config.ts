@@ -172,8 +172,9 @@ export default defineConfig(({ mode }) => {
           // service-worker sourcemap so no dangling reference is emitted.
           sourcemap: false,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'images/chibi-wave.webp'],
-          // The HTML and manifest use the site-* copies of these icons on Spacefast.
+          // The manifest uses images/logo.png and the site-* icons. Keep legacy URLs online.
           globIgnores: [
+            'android-chrome-512x512.png',
             'apple-touch-icon.png',
             'favicon.ico',
             'favicon-16x16.png',
@@ -203,7 +204,7 @@ export default defineConfig(({ mode }) => {
               type: 'image/png',
             },
             {
-              src: 'android-chrome-512x512.png',
+              src: 'images/logo.png',
               sizes: '512x512',
               type: 'image/png',
             },

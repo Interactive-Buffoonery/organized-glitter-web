@@ -1,8 +1,10 @@
-import { lazy, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ProtectedLazyRoute } from '@/components/routing/ProtectedLazyRoute';
+import RouteErrorBoundary from '@/components/error/RouteErrorBoundary';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { PageLoading } from '@/components/ui/page-loading';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,6 +40,33 @@ export function AddItemMenu({ placement, verticals, onNavigate }: AddItemMenuPro
     onNavigate?.(path, label);
     navigate(path);
   };
+
+  const pickerOpen = pickerState === 'open';
+  const setPickerOpen = (open: boolean) => setPickerState(open ? 'open' : 'closed');
+  const restoreFocus = (event: Event) => {
+    event.preventDefault();
+    addButton.current?.focus();
+  };
+
+  const pickerFallback = (failed: boolean) => (
+    <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto"
+        onCloseAutoFocus={pickerOpen ? undefined : restoreFocus}
+      >
+        <DialogTitle className={failed ? 'pr-8' : 'sr-only'}>
+          {failed ? 'Could not open progress notes' : 'Add a progress note'}
+        </DialogTitle>
+        {failed ? (
+          <Button type="button" onClick={() => window.location.reload()}>
+            Reload page
+          </Button>
+        ) : (
+          <PageLoading />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 
   return (
     <>
@@ -93,7 +122,7 @@ export function AddItemMenu({ placement, verticals, onNavigate }: AddItemMenuPro
             className="min-h-12 text-base"
             onSelect={() => {
               onNavigate?.(location.pathname, 'Add -> Add a progress note');
-              setPickerState('open');
+              setPickerOpen(true);
             }}
           >
             Add a progress note
@@ -101,17 +130,16 @@ export function AddItemMenu({ placement, verticals, onNavigate }: AddItemMenuPro
         </DropdownMenuContent>
       </DropdownMenu>
       {pickerState !== 'idle' && (
-        <ProtectedLazyRoute suspense="bare" errorBoundary="Progress note picker">
-          <NoteTargetPicker
-            open={pickerState === 'open'}
-            onOpenChange={open => setPickerState(open ? 'open' : 'closed')}
-            onCloseAutoFocus={event => {
-              event.preventDefault();
-              addButton.current?.focus();
-            }}
-            verticals={{ diamond_painting, coloring_books }}
-          />
-        </ProtectedLazyRoute>
+        <RouteErrorBoundary routeName="Progress note picker" fallback={pickerFallback(true)}>
+          <Suspense fallback={pickerFallback(false)}>
+            <NoteTargetPicker
+              open={pickerOpen}
+              onOpenChange={setPickerOpen}
+              onCloseAutoFocus={restoreFocus}
+              verticals={{ diamond_painting, coloring_books }}
+            />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
     </>
   );

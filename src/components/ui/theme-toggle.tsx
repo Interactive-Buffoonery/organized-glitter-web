@@ -1,6 +1,7 @@
 import { Check, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 
+import { ThemeShortcut } from '@/components/layout/ThemeShortcut';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -43,6 +44,7 @@ export function ThemeToggle() {
             {selectedTheme === opt.value && <Check className="ml-auto size-4" />}
           </DropdownMenuItem>
         ))}
+        {user && <ThemeShortcut userId={user.id} />}
       </DropdownMenuContent>
     </DropdownMenu>
   );

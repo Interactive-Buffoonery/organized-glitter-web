@@ -55,7 +55,7 @@ the repository README.
 
 ## Other licensed assets
 
-Bundled fonts are not covered by this brand notice. Karla, Caveat, and JetBrains Mono
+Bundled fonts are not covered by this brand notice. Karla, Caveat, and OpenMono Kinky
 are distributed under the SIL Open Font License. Preserve the included copyright
 and license notices in `public/fonts/*-LICENSE.txt`.
 

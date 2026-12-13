@@ -63,6 +63,7 @@ export async function fetchPublishedPosts({
   fetchImpl = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   maxPages = DEFAULT_MAX_PAGES,
+  // Builds get a fresh key. Live reads share one key per refresh interval.
   revision = Date.now(),
   signal,
 } = {}) {

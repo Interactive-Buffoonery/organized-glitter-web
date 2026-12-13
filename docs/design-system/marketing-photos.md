@@ -1,36 +1,22 @@
 # Homepage photography
 
-The homepage uses Sarah's supplied craft photos as real hobby examples. They are
-not screenshots of Organized Glitter.
+The hero pairs Sarah's dark-mode Library and book screenshots with photos of the same projects. Keep the Library borderless and the phone frame separate from the screenshot. The tilted card and handwritten headings sit directly on the page and paper without decorative tape.
 
-| Asset                               | Source                     | Placement                           |
-| ----------------------------------- | -------------------------- | ----------------------------------- |
-| `coloring-in-progress.webp`         | Supplied Image 1           | Below the Mystery pages description |
-| `aladdin-coloring-in-progress.webp` | Supplied Image 4           | Hero, coloring book photo           |
-| `diamond-art-finished.webp`         | Supplied Image 3           | Hero, completed diamond art photo   |
-| `diamond-art-in-progress.webp`      | Replacement progress photo | Progress notes and photos feature   |
+| Asset                       | Placement                                                  |
+| --------------------------- | ---------------------------------------------------------- |
+| `diamond-library.webp`      | Diamond painting Library, cropped below the account header |
+| `contes-de-fees.webp`       | Phone showing the two completed pages                      |
+| `floral-portrait.webp`      | Hero and finished portrait in Mystery pages                |
+| `coloring-in-progress.webp` | Earlier stage of page 9 in the inset                       |
+| `princess-of-earth.webp`    | Hero and Progress notes & photos                           |
 
-Assets live in `public/images/marketing/`. The original attachments remain
-untouched. The web copies are 720px wide WebP images, encoded at quality 80 with
-metadata removed. Layout cropping uses `object-fit: cover`; the progress photo
-uses `object-position: center 80%` to show the transition from unfinished canvas
-to placed drills. The mystery-page crop centers on the floral portrait at `center 35%`. Hero photos load immediately; feature photos load lazily.
-
-The hero diamond art photo shows Sunset Harbor Haven by Chuck Pinson / Diamond
-Art Club, as credited on the photographed canvas. Do not present the depicted artwork
-as artwork created by Organized Glitter.
+The WebP copies in `public/images/marketing/` omit metadata. The diamond painting photo uses the center of the original to exclude the repeated side panels. When replacing screenshots, check that the matching projects still show at desktop and phone widths and that the files contain no private account details.
 
 A small italic note in the About sidebar below the feedback link, under "Photos & attribution", states:
 
 > Organized Glitter is an independent app that isn't affiliated or endorsed by any diamond painting or coloring companies. Pictures on the homepage were taken by me from my own collection. Product names, artworks, and likenesses belong to their respective owners.
 
-The note is scoped to the photographed products. It does not replace affiliate
-link disclosures on other pages. Keep the shipped homepage and
-`docs/design-previews/home-prototype.html` aligned when photography changes.
-
-The Aladdin photo has an additional source crop to remove the carpet: x=230,
-y=124, width=1190, height=1740 on the original 1536x2048 image, before resizing
-to 720px wide. The original attachment remains unchanged.
+The note is scoped to the photographed products. It does not replace affiliate link disclosures on other pages.
 
 ## Randomizer screenshot
 

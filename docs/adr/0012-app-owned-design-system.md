@@ -26,8 +26,8 @@ The design system is app-owned:
 - **Glass system:** `GlassPanel` and documented glass tokens for page-level
   surfaces, governed by the one-panel-per-region rule (no cards in cards, no
   glass in glass). Glass is a means to the iOS/macOS feel, not decoration.
-- **Self-hosted fonts** via Fontsource (Karla for UI, Caveat for display,
-  JetBrains Mono): no Google Fonts links or font CDNs in the app shell.
+- **Self-hosted fonts** include Karla and Caveat from Fontsource and OpenMono
+  Kinky from the upstream project. Keep font requests on the app origin.
 - **Accessibility as a design rule:** status uses hue plus icon plus label,
   never color alone; 44px minimum touch targets on mobile; interactive cards
   carry ARIA and keyboard support.

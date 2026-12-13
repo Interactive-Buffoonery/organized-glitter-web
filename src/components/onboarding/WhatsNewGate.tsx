@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useUserProfileQuery } from '@/hooks/queries/useUserProfileQuery';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,9 +12,9 @@ import {
 } from '@/components/ui/dialog';
 import { showUserReportDialog } from '@/components/FeedbackDialogStore';
 import { getContactEmail, getSupportMailto } from '@/lib/contactConfig';
-
-// Bump to show the dialog again after the next release; update CHANGES to match.
-export const WHATS_NEW_RELEASE = '2026-11';
+import { PALETTES } from '@/lib/theme';
+import { PREVIOUS_RELEASE, WHATS_NEW_RELEASE } from '@/lib/announcements';
+import { UsersService } from '@/services/pocketbase/users.service';
 
 const CHANGES = [
   {
@@ -22,11 +23,11 @@ const CHANGES = [
   },
   {
     title: 'Notes',
-    text: 'I completely redid the Notes page. You can search your notes, jump to a month, filter by project, or browse your photos in a grid.',
+    text: 'Search your notes, jump to a month, filter by project, or browse your photos in a grid.',
   },
   {
     title: 'Project pages',
-    text: "I've redesigned the kit, book, and coloring page layouts to make them easier to use. Please feel free to send in feedback!",
+    text: "I've redesigned the kit, book, and coloring page layouts to make them easier to use.",
   },
   {
     title: 'Cover photos',
@@ -34,27 +35,33 @@ const CHANGES = [
   },
   {
     title: 'Colors',
-    text: "Track the colors you're using for a page, match mystery coloring symbols to marker codes, save colors you've tried, and upload photos of your color keys and swatches.",
+    text: "Track the colors you're using, match mystery coloring symbols to marker codes, and upload photos of your color keys and swatches.",
   },
 ];
 
 const ALLOWED_PATHS = new Set(['/overview', '/dashboard']);
 const seenKey = (userId: string) => `organized-glitter:whats-new:${userId}`;
 
-function hasSeen(userId: string) {
+function localRelease(userId: string) {
   try {
-    return localStorage.getItem(seenKey(userId)) === WHATS_NEW_RELEASE;
+    return localStorage.getItem(seenKey(userId));
   } catch {
-    return false;
+    return null;
   }
 }
 
-function markSeen(userId: string) {
+function cacheRelease(userId: string) {
   try {
     localStorage.setItem(seenKey(userId), WHATS_NEW_RELEASE);
   } catch {
-    // ponytail: without storage it shows again next visit; acceptable for a release note.
+    // The account can still remember the dismissal when browser storage is blocked.
   }
+}
+
+function saveRelease(userId: string) {
+  void UsersService.markAnnouncementSeen(userId, WHATS_NEW_RELEASE).catch(() => {
+    // Retry from the browser cache on the next visit.
+  });
 }
 
 /** Shows a one-time release note with support contact options on the home pages. */
@@ -77,25 +84,61 @@ export function WhatsNewGate() {
     <ReleaseNote
       key={user.id}
       userId={user.id}
+      accountRelease={user.last_seen_announcement}
+      accountSupportsPalettes={
+        typeof user.web_theme_palette === 'string' &&
+        typeof user.last_seen_announcement === 'string'
+      }
       welcoming={user.coloring_walkthrough_seen !== true}
     />
   );
 }
 
-function ReleaseNote({ userId, welcoming }: { userId: string; welcoming: boolean }) {
+function ReleaseNote({
+  userId,
+  welcoming,
+  accountRelease,
+  accountSupportsPalettes,
+}: {
+  userId: string;
+  welcoming: boolean;
+  accountRelease?: string;
+  accountSupportsPalettes: boolean;
+}) {
+  const navigate = useNavigate();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [dismissed, setDismissed] = useState(() => welcoming || hasSeen(userId));
+  const [cached] = useState(() => localRelease(userId));
+  const [dismissed, setDismissed] = useState(welcoming);
+  const { data: profile, isLoading } = useUserProfileQuery(userId);
+  const supported = profile
+    ? profile.palette !== undefined && profile.lastSeenAnnouncement !== undefined
+    : accountSupportsPalettes;
+  const alreadySeen =
+    accountRelease === WHATS_NEW_RELEASE || profile?.lastSeenAnnouncement === WHATS_NEW_RELEASE;
 
-  // Welcome covers this release even if the user closes it with Escape.
   useEffect(() => {
-    if (welcoming) markSeen(userId);
-  }, [userId, welcoming]);
+    if (welcoming || alreadySeen) cacheRelease(userId);
+    else if (supported && !isLoading && cached === WHATS_NEW_RELEASE) saveRelease(userId);
+  }, [userId, welcoming, alreadySeen, cached, supported, isLoading]);
 
-  if (welcoming || dismissed) return null;
+  if (
+    !supported ||
+    isLoading ||
+    welcoming ||
+    dismissed ||
+    alreadySeen ||
+    cached === WHATS_NEW_RELEASE
+  )
+    return null;
 
+  const themesOnly =
+    profile?.lastSeenAnnouncement === PREVIOUS_RELEASE ||
+    accountRelease === PREVIOUS_RELEASE ||
+    cached === PREVIOUS_RELEASE;
   const close = () => {
-    markSeen(userId);
+    cacheRelease(userId);
     setDismissed(true);
+    saveRelease(userId);
   };
 
   const contactEmail = getContactEmail();
@@ -116,32 +159,86 @@ function ReleaseNote({ userId, welcoming }: { userId: string; welcoming: boolean
           tabIndex={-1}
           className="pt-6 pr-16 pb-3 pl-4 text-xl leading-tight outline-none sm:pl-6"
         >
-          What's new
+          {themesOnly ? 'A little more color!' : "What's new"}
         </DialogTitle>
         <div className="min-w-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6 sm:pb-6">
-          <DialogDescription>
-            Hello all! I've been making some big changes to Organized Glitter.
-          </DialogDescription>
-          <ul className="list-disc space-y-2 pl-5 text-sm">
-            {CHANGES.map(({ title, text }) => (
-              <li key={title}>
-                <strong>{title}</strong>: {text}
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted-foreground text-sm wrap-anywhere">
-            Questions, or something isn't working right? Please send me feedback
-            {contactEmail && mailto ? (
-              <>
-                {' '}
-                or email me at{' '}
-                <a className="text-primary underline underline-offset-2" href={mailto}>
-                  {contactEmail}
-                </a>
-              </>
-            ) : null}
-            . Thank you so much!
-          </p>
+          {themesOnly ? (
+            <>
+              <DialogDescription className="text-foreground">
+                I was inspired by{' '}
+                <a
+                  className="text-link underline underline-offset-2"
+                  href="https://pagebound.co/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  my favorite book tracker
+                </a>{' '}
+                and decided to bring a bit more color to Organized Glitter. You can now choose from
+                four new themes, each with its own light and dark mode:
+              </DialogDescription>
+              <ul className="space-y-2 text-sm">
+                {PALETTES.filter(({ value }) => value !== 'berry-cream').map(({ value, label }) => (
+                  <li key={value} className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      data-sample={value}
+                      className="palette-sample h-6 w-10 rounded-md"
+                    />
+                    <strong>{label}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm">
+                If you love the current look and don't want to change, that's fine too! Berry Cream
+                is still here, and nothing will change unless you choose a new theme.
+              </p>
+              <p className="text-sm">
+                You can switch things up anytime in{' '}
+                <Link
+                  className="text-link underline underline-offset-2"
+                  to="/profile"
+                  onClick={close}
+                >
+                  Settings
+                </Link>
+                .
+              </p>
+            </>
+          ) : (
+            <>
+              <DialogDescription className="text-foreground">
+                Hello all! I've been making some big changes to Organized Glitter, and I'm excited
+                to share them with you!
+              </DialogDescription>
+              <ul className="list-disc space-y-2 pl-5 text-sm">
+                <li>
+                  <strong>New themes!</strong> Give Organized Glitter a little more color with four
+                  new themes, each available in light and dark mode.{' '}
+                  <em>Love the current look? That's also totally fine, you can keep it!</em>
+                </li>
+                {CHANGES.map(({ title, text }) => (
+                  <li key={title}>
+                    <strong>{title}.</strong> {text}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground text-sm wrap-anywhere">
+                As always, I'd love to hear what you think. Thank you so much for using Organized
+                Glitter!
+                {contactEmail && mailto ? (
+                  <>
+                    {' '}
+                    Email me at{' '}
+                    <a className="text-link underline underline-offset-2" href={mailto}>
+                      {contactEmail}
+                    </a>
+                    .
+                  </>
+                ) : null}
+              </p>
+            </>
+          )}
         </div>
         <DialogFooter className="border-border/70 flex-row flex-wrap justify-end gap-2 border-t px-4 py-3 sm:px-6 sm:py-4">
           <Button
@@ -149,11 +246,23 @@ function ReleaseNote({ userId, welcoming }: { userId: string; welcoming: boolean
             variant="glass"
             onClick={() => {
               close();
-              showUserReportDialog();
+              void navigate('/profile');
             }}
           >
-            Send feedback
+            Explore themes
           </Button>
+          {!themesOnly && (
+            <Button
+              type="button"
+              variant="glass"
+              onClick={() => {
+                close();
+                showUserReportDialog();
+              }}
+            >
+              Send feedback
+            </Button>
+          )}
           <Button type="button" onClick={close}>
             Got it
           </Button>

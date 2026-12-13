@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { notifyError } from '@/lib/notifications';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
+import { loadCoverForCrop } from '@/utils/image/imageUtils';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { useNumberInput } from '@/hooks/useNumberInput';
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
@@ -113,6 +114,7 @@ const ProjectFormSections = ({
     formData.imageUrl,
     formData.imageRemoved,
     formData.archivePreviousImage,
+    isSubmitting,
     transitionImage,
   ]);
 
@@ -153,6 +155,7 @@ const ProjectFormSections = ({
 
   const handleImageChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
+      transitionImage({ type: 'close-crop' });
       const imageSelectionVersion = transitionImage({ type: 'select' }).selection;
       const file = await imageUploadHook.handleImageChange(event);
       if (file && imageSelectionVersion === imageStateRef.current.selection) {
@@ -178,10 +181,11 @@ const ProjectFormSections = ({
   const handleImageRemove = useCallback(
     (event?: React.MouseEvent<HTMLElement>) => {
       if (!hasSavedCover) return removeImage(false);
+      transitionImage({ type: 'close-crop' });
       removeCoverOpener.current = event?.currentTarget ?? null;
       setRemoveCoverDialogOpen(true);
     },
-    [hasSavedCover, removeImage]
+    [hasSavedCover, removeImage, transitionImage]
   );
 
   const handleOpenCropDialog = useCallback(async () => {
@@ -192,27 +196,14 @@ const ProjectFormSections = ({
       return;
     }
 
-    const url = cropSourceUrl;
-    if (!url) {
-      transitionImage({ type: 'crop-failed', id: remoteCropVersion });
-      return;
-    }
-
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const blob = await response.blob();
-      if (remoteCropVersion !== imageStateRef.current.revision) return;
-      const filename = url.split('/').pop()?.split('?')[0] || 'project-image';
-      const file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
+      const file = await loadCoverForCrop(cropSourceUrl);
       transitionImage({ type: 'loaded-crop', id: remoteCropVersion, file });
-    } catch (err) {
-      if (remoteCropVersion !== imageStateRef.current.revision) return;
+    } catch {
+      const { crop } = imageStateRef.current;
+      if (crop.phase !== 'loading' || crop.id !== remoteCropVersion) return;
       transitionImage({ type: 'crop-failed', id: remoteCropVersion });
-      notifyError(
-        'Could not load image for cropping',
-        err instanceof Error ? err.message : 'Try replacing the image and cropping again.'
-      );
+      notifyError('Could not load image for cropping', 'Please try again.');
     }
   }, [formData.imageFile, imageUploadHook.processedFile, cropSourceUrl, transitionImage]);
 
@@ -322,9 +313,10 @@ const ProjectFormSections = ({
           onImageChange={handleImageChange}
           onImageRemove={handleImageRemove}
           onCropImage={handleOpenCropDialog}
+          cropDisabled={isSubmitting || imageState.crop.phase === 'loading'}
           onCropDialogClose={() => transitionImage({ type: 'close-crop' })}
           onCropComplete={handleApplyImage}
-          onUseOriginalImage={handleApplyImage}
+          onUseOriginalImage={imageState.change.type === 'keep' ? undefined : handleApplyImage}
         />
 
         {statusSection}

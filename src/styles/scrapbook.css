@@ -216,7 +216,7 @@
     gap: clamp(24px, 3vw, 32px);
     align-items: center;
     padding: clamp(30px, 4vw, 42px);
-    border-bottom: 1px solid hsl(var(--paper-edge));
+    border-top: 1px solid hsl(var(--paper-edge));
   }
 
   .feature-grid {
@@ -303,15 +303,6 @@
 
   .feature-photo__image--mystery {
     object-position: center 35%;
-  }
-
-  .feature-photo__caption {
-    padding: 13px 0 6px;
-    color: hsl(var(--paper-fg));
-    font-family: var(--font-handwritten);
-    font-size: 23px;
-    font-weight: 600;
-    line-height: 1.15;
   }
 
   .tag-strip {

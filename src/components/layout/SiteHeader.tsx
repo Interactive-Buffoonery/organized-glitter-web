@@ -54,7 +54,6 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
   }, []);
 
   const isAuthPage = currentPage === 'Login' || currentPage === 'Register';
-  const shouldShowMobileBrandTitle = authPending || isLoggedIn || isAuthPage || logoFailed;
 
   const avatarConfig = useMemo(() => {
     if (!user) return undefined;
@@ -68,6 +67,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
   return (
     <header
       ref={headerRef}
+      data-scrolled={scrolled}
       className={cn(
         'site-header-safe-area sticky top-0 z-40 transition-colors duration-200',
         scrolled
@@ -92,8 +92,8 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
           />
           <span
             className={cn(
-              'font-handwritten text-foreground text-2xl whitespace-nowrap',
-              shouldShowMobileBrandTitle ? 'inline' : 'hidden sm:inline'
+              'font-handwritten text-foreground inline text-2xl whitespace-nowrap',
+              !authPending && !isLoggedIn && !isAuthPage && 'max-sm:text-xl'
             )}
           >
             Organized Glitter
@@ -116,7 +116,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
                   className={cn(
                     'rounded-lg px-2.5 py-1.5 text-sm font-semibold tracking-tight transition-colors',
                     isActive
-                      ? 'bg-primary/8 text-foreground'
+                      ? 'palette-selected bg-primary/8 text-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >

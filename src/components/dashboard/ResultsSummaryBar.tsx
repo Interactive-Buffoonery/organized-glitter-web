@@ -2,8 +2,6 @@ import { cn } from '@/lib/utils';
 
 const TEXT_LINK_CLASSES =
   'text-foreground decoration-primary/50 hover:decoration-primary text-sm font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:ring-ring/50 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none';
-import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
-import { findSortOption, type SortDirection } from '@/features/dashboard/sort-options';
 
 interface ResultsSummaryBarProps {
   totalItems: number;
@@ -11,8 +9,6 @@ interface ResultsSummaryBarProps {
   totalItemsIsEstimate?: boolean;
   isLoading: boolean;
   showCount?: boolean;
-  sortField: DashboardValidSortField;
-  sortDirection: SortDirection;
   activeFilterCount: number;
   activeFilterLabel: string | null;
   onClearAll: () => void;
@@ -23,48 +19,39 @@ const ResultsSummaryBar = ({
   totalItemsIsEstimate = false,
   isLoading,
   showCount = true,
-  sortField,
-  sortDirection,
   activeFilterCount,
   activeFilterLabel,
   onClearAll,
 }: ResultsSummaryBarProps) => {
-  const sortOption = findSortOption(sortField, sortDirection);
   const countLabel = isLoading
     ? 'Loading projects…'
     : `${totalItems.toLocaleString()}${totalItemsIsEstimate ? '+' : ''} ${totalItems === 1 ? 'project' : 'projects'}`;
 
   return (
     <div
-      className={cn(
-        'text-muted-foreground flex flex-col gap-1 border-b pb-3 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1'
-      )}
+      className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b text-sm max-lg:min-h-11 lg:pb-3"
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center gap-x-3">
-        {showCount && <span className="text-foreground font-medium">{countLabel}</span>}
-        <span className="lg:hidden">Sorted by {sortOption.label}</span>
-      </div>
-      <div className="flex items-center justify-between gap-2 sm:contents">
-        {activeFilterLabel && (
-          <>
-            <span className="hidden sm:inline" aria-hidden="true">
-              ·
-            </span>
-            <span className="min-w-0 truncate">{activeFilterLabel}</span>
-          </>
-        )}
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={onClearAll}
-            className={cn(TEXT_LINK_CLASSES, 'sm:ml-auto')}
-          >
-            Clear filters
-          </button>
-        )}
-      </div>
+      {showCount && <span className="text-foreground font-medium">{countLabel}</span>}
+
+      {activeFilterLabel && (
+        <>
+          <span className="hidden sm:inline" aria-hidden="true">
+            ·
+          </span>
+          <span className="min-w-0 truncate max-sm:sr-only">{activeFilterLabel}</span>
+        </>
+      )}
+      {activeFilterCount > 0 && (
+        <button
+          type="button"
+          onClick={onClearAll}
+          className={cn(TEXT_LINK_CLASSES, 'ml-auto max-lg:min-h-11')}
+        >
+          Clear filters
+        </button>
+      )}
     </div>
   );
 };

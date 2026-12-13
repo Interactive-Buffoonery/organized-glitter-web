@@ -86,11 +86,12 @@ const Overview = () => {
 
   const { user, isLoading: authLoading } = useAuth();
   const { profile, isLoading: profileLoading } = useProfileData(user?.id);
+  const verticals = useEnabledVerticals(user?.id);
   const {
     diamond_painting: canUseDiamond,
     coloring_books: canUseColoring,
     isLoading: verticalsLoading,
-  } = useEnabledVerticals(user?.id);
+  } = verticals;
 
   // Dismiss splash on mount; auth/profile still use in-app loading UI.
   useAppReady();
@@ -207,7 +208,11 @@ const Overview = () => {
     <MainLayout currentPage="Overview">
       <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch} hasInfrastructureError={false}>
         <div className="container mx-auto px-4 py-8 lg:py-12">
-          <WelcomeSection displayName={displayName} isLoadingProfile={profileLoading} />
+          <WelcomeSection
+            displayName={displayName}
+            isLoadingProfile={profileLoading}
+            verticals={verticals}
+          />
 
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
             <div className="min-w-0">

@@ -13,6 +13,8 @@ export interface PocketBaseUser {
   updated: string;
   verified?: boolean;
   coloring_walkthrough_seen?: boolean;
+  last_seen_announcement?: string;
+  web_theme_palette?: string;
 }
 
 export interface AuthContextType {

@@ -50,6 +50,7 @@ export function ThemePreferences({ currentThemePreference, onThemeUpdate }: Them
   const isSaving = pendingTheme !== null;
   return (
     <div className="space-y-4">
+      <p className="text-sm font-semibold">Mode</p>
       <div
         role="radiogroup"
         aria-label="Theme"
@@ -72,7 +73,7 @@ export function ThemePreferences({ currentThemePreference, onThemeUpdate }: Them
                 'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none max-[360px]:min-w-0 max-[360px]:px-0',
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 isSelected
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'palette-selected bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >

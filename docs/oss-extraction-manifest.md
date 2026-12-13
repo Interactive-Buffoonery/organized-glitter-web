@@ -64,7 +64,7 @@ the earlier plan's abbreviated AGPL-3.0 wording. Native code and third-party
 licenses are unaffected. On 2026-10-03, Sarah confirmed permission to retain the
 brand assets, craft photos, screenshots, previews, and synthetic test fixtures
 listed in the asset inventory. The unconfirmed washi-tape photo was removed.
-Karla, Caveat, and JetBrains Mono retain their SIL Open Font License notices.
+Karla, Caveat, and OpenMono Kinky retain their SIL Open Font License notices.
 Brand terms still apply, and photo confirmation does not grant rights to
 third-party artwork depicted in photos. Keep existing attribution and notices.
 

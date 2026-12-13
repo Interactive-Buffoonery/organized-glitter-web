@@ -58,7 +58,7 @@ typography:
     lineHeight: 1.3
     letterSpacing: '0.04em'
   mono:
-    fontFamily: 'JetBrains Mono Variable, ui-monospace, SFMono-Regular, monospace'
+    fontFamily: 'OpenMono Kinky, ui-monospace, SFMono-Regular, monospace'
     fontSize: '0.8125rem'
     fontWeight: 400
     lineHeight: 1.5
@@ -168,7 +168,9 @@ Use the shared color names in components. [Base colors](src/index.css) and [pale
 
 - Put the page title above the content. Use `container mx-auto px-4 py-6` for the page. Let lists, photos, grids and text sit directly on it.
 - Use Caveat for the page title. On create and edit forms, put **Adding** or **Editing** in Caveat above the project name in Karla. Long names are easier to read that way. Journal dates also use Caveat.
-- Use Karla for controls, body text and section headings. Keep paragraphs around 65 to 75 characters wide. Use JetBrains Mono for values someone may need to copy exactly, such as a kit ID.
+- Use Karla for controls, body text and section headings. Keep paragraphs around 65 to 75 characters wide.
+- Use OpenMono Kinky for date inputs, color codes, filenames and other values people copy. Use its semibold weight for short links at the end of a section, such as “More about me →” and “Read the Post →”. Align these links with the right edge of the text above them. Keep inline links in the surrounding typeface.
+- Use arrow glyphs such as `→` and `←` in link and button text. Avoid typed substitutes such as `->`, `-->` and `<-`.
 - Use `SectionHeading` once for each group. Write **About this kit** in sentence case. Leave out decorative marks, uppercase labels and counts beside the heading. A screen reader can announce a useful count separately.
 - Group related controls in one `GlassPanel`, such as the Library filters. Use `Section` and 24px of space on either side of a thin divider between groups. Skip the divider above the first group.
 - Keep panels separate. Reuse the [panel's border, blur and shadow](docs/design-system/glass.md). Avoid nested panels, white overlays and a shadow on every item.
@@ -201,7 +203,7 @@ Keep the create button in the middle of the five phone navigation slots. Use `Pr
 
 ## Public pages
 
-The home page and [Updates](blog/src) can use paper, tape, craft photos and handwritten labels. Keep those textures in the [scrapbook styles](src/styles/scrapbook.css) and the blog. Use Karla for articles. Keep sign-in and password forms simple.
+The home page pairs a borderless Library screenshot and a framed phone with a tilted card of real craft photos. Keep the handwritten labels directly on the paper. Reserve decorative tape for [Updates](blog/src). Keep those textures in the [scrapbook styles](src/styles/scrapbook.css) and the blog. Use Karla for articles. Keep sign-in and password forms simple.
 
 On `/links`, use Karla and plain links on a solid background, including behind the safe areas. Keep `utility-register` on the page so the app background stays hidden.
 

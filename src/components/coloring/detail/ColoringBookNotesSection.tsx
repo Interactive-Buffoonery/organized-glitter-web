@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { getDetailNotePreview } from '@/utils/detailNotePreview';
 import { DetailNotePreview } from '@/components/notes/DetailNotePreview';
 import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
@@ -34,7 +34,7 @@ export const ColoringBookNotesSection = ({
   const [expanded, setExpanded] = useState(false);
   const restoreFocus = useRef(false);
   const hasNotes = Boolean(notes.trim());
-  const preview = getDetailNotePreview(notes, 280);
+  const preview = useMemo(() => getDetailNotePreview(notes, 280), [notes]);
 
   function setRestoredDraft(value: string) {
     setDraft(value);

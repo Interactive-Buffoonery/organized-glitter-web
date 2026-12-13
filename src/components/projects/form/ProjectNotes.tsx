@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createLogger } from '@/utils/logger';
 import FormField from './FormField';
 import { Pencil } from 'lucide-react';
@@ -69,6 +69,9 @@ const ProjectNotes = ({
   const [expanded, setExpanded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  const previewNotes = onChange ? '' : notes;
+  const preview = useMemo(() => getDetailNotePreview(previewNotes, 200), [previewNotes]);
+
   // Form-mode (controlled by parent)
   if (onChange) {
     return (
@@ -105,8 +108,6 @@ const ProjectNotes = ({
       setIsSaving(false);
     }
   };
-
-  const preview = getDetailNotePreview(notes, 200);
 
   if (readOnly) {
     return (

@@ -272,7 +272,7 @@
  * ── Paper register ──────────────────────────────────────────────────
  * A deliberately non-themed sub-system used by the marketing scrapbook
  * surfaces (HomeHero subtree: TwoCraftsSplit, ScrapbookFeatures,
- * SarahSignature). Real paper and washi tape don't recolor when a user
+ * SarahSignature). Real paper doesn't recolor when a user
  * flips dark mode, so these tokens are defined once on :root and only
  * lightly softened under .dark to keep them comfortable in low light.
  * The feature and signature cards override these roles locally with themed
@@ -295,13 +295,6 @@
     --marketing-bg-start: 340 79% 96%;
     --marketing-bg-middle: 308 52% 94%;
     --marketing-bg-end: 259 74% 93%;
-
-    /* Washi tape palette */
-    --washi-sage: 151 49% 87%;
-    --washi-peach: 342 84% 90%;
-    --washi-sky: 228 80% 91%;
-    --washi-butter: 43 92% 86%;
-    --washi-dusty: 276 72% 91%;
   }
 
   /*

@@ -201,7 +201,7 @@ Keep the create button in the middle of the five phone navigation slots. Use `Pr
 
 ## Public pages
 
-The home page and [Updates](blog/src) can use paper, tape, craft photos and handwritten labels. Keep those textures in the [scrapbook styles](src/styles/scrapbook.css) and the blog. Use Karla for articles. Keep sign-in and password forms simple.
+The home page pairs a borderless Library screenshot and a framed phone with a tilted card of real craft photos. Keep the handwritten labels directly on the paper. Reserve decorative tape for [Updates](blog/src). Keep those textures in the [scrapbook styles](src/styles/scrapbook.css) and the blog. Use Karla for articles. Keep sign-in and password forms simple.
 
 On `/links`, use Karla and plain links on a solid background, including behind the safe areas. Keep `utility-register` on the page so the app background stays hidden.
 

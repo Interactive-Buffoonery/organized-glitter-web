@@ -50,7 +50,7 @@ Avoid hardcoded gray/white surface classes unless an explicit implementation exc
 ## Page backgrounds
 
 - In the app, draw `.page-atmosphere` once behind the viewport. On the four new palettes, `SiteHeader` and rows with `palette-sticky-row` start transparent. The header's `data-scrolled` state restores their backgrounds as content moves beneath them. Keep dividers between groups of fields.
-- The home page and the Astro blog at `/updates/` can use paper, washi tape and handwritten labels. Keep those styles in `src/components/marketing/`, `src/styles/scrapbook.css` and `blog/src/`. Use Karla for articles. Keep the signed-out header and footer consistent.
+- The home page and the Astro blog at `/updates/` can use paper and handwritten labels. Only the blog uses decorative washi tape. Keep those styles in `src/components/marketing/`, `src/styles/scrapbook.css` and `blog/src/`. Use Karla for articles. Keep the signed-out header and footer consistent.
 - Use `html.utility-register` on `/links` to cover the whole viewport, including safe areas, with a solid background. Use plain links and Karla.
 
 ## Feedback notifications

@@ -5,8 +5,6 @@ export function SarahSignature() {
     <section className="relative z-10 px-4 pt-10 pb-20 md:pt-14">
       <div className="container mx-auto max-w-3xl">
         <aside className="sig-panel paper-shadow">
-          <span className="tape tape--lav sig-panel__tape sig-panel__tape--tl" aria-hidden />
-          <span className="tape tape--peach sig-panel__tape sig-panel__tape--tr" aria-hidden />
           <div className="sig-avatar">
             <img
               src="/images/chibi-wave.webp"

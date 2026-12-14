@@ -6,7 +6,7 @@ import { useTheme } from 'next-themes';
 
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfileQuery } from '@/hooks/queries/useUserProfileQuery';
-import { resolveThemePreference } from '@/lib/theme';
+import { resolvePalette, resolveThemePreference } from '@/lib/theme';
 
 export function AccountThemeSync() {
   const { user, isLoading: authLoading } = useAuth();
@@ -19,32 +19,38 @@ export function AccountThemeSync() {
   const page = APP_ROUTES.find(route => matchPath(route.path, pathname));
   const usesPalette =
     page && (page.protected || ['/', '/about', '/links', '/privacy', '/terms'].includes(page.path));
-  const palette =
-    mobile && !user?.id
-      ? 'lilac-dusk'
-      : (usesPalette || blogPage) && user?.id && profileData?.id === user.id
-        ? profileData.palette
-        : undefined;
+  const accountPalette =
+    profileData && profileData.id === user?.id
+      ? profileData.palette
+      : resolvePalette(user?.web_theme_palette);
+  const palette = !user?.id ? 'lilac-dusk' : usesPalette || blogPage ? accountPalette : undefined;
 
   useLayoutEffect(() => {
-    if (!palette || palette === 'berry-cream') return;
+    if (authLoading) return;
     const root = document.documentElement;
+    if (!palette || palette === 'berry-cream') {
+      delete root.dataset.palette;
+      return;
+    }
     root.dataset.palette = palette;
     return () => {
       delete root.dataset.palette;
     };
-  }, [palette]);
+  }, [authLoading, palette]);
 
+  const hadAccount = useRef(false);
   const lastAppliedUserThemeRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!user?.id) {
-      if (mobile && !authLoading) setTheme('system');
+      if (hadAccount.current || (mobile && !authLoading)) setTheme('system');
+      hadAccount.current = false;
       lastAppliedUserThemeRef.current = null;
       return;
     }
 
-    if (authLoading || !profileData) {
+    hadAccount.current = true;
+    if (authLoading || profileData?.id !== user.id) {
       return;
     }
 

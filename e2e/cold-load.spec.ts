@@ -160,7 +160,23 @@ test('public pages show the signed-in palette and reset on logout', async ({ pag
   });
   await page.goto('/');
   const root = page.locator('html');
-  await expect(root).not.toHaveAttribute('data-palette');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect.soft(root).toHaveAttribute('data-theme', colorScheme, { timeout: 2000 });
+    if (process.env.E2E_LIBRARY_SCREENSHOTS) {
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        await page.screenshot({
+          path: `${process.env.E2E_LIBRARY_SCREENSHOTS}/guest-${colorScheme}-${width}.png`,
+          animations: 'disabled',
+        });
+      }
+    }
+    await expect.soft(root).toHaveAttribute('data-palette', 'lilac-dusk', { timeout: 1500 });
+  }
+  await page.goto('/login');
+  await expect(root).toHaveAttribute('data-palette', 'lilac-dusk');
   await page.evaluate(
     value => localStorage.setItem('pocketbase_auth', value),
     JSON.stringify(session)
@@ -182,5 +198,5 @@ test('public pages show the signed-in palette and reset on logout', async ({ pag
   await otherTab.goto('/terms');
   await otherTab.evaluate(() => localStorage.removeItem('pocketbase_auth'));
   await expect(page.getByRole('link', { name: 'Login', exact: true }).first()).toBeVisible();
-  await expect(root).not.toHaveAttribute('data-palette');
+  await expect(root).toHaveAttribute('data-palette', 'lilac-dusk');
 });

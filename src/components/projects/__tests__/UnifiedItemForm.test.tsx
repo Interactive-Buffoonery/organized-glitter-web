@@ -101,7 +101,8 @@ describe('unified item form layout', () => {
       expect(within(dates).getByLabelText(label)).toBeInTheDocument();
     }
     expect(dates.firstElementChild?.nextElementSibling).toHaveClass(
-      'grid-cols-2',
+      'grid-cols-1',
+      'sm:grid-cols-2',
       'lg:grid-cols-4'
     );
   });

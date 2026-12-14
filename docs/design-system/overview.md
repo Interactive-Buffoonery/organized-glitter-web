@@ -29,6 +29,8 @@ Use `text-link` for readable link text on public surfaces. Inline links in prose
 also need a persistent underline; the decorative `text-primary` color alone is
 not a sufficient text-link treatment in Berry Cream Light.
 
+Guests see Lilac Dusk in the system appearance by default. Signing out returns to Lilac Dusk and System.
+
 [The account creation hook](../../pb_hooks/appearance.pb.js) sets `web_theme_palette` to `raspberry-sunrise` when a new record has no web choice. Keep that decision out of sign-in and profile reads. Existing accounts with an empty value keep Berry Cream. iOS reads its own `theme_palette` and defaults to Raspberry Sunrise.
 
 Use [the shared palette styles](../../src/styles/palettes.css) for Lilac Dusk, Raspberry Sunrise, Sorbet and Pool Party. The picker shows each background in miniature. Keep the Settings picker and announcement hidden until the profile supports both `web_theme_palette` and `last_seen_announcement`.

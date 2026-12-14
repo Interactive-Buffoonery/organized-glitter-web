@@ -46,7 +46,7 @@ export default function SearchLibrary() {
       href: '/coloring/' + book.id,
       title: book.title,
       subtitle: 'Coloring book',
-      thumbnailUrl: book.coverImage ? ColoringService.getCoverImageUrl(book, '160x220') : null,
+      thumbnailUrl: ColoringService.getCoverThumbnailUrl(book) || null,
     })),
     ...(targets.data ?? []),
   ];

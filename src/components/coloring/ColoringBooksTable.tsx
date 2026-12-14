@@ -121,9 +121,7 @@ function ColoringBooksTableComponent({
           </TableHeader>
           <TableBody>
             {books.map(book => {
-              const coverUrl = book.coverImage
-                ? ColoringService.getCoverImageUrl(book, '80x120')
-                : '';
+              const coverUrl = ColoringService.getCoverThumbnailUrl(book);
               return (
                 <TableRow key={book.id} className="cursor-pointer">
                   <TableCell>

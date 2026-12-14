@@ -167,6 +167,20 @@ describe('OverviewService', () => {
     }
   });
 
+  it('requests fitted thumbnails for page photos and fallback book covers', async () => {
+    pbMock.collections.coloring_pages.getFullList.mockResolvedValue([
+      pageRecord(),
+      pageRecord({ id: 'page-2', page_number: 2, photos: [] }),
+    ]);
+
+    const pages = await OverviewService.getPagesForBook('user-1', 'book-1');
+
+    expect(pages.map(page => page.thumbnailUrl)).toStrictEqual([
+      'coloring_pages/page-1/page.jpg?thumb=480x600f',
+      'coloring_books/book-1/woodland-cover.jpg?thumb=480x600f',
+    ]);
+  });
+
   it('gets every page for a book sorted by page number and filtered by user', async () => {
     pbMock.collections.coloring_pages.getFullList.mockResolvedValue([
       pageRecord({ id: 'page-2', page_number: 2, status: 'completed' }),

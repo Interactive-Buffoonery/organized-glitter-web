@@ -1,3 +1,8 @@
+import { mobile } from '@/preview/mobile';
+import { Shelves } from '@/preview/Shelves';
+import { ColoringBookCard } from './ColoringBookCard';
+import ColoringBookListRow from './ColoringBookListRow';
+import { getColoringBookStatusLabel } from '@/utils/statusColors';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -42,7 +47,8 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
     totalPages,
   } = useColoringList({ userId });
   const { filters, viewType } = useColoringFilters();
-  const { clearActiveFilters, updatePage, updatePageSize, updateSort } = useColoringFilterHelpers();
+  const { updateStatuses, clearActiveFilters, updatePage, updatePageSize, updateSort } =
+    useColoringFilterHelpers();
   // Dismiss splash on mount; coloring list still uses in-app loading UI.
   useAppReady();
 
@@ -86,8 +92,25 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
           </div>
         )}
         <div className="min-w-0 space-y-4">
-          <ColoringControlsRow showFilterTrigger={isMobile} />
-          <ColoringStatusChips userId={userId} />
+          <div data-library-controls="">
+            <ColoringControlsRow showFilterTrigger={isMobile} />
+          </div>
+          <div data-library-status="">
+            <ColoringStatusChips userId={userId} />
+          </div>
+          {mobile && hasActiveFilters && (
+            <div className="preview-filter-summary flex items-center justify-between text-sm">
+              <span>
+                {totalItems} {totalItems === 1 ? 'book' : 'books'}
+              </span>
+              <button
+                className="min-h-11 underline underline-offset-4"
+                onClick={() => clearActiveFilters()}
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
           {isError && books.length === 0 ? (
             <div
               className="border-border/60 border-y px-6 py-12 text-center"
@@ -132,20 +155,42 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
                 </div>
               ) : null}
 
-              <ColoringBookGrid
-                books={books}
-                isLoading={isLoading || isPlaceholderData || isCorrectingPage}
-                hasActiveFilters={hasActiveFilters}
-                onClearFilters={
-                  getColoringFilterPanelCount(filters) > 0 ? clearActiveFilters : undefined
-                }
-                viewType={viewType}
-                sortField={filters.sortField}
-                sortDirection={filters.sortDirection}
-                onSort={updateSort}
-              />
+              {mobile && books.length > 0 && viewType !== 'table' && !isCorrectingPage ? (
+                <Shelves
+                  items={books}
+                  list={viewType === 'list'}
+                  grouped={
+                    !filters.selectedStatuses.length &&
+                    !filters.searchTerm &&
+                    filters.sortField === 'date_added' &&
+                    filters.sortDirection === 'desc'
+                  }
+                  label={getColoringBookStatusLabel}
+                  select={status => updateStatuses([status])}
+                  render={book =>
+                    viewType === 'list' ? (
+                      <ColoringBookListRow book={book} />
+                    ) : (
+                      <ColoringBookCard book={book} />
+                    )
+                  }
+                />
+              ) : (
+                <ColoringBookGrid
+                  books={books}
+                  isLoading={isLoading || isPlaceholderData || isCorrectingPage}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={
+                    getColoringFilterPanelCount(filters) > 0 ? clearActiveFilters : undefined
+                  }
+                  viewType={viewType}
+                  sortField={filters.sortField}
+                  sortDirection={filters.sortDirection}
+                  onSort={updateSort}
+                />
+              )}
 
-              {!isCorrectingPage && totalItems !== undefined && totalItems > 0 ? (
+              {!mobile && !isCorrectingPage && totalItems !== undefined && totalItems > 0 ? (
                 <LibraryPagination
                   currentPage={page}
                   totalPages={totalPages ?? 0}

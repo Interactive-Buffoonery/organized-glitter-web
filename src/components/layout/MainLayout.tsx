@@ -1,3 +1,4 @@
+import { mobile, usePreviewRefresh } from '@/preview/mobile';
 import React, { memo } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
@@ -27,11 +28,12 @@ const MainLayout = memo(
     authPending = false,
     rootClassName,
   }: MainLayoutProps) => {
+    usePreviewRefresh();
     const { user, isLoading } = useAuth();
     const { isMobile, isTablet } = useMobileDevice();
 
     const isLoggedIn = !!user;
-    const showBottomNav = !authPending && isLoggedIn && (isMobile || isTablet);
+    const showBottomNav = !authPending && isLoggedIn && (mobile || isMobile || isTablet);
     const reserveBottomNavSpace = (isLoggedIn || authPending) && (isMobile || isTablet);
     const rootLayoutClassName = cn(
       'aurora-bg flex flex-1 flex-col',

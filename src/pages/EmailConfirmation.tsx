@@ -1,3 +1,5 @@
+import { mobile } from '@/preview/mobile';
+import { EntryShell } from '@/preview/AccountEntry';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -98,6 +100,47 @@ const EmailConfirmation = () => {
   const displayEmail = email ?? 'your email address';
   const canResendEmail = email !== null;
 
+  if (mobile) {
+    const back = () =>
+      navigate('/login', {
+        replace: true,
+        state: { ...extractAuthRedirectState(routeLocation.state), entryStep: 'email' },
+      });
+    return (
+      <EntryShell back={back}>
+        <h1>{routeLocation.state?.resend ? 'Resend verification email' : 'Check your email'}</h1>
+        {!routeLocation.state?.resend && (
+          <p>Follow the link sent to {displayEmail} to verify your account.</p>
+        )}
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            void handleResendEmail();
+          }}
+        >
+          {(routeLocation.state?.resend || !routeLocation.state?.email) && (
+            <label>
+              Email
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email ?? ''}
+                onChange={e => setEmail(e.target.value)}
+              />
+            </label>
+          )}
+          <button type="submit" disabled={resending}>
+            {resending ? 'Sending…' : 'Resend verification email'}
+          </button>
+        </form>
+        <button className="entry-return" onClick={back}>
+          Back to sign in
+        </button>
+      </EntryShell>
+    );
+  }
   return (
     <MainLayout>
       <div className="flex min-h-[80vh] items-center justify-center p-4">

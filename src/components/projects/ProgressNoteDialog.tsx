@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Gem, Palette, type LucideIcon } from 'lucide-react';
 
@@ -100,6 +101,14 @@ export function ProgressNoteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onCloseAutoFocus={onCloseAutoFocus}
+        onOpenAutoFocus={
+          mobile
+            ? event => {
+                event.preventDefault();
+                (event.target as HTMLElement).focus({ preventScroll: true });
+              }
+            : undefined
+        }
         layout="keyboard-safe-sheet"
         className="progress-note-dialog-content border-border bg-card text-card-foreground flex flex-col overflow-hidden p-0 shadow-xl"
       >

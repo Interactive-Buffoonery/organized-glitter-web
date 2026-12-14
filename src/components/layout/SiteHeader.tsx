@@ -1,3 +1,5 @@
+import { mobile } from '@/preview/mobile';
+import { MobileAccountMenu } from './MobileAccountMenu';
 import { betaSite } from '@/constants/betaSite';
 import { SiteWordmark } from '@/components/layout/SiteWordmark';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -80,7 +82,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
     >
       <div className="relative container mx-auto flex items-center justify-between p-4">
         <Link
-          to="/"
+          to={mobile && isLoggedIn ? '/overview' : '/'}
           className="focus-visible:ring-ring focus-visible:ring-offset-background flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           aria-label={betaSite ? 'Organized Glitter Beta home' : 'Organized Glitter home'}
         >
@@ -95,7 +97,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
           <SiteWordmark compact={!authPending && !isLoggedIn && !isAuthPage} />
         </Link>
 
-        {isLoggedIn && (
+        {isLoggedIn && !mobile && (
           <nav
             aria-label="Primary navigation"
             className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex"
@@ -127,7 +129,17 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
             <ThemeToggle />
           ) : isLoggedIn && avatarConfig ? (
             <>
-              <div className="hidden items-center gap-2 lg:flex">
+              {mobile && (
+                <div>
+                  <MobileAccountMenu
+                    avatarConfig={avatarConfig}
+                    userName={user?.name || user?.username}
+                    userEmail={user?.email}
+                    currentPage={currentPage}
+                  />
+                </div>
+              )}
+              <div className={mobile ? 'hidden' : 'hidden items-center gap-2 lg:flex'}>
                 <AuthMenu
                   avatarConfig={avatarConfig}
                   userName={user?.name || user?.username}

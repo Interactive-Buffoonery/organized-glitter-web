@@ -1,8 +1,10 @@
+import { mobile } from '@/preview/mobile';
 import { betaSite, mainSiteUrl } from '@/constants/betaSite';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from 'next-themes';
 import {
+  Shuffle,
   Bell,
   BookOpenText,
   ChartColumn,
@@ -176,6 +178,12 @@ export function MobileAccountMenu({
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4">
               <MenuSection title="Account">
+                {mobile && (
+                  <MenuLink to="/randomizer" onSelect={closeDrawer}>
+                    <Shuffle className="text-primary size-4" aria-hidden />
+                    Randomizer
+                  </MenuLink>
+                )}
                 <MenuLink to="/notes" onSelect={closeDrawer}>
                   <BookOpenText className="text-primary size-4" aria-hidden />
                   Notes
@@ -239,13 +247,13 @@ export function MobileAccountMenu({
                   <Mail className="text-primary size-4" aria-hidden />
                   Send feedback
                 </button>
-                {tipsEnabled() && (
+                {!mobile && tipsEnabled() && (
                   <MenuLink to="/support" onSelect={closeDrawer}>
                     <Heart className="text-primary size-4" aria-hidden />
                     Support Organized Glitter
                   </MenuLink>
                 )}
-                {showInstallOption && (
+                {!mobile && showInstallOption && (
                   <button
                     type="button"
                     onClick={() => runAndClose(handleInstallClick)}

@@ -55,6 +55,7 @@ export interface OverviewData {
 }
 
 export interface NoteTarget {
+  href?: string;
   id: string;
   kind: OverviewItemKind;
   craft: Exclude<OverviewCraftFilter, 'all'>;
@@ -198,6 +199,7 @@ const mapProjectToNoteTarget = (record: ProjectsResponse): NoteTarget => {
   const project = toExpandedProject(record);
   return {
     id: project.id,
+    href: `/projects/${project.id}`,
     kind: 'diamond-project',
     craft: 'diamond',
     title: project.title,
@@ -224,6 +226,7 @@ function mapPageToNoteTarget(
 ): NoteTarget {
   return {
     id: page.id,
+    href: `/coloring/${page.book}/pages/${page.id}`,
     kind: 'coloring-page',
     craft: 'coloring',
     ...pageLabels(page, scope),

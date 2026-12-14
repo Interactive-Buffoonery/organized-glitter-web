@@ -1,6 +1,9 @@
+import { mobile } from '@/preview/mobile';
+import { EntryShell } from '@/preview/AccountEntry';
+import { extractAuthRedirectState } from '@/utils/auth/redirects';
 import { notify } from '@/lib/notifications';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import {
   Card,
@@ -30,6 +33,7 @@ const ForgotPassword = () => {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const navigate = useNavigate();
+  const routeLocation = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +84,41 @@ const ForgotPassword = () => {
     }
   };
 
+  if (mobile) {
+    const back = () =>
+      navigate('/login', {
+        replace: true,
+        state: { ...extractAuthRedirectState(routeLocation.state), entryStep: 'email' },
+      });
+    return (
+      <EntryShell back={back}>
+        <h1>{submitted ? 'Check your email' : 'Reset password'}</h1>
+        {submitted ? (
+          <p>If that address has an account, you’ll receive a link to reset your password.</p>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <label>
+              Email
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+              />
+            </label>
+            <button type="submit" disabled={loading}>
+              {loading ? 'Sending…' : 'Send reset link'}
+            </button>
+          </form>
+        )}
+        <button className="entry-return" onClick={back}>
+          Back to sign in
+        </button>
+      </EntryShell>
+    );
+  }
   return (
     <MainLayout>
       <div className="flex min-h-[80vh] items-center justify-center px-4 py-12">

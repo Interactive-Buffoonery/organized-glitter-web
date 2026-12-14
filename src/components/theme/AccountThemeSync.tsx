@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { matchPath, useLocation } from 'react-router-dom';
 import { APP_ROUTES } from '@/components/routing/routeDefinitions';
 import { useEffect, useLayoutEffect, useRef } from 'react';
@@ -19,9 +20,11 @@ export function AccountThemeSync() {
   const usesPalette =
     page && (page.protected || ['/', '/about', '/links', '/privacy', '/terms'].includes(page.path));
   const palette =
-    (usesPalette || blogPage) && user?.id && profileData?.id === user.id
-      ? profileData.palette
-      : undefined;
+    mobile && !user?.id
+      ? 'lilac-dusk'
+      : (usesPalette || blogPage) && user?.id && profileData?.id === user.id
+        ? profileData.palette
+        : undefined;
 
   useLayoutEffect(() => {
     if (!palette || palette === 'berry-cream') return;
@@ -36,6 +39,7 @@ export function AccountThemeSync() {
 
   useEffect(() => {
     if (!user?.id) {
+      if (mobile && !authLoading) setTheme('system');
       lastAppliedUserThemeRef.current = null;
       return;
     }

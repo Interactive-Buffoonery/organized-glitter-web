@@ -72,7 +72,7 @@ const DashboardHeader = ({
   }, [filters.searchTerm, hasNonSearchFilters, posthog]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-library-controls="" className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 lg:hidden">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">

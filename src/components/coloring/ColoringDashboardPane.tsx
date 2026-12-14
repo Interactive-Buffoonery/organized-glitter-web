@@ -1,8 +1,4 @@
-import { mobile } from '@/preview/mobile';
-import { Shelves } from '@/preview/Shelves';
-import { ColoringBookCard } from './ColoringBookCard';
-import ColoringBookListRow from './ColoringBookListRow';
-import { getColoringBookStatusLabel } from '@/utils/statusColors';
+import { LibraryStatusPosition, useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -46,9 +42,9 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
     totalItems,
     totalPages,
   } = useColoringList({ userId });
+  const compact = useCompactLibrary();
   const { filters, viewType } = useColoringFilters();
-  const { updateStatuses, clearActiveFilters, updatePage, updatePageSize, updateSort } =
-    useColoringFilterHelpers();
+  const { clearActiveFilters, updatePage, updatePageSize, updateSort } = useColoringFilterHelpers();
   // Dismiss splash on mount; coloring list still uses in-app loading UI.
   useAppReady();
 
@@ -95,10 +91,10 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
           <div data-library-controls="">
             <ColoringControlsRow showFilterTrigger={isMobile} />
           </div>
-          <div data-library-status="">
+          <LibraryStatusPosition>
             <ColoringStatusChips userId={userId} />
-          </div>
-          {mobile && hasActiveFilters && (
+          </LibraryStatusPosition>
+          {compact && hasActiveFilters && (
             <div className="preview-filter-summary flex items-center justify-between text-sm">
               <span>
                 {totalItems} {totalItems === 1 ? 'book' : 'books'}
@@ -155,42 +151,20 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
                 </div>
               ) : null}
 
-              {mobile && books.length > 0 && viewType !== 'table' && !isCorrectingPage ? (
-                <Shelves
-                  items={books}
-                  list={viewType === 'list'}
-                  grouped={
-                    !filters.selectedStatuses.length &&
-                    !filters.searchTerm &&
-                    filters.sortField === 'date_added' &&
-                    filters.sortDirection === 'desc'
-                  }
-                  label={getColoringBookStatusLabel}
-                  select={status => updateStatuses([status])}
-                  render={book =>
-                    viewType === 'list' ? (
-                      <ColoringBookListRow book={book} />
-                    ) : (
-                      <ColoringBookCard book={book} />
-                    )
-                  }
-                />
-              ) : (
-                <ColoringBookGrid
-                  books={books}
-                  isLoading={isLoading || isPlaceholderData || isCorrectingPage}
-                  hasActiveFilters={hasActiveFilters}
-                  onClearFilters={
-                    getColoringFilterPanelCount(filters) > 0 ? clearActiveFilters : undefined
-                  }
-                  viewType={viewType}
-                  sortField={filters.sortField}
-                  sortDirection={filters.sortDirection}
-                  onSort={updateSort}
-                />
-              )}
+              <ColoringBookGrid
+                books={books}
+                isLoading={isLoading || isPlaceholderData || isCorrectingPage}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={
+                  getColoringFilterPanelCount(filters) > 0 ? clearActiveFilters : undefined
+                }
+                viewType={compact?.layout ?? viewType}
+                sortField={filters.sortField}
+                sortDirection={filters.sortDirection}
+                onSort={updateSort}
+              />
 
-              {!mobile && !isCorrectingPage && totalItems !== undefined && totalItems > 0 ? (
+              {!isCorrectingPage && totalItems !== undefined && totalItems > 0 ? (
                 <LibraryPagination
                   currentPage={page}
                   totalPages={totalPages ?? 0}

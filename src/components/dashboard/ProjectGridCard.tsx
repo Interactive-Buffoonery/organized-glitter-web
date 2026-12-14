@@ -10,6 +10,7 @@ interface ProjectGridCardProps {
   project: ProjectType;
   onClick?: () => void;
   onNavigate?: (projectId: string) => void;
+  compactColumns?: number;
   skipImageLoading?: boolean;
   isRecentlyEdited?: boolean;
 }
@@ -18,6 +19,7 @@ const ProjectGridCardComponent = ({
   project,
   onClick,
   onNavigate,
+  compactColumns,
   skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectGridCardProps) => {
@@ -54,22 +56,29 @@ const ProjectGridCardComponent = ({
         />
       </div>
 
-      <div className="w-full min-w-0 p-3">
-        <div className="space-y-2">
-          <div className="flex min-h-9 items-start">
-            <h3 className="group-hover:text-link line-clamp-2 text-sm leading-tight font-semibold transition-colors duration-200">
+      <div className={cn('w-full min-w-0', compactColumns ? 'px-1.5 py-2' : 'p-3')}>
+        <div className={compactColumns ? 'space-y-1' : 'space-y-2'}>
+          <div className={cn('flex items-start', !compactColumns && 'min-h-9')}>
+            <h3
+              className={cn(
+                'group-hover:text-link leading-tight font-semibold transition-colors duration-200',
+                compactColumns ? 'line-clamp-2 text-[13px] wrap-anywhere' : 'line-clamp-2 text-sm'
+              )}
+            >
               {project.title}
             </h3>
           </div>
 
-          <p
-            data-testid="grid-metadata-line"
-            className="text-muted-foreground h-5 truncate text-xs"
-          >
-            {metadata}
-          </p>
+          {(!compactColumns || compactColumns <= 2) && (
+            <p
+              data-testid="grid-metadata-line"
+              className="text-muted-foreground h-5 truncate text-xs"
+            >
+              {metadata}
+            </p>
+          )}
 
-          <div className="flex flex-col items-start gap-2">
+          <div className={compactColumns ? 'sr-only' : 'flex flex-col items-start gap-2'}>
             <StatusPill
               label={PROJECT_FILTER_STATUS_LABEL[project.status]}
               dotClassName={PROJECT_STATUS_DOT[project.status]}

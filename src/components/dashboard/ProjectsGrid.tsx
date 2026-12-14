@@ -1,6 +1,4 @@
-import { mobile } from '@/preview/mobile';
-import { Shelves } from '@/preview/Shelves';
-import { PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
+import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
 import { usePostHog } from '@posthog/react';
@@ -87,8 +85,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   const { recentlyEditedProjectId } = useRecentlyEdited();
   const { filters } = useFilters();
   const { user } = useAuth();
-  const { updateStatus, clearActiveFilters, updatePage, updatePageSize, updateSort } =
-    useFilterHelpers();
+  const { clearActiveFilters, updatePage, updatePageSize, updateSort } = useFilterHelpers();
   const emptyState = useDashboardEmptyState();
 
   const {
@@ -99,7 +96,9 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     totalItems,
     totalPages,
   } = dashboardData;
-  const { viewType, sortField, currentPage, pageSize, sortDirection } = filters;
+  const compact = useCompactLibrary();
+  const viewType = compact?.layout ?? filters.viewType;
+  const { sortField, currentPage, pageSize, sortDirection } = filters;
   const [rowsSortField, setRowsSortField] = React.useState(sortField);
   if (!isPlaceholderProjects && rowsSortField !== sortField) setRowsSortField(sortField);
   const getPageHref = React.useCallback(
@@ -252,7 +251,12 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     }
 
     return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      <div
+        className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+        style={
+          compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+        }
+      >
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
@@ -322,40 +326,20 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     );
   }
 
-  if (mobile && viewType !== 'table') {
-    const Card = viewType === 'list' ? ProjectListRow : ProjectGridCard;
-    return (
-      <Shelves
-        items={projects}
-        list={viewType === 'list'}
-        grouped={
-          filters.activeStatus === 'everything' &&
-          !filters.searchTerm &&
-          sortField === 'last_updated' &&
-          sortDirection === 'desc'
-        }
-        label={status => PROJECT_FILTER_STATUS_LABEL[status]}
-        select={updateStatus}
-        render={project => (
-          <Card
-            project={project}
-            sortField={rowsSortField}
-            onNavigate={handleProjectNavigate}
-            isRecentlyEdited={project.id === recentlyEditedProjectId}
-          />
-        )}
-      />
-    );
-  }
-
   const renderGridBranch = () => (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+    <div
+      className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+      style={
+        compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+      }
+    >
       <ProjectsWithDividers
         projects={projects}
-        dividers={dividerConfig.dividers}
+        dividers={compact ? [] : dividerConfig.dividers}
         fullWidthClassName="col-span-full my-4"
         renderProject={project => (
           <ProjectGridCard
+            compactColumns={compact?.columns}
             key={project.id}
             project={project}
             onNavigate={handleProjectNavigate}
@@ -370,7 +354,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     <div role="list" aria-label="Projects" className="space-y-4">
       <ProjectsWithDividers
         projects={projects}
-        dividers={dividerConfig.dividers}
+        dividers={compact ? [] : dividerConfig.dividers}
         fullWidthClassName="my-4"
         renderProject={project => (
           <ProjectListRow
@@ -396,7 +380,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           onSort={handleTableSort}
           onNavigate={handleProjectNavigate}
           recentlyEditedProjectId={recentlyEditedProjectId}
-          dividers={dividerConfig.dividers}
+          dividers={compact ? [] : dividerConfig.dividers}
         />
       ) : viewType === 'list' ? (
         renderListBranch()
@@ -404,7 +388,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         renderGridBranch()
       )}
 
-      {!mobile && totalItems > 0 && (
+      {totalItems > 0 && (
         <LibraryPagination
           currentPage={currentPage}
           totalPages={totalPages}

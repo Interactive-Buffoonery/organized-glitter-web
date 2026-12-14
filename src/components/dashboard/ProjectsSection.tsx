@@ -1,3 +1,4 @@
+import { LibraryStatusPosition } from '@/components/shared/CompactLibrary';
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import ProjectsGrid from '@/components/dashboard/ProjectsGrid';
@@ -57,7 +58,7 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
     <div className="space-y-3 lg:col-span-3 lg:space-y-6">
       {errorNotice}
 
-      <div data-library-status="">
+      <LibraryStatusPosition>
         <DashboardStatusSegments
           activeStatus={filters.activeStatus}
           displayedCounts={statusCounts.displayedCounts}
@@ -65,7 +66,7 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
           hasCountError={!!statusCounts.error}
           onStatusChange={updateStatus}
         />
-      </div>
+      </LibraryStatusPosition>
 
       <ResultsSummaryBar
         totalItems={dashboardData.totalItems}

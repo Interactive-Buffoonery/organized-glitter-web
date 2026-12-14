@@ -1,6 +1,7 @@
+import { useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { usePostHog } from '@posthog/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -210,9 +211,11 @@ export function ColoringFilterPanel({
           </div>
         </FilterSection>
 
-        <FilterSection label="View">
-          <LibraryViewToggle activeView={viewType} onViewChange={handleViewChange} />
-        </FilterSection>
+        {!hideHeader && (
+          <FilterSection label="View">
+            <LibraryViewToggle activeView={viewType} onViewChange={handleViewChange} />
+          </FilterSection>
+        )}
 
         {!hideResetButton && panelCount > 0 && (
           <Button
@@ -300,10 +303,10 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex items-center gap-2 lg:flex-wrap lg:gap-3">
       <form
         onSubmit={handleSearchSubmit}
-        className="min-w-[14rem] flex-1 sm:max-w-md"
+        className="min-w-0 flex-1 lg:max-w-md lg:min-w-[14rem]"
         role="search"
       >
         <div className="relative">
@@ -320,13 +323,14 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
               setLocalSearch(e.target.value);
             }}
             onBlur={() => commitSearch(localSearch)}
-            placeholder="Search title or author"
+            placeholder={showFilterTrigger ? 'Search titles' : 'Search title or author'}
             className="pl-9 pointer-coarse:min-h-11"
             aria-label="Search coloring books"
           />
         </div>
       </form>
 
+      {showFilterTrigger && <ColoringFilterSheetTrigger />}
       <ColoringSortControl
         field={filters.sortField}
         direction={filters.sortDirection}
@@ -340,7 +344,6 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
           });
         }}
       />
-      {showFilterTrigger && <ColoringFilterSheetTrigger />}
     </div>
   );
 }
@@ -350,6 +353,7 @@ function ColoringFilterSheetTrigger() {
   const { filters } = useColoringFilters();
   const panelCount = getColoringFilterPanelCount(filters);
   const { clearPanelFilters } = useColoringFilterHelpers();
+  const panel = useLibraryPanel('filters');
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -360,7 +364,7 @@ function ColoringFilterSheetTrigger() {
         type="button"
         variant="outline"
         className={cn(
-          'relative min-h-11 shrink-0',
+          'relative min-h-11 shrink-0 px-2 max-[360px]:text-xs',
           panelCount > 0 && 'border-primary text-primary'
         )}
         onClick={() => {
@@ -373,7 +377,6 @@ function ColoringFilterSheetTrigger() {
         }}
         aria-label={panelCount === 0 ? 'Open filters' : undefined}
       >
-        <SlidersHorizontal className="size-5" />
         <span>Filters</span>
         {panelCount > 0 && (
           <>
@@ -385,9 +388,9 @@ function ColoringFilterSheetTrigger() {
         )}
       </Button>
 
-      <Drawer open={open} onOpenChange={setOpen}>
+      <Drawer direction={panel.direction} open={open} onOpenChange={setOpen}>
         <DrawerContent
-          className="h-[70dvh]"
+          className={panel.className}
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
         >
@@ -395,7 +398,7 @@ function ColoringFilterSheetTrigger() {
           <DrawerDescription className="sr-only">
             Narrow your coloring books by publisher, illustrator, tags, and details.
           </DrawerDescription>
-          <div className="flex h-full flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
             <header className="flex items-start justify-between px-4 pt-2 pb-3">
               <div>
                 <h2 id={titleId} className="text-lg font-semibold">

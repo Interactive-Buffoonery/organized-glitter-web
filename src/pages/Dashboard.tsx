@@ -262,6 +262,7 @@ function DiamondDashboardRoute({
 }
 
 const Dashboard: React.FC = () => {
+  const { isMobile } = useMobileDevice();
   // Dismiss splash on page mount; verticals/saved-context use in-app loading feedback.
   useAppReady();
   const { user } = useAuth();
@@ -301,7 +302,7 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <MainLayout currentPage="Library">
+    <MainLayout currentPage="Library" hideNav={isMobile}>
       <DashboardShell
         activeMode={activeMode}
         canUseDiamond={canUseDiamond}

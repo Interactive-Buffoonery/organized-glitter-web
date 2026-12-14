@@ -279,6 +279,10 @@ export function parseArgs(argv) {
     if (arg === '--skip-build') {
       throw new Error('--skip-build is not supported without a matching build receipt.');
     }
+    if (arg.startsWith('--smoke-group=')) {
+      harness.smokeGroup = arg.slice('--smoke-group='.length);
+      continue;
+    }
     if (arg.startsWith('--suite=')) {
       harness.suite = arg.slice('--suite='.length);
       continue;
@@ -290,6 +294,12 @@ export function parseArgs(argv) {
     throw new Error(`Unknown QA suite: ${harness.suite}. Expected legacy, smoke, or full.`);
   }
 
+  if (
+    harness.smokeGroup !== undefined &&
+    (harness.suite !== 'smoke' || !Object.hasOwn(smokeGroups, harness.smokeGroup))
+  ) {
+    throw new Error('Select chromium or webkit only for the smoke suite.');
+  }
   if (harness.suite === 'smoke' && playwrightArgs.length > 0) {
     throw new Error('The smoke suite inventory is fixed; remove positional Playwright filters.');
   }
@@ -453,14 +463,13 @@ export function combineSmokeReports(reports) {
   };
 }
 
-async function runSmokeGroups(command, args, env, webkitFixtures) {
-  const runs = Object.entries(smokeGroups).map(async ([group, projects]) => {
+const projectArgs = group => smokeGroups[group].map(name => `--project=${name}`);
+
+async function runSmokeGroups(command, args, env, webkitFixtures, selectedGroup) {
+  const groupsToRun = selectedGroup ? [selectedGroup] : Object.keys(smokeGroups);
+  const runs = groupsToRun.map(async group => {
     const worker = smokeEnvironment(group, env, webkitFixtures);
-    const result = await runPlaywright(
-      command,
-      [...args, ...projects.map(name => `--project=${name}`)],
-      worker
-    );
+    const result = await runPlaywright(command, [...args, ...projectArgs(group)], worker);
     return {
       ...result,
       report: JSON.parse(readFileSync(worker.PLAYWRIGHT_JSON_OUTPUT_FILE, 'utf8')),
@@ -503,11 +512,20 @@ const inventoryFor = ids => ({
   files: new Set(ids.map(id => id.split(' › ')[1])).size,
   tests: ids.length,
 });
+function smokeInventory(group, setup) {
+  const projects = [setup, ...smokeGroups[group]];
+  return inventoryFor(
+    expectedTestIds.filter(id => projects.some(name => id.startsWith(`[${name}]`)))
+  );
+}
+
 // playwright.ci.config.ts renames the smoke projects for the full suite.
 const fullProject = name =>
   name === 'mobile-webkit-smoke' ? 'authenticated-webkit-full' : name.replace(/-smoke$/, '-full');
 const managedInventory = {
   smoke: inventoryFor(expectedTestIds),
+  chromium: smokeInventory('chromium', 'setup'),
+  webkit: smokeInventory('webkit', 'setup-webkit'),
   full: inventoryFor(
     expectedTestIds
       .filter(id => !id.startsWith('[setup-webkit]'))
@@ -836,9 +854,11 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
     const playwrightEnv = captureExamples
       ? withoutQaSuperuser(env)
       : deletionPlaywrightEnvironment(env);
+    const inventory = harness.smokeGroup ?? harness.suite;
+    const filters = harness.smokeGroup ? projectArgs(harness.smokeGroup) : playwrightArgs;
     const listResult = runSync({
       command: pnpm,
-      args: [...basePlaywrightArgs, ...playwrightArgs, '--list'],
+      args: [...basePlaywrightArgs, ...filters, '--list'],
       env: playwrightEnv,
       logPath: path.join(logsDir, 'playwright-list.log'),
       label: 'Playwright inventory preflight',
@@ -847,14 +867,15 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
     listedTestCount =
       harness.suite === 'legacy'
         ? parseListedTestCount(listedOutput)
-        : parseListedInventory(listedOutput, harness.suite).tests;
+        : parseListedInventory(listedOutput, inventory).tests;
 
     const run = harness.suite === 'smoke' ? runSmokeGroups : runPlaywright;
     const result = await run(
       pnpm,
       [...basePlaywrightArgs, ...playwrightArgs, '--retries=0'],
       playwrightEnv,
-      webkitFixtures
+      webkitFixtures,
+      harness.smokeGroup
     );
     exitStatus = result.status ?? 1;
     if (exitStatus !== 0) failure = `Playwright failed with status ${exitStatus}.`;
@@ -866,7 +887,7 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
         }
         managedResults = validateManagedPlaywrightReport(
           JSON.parse(readFileSync(structuredReportPath, 'utf8')),
-          harness.suite
+          inventory
         );
       } catch (error) {
         exitStatus = 1;
@@ -893,7 +914,7 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
       listedTestCount,
       logsDir,
       pbUrl,
-      playwrightArgs,
+      playwrightArgs: harness.smokeGroup ? [`--smoke-group=${harness.smokeGroup}`] : playwrightArgs,
       results: managedResults,
       reportPath,
       runDir,

@@ -22,9 +22,17 @@ it('schedules both smoke groups in the required CI matrix', () => {
 
 it('requires every assigned test including the correct login in each smoke report', () => {
   for (const group of ['chromium', 'webkit']) {
-    const assigned = ids.filter(id => id.startsWith('[setup]') ? group === 'chromium' : id.split(']')[0].includes(group));
+    const assigned = ids.filter(id =>
+      id.startsWith('[setup]') ? group === 'chromium' : id.split(']')[0].includes(group)
+    );
     assertManagedTestIds(assigned, group, 'report');
     const login = assigned.find(id => id.startsWith('[setup'));
-    expect(() => assertManagedTestIds(assigned.filter(id => id !== login), group, 'report')).toThrow(`missing: ${login}`);
+    expect(() =>
+      assertManagedTestIds(
+        assigned.filter(id => id !== login),
+        group,
+        'report'
+      )
+    ).toThrow(`missing: ${login}`);
   }
 });

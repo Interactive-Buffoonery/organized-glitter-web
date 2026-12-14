@@ -82,8 +82,10 @@ export function parseArgs(argv) {
   }
   if (!base) throw new Error('Local validation requires an explicit --base=<git-ref>.');
   if (!profiles.has(profile)) throw new Error(`Unknown validation profile: ${profile}`);
+  const smokeGroup = phase?.match(/^browser-smoke-(chromium|webkit)$/)?.[1];
+  if (smokeGroup) phase = 'browser-smoke';
   buildPhasePlan(profile, phase);
-  return { base, profile, phase };
+  return { base, profile, phase, smokeGroup };
 }
 
 const run = (command, args, options = {}) => {
@@ -342,7 +344,7 @@ export function runAdvisoryNativeReport(base, runDir, runFn = run, env = process
 }
 
 export function runLocalValidation(argv = process.argv.slice(2)) {
-  const { base, profile, phase: selectedPhase } = parseArgs(argv);
+  const { base, profile, phase: selectedPhase, smokeGroup } = parseArgs(argv);
   const runId = `${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}-${profile}`;
   const runDir = path.join(summaryRoot, runId);
   const summaryPath = path.join(runDir, 'summary.json');
@@ -351,7 +353,7 @@ export function runLocalValidation(argv = process.argv.slice(2)) {
   const summary = {
     schemaVersion: 1,
     profile,
-    selectedPhase,
+    selectedPhase: smokeGroup ? `browser-smoke-${smokeGroup}` : selectedPhase,
     runId,
     startedAt: new Date().toISOString(),
     outcome: 'running',
@@ -417,7 +419,8 @@ export function runLocalValidation(argv = process.argv.slice(2)) {
     process.stdout.write(`\n[local-validation] ${name}: pnpm ${script}\n`);
     let result;
     try {
-      result = run(pnpm, [script], {
+      const args = smokeGroup ? [script, `--smoke-group=${smokeGroup}`] : [script];
+      result = run(pnpm, args, {
         env: environmentForPhase(name, repository.base.sha, process.env, repository.head.commit),
         stdio: 'inherit',
         encoding: undefined,

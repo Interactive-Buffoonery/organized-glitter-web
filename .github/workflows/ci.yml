@@ -189,7 +189,9 @@ jobs:
       matrix:
         phase:
           - built-app
-          - browser-smoke
+          - browser-smoke # Temporary control for the split-run benchmark
+          - browser-smoke-chromium
+          - browser-smoke-webkit
           - protected-file-browser
           - blog-browser
     needs: [scope, browser-image]

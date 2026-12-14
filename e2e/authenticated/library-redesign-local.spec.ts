@@ -39,6 +39,20 @@ for (const width of [1440, 390]) {
           await expect(page.getByRole('dialog')).toBeHidden();
         }
         if (width < 1024) {
+          const view = page.getByRole('button', { name: /^Sort & view/ });
+          await view.click();
+          const columns = (count: number) => page.getByRole('button', { name: count + ' across' });
+          await expect(columns(craft === 'diamond' ? 3 : 2)).toHaveAttribute(
+            'aria-pressed',
+            'true'
+          );
+          await columns(4).click();
+          await page.getByRole('button', { name: 'Done', exact: true }).click();
+          await page.reload();
+          await view.click();
+          await expect(columns(4)).toHaveAttribute('aria-pressed', 'true');
+          await columns(craft === 'diamond' ? 3 : 2).click();
+          await page.getByRole('button', { name: 'Done', exact: true }).click();
           const status = page.getByRole(craft === 'diamond' ? 'combobox' : 'button', {
             name: /^Status:/,
           });

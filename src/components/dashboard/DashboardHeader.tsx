@@ -7,7 +7,6 @@ import SearchProjects from '@/components/dashboard/SearchProjects';
 import SortSheet from '@/components/dashboard/SortSheet';
 import DashboardFilterSheet from '@/components/dashboard/DashboardFilterSheet';
 import DashboardQuickViews from '@/components/dashboard/DashboardQuickViews';
-import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
 import { cn } from '@/lib/utils';
 import { AnalyticsEvent } from '@/services/analytics-events';
@@ -31,7 +30,7 @@ const DashboardHeader = ({
   showCreateButton = true,
 }: DashboardHeaderProps) => {
   const { filters, searchDraftResetVersion } = useFilters();
-  const { updateSearch, updateViewType } = useFilterHelpers();
+  const { updateSearch, updateSearchAllFields } = useFilterHelpers();
   const posthog = usePostHog();
   const previousSearchRef = useRef(filters.searchTerm);
   const [isSortSheetOpen, setIsSortSheetOpen] = useState(false);
@@ -53,7 +52,6 @@ const DashboardHeader = ({
       !filters.includeMiniKits ||
       filters.includeDestashed ||
       filters.includeArchived ||
-      filters.searchAllFields ||
       filters.selectedTags.length > 0,
     [filters]
   );
@@ -71,44 +69,36 @@ const DashboardHeader = ({
     });
   }, [filters.searchTerm, hasNonSearchFilters, posthog]);
 
+  const search = (
+    <SearchProjects
+      searchAllFields={filters.searchAllFields}
+      onScopeChange={updateSearchAllFields}
+      searchTerm={filters.searchTerm}
+      resetVersion={searchDraftResetVersion}
+      onSearchChange={updateSearch}
+      isPending={isSearchPending}
+    />
+  );
+
   return (
     <div data-library-controls="" className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 lg:hidden">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <SearchProjects
-              compact
-              searchTerm={filters.searchTerm}
-              resetVersion={searchDraftResetVersion}
-              onSearchChange={updateSearch}
-              isPending={isSearchPending}
-            />
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-touch"
-            className="shrink-0"
-            onClick={() => setIsSortSheetOpen(true)}
-            aria-label={`Sort projects. Current sort: ${currentSortOption.label}`}
-          >
-            <ArrowUpDown className="size-5" />
-          </Button>
+        {search}
+        <div className="grid grid-cols-2 gap-2">
           <DashboardFilterSheet
             totalItems={totalItems}
             totalItemsIsEstimate={totalItemsIsEstimate}
             isLoadingProjects={isLoadingProjects}
           />
-        </div>
-        <div className="flex items-center gap-2">
-          <LibraryViewToggle
-            activeView={filters.viewType}
-            onViewChange={nextView => {
-              updateViewType(nextView);
-              posthog.capture(AnalyticsEvent.DASHBOARD_VIEW_TOGGLED, { to: nextView });
-            }}
-          />
-          <DashboardQuickViews compact />
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 shrink-0 px-2 text-sm max-[360px]:text-xs"
+            onClick={() => setIsSortSheetOpen(true)}
+            aria-label={`Sort & view. Current sort: ${currentSortOption.label}`}
+          >
+            Sort &amp; view
+          </Button>
         </div>
       </div>
 
@@ -122,14 +112,7 @@ const DashboardHeader = ({
         )}
 
         <div className={cn('flex flex-wrap items-center gap-3', showPageTitle && 'mt-4')}>
-          <div className="w-full max-w-md xl:w-auto xl:min-w-[16rem] xl:flex-1">
-            <SearchProjects
-              searchTerm={filters.searchTerm}
-              resetVersion={searchDraftResetVersion}
-              onSearchChange={updateSearch}
-              isPending={isSearchPending}
-            />
-          </div>
+          <div className="w-full max-w-md xl:w-auto xl:min-w-[19rem] xl:flex-1">{search}</div>
 
           <Button
             type="button"

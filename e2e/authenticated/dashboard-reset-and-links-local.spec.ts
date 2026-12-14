@@ -13,7 +13,7 @@ test('clears diamond filters from the empty state while keeping the search and s
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(
-    '/dashboard?search=No+matching+project&sort=kit_name&dir=asc&searchAllFields=true'
+    '/dashboard?search=No+matching+project&sort=kit_name&dir=asc&searchAllFields=true&includeArchived=true'
   );
 
   const emptyState = page.locator('section').filter({
@@ -22,13 +22,16 @@ test('clears diamond filters from the empty state while keeping the search and s
   const clear = emptyState.getByRole('button', { name: 'Clear filters' });
   await clear.click();
   await expect(clear).toBeHidden();
-  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toHaveValue(
+  await expect(page.getByRole('textbox', { name: 'Search projects' })).toHaveValue(
     'No matching project'
   );
   await expect(page).toHaveURL(/[?&]sort=kit_name/);
   await expect(page).toHaveURL(/[?&]dir=asc/);
-  await expect(page).not.toHaveURL(/[?&]searchAllFields=/);
-  await expect(page.getByText('No projects match “No matching project”.')).toBeVisible();
+  await expect(page).toHaveURL(/[?&]searchAllFields=true/);
+  await expect(page).not.toHaveURL(/[?&]includeArchived=/);
+  await expect(
+    page.getByText('No projects match “No matching project” in titles, notes and kit links.')
+  ).toBeVisible();
 });
 
 for (const craft of ['diamond', 'coloring'] as const) {
@@ -49,10 +52,9 @@ for (const craft of ['diamond', 'coloring'] as const) {
       const mobile = width === 390;
       const search = coloring
         ? page.getByRole('searchbox', { name: 'Search coloring books' })
-        : page.getByRole('textbox', { name: 'Search project titles' });
+        : page.getByRole('textbox', { name: 'Search projects' });
       const term = coloring ? 'Local Garden' : 'Local Active Kit';
-      const filterName = coloring ? 'Archived books' : 'Search notes and kit links (slower)';
-      const filterParam = coloring ? 'includeArchived' : 'searchAllFields';
+      const filterName = coloring ? 'Archived books' : 'Archived kits';
       const sortField = coloring ? 'title' : 'kit_name';
       await page.goto(`/dashboard?${coloring ? 'craft=coloring&' : ''}sort=${sortField}&dir=asc`);
       await expect(search).toBeVisible();
@@ -61,6 +63,15 @@ for (const craft of ['diamond', 'coloring'] as const) {
       await expect(page).toHaveURL(new RegExp(`[?&]${coloring ? 'q' : 'search'}=`));
       await expect(page.getByRole('button', { name: /^Clear filters$/i })).toHaveCount(0);
 
+      if (!coloring) {
+        await search.fill('Fake local progress project');
+        await expect(page.getByRole('heading', { name: 'No matching projects' })).toBeVisible();
+        await page.getByRole('combobox', { name: 'Search in: Titles only' }).click();
+        await page.getByRole('option', { name: 'Titles, notes and kit links' }).click();
+        await expect(page).toHaveURL(/[?&]searchAllFields=true/);
+        await expect(search).toHaveValue('Fake local progress project');
+        await expect(page.getByRole('heading', { name: term, exact: true })).toBeVisible();
+      }
       if (mobile) {
         await page.getByRole('button', { name: /^Open filters(?:\. 0 filters active)?$/i }).click();
       }
@@ -73,16 +84,23 @@ for (const craft of ['diamond', 'coloring'] as const) {
       if (mobile) await expect(reset).toBeDisabled();
       else await expect(reset).toBeHidden();
       await checkbox.check();
-      await expect(page).toHaveURL(new RegExp(`[?&]${filterParam}=true`));
+      await expect(page).toHaveURL(/[?&]includeArchived=true/);
       await reset.click();
       await expect(checkbox).not.toBeChecked();
-      await expect(page).not.toHaveURL(new RegExp(`[?&]${filterParam}=`));
+      await expect(page).not.toHaveURL(/[?&]includeArchived=/);
 
       if (mobile) {
         await expect(reset).toBeDisabled();
         await controls.getByRole('button', { name: 'Close filters', exact: true }).last().click();
       } else {
         await expect(reset).toBeHidden();
+      }
+      if (!coloring) {
+        await page.getByRole('combobox', { name: 'Search in: Titles + more' }).click();
+        await page.getByRole('option', { name: 'Titles only' }).click();
+        await expect(page).not.toHaveURL(/[?&]searchAllFields=/);
+        await expect(page.getByRole('heading', { name: 'No matching projects' })).toBeVisible();
+        await search.fill(term);
       }
       await expect(search).toHaveValue(term);
       await expect(page).toHaveURL(new RegExp(`[?&]sort=${sortField}`));
@@ -247,7 +265,7 @@ test('opens Library at the top and restores history across reload', async ({ pag
     .getByRole('navigation', { name: 'Primary navigation' })
     .getByRole('link', { name: 'Library' })
     .click();
-  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search projects' })).toBeVisible();
   await expect.poll(scrollY).toBe(0);
   await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
   await expect.poll(scrollY).toBeGreaterThan(100);
@@ -266,7 +284,7 @@ test('opens Library at the top and restores history across reload', async ({ pag
   } finally {
     settings.resolve();
   }
-  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search projects' })).toBeVisible();
   await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
   const stats = Promise.withResolvers<void>();
   const chartRequest = page.waitForRequest('**/api/stats/completions?*');
@@ -365,6 +383,10 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'grid'));
     const library = '/dashboard?status=completed&sort=kit_name&dir=asc';
     await page.goto(library);
+    await page.getByRole('button', { name: /^Sort & view/ }).click();
+    await page.getByRole('button', { name: '1 across', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
     const card = page.getByRole('button', { name: /Open project History kit D/ });
     await card.evaluate(element =>
       element.scrollIntoView({ block: 'center', behavior: 'instant' })

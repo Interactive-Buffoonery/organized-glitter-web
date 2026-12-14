@@ -44,11 +44,4 @@ describe('DashboardFilters', () => {
     expect(screen.queryByLabelText('Archived kits')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Mini kits')).toBeInTheDocument();
   });
-
-  it('labels the slower search without separate helper text', () => {
-    renderWithStatus('everything');
-
-    expect(screen.getByLabelText('Search notes and kit links (slower)')).toBeInTheDocument();
-    expect(screen.queryByText(/Searches may take longer/)).not.toBeInTheDocument();
-  });
 });

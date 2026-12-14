@@ -37,7 +37,7 @@ describe('getActiveFilterResetPatch', () => {
     expect(next.includeDestashed).toBe(false);
     expect(next.includeArchived).toBe(false);
     expect(next.searchTerm).toBe('aurora');
-    expect(next.searchAllFields).toBe(false);
+    expect(next.searchAllFields).toBe(true);
     expect(next.selectedTags).toEqual([]);
 
     expect(next.sortField).toBe('company');
@@ -61,7 +61,7 @@ describe('dashboard filter panel search scope', () => {
     ).toBe(0);
   });
 
-  it('counts broader search and excludes search text from the filter panel', () => {
+  it('keeps the search term and scope outside the filter panel', () => {
     const summary = getDashboardFilterSummary({
       ...getDefaultFilters(),
       searchTerm: 'garden',
@@ -70,7 +70,7 @@ describe('dashboard filter panel search scope', () => {
     expect(getDashboardFilterSummary({ ...getDefaultFilters(), searchTerm: 'garden' }).count).toBe(
       0
     );
-    expect(summary.count).toBe(1);
-    expect(summary.triggerLabel).toBe('Open filters. 1 filter active');
+    expect(summary.count).toBe(0);
+    expect(summary.triggerLabel).toBe('Open filters. 0 filters active');
   });
 });

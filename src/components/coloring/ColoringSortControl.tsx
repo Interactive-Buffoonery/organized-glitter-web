@@ -1,3 +1,4 @@
+import { GridPicker, useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useState } from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ export function ColoringSortControl({
   direction: ColoringSortDirection;
   onChange: (field: ColoringSortField, direction: ColoringSortDirection) => void;
 }) {
+  const panel = useLibraryPanel('sort');
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const label = `${options.find(option => option.value === field)?.label} (${direction === 'asc' ? 'ascending' : 'descending'})`;
@@ -29,7 +31,7 @@ export function ColoringSortControl({
     <div
       role="group"
       aria-label="Sort coloring books"
-      className="min-h-0 flex-1 overflow-y-auto p-4"
+      className="p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
     >
       {options.map(option => (
         <section key={option.value} className="mb-4">
@@ -64,20 +66,36 @@ export function ColoringSortControl({
         type="button"
         variant="outline"
         size="sm"
-        className="min-h-11"
+        className="min-h-11 max-[360px]:text-xs max-lg:px-2"
         onClick={() => setOpen(true)}
-        aria-label={`Sort coloring books. Current sort: ${label}`}
+        aria-label={`${isMobile ? 'Sort & view' : 'Sort coloring books'}. Current sort: ${label}`}
       >
-        <ArrowUpDown className="size-4" aria-hidden="true" />
-        <span className="text-muted-foreground">
-          Sort<span className="hidden sm:inline">:</span>
-        </span>
-        <span className="hidden sm:inline">{label}</span>
+        {isMobile ? (
+          'Sort & view'
+        ) : (
+          <>
+            <ArrowUpDown className="size-4" aria-hidden="true" />
+            <span className="text-muted-foreground">
+              Sort<span className="hidden sm:inline">:</span>
+            </span>
+            <span className="hidden sm:inline">{label}</span>
+          </>
+        )}
       </Button>
       {isMobile ? (
-        <Drawer open={open} onOpenChange={setOpen}>
-          <DrawerContent className="h-[70dvh]">
-            <DrawerTitle className="px-4 pt-4">Sort books</DrawerTitle>
+        <Drawer direction={panel.direction} open={open} onOpenChange={setOpen}>
+          <DrawerContent className={panel.className}>
+            <div className="flex items-center justify-between px-4">
+              <DrawerTitle>Sort &amp; view</DrawerTitle>
+              <button
+                type="button"
+                className="min-h-11 px-2 font-semibold"
+                onClick={() => setOpen(false)}
+              >
+                Done
+              </button>
+            </div>
+            <GridPicker />
             <DrawerDescription className="px-4">Choose how books are ordered</DrawerDescription>
             {choices}
           </DrawerContent>

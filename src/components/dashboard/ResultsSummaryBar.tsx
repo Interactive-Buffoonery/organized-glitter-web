@@ -29,7 +29,10 @@ const ResultsSummaryBar = ({
 
   return (
     <div
-      className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b text-sm max-lg:min-h-11 lg:pb-3"
+      className={cn(
+        'text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b text-sm max-lg:min-h-11 lg:pb-3',
+        !activeFilterCount && 'max-lg:sr-only'
+      )}
       role="status"
       aria-live="polite"
     >

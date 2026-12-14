@@ -1,7 +1,12 @@
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { ProjectType } from '@/types/project';
-import { formatKitCardDate, formatKitMetadata } from '@/components/shared/libraryPresentation';
+import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
+import {
+  formatLibraryDate,
+  formatKitCardDate,
+  formatKitMetadata,
+} from '@/components/shared/libraryPresentation';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import ProjectThumbnail from './ProjectThumbnail';
@@ -10,14 +15,31 @@ interface ProjectGridCardProps {
   project: ProjectType;
   onClick?: () => void;
   onNavigate?: (projectId: string) => void;
+  compactColumns?: number;
+  compactSort?: DashboardValidSortField;
   skipImageLoading?: boolean;
   isRecentlyEdited?: boolean;
+}
+
+function getSortDate(project: ProjectType, field: DashboardValidSortField) {
+  switch (field) {
+    case 'date_purchased':
+      return project.datePurchased;
+    case 'date_received':
+      return project.dateReceived;
+    case 'date_started':
+      return project.dateStarted;
+    case 'date_finished':
+      return project.dateCompleted;
+  }
 }
 
 const ProjectGridCardComponent = ({
   project,
   onClick,
   onNavigate,
+  compactColumns,
+  compactSort,
   skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectGridCardProps) => {
@@ -32,6 +54,7 @@ const ProjectGridCardComponent = ({
 
   const metadata = formatKitMetadata(project);
   const cardDate = formatKitCardDate(project);
+  const sortDate = compactSort && getSortDate(project, compactSort);
 
   return (
     <button
@@ -54,22 +77,34 @@ const ProjectGridCardComponent = ({
         />
       </div>
 
-      <div className="w-full min-w-0 p-3">
-        <div className="space-y-2">
-          <div className="flex min-h-9 items-start">
-            <h3 className="group-hover:text-link line-clamp-2 text-sm leading-tight font-semibold transition-colors duration-200">
+      <div className={cn('w-full min-w-0', compactColumns ? 'px-1.5 py-2' : 'p-3')}>
+        <div className={compactColumns ? 'space-y-1' : 'space-y-2'}>
+          <div className={cn('flex items-start', !compactColumns && 'min-h-9')}>
+            <h3
+              className={cn(
+                'group-hover:text-link leading-tight font-semibold transition-colors duration-200',
+                compactColumns ? 'line-clamp-2 text-[13px] wrap-anywhere' : 'line-clamp-2 text-sm'
+              )}
+            >
               {project.title}
             </h3>
           </div>
 
-          <p
-            data-testid="grid-metadata-line"
-            className="text-muted-foreground h-5 truncate text-xs"
-          >
-            {metadata}
-          </p>
+          {(!compactColumns || compactColumns <= 2) && (
+            <p
+              data-testid="grid-metadata-line"
+              className="text-muted-foreground h-5 truncate text-xs"
+            >
+              {metadata}
+            </p>
+          )}
 
-          <div className="flex flex-col items-start gap-2">
+          {sortDate && (
+            <p className="text-muted-foreground text-xs wrap-anywhere">
+              {formatLibraryDate(sortDate)}
+            </p>
+          )}
+          <div className={compactColumns ? 'sr-only' : 'flex flex-col items-start gap-2'}>
             <StatusPill
               label={PROJECT_FILTER_STATUS_LABEL[project.status]}
               dotClassName={PROJECT_STATUS_DOT[project.status]}

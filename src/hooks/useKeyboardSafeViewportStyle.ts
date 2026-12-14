@@ -6,11 +6,12 @@ type KeyboardSafeViewportGeometry = {
   offsetTop: number;
 };
 
-const fallbackKeyboardSafeViewportStyle: CSSProperties = {
-  bottom: '0px',
-  height: '100dvh',
-  maxHeight: '100dvh',
-};
+function drawerStyle(height: string, bottom = '0px'): CSSProperties {
+  const safeHeight = `calc(${height} - var(--safe-top, 0px))`;
+  return { bottom, height: safeHeight, maxHeight: safeHeight };
+}
+
+const fallbackKeyboardSafeViewportStyle = drawerStyle('100dvh');
 
 const toPixels = (value: number) => `${Math.max(0, value)}px`;
 
@@ -23,11 +24,7 @@ export const getKeyboardSafeViewportStyle = (
 
   const bottomInset = geometry.layoutHeight - geometry.visualHeight - geometry.offsetTop;
 
-  return {
-    bottom: toPixels(bottomInset),
-    height: toPixels(geometry.visualHeight),
-    maxHeight: toPixels(geometry.visualHeight),
-  };
+  return drawerStyle(toPixels(geometry.visualHeight), toPixels(bottomInset));
 };
 
 const subscribeToViewport = (onChange: () => void) => {

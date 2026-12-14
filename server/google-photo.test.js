@@ -38,7 +38,7 @@ it('returns just the selected image without caching or exposing its temporary UR
   const result = await googlePhoto(request());
   expect(fetch).toHaveBeenLastCalledWith(
     'https://lh3.googleusercontent.com/p/private=w2048-h2048',
-    expect.objectContaining({ headers: { Authorization: 'Bearer example' }, redirect: 'error' })
+    expect.objectContaining({ headers: { Authorization: 'Bearer example' }, redirect: 'manual' })
   );
   expect(result.headers.get('Cache-Control')).toBe('no-store');
   expect(await result.text()).toBe('image bytes');

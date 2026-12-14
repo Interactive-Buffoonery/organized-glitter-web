@@ -24,7 +24,7 @@ export async function googlePhoto(request) {
   const timer = setTimeout(() => controller.abort(), 30000);
   const options = {
     headers: { Authorization: authorization },
-    redirect: 'error',
+    redirect: 'manual',
     cache: 'no-store',
     signal: controller.signal,
   };

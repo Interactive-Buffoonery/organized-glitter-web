@@ -120,7 +120,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
         </div>
       ) : (
         <CoverDropzone
-          id="project-image-input"
+          id="project-image-trigger"
           inputRef={inputRef}
           onGooglePhoto={onPhoto}
           onFile={handleFile}
@@ -139,6 +139,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
       )}
 
       <input
+        id="project-image-input"
         ref={inputRef}
         type="file"
         data-photo-source=""

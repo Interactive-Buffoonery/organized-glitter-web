@@ -1,4 +1,4 @@
-import { ChevronRight, Heart } from 'lucide-react';
+import { ChevronRight, Download, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { showUserReportDialog } from '@/components/FeedbackDialogStore';
@@ -77,9 +77,10 @@ export function OverviewRightRail({
 
       <Link
         to="/profile?tab=data"
-        className="text-foreground hover:text-primary border-border/60 mt-5 flex min-h-11 items-center justify-between gap-4 border-t pt-4 text-sm font-medium"
+        className="bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-ring mt-5 flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        Import content from other apps and spreadsheets
+        <Download aria-hidden="true" className="size-5 shrink-0" />
+        <span className="flex-1">Import content from other apps and spreadsheets</span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
       </Link>
 

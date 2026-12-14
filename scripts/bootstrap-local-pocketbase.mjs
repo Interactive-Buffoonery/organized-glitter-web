@@ -304,15 +304,19 @@ async function upsertSeedUser(localUrl, token, id, data) {
   return upsertRecord(localUrl, token, 'users', id, profileData);
 }
 
-async function seedFakeData(localUrl, token) {
-  const userId = 'localuser000001';
+async function seedFakeData(localUrl, token, prefix = 'local') {
+  const webkit = prefix === 'wtest';
+  const email = webkit
+    ? 'webkit-local@example.test'
+    : process.env.LOCAL_POCKETBASE_TEST_USER_EMAIL || defaultTestUserEmail;
+  const userId = `${prefix}user000001`;
   const today = new Date().toISOString().slice(0, 10);
 
   await upsertSeedUser(localUrl, token, userId, {
-    email: process.env.LOCAL_POCKETBASE_TEST_USER_EMAIL || defaultTestUserEmail,
+    email,
     password: process.env.LOCAL_POCKETBASE_TEST_USER_PASSWORD || defaultTestUserPassword,
     passwordConfirm: process.env.LOCAL_POCKETBASE_TEST_USER_PASSWORD || defaultTestUserPassword,
-    username: 'sarah-local',
+    username: webkit ? 'webkit-local' : 'sarah-local',
     verified: true,
     emailVisibility: false,
     beta_tester: true,
@@ -321,36 +325,38 @@ async function seedFakeData(localUrl, token) {
     coloring_walkthrough_seen: true,
   });
 
-  await upsertSeedUser(localUrl, token, 'localuser000002', {
-    email: 'other-local@example.test',
-    password: process.env.LOCAL_POCKETBASE_TEST_USER_PASSWORD || defaultTestUserPassword,
-    passwordConfirm: process.env.LOCAL_POCKETBASE_TEST_USER_PASSWORD || defaultTestUserPassword,
-    username: 'other-local',
-    verified: true,
-    emailVisibility: false,
-    beta_tester: true,
-    timezone: 'America/New_York',
-    theme_preference: 'system',
-    coloring_walkthrough_seen: true,
-  });
+  if (!webkit) {
+    await upsertSeedUser(localUrl, token, 'localuser000002', {
+      email: 'other-local@example.test',
+      password: process.env.LOCAL_POCKETBASE_TEST_USER_PASSWORD || defaultTestUserPassword,
+      passwordConfirm: process.env.LOCAL_POCKETBASE_TEST_USER_PASSWORD || defaultTestUserPassword,
+      username: 'other-local',
+      verified: true,
+      emailVisibility: false,
+      beta_tester: true,
+      timezone: 'America/New_York',
+      theme_preference: 'system',
+      coloring_walkthrough_seen: true,
+    });
+  }
 
-  await upsertRecord(localUrl, token, 'user_dashboard_settings', 'localdashset001', {
+  await upsertRecord(localUrl, token, 'user_dashboard_settings', `${prefix}dashset001`, {
     user: userId,
     vertical_enabled: { diamond_painting: true, coloring_books: true },
   });
 
-  await upsertRecord(localUrl, token, 'companies', 'localcompany001', {
+  await upsertRecord(localUrl, token, 'companies', `${prefix}company001`, {
     user: userId,
     name: 'Local Sparkle Studio',
     website_url: 'https://example.test/local-sparkle',
   });
 
-  await upsertRecord(localUrl, token, 'artists', 'localartist0001', {
+  await upsertRecord(localUrl, token, 'artists', `${prefix}artist0001`, {
     user: userId,
     name: 'Avery Example',
   });
 
-  await upsertRecord(localUrl, token, 'tags', 'localtag0000001', {
+  await upsertRecord(localUrl, token, 'tags', `${prefix}tag0000001`, {
     user: userId,
     name: 'Local Favorite',
     slug: 'local-favorite',
@@ -358,18 +364,18 @@ async function seedFakeData(localUrl, token) {
   });
 
   const projects = [
-    ['localproject001', 'Local Wishlist Kit', 'wishlist'],
-    ['localproject002', 'Local Stash Kit', 'stash'],
-    ['localproject003', 'Local Active Kit', 'progress'],
-    ['localproject004', 'Local Completed Kit', 'completed'],
+    [`${prefix}project001`, 'Local Wishlist Kit', 'wishlist'],
+    [`${prefix}project002`, 'Local Stash Kit', 'stash'],
+    [`${prefix}project003`, 'Local Active Kit', 'progress'],
+    [`${prefix}project004`, 'Local Completed Kit', 'completed'],
   ];
 
   for (const [id, title, status] of projects) {
     await upsertRecord(localUrl, token, 'projects', id, {
       title,
       user: userId,
-      company: 'localcompany001',
-      artist: 'localartist0001',
+      company: `${prefix}company001`,
+      artist: `${prefix}artist0001`,
       status,
       kit_category: 'full',
       drill_shape: 'square',
@@ -380,29 +386,29 @@ async function seedFakeData(localUrl, token) {
     });
   }
 
-  await upsertRecord(localUrl, token, 'project_tags', 'localprojtag001', {
-    project: 'localproject003',
-    tag: 'localtag0000001',
+  await upsertRecord(localUrl, token, 'project_tags', `${prefix}projtag001`, {
+    project: `${prefix}project003`,
+    tag: `${prefix}tag0000001`,
   });
 
-  await upsertRecord(localUrl, token, 'progress_notes', 'localpnote00001', {
-    project: 'localproject003',
+  await upsertRecord(localUrl, token, 'progress_notes', `${prefix}pnote00001`, {
+    project: `${prefix}project003`,
     date: today,
     content: 'Fake local progress note for app testing.',
   });
 
-  await upsertRecord(localUrl, token, 'book_publishers', 'localpub0000001', {
+  await upsertRecord(localUrl, token, 'book_publishers', `${prefix}pub0000001`, {
     user: userId,
     name: 'Local Page Press',
     website_url: 'https://example.test/local-page-press',
   });
 
-  await upsertRecord(localUrl, token, 'book_illustrators', 'localillus00001', {
+  await upsertRecord(localUrl, token, 'book_illustrators', `${prefix}illus00001`, {
     user: userId,
     name: 'Casey Example',
   });
 
-  await upsertRecord(localUrl, token, 'coloring_mediums', 'localmedium0001', {
+  await upsertRecord(localUrl, token, 'coloring_mediums', `${prefix}medium0001`, {
     user: userId,
     name: 'Local Colored Pencils',
     type: 'colored_pencil',
@@ -410,22 +416,24 @@ async function seedFakeData(localUrl, token) {
     color_count: 48,
   });
 
-  await upsertRecord(localUrl, token, 'coloring_mediums', 'foreignmedium01', {
-    user: 'localuser000002',
-    name: 'Foreign Local Marker',
-    type: 'other',
-    brand: 'Other Local User',
-    color_count: 12,
-  });
+  if (!webkit) {
+    await upsertRecord(localUrl, token, 'coloring_mediums', 'foreignmedium01', {
+      user: 'localuser000002',
+      name: 'Foreign Local Marker',
+      type: 'other',
+      brand: 'Other Local User',
+      color_count: 12,
+    });
+  }
 
-  await upsertRecord(localUrl, token, 'coloring_tags', 'localctag000001', {
+  await upsertRecord(localUrl, token, 'coloring_tags', `${prefix}ctag000001`, {
     user: userId,
     name: 'Relaxing',
     slug: 'relaxing',
     color: '#14b8a6',
   });
 
-  await upsertRecord(localUrl, token, 'coloring_books', 'localcbook00001', {
+  await upsertRecord(localUrl, token, 'coloring_books', `${prefix}cbook00001`, {
     user: userId,
     title: 'Local Garden Coloring Book',
     series: 'Local Test Library',
@@ -433,8 +441,8 @@ async function seedFakeData(localUrl, token) {
     is_mystery: true,
     status: 'in_progress',
     total_pages: 40,
-    publisher: 'localpub0000001',
-    illustrator: 'localillus00001',
+    publisher: `${prefix}pub0000001`,
+    illustrator: `${prefix}illus00001`,
     completed_pages: 1,
     completion_percentage: 3,
     last_activity_at: today,
@@ -447,7 +455,7 @@ async function seedFakeData(localUrl, token) {
     localUrl,
     token,
     'coloring_pages',
-    'book = "localcbook00001" && page_number = 1'
+    `book = "${prefix}cbook00001" && page_number = 1`
   );
 
   if (!localColoringPage) {
@@ -461,29 +469,29 @@ async function seedFakeData(localUrl, token) {
     started_at: today,
   });
 
-  await upsertRecord(localUrl, token, 'coloring_book_tags', 'localcbtag00001', {
-    book: 'localcbook00001',
-    tag: 'localctag000001',
+  await upsertRecord(localUrl, token, 'coloring_book_tags', `${prefix}cbtag00001`, {
+    book: `${prefix}cbook00001`,
+    tag: `${prefix}ctag000001`,
   });
 
-  await upsertRecord(localUrl, token, 'coloring_page_progress_notes', 'localcpnote0001', {
+  await upsertRecord(localUrl, token, 'coloring_page_progress_notes', `${prefix}cpnote0001`, {
     user: userId,
     page: localColoringPage.id,
     date: today,
     content: 'Fake local coloring note.',
   });
 
-  await upsertRecord(localUrl, token, 'randomizer_spins', 'localspin000001', {
+  await upsertRecord(localUrl, token, 'randomizer_spins', `${prefix}spin000001`, {
     user: userId,
-    project: 'localproject003',
+    project: `${prefix}project003`,
     project_title: 'Local Active Kit',
     project_company: 'Local Sparkle Studio',
     project_artist: 'Avery Example',
     spun_at: today,
     selected_count: 2,
     selected_projects: [
-      { id: 'localproject002', title: 'Local Stash Kit' },
-      { id: 'localproject003', title: 'Local Active Kit' },
+      { id: `${prefix}project002`, title: 'Local Stash Kit' },
+      { id: `${prefix}project003`, title: 'Local Active Kit' },
     ],
     metadata: { source: 'local-bootstrap', fake: true },
   });
@@ -491,9 +499,9 @@ async function seedFakeData(localUrl, token) {
   console.log(
     [
       'Seeded fake local records.',
-      `Test user: ${process.env.LOCAL_POCKETBASE_TEST_USER_EMAIL || defaultTestUserEmail}`,
-      `Fixture project: localproject003`,
-      `Fixture coloring book: localcbook00001`,
+      `Test user: ${email}`,
+      `Fixture project: ${prefix}project003`,
+      `Fixture coloring book: ${prefix}cbook00001`,
       `Fixture coloring page: ${localColoringPage.id}`,
     ].join('\n')
   );
@@ -530,6 +538,7 @@ async function main() {
 
     if (shouldSeed) {
       await seedFakeData(localUrl, token);
+      if (args.has('--seed-webkit')) await seedFakeData(localUrl, token, 'wtest');
       if (shouldSeedExamples) {
         const client = new PocketBase(localUrl);
         client.authStore.save(token);

@@ -1,5 +1,6 @@
 ---
 import ReaderForm from '../components/ReaderForm.astro';
+import Sparkle from '../components/Sparkle.astro';
 import Subscribe from '../components/Subscribe.astro';
 import BlogLayout from '../layouts/BlogLayout.astro';
 import { formatEditorialDate } from '../lib/dates.mjs';
@@ -40,6 +41,7 @@ const isSupportPage = !post.publishedAt;
         </figure>
       )}
       <div class="post-content" set:html={post.html} />
+      {post.publishedAt && <Sparkle postId={post.id} />}
       {!isSupportPage && <a class="back-link post-end-link" href="/updates/">All updates</a>}
     </article>
     {post.publishedAt && <ReaderForm post={post} />}

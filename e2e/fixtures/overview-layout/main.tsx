@@ -4,7 +4,6 @@ import { OverviewActivityRow } from '../../../src/components/overview/OverviewAc
 import { OverviewActivityList } from '../../../src/components/overview/OverviewActivityList';
 import type { OverviewFeedItem } from '../../../src/services/pocketbase/overview.service';
 import '../../../src/index.css';
-import '@fontsource-variable/karla/index.css';
 
 const items: OverviewFeedItem[] = [
   'Page 1 / NASA: The Universe in Color and Beyond',

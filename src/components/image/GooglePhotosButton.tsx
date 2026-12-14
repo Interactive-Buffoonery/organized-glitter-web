@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,15 +17,26 @@ import { useGooglePhotosPreference } from '@/hooks/useGooglePhotosPreference';
 type Props = {
   disabled?: boolean;
   onPhoto: (file: File) => void;
-  progressNote?: boolean;
+  compression?: 'progress' | 'cover';
+  children?: (start?: () => void) => ReactNode;
 };
 
 export function GooglePhotosButton(props: Props) {
   const { key, clientId, enabled } = useGooglePhotosPreference();
-  return enabled ? <Picker key={key} clientId={clientId} {...props} /> : null;
+  return enabled ? (
+    <Picker key={key} clientId={clientId} {...props} />
+  ) : (
+    (props.children?.() ?? null)
+  );
 }
 
-function Picker({ disabled, onPhoto, progressNote, clientId }: Props & { clientId: string }) {
+function Picker({
+  children,
+  disabled,
+  onPhoto,
+  compression,
+  clientId,
+}: Props & { clientId: string }) {
   const [step, setStep] = useState<
     'closed' | 'loading' | 'ready' | 'authorizing' | 'picking' | 'error'
   >('closed');
@@ -42,6 +53,7 @@ function Picker({ disabled, onPhoto, progressNote, clientId }: Props & { clientI
   }
 
   async function start() {
+    if (disabled) return;
     const controller = new AbortController();
     attempt.current = controller;
     setStep('loading');
@@ -68,7 +80,9 @@ function Picker({ disabled, onPhoto, progressNote, clientId }: Props & { clientI
       });
       signal.throwIfAborted();
       const file =
-        photo.size > (progressNote ? 3 : 5) * 1024 * 1024 ? await compressUserImage(photo) : photo;
+        compression && photo.size > (compression === 'progress' ? 3 : 5) * 1024 * 1024
+          ? await compressUserImage(photo)
+          : photo;
       if (signal.aborted) return;
       close();
       onPhoto(file);
@@ -86,18 +100,22 @@ function Picker({ disabled, onPhoto, progressNote, clientId }: Props & { clientI
 
   return (
     <Dialog open={step !== 'closed'} onOpenChange={open => (open ? void start() : close())}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" disabled={disabled} className="min-h-11">
-          Google Photos
-        </Button>
-      </DialogTrigger>
+      {children ? (
+        children(() => void start())
+      ) : (
+        <DialogTrigger asChild>
+          <Button type="button" variant="outline" disabled={disabled} className="min-h-11">
+            Google Photos
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Choose from Google Photos</DialogTitle>
           <DialogDescription>
             {step === 'picking'
               ? 'Choose one photo in the new tab, then select Done to return here.'
-              : 'Organized Glitter downloads only the photo you choose. Saving attaches a copy to your project. The original stays in Google Photos.'}
+              : 'Organized Glitter downloads only the photo you choose. Saving or sending it creates a copy in Organized Glitter. The original stays in Google Photos.'}
           </DialogDescription>
         </DialogHeader>
         {step === 'error' && (

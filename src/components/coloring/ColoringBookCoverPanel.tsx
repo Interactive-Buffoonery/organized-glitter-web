@@ -1,14 +1,10 @@
-import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
-import type { ChangeEvent } from 'react';
+import { useRef, type ChangeEvent } from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Scissors, X } from 'lucide-react';
 import { CoverDropzone } from '@/components/image/CoverDropzone';
 import { dispatchSyntheticChange } from '@/components/projects/form-sections/dispatchSyntheticChange';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { buttonVariants } from '@/components/ui/variants';
-import { cn } from '@/lib/utils';
 import { Section } from './ColoringBookFormPrimitives';
 
 interface ColoringBookCoverPanelProps {
@@ -28,12 +24,10 @@ export function ColoringBookCoverPanel({
   onCropImage,
   cropLoading,
 }: ColoringBookCoverPanelProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <Section label="Cover" flush="lg">
       <div className="space-y-2">
-        <Label htmlFor="coloring-cover" className="sr-only">
-          Cover image
-        </Label>
         {previewUrl ? (
           <div className="space-y-3">
             <div className="relative overflow-hidden rounded-lg border">
@@ -68,38 +62,40 @@ export function ColoringBookCoverPanel({
                 </Button>
               </div>
             </div>
-            <Label
-              htmlFor="coloring-cover"
-              aria-disabled={isSubmitting}
-              className={cn(
-                buttonVariants({ variant: 'glass', size: 'sm' }),
-                'min-h-11 w-full cursor-pointer justify-center',
-                isSubmitting && 'pointer-events-none opacity-60'
-              )}
+            <PhotoSourceMenu
+              googleCompression="cover"
+              inputRef={inputRef}
+              disabled={isSubmitting || cropLoading}
             >
-              Replace cover image
-            </Label>
+              <Button
+                type="button"
+                variant="glass"
+                size="sm"
+                className="min-h-11 w-full"
+                disabled={isSubmitting || cropLoading}
+              >
+                Replace cover image
+              </Button>
+            </PhotoSourceMenu>
           </div>
         ) : (
           <CoverDropzone
-            htmlFor="coloring-cover"
+            inputRef={inputRef}
             onFile={file => dispatchSyntheticChange(file, onFileChange)}
-            disabled={isSubmitting}
+            disabled={isSubmitting || cropLoading}
             className="aspect-[3/4] px-4"
           />
         )}
-        <GooglePhotosButton
-          disabled={isSubmitting || cropLoading}
-          onPhoto={file => dispatchSyntheticChange(file, onFileChange)}
-        />
-        <Input
-          id="coloring-cover"
+        <input
+          ref={inputRef}
+          aria-label="Cover image"
+          tabIndex={-1}
           type="file"
           data-photo-source=""
           accept="image/*"
           onChange={onFileChange}
-          disabled={isSubmitting}
-          className="sr-only !h-px !w-px !border-0 !p-0"
+          disabled={isSubmitting || cropLoading}
+          hidden
         />
       </div>
     </Section>

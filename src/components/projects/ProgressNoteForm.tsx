@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react';
-import { Camera, CalendarDays, Image as ImageIcon, ChevronDown } from 'lucide-react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
+import { CalendarDays, Image as ImageIcon, ChevronDown } from 'lucide-react';
 
-import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { Textarea } from '@/components/ui/textarea';
 import { DateField } from '@/components/ui/date-field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -70,10 +70,6 @@ const ProgressNoteForm = ({
     />
   );
 
-  const googlePhotos = (
-    <GooglePhotosButton progressNote disabled={areInputsDisabled} onPhoto={previewPhoto} />
-  );
-
   const formFields = (
     <>
       <DateInput
@@ -87,6 +83,7 @@ const ProgressNoteForm = ({
         imageFile={imageFile}
         statusText={imageAnnouncement}
         onChange={handleImageChange}
+        onGooglePhoto={previewPhoto}
         onClearImage={handleClearImage}
         isCompressing={isCompressing}
         compressionProgress={compressionProgress}
@@ -95,7 +92,6 @@ const ProgressNoteForm = ({
         onCropImage={handleOpenCropDialog}
       />
 
-      {googlePhotos}
       {cropDialog}
 
       <div className="space-y-2">
@@ -158,6 +154,7 @@ const ProgressNoteForm = ({
             imageFile={imageFile}
             statusText={imageAnnouncement}
             onChange={handleImageChange}
+            onGooglePhoto={previewPhoto}
             onClearImage={handleClearImage}
             onCropImage={handleOpenCropDialog}
             isCompressing={isCompressing}
@@ -176,26 +173,22 @@ const ProgressNoteForm = ({
           disabled={areInputsDisabled}
         />
         <div className="border-border/60 mt-3 flex flex-wrap items-center gap-2 border-t pt-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-muted-foreground min-h-11 px-2"
+          <PhotoSourceMenu
+            inputRef={fileInputRef}
             disabled={areInputsDisabled}
-            onClick={() => {
-              if (!fileInputRef.current) return;
-              fileInputRef.current.value = '';
-              fileInputRef.current.click();
-            }}
+            googleCompression="progress"
+            onGooglePhoto={previewPhoto}
           >
-            {window.organizedGlitter?.desktop ? (
-              <ImageIcon className="size-4" />
-            ) : (
-              <Camera className="size-4" />
-            )}
-            Photo
-            {window.organizedGlitter?.desktop && <ChevronDown className="size-3" />}
-          </Button>
-          {googlePhotos}
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-muted-foreground min-h-11 px-2"
+              disabled={areInputsDisabled}
+            >
+              <ImageIcon className="size-4" /> Photo <ChevronDown className="size-3" />
+            </Button>
+          </PhotoSourceMenu>
+
           <Popover>
             <PopoverTrigger asChild>
               <Button

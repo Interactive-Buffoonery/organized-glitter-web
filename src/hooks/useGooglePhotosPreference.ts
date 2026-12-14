@@ -24,7 +24,7 @@ function read(key: string | null) {
 }
 
 export function useGooglePhotosPreference() {
-  const clientId = googlePhotosClientId(import.meta.env);
+  const clientId = window.organizedGlitter?.desktop ? '' : googlePhotosClientId(import.meta.env);
   const userId = useContext(AuthContext)?.user?.id;
   const key =
     clientId && userId ? `google-photos:${encodeURIComponent(POCKETBASE_URL)}:${userId}` : null;

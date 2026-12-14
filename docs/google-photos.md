@@ -5,15 +5,14 @@ In **Settings → Preferences → Photos**, turn on **Google Photos**. This choi
 starts off and applies to your account in this browser. It does not sign you in
 to Google or link a Google identity to your Organized Glitter account.
 
-Choose **Google Photos** on a project cover or progress note. Authorize the
+Choose **Google Photos** from the [photo source menu](photo-sources.md). Authorize the
 Google account that owns the photo, open the picker, choose one photo and
-select **Done**. Return to the form to crop or skip cropping. Cancel in
+select **Done**. Return to the form to review the photo. Cancel in
 Organized Glitter to abandon a selection, including if you close Google's tab.
 The local file chooser works independently.
 
-Turning the switch off hides the buttons and cancels an open picker request.
-It leaves saved copies in your project. Remove those from the cover, album or
-note as appropriate. To withdraw Google's grant, use
+Turning the switch off hides the menu item and cancels an open picker request.
+It leaves saved copies in Organized Glitter. To withdraw Google's grant, use
 [Google Account connections](https://myaccount.google.com/connections).
 
 ## Configure an installation

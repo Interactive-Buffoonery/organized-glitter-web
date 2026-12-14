@@ -1,3 +1,3 @@
 interface Window {
-  organizedGlitter?: { desktop: boolean };
+  organizedGlitter?: { desktop: boolean; multiplePhotos?: boolean };
 }

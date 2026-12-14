@@ -12,7 +12,7 @@ export function GooglePhotosPreference() {
         <div className="space-y-1">
           <Label htmlFor="google-photos">Google Photos</Label>
           <p id="google-photos-description" className="text-muted-foreground text-sm">
-            Show Google Photos as an option for covers and progress notes in this browser.
+            Show Google Photos when choosing a photo in this browser.
           </p>
         </div>
         <Switch

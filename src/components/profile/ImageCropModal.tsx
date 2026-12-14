@@ -1,8 +1,8 @@
 import { notify } from '@/lib/notifications';
 import React, { useState, useCallback, useRef } from 'react';
 import Cropper from 'react-easy-crop';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Upload, X } from 'lucide-react';
 import {
@@ -14,7 +14,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { CropModalProps } from '@/types/avatar';
-import { validateImageFile, createCroppedImageFile } from '@/utils/image/imageUtils';
+import { avatarTypesWithHeic, validateAvatarPhoto } from '@/utils/image/avatarPhoto';
+import { createCroppedImageFile } from '@/utils/image/imageUtils';
 
 import { useImageCropSession } from '@/components/image/useImageCropSession';
 
@@ -46,7 +47,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
 
   const handleFileSelect = useCallback(
     (selectedFile: File) => {
-      const validation = validateImageFile(selectedFile);
+      const validation = validateAvatarPhoto(selectedFile);
 
       if (!validation.isValid) {
         notify({
@@ -155,38 +156,35 @@ const ImageCropModal: React.FC<CropModalProps> = ({
         <div className="space-y-6 py-4">
           {!imageSrc ? (
             // File upload area
-            <div
-              role="button"
-              tabIndex={0}
-              className="border-muted-foreground/25 hover:border-muted-foreground/50 cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors"
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-            >
-              <Upload className="text-muted-foreground mx-auto mb-4 size-12" />
-              <h3 className="mb-2 text-lg font-medium">Upload Your Photo</h3>
-              <p className="text-muted-foreground mb-4 text-sm">
-                Drag and drop an image, or click to browse
-              </p>
-              <p className="text-muted-foreground text-xs">
-                Supports JPEG, PNG, WebP, HEIC • Max 5MB
-              </p>
-
-              <Input
+            <>
+              <PhotoSourceMenu inputRef={fileInputRef} disabled={isProcessing}>
+                <button
+                  type="button"
+                  disabled={isProcessing}
+                  className="border-muted-foreground/25 hover:border-muted-foreground/50 w-full cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors"
+                  onDragOver={handleDragOver}
+                  onDrop={handleDrop}
+                >
+                  <Upload className="text-muted-foreground mx-auto mb-4 size-12" />
+                  <h3 className="mb-2 text-lg font-medium">Upload Your Photo</h3>
+                  <p className="text-muted-foreground mb-4 text-sm">
+                    Drag and drop an image, or click to browse
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    Supports JPEG, PNG, WebP, HEIC • Max 5MB
+                  </p>
+                </button>
+              </PhotoSourceMenu>
+              <input
+                disabled={isProcessing}
                 ref={fileInputRef}
                 type="file"
                 data-photo-source=""
-                accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif"
+                accept={avatarTypesWithHeic.join(',')}
                 onChange={handleFileInputChange}
                 className="hidden"
               />
-            </div>
+            </>
           ) : (
             // Crop interface
             <div className="space-y-4">

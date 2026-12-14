@@ -1,5 +1,4 @@
 import type { ChangeEvent } from 'react';
-import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
 import { PROJECT_IMAGE_CROP_PRESETS } from '@/utils/image/imagePolicy';
 import { ProjectImageDropzone } from './ProjectImageDropzone';
@@ -40,6 +39,7 @@ export const ProjectCoverImageSection = ({
 }: ProjectCoverImageSectionProps) => (
   <Section label="Cover" flush="lg">
     <ProjectImageDropzone
+      onPhoto={onPhoto}
       imageUrl={imageUrl}
       isUploading={isUploading}
       cropDisabled={cropDisabled}
@@ -50,7 +50,6 @@ export const ProjectCoverImageSection = ({
       onCropImage={onCropImage}
     />
 
-    <GooglePhotosButton disabled={isUploading || cropDisabled} onPhoto={onPhoto} />
     <ImageCropDialog
       open={isCropDialogOpen}
       file={cropFile}

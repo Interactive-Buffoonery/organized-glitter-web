@@ -51,3 +51,34 @@
 .preview-project-pane {
   margin-inline-start: 280px;
 }
+
+.web-tabs {
+  position: fixed;
+  z-index: 45;
+  inset-inline: 8px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  display: flex;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 4px;
+  background: hsl(var(--card) / 0.94);
+  backdrop-filter: blur(20px);
+  border: 1px solid hsl(var(--foreground) / 0.14);
+  border-radius: 32px;
+}
+.web-tabs :is(a, button) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 50px;
+  border-radius: 26px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.web-tabs :is(a[aria-current], [data-active='true']) {
+  background: hsl(var(--primary) / 0.14);
+  color: var(--accent-ink);
+}

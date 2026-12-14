@@ -57,11 +57,13 @@ for (const width of [1440, 390]) {
             name: /^Status:/,
           });
           const rowRole = craft === 'diamond' ? 'option' : 'menuitemcheckbox';
-          await expect(status).toHaveText(/^Status: All \d+$/);
+          await expect(status).toHaveText(
+            craft === 'diamond' ? /^Status: All projects \(\d+\)$/ : /^Status: All books \(\d+\)$/
+          );
           await status.click();
           await page.getByRole(rowRole, { name: /^In progress \d+$/ }).click();
           await expect(page).toHaveURL(/status=/);
-          await expect(status).toHaveText(/^Status: In progress \d+$/);
+          await expect(status).toHaveText(/^Status: In progress \(\d+\)$/);
           await status.click();
           await page.getByRole(rowRole, { name: /^All \d+$/ }).click();
         } else {

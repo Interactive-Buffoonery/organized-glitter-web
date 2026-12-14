@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, ChevronDown } from 'lucide-react';
 import { usePostHog } from '@posthog/react';
 
 import { Button } from '@/components/ui/button';
@@ -88,30 +88,22 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
   const trigger = (
     <Button
       type="button"
-      variant="outline"
+      variant={isMobile ? 'ghost' : 'outline'}
+      onClick={isMobile ? () => setOpen(true) : undefined}
       size="sm"
-      className="h-10 gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+      className="h-10 gap-2 max-lg:ml-auto max-lg:min-h-11 max-lg:gap-1 max-lg:px-1 max-lg:font-semibold pointer-coarse:min-h-11 pointer-coarse:min-w-11"
       aria-label={`Sort activity by ${selectedOption.label}`}
     >
-      <ArrowUpDown className="size-4" aria-hidden="true" />
+      <ArrowUpDown className="hidden size-4 lg:block" aria-hidden="true" />
       <span>{selectedOption.label}</span>
+      <ChevronDown className="size-4 opacity-50 lg:hidden" aria-hidden="true" />
     </Button>
   );
 
   if (isMobile) {
     return (
       <>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 gap-2"
-          aria-label={`Sort activity by ${selectedOption.label}`}
-          onClick={() => setOpen(true)}
-        >
-          <ArrowUpDown className="size-4" aria-hidden="true" />
-          <span>{selectedOption.label}</span>
-        </Button>
+        {trigger}
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent
             className="max-h-[70dvh] px-4 pb-6"

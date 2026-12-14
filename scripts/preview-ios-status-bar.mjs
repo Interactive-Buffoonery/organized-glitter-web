@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { cp, mkdtempDisposable, readFile, writeFile } from 'node:fs/promises';
+import { mkdtempDisposableSync } from 'node:fs';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { createLocalBuildRequestHandler } from '../server/local-build-server.js';
 
-const workspace = await mkdtempDisposable(join(tmpdir(), 'og-status-bar-'));
+const workspace = mkdtempDisposableSync(join(tmpdir(), 'og-status-bar-'));
 const candidate = join(workspace.path, 'candidate');
 const control = join(workspace.path, 'control');
 const servers = [];
@@ -31,7 +32,10 @@ try {
   process.env.VITE_APP_URL = 'http://127.0.0.1';
   process.env.VITE_POCKETBASE_URL = 'http://127.0.0.1:8090';
   process.env.VITE_APP_VERSION = 'status-bar-preview';
-  await build({ build: { outDir: candidate, sourcemap: false }, logLevel: 'warn' });
+  await build({
+    build: { outDir: candidate, emptyOutDir: false, sourcemap: false },
+    logLevel: 'warn',
+  });
 
   const manifest = JSON.parse(await readFile(join(candidate, 'manifest.webmanifest'), 'utf8'));
   assert.equal(manifest.display, 'standalone');
@@ -66,8 +70,11 @@ try {
     console.log(`${name}: ${origin}${manifest.start_url}`);
   }
   console.log('Install both in iOS Safari with Open as Web App enabled. Press Ctrl+C to stop.');
-  await Promise.race([once(process, 'SIGINT'), once(process, 'SIGTERM')]);
+  await new Promise(resolve => {
+    process.on('SIGINT', resolve);
+    process.on('SIGTERM', resolve);
+  });
 } finally {
   for (const server of servers) server.close();
-  await workspace.remove();
+  workspace.remove();
 }

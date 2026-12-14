@@ -1,4 +1,5 @@
 [
+  "[setup-webkit] › fixtures/auth.setup.ts › authenticate via real login form",
   "[setup] › fixtures/auth.setup.ts › authenticate via real login form",
   "[public-chromium-smoke] › a11y/public-a11y.spec.ts › public accessibility axe scans › / has no WCAG A/AA axe violations",
   "[public-chromium-smoke] › a11y/public-a11y.spec.ts › public accessibility axe scans › /login has no WCAG A/AA axe violations",

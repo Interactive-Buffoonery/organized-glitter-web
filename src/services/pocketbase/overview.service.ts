@@ -269,7 +269,7 @@ export class OverviewService {
 
   static async getNoteTargets(
     userId: string,
-    options: { searchTerm?: string; verticals?: VerticalToggles } = {}
+    options: { searchTerm?: string; verticals?: VerticalToggles; signal?: AbortSignal } = {}
   ): Promise<NoteTarget[]> {
     if (!userId) {
       return [];
@@ -288,6 +288,7 @@ export class OverviewService {
               sort: '-updated',
               expand: 'company,artist',
               requestKey: null,
+              signal: options.signal,
             })
           : Promise.resolve([] as ProjectsResponse[]),
         canUseColoring
@@ -296,6 +297,7 @@ export class OverviewService {
               sort: '-updated',
               expand: PAGE_NOTE_TARGET_EXPAND,
               requestKey: null,
+              signal: options.signal,
             })
           : Promise.resolve([] as ExpandedColoringPageRecord[]),
       ]);

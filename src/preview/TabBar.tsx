@@ -1,9 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
-import { House, LibraryBig, NotebookPen, Search } from 'lucide-react';
+import { House, LibraryBig, NotebookPen, Search, Settings, Shuffle } from 'lucide-react';
 import { MobileAccountMenu } from '@/components/layout/MobileAccountMenu';
 import type { AvatarConfig } from '@/types/avatar';
 import { isNavigationItemActive } from '@/components/layout/navItems';
 import { useAuth } from '@/hooks/useAuth';
+import { useMobileDevice } from '@/hooks/use-mobile';
+import './sidebar.css';
 import { feedback } from './mobile';
 
 const tabs = [
@@ -13,13 +15,24 @@ const tabs = [
   ['/search', 'Search', Search],
 ] as const;
 
+const sidebarItems = [
+  ...tabs,
+  ['/randomizer', 'Randomizer', Shuffle],
+  ['/profile', 'Settings', Settings],
+] as const;
+
 export function TabBar({ avatarConfig }: { avatarConfig: AvatarConfig }) {
   const { pathname } = useLocation();
+  const { width, height } = useMobileDevice();
+  const sidebar = width >= 1024 || (width >= 744 && height >= 540);
   const { user } = useAuth();
 
   return (
-    <nav aria-label="Bottom navigation" className="preview-tabs">
-      {tabs.map(([path, label, Icon]) => (
+    <nav
+      aria-label={sidebar ? 'Sidebar' : 'Bottom navigation'}
+      className={sidebar ? 'preview-sidebar' : 'preview-tabs'}
+    >
+      {(sidebar ? sidebarItems : tabs).map(([path, label, Icon]) => (
         <Link
           key={path}
           to={path}
@@ -48,7 +61,7 @@ export function TabBar({ avatarConfig }: { avatarConfig: AvatarConfig }) {
         userName={user?.name || user?.username}
         userEmail={user?.email}
         triggerVariant="more"
-        currentPage={pathname}
+        currentPage={sidebar && ['/profile', '/randomizer'].includes(pathname) ? '' : pathname}
       />
     </nav>
   );

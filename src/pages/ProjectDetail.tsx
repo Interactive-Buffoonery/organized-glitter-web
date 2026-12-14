@@ -37,7 +37,9 @@ import { usePostHog } from '@posthog/react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import MainLayout from '@/components/layout/MainLayout';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useMobileDevice } from '@/hooks/use-mobile';
+import { mobile } from '@/preview/mobile';
+import { ProjectLibrary } from '@/preview/ProjectLibrary';
 import { useProjectDetailQuery } from '@/hooks/queries/useProjectDetailQuery';
 import type { NavigationContext } from '@/hooks/useNavigateToProject';
 import ProjectEditDrawer from '@/components/projects/ProjectEditDrawer';
@@ -87,7 +89,8 @@ const ProjectDetail = () => {
   const projectId = id || '';
   const location = useLocation();
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const { isMobile, width, height } = useMobileDevice();
+  const split = mobile && width >= 1080 && height >= 540;
   const { user, isAuthenticated, initialCheckComplete, isLoading: authLoading } = useAuth();
   const [editDrawerOpen, setEditDrawerOpen] = useState(() =>
     user?.id ? hasSessionDraft(sessionDraftKeys.projectEdit(projectId, 'drawer'), user.id) : false
@@ -267,12 +270,13 @@ const ProjectDetail = () => {
   return (
     <MainLayout>
       {dialog}
-      <div className="text-foreground">
+      {split && user && <ProjectLibrary userId={user.id} projectId={projectId} />}
+      <div className={split ? 'text-foreground preview-project-pane' : 'text-foreground'}>
         <ProjectContentErrorBoundary projectId={projectId}>
           <ProjectDetailView
             key={typedProject.id}
             project={typedProject}
-            isMobile={isMobile}
+            isMobile={isMobile || (mobile && width < 1460)}
             navigationState={
               navigationState
                 ? {

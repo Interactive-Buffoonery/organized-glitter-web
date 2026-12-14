@@ -37,10 +37,8 @@
     root.dataset.theme = dark ? 'dark' : 'light';
   }
 
-  function updateActions() {
-    updateMode();
+  function applyPalette() {
     var account = currentAccount();
-    var isMember = !!account;
     var palette = account ? account.web_theme_palette : 'lilac-dusk';
     if (['lilac-dusk', 'raspberry-sunrise', 'sorbet', 'pool-party'].includes(palette)) {
       document.documentElement.dataset.palette = palette;
@@ -48,6 +46,12 @@
       delete document.documentElement.dataset.palette;
     }
 
+    return !!account;
+  }
+
+  function updateActions() {
+    updateMode();
+    var isMember = applyPalette();
     document.querySelectorAll('[data-static-auth="guest"]').forEach(function (actions) {
       actions.hidden = isMember;
     });
@@ -56,7 +60,10 @@
     });
   }
 
-  updateActions();
+  applyPalette();
+  if (!document.currentScript.hasAttribute('data-static-auth')) return;
+
+  document.addEventListener('DOMContentLoaded', updateActions);
   systemDark.addEventListener('change', updateMode);
   window.addEventListener('pageshow', updateActions);
   window.addEventListener('storage', function (event) {

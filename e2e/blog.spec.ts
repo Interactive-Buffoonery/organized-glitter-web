@@ -191,7 +191,10 @@ test.describe('signed-in blog navigation', () => {
     await page.route('**/login', route =>
       route.fulfill({ contentType: 'text/html', body: '<h1>Login destination</h1>' })
     );
+    await page.route('**/updates/navigation.js*', route => route.abort(), { times: 1 });
     await page.goto('/updates/');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
+    await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
     await page.goto('/contact');
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');

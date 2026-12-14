@@ -17,6 +17,25 @@ const config = {
 };
 const request = (path, init) => new Request(site + path, init);
 
+it('allows WordPress CDN uploads only in the article image policy', async () => {
+  const fixture = await startWordPressFixture();
+  try {
+    const policy = "script-src 'self'; img-src 'self' data:; frame-src 'none';";
+    const serve = createLiveBlog(
+      { ...config, api: fixture.url },
+      { 'Content-Security-Policy': policy }
+    );
+    const article = await serve(request('/updates/glitter-and-tea/'));
+    expect(article.headers.get('Content-Security-Policy')).toBe(
+      "script-src 'self'; img-src https://i0.wp.com/127.0.0.1/wp-content/uploads/ 'self' data:; frame-src 'none';"
+    );
+    const archive = await serve(request('/updates/'));
+    expect(archive.headers.get('Content-Security-Policy')).toBe(policy);
+  } finally {
+    await fixture.close();
+  }
+});
+
 it('serves new posts across the archive, direct links and feeds without a build', async () => {
   const fixture = await startWordPressFixture();
   try {

@@ -1,19 +1,26 @@
 # Google Photos attachments
 
 On beta, sign in to Organized Glitter in the usual way, including with email and password.
-In **Settings → Preferences → Photos**, turn on **Google Photos**. This choice
-starts off and applies to your account in this browser. It does not sign you in
-to Google or link a Google identity to your Organized Glitter account.
+In **Settings → Preferences → Photos**, turn on **Google Photos**, then select
+**Continue with Google**. Choose the Google account that owns the photos.
+Its email appears in Settings after you grant access. Canceling leaves the
+option off. Your Organized Glitter sign-in stays the same.
 
-Choose **Google Photos** from the [photo source menu](photo-sources.md). Authorize the
-Google account that owns the photo, open the picker, choose one photo and
-select **Done**. Return to the form to review the photo. Cancel in
-Organized Glitter to abandon a selection, including if you close Google's tab.
-The local file chooser works independently.
+Choose **Google Photos** from the [photo source menu](photo-sources.md). Select
+**Choose photo**, open the picker, choose one photo and select **Done**.
+Return to the form to review the photo. Cancel in Organized Glitter to abandon
+a selection, including if you close Google's tab. Local uploads work independently.
 
-Turning the switch off hides the menu item and cancels an open picker request.
-It leaves saved copies in Organized Glitter. To withdraw Google's grant, use
-[Google Account connections](https://myaccount.google.com/connections).
+Only the on/off preference is saved per Organized Glitter account in this
+browser. The temporary token and email stay in memory in the current tab.
+After a reload, sign-out or expiry, use **Reconnect** in Settings or continue
+with Google from the picker. You can choose a different Google account.
+
+**Disconnect** clears the preference and local connection and cancels open
+pickers in this browser. Saved photos stay in Organized Glitter. To withdraw
+Google's grant, use [Google Account connections](https://myaccount.google.com/connections).
+[Revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke)
+can affect other permissions in the same Google project, including sign-in.
 
 ## Configure an installation
 
@@ -28,7 +35,10 @@ It leaves saved copies in Organized Glitter. To withdraw Google's grant, use
    for hosted origins. Include `https://beta.organizedglitter.app`.
    The browser token popup uses no redirect handler, client secret, API key,
    offline access or refresh token.
-3. Request only `https://www.googleapis.com/auth/photospicker.mediaitems.readonly`.
+3. Configure `openid`, `email` (userinfo.email) and
+   `https://www.googleapis.com/auth/photospicker.mediaitems.readonly`.
+   The browser reads the verified email from Google's OpenID Connect UserInfo
+   endpoint to label the connection. It does not use that email for app login.
    Complete [Google's OAuth verification](https://developers.google.com/photos/picker/guides/get-started-picker)
    before public rollout. Review the [Photos policy](https://developers.google.com/photos/support/api-policy)
    and [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy).

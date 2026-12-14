@@ -106,7 +106,10 @@ export function OverviewRightRail({
                 }
                 className="text-foreground decoration-primary/50 hover:decoration-primary focus-visible:ring-ring/50 inline font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none"
               >
-                please send me a message<span aria-hidden="true">.</span>
+                please send me a message
+                <span aria-hidden="true" className="inline-block no-underline">
+                  .
+                </span>
               </button>{' '}
               Happy crafting!
             </p>

@@ -1,0 +1,311 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Images } from 'lucide-react';
+import { DetailSheet } from '@/components/shared/DetailSheet';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DateField } from '@/components/ui/date-field';
+import { getDateFieldSelectedDate } from '@/components/ui/date-field-utils';
+import { invalidatePageProgressNotes } from '@/hooks/mutations/coloring/useColoringPageProgressNotes';
+import { invalidateProjectDetailAndProgressNotes } from '@/hooks/mutations/projectCache';
+import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
+import { useUserTimezone } from '@/hooks/useUserTimezone';
+import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
+import { formatFileSize } from '@/utils/image/imageCompression';
+import {
+  batchMiB,
+  batchLimit,
+  preparePhotos,
+  sourceMiB,
+  type Journal,
+  type Photo,
+} from './importPhotos';
+import { savePhotos } from './savePhotos';
+
+type Props = Journal & { notes: { id: string }[] };
+
+export function ProgressPhotoImport(props: Props) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="link"
+        className="min-h-11 px-0"
+        onClick={event => {
+          trigger.current = event.currentTarget;
+          setOpen(true);
+        }}
+      >
+        <Images aria-hidden="true" />
+        Import photos
+      </Button>
+      {open && (
+        <Review
+          key={props.parentId}
+          {...props}
+          close={() => setOpen(false)}
+          restoreFocus={() => trigger.current?.focus()}
+        />
+      )}
+    </>
+  );
+}
+
+function Review({
+  kind,
+  parentId,
+  notes,
+  close,
+  restoreFocus,
+}: Props & { close: () => void; restoreFocus: () => void }) {
+  const fileId = useId();
+  const queryClient = useQueryClient();
+  const timezone = useUserTimezone();
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [preparing, setPreparing] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [error, setError] = useState('');
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const ordered = [...photos].sort((a, b) => a.date.localeCompare(b.date));
+  const pending = ordered.filter(p => p.status !== 'saved');
+  const saved = photos.length - pending.length;
+  const bytes = pending.reduce((total, p) => total + p.image.size, 0);
+  const overBudget = bytes > batchMiB * 1024 ** 2;
+  const update = (id: string, patch: Partial<Photo>) =>
+    setPhotos(current => current.map(p => (p.id === id ? { ...p, ...patch } : p)));
+  const choose = async (files: File[]) => {
+    setSkipped([]);
+    setError('');
+    if (files.length > batchLimit) {
+      setError(`Choose up to ${batchLimit} photos at a time.`);
+      return;
+    }
+    const job = new AbortController();
+    controller.current = job;
+    const result = await preparePhotos(
+      { kind, parentId },
+      files,
+      new Set(notes.map(n => n.id)),
+      getCurrentDateInUserTimezone(timezone),
+      job.signal,
+      count => setPreparing(`Preparing ${count} of ${files.length}…`)
+    );
+    if (job.signal.aborted) return;
+    setPhotos(result.photos);
+    setSkipped(result.skipped);
+    setPreparing('');
+  };
+
+  const save = async () => {
+    const job = new AbortController();
+    controller.current = job;
+    setSaving(true);
+    setError('');
+    try {
+      await savePhotos({ kind, parentId }, pending, job.signal, (id, status) =>
+        update(id, { status })
+      );
+    } catch {
+      setError('Could not check your saved notes. Try again.');
+    } finally {
+      setSaving(false);
+      setStopping(false);
+      if (kind === 'kit') {
+        invalidateStatsQueries(queryClient, 'overview');
+        void invalidateProjectDetailAndProgressNotes(queryClient, parentId);
+      } else void invalidatePageProgressNotes(queryClient, parentId);
+    }
+  };
+
+  return (
+    <DetailSheet
+      open
+      onOpenChange={next => {
+        if (!next) close();
+      }}
+      onCloseAutoFocus={restoreFocus}
+      title="Import progress photos"
+      description="Review the date and caption for each photo before saving."
+      dismissible={!saving}
+      showCloseButton={!saving}
+      fill
+    >
+      <div className="space-y-4">
+        {!photos.length && !preparing && (
+          <>
+            <p>
+              Choose up to {batchLimit} photos, {sourceMiB} MiB each. Review before uploading. Save
+              up to {batchMiB} MiB per batch.
+            </p>
+            <label htmlFor={fileId} className="block space-y-2 font-medium">
+              <span>Choose progress photos</span>
+              <Input
+                id={fileId}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                className="h-12 py-2"
+                onChange={event => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = '';
+                  if (files.length) void choose(files);
+                }}
+              />
+            </label>
+          </>
+        )}
+        {preparing && <p role="status">{preparing}</p>}
+        {skipped.length > 0 && (
+          <ul className="text-muted-foreground text-sm wrap-anywhere">
+            {skipped.map((message, index) => (
+              <li key={index}>{message}</li>
+            ))}
+          </ul>
+        )}
+        {ordered.map((photo, index) => {
+          const locked = saving || photo.status === 'saved';
+          const valid = getDateFieldSelectedDate(photo.date);
+          return (
+            <div key={photo.id} className="space-y-3">
+              {photo.date !== ordered[index - 1]?.date && (
+                <h3 className="border-border border-b pb-1 font-semibold">
+                  {valid?.toString() ?? 'Check date'}
+                </h3>
+              )}
+              <div className="flex items-center gap-3">
+                <img
+                  src={photo.preview}
+                  alt=""
+                  className="size-16 shrink-0 rounded-md object-contain sm:size-24"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm">{photo.name}</p>
+                  {photo.unchanged && (
+                    <p className="text-muted-foreground text-sm">
+                      Already compact. Keeps original metadata, including location if present.
+                    </p>
+                  )}
+                  {photo.status === 'saved' ? (
+                    <p>Saved</p>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="min-h-11 px-0"
+                      disabled={saving}
+                      aria-label={`Remove ${photo.name}`}
+                      onClick={() => setPhotos(current => current.filter(p => p.id !== photo.id))}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </div>
+              {photo.status !== 'saved' && (
+                <>
+                  <label htmlFor={photo.id} className="block text-sm font-medium">
+                    Date
+                  </label>
+                  <DateField
+                    id={photo.id}
+                    value={photo.date}
+                    disabled={locked}
+                    clearable={false}
+                    required
+                    calendarLabel={`Choose date for ${photo.name}`}
+                    aria-invalid={!valid}
+                    onChange={date => update(photo.id, { date, uncertain: false })}
+                  />
+                  {!valid ? (
+                    <p className="text-destructive-text text-sm">Enter a valid date.</p>
+                  ) : (
+                    photo.uncertain && (
+                      <p className="text-muted-foreground text-sm">
+                        Check the date. The camera date was missing or uncertain.
+                      </p>
+                    )
+                  )}
+                  <label
+                    htmlFor={photo.id + '-caption'}
+                    className="block space-y-1 text-sm font-medium"
+                  >
+                    <span>Caption (optional)</span>
+                    <Input
+                      className="min-h-11"
+                      disabled={locked}
+                      id={photo.id + '-caption'}
+                      value={photo.caption}
+                      onChange={event => update(photo.id, { caption: event.target.value })}
+                    />
+                  </label>
+                  {photo.status === 'failed' && (
+                    <p role="alert" className="text-destructive-text">
+                      Could not save this photo.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
+        <div className="bg-background border-border sticky -bottom-4 z-10 space-y-2 border-t pt-3 pb-4">
+          {overBudget && (
+            <p role="alert" className="text-destructive-text">
+              Remove photos to stay within {batchMiB} MiB.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-destructive-text">
+              {error}
+            </p>
+          )}
+          {photos.length > 0 && (
+            <div role="status" className="text-sm">
+              {saved > 0 && <p>{saved} saved</p>}
+              {pending.length > 0 && <p>Estimated upload {formatFileSize(bytes)}</p>}
+            </div>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            {saving ? (
+              <Button
+                type="button"
+                variant="glass"
+                disabled={stopping}
+                onClick={() => {
+                  controller.current?.abort();
+                  setStopping(true);
+                }}
+              >
+                {stopping ? 'Stopping…' : 'Stop after this photo'}
+              </Button>
+            ) : (
+              <>
+                <Button type="button" variant="ghost" onClick={close}>
+                  {saved ? 'Done' : 'Cancel'}
+                </Button>
+                {pending.length > 0 && (
+                  <Button
+                    type="button"
+                    disabled={
+                      overBudget ||
+                      pending.some(p => getDateFieldSelectedDate(p.date)?.toString() !== p.date)
+                    }
+                    onClick={() => void save()}
+                  >
+                    {pending.some(p => p.status === 'failed') ? 'Retry' : 'Save'} {pending.length}{' '}
+                    {pending.length === 1 ? 'photo' : 'photos'}
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </DetailSheet>
+  );
+}

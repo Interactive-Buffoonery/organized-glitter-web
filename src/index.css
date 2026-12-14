@@ -764,9 +764,9 @@
   }
 
   .keyboard-safe-sheet-dialog-content {
-    inset: 0 !important;
+    inset: var(--safe-top, 0px) 0 0 !important;
     width: 100vw !important;
-    height: 100dvh !important;
+    height: calc(100dvh - var(--safe-top, 0px)) !important;
     max-height: none !important;
     transform: none !important;
     border-radius: 0;

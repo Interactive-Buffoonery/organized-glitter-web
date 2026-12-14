@@ -754,3 +754,40 @@ test('focuses status filters without changing the single project on the wheel', 
     page.getByRole('button', { name: /Spin the wheel to randomly select from 1 item/ })
   ).toBeEnabled();
 });
+
+test('keeps phone overlays below the status bar', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Phone overlays' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const inset = 62;
+  const setInset = () =>
+    page.evaluate(
+      top => document.documentElement.style.setProperty('--safe-top', top + 'px'),
+      inset
+    );
+  await page.goto(`/projects/${process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003'}`);
+  await setInset();
+  await page.getByRole('button', { name: 'Edit project' }).click();
+  const dialog = page.getByRole('dialog');
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  await cancel.click({ trial: true });
+  expect.soft((await dialog.boundingBox())!.y, 'Edit drawer').toBeGreaterThanOrEqual(inset);
+  await cancel.click();
+
+  await page.goto('/overview');
+  await setInset();
+  await page.getByRole('button', { name: 'Add new item' }).click();
+  await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
+  await dialog
+    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
+    .click();
+  await dialog.getByRole('textbox', { name: 'Progress note content' }).fill('Finished the petals');
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await expect(close).toBeVisible();
+  expect.soft((await close.boundingBox())!.y, 'Note close button').toBeGreaterThanOrEqual(inset);
+  await dialog.getByRole('button', { name: 'Add Note', exact: true }).click();
+  const toast = page.locator('[data-sonner-toast][data-type="success"]').first();
+  await expect(toast).toBeVisible();
+  await expect
+    .poll(async () => (await toast.boundingBox())?.y, { timeout: 2000 })
+    .toBeGreaterThanOrEqual(inset);
+});

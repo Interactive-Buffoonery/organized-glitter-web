@@ -164,6 +164,18 @@ Read `PRODUCT.md`, `DESIGN.md`, and design-system docs before UI work.
 - Before saying a UI change is done or opening its PR, capture light and 320px
   screenshots and attach them to the PR. Don't wait to be asked.
 
+### iOS Home Screen status bar
+
+Run `pnpm qa:pwa:ios` on the Mac hosting the iOS Simulator. It builds once
+and serves two temporary previews. Before omits the two Apple status bar
+settings. After uses the current build. No account or PocketBase is needed.
+
+Open each printed URL in Simulator Safari. Choose Share > Add to Home Screen,
+enable Open as Web App, and name the icons Before and After. Launch each icon
+in light mode and capture the same screen. Before has a solid strip above the
+logo. After should show the gradient behind the clock with the logo below it.
+Check dark mode and reopen After. Remove both test icons and press Ctrl+C.
+
 ## PR review
 
 Kody's retrigger is `@kody start-review` (not `@kody review`). It skips stacked

@@ -40,6 +40,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={sonnerTheme}
       className="toaster group"
       position="top-right"
+      offset={{ top: 'calc(24px + var(--safe-top, 0px))' }}
+      mobileOffset={{ top: 'calc(16px + var(--safe-top, 0px))' }}
       richColors={false}
       closeButton
       icons={{

@@ -30,7 +30,10 @@ export function ImportStepRail({
 
         return (
           <React.Fragment key={label}>
-            <li aria-current={isCurrent ? 'step' : undefined} className="flex items-center gap-1.5">
+            <li
+              aria-current={isCurrent ? 'step' : undefined}
+              className="flex flex-col items-center gap-1 min-[400px]:flex-row min-[400px]:gap-1.5"
+            >
               <span
                 aria-hidden
                 className={cn(
@@ -63,7 +66,7 @@ export function ImportStepRail({
                 aria-hidden
                 className={cn(
                   'bg-border relative h-px flex-1 overflow-hidden rounded-sm',
-                  'min-w-[12px] sm:min-w-[24px]'
+                  'min-w-0 min-[400px]:min-w-[12px] sm:min-w-[24px]'
                 )}
               >
                 <span

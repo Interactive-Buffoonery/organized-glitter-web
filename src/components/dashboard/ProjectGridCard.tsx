@@ -1,7 +1,12 @@
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { ProjectType } from '@/types/project';
-import { formatKitCardDate, formatKitMetadata } from '@/components/shared/libraryPresentation';
+import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
+import {
+  formatLibraryDate,
+  formatKitCardDate,
+  formatKitMetadata,
+} from '@/components/shared/libraryPresentation';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import ProjectThumbnail from './ProjectThumbnail';
@@ -11,9 +16,22 @@ interface ProjectGridCardProps {
   onClick?: () => void;
   onNavigate?: (projectId: string) => void;
   compactColumns?: number;
-  showCompactDate?: boolean;
+  compactSort?: DashboardValidSortField;
   skipImageLoading?: boolean;
   isRecentlyEdited?: boolean;
+}
+
+function getSortDate(project: ProjectType, field: DashboardValidSortField) {
+  switch (field) {
+    case 'date_purchased':
+      return project.datePurchased;
+    case 'date_received':
+      return project.dateReceived;
+    case 'date_started':
+      return project.dateStarted;
+    case 'date_finished':
+      return project.dateCompleted;
+  }
 }
 
 const ProjectGridCardComponent = ({
@@ -21,7 +39,7 @@ const ProjectGridCardComponent = ({
   onClick,
   onNavigate,
   compactColumns,
-  showCompactDate,
+  compactSort,
   skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectGridCardProps) => {
@@ -36,6 +54,7 @@ const ProjectGridCardComponent = ({
 
   const metadata = formatKitMetadata(project);
   const cardDate = formatKitCardDate(project);
+  const sortDate = compactSort && getSortDate(project, compactSort);
 
   return (
     <button
@@ -80,24 +99,19 @@ const ProjectGridCardComponent = ({
             </p>
           )}
 
-          <div className={compactColumns ? undefined : 'flex flex-col items-start gap-2'}>
-            <div className={compactColumns ? 'sr-only' : undefined}>
-              <StatusPill
-                label={PROJECT_FILTER_STATUS_LABEL[project.status]}
-                dotClassName={PROJECT_STATUS_DOT[project.status]}
-              />
-            </div>
+          {sortDate && (
+            <p className="text-muted-foreground text-xs wrap-anywhere">
+              {formatLibraryDate(sortDate)}
+            </p>
+          )}
+          <div className={compactColumns ? 'sr-only' : 'flex flex-col items-start gap-2'}>
+            <StatusPill
+              label={PROJECT_FILTER_STATUS_LABEL[project.status]}
+              dotClassName={PROJECT_STATUS_DOT[project.status]}
+            />
             {cardDate && (
-              <p
-                className={cn(
-                  'text-muted-foreground text-xs',
-                  compactColumns && !showCompactDate && 'sr-only'
-                )}
-              >
-                {cardDate.label}{' '}
-                <span className={compactColumns ? 'wrap-anywhere' : 'whitespace-nowrap'}>
-                  {cardDate.date}
-                </span>
+              <p className="text-muted-foreground text-xs">
+                {cardDate.label} <span className="whitespace-nowrap">{cardDate.date}</span>
               </p>
             )}
           </div>

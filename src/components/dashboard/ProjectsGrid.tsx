@@ -340,7 +340,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         renderProject={project => (
           <ProjectGridCard
             compactColumns={compact?.columns}
-            showCompactDate={!!compact && rowsSortField.startsWith('date_')}
+            compactSort={compact ? rowsSortField : undefined}
             key={project.id}
             project={project}
             onNavigate={handleProjectNavigate}

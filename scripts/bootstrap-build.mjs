@@ -115,7 +115,12 @@ export function bootstrapResources() {
       order: 'post',
       handler(_, bundle) {
         for (const file of Object.values(bundle)) {
-          if (file.type !== 'asset' || !file.fileName.endsWith('.html')) continue;
+          if (
+            file.type !== 'asset' ||
+            !file.fileName.endsWith('.html') ||
+            file.fileName === 'index.html'
+          )
+            continue;
           file.source = rewriteBootstrapHtml(String(file.source), bundle, name =>
             readFileSync(path.join(publicDirectory, name), 'utf8')
           );

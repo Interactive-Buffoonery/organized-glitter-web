@@ -87,6 +87,30 @@ body {
   background: hsl(var(--background));
 }
 
+html:not([data-palette]) .page-atmosphere {
+  display: none;
+}
+
+html[data-palette] body {
+  --paper-bg: var(--card);
+  --paper-bg-warm: var(--muted);
+  --paper-edge: var(--border);
+  --paper-fg: var(--foreground);
+  --paper-muted: var(--muted-foreground);
+  --paper-link: var(--link);
+  background: transparent;
+}
+
+html[data-palette] .subscribe-form {
+  --paper-link: var(--link);
+  background: hsl(var(--muted));
+}
+
+/* MailPoet draws dark confirmation text on a transparent background. */
+html.dark[data-palette] .subscribe-form:has(iframe) {
+  background: color-mix(in srgb, hsl(var(--primary)) 18%, white);
+}
+
 :where(.site-header, .blog-main, .site-footer) a,
 .skip-link {
   color: hsl(var(--link));
@@ -699,6 +723,22 @@ button:focus-visible {
   font-size: 1rem;
   text-decoration: underline;
 }
+.reader .provider-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.reader .provider-buttons button {
+  flex: 1 1 7rem;
+}
+.reader .identity:has(label[hidden]) {
+  grid-template-columns: 1fr;
+}
+.reader .comment-preview {
+  margin: 0;
+  font-weight: 700;
+}
 .reader .reply-heading {
   display: flex;
   align-items: center;
@@ -774,7 +814,7 @@ button:focus-visible {
 .post-content blockquote {
   margin-left: 0;
   padding-left: 1rem;
-  border-left: 3px solid hsl(336 62% 53%);
+  border-left: 3px solid hsl(var(--paper-link));
 }
 
 .post-content figcaption {

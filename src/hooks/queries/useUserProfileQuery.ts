@@ -16,12 +16,16 @@ const fetchUserProfile = async (userId: string): Promise<UserDTO> => {
  * React Query hook for fetching user profile data
  * Enhanced with better caching and error handling
  */
-export const useUserProfileQuery = (userId: string | undefined) => {
+export const useUserProfileQuery = (
+  userId: string | undefined,
+  options?: { refetchOnWindowFocus?: boolean | 'always' }
+) => {
   return useQuery({
     queryKey: userId ? queryKeys.user.profile(userId) : ['user', 'profile', 'disabled'],
     queryFn: () => fetchUserProfile(userId as string),
     enabled: !!userId,
     ...queryFreshness('frequent'),
+    ...options,
   });
 };
 

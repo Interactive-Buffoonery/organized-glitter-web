@@ -1,9 +1,7 @@
 import React from 'react';
-import { Input } from '@/components/ui/input';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/variants';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Scissors, X } from 'lucide-react';
 
@@ -20,6 +18,7 @@ interface ImageUploadProps {
   compressionProgress: CompressionProgress | null;
   disabled: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onGooglePhoto?: (file: File) => void;
   onClearImage: () => void;
   onCropImage?: () => void;
   error?: string; // Added error prop
@@ -47,12 +46,13 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   compressionProgress,
   disabled,
   onChange,
+  onGooglePhoto,
   onClearImage,
   onCropImage,
   error,
 }) => {
-  // Generate a unique ID for the input to connect the label and input
-  const inputId = React.useId();
+  const labelId = React.useId();
+  const inputRef = React.useRef<HTMLInputElement>(null);
 
   // Object URL creation is a side effect, so it lives in an effect; cleanup revokes it
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
@@ -77,7 +77,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   return (
     <div>
       <Label
-        htmlFor={inputId}
+        id={labelId}
         className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
       >
         Photo (optional)
@@ -86,24 +86,30 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {/* Show upload button only when no image is selected */}
       {!imageFile && (
         <div className="mt-1.5">
-          <Label
-            htmlFor={inputId}
-            className={cn(
-              buttonVariants({ variant: 'default' }),
-              'cursor-pointer',
-              disabled && 'cursor-not-allowed opacity-50',
-              error &&
-                'border-destructive text-destructive-text hover:border-destructive/80 hover:text-destructive-text/80'
-            )}
+          <PhotoSourceMenu
+            inputRef={inputRef}
+            disabled={disabled}
+            googleCompression="progress"
+            onGooglePhoto={onGooglePhoto}
           >
-            Choose File
-          </Label>
-          <Input
-            id={inputId}
+            <Button
+              type="button"
+              disabled={disabled}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'image-error' : undefined}
+            >
+              Choose photo
+            </Button>
+          </PhotoSourceMenu>
+          <input
+            ref={inputRef}
+            tabIndex={-1}
+            aria-labelledby={labelId}
             type="file"
+            data-photo-source=""
             accept="image/*"
             onChange={onChange}
-            className="sr-only"
+            hidden
             disabled={disabled}
             aria-invalid={error ? 'true' : 'false'}
             aria-describedby={error ? 'image-error' : undefined}

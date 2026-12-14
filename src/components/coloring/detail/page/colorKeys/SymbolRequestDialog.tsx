@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Camera } from 'lucide-react';
 import { ClientResponseError } from 'pocketbase';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
@@ -102,6 +103,7 @@ function RequestForm({
   setBusy: (busy: boolean) => void;
 }) {
   const id = useId();
+  const photoInput = useRef<HTMLInputElement>(null);
   const send = useCreateSymbolRequest(userId);
   const { createBlobUrl, revokeBlobUrl } = useBlobCleanup();
   const [photo, setPhoto] = useState<{ original: File; file: File; url: string } | null>(null);
@@ -182,9 +184,7 @@ function RequestForm({
 
       <fieldset disabled={sentId !== null} className="min-w-0 space-y-4">
         <div className={field}>
-          <Label id={`${id}-photo-label`} htmlFor={`${id}-photo`}>
-            Photo
-          </Label>
+          <Label id={`${id}-photo-label`}>Photo</Label>
           <div className="flex items-center gap-3">
             <span className="border-border/70 bg-background/60 flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
               {photo ? (
@@ -197,13 +197,16 @@ function RequestForm({
               <div className="flex flex-wrap gap-2">
                 <input
                   id={`${id}-photo`}
+                  ref={photoInput}
+                  tabIndex={-1}
                   type="file"
+                  data-photo-source=""
                   accept={IMAGE_ACCEPT_ATTRIBUTE}
                   aria-labelledby={`${id}-photo-label`}
                   aria-required="true"
                   aria-invalid={invalid('photo')}
                   aria-describedby={describedBy('photo', `${id}-photo-hint`)}
-                  className="peer sr-only"
+                  hidden
                   disabled={busy || sentId !== null}
                   onChange={event => {
                     const file = event.target.files?.[0];
@@ -211,12 +214,18 @@ function RequestForm({
                     event.target.value = '';
                   }}
                 />
-                <label
-                  htmlFor={`${id}-photo`}
-                  className="border-border hover:bg-muted peer-focus-visible:ring-ring/50 inline-flex h-11 cursor-pointer items-center rounded-md border px-4 text-sm font-medium peer-focus-visible:ring-[3px] peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
-                >
-                  {photo ? 'Choose another photo' : 'Choose a photo'}
-                </label>
+                <PhotoSourceMenu inputRef={photoInput} disabled={busy || sentId !== null}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11"
+                    aria-invalid={invalid('photo')}
+                    aria-describedby={describedBy('photo', `${id}-photo-hint`)}
+                    disabled={busy || sentId !== null}
+                  >
+                    {photo ? 'Choose another photo' : 'Choose a photo'}
+                  </Button>
+                </PhotoSourceMenu>
                 {photo ? (
                   <Button
                     type="button"

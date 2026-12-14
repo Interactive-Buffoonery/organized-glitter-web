@@ -52,7 +52,11 @@ vi.mock('@/components/projects/form-sections/ProjectCoverImageSection', () => ({
   }) => (
     <>
       <img alt="Project preview" src={imageUrl || undefined} />
+      <button type="button" id="project-image-trigger">
+        Choose cover
+      </button>
       <input
+        hidden
         id="project-image-input"
         aria-label="Project image"
         type="file"
@@ -145,7 +149,7 @@ describe('ProjectFormSections image lifecycle', () => {
     expect(latest?.imageRemoved).toBe(false);
     fireEvent.click(await screen.findByRole('button', { name: choice }));
     expect(latest).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });
-    await waitFor(() => expect(screen.getByLabelText('Project image')).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Choose cover' })).toHaveFocus());
   });
 
   it.each([

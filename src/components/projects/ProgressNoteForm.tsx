@@ -1,3 +1,5 @@
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
+import { CalendarDays, Image as ImageIcon, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
 import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
@@ -8,7 +10,6 @@ import {
   DraftStorageError,
 } from '@/components/drafts/DraftRecoveryPanel';
 import { useId, useMemo, useRef, useState } from 'react';
-import { Camera, CalendarDays } from 'lucide-react';
 
 import { Textarea } from '@/components/ui/textarea';
 import { DateField } from '@/components/ui/date-field';
@@ -85,6 +86,7 @@ const NoteEditor = ({
     handleDateChange,
     handleContentChange,
     handleClearImage,
+    previewPhoto,
     handleOpenCropDialog,
     handleCropComplete,
     handleUseOriginalImage,
@@ -171,6 +173,7 @@ const NoteEditor = ({
         imageFile={imageFile}
         statusText={imageAnnouncement}
         onChange={handleImageChange}
+        onGooglePhoto={previewPhoto}
         onClearImage={handleClearImage}
         isCompressing={isCompressing}
         compressionProgress={compressionProgress}
@@ -242,6 +245,7 @@ const NoteEditor = ({
             imageFile={imageFile}
             statusText={imageAnnouncement}
             onChange={handleImageChange}
+            onGooglePhoto={previewPhoto}
             onClearImage={handleClearImage}
             onCropImage={handleOpenCropDialog}
             isCompressing={isCompressing}
@@ -253,26 +257,29 @@ const NoteEditor = ({
         <input
           ref={fileInputRef}
           type="file"
+          data-photo-source=""
           accept="image/*"
           hidden
           onChange={handleImageChange}
           disabled={areInputsDisabled}
         />
         <div className="border-border/60 mt-3 flex flex-wrap items-center gap-2 border-t pt-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-muted-foreground min-h-11 px-2"
+          <PhotoSourceMenu
+            inputRef={fileInputRef}
             disabled={areInputsDisabled}
-            onClick={() => {
-              if (!fileInputRef.current) return;
-              fileInputRef.current.value = '';
-              fileInputRef.current.click();
-            }}
+            googleCompression="progress"
+            onGooglePhoto={previewPhoto}
           >
-            <Camera className="size-4" />
-            Photo
-          </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-muted-foreground min-h-11 px-2"
+              disabled={areInputsDisabled}
+            >
+              <ImageIcon className="size-4" /> Photo <ChevronDown className="size-3" />
+            </Button>
+          </PhotoSourceMenu>
+
           <Popover>
             <PopoverTrigger asChild>
               <Button

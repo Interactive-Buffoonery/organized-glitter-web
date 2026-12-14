@@ -13,7 +13,7 @@ export function configuredOrigin(value) {
   return url.origin;
 }
 
-export function buildContentSecurityPolicy(env = {}) {
+export function buildContentSecurityPolicy(env = {}, googlePhotosEnabled = false) {
   const backend = configuredOrigin(env.VITE_POCKETBASE_URL);
   const analytics =
     env.VITE_PUBLIC_POSTHOG_KEY && env.VITE_PUBLIC_POSTHOG_HOST !== '/glimmer'
@@ -29,7 +29,14 @@ export function buildContentSecurityPolicy(env = {}) {
   const directives = {
     'default-src': ["'self'"],
     'script-src': ["'self'", "'unsafe-inline'", 'https://accounts.google.com', assets],
-    'connect-src': ["'self'", backend, analytics, wordpress, 'https://accounts.google.com'],
+    'connect-src': [
+      "'self'",
+      backend,
+      analytics,
+      wordpress,
+      'https://accounts.google.com',
+      googlePhotosEnabled && 'https://photospicker.googleapis.com',
+    ],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", backend, wordpress, ...images, 'https://i.ytimg.com', 'data:', 'blob:'],
     'font-src': ["'self'", 'data:'],

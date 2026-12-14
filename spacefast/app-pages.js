@@ -1,4 +1,5 @@
 // Test-only defaults. stage-spacefast.mjs replaces this module with built HTML.
+export const GOOGLE_PHOTOS_ENABLED = false;
 export const BLOG_CONFIG = {};
 export const APP_SHELL_HTML = '<!doctype html><html><body><div id="root"></div></body></html>';
 export const LANDING_HTML =

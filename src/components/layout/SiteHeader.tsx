@@ -135,7 +135,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
             <ThemeToggle />
           ) : isLoggedIn && avatarConfig ? (
             <>
-              {user && (
+              {user && currentPage !== 'Overview' && (
                 <div className={mobile ? undefined : 'lg:hidden'}>
                   <MobileAddButton userId={user.id} />
                 </div>

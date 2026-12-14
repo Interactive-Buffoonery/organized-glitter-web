@@ -334,7 +334,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
       const kit = page.getByRole('link', { name: /^Local Active Kit\b/ });
       await kit.focus();
       await kit.evaluate(element =>
-        element.scrollIntoView({ block: 'center', behavior: 'instant' })
+        element.scrollIntoView({ block: 'start', behavior: 'instant' })
       );
       const scrollY = () => page.evaluate(() => window.scrollY);
       const previousY = await scrollY();

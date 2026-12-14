@@ -33,6 +33,7 @@ export const Collections = {
 	CraftingActivity: "crafting_activity",
 	CraftingDayMarks: "crafting_day_marks",
 	CustomColors: "custom_colors",
+	GemsflowImportItems: "gemsflow_import_items",
 	KitColors: "kit_colors",
 	MobileSyncReceipts: "mobile_sync_receipts",
 	ProgressNotes: "progress_notes",
@@ -485,6 +486,19 @@ export type CustomColorsRecord = {
 	user: RecordIdString
 }
 
+export type GemsflowImportItemsRecord = {
+	batch: string
+	created: IsoAutoDateString
+	digest: string
+	id: string
+	pending: string
+	project: RecordIdString
+	source: string
+	state: string
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
 export type KitColorsRecord = {
 	added_to_spares?: boolean
 	bags_required?: number
@@ -786,6 +800,7 @@ export type CompaniesResponse<Texpand = unknown> = Required<CompaniesRecord> & B
 export type CraftingActivityResponse<Texpand = unknown> = Required<CraftingActivityRecord> & BaseSystemFields<Texpand>
 export type CraftingDayMarksResponse<Texpand = unknown> = Required<CraftingDayMarksRecord> & BaseSystemFields<Texpand>
 export type CustomColorsResponse<Texpand = unknown> = Required<CustomColorsRecord> & BaseSystemFields<Texpand>
+export type GemsflowImportItemsResponse<Texpand = unknown> = Required<GemsflowImportItemsRecord> & BaseSystemFields<Texpand>
 export type KitColorsResponse<Texpand = unknown> = Required<KitColorsRecord> & BaseSystemFields<Texpand>
 export type MobileSyncReceiptsResponse<Texpand = unknown> = Required<MobileSyncReceiptsRecord> & BaseSystemFields<Texpand>
 export type ProgressNotesResponse<Texpand = unknown> = Required<ProgressNotesRecord> & BaseSystemFields<Texpand>
@@ -866,6 +881,7 @@ export type CollectionRecords = {
 	crafting_activity: CraftingActivityRecord
 	crafting_day_marks: CraftingDayMarksRecord
 	custom_colors: CustomColorsRecord
+	gemsflow_import_items: GemsflowImportItemsRecord
 	kit_colors: KitColorsRecord
 	mobile_sync_receipts: MobileSyncReceiptsRecord
 	progress_notes: ProgressNotesRecord
@@ -909,6 +925,7 @@ export type CollectionResponses = {
 	crafting_activity: CraftingActivityResponse
 	crafting_day_marks: CraftingDayMarksResponse
 	custom_colors: CustomColorsResponse
+	gemsflow_import_items: GemsflowImportItemsResponse
 	kit_colors: KitColorsResponse
 	mobile_sync_receipts: MobileSyncReceiptsResponse
 	progress_notes: ProgressNotesResponse

@@ -51,7 +51,7 @@ export function OverviewActivityRow({
         if (event.key === 'Escape') actions?.setReveal(null);
       }}
     >
-      {!revealed && grip}
+      {grip && <span className={revealed || order ? 'hidden' : 'contents'}>{grip}</span>}
       <Link
         draggable={false}
         onPointerDown={event => {

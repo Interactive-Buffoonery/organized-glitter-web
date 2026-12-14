@@ -324,9 +324,16 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         <AlertDialogContent>
           <AlertDialogTitle>Undo this import?</AlertDialogTitle>
           <AlertDialogDescription>
-            New kits and imported list entries will be removed and matches restored. Anything you’ve
-            edited since importing will stay as it is. Companies, artists and tags will stay in your
-            lists.
+            New kits from this import will be removed. Kits you already had will go back to how they
+            were before this import.
+            <strong className="mt-3 block">
+              If you’ve edited a kit since importing, it will stay in your library exactly as it is,
+              even if it was added by this import.
+            </strong>
+            <span className="mt-3 block">
+              Spare drills and custom colors added by this import will be removed unless you’ve
+              edited them. Companies, artists and tags will stay in your lists.
+            </span>
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel type="button">Cancel</AlertDialogCancel>

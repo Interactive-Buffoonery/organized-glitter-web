@@ -1,3 +1,4 @@
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { useMemo, useRef, useState } from 'react';
 import { getDetailNotePreview } from '@/utils/detailNotePreview';
 import { DetailNotePreview } from '@/components/notes/DetailNotePreview';
@@ -31,6 +32,7 @@ export const ColoringBookNotesSection = ({
   );
   const [draft, setDraft] = useState<string | null>(recovered ?? null);
   const [saving, setSaving] = useState(false);
+  useAutomaticReloadBlocker(draft !== null || saving);
   const [expanded, setExpanded] = useState(false);
   const restoreFocus = useRef(false);
   const hasNotes = Boolean(notes.trim());

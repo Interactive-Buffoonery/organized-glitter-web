@@ -16,6 +16,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { requestAutomaticReload } from '@/utils/pwa/automaticReload';
 import React, { useEffect } from 'react';
 import { createLogger } from '@/utils/logger';
 import { AppProviders } from '@/components/layout/AppProviders.tsx';
@@ -54,6 +55,7 @@ const App: React.FC = () => {
           registerSW({
             // Register immediately so existing clients check for a newer SW/build on first load.
             immediate: true,
+            onNeedReload: requestAutomaticReload,
             onRegisteredSW(_swUrl, registration) {
               registration?.update()?.catch(error => {
                 pwaLogger.debug(

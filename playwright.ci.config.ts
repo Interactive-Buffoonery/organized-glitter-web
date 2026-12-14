@@ -34,6 +34,7 @@ const setupProject: Project = {
 
 const projects: Project[] = [
   setupProject,
+  ...(legacyFull ? [] : [{ ...setupProject, name: 'setup-webkit' }]),
   {
     name: `public-chromium-${projectSuffix}`,
     testMatch: publicInventory,
@@ -54,7 +55,7 @@ const projects: Project[] = [
     name: legacyFull ? 'authenticated-webkit-full' : 'mobile-webkit-smoke',
     testMatch: webkitFlowInventory,
     grep: mobileWebkitFlows,
-    dependencies: ['setup'],
+    dependencies: [legacyFull ? 'setup' : 'setup-webkit'],
     use: { ...devices['iPhone 13'], storageState },
   },
 ];

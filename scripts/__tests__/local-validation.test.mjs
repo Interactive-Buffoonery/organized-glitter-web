@@ -200,6 +200,34 @@ describe('local validation orchestrator', () => {
     );
   });
 
+  it('checks profile runs exactly the PR phases the ci profile leaves out', () => {
+    const pr = buildPhasePlan('pr');
+    const checks = buildPhasePlan('checks');
+    expect(checks.map(([name]) => name)).toEqual([
+      'static',
+      'unit',
+      'react',
+      'build',
+      'publication',
+    ]);
+    expect([...checks, ...buildPhasePlan('ci')].sort()).toEqual([...pr].sort());
+    expect(parseArgs(['--profile=checks', '--base=origin/dev']).profile).toBe('checks');
+    expect(() => parseArgs(['--profile=checks', '--base=origin/dev', '--phase=unit'])).toThrow();
+    const report = formatValidationReport({
+      profile: 'checks',
+      outcome: 'passed',
+      platform: { operatingSystem: 'darwin', architecture: 'arm64' },
+      repository: { base: { sha: 'abc' }, head: { commit: 'def' } },
+      phases: pr.map(([name]) => ({ name, outcome: phaseOutcome(name, 'checks') })),
+    });
+    expect(report).toContain('| backend | delegated-to-ci-profile |');
+    expect(report).toContain('| browser-smoke | delegated-to-ci-profile |');
+    expect(report).toContain('| unit | not-run |');
+    expect(report).toContain(
+      'Backend and browser phases: run by pnpm test:pr:ci on the same commit.'
+    );
+  });
+
   it('complete PR CI job runs the ci profile and the result job requires every sibling', () => {
     const workflow = readFileSync(
       new URL('../../.github/workflows/ci.yml', import.meta.url),

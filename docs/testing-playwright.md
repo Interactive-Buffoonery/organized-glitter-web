@@ -48,9 +48,9 @@ before Playwright starts.
 
 Pull requests and releases run the same `pnpm qa:browser` suite.
 Two single-worker Playwright processes share the build and local PocketBase.
-One runs login and every test that uses the seeded account, across both browsers.
-The other runs public tests and tests that create their own disposable users.
-Keep new seeded-account tests in the shared group. Both processes finish before
+Chromium and WebKit each log in through the UI with a separate account,
+sample library, storage state and output directory. Use the worker's
+`E2E_FIXTURE_PROJECT_ID` for links to the active kit. Both processes finish before
 the harness checks their combined results against the full inventory.
 
 The older `pnpm qa:browser:full` and `pnpm qa:browser:full:ci` commands

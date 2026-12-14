@@ -68,7 +68,8 @@ export const useAppInitialization = (): void => {
         if (import.meta.env.DEV) {
           logger.log('Chunk loading error detected, reloading page...');
         }
-        reloadTimeout ??= setTimeout(() => {
+        if (reloadTimeout !== undefined) return;
+        reloadTimeout = setTimeout(() => {
           reloadTimeout = undefined;
           requestAutomaticReload();
         }, 1000);

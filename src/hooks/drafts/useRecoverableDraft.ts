@@ -153,8 +153,17 @@ export function useRecoverableDraft<T>({
       baselineUpdatedAt,
       dirty,
     };
-    // Continuous typing should still reach storage between keystrokes.
-    if (dirty || ownsDraft.current) timer.current ??= setTimeout(flush, checkpointDelay);
+    if (!dirty && !ownsDraft.current) return;
+    if (identity.kind === 'kit-progress-new' || identity.kind === 'coloring-progress-new') {
+      flush();
+      return;
+    }
+    const timeout = setTimeout(flush, checkpointDelay);
+    timer.current = timeout;
+    return () => {
+      clearTimeout(timeout);
+      timer.current = null;
+    };
   }, [identity, key, decision, values, baselineUpdatedAt, dirty, flush, cancelTimer]);
 
   useEffect(() => {

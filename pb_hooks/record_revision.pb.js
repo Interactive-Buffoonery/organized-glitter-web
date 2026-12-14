@@ -18,6 +18,13 @@ onRecordUpdate(
       e.app = txApp;
       try {
         const current = txApp.findRecordById(e.record.collection().name, e.record.id);
+        // Preserve the server-maintained total even when saving a stale project.
+        if (
+          current.collection().name === 'projects' &&
+          current.collection().fields.getByName('total_minutes')
+        ) {
+          e.record.set('total_minutes', current.getInt('total_minutes'));
+        }
         const revision = current.getInt('revision');
         if (
           !Number.isSafeInteger(revision) ||

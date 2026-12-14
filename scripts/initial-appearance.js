@@ -63,7 +63,17 @@
   applyPalette();
   if (!document.currentScript?.hasAttribute('data-static-auth')) return;
 
-  document.addEventListener('DOMContentLoaded', updateActions);
+  document.addEventListener('DOMContentLoaded', function () {
+    updateActions();
+    var header = document.querySelector('[data-static-landing] .site-header-safe-area');
+    if (!header) return;
+    function updateHeader() {
+      var scrolled = String(window.scrollY > 20);
+      if (header.dataset.scrolled !== scrolled) header.dataset.scrolled = scrolled;
+    }
+    updateHeader();
+    window.addEventListener('scroll', updateHeader, { passive: true });
+  });
   systemDark.addEventListener('change', updateMode);
   window.addEventListener('pageshow', updateActions);
   window.addEventListener('storage', function (event) {

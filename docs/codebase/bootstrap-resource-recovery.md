@@ -14,8 +14,8 @@ hashed app stylesheet into the static page and moves the React shell to
 HTML stays untouched, including its shared stylesheet and page metadata.
 
 The emitted bundle supplies the unique app module, recursive static imports,
-and imported CSS. Every JavaScript chunk also gets its recursive static graph
-as inert metadata. Missing or unsafe assets and ambiguous app entries fail
+and imported CSS. Each chunk lists its direct imports and CSS.
+Recovery follows those links once per resource when a lazy chunk fails. Missing or unsafe assets and ambiguous app entries fail
 the build. No environment values are read by the resource configuration.
 
 React shells inline `loading.css`, `error.css`, `safe-area.css`, theme chrome,
@@ -38,7 +38,7 @@ For every React HTML entry, the HTML build transform must:
 1. Collect the entry module and its complete recursive **static** imports and
    CSS using Vite's output bundle or manifest. Do not include dynamic imports,
    images, fonts, API URLs, or private data.
-   Also emit `graphs`, mapping each JavaScript chunk URL to its recursive
+   Also emit `graphs`, mapping each JavaScript chunk URL to its direct
    static JS/CSS dependencies. This is metadata only; the loader does not
    fetch dynamic chunks at startup. Chromium can name a healthy dynamic entry
    when a dependency fails, so checking only that entry would miss a 404.

@@ -311,7 +311,7 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
       >
         <div className="relative">
           <Search
-            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2 max-[360px]:hidden"
             aria-hidden
           />
           <Input
@@ -324,7 +324,7 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
             }}
             onBlur={() => commitSearch(localSearch)}
             placeholder={showFilterTrigger ? 'Search titles' : 'Search title or author'}
-            className="pl-9 pointer-coarse:min-h-11"
+            className="pl-9 max-[360px]:pl-2 pointer-coarse:min-h-11"
             aria-label="Search coloring books"
           />
         </div>

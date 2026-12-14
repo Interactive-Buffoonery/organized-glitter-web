@@ -1,3 +1,4 @@
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useMemo, useState } from 'react';
 import { ChevronRight, Gem, Image as ImageIcon, Palette, Search } from 'lucide-react';
@@ -174,6 +175,7 @@ export function NoteTargetPicker({
   verticals,
   initialDate,
 }: NoteTargetPickerProps) {
+  useAutomaticReloadBlocker(open);
   const isMobile = useIsMobile();
   const [selectedTarget, setSelectedTarget] = useState<NoteTarget | null>(null);
   const [searchTerm, setSearchTerm] = useState('');

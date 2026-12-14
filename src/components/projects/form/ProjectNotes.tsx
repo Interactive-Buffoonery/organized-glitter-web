@@ -1,3 +1,4 @@
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { useMemo, useState } from 'react';
 import { createLogger } from '@/utils/logger';
 import FormField from './FormField';
@@ -68,6 +69,7 @@ const ProjectNotes = ({
   const [editableNotes, setEditableNotes] = useState(restoredNotes ?? notes ?? '');
   const [expanded, setExpanded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  useAutomaticReloadBlocker(isEditing || isSaving);
 
   const previewNotes = onChange ? '' : notes;
   const preview = useMemo(() => getDetailNotePreview(previewNotes, 200), [previewNotes]);

@@ -35,6 +35,11 @@ Missing WordPress configuration produces an empty updates page without outbound
 fetches. Missing newsletter/contact configuration shows a clear unavailable
 message. Configured WordPress failures stop the build rather than publishing a
 partial snapshot. MailPoet frames must belong to that WordPress source origin.
+On the [Spacefast deployment](./spacefast-routing.md#wordpress-updates),
+posts refresh automatically on request. For newsletter links, the WordPress
+redirect for post and archive URLs accepts campaign parameters (`utm_*` and
+`ref`) and preserves them on the public site. Keep MailPoet actions, previews,
+signup frames, WordPress administration and the REST API on the source host.
 
 The MailPoet templates are in [`snippets/`](./snippets/). WordPress and MailPoet
 remain external services. Subscriber data, delivery credentials, and WordPress

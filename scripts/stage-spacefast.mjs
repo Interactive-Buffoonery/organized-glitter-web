@@ -1,4 +1,14 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { build } from 'vite';
+import { STATIC_BLOG_PATHS } from '../blog/src/lib/wordpress.mjs';
+import {
+  cpSync,
+  existsSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -18,6 +28,39 @@ for (const file of ['app-route-policy.js', 'deployment-config.js', 'blog.js']) {
 }
 const blogConfig = resolve(output, 'blog-config.json');
 const blog = existsSync(blogConfig) ? JSON.parse(readFileSync(blogConfig, 'utf8')) : {};
+const liveModule = resolve(output, 'server/live-blog.js');
+if (blog.api) {
+  // Spacefast serves static files before Functions. Never publish stale aliases of live routes.
+  const dynamic = ['sitemap.xml', 'updates/index.html', 'updates/rss.xml', 'updates/sitemap.xml'];
+  for (const file of globSync(['updates/*/index.html', 'updates/page/*/index.html'], {
+    cwd: output,
+  })) {
+    if (!STATIC_BLOG_PATHS.has(file.split('/')[1])) dynamic.push(file);
+  }
+  for (const file of dynamic) {
+    const target = resolve(output, file);
+    if (existsSync(target)) unlinkSync(target);
+  }
+  // Bundle the same sanitizer and feed generator as Astro for the Web API runtime.
+  await build({
+    configFile: false,
+    publicDir: false,
+    envFile: false,
+    define: { 'process.env.NODE_ENV': '"production"' },
+    build: {
+      lib: {
+        entry: resolve(root, 'server/live-blog.js'),
+        formats: ['es'],
+        fileName: () => 'live-blog.js',
+      },
+      outDir: resolve(output, 'server'),
+      emptyOutDir: false,
+      minify: true,
+    },
+  });
+} else {
+  writeFileSync(liveModule, 'export const createLiveBlog = () => null;\n');
+}
 const shell = readFileSync(resolve(output, 'app.html'), 'utf8');
 const landing = readFileSync(resolve(output, 'index.html'), 'utf8');
 const notFound = readFileSync(resolve(output, '404.html'), 'utf8');

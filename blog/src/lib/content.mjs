@@ -1,6 +1,6 @@
 import { decode } from 'html-entities';
 import sanitizeHtml from 'sanitize-html';
-import { isSafeSourceUrl, PUBLIC_PAGE_SLUGS } from './wordpress.mjs';
+import { isSafeSourceUrl, PUBLIC_PAGE_SLUGS, STATIC_BLOG_PATHS } from './wordpress.mjs';
 import { editorialDate } from './dates.mjs';
 
 const ALLOWED_TAGS = [
@@ -44,8 +44,8 @@ const RESERVED_SLUGS = new Set([
   'rss.xml',
   'sitemap.xml',
   '_astro',
-  'contact',
-  ...PUBLIC_PAGE_SLUGS,
+  'runtime',
+  ...STATIC_BLOG_PATHS,
 ]);
 
 function textFromHtml(value) {

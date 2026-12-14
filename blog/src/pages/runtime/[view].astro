@@ -1,0 +1,24 @@
+---
+import Archive from '../../components/Archive.astro';
+import Post from '../../components/Post.astro';
+
+export function getStaticPaths() {
+  return ['index', 'archive', 'open', 'closed'].map(view => ({ params: { view } }));
+}
+
+const { view } = Astro.params;
+const post = {
+  id: '__OG_ID__',
+  title: '__OG_TITLE__',
+  url: '/updates/__OG_SLUG__/',
+  excerpt: '__OG_DESCRIPTION__',
+  publishedAt: '__OG_PUBLISHED__',
+  modifiedAt: '__OG_MODIFIED__',
+  html: '__OG_BODY__',
+  commentsOpen: view === 'open',
+};
+---
+
+{view === 'index' || view === 'archive'
+  ? <Archive page={view === 'index' ? 1 : 2} template />
+  : <Post post={post} template />}

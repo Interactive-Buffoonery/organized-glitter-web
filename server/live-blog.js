@@ -69,6 +69,11 @@ function publication(api) {
 /** @returns {(request: Request) => Promise<Response | null>} */
 export function createLiveBlog(config, securityHeaders = {}) {
   const read = publication(config.api);
+  const policy = securityHeaders['Content-Security-Policy'];
+  const uploads = `https://i0.wp.com/${new URL(config.api).hostname}/wp-content/uploads/`;
+  const articleHeaders = policy
+    ? { 'Content-Security-Policy': policy.replace(/(^|;\s*)img-src /, `$1img-src ${uploads} `) }
+    : {};
   return async request => {
     const { pathname, search } = new URL(request.url);
     if (
@@ -139,7 +144,7 @@ export function createLiveBlog(config, securityHeaders = {}) {
         Location: (archive?.[1] === '1' ? '/updates/' : pathname + '/') + search,
       });
     }
-    if (post) return respond(renderPost(post, config));
+    if (post) return respond(renderPost(post, config), 200, articleHeaders);
     const template = page === 1 ? config.views.index : config.views.archive;
     return respond(
       template

@@ -225,7 +225,7 @@ export class DashboardSettingsService {
       try {
         const record = await pb
           .collection('user_dashboard_settings')
-          .getFirstListItem<UserDashboardSettingsResponse<unknown, T>>(
+          .getFirstListItem<UserDashboardSettingsResponse<unknown, unknown, T>>(
             pb.filter('user = {:userId}', { userId })
           );
         return (record.navigation_context ?? null) as T | null;

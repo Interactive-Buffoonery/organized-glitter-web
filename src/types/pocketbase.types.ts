@@ -665,9 +665,10 @@ export type TimeEntriesRecord = {
 	user: RecordIdString
 }
 
-export type UserDashboardSettingsRecord<Tcoloring_navigation_context = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Tvertical_enabled = unknown> = {
+export type UserDashboardSettingsRecord<Tcoloring_navigation_context = unknown, Thome_pins = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Tvertical_enabled = unknown> = {
 	coloring_navigation_context?: null | Tcoloring_navigation_context
 	created: IsoAutoDateString
+	home_pins?: null | Thome_pins
 	id: string
 	navigation_context?: null | Tnavigation_context
 	randomizer_next_up?: null | Trandomizer_next_up
@@ -795,7 +796,7 @@ export type RandomizerSpinsResponse<Tmetadata = unknown, Tselected_projects = un
 export type SpareDrillsResponse<Texpand = unknown> = Required<SpareDrillsRecord> & BaseSystemFields<Texpand>
 export type TagsResponse<Texpand = unknown> = Required<TagsRecord> & BaseSystemFields<Texpand>
 export type TimeEntriesResponse<Texpand = unknown> = Required<TimeEntriesRecord> & BaseSystemFields<Texpand>
-export type UserDashboardSettingsResponse<Tcoloring_navigation_context = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Tvertical_enabled = unknown, Texpand = unknown> = Required<UserDashboardSettingsRecord<Tcoloring_navigation_context, Tnavigation_context, Trandomizer_next_up, Tvertical_enabled>> & BaseSystemFields<Texpand>
+export type UserDashboardSettingsResponse<Tcoloring_navigation_context = unknown, Thome_pins = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Tvertical_enabled = unknown, Texpand = unknown> = Required<UserDashboardSettingsRecord<Tcoloring_navigation_context, Thome_pins, Tnavigation_context, Trandomizer_next_up, Tvertical_enabled>> & BaseSystemFields<Texpand>
 export type UserDashboardStatsResponse<Texpand = unknown> = Required<UserDashboardStatsRecord> & BaseSystemFields<Texpand>
 export type UserYearlyStatsResponse<Tstatus_breakdown = unknown, Texpand = unknown> = Required<UserYearlyStatsRecord<Tstatus_breakdown>> & BaseSystemFields<Texpand>
 export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSystemFields<Texpand>

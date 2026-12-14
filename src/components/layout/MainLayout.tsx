@@ -18,6 +18,11 @@ interface MainLayoutProps {
   rootClassName?: string;
 }
 
+function PreviewRefresh() {
+  usePreviewRefresh();
+  return null;
+}
+
 const MainLayout = memo(
   ({
     children,
@@ -28,7 +33,6 @@ const MainLayout = memo(
     authPending = false,
     rootClassName,
   }: MainLayoutProps) => {
-    usePreviewRefresh();
     const { user, isLoading } = useAuth();
     const { isMobile, isTablet } = useMobileDevice();
 
@@ -64,6 +68,7 @@ const MainLayout = memo(
     return (
       <div className={rootLayoutClassName}>
         {skipLink}
+        {mobile && <PreviewRefresh />}
         {!hideNav && <SiteHeader currentPage={currentPage} authPending={authPending} />}
         <main
           id="main-content"

@@ -184,10 +184,11 @@ authenticated owner.
 ### `gemsflow_import_items` (base)
 
 Each verified account can read its own import history. The import routes
-write one receipt per account and source kit. The batch groups kits for Undo.
+write one receipt per account and source item. Each receipt links to one kit,
+spare drill record or custom color. The batch groups them for Undo.
 The ZIP digest and pending photo IDs allow retries after a reload. The hidden
 state records the original blanks, added rows and a fingerprint used to keep
-edited kits. Deleting the project or account also deletes its receipt.
+edited kits and list entries. Deleting an item or account deletes its receipts.
 
 ### `time_entries` (base)
 

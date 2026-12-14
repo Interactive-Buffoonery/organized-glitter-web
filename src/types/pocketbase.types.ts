@@ -488,13 +488,15 @@ export type CustomColorsRecord = {
 
 export type GemsflowImportItemsRecord = {
 	batch: string
+	color?: RecordIdString
 	created: IsoAutoDateString
 	digest: string
 	id: string
 	pending: string
-	project: RecordIdString
+	project?: RecordIdString
 	source: string
 	state: string
+	stock?: RecordIdString
 	updated: IsoAutoDateString
 	user: RecordIdString
 }

@@ -206,14 +206,22 @@ export async function pickPhotos(
       if (limit > 1) relayHeaders.set('X-Picker-Batch', '1');
       if (page) relayHeaders.set('X-Picker-Page', page);
       page = null;
+      let itemReceived = false;
       try {
-        const response = await request('/api/google-photo', {
-          mode: 'same-origin',
-          referrerPolicy: 'origin',
-          method: 'POST',
-          headers: relayHeaders,
-        });
+        const download = () =>
+          request('/api/google-photo', {
+            mode: 'same-origin',
+            referrerPolicy: 'origin',
+            method: 'POST',
+            headers: relayHeaders,
+          });
+        let response = await download();
+        if (response.status === 502 && !response.headers.has('X-Picker-Page')) {
+          signal.throwIfAborted();
+          response = await download();
+        }
         page = response.headers.get('X-Picker-Page');
+        itemReceived = response.status !== 502;
         if (response.status === 415) throw new PhotoError('Unsupported photo or video.');
         if (!response.ok) throw new Error();
         const blob = await response.blob();
@@ -235,13 +243,13 @@ export async function pickPhotos(
       } catch (error) {
         signal.throwIfAborted();
         if (!page && !photos.length) throw error;
-        expired = error instanceof PhotosAccessExpired;
-        const reason =
-          error instanceof PhotoError
-            ? error.message
-            : page
-              ? 'Download failed.'
-              : 'Couldn’t download the rest of your selection. Please try again.';
+        if (!page && !itemReceived) {
+          expired = error instanceof PhotosAccessExpired;
+          const advice = error instanceof PhotoError ? error.message : 'Please try again.';
+          skipped.push(`Couldn’t download the rest of your selection. ${advice}`);
+          break;
+        }
+        const reason = error instanceof PhotoError ? error.message : 'Download failed.';
         skipped.push(`Google Photos item ${position}: ${reason}`);
       }
     } while (page);

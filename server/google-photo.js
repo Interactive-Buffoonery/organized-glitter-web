@@ -36,7 +36,8 @@ export async function googlePhoto(request) {
     const page = request.headers.get('X-Picker-Page');
     if (batch && page) list.searchParams.set('pageToken', page);
     const selection = await fetch(list, options);
-    if (!selection.ok) return failure(selection.status === 401 ? 401 : 502);
+    if (!selection.ok)
+      return failure([401, 429].includes(selection.status) ? selection.status : 502);
     const { mediaItems, nextPageToken } = await selection.json();
     if (batch && nextPageToken) result.set('X-Picker-Page', nextPageToken);
     const item = mediaItems?.[0];
@@ -52,7 +53,7 @@ export async function googlePhoto(request) {
       return failure(415);
     }
     const image = await fetch(url.href + '=w2048-h2048', options);
-    if (!image.ok) return failure(502);
+    if (!image.ok) return failure(image.status === 429 ? 429 : 502);
     const type = image.headers.get('Content-Type')?.split(';')[0];
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(type)) return failure(415);
     if (!image.body || Number(image.headers.get('Content-Length')) > maxPhotoBytes) {

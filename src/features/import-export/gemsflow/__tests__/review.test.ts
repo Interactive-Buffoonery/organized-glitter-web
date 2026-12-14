@@ -151,9 +151,17 @@ describe('reviewing related records', () => {
   });
 
   it('recognizes a previously filled kit even after its owner renamed it', () => {
-    const saved = { ...target, title: 'Different name', gemsFlowItemId: kit.itemId };
-    const matches = matchGemsFlowKits([kit], 'account', [saved]);
-    expect(matches).toMatchObject([{ kind: 'imported', libraryId: saved.id }]);
+    const second = { ...kit, itemId: 'another-source' };
+    const saved = {
+      ...target,
+      title: 'Different name',
+      gemsFlowItemIds: [kit.itemId, second.itemId],
+    };
+    const matches = matchGemsFlowKits([kit, second], 'account', [saved]);
+    expect(matches).toMatchObject([
+      { kind: 'imported', libraryId: saved.id },
+      { kind: 'imported', libraryId: saved.id },
+    ]);
     expect(planGemsFlowImport(matches, [saved], undefined, related).canImport).toBe(false);
   });
 

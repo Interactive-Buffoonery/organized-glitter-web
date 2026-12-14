@@ -51,7 +51,7 @@ export type GemsFlowLibraryKit = LibraryMatchFields &
   Partial<Record<FillField, unknown>> & {
     id: string;
     /** Account-scoped receipt for a previous fill of an existing kit. */
-    gemsFlowItemId?: string;
+    gemsFlowItemIds?: string[];
     hasCover?: boolean;
     hasTimeEntries?: boolean;
     hasKitColors?: boolean;
@@ -106,12 +106,13 @@ export function matchGemsFlowKits(
   const available = new Map(library.map(kit => [kit.id, kit]));
   const linked = new Map<string, string>();
   for (const item of library) {
-    if (item.gemsFlowItemId) linked.set(item.gemsFlowItemId, item.id);
+    for (const source of item.gemsFlowItemIds ?? []) linked.set(source, item.id);
   }
   const results = kits.map<GemsFlowKitMatch>(kit => {
     const restored = restoredProjectId(accountId, kit.itemId);
     const id = available.has(restored) ? restored : linked.get(kit.itemId);
-    if (!id || !available.delete(id)) return { kit, kind: 'new', libraryId: undefined };
+    if (!id) return { kit, kind: 'new', libraryId: undefined };
+    available.delete(id);
     return { kit, kind: 'imported', libraryId: id };
   });
   const remaining = results.filter(result => result.kind === 'new');

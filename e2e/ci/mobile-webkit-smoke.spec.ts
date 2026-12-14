@@ -101,7 +101,7 @@ test.describe('mobile WebKit critical interactions', () => {
       .getByRole('button', { name: 'Close filters', exact: true })
       .last()
       .click();
-    const status = page.getByRole('button', { name: /^Status: All \d+$/ });
+    const status = page.getByRole('button', { name: /^Status: All books \(\d+\)$/ });
     await status.click();
     const menu = page.getByRole('menu', { name: /^Status:/ });
     await expect(
@@ -111,7 +111,7 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect(status).toBeFocused();
     await status.click();
     await menu.getByRole('menuitemcheckbox', { name: /^In progress \d+$/ }).click();
-    await expect(page.getByRole('button', { name: /^Status: In progress \d+$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Status: In progress \(\d+\)$/ })).toBeVisible();
     await expect(page).toHaveURL(/status=in_progress/);
     await page.getByRole('button', { name: 'Open filters', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Filters' });
@@ -137,7 +137,7 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await page.goto('/dashboard?craft=diamond');
     const diamondStatus = page.getByRole('combobox', { name: /^Status:/ });
-    await expect(diamondStatus).toHaveAccessibleName(/^Status: All \d+$/);
+    await expect(diamondStatus).toHaveAccessibleName(/^Status: All projects \(\d+\)$/);
     // The status list opens upward on short screens and must never cut a row in half.
     const options = page.getByRole('option');
     const visibleRows = async () => {
@@ -179,7 +179,7 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await diamondStatus.click();
     await page.getByRole('option', { name: /^In progress \d+$/ }).click();
-    await expect(diamondStatus).toHaveAccessibleName(/^Status: In progress \d+$/);
+    await expect(diamondStatus).toHaveAccessibleName(/^Status: In progress \(\d+\)$/);
     await expect(page).toHaveURL(/status=progress/);
     await expectNoStructuralAxeViolations(page);
   });

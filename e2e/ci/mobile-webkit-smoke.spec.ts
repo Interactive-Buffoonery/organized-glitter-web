@@ -7,7 +7,7 @@ test.describe('mobile WebKit critical interactions', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('restores scroll after account menu dismissal and navigation', async ({ page }) => {
-    await page.goto('/projects/localproject003');
+    await page.goto(`/projects/${process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003'}`);
     await expect(page.getByRole('button', { name: 'Edit project' })).toBeVisible();
     const scrollY = () => page.evaluate(() => window.scrollY);
     await page.evaluate(() => window.scrollTo({ top: 460, behavior: 'instant' }));

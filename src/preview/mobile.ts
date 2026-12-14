@@ -8,8 +8,19 @@ type PreviewWindow = Window & {
   webkit?: { messageHandlers?: { previewFeedback?: { postMessage(value: string): void } } };
 };
 
+export const hapticsKey = 'og.device.haptics';
+
+export function hapticsEnabled() {
+  try {
+    return localStorage.getItem(hapticsKey) !== 'off';
+  } catch {
+    return false;
+  }
+}
+
 export function feedback(kind: 'selection' | 'success') {
-  if (mobile) (window as PreviewWindow).webkit?.messageHandlers?.previewFeedback?.postMessage(kind);
+  if (mobile && hapticsEnabled())
+    (window as PreviewWindow).webkit?.messageHandlers?.previewFeedback?.postMessage(kind);
 }
 
 export function usePreviewRefresh() {

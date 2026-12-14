@@ -51,6 +51,7 @@ export interface UpdateProjectNotesSectionInput {
 }
 
 export interface ChangeProjectStatusInput {
+  expectedRevision?: number;
   projectId: string;
   nextStatus: ProjectStatus;
   currentStatus?: ProjectStatus;

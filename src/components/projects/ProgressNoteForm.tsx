@@ -68,6 +68,7 @@ const NoteEditor = ({
   disabled = false,
   variant = 'default',
   composerInputRef,
+  openPhoto,
   initialDate,
 }: NewNoteProps & { ownerAccountId?: string }) => {
   const {
@@ -170,6 +171,7 @@ const NoteEditor = ({
       />
 
       <ImageUpload
+        openPhoto={openPhoto}
         imageFile={imageFile}
         statusText={imageAnnouncement}
         onChange={handleImageChange}

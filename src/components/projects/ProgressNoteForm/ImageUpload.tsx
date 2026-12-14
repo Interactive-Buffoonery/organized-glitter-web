@@ -12,6 +12,7 @@ interface CompressionProgress {
 }
 
 interface ImageUploadProps {
+  openPhoto?: boolean;
   imageFile: File | null;
   statusText: string | null;
   isCompressing: boolean;
@@ -40,6 +41,7 @@ interface ImageUploadProps {
  * @returns {JSX.Element} The rendered ImageUpload component.
  */
 export const ImageUpload: React.FC<ImageUploadProps> = ({
+  openPhoto,
   imageFile,
   statusText,
   isCompressing,
@@ -52,6 +54,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   error,
 }) => {
   const labelId = React.useId();
+  const [openOnEntry, setOpenOnEntry] = React.useState(openPhoto);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   // Object URL creation is a side effect, so it lives in an effect; cleanup revokes it
@@ -60,6 +63,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   React.useEffect(() => {
     if (!imageFile) return;
 
+    setOpenOnEntry(false);
     const url = URL.createObjectURL(imageFile);
     setPreviewUrl(url);
 
@@ -87,6 +91,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {!imageFile && (
         <div className="mt-1.5">
           <PhotoSourceMenu
+            initiallyOpen={openOnEntry}
             inputRef={inputRef}
             disabled={disabled}
             googleCompression="progress"

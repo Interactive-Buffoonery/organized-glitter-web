@@ -46,11 +46,22 @@ for (const width of [1440, 390]) {
             'aria-pressed',
             'true'
           );
+          if (craft === 'diamond') {
+            for (const [size, count] of [
+              [360, 3],
+              [359, 2],
+              [320, 2],
+            ]) {
+              await page.setViewportSize({ width: size, height: 1000 });
+              await expect(columns(count)).toHaveAttribute('aria-pressed', 'true');
+            }
+          }
           await columns(4).click();
           await page.getByRole('button', { name: 'Done', exact: true }).click();
           await page.reload();
           await view.click();
           await expect(columns(4)).toHaveAttribute('aria-pressed', 'true');
+          await page.setViewportSize({ width, height: 1000 });
           await columns(craft === 'diamond' ? 3 : 2).click();
           await page.getByRole('button', { name: 'Done', exact: true }).click();
           const status = page.getByRole(craft === 'diamond' ? 'combobox' : 'button', {

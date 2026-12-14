@@ -53,7 +53,7 @@ export function CompactLibrary({
   const [preferences, setPreferences] = useState<Record<string, Display>>({});
   let display = preferences[key];
   if (!display) {
-    const fallback = (books ? 2 : 3) + Number(tablet);
+    const fallback = (books || width < 360 ? 2 : 3) + Number(tablet);
     let saved;
     try {
       saved = JSON.parse(localStorage.getItem(key) ?? 'null');

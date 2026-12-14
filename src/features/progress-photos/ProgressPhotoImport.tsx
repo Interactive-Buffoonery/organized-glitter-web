@@ -13,14 +13,7 @@ import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { formatFileSize } from '@/utils/image/imageCompression';
-import {
-  batchMiB,
-  batchLimit,
-  preparePhotos,
-  sourceMiB,
-  type Journal,
-  type Photo,
-} from './importPhotos';
+import { batchMiB, batchLimit, preparePhotos, type Journal, type Photo } from './importPhotos';
 import { savePhotos } from './savePhotos';
 
 type Props = Journal & { notes: { id: string }[] };
@@ -136,13 +129,19 @@ function Review({
       dismissible={!saving}
       showCloseButton={!saving}
       fill
+      wide
     >
       <div className="space-y-4">
         {!photos.length && !preparing && (
           <>
             <p>
-              Choose up to {batchLimit} photos, {sourceMiB} MiB each. Review before uploading. Save
-              up to {batchMiB} MiB per batch.
+              You can add up to {batchLimit} photos to this{' '}
+              {kind === 'kit' ? 'project' : 'coloring page'}. Each photo becomes a separate progress
+              note.
+            </p>
+            <p>
+              We use the date each photo was taken if it’s available. Otherwise, we use today’s
+              date. You can change the dates and add notes before saving.
             </p>
             <PhotoSourceMenu inputRef={inputRef} multiple>
               <Button type="button">Choose progress photos</Button>

@@ -3,7 +3,7 @@
   --slot: calc(var(--action-width) + 0.25rem);
   --swipe: 0px;
   --grip: 0px;
-  --thumbnail: 3.5rem;
+  --thumbnail: calc(46px + 0.625rem);
   translate: var(--swipe);
 }
 
@@ -35,7 +35,7 @@
 
 @container activity (width >= 32rem) {
   .home-swipe-track {
-    --thumbnail: calc(72px + 0.875rem);
+    --thumbnail: calc(4.5rem + 0.875rem);
   }
 }
 

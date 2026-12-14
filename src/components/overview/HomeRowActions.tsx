@@ -41,15 +41,17 @@ export function HomeRowActions({
     return (
       <>
         {[-1, 1].map(delta => {
+          const unavailable = !canSave || !order[index + delta];
           const Icon = delta < 0 ? ArrowUp : ArrowDown;
           return (
             <button
               key={delta}
               type="button"
-              className="text-link flex size-11 shrink-0 items-center justify-center disabled:opacity-30"
-              disabled={!canSave || !order[index + delta]}
+              className="text-link flex size-11 shrink-0 items-center justify-center aria-disabled:opacity-30"
+              aria-disabled={unavailable}
               aria-label={'Move ' + item.title + (delta < 0 ? ' up' : ' down')}
               onClick={() => {
+                if (unavailable) return;
                 const next = [...order];
                 next.splice(index, 1);
                 next.splice(index + delta, 0, item.key);
@@ -68,12 +70,18 @@ export function HomeRowActions({
   if (side === 'log')
     return (
       <div className="flex shrink-0 gap-1">
-        <button type="button" className={action + ' bg-purple-800'} onClick={() => openLog('log')}>
+        <button
+          type="button"
+          aria-label={'Log progress for ' + item.title}
+          className={action + ' bg-purple-800'}
+          onClick={() => openLog('log')}
+        >
           <PencilLine aria-hidden />
           Log
         </button>
         <button
           type="button"
+          aria-label={'Photo for ' + item.title}
           className={action + ' bg-indigo-700'}
           onClick={() => openLog('photo')}
         >
@@ -89,6 +97,7 @@ export function HomeRowActions({
         <>
           <button
             type="button"
+            aria-label={'Pause ' + item.title}
             className={action + ' bg-rose-800'}
             disabled={busy}
             onClick={() => setStatus(false)}
@@ -98,6 +107,7 @@ export function HomeRowActions({
           </button>
           <button
             type="button"
+            aria-label={'Complete ' + item.title}
             className={action + ' bg-emerald-800'}
             disabled={busy}
             onClick={() => setStatus(true)}

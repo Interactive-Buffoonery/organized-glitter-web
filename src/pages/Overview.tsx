@@ -229,7 +229,11 @@ const Overview = () => {
             <div className="min-w-0">
               <HomeActions.Provider value={actions}>
                 {actions.failed && (
-                  <button className="text-link min-h-11" onClick={() => void actions.retry()}>
+                  <button
+                    type="button"
+                    className="text-link min-h-11"
+                    onClick={() => void actions.retry()}
+                  >
                     Could not load pins. Try again
                   </button>
                 )}

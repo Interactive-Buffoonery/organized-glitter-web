@@ -47,7 +47,7 @@ export function useAppReady(ready: boolean = true) {
  */
 export function useHideSplash(hide: boolean = true) {
   useEffect(() => {
-    if (!hide) return;
+    if (!hide || import.meta.env.MODE === 'capacitor') return;
     hideSplash();
   }, [hide]);
 }

@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { useMetadata } from '@/contexts/MetadataContext';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { ArtworkActions, type PhotoRequest } from '@/components/shared/ArtworkActions';
@@ -207,8 +208,17 @@ const ProjectDetailView = ({
     navigationState?.from === 'randomizer' && Boolean(navigationState?.randomizerState);
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
   const fromOverview = navigationState?.from === 'overview';
-  const hasReturnEntry = fromOverview || navigationState?.from === 'library';
-  const destination = isFromRandomizer ? 'Randomizer' : fromOverview ? 'Overview' : 'Library';
+  const fromSearch = mobile && navigationState?.from === 'search';
+  const hasReturnEntry = fromSearch || fromOverview || navigationState?.from === 'library';
+  const destination = isFromRandomizer
+    ? 'Randomizer'
+    : fromSearch
+      ? 'Search'
+      : fromOverview
+        ? mobile
+          ? 'Home'
+          : 'Overview'
+        : 'Library';
   const backLabel = (
     <span className="truncate max-[360px]:sr-only">
       <span className="max-[460px]:sr-only">Back to </span>

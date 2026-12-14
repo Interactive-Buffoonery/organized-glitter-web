@@ -1,9 +1,11 @@
+import { mobile } from '@/preview/mobile';
 /**
  * Bottom navigation bar component for mobile and tablet devices
  * @author @serabi
  * @created 2025-07-29
  */
 
+import { TabBar } from '@/preview/TabBar';
 import { memo, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, LibraryBig, Shuffle } from 'lucide-react';
@@ -43,7 +45,7 @@ const BottomNavigation = memo(() => {
   const verticals = useEnabledVerticals(user?.id);
   const { isMobile, isTablet } = useMobileDevice();
 
-  const show = isMobile || isTablet;
+  const show = mobile || isMobile || isTablet;
   useEffect(() => {
     if (!show) return;
     document.body.classList.add('has-bottom-nav');
@@ -71,6 +73,8 @@ const BottomNavigation = memo(() => {
     email: user?.email,
     username: user?.name || user?.username,
   });
+
+  if (mobile) return <TabBar avatarConfig={avatarConfig} />;
 
   return (
     <nav

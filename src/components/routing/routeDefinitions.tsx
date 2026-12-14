@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { lazy, type ComponentType } from 'react';
 import { Navigate } from 'react-router-dom';
 
@@ -25,6 +26,7 @@ const Terms = lazy(() => import('@/pages/Terms'));
 const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'));
 
 const Overview = lazy(() => import('@/pages/Overview'));
+const SearchLibrary = lazy(() => import('@/preview/SearchLibrary'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const NewProject = lazy(() => import('@/pages/NewProjectRouter'));
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
@@ -157,6 +159,18 @@ export const APP_ROUTES: RouteDef[] = [
     protected: true,
     suspense: 'layout',
   },
+  ...(mobile
+    ? [
+        {
+          path: '/search',
+          element: SearchLibrary,
+          verticalAccess: 'shared',
+          metadata: { title: 'Search | Organized Glitter' },
+          protected: true,
+          suspense: 'layout',
+        } satisfies RouteDef,
+      ]
+    : []),
   {
     path: '/dashboard',
     element: Dashboard,

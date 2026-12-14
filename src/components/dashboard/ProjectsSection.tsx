@@ -57,13 +57,15 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
     <div className="space-y-3 lg:col-span-3 lg:space-y-6">
       {errorNotice}
 
-      <DashboardStatusSegments
-        activeStatus={filters.activeStatus}
-        displayedCounts={statusCounts.displayedCounts}
-        isLoadingCounts={statusCounts.isLoading}
-        hasCountError={!!statusCounts.error}
-        onStatusChange={updateStatus}
-      />
+      <div data-library-status="">
+        <DashboardStatusSegments
+          activeStatus={filters.activeStatus}
+          displayedCounts={statusCounts.displayedCounts}
+          isLoadingCounts={statusCounts.isLoading}
+          hasCountError={!!statusCounts.error}
+          onStatusChange={updateStatus}
+        />
+      </div>
 
       <ResultsSummaryBar
         totalItems={dashboardData.totalItems}

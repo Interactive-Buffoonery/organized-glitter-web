@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { matchPath, useLocation } from 'react-router-dom';
 import { APP_ROUTES } from '@/components/routing/routeDefinitions';
 import { useEffect, useLayoutEffect, useRef } from 'react';
@@ -42,7 +43,7 @@ export function AccountThemeSync() {
 
   useEffect(() => {
     if (!user?.id) {
-      if (hadAccount.current) setTheme('system');
+      if (hadAccount.current || (mobile && !authLoading)) setTheme('system');
       hadAccount.current = false;
       lastAppliedUserThemeRef.current = null;
       return;

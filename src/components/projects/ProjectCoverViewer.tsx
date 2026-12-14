@@ -90,6 +90,7 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
       >
         <ImageGallery
           key={active.url}
+          album={{ urls: items.map(item => item.url), index: activeIndex }}
           imageUrl={active.url}
           alt={isCover ? project.title : `Previous cover of ${project.title}`}
           naturalPreview

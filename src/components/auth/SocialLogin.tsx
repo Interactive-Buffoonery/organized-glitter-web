@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -95,7 +96,7 @@ const SocialLogin = ({
 
   return (
     <div className={forComments ? 'comment-providers' : 'mx-auto w-full max-w-md space-y-4'}>
-      {!forComments && (
+      {!forComments && !mobile && (
         <div className="relative py-4">
           <div className="absolute inset-0 flex items-center" aria-hidden="true">
             <div className="border-border w-full border-t" />
@@ -135,6 +136,7 @@ const SocialLogin = ({
                 }
               >
                 <ProviderIcon provider={provider} />
+                {mobile && 'Continue with '}
                 {OAUTH_PROVIDER_LABELS[provider]}
               </Button>
             ))}

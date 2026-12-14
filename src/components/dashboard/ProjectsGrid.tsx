@@ -1,3 +1,6 @@
+import { mobile } from '@/preview/mobile';
+import { Shelves } from '@/preview/Shelves';
+import { PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
 import { usePostHog } from '@posthog/react';
@@ -84,7 +87,8 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   const { recentlyEditedProjectId } = useRecentlyEdited();
   const { filters } = useFilters();
   const { user } = useAuth();
-  const { clearActiveFilters, updatePage, updatePageSize, updateSort } = useFilterHelpers();
+  const { updateStatus, clearActiveFilters, updatePage, updatePageSize, updateSort } =
+    useFilterHelpers();
   const emptyState = useDashboardEmptyState();
 
   const {
@@ -318,6 +322,32 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     );
   }
 
+  if (mobile && viewType !== 'table') {
+    const Card = viewType === 'list' ? ProjectListRow : ProjectGridCard;
+    return (
+      <Shelves
+        items={projects}
+        list={viewType === 'list'}
+        grouped={
+          filters.activeStatus === 'everything' &&
+          !filters.searchTerm &&
+          sortField === 'last_updated' &&
+          sortDirection === 'desc'
+        }
+        label={status => PROJECT_FILTER_STATUS_LABEL[status]}
+        select={updateStatus}
+        render={project => (
+          <Card
+            project={project}
+            sortField={rowsSortField}
+            onNavigate={handleProjectNavigate}
+            isRecentlyEdited={project.id === recentlyEditedProjectId}
+          />
+        )}
+      />
+    );
+  }
+
   const renderGridBranch = () => (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
       <ProjectsWithDividers
@@ -374,7 +404,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         renderGridBranch()
       )}
 
-      {totalItems > 0 && (
+      {!mobile && totalItems > 0 && (
         <LibraryPagination
           currentPage={currentPage}
           totalPages={totalPages}

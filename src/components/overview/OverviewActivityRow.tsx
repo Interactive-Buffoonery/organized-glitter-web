@@ -1,3 +1,5 @@
+import { mobile } from '@/preview/mobile';
+import { QuickLog } from '@/preview/QuickLog';
 import { useState } from 'react';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { ChevronRight, Image as ImageIcon } from 'lucide-react';
@@ -16,7 +18,7 @@ export function OverviewActivityRow({ item }: OverviewActivityRowProps) {
   const isDiamondProject = item.kind === 'diamond-project';
 
   return (
-    <li className="border-border/60 border-b last:border-b-0">
+    <li data-quick-log={mobile || undefined} className="border-border/60 border-b last:border-b-0">
       <Link
         to={
           item.kind === 'coloring-page'
@@ -69,6 +71,7 @@ export function OverviewActivityRow({ item }: OverviewActivityRowProps) {
           className="text-muted-foreground col-start-2 row-start-1 size-4 @min-[36rem]/activity:col-start-3"
         />
       </Link>
+      {mobile && <QuickLog item={item} />}
     </li>
   );
 }

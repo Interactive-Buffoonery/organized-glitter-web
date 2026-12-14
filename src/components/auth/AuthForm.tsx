@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -240,6 +241,12 @@ const AuthForm: React.FC<AuthFormProps> = ({
           </div>
         )}
 
+        {mobile && type === 'register' && (
+          <p className="text-sm">
+            Use at least 8 characters for your password. Usernames can contain 3–20 letters,
+            numbers, hyphens, or underscores.
+          </p>
+        )}
         <Button
           type="submit"
           className="w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"
@@ -251,13 +258,42 @@ const AuthForm: React.FC<AuthFormProps> = ({
               Please wait…
             </span>
           ) : type === 'login' ? (
-            'Sign In'
+            mobile ? (
+              'Sign in'
+            ) : (
+              'Sign In'
+            )
+          ) : mobile ? (
+            'Create account'
           ) : (
             'Create Account'
           )}
         </Button>
 
-        {type === 'login' ? (
+        {mobile ? (
+          <div className="entry-links">
+            {type === 'login' ? (
+              <Link to="/forgot-password" state={authRedirectState}>
+                Forgot password?
+              </Link>
+            ) : (
+              <p>
+                By creating an account you agree to the <Link to="/privacy">Privacy Policy</Link>{' '}
+                and <Link to="/terms">Terms of Service</Link>.
+              </p>
+            )}
+            {type === 'login' && (
+              <>
+                <div>
+                  <Link to="/privacy">Privacy</Link> <Link to="/terms">Terms</Link>
+                </div>
+                <Link to="/email-confirmation" state={{ ...authRedirectState, resend: true }}>
+                  Resend verification email
+                </Link>
+              </>
+            )}
+          </div>
+        ) : type === 'login' ? (
           <div className="space-y-1 text-center text-sm">
             <Link
               to="/forgot-password"

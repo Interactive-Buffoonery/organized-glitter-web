@@ -1,5 +1,7 @@
+import { mobile } from '@/preview/mobile';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import SegmentedControl, {
@@ -34,18 +36,34 @@ export function DashboardShell({
   onModeChange,
   children,
 }: DashboardShellProps) {
+  const [showTools, setShowTools] = useState(false);
   const craftOptions = getVisibleCraftOptions(canUseDiamond, canUseColoring);
 
   return (
-    <div className="container mx-auto space-y-6 px-4 py-6 lg:space-y-8 lg:py-8">
+    <div
+      data-library-tools={mobile ? showTools : undefined}
+      className="container mx-auto space-y-6 px-4 py-6 lg:space-y-8 lg:py-8"
+    >
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
-          <h1
-            data-testid="library-page-heading"
-            className="font-handwritten text-3xl leading-tight tracking-tight md:text-4xl"
-          >
-            Library
-          </h1>
+          <div className="flex items-center justify-between">
+            <h1
+              data-testid="library-page-heading"
+              className="font-handwritten text-3xl leading-tight tracking-tight md:text-4xl"
+            >
+              Library
+            </h1>
+            {mobile && (
+              <button
+                className="preview-tools lg:hidden"
+                aria-expanded={showTools}
+                onClick={() => setShowTools(!showTools)}
+              >
+                <SlidersHorizontal size={16} aria-hidden />
+                View
+              </button>
+            )}
+          </div>
           {craftOptions.length > 1 ? (
             <SegmentedControl
               value={activeMode}

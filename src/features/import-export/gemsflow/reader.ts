@@ -687,7 +687,14 @@ async function readColors(reader: Reader, result: GemsFlowExport, kitFor: KitLoo
       continue;
     }
     const catalog = clean(row.Catalog);
-    const itemId = idOf('kit-color', kit.sourceId, catalog ?? '', code);
+    const drillType = clean(row['Drill Type']);
+    const itemId = idOf(
+      'kit-color',
+      kit.sourceId,
+      (catalog || 'DMC').toLowerCase(),
+      code.toLowerCase(),
+      drillType?.toLowerCase().replace(/[_ -]+/g, ' ') ?? ''
+    );
     if (keys.has(itemId)) {
       reader.warn('duplicate_row', file, line);
       continue;
@@ -699,7 +706,7 @@ async function readColors(reader: Reader, result: GemsFlowExport, kitFor: KitLoo
       code,
       name: clean(row['Color Name']),
       catalog,
-      drillType: clean(row['Drill Type']),
+      drillType,
       bagsRequired: reader.number(row['Bags Required'], file, line, 'Bags Required'),
       bagsShort: reader.number(row['Bags Short'], file, line, 'Bags Short'),
       problem: clean(row['Color Problem']),

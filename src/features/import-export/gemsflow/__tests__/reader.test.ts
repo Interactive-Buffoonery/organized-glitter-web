@@ -425,3 +425,19 @@ it('keeps a collection with spare drills and no kits without guessing the catalo
   expect(result.kits).toEqual([]);
   expect(result.drillStock[0].catalog).toBe('Unspecified');
 });
+
+it('keeps one chart row per drill type when a kit repeats a color', async () => {
+  const result = await read({
+    'project_colors.csv': csv(
+      ['Project ID', 'Color Code', 'Catalog', 'Drill Type'],
+      ['Square', 'Round', ' square '].map(shape => ({
+        'Project ID': 'p1',
+        'Color Code': '310',
+        Catalog: 'DMC',
+        'Drill Type': shape,
+      }))
+    ),
+  });
+  expect(result.kitColors.map(row => row.drillType)).toEqual(['Square', 'Round']);
+  expect(new Set(result.kitColors.map(row => row.itemId)).size).toBe(2);
+});

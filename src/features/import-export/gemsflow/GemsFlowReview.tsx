@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import SegmentedControl from '@/components/shared/SegmentedControl';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,7 @@ const warningLabels: Record<GemsFlowWarningCode, string> = {
 };
 
 type Kind = GemsFlowKitMatch['kind'];
-const names: Record<Kind, string> = { new: 'New kits', match: 'Matches', imported: 'Imported' };
+const names: Record<Kind, string> = { new: 'New kits', match: 'To review', imported: 'Imported' };
 
 export function GemsFlowReview({
   data,
@@ -140,7 +140,6 @@ export function GemsFlowReview({
 
   return (
     <section className="space-y-4">
-      <h2 className="text-2xl font-semibold">Review import</h2>
       {data.kits.length > 0 && (
         <p>
           {data.kits.length} {data.kits.length === 1 ? 'kit' : 'kits'} · {data.photos.length}{' '}
@@ -208,9 +207,15 @@ export function GemsFlowReview({
               label: names[value] + ' (' + initial.counts[value] + ')',
             }))}
           />
-          {tab === 'match' && (
+          {tab === 'match' && rows.length > 0 && (
             <p className="text-sm">
-              Fill blanks keeps your kit name, status and anything you’ve already entered.
+              {rows.length === 1
+                ? 'You have a kit with this title in your Library.'
+                : 'You have kits with these titles in your Library.'}{' '}
+              {fields.size > 0 &&
+                (rows.length === 1
+                  ? '“Add missing details” saves the details shown below to that kit.'
+                  : '“Add missing details” saves the details shown below each title to the matching kit in your Library.')}
             </p>
           )}
           {tab === 'imported' && (
@@ -236,9 +241,9 @@ export function GemsFlowReview({
               </Button>
             </div>
           )}
-          <ul key={tab} className="ph-mask divide-border max-h-[45dvh] divide-y overflow-y-auto">
+          <ul key={tab} className="ph-mask divide-border divide-y">
             {!rows.length && <li className="py-4">No kits here.</li>}
-            {rows.map(({ kit }) => {
+            {rows.map(({ kit, libraryId }) => {
               const id = kit.itemId;
               const details = fields.get(id);
               const action = choices.get(id) ?? (details ? 'fill' : 'skip');
@@ -265,28 +270,40 @@ export function GemsFlowReview({
                     ) : (
                       <strong>{kit.title}</strong>
                     )}
+                    {tab === 'match' && libraryId && !busy && (
+                      <a
+                        href={`/projects/${encodeURIComponent(libraryId)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`View ${kit.title} in your Library (opens in a new tab)`}
+                        className="text-primary inline-flex min-h-11 items-center gap-1 text-sm underline underline-offset-4"
+                      >
+                        View kit in your Library
+                        <ExternalLink aria-hidden="true" className="size-4" />
+                      </a>
+                    )}
                     <div className="text-muted-foreground text-sm">
                       {tab === 'match'
                         ? details
                           ? null
-                          : 'No blank fields'
+                          : 'No missing details to add'
                         : tab === 'imported'
                           ? 'Already imported'
                           : kit.company}
                     </div>
                   </div>
                   {tab === 'match' && (
-                    <div className="relative">
+                    <div className="relative w-full min-w-0 sm:w-56">
                       <select
-                        className="bg-background border-input h-11 w-34 cursor-pointer appearance-none rounded-lg border pr-6 pl-2 text-sm"
+                        className="bg-background border-input h-11 w-full cursor-pointer appearance-none rounded-lg border pr-6 pl-2 text-sm"
                         aria-label={'Action for ' + kit.title}
                         value={action}
                         disabled={busy}
                         onChange={e => choose([id], e.target.value as GemsFlowChoice)}
                       >
-                        {details && <option value="fill">Fill blanks</option>}
-                        <option value="skip">Skip</option>
-                        <option value="new">Import as new</option>
+                        {details && <option value="fill">Add missing details</option>}
+                        <option value="skip">Skip this kit</option>
+                        <option value="new">Import as a separate kit</option>
                       </select>
                       <ChevronDown
                         className="pointer-events-none absolute top-3.5 right-2 size-4"
@@ -311,7 +328,7 @@ export function GemsFlowReview({
           </ul>
         </>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-background sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t py-3">
         {data.kits.length > 0 && (
           <span aria-live="polite" className="text-sm">
             {plan.create.length} new · {plan.fill.length}{' '}

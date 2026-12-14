@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileArchive } from 'lucide-react';
 import { FormatChip } from '@/components/profile/data-tab/FormatChip';
 import { ImportSourceCard } from '@/components/profile/data-tab/ImportSourceCard';
+import { DetailSheet } from '@/components/shared/DetailSheet';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -36,6 +37,7 @@ type Review = { file: File; data: GemsFlowExport; library: GemsFlowLibraryKit[] 
 type Props = { accountId: string; disabled: boolean; onBusy: (busy: boolean) => void };
 
 export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
+  const chooseButton = useId();
   const service = useMemo(() => createGemsFlowClient(accountId), [accountId]);
   const client = useQueryClient();
   const history = useQuery({
@@ -252,10 +254,29 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         }}
       />
       {error && <p role="alert">{error}</p>}
-      {progress && <p role="status">{progress}</p>}
+      {progress && !review && <p role="status">{progress}</p>}
       {result && <p role="status">{result}</p>}
-      {!progress &&
-        (review ? (
+      <DetailSheet
+        open={!!review}
+        onOpenChange={open => {
+          if (!open) setReview(undefined);
+        }}
+        onCloseAutoFocus={event => {
+          const button = document.getElementById(chooseButton);
+          if (button) {
+            event.preventDefault();
+            button.focus();
+          }
+        }}
+        title="Review import"
+        description="Choose which GemsFlow kits and list entries to import."
+        dismissible={!progress}
+        showCloseButton={!progress}
+        fill
+        wide
+      >
+        {progress && <p role="status">{progress}</p>}
+        {review && (
           <GemsFlowReview
             accountId={accountId}
             data={review.data}
@@ -264,57 +285,59 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             onBack={() => setReview(undefined)}
             onImport={save}
           />
-        ) : (
-          <>
-            <Button type="button" disabled={busy} onClick={() => choose()}>
-              Choose GemsFlow ZIP
-            </Button>
-            {history.isError && (
-              <p role="alert">
-                Couldn’t load import history.{' '}
-                <Button type="button" variant="link" onClick={() => void history.refetch()}>
-                  Try again
-                </Button>
-              </p>
-            )}
-            {!!history.data?.length && (
-              <section>
-                <h4 className="font-semibold">Import history</h4>
-                {history.data.map(row => (
-                  <div
-                    key={row.batch}
-                    className="border-border mt-2 flex flex-wrap items-center gap-2 border-t pt-2"
-                  >
-                    <span className="mr-auto text-sm">
-                      {new Date(row.created.replace(' ', 'T')).toLocaleString()}
-                      {row.kits > 0 && ` · ${row.kits} ${row.kits === 1 ? 'kit' : 'kits'}`}
-                      {row.stock && ` · Spare drills: ${row.stock}`}
-                      {row.colors && ` · Custom colors: ${row.colors}`}
-                    </span>
-                    {row.pending > 0 && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => choose(row.batch)}
-                      >
-                        Retry photos ({row.pending})
-                      </Button>
-                    )}
+        )}
+      </DetailSheet>
+      {!progress && !review && (
+        <>
+          <Button id={chooseButton} type="button" disabled={busy} onClick={() => choose()}>
+            Choose GemsFlow ZIP
+          </Button>
+          {history.isError && (
+            <p role="alert">
+              Couldn’t load import history.{' '}
+              <Button type="button" variant="link" onClick={() => void history.refetch()}>
+                Try again
+              </Button>
+            </p>
+          )}
+          {!!history.data?.length && (
+            <section>
+              <h4 className="font-semibold">Import history</h4>
+              {history.data.map(row => (
+                <div
+                  key={row.batch}
+                  className="border-border mt-2 flex flex-wrap items-center gap-2 border-t pt-2"
+                >
+                  <span className="mr-auto text-sm">
+                    {new Date(row.created.replace(' ', 'T')).toLocaleString()}
+                    {row.kits > 0 && ` · ${row.kits} ${row.kits === 1 ? 'kit' : 'kits'}`}
+                    {row.stock && ` · Spare drills: ${row.stock}`}
+                    {row.colors && ` · Custom colors: ${row.colors}`}
+                  </span>
+                  {row.pending > 0 && (
                     <Button
                       type="button"
                       variant="outline"
                       disabled={busy}
-                      onClick={() => setConfirm(row.batch)}
+                      onClick={() => choose(row.batch)}
                     >
-                      Undo this import
+                      Retry photos ({row.pending})
                     </Button>
-                  </div>
-                ))}
-              </section>
-            )}
-          </>
-        ))}
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setConfirm(row.batch)}
+                  >
+                    Undo this import
+                  </Button>
+                </div>
+              ))}
+            </section>
+          )}
+        </>
+      )}
       <AlertDialog
         open={!!confirm}
         onOpenChange={open => {

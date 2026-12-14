@@ -36,7 +36,17 @@ it('keeps a skipped match out of the import after changing the new kit selection
       onBack={() => {}}
     />
   );
-  await user.selectOptions(screen.getByLabelText('Action for Fox'), 'Skip');
+  const action = screen.getByLabelText('Action for Fox');
+  expect(screen.getByRole('button', { name: 'To review (1)' })).toBeVisible();
+  const savedKit = screen.getByRole('link', {
+    name: 'View Fox in your Library (opens in a new tab)',
+  });
+  expect(savedKit).toHaveAttribute('href', '/projects/saved');
+  expect(savedKit).toHaveAttribute('target', '_blank');
+  expect(action).toHaveDisplayValue('Add missing details');
+  await user.selectOptions(action, 'Import as a separate kit');
+  expect(screen.getByRole('button', { name: 'Import 3 kits' })).toBeEnabled();
+  await user.selectOptions(action, 'Skip this kit');
   await user.click(screen.getByRole('button', { name: 'New kits (2)' }));
   await user.click(screen.getByRole('button', { name: 'Clear all' }));
   await user.click(screen.getByLabelText('Select Stars'));

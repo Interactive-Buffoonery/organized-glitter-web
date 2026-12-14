@@ -3,6 +3,7 @@ import http from 'node:http';
 const firstPost = {
   id: 101,
   slug: 'glitter-and-tea',
+  comment_status: 'open',
   title: { rendered: 'A Glitter &amp; Tea Update' },
   excerpt: { rendered: '<p>News from the craft table.</p>' },
   content: {

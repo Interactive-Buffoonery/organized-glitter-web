@@ -17,8 +17,6 @@ export function CommentLogin({ container }: { container: HTMLElement }) {
 
   useLayoutEffect(() => {
     const form = container.closest('form')!;
-    const trigger = form.querySelector<HTMLButtonElement>('[data-load-login]')!;
-    trigger.hidden = true;
     const email = form.querySelector<HTMLInputElement>('[name="email"]')!;
     const label = email.closest('label')!;
     const session = container as HTMLElement & { commentToken?: () => string | null };
@@ -29,7 +27,6 @@ export function CommentLogin({ container }: { container: HTMLElement }) {
     return () => {
       delete session.commentToken;
       email.disabled = label.hidden = false;
-      trigger.hidden = false;
     };
   }, [account, container]);
 

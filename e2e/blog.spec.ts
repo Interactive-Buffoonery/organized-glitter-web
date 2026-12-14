@@ -44,6 +44,20 @@ test.describe('static updates archive', () => {
     await expect(page.getByRole('heading', { level: 1, name: heroHeading })).toBeVisible();
   });
 
+  test('keeps a guest draft usable when the sign-in mount is missing', async ({ page }) => {
+    test.skip(empty, 'The empty archive has no comment form');
+
+    await page.goto('/updates/glitter-and-tea/');
+    const section = page.locator('#comments');
+    const comment = section.getByRole('textbox', { name: 'Comment', exact: true });
+    await comment.fill('Keep this draft');
+    await page.locator('#comment-login-root').evaluate(element => element.remove());
+    await page.getByRole('button', { name: 'Sign in to comment' }).click();
+    await expect(page.locator('[data-load-login]')).toBeHidden();
+    await expect(section.getByRole('textbox', { name: 'Email' })).toBeEditable();
+    await expect(comment).toHaveValue('Keep this draft');
+  });
+
   test('escapes unsafe source content and publishes metadata feeds', async ({ page, request }) => {
     test.skip(empty, 'The empty archive has no post journey');
 

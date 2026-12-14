@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 486 990" preserveAspectRatio="none">
   <defs>
-    <linearGradient id="metal" x1="-31%" y1="32%" x2="131%" y2="68%">
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="-147" y1="316" x2="621" y2="674">
       <stop stop-color="#777779" />
       <stop offset=".07" stop-color="#d9d8d5" />
       <stop offset=".14" stop-color="#454547" />
@@ -18,7 +18,7 @@
     </linearGradient>
     <mask id="frame">
       <rect width="474" height="990" fill="white" />
-      <rect x="17" y="17" width="440" height="952" rx="64" />
+      <rect x="17" y="17" width="440" height="956" rx="64" />
     </mask>
   </defs>
   <g mask="url(#frame)">

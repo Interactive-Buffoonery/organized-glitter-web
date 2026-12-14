@@ -45,11 +45,28 @@ React + TypeScript + Vite with a PocketBase backend.
 | App        | `pnpm dev:local`, `pnpm dev:lan`                                                                 |
 | PocketBase | `pnpm pb:local`, `pnpm pb:bootstrap:local -- --seed`                                             |
 | Checks     | `pnpm typecheck`, `pnpm lint`, `pnpm lint:pb-boundary`, `pnpm format:check`                      |
-| Tests      | `pnpm test`; pre-PR: `pnpm test:pr`; cloud draft: `pnpm test:cloud`                              |
+| Tests      | `pnpm test`; full: `pnpm test:pr`; cloud draft: `pnpm test:cloud`                                |
 | Build      | `pnpm build`, `pnpm preview`                                                                     |
 | PB types   | `pnpm pb:types`, `pnpm pb:types:local`, `pnpm pb:validate:schema`, `pnpm pb:validate:migrations` |
 
 Local PocketBase: [`docs/pocketbase/local-development.md`](./docs/pocketbase/local-development.md).
+
+## Draft PRs against dev
+
+For ordinary app and documentation changes, use a draft PR for full validation.
+Run the pre-push checks above plus `pnpm typecheck` locally on each push.
+Open with `gh pr create --draft --base dev`. Report what ran locally and what
+CI still needs to prove. [Draft workflow](docs/agents/ci.md#draft-prs-against-dev)
+
+- Before marking ready, require both checks below on the latest commit and
+  finish focused local QA for changed UI flows. Fix failures while in draft.
+- Run full `pnpm test:pr` locally before opening any PR that changes PocketBase
+  hooks, migrations, the canonical schema, CI workflows, test discovery or the
+  validation harness. For PocketBase changes, follow the ordering below first.
+  Recheck the entire diff on each push. If scope expands, complete the stricter
+  checks before pushing those changes.
+- Direct ready-for-review PRs still require full local validation. Release and
+  Codex Cloud procedures stay separate.
 
 ## Runtime verification
 

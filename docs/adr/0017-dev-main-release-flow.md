@@ -22,8 +22,8 @@ All changes land through PRs:
 - Feature branches target `dev`; branch names include the Linear issue ID when
   possible (`int-123-short-desc`).
 - Releases are PRs merging `dev` into `main`.
-- The pre-PR gate (ADR-0013) runs before PRs open; `pnpm pr:create` bundles
-  gate plus `gh pr create`.
+- Follow the [draft workflow](../agents/ci.md#draft-prs-against-dev) for ordinary
+  changes. `pnpm pr:create` still runs the full local gate before opening a PR.
 - `main` is protected; details and GitHub limitations are in
   `docs/agents/main-branch-protection.md`.
 

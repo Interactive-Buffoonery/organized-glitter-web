@@ -1,14 +1,4 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Camera,
-  Check,
-  Ellipsis,
-  Pause,
-  PencilLine,
-  Pin,
-  PinOff,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Check, Ellipsis, Pause, PencilLine, Pin } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -141,7 +131,7 @@ export function HomeRowActions({
           className="min-w-48 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:gap-2 [&_svg]:size-4"
         >
           <DropdownMenuItem disabled={!canSave} onSelect={() => toggle(item.key)}>
-            {pinned ? <PinOff /> : <Pin />}
+            <Pin aria-hidden fill={pinned ? 'currentColor' : 'none'} />
             {pinned ? 'Unpin from Home' : 'Pin to Home'}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => openLog('log')}>

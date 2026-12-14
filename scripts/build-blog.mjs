@@ -27,6 +27,7 @@ if (env.BLOG_ENABLED === 'true') {
   const config = {
     api: env.WORDPRESS_API_URL ? wordpressApiUrl(env.WORDPRESS_API_URL).href : null,
     contact: optionalServiceUrl(env.WORDPRESS_CONTACT_URL),
+    backend: optionalServiceUrl(env.VITE_POCKETBASE_URL),
     posts: posts.map(post => post.id),
     open: posts.filter(post => post.commentsOpen).map(post => post.id),
   };

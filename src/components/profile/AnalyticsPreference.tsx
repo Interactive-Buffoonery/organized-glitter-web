@@ -7,7 +7,14 @@ import {
   subscribeAnalyticsPreference,
 } from '@/services/analytics-preference';
 
+import { BetaPrivacy } from '@/components/BetaParticipation';
+import { isBetaSite } from '@/utils/analytics/betaSite';
+
 export function AnalyticsPreference() {
+  return isBetaSite() ? <BetaPrivacy /> : <AccountAnalyticsPreference />;
+}
+
+function AccountAnalyticsPreference() {
   const preference = useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsPreference);
   const [failedSave, setFailedSave] = useState<{
     accountId: string | null;

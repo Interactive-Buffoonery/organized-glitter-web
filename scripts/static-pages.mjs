@@ -31,7 +31,16 @@ export function promoteStaticPages(bundle, emitFile, criticalCss) {
       );
     }
   }
-  const landing = bundle['landing.html'].source;
+  let landing = bundle['landing.html'].source;
+  const preview = Object.values(bundle).find(
+    file => file.type === 'chunk' && file.isEntry && file.name === 'landingPost'
+  );
+  if (preview) {
+    landing = landing.replace(
+      '</body>',
+      `<script type="module" src="/${preview.fileName}"></script></body>`
+    );
+  }
   delete bundle['index.html'];
   delete bundle['landing.html'];
   emitFile({ type: 'asset', fileName: 'app.html', source: app });

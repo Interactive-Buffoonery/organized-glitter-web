@@ -44,6 +44,20 @@ test.describe('static updates archive', () => {
     await expect(page.getByRole('heading', { level: 1, name: heroHeading })).toBeVisible();
   });
 
+  test('keeps a guest draft usable when the sign-in mount is missing', async ({ page }) => {
+    test.skip(empty, 'The empty archive has no comment form');
+
+    await page.goto('/updates/glitter-and-tea/');
+    const section = page.locator('#comments');
+    const comment = section.getByRole('textbox', { name: 'Comment', exact: true });
+    await comment.fill('Keep this draft');
+    await page.locator('#comment-login-root').evaluate(element => element.remove());
+    await page.getByRole('button', { name: 'Sign in to comment' }).click();
+    await expect(page.locator('[data-load-login]')).toBeHidden();
+    await expect(section.getByRole('textbox', { name: 'Email' })).toBeEditable();
+    await expect(comment).toHaveValue('Keep this draft');
+  });
+
   test('escapes unsafe source content and publishes metadata feeds', async ({ page, request }) => {
     test.skip(empty, 'The empty archive has no post journey');
 
@@ -141,6 +155,7 @@ async function saveBlogSession(page: Page, expired = false, themePreference = 'l
     name: 'Blog reader',
     verified: true,
     theme_preference: themePreference,
+    web_theme_palette: 'pool-party',
     avatar: '',
   };
   await page.route('**/api/**', route => {
@@ -176,6 +191,9 @@ test.describe('signed-in blog navigation', () => {
       route.fulfill({ contentType: 'text/html', body: '<h1>Login destination</h1>' })
     );
     await page.goto('/updates/');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
+    await page.goto('/contact');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
     await page
       .getByRole('button', { name: isMobile ? 'Open account menu' : 'Account menu', exact: true })
       .click();
@@ -184,6 +202,7 @@ test.describe('signed-in blog navigation', () => {
     expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
     await page.goto('/updates/');
     await expect(page.getByRole('link', { name: 'Login', exact: true })).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-palette');
     await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toHaveCount(0);
     await expect(page.getByRole('contentinfo')).toBeVisible();
   });
@@ -192,6 +211,7 @@ test.describe('signed-in blog navigation', () => {
     await saveBlogSession(page, true);
     await page.goto('/updates/');
     await expect(page.getByRole('link', { name: 'Login', exact: true })).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-palette');
     await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toHaveCount(0);
   });

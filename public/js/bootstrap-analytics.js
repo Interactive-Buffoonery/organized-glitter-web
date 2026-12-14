@@ -195,6 +195,10 @@
     try {
       var preferenceStorage = options.storage || global.localStorage;
       if (!preferenceStorage) return false;
+      if (global.location && global.location.hostname === 'beta.organizedglitter.app') {
+        var betaChoice = preferenceStorage.getItem('og:beta:participation:v1');
+        if (betaChoice !== 'activity' && betaChoice !== 'replay') return false;
+      }
       var authRaw = preferenceStorage.getItem('pocketbase_auth');
       var consentRaw = preferenceStorage.getItem('og:analytics:account-consent');
       var consent = null;

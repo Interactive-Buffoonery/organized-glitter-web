@@ -335,11 +335,12 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     >
       <ProjectsWithDividers
         projects={projects}
-        dividers={compact ? [] : dividerConfig.dividers}
-        fullWidthClassName="col-span-full my-4"
+        dividers={dividerConfig.dividers}
+        fullWidthClassName={compact ? 'col-span-full' : 'col-span-full my-4'}
         renderProject={project => (
           <ProjectGridCard
             compactColumns={compact?.columns}
+            showCompactDate={!!compact && rowsSortField.startsWith('date_')}
             key={project.id}
             project={project}
             onNavigate={handleProjectNavigate}
@@ -354,7 +355,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     <div role="list" aria-label="Projects" className="space-y-4">
       <ProjectsWithDividers
         projects={projects}
-        dividers={compact ? [] : dividerConfig.dividers}
+        dividers={dividerConfig.dividers}
         fullWidthClassName="my-4"
         renderProject={project => (
           <ProjectListRow
@@ -380,7 +381,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           onSort={handleTableSort}
           onNavigate={handleProjectNavigate}
           recentlyEditedProjectId={recentlyEditedProjectId}
-          dividers={compact ? [] : dividerConfig.dividers}
+          dividers={dividerConfig.dividers}
         />
       ) : viewType === 'list' ? (
         renderListBranch()

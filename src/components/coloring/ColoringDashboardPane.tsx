@@ -11,7 +11,7 @@ import {
   setColoringPaginationParams,
 } from '@/contexts/ColoringFilterContext';
 import { useColoringList } from '@/hooks/coloring/useColoringList';
-import { useMobileDevice } from '@/hooks/use-mobile';
+import { useLibraryWidth } from '@/components/shared/CompactLibrary';
 import { useAppReady } from '@/hooks/useAppReady';
 import LibraryPagination from '@/components/ui/LibraryPagination';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
   const location = useLocation();
   const locationPathname = location.pathname;
   const locationSearch = location.search;
-  const { isMobile } = useMobileDevice();
+  const isMobile = useLibraryWidth() < 1024;
   const {
     books,
     isLoading,

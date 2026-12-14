@@ -27,7 +27,7 @@ import {
 import { RecentlyEditedProvider, useRecentlyEdited } from '@/contexts/RecentlyEditedContext';
 import { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
 import { useDashboardNavigationContext } from '@/hooks/queries/useDashboardNavigationContext';
-import { useMobileDevice } from '@/hooks/use-mobile';
+import { useLibraryWidth } from '@/components/shared/CompactLibrary';
 import { useAuth } from '@/hooks/useAuth';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
@@ -53,7 +53,7 @@ const hasUrlFilterParams = (searchParams: URLSearchParams): boolean =>
   URL_FILTER_PARAM_NAMES.some(name => searchParams.has(name));
 
 const DiamondDashboardPane: React.FC = () => {
-  const { isMobile } = useMobileDevice();
+  const isMobile = useLibraryWidth() < 1024;
   const routeLocation = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -262,7 +262,7 @@ function DiamondDashboardRoute({
 }
 
 const Dashboard: React.FC = () => {
-  const { isMobile } = useMobileDevice();
+  const isMobile = useLibraryWidth() < 1024;
   // Dismiss splash on page mount; verticals/saved-context use in-app loading feedback.
   useAppReady();
   const { user } = useAuth();

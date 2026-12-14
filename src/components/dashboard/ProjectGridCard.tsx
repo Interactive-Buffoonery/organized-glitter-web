@@ -11,6 +11,7 @@ interface ProjectGridCardProps {
   onClick?: () => void;
   onNavigate?: (projectId: string) => void;
   compactColumns?: number;
+  showCompactDate?: boolean;
   skipImageLoading?: boolean;
   isRecentlyEdited?: boolean;
 }
@@ -20,6 +21,7 @@ const ProjectGridCardComponent = ({
   onClick,
   onNavigate,
   compactColumns,
+  showCompactDate,
   skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectGridCardProps) => {
@@ -78,14 +80,24 @@ const ProjectGridCardComponent = ({
             </p>
           )}
 
-          <div className={compactColumns ? 'sr-only' : 'flex flex-col items-start gap-2'}>
-            <StatusPill
-              label={PROJECT_FILTER_STATUS_LABEL[project.status]}
-              dotClassName={PROJECT_STATUS_DOT[project.status]}
-            />
+          <div className={compactColumns ? undefined : 'flex flex-col items-start gap-2'}>
+            <div className={compactColumns ? 'sr-only' : undefined}>
+              <StatusPill
+                label={PROJECT_FILTER_STATUS_LABEL[project.status]}
+                dotClassName={PROJECT_STATUS_DOT[project.status]}
+              />
+            </div>
             {cardDate && (
-              <p className="text-muted-foreground text-xs">
-                {cardDate.label} <span className="whitespace-nowrap">{cardDate.date}</span>
+              <p
+                className={cn(
+                  'text-muted-foreground text-xs',
+                  compactColumns && !showCompactDate && 'sr-only'
+                )}
+              >
+                {cardDate.label}{' '}
+                <span className={compactColumns ? 'wrap-anywhere' : 'whitespace-nowrap'}>
+                  {cardDate.date}
+                </span>
               </p>
             )}
           </div>

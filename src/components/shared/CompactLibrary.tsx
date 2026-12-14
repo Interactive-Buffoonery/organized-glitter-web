@@ -1,12 +1,24 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
-import { useMobileDevice } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 import { VIEW_TYPE_STORAGE_KEY } from '@/contexts/FilterContext/types';
 import { COLORING_VIEW_TYPE_STORAGE_KEY } from '@/contexts/ColoringFilterContext/types';
+
+function subscribeToWidth(update: () => void) {
+  window.addEventListener('resize', update);
+  return () => window.removeEventListener('resize', update);
+}
+
+export function useLibraryWidth() {
+  return useSyncExternalStore(
+    subscribeToWidth,
+    () => window.innerWidth,
+    () => 1024
+  );
+}
 
 type Layout = 'grid' | 'list' | 'table';
 interface Display {
@@ -34,7 +46,7 @@ export function CompactLibrary({
   status: HTMLElement | null;
   children: ReactNode;
 }) {
-  const { width } = useMobileDevice();
+  const width = useLibraryWidth();
   const tablet = width >= 640;
   const sizes = tablet ? [3, 4, 5, 6] : [1, 2, 3, 4];
   const key = ['library', userId, books ? 'books' : 'kits', tablet ? 'tablet' : 'phone'].join('.');

@@ -131,6 +131,26 @@ try {
   console.log(
     'Account analytics preference: default, save, second-device refresh and ownership checks passed.'
   );
+  const pins = ['diamond-project-' + projects[0].id];
+  const savePins = (client, previous, next) =>
+    client.send('/api/home/pins', { method: 'POST', body: { previous, next } });
+  await savePins(owner, [], pins);
+  await assert.rejects(
+    savePins(secondDevice, [], ['coloring-page-' + pages[0].id]),
+    error => error.status === 409
+  );
+  const settings = await secondDevice.collection('user_dashboard_settings').getFullList();
+  assert.deepEqual(
+    settings.map(row => row.home_pins),
+    [pins]
+  );
+  assert.deepEqual(await otherAccount.collection('user_dashboard_settings').getFullList(), []);
+  await savePins(secondDevice, pins, []);
+  assert.deepEqual(
+    (await owner.collection('user_dashboard_settings').getOne(settings[0].id)).home_pins,
+    []
+  );
+  console.log('Home pins: stale saves rejected, private order and final unpin verified.');
   await assert.rejects(seedExampleLibrary(admin, other.id), /another local user/);
   console.log(
     'Local PocketBase example library: six projects, four books, 29 pages, eleven page images; repeat seeding and ownership checks passed.'

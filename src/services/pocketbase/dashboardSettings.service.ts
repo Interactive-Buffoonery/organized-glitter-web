@@ -171,7 +171,6 @@ let cachedRow: { session: SessionIdentity; id: string } | undefined;
 function saveSettingsField(
   userId: string,
   field:
-    | 'home_pins'
     | 'navigation_context'
     | 'coloring_navigation_context'
     | 'randomizer_next_up'
@@ -231,19 +230,16 @@ export class DashboardSettingsService {
 
   static async saveHomePins(userId: string, previous: string[], next: string[]) {
     const session = captureSessionIdentity();
-    const current = await this.getHomePins(userId);
-    if (
-      session.accountId !== userId ||
-      !isCurrentSessionIdentity(session) ||
-      JSON.stringify(current) !== JSON.stringify(previous)
-    ) {
-      throw new Error('Home changed. Refresh and try again.');
-    }
-    await saveSettingsField(userId, 'home_pins', next);
-    const saved = await this.getHomePins(userId);
-    if (JSON.stringify(saved) !== JSON.stringify(next))
+    if (session.accountId !== userId || !isCurrentSessionIdentity(session))
+      throw new Error('Account changed');
+    const result = await pb.send<{ pins: string[] }>('/api/home/pins', {
+      method: 'POST',
+      body: { previous, next },
+      requestKey: null,
+    });
+    if (!isCurrentSessionIdentity(session) || JSON.stringify(result.pins) !== JSON.stringify(next))
       throw new Error('Home pins were not saved.');
-    return saved;
+    return result.pins;
   }
 
   /**

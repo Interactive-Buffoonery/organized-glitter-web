@@ -61,6 +61,7 @@ export function useHomeActions(userId: string) {
         if (before.status !== 'in_progress') throw new Error('Page changed');
         const result = await page.mutateAsync({
           pageId: item.id,
+          expectedUpdatedAt: before.updatedAt,
           command: { type: 'set-status', status: complete ? 'completed' : 'on_hold' },
         });
         return async () => {
@@ -84,6 +85,7 @@ export function useHomeActions(userId: string) {
         projectId: item.id,
         nextStatus,
         currentStatus: 'progress',
+        expectedRevision: before.revision ?? 0,
       });
       return async () => {
         verify();
@@ -95,6 +97,7 @@ export function useHomeActions(userId: string) {
           projectId: item.id,
           nextStatus: 'progress',
           currentStatus: nextStatus,
+          expectedRevision: result.revision ?? 0,
         });
       };
     },

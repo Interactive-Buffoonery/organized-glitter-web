@@ -17,7 +17,7 @@ const appendIfPresent = (
 };
 
 function writeKitDetails(form: FormData, input: CreateProjectInput | UpdateProjectInput) {
-  if (!betaFeature('og-kit-details')) return;
+  if (!(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details'))) return;
   const amounts = {
     price: input.price,
     shipping_cost: input.shippingCost,

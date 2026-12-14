@@ -67,7 +67,7 @@ export const ProjectSpecsSection = ({
         <FieldError field="drillShape" message={fieldErrors.drillShape} />
       </div>
 
-      {betaFeature('og-kit-details') && (
+      {!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details') && (
         <div className="col-span-2 space-y-2">
           <Label className="text-foreground text-sm font-medium">Drill coverage</Label>
           <SegmentedControl

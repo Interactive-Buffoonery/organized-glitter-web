@@ -147,14 +147,16 @@ export function AddItemMenu({
             >
               Add a progress note
             </DropdownMenuItem>
-            {diamond_painting && betaFeature('og-gemsflow-import') && (
-              <DropdownMenuItem
-                className="min-h-12 text-base"
-                onSelect={() => navigateTo('/profile?tab=data', 'Add -> Import kits')}
-              >
-                Import kits
-              </DropdownMenuItem>
-            )}
+            {!!import.meta.env.OG_BETA_FEATURES &&
+              diamond_painting &&
+              betaFeature('og-gemsflow-import') && (
+                <DropdownMenuItem
+                  className="min-h-12 text-base"
+                  onSelect={() => navigateTo('/profile?tab=data', 'Add -> Import kits')}
+                >
+                  Import kits
+                </DropdownMenuItem>
+              )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

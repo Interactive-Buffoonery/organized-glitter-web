@@ -351,13 +351,15 @@ const ProjectFormSections = ({
           onFieldChange={handleInputChange}
         />
 
-        <ProjectMoreDetailsSection
-          savedProject={savedProject}
-          formData={formData}
-          isSubmitting={isSubmitting}
-          fieldErrors={fieldErrors}
-          onFieldChange={handleInputChange}
-        />
+        {!!import.meta.env.OG_BETA_FEATURES && (
+          <ProjectMoreDetailsSection
+            savedProject={savedProject}
+            formData={formData}
+            isSubmitting={isSubmitting}
+            fieldErrors={fieldErrors}
+            onFieldChange={handleInputChange}
+          />
+        )}
 
         <ProjectDatesSection
           formData={formData}

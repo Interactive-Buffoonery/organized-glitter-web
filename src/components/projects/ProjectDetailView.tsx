@@ -335,7 +335,9 @@ const ProjectDetailView = ({
             disabled={isSubmitting}
             savingStatus={savingStatus}
           />
-          <KitTime key={project.id + '-time'} project={project} />
+          {!!import.meta.env.OG_BETA_FEATURES && (
+            <KitTime key={project.id + '-time'} project={project} />
+          )}
           {note}
           <ProjectKitTags project={project} />
           <ProjectKitAbout compact={isMobile} project={project} onEdit={navigateToEdit} />

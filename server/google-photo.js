@@ -20,11 +20,13 @@ export async function googlePhoto(request) {
     return failure(400);
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
   const options = {
     headers: { Authorization: authorization },
     redirect: 'error',
     cache: 'no-store',
-    signal: AbortSignal.timeout(30000),
+    signal: controller.signal,
   };
   try {
     const list = new URL('https://photospicker.googleapis.com/v1/mediaItems');
@@ -84,5 +86,7 @@ export async function googlePhoto(request) {
     return new Response(body, { headers: result });
   } catch {
     return failure(502);
+  } finally {
+    clearTimeout(timer);
   }
 }

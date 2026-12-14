@@ -1,5 +1,14 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { googlePhoto } from './google-photo.js';
+
+// Run the relay without the optional timeout helper available in Node.
+beforeEach(() => {
+  const timeout = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+  Reflect.deleteProperty(AbortSignal, 'timeout');
+  return () => {
+    if (timeout) Object.defineProperty(AbortSignal, 'timeout', timeout);
+  };
+});
 
 afterEach(() => vi.unstubAllGlobals());
 

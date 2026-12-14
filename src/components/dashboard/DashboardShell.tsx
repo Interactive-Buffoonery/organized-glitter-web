@@ -1,5 +1,6 @@
 import { CompactLibrary } from '@/components/shared/CompactLibrary';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
+import { CompactHomeLink } from '@/components/layout/CompactHomeLink';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { useState } from 'react';
@@ -48,7 +49,8 @@ export function DashboardShell({
     <div className="container mx-auto space-y-3 px-3 py-3 lg:space-y-8 lg:px-4 lg:py-8">
       <header className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 max-[360px]:gap-1 lg:gap-3">
+            <CompactHomeLink />
             <h1
               data-testid="library-page-heading"
               className="font-handwritten text-3xl leading-tight tracking-tight md:text-4xl"

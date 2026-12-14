@@ -1,6 +1,9 @@
+import { useIsMobile } from '@/hooks/use-mobile';
+import { mobile } from '@/preview/mobile';
 import { notify } from '@/lib/notifications';
 import { useMemo, useEffect, useState, useCallback, memo } from 'react';
 
+import { OverviewActivityRow } from '@/components/overview/OverviewActivityRow';
 import { OverviewActivityList } from '@/components/overview/OverviewActivityList';
 import { OverviewCraftTabs } from '@/components/overview/OverviewCraftTabs';
 import { OverviewRightRail } from '@/components/overview/OverviewRightRail';
@@ -73,6 +76,7 @@ const ErrorIcon = memo(() => <AlertCircle className="size-8 text-red-600 dark:te
 ErrorIcon.displayName = 'ErrorIcon';
 
 const Overview = () => {
+  const compact = useIsMobile() || mobile;
   useEffect(() => {
     const mountTime = performance.now();
     logger.debug(`[Overview] Overview mounted at: ${mountTime}`, { component: 'Overview' });
@@ -120,13 +124,13 @@ const Overview = () => {
   const firstProjectCraft = overviewData.isLibraryEmpty
     ? getFallbackCraftFilter('all', canUseDiamond, canUseColoring)
     : undefined;
-  const visibleItems = useMemo(() => {
-    const renderableItems = overviewData.items.filter(isVisibleOverviewItem);
-    const filteredItems =
-      visibleCraftFilter === 'all'
-        ? renderableItems
-        : renderableItems.filter(item => item.craft === visibleCraftFilter);
-    return sortOverviewItems(filteredItems, activeSort);
+  const { featured, visibleItems } = useMemo(() => {
+    const [featured, ...remaining] = overviewData.items.filter(
+      item =>
+        isVisibleOverviewItem(item) &&
+        (visibleCraftFilter === 'all' || item.craft === visibleCraftFilter)
+    );
+    return { featured, visibleItems: sortOverviewItems(remaining, activeSort) };
   }, [activeSort, overviewData.items, visibleCraftFilter]);
 
   const handleCraftFilterChange = useCallback((nextFilter: OverviewCraftFilter) => {
@@ -179,7 +183,7 @@ const Overview = () => {
       if (!isCancellation) {
         notify({
           kind: 'error',
-          title: 'Overview unavailable',
+          title: 'Home unavailable',
           description: 'Failed to load your active projects. Please try again.',
         });
       }
@@ -188,7 +192,7 @@ const Overview = () => {
 
   if (authLoading) {
     return (
-      <MainLayout currentPage="Overview">
+      <MainLayout currentPage="Overview" hideNav={compact}>
         <div
           className="flex min-h-[60vh] items-center justify-center"
           role="status"
@@ -205,9 +209,9 @@ const Overview = () => {
   }
 
   return (
-    <MainLayout currentPage="Overview">
+    <MainLayout currentPage="Overview" hideNav={compact}>
       <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch} hasInfrastructureError={false}>
-        <div className="container mx-auto px-4 py-8 lg:py-12">
+        <div className="container mx-auto px-4 py-3 lg:py-8">
           <WelcomeSection
             userId={user?.id}
             displayName={displayName}
@@ -215,13 +219,21 @@ const Overview = () => {
             verticals={verticals}
           />
 
-          <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
+          <div className="mt-5 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
             <div className="min-w-0">
+              {featured && (
+                <ul className="mb-6">
+                  <OverviewActivityRow key={featured.key} item={featured} featured />
+                </ul>
+              )}
               <section aria-labelledby="in-progress-heading">
-                <div className="mb-6 flex flex-col items-start gap-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <SectionHeading id="in-progress-heading" className="m-0">
                     {firstProjectCraft ? 'Start your Library' : 'In progress'}
                   </SectionHeading>
+                  {!firstProjectCraft && (
+                    <OverviewSortControl value={activeSort} onValueChange={handleSortChange} />
+                  )}
                   {!firstProjectCraft && (
                     <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <OverviewCraftTabs
@@ -230,7 +242,6 @@ const Overview = () => {
                         canUseColoring={canUseColoring}
                         onValueChange={handleCraftFilterChange}
                       />
-                      <OverviewSortControl value={activeSort} onValueChange={handleSortChange} />
                     </div>
                   )}
                 </div>
@@ -241,9 +252,7 @@ const Overview = () => {
                       <ErrorIcon />
                     </div>
                     <div className="space-y-2">
-                      <h3 className="text-foreground text-lg font-medium">
-                        Unable to load Overview
-                      </h3>
+                      <h3 className="text-foreground text-lg font-medium">Unable to load Home</h3>
                       <p className="text-muted-foreground mx-auto max-w-md">
                         There was a problem loading your active projects. Please try again.
                       </p>
@@ -263,6 +272,8 @@ const Overview = () => {
                   </div>
                 ) : (
                   <OverviewActivityList
+                    key={visibleCraftFilter}
+                    hasFeatured={!!featured}
                     items={visibleItems}
                     firstProjectCraft={firstProjectCraft}
                     activeCraftFilter={visibleCraftFilter}

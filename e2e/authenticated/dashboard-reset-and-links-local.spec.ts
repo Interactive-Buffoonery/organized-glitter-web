@@ -322,10 +322,13 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 568 });
       await page.goto('/overview');
-      const craft = page
-        .getByRole('group', { name: 'Filter active projects' })
-        .getByRole('button', { name: 'Diamond paintings' });
+      const crafts = page.getByRole('group', { name: 'Filter active projects' });
+      const craft = crafts.getByRole('button', { name: 'Diamond paintings' });
+      const featured = page.locator('[id^="overview-item-"]').first();
+      await crafts.getByRole('button', { name: 'Coloring pages' }).click();
+      await expect(featured).toHaveAttribute('id', /^overview-item-coloring-page-/);
       await craft.click();
+      await expect(featured).toHaveAttribute('id', /^overview-item-diamond-project-/);
       const sort = page.getByRole('button', { name: /^Sort activity by/ });
       await sort.click();
       await page.getByRole('radio', { name: /Name A to Z/ }).click();
@@ -334,7 +337,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
       const kit = page.getByRole('link', { name: /^Local Active Kit\b/ });
       await kit.focus();
       await kit.evaluate(element =>
-        element.scrollIntoView({ block: 'center', behavior: 'instant' })
+        element.scrollIntoView({ block: 'start', behavior: 'instant' })
       );
       const scrollY = () => page.evaluate(() => window.scrollY);
       const previousY = await scrollY();
@@ -342,7 +345,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
 
       await kit.press('Enter');
       await expect(page).toHaveURL(/\/projects\/localproject003$/);
-      const back = page.getByRole('button', { name: /^Back to (Overview|Library)$/ });
+      const back = page.getByRole('button', { name: /^Back to (Home|Library)$/ });
       await expect(back).toBeVisible();
       if (screenshots) await page.screenshot({ path: `${screenshots}/kit-detail-${width}.png` });
       await back.press('Enter');
@@ -356,7 +359,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
         await page.screenshot({ path: `${screenshots}/overview-return-${width}.png` });
 
       await page.goForward();
-      await expect(back).toHaveAccessibleName('Back to Overview');
+      await expect(back).toHaveAccessibleName('Back to Home');
       await page.goBack();
       await expect(kit).toBeFocused();
       await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
@@ -501,7 +504,7 @@ test('returns from nested coloring pages to the original Library entry', async (
   await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ }).click();
   await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
   await backToBook.click();
-  await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page).toHaveURL(/\/overview$/);
 });
 

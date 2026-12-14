@@ -36,6 +36,7 @@ export function buildContentSecurityPolicy(env = {}, googlePhotosEnabled = false
       wordpress,
       'https://accounts.google.com',
       googlePhotosEnabled && 'https://photospicker.googleapis.com',
+      googlePhotosEnabled && 'https://openidconnect.googleapis.com',
     ],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", backend, wordpress, ...images, 'https://i.ytimg.com', 'data:', 'blob:'],

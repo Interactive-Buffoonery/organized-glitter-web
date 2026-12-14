@@ -46,7 +46,7 @@ export default function SearchLibrary() {
       href: '/coloring/' + book.id,
       title: book.title,
       subtitle: 'Coloring book',
-      thumbnailUrl: book.coverImage ? ColoringService.getCoverImageUrl(book, '160x220') : null,
+      thumbnailUrl: ColoringService.getCoverThumbnailUrl(book) || null,
     })),
     ...(targets.data ?? []),
   ];
@@ -54,10 +54,11 @@ export default function SearchLibrary() {
     <MainLayout currentPage="Search">
       <div className="mx-auto max-w-2xl px-4 py-4">
         <h1 className="font-handwritten mb-4 text-3xl">Search</h1>
-        <div className="preview-search">
+        <div className="preview-search bg-card/70 flex min-h-11 items-center gap-3 rounded-xl border px-3">
           <Search size={19} aria-hidden />
           <input
             id="library-search"
+            className="min-w-0 flex-1 bg-transparent py-2"
             autoFocus={!draft}
             enterKeyHint="search"
             aria-label="Search library"
@@ -100,7 +101,7 @@ export default function SearchLibrary() {
             row =>
               row.href && (
                 <Link
-                  className="preview-result"
+                  className="preview-result flex items-center gap-3 border-b py-3"
                   to={row.href}
                   key={row.href}
                   state={{ from: 'search' }}

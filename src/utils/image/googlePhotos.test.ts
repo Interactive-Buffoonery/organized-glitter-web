@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { pickPhoto } from './googlePhotos';
+import { PhotosAccessExpired, pickPhoto } from './googlePhotos';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -19,16 +19,18 @@ it('waits for Google to finish and deletes the session even when the download fa
       })
     )
     .mockResolvedValueOnce(Response.json({ mediaItemsSet: true }))
-    .mockResolvedValueOnce(new Response(null, { status: 502 }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }))
     .mockResolvedValueOnce(new Response());
   vi.stubGlobal('fetch', fetch);
   const open = vi.fn();
-  const result = expect(pickPhoto('example', new AbortController().signal, open)).rejects.toThrow();
+  const result = pickPhoto('example', new AbortController().signal, open).catch(error => error);
   await vi.advanceTimersByTimeAsync(1999);
   expect(open).toHaveBeenCalledWith('https://photos.google.com/picker/private/autoclose');
   expect(fetch).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1);
-  await result;
+  const failure = await result;
+  expect(failure).toBeInstanceOf(Error);
+  expect(failure).not.toBeInstanceOf(PhotosAccessExpired);
   expect(fetch).toHaveBeenLastCalledWith(
     'https://photospicker.googleapis.com/v1/sessions/one',
     expect.objectContaining({ method: 'DELETE' })

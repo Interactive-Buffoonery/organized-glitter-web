@@ -8,6 +8,7 @@ import {
   type ProjectsResponse,
   ProjectsStatusOptions,
 } from '@/types/pocketbase.types';
+import { COLORING_THUMBNAIL } from './coloringThumbnails';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import {
   NotesFeedService,
@@ -120,13 +121,13 @@ const getProjectSubtitle = (company?: string, artist?: string) => {
 
 const getBookCoverUrl = (book: Pick<ColoringBooksResponse, 'id' | 'cover_image'>): string | null =>
   book.cover_image
-    ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, '160x220')
+    ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, COLORING_THUMBNAIL)
     : null;
 
 const getPageThumbnailUrl = (page: ExpandedColoringPageRecord): string | null => {
   const firstPhoto = page.photos?.[0];
   if (firstPhoto) {
-    return resolveFileUrl(Collections.ColoringPages, page.id, firstPhoto, '160x160');
+    return resolveFileUrl(Collections.ColoringPages, page.id, firstPhoto, COLORING_THUMBNAIL);
   }
   return page.expand?.book ? getBookCoverUrl(page.expand.book) : null;
 };

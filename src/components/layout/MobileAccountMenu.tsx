@@ -125,6 +125,7 @@ export function MobileAccountMenu({
         <button
           type="button"
           className="preview-more"
+          aria-label="More, Open account menu"
           aria-haspopup="dialog"
           aria-expanded={open}
           data-active={
@@ -176,7 +177,7 @@ export function MobileAccountMenu({
                 <AvatarDisplay config={avatarConfig} size={44} />
                 <div className="min-w-0">
                   <DrawerTitle className="text-lg font-semibold">
-                    {mobile ? 'More' : 'Account menu'}
+                    {triggerVariant === 'more' ? 'More' : 'Account menu'}
                   </DrawerTitle>
                   {userName && (
                     <p className="text-foreground truncate text-sm font-medium">{userName}</p>
@@ -200,7 +201,7 @@ export function MobileAccountMenu({
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4">
               <MenuSection title="Account">
-                {!mobile && (
+                {triggerVariant !== 'more' && (
                   <MenuLink to="/notes" onSelect={closeDrawer}>
                     <BookOpenText className="text-primary size-4" aria-hidden />
                     Notes
@@ -210,7 +211,7 @@ export function MobileAccountMenu({
                   <Settings className="text-primary size-4" aria-hidden />
                   Profile & settings
                 </MenuLink>
-                {mobile && (
+                {triggerVariant === 'more' && (
                   <MenuLink to="/randomizer" onSelect={closeDrawer}>
                     <Shuffle className="text-primary size-4" aria-hidden />
                     Randomizer

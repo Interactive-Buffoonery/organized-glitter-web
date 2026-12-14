@@ -74,3 +74,22 @@ test('a controlling service worker preserves route and missing-page responses', 
   expect(backendOrigins.length).toBeGreaterThan(0);
   expect(backendOrigins.every(origin => origin === 'http://localhost:4183')).toBe(true);
 });
+
+test('iOS Home Screen installs allow the gradient behind the status bar', async ({ page }) => {
+  for (const path of ['/', '/login']) {
+    await test.step(path, async () => {
+      await page.goto(path);
+      await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+        'content',
+        /viewport-fit=cover/
+      );
+      await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+        'content',
+        'yes'
+      );
+      await expect(
+        page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')
+      ).toHaveAttribute('content', 'black-translucent');
+    });
+  }
+});

@@ -23,7 +23,7 @@ export function rewriteBootstrapHtml(html, bundle, readPublicFile) {
   const modules = scripts.filter(match => attribute(match[0], 'type') === 'module');
   if (!modules.length) return html;
 
-  const graphFor = file => {
+  const graphFor = (file, recursive = false) => {
     const resources = new Set();
     const visit = dependency => {
       assetFile(`/${dependency}`);
@@ -36,7 +36,15 @@ export function rewriteBootstrapHtml(html, bundle, readPublicFile) {
         if (bundle[css]?.type !== 'asset') throw new Error(`Missing bootstrap CSS: ${css}`);
         resources.add(`/${css}`);
       }
-      for (const imported of chunk.imports) visit(imported);
+      for (const imported of chunk.imports) {
+        if (recursive) visit(imported);
+        else {
+          assetFile('/' + imported);
+          if (bundle[imported]?.type !== 'chunk')
+            throw new Error('Missing bootstrap chunk: ' + imported);
+          resources.add('/' + imported);
+        }
+      }
     };
     visit(file);
     return [...resources];
@@ -51,12 +59,13 @@ export function rewriteBootstrapHtml(html, bundle, readPublicFile) {
   for (const file of files) {
     if (!graphs[`/${file}`]) throw new Error(`Missing bootstrap chunk: ${file}`);
   }
-  const entries = files.filter(file =>
-    files.every(other => graphs[`/${file}`].includes(`/${other}`))
-  );
+  const entries = files.filter(file => {
+    const dependencies = graphFor(file, true);
+    return files.every(other => dependencies.includes('/' + other));
+  });
   if (entries.length !== 1) throw new Error('Bootstrap requires exactly one app entry graph');
   const entry = `/${entries[0]}`;
-  const resources = new Set(graphs[entry]);
+  const resources = new Set(graphFor(entries[0], true));
   let result = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, tag => {
     if (attribute(tag, 'type') === 'module') return '';
     const source = attribute(tag, 'src')?.split('?')[0];

@@ -73,7 +73,7 @@ function Review({
   const overBudget = bytes > batchMiB * 1024 ** 2;
   const update = (id: string, patch: Partial<Photo>) =>
     setPhotos(current => current.map(p => (p.id === id ? { ...p, ...patch } : p)));
-  const choose = async (files: File[], fromGoogle = false) => {
+  const choose = async (files: File[], googleSkipped?: string[]) => {
     setSkipped([]);
     setError('');
     if (files.length > batchLimit) {
@@ -89,14 +89,14 @@ function Review({
       getCurrentDateInUserTimezone(timezone),
       job.signal,
       count => setPreparing(`Preparing ${count} of ${files.length}…`),
-      fromGoogle
+      googleSkipped
         ? file =>
             file.lastModified ? toUserDateString(new Date(file.lastModified), timezone) : null
         : undefined
     );
     if (job.signal.aborted) return;
     setPhotos(result.photos);
-    setSkipped(result.skipped);
+    setSkipped([...(googleSkipped ?? []), ...result.skipped]);
     setPreparing('');
   };
 
@@ -150,7 +150,10 @@ function Review({
             <PhotoSourceMenu
               inputRef={inputRef}
               multiple
-              googleBatch={{ limit: batchLimit, onPhotos: files => void choose(files, true) }}
+              googleBatch={{
+                limit: batchLimit,
+                onPhotos: (files, failures) => void choose(files, failures),
+              }}
             >
               <Button type="button">Choose progress photos</Button>
             </PhotoSourceMenu>

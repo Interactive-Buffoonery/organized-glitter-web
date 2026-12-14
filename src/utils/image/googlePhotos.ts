@@ -127,7 +127,7 @@ export class PhotoError extends Error {}
 export class PhotosAccessExpired extends PhotoError {}
 
 export async function pickPhoto(token: string, signal: AbortSignal, ready: (url: string) => void) {
-  return (await pickPhotos(token, signal, ready, 1))[0];
+  return (await pickPhotos(token, signal, ready, 1)).photos[0];
 }
 
 export async function pickPhotos(
@@ -151,6 +151,10 @@ export async function pickPhotos(
       ...init,
       signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]),
     });
+    if (limit > 1 && url === '/api/google-photo' && [415, 502].includes(response.status))
+      return response;
+    if (response.status === 429)
+      throw new PhotoError('Too many requests. Wait a minute and try again.');
     if (response.status === 401)
       throw new PhotosAccessExpired('Google Photos access expired. Please reconnect.');
     if ([404, 410].includes(response.status))
@@ -190,34 +194,58 @@ export async function pickPhotos(
       session = await (await request(url)).json();
     }
     const photos: File[] = [];
+    const skipped: string[] = [];
     let page: string | null = null;
+    let expired = false;
+    let position = 0;
     do {
       signal.throwIfAborted();
-      if (photos.length >= limit) throw new PhotoError(`Choose up to ${limit} photos.`);
-      progress?.(photos.length + 1);
+      if (++position > limit) throw new PhotoError(`Choose up to ${limit} photos.`);
+      progress?.(position);
       const relayHeaders = new Headers({ ...headers, 'X-Picker-Session': sessionId });
       if (limit > 1) relayHeaders.set('X-Picker-Batch', '1');
       if (page) relayHeaders.set('X-Picker-Page', page);
-      const response = await request('/api/google-photo', {
-        mode: 'same-origin',
-        referrerPolicy: 'origin',
-        method: 'POST',
-        headers: relayHeaders,
-      });
-      const blob = await response.blob();
-      if (!blob.size || blob.size > IMAGE_MAX_FILE_SIZE_BYTES || !isSupportedImageMime(blob.type)) {
-        throw new PhotoError('This photo can’t be used. Choose another photo.');
+      page = null;
+      try {
+        const response = await request('/api/google-photo', {
+          mode: 'same-origin',
+          referrerPolicy: 'origin',
+          method: 'POST',
+          headers: relayHeaders,
+        });
+        page = response.headers.get('X-Picker-Page');
+        if (response.status === 415) throw new PhotoError('Unsupported photo or video.');
+        if (!response.ok) throw new Error();
+        const blob = await response.blob();
+        if (
+          !blob.size ||
+          blob.size > IMAGE_MAX_FILE_SIZE_BYTES ||
+          !isSupportedImageMime(blob.type)
+        ) {
+          throw new PhotoError('This photo can’t be used. Choose another photo.');
+        }
+        const name = limit === 1 ? 'google-photo' : `google-photo-${position}`;
+        photos.push(
+          new File([blob], name + '.' + blob.type.slice(6), {
+            type: blob.type,
+            lastModified:
+              limit === 1 ? undefined : Date.parse(response.headers.get('X-Photo-Time') ?? '') || 0,
+          })
+        );
+      } catch (error) {
+        signal.throwIfAborted();
+        if (!page && !photos.length) throw error;
+        expired = error instanceof PhotosAccessExpired;
+        const reason =
+          error instanceof PhotoError
+            ? error.message
+            : page
+              ? 'Download failed.'
+              : 'Couldn’t download the rest of your selection. Please try again.';
+        skipped.push(`Google Photos item ${position}: ${reason}`);
       }
-      const name = limit === 1 ? 'google-photo' : `google-photo-${photos.length + 1}`;
-      photos.push(
-        new File([blob], name + '.' + blob.type.slice(6), {
-          type: blob.type,
-          lastModified: Date.parse(response.headers.get('X-Photo-Time') ?? '') || 0,
-        })
-      );
-      page = response.headers.get('X-Picker-Page');
     } while (page);
-    return photos;
+    return { photos, skipped, expired };
   } finally {
     void fetch(url, { ...options, method: 'DELETE', keepalive: true }).catch(() => {});
   }

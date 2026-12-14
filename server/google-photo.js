@@ -1,10 +1,11 @@
 const maxPhotoBytes = 50 * 1024 * 1024;
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
-const failure = status => new Response(null, { status, headers });
 
 // Resolve the selection at Google. Never take a download URL from the browser.
 /** @returns {Promise<Response>} */
 export async function googlePhoto(request) {
+  const result = new Headers(headers);
+  const failure = status => new Response(null, { status, headers: result });
   const site = request.headers.get('Sec-Fetch-Site');
   if (
     request.headers.get('Origin') !== new URL(request.url).origin ||
@@ -35,6 +36,7 @@ export async function googlePhoto(request) {
     const selection = await fetch(list, options);
     if (!selection.ok) return failure(selection.status === 401 ? 401 : 502);
     const { mediaItems, nextPageToken } = await selection.json();
+    if (batch && nextPageToken) result.set('X-Picker-Page', nextPageToken);
     const item = mediaItems?.[0];
     if ((!batch && nextPageToken) || mediaItems?.length !== 1 || item.type !== 'PHOTO')
       return failure(415);
@@ -77,8 +79,7 @@ export async function googlePhoto(request) {
         controller.close();
       },
     });
-    const result = new Headers({ ...headers, 'Content-Type': type });
-    if (batch && nextPageToken) result.set('X-Picker-Page', nextPageToken);
+    result.set('Content-Type', type);
     if (batch && item.createTime) result.set('X-Photo-Time', item.createTime);
     return new Response(body, { headers: result });
   } catch {

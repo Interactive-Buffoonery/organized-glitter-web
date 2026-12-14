@@ -24,7 +24,10 @@ import {
 } from '@/utils/image/googlePhotos';
 import { compressUserImage } from '@/utils/image/sharedImageCompression';
 
-export type GooglePhotoBatch = { limit: number; onPhotos: (files: File[]) => void };
+export type GooglePhotoBatch = {
+  limit: number;
+  onPhotos: (files: File[], skipped: string[]) => void;
+};
 
 type Props = {
   batch?: GooglePhotoBatch;
@@ -71,6 +74,7 @@ function Picker({
   const [downloading, setDownloading] = useState(0);
   const [error, setError] = useState('');
   const attempt = useRef<AbortController | null>(null);
+  const requiredLifetime = pickerWindowMs + (batch ? 120_000 : 0);
   const picker = useRef('');
 
   useEffect(() => () => attempt.current?.abort(), []);
@@ -88,7 +92,7 @@ function Picker({
     setDownloading(0);
     setStep('loading');
     try {
-      if (!connection || connection.expiresAt <= Date.now() + pickerWindowMs) {
+      if (!connection || connection.expiresAt <= Date.now() + requiredLifetime) {
         if (connection) expire(connection);
         await loadIdentity();
       }
@@ -106,7 +110,7 @@ function Picker({
     setStep('authorizing');
     let active = connection;
     try {
-      if (!active || active.expiresAt <= Date.now() + pickerWindowMs) {
+      if (!active || active.expiresAt <= Date.now() + requiredLifetime) {
         active = await authorize(clientId, signal);
         if (signal.aborted) return;
         connect(active);
@@ -121,10 +125,17 @@ function Picker({
         setStep('picking');
       };
       if (batch) {
-        const photos = await pickPhotos(active.token, signal, ready, batch.limit, setDownloading);
+        const { photos, skipped, expired } = await pickPhotos(
+          active.token,
+          signal,
+          ready,
+          batch.limit,
+          setDownloading
+        );
         if (signal.aborted) return;
         close();
-        batch.onPhotos(photos);
+        if (expired) expire(active);
+        batch.onPhotos(photos, skipped);
         return;
       }
       const photo = await pickPhoto(active.token, signal, ready);

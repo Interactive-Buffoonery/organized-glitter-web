@@ -20,3 +20,12 @@ as well as the normal browser build. Check that a guest can reach sign-in,
 that an existing account keeps its palette and that returning from a search
 result keeps its filters. Exercise library refresh, logging and photo navigation
 on sample records. Large libraries currently load metadata across multiple pages.
+
+## Adaptive navigation
+
+Narrow windows use Home, Library, Notes, Search and More, with Add in the
+header. At 744 × 540 CSS pixels the sidebar includes Settings and Randomizer.
+At 1024 pixels wide the sidebar stays available even in shorter windows.
+At 1080 × 540 or larger, diamond painting details include an independently
+scrolling project list. Resize with a painting selected and verify the same
+painting remains open when the list collapses and returns.

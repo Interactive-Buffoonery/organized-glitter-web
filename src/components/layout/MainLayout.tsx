@@ -34,11 +34,11 @@ const MainLayout = memo(
     rootClassName,
   }: MainLayoutProps) => {
     const { user, isLoading } = useAuth();
-    const { isMobile, isTablet } = useMobileDevice();
+    const { isMobile } = useMobileDevice();
 
     const isLoggedIn = !!user;
-    const showBottomNav = !authPending && isLoggedIn && (mobile || isMobile || isTablet);
-    const reserveBottomNavSpace = (isLoggedIn || authPending) && (isMobile || isTablet);
+    const showBottomNav = !authPending && isLoggedIn && (mobile || isMobile);
+    const reserveBottomNavSpace = (isLoggedIn || authPending) && (mobile || isMobile);
     const rootLayoutClassName = cn(
       'aurora-bg flex flex-1 flex-col',
       hideNav && 'site-header-safe-area',

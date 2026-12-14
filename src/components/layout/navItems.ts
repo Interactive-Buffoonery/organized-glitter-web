@@ -1,5 +1,5 @@
 export const APP_NAV_ITEMS = [
-  { path: '/overview', label: 'Overview' },
+  { path: '/overview', label: 'Home' },
   { path: '/dashboard', label: 'Library' },
   { path: '/notes', label: 'Notes' },
   { path: '/randomizer', label: 'Randomizer' },

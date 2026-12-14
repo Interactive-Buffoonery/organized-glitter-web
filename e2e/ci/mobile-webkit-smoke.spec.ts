@@ -27,12 +27,17 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect.poll(scrollY).toBe(460);
   });
 
-  test('opens the bottom add menu accessibly', async ({ page }) => {
+  test('opens the Home add menu accessibly', async ({ page }) => {
     await page.goto('/overview');
     await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible({
       timeout: 15_000,
     });
 
+    const log = page.getByRole('button', { name: /^Log progress for / }).first();
+    await log.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await pressEscape(page);
+    await expect(log).toBeFocused();
     await page.getByRole('button', { name: 'Add new item' }).click();
     await expect(page.getByRole('menuitem', { name: /new/i }).first()).toBeVisible();
     await expectNoStructuralAxeViolations(page, { include: '[role="menu"]' });

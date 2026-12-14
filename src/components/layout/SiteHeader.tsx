@@ -135,7 +135,11 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
             <ThemeToggle />
           ) : isLoggedIn && avatarConfig ? (
             <>
-              {mobile && user && <MobileAddButton userId={user.id} />}
+              {user && (
+                <div className={mobile ? undefined : 'lg:hidden'}>
+                  <MobileAddButton userId={user.id} />
+                </div>
+              )}
               <div className={mobile ? 'hidden' : 'hidden items-center gap-2 lg:flex'}>
                 <AuthMenu
                   avatarConfig={avatarConfig}

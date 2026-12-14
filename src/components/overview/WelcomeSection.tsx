@@ -18,7 +18,7 @@ function WelcomeSectionComponent({
   verticals,
   isLoadingProfile = false,
 }: WelcomeSectionProps) {
-  const { isMobile, isTablet } = useMobileDevice();
+  const { isMobile } = useMobileDevice();
   // First name for the H1: full displayName if it's a single token, otherwise first token.
   const firstName = useMemo(() => {
     const trimmed = displayName.trim();
@@ -49,11 +49,7 @@ function WelcomeSectionComponent({
       </div>
       <div className="ml-auto flex items-center gap-4 empty:hidden max-lg:not-has-[[data-updates-trigger]]:hidden">
         {userId && <LatestUpdates userId={userId} />}
-        <AddItemMenu
-          placement="overview"
-          verticals={verticals}
-          showTrigger={!isMobile && !isTablet}
-        />
+        <AddItemMenu placement="overview" verticals={verticals} showTrigger={!isMobile} />
       </div>
     </header>
   );

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Images } from 'lucide-react';
 import { DetailSheet } from '@/components/shared/DetailSheet';
@@ -61,7 +62,7 @@ function Review({
   close,
   restoreFocus,
 }: Props & { close: () => void; restoreFocus: () => void }) {
-  const fileId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const timezone = useUserTimezone();
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -143,21 +144,24 @@ function Review({
               Choose up to {batchLimit} photos, {sourceMiB} MiB each. Review before uploading. Save
               up to {batchMiB} MiB per batch.
             </p>
-            <label htmlFor={fileId} className="block space-y-2 font-medium">
-              <span>Choose progress photos</span>
-              <Input
-                id={fileId}
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-                className="h-12 py-2"
-                onChange={event => {
-                  const files = Array.from(event.target.files ?? []);
-                  event.target.value = '';
-                  if (files.length) void choose(files);
-                }}
-              />
-            </label>
+            <PhotoSourceMenu inputRef={inputRef} multiple>
+              <Button type="button">Choose progress photos</Button>
+            </PhotoSourceMenu>
+            <input
+              ref={inputRef}
+              aria-label="Choose progress photos"
+              data-photo-source=""
+              tabIndex={-1}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+              hidden
+              onChange={event => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = '';
+                if (files.length) void choose(files);
+              }}
+            />
           </>
         )}
         {preparing && <p role="status">{preparing}</p>}

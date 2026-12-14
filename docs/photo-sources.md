@@ -16,9 +16,13 @@ compression and save behavior in that handler.
 | Profile                        | Avatar upload and replacement in the crop dialog                           |
 | Color references               | Swatch and strip batches. Take photo keeps the existing rear camera input. |
 | Symbol request                 | Choose and replace before sending                                          |
+| Import photos                  | Kit and page progress review, only while the batch is empty                |
 
-Browsers may supply a PNG without camera metadata when pasting. ZIP, folder
-and CSV imports and archive restore use their own structured inputs.
+Import photos keeps the existing limit of 20 images, 25 MiB each, 50 MP decoded,
+4 MiB per output and 40 MiB per batch. File selection keeps the original bytes
+for review. Browsers may supply a single PNG without camera metadata when
+pasting. Review dates before saving. ZIP, folder and CSV imports and archive
+restore use their own structured inputs.
 
 ## Availability
 
@@ -32,4 +36,5 @@ and CSV imports and archive restore use their own structured inputs.
   bypasses the menu.
 - [Google Photos](google-photos.md) comes last for enabled beta accounts in
   supported browsers. Color references append one selection at a time.
-  Desktop needs a secure authorization return before offering Google Photos.
+  Progress batch import needs multi-item Google support. Desktop needs a
+  secure authorization return. Neither offers Google Photos yet.

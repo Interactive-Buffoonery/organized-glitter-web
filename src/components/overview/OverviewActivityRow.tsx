@@ -1,7 +1,7 @@
 import './homeSwipe.css';
 import { cn } from '@/lib/utils';
 import { QuickLog } from '@/preview/QuickLog';
-import { useContext, useState, type ReactNode, type Ref } from 'react';
+import { useContext, useRef, useState, type ReactNode, type Ref } from 'react';
 import { HomeRowActions, type LogMode } from './HomeRowActions';
 import { HomeActions } from '@/features/overview/useHomeActions';
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
@@ -31,6 +31,7 @@ export function OverviewActivityRow({
   const thumbnailReady = Boolean(item.thumbnailUrl && loadedThumbnail === item.thumbnailUrl);
   const isDiamondProject = item.kind === 'diamond-project';
 
+  const moreButton = useRef<HTMLButtonElement>(null);
   const actions = useContext(HomeActions);
   const reveal = actions?.reveal;
   const revealed = reveal?.key === item.key;
@@ -71,7 +72,7 @@ export function OverviewActivityRow({
               inert={side !== 'manage'}
               className="absolute right-full pr-1"
             >
-              <HomeRowActions item={item} openLog={openLog} side="manage" />
+              <HomeRowActions item={item} openLog={openLog} side="manage" moreButton={moreButton} />
             </div>
             <div
               ref={swipe.log}
@@ -99,7 +100,7 @@ export function OverviewActivityRow({
                 }
               : item.href
           }
-          className="home-swipe-project group hover:bg-background/35 focus-visible:ring-ring/50 flex min-w-0 flex-1 touch-pan-y touch-pinch-zoom items-center gap-2.5 rounded-lg py-3 transition-colors select-none focus-visible:ring-[3px] focus-visible:outline-none @min-[32rem]/activity:gap-3.5"
+          className="home-swipe-project group hover:bg-background/35 focus-visible:ring-ring/50 flex min-w-0 flex-1 touch-pan-y touch-pinch-zoom items-center gap-2.5 rounded-lg py-3 transition-colors select-none focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-inset @min-[32rem]/activity:gap-3.5"
           id={`overview-item-${item.key}`}
           state={isDiamondProject ? { from: 'overview' } : undefined}
         >
@@ -147,7 +148,9 @@ export function OverviewActivityRow({
             open={() => openLog('log')}
             close={() => setMode(null)}
           />
-          {actions && <HomeRowActions item={item} order={order} openLog={openLog} />}
+          {actions && (
+            <HomeRowActions item={item} order={order} openLog={openLog} moreButton={moreButton} />
+          )}
         </div>
       </div>
     </li>

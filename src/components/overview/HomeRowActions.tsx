@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { ArrowDown, ArrowUp, Camera, Check, Ellipsis, Pause, PencilLine, Pin } from 'lucide-react';
 import {
   DropdownMenu,
@@ -15,10 +16,12 @@ export function HomeRowActions({
   order,
   openLog,
   side,
+  moreButton,
 }: {
   item: OverviewFeedItem;
   order?: string[];
   side?: 'log' | 'manage';
+  moreButton?: RefObject<HTMLButtonElement | null>;
   openLog: (mode: LogMode) => void;
 }) {
   const { keys, toggle, canSave, reorder, busy, change, setReveal } = useRowActions();
@@ -116,6 +119,7 @@ export function HomeRowActions({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
+            ref={managing ? undefined : moreButton}
             aria-label={'More actions for ' + item.title}
             className={
               managing
@@ -128,6 +132,18 @@ export function HomeRowActions({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
+          onCloseAutoFocus={event => {
+            if (!managing || !moreButton?.current) return;
+            if (
+              document.activeElement !== document.body &&
+              !(
+                event.target instanceof HTMLElement && event.target.contains(document.activeElement)
+              )
+            )
+              return;
+            event.preventDefault();
+            moreButton.current.focus({ preventScroll: true });
+          }}
           align={managing ? 'start' : 'end'}
           className="min-w-48 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:gap-2 [&_svg]:size-4"
         >

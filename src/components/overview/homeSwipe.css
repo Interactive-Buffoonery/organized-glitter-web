@@ -33,6 +33,12 @@
   opacity: var(--handle-opacity, 1);
 }
 
+@container activity (width >= 32rem) {
+  .home-swipe-track {
+    --thumbnail: calc(72px + 0.875rem);
+  }
+}
+
 @container activity (width < 19rem) {
   .home-swipe-sortable {
     --thumbnail: 0px;
@@ -49,11 +55,13 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .home-swipe-track {
-    transition: translate 220ms ease-out;
+    transition: translate var(--settle-time, 220ms) ease-out;
   }
 
   .home-swipe-project {
-    transition: inherit;
+    transition:
+      translate var(--settle-time, 220ms) ease-out,
+      background-color 150ms ease-in-out;
   }
 
   .home-swipe-grip,

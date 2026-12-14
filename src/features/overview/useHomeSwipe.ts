@@ -76,7 +76,7 @@ export function useHomeSwipe(
     const excess = Math.max(0, Math.abs(offset) - limit);
     const distance = Math.min(Math.abs(offset), limit) + (24 * excess) / (80 + excess);
     if (!drag.reduced) {
-      element.style.transition = 'none';
+      element.style.setProperty('--settle-time', '0ms');
       element.style.setProperty(
         '--handle-opacity',
         String(Math.max(0, 1 - Math.max(0, offset) / 48))
@@ -91,7 +91,7 @@ export function useHomeSwipe(
     if (!drag || drag.id !== event.pointerId) return;
     gesture.current = null;
     if (track.current) {
-      track.current.style.transition = '';
+      track.current.style.removeProperty('--settle-time');
       track.current.style.removeProperty('--swipe');
       track.current.style.removeProperty('--shortcuts');
       track.current.style.removeProperty('--handle-opacity');
@@ -106,7 +106,11 @@ export function useHomeSwipe(
     }
     const elapsed = event.timeStamp - drag.sampleTime;
     const velocity =
-      elapsed > 70 ? 0 : elapsed >= 16 ? (event.clientX - drag.sampleX) / elapsed : drag.velocity;
+      elapsed > 70
+        ? 0
+        : elapsed >= 16 && event.clientX !== drag.sampleX
+          ? (event.clientX - drag.sampleX) / elapsed
+          : drag.velocity;
     const next = settleSwipe(
       drag.origin + event.clientX - drag.x,
       velocity,

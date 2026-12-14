@@ -177,6 +177,8 @@ export const queryKeys = {
   projects: {
     /** Base key for all project queries */
     all: ['projects'] as const,
+    colors: (userId: string, projectId: string) =>
+      ['projects', 'colors', createUserKeyHash(userId), projectId] as const,
     sessions: (userId: string, projectId: string) =>
       ['projects', 'sessions', createUserKeyHash(userId), projectId] as const,
     /** Base key for project list queries */

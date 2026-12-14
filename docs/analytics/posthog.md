@@ -410,6 +410,7 @@ Missing configuration, timeout or evaluation failure leaves features off.
 | `og-kit-details`     | Costs, rating, outcome and drill coverage |
 | `og-kit-time`        | Time totals and sessions                  |
 | `og-gemsflow-import` | Reserved for the importer                 |
+| `og-kit-colors`      | Kit color charts and symbols              |
 | `og-spare-drills`    | Reserved for spare drills                 |
 | `og-custom-colors`   | Reserved for custom colors                |
 

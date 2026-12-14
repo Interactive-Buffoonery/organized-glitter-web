@@ -1,4 +1,5 @@
 import { mobile } from '@/preview/mobile';
+import { betaFeature } from '@/lib/releaseFeatures';
 import { KitTime } from '@/features/kit-time/KitTime';
 import { useMetadata } from '@/contexts/MetadataContext';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
@@ -34,6 +35,9 @@ import {
 import { PocketBaseUser } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 
+const KitChart = import.meta.env.OG_BETA_FEATURES
+  ? lazy(() => import('@/features/kit-colors/KitChart'))
+  : null;
 const KitPhotos = lazy(() => import('./KitPhotos'));
 
 interface ProjectDetailViewProps {
@@ -337,6 +341,11 @@ const ProjectDetailView = ({
           />
           {!!import.meta.env.OG_BETA_FEATURES && (
             <KitTime key={project.id + '-time'} project={project} />
+          )}
+          {KitChart && betaFeature('og-kit-colors') && (
+            <Suspense fallback={null}>
+              <KitChart key={project.userId + project.id} project={project} />
+            </Suspense>
           )}
           {note}
           <ProjectKitTags project={project} />

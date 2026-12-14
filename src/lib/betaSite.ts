@@ -14,6 +14,7 @@ export const betaKeys = [
   'og-gemsflow-import',
   'og-spare-drills',
   'og-custom-colors',
+  'og-kit-colors',
 ] as const;
 
 export function betaFeatureKeys(result: unknown) {

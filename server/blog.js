@@ -82,14 +82,49 @@ async function submitContact(config, input, signal) {
     : failure(502);
 }
 
-async function submitComment(config, post, input, signal) {
-  const body = new URLSearchParams({
+async function commentAccount(request, config, signal) {
+  const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if (!token || !config.backend) return null;
+  const endpoint = new URL(
+    'api/collections/users/auth-refresh',
+    config.backend.replace(/\/?$/, '/')
+  );
+  endpoint.searchParams.set('fields', 'record.id,record.email');
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { Authorization: token },
+    redirect: 'manual',
+    signal,
+  });
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw new Error('Account check unavailable');
+  return (await response.json()).record;
+}
+
+function validEmail(email) {
+  return (
+    typeof email === 'string' && email.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+  );
+}
+
+export function commentFields(post, input, account) {
+  if (input.account && account?.id !== input.account) return null;
+  const email = input.account ? account.email : input.email;
+  if (!validEmail(email)) return null;
+  return new URLSearchParams({
     comment_post_ID: String(post),
     comment_parent: String(input.parent),
     author: input.name,
-    email: input.email,
+    email,
     comment: input.message,
   });
+}
+
+async function submitComment(config, post, input, request, signal) {
+  const account = input.account ? await commentAccount(request, config, signal) : null;
+  const body = commentFields(post, input, account);
+  if (!body) return failure(401);
+  if (!(await allowSubmission(body.get('email')))) return failure(429);
   const response = await fetch(new URL('/wp-comments-post.php', config.api), {
     method: 'POST',
     body,
@@ -102,7 +137,7 @@ async function submitComment(config, post, input, signal) {
   return failure([409, 429].includes(response.status) ? response.status : 502);
 }
 
-async function readInput(request) {
+async function readInput(request, contact) {
   const reader = request.body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder();
@@ -123,19 +158,22 @@ async function readInput(request) {
     !input ||
     input.website ||
     typeof input.name !== 'string' ||
-    typeof input.email !== 'string' ||
+    (input.account !== undefined &&
+      (contact ||
+        typeof input.account !== 'string' ||
+        !input.account ||
+        input.account.length > 100)) ||
     typeof input.message !== 'string'
   )
     return null;
   const name = input.name.trim(),
-    email = input.email.trim(),
+    email = input.account ? '' : input.email?.trim(),
     message = input.message.trim();
   if (
     !name ||
     name.length > 100 ||
     /[\r\n]/.test(name) ||
-    email.length > 100 ||
-    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
+    (!input.account && !validEmail(email)) ||
     !message ||
     message.length > 5000
   )
@@ -147,6 +185,7 @@ async function readInput(request) {
     email,
     message,
     parent,
+    account: input.account,
     duration: Number.isSafeInteger(input.duration) ? input.duration : 0,
   };
 }
@@ -199,12 +238,11 @@ export async function blogRequest(request, config) {
     )
       return failure(403);
     if (!contact && !config.open.includes(post)) return failure(403);
-    const input = await readInput(request).catch(() => null);
+    const input = await readInput(request, contact).catch(() => null);
     if (!input) return failure(400);
+    if (!contact) return await submitComment(config, post, input, request, controller.signal);
     if (!(await allowSubmission(input.email))) return failure(429);
-    return contact
-      ? await submitContact(config, input, controller.signal)
-      : await submitComment(config, post, input, controller.signal);
+    return await submitContact(config, input, controller.signal);
   } catch {
     return failure(502);
   } finally {

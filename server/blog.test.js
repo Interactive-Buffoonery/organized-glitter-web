@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { allowSubmission, contactFields, publicComments, commentAccepted } from './blog.js';
+import {
+  commentFields,
+  allowSubmission,
+  contactFields,
+  publicComments,
+  commentAccepted,
+} from './blog.js';
 
 it('keeps the Jetpack form identity and maps private messages to its own fields', () => {
   const html = `<form><input name='jetpack_contact_form_jwt' value='abc.def.ghi' />
@@ -49,4 +55,27 @@ it('limits repeated submissions without blocking another reader', async () => {
   for (let i = 0; i < 5; i++) expect(await allowSubmission('reader@example.org')).toBe(true);
   expect(await allowSubmission('READER@example.org')).toBe(false);
   expect(await allowSubmission('another@example.org')).toBe(true);
+});
+
+it('sends WordPress only the chosen name and comment fields with the matching account email', () => {
+  const input = {
+    account: 'reader',
+    name: 'Inkling',
+    email: 'stale@example.org',
+    message: 'Love this!',
+    parent: 4,
+  };
+  const account = { id: 'reader', name: 'Private name', email: 'private@example.org' };
+  expect(Object.fromEntries(commentFields(91, input, account))).toStrictEqual({
+    comment_post_ID: '91',
+    comment_parent: '4',
+    author: 'Inkling',
+    email: 'private@example.org',
+    comment: 'Love this!',
+  });
+  expect(commentFields(91, input, { ...account, id: 'other' })).toBeNull();
+  expect(commentFields(91, input, null)).toBeNull();
+  expect(commentFields(91, { ...input, account: null }, null).get('email')).toBe(
+    'stale@example.org'
+  );
 });

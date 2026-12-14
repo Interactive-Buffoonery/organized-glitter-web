@@ -105,11 +105,35 @@ function init(root: HTMLElement) {
     cancel.onclick = () => {
       if (!submit.disabled) replyTo(0);
     };
+  const preview = form.querySelector<HTMLElement>('[data-preview]');
+  const publicName = form.querySelector<HTMLInputElement>('[name="name"]')!;
+  function updatePreview() {
+    if (!preview) return;
+    const name = publicName.value.trim();
+    preview.hidden = !name;
+    preview.textContent = name ? 'Comment as ' + name : '';
+  }
+  publicName.addEventListener('input', updatePreview);
+  updatePreview();
+  const signInMessage = 'Please sign in again or comment as a guest. Your text is still here.';
   submit.disabled = false;
   form.onsubmit = async event => {
     event.preventDefault();
     if (submit.disabled) return;
     const values = new FormData(form);
+    const headers = new Headers({ 'Content-Type': 'application/json' });
+    if (post && values.has('account')) {
+      const login = form.querySelector<HTMLElement & { commentToken?: () => string | null }>(
+        '#comment-login-root'
+      );
+      const token = login?.commentToken?.();
+      if (!token) {
+        result.textContent = signInMessage;
+        result.focus();
+        return;
+      }
+      headers.set('Authorization', 'Bearer ' + token);
+    }
     const fields = form.querySelectorAll('input,textarea');
     for (const field of fields) field.setAttribute('readonly', '');
     submit.disabled = true;
@@ -118,13 +142,18 @@ function init(root: HTMLElement) {
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        redirect: 'error',
         body: JSON.stringify({
           ...Object.fromEntries(values),
           parent,
           duration: Math.round((performance.now() - started) / 1000),
         }),
       });
+      if (response.status === 401) {
+        result.textContent = signInMessage;
+        return;
+      }
       if (response.status === 400) {
         result.textContent = 'Please check your name, email and message.';
         return;
@@ -138,6 +167,7 @@ function init(root: HTMLElement) {
       }
       if (!response.ok || (await response.json()).ok !== true) throw new Error();
       form.reset();
+      updatePreview();
       started = performance.now();
       if (post) {
         replyTo(0);

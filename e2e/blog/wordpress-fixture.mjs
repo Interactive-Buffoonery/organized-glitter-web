@@ -90,8 +90,10 @@ const pages = [
   },
 ];
 
-export async function startWordPressFixture() {
-  let fixturePosts = posts;
+const postsFor = scenario => (scenario === 'empty' ? [] : posts);
+
+export async function startWordPressFixture(scenario = 'full') {
+  let fixturePosts = postsFor(scenario);
   const server = http.createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
 
@@ -164,8 +166,8 @@ export async function startWordPressFixture() {
   if (!address || typeof address === 'string') throw new Error('No fixture port');
   return {
     url: `http://127.0.0.1:${address.port}/wp-json/wp/v2`,
-    use: scenario => {
-      fixturePosts = scenario === 'empty' ? [] : posts;
+    use: nextScenario => {
+      fixturePosts = postsFor(nextScenario);
     },
     close: () =>
       new Promise((resolve, reject) => server.close(error => (error ? reject(error) : resolve()))),

@@ -5,7 +5,10 @@ import { useMobileDevice } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
-type Layout = 'grid' | 'list';
+import { VIEW_TYPE_STORAGE_KEY } from '@/contexts/FilterContext/types';
+import { COLORING_VIEW_TYPE_STORAGE_KEY } from '@/contexts/ColoringFilterContext/types';
+
+type Layout = 'grid' | 'list' | 'table';
 interface Display {
   columns: number;
   layout: Layout;
@@ -42,12 +45,19 @@ export function CompactLibrary({
     let saved;
     try {
       saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+      if (
+        !saved &&
+        localStorage.getItem(books ? COLORING_VIEW_TYPE_STORAGE_KEY : VIEW_TYPE_STORAGE_KEY) ===
+          'table'
+      ) {
+        saved = { layout: 'table' };
+      }
     } catch {
       // Browsing still works with blocked or corrupt storage.
     }
     display = {
       columns: sizes.includes(saved?.columns) ? saved.columns : fallback,
-      layout: saved?.layout === 'list' ? 'list' : 'grid',
+      layout: saved?.layout === 'list' || saved?.layout === 'table' ? saved.layout : 'grid',
     };
   }
   function setDisplay(next: Display) {
@@ -90,18 +100,18 @@ export function GridPicker() {
   const { columns, layout, sizes, setDisplay } = compact;
   return (
     <div className="space-y-3 px-4 py-3">
-      <div className="grid grid-cols-2 gap-2" role="group" aria-label="View">
-        {(['grid', 'list'] as const).map(mode => (
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="View">
+        {(['grid', 'list', 'table'] as const).map(mode => (
           <Button
             key={mode}
             type="button"
-            className="min-h-11"
+            className="min-h-11 gap-1 px-1"
             aria-pressed={layout === mode}
             variant={layout === mode ? 'default' : 'outline'}
             onClick={() => setDisplay({ columns, layout: mode })}
           >
             {layout === mode && <Check aria-hidden />}
-            {mode === 'grid' ? 'Grid' : 'List'}
+            {{ grid: 'Grid', list: 'List', table: 'Table' }[mode]}
           </Button>
         ))}
       </div>

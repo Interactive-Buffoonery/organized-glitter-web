@@ -94,19 +94,21 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
           <LibraryStatusPosition>
             <ColoringStatusChips userId={userId} />
           </LibraryStatusPosition>
-          {compact && hasActiveFilters && (
-            <div className="preview-filter-summary flex items-center justify-between text-sm">
-              <span>
-                {totalItems} {totalItems === 1 ? 'book' : 'books'}
-              </span>
-              <button
-                className="min-h-11 underline underline-offset-4"
-                onClick={() => clearActiveFilters()}
-              >
-                Clear filters
-              </button>
-            </div>
-          )}
+          {compact &&
+            (getColoringFilterPanelCount(filters) > 0 || filters.selectedStatuses.length > 0) && (
+              <div className="preview-filter-summary flex items-center justify-between text-sm">
+                <span>
+                  {totalItems} {totalItems === 1 ? 'book' : 'books'}
+                </span>
+                <button
+                  type="button"
+                  className="min-h-11 underline underline-offset-4"
+                  onClick={() => clearActiveFilters()}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
           {isError && books.length === 0 ? (
             <div
               className="border-border/60 border-y px-6 py-12 text-center"

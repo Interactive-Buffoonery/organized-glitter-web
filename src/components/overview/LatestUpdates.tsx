@@ -51,7 +51,7 @@ export function UpdatesPopover({ userId, posts }: { userId: string; posts: PostP
         <button
           type="button"
           data-updates-trigger
-          className="group hover:text-link flex min-h-11 shrink-0 items-center gap-2 rounded-md text-sm font-semibold"
+          className="group hover:text-link flex min-h-11 shrink-0 items-center gap-2 rounded-md text-sm font-semibold max-sm:order-last max-sm:basis-full"
         >
           {unread && (
             <span className="bg-primary size-2 rounded-full">

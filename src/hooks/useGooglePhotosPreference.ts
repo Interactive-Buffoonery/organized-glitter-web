@@ -1,5 +1,6 @@
+import type { PhotosConnection } from '@/utils/image/googlePhotos';
 import { googlePhotosClientId } from '@/lib/betaSite';
-import { useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { AuthContext } from '@/contexts/AuthContext';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import { notifyError } from '@/lib/notifications';
@@ -40,10 +41,27 @@ export function useGooglePhotosPreference() {
       if (value) localStorage.setItem(key, 'on');
       else localStorage.removeItem(key);
       window.dispatchEvent(new Event(changed));
+      return true;
     } catch {
       notifyError('Couldn’t save your Google Photos preference in this browser.');
     }
   }
 
   return { clientId, enabled, setEnabled, key };
+}
+
+export type GooglePhotosAccount = {
+  key: string;
+  enabled: boolean;
+  clientId: string;
+  connection: PhotosConnection | null;
+  connect: (value: PhotosConnection) => void;
+  disconnect: () => void;
+  expire: (value: PhotosConnection) => void;
+};
+
+export const GooglePhotosConnectionContext = createContext<GooglePhotosAccount | null>(null);
+
+export function useGooglePhotosConnection() {
+  return useContext(GooglePhotosConnectionContext);
 }

@@ -1,4 +1,3 @@
-import { mobile } from '@/preview/mobile';
 import { lazy, type ComponentType } from 'react';
 import { Navigate } from 'react-router-dom';
 
@@ -155,22 +154,18 @@ export const APP_ROUTES: RouteDef[] = [
     path: '/overview',
     element: Overview,
     verticalAccess: 'shared',
-    metadata: { title: 'Overview | Organized Glitter' },
+    metadata: { title: 'Home | Organized Glitter' },
     protected: true,
     suspense: 'layout',
   },
-  ...(mobile
-    ? [
-        {
-          path: '/search',
-          element: SearchLibrary,
-          verticalAccess: 'shared',
-          metadata: { title: 'Search | Organized Glitter' },
-          protected: true,
-          suspense: 'layout',
-        } satisfies RouteDef,
-      ]
-    : []),
+  {
+    path: '/search',
+    element: SearchLibrary,
+    verticalAccess: 'shared',
+    metadata: { title: 'Search | Organized Glitter' },
+    protected: true,
+    suspense: 'layout',
+  },
   {
     path: '/dashboard',
     element: Dashboard,

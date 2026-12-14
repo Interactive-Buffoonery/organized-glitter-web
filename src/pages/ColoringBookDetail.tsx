@@ -233,7 +233,7 @@ const ColoringBookDetail = () => {
           kind="book"
           error={displayedBookError}
           backPath={dashboardPath}
-          backLabel={dashboardPath === OVERVIEW_PATH ? 'Back to Overview' : 'Back to coloring'}
+          backLabel={dashboardPath === OVERVIEW_PATH ? 'Back to Home' : 'Back to coloring'}
           onRetry={retryBook}
           isRetrying={bookRetry.isRetrying}
         />

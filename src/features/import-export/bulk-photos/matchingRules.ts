@@ -4,7 +4,7 @@ import type {
   BulkPhotoMatch,
   BulkPhotoTargetType,
 } from '@/features/import-export/bulk-photos/types';
-import { findManifestForPath } from '@/features/import-export/bulk-photos/photoImportManifest';
+import type { indexManifestPaths } from '@/features/import-export/bulk-photos/photoImportManifest';
 import {
   defaultTargetTypeByKind,
   isTargetTypeForKind,
@@ -290,11 +290,11 @@ function filenameTokenMatch(path: string, library: BulkPhotoLibrary): BulkPhotoM
 export function matchPhotoFile(
   path: string,
   library: BulkPhotoLibrary,
-  manifests: BulkPhotoManifestEntry[],
+  findManifest: ReturnType<typeof indexManifestPaths>,
   ambiguousBasenames: Set<string>,
   ids: ReturnType<typeof indexPhotoIds>
 ): BulkPhotoMatch {
-  const manifest = findManifestForPath(manifests, path, ambiguousBasenames);
+  const manifest = findManifest(path, ambiguousBasenames);
   if (manifest) {
     const match = manifestMatch(manifest, library);
     if (match) return match;

@@ -260,6 +260,12 @@ function coloringPageNumberMatch(path: string, library: BulkPhotoLibrary): BulkP
     };
   }
   const [page] = pages;
+  if (!page && book) {
+    return {
+      confidence: 'unmatched',
+      reason: 'Page ' + pageNumber + ' was not found in this book. Choose a page.',
+    };
+  }
   if (!page) return null;
 
   const targetType = hasProgressToken(path) ? 'coloring-page-progress-note' : 'coloring-page-photo';

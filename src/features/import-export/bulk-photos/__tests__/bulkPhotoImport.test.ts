@@ -236,6 +236,8 @@ describe('bulk photo import', () => {
     ['book_page_03.jpg', 'third', 'medium'],
     ['P12.jpg', undefined, 'unmatched'],
     ['Forest Animals/P12.jpg', 'page-1', 'high'],
+    ['Sea/P3.jpg', undefined, 'unmatched'],
+    ['Sea/cover.jpg', 'other', 'high'],
     ['Starry Fox/P12.jpg', 'project-1', 'high'],
   ] as const)(
     'only matches complete, unambiguous page numbers in %s',

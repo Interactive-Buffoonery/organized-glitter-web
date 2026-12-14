@@ -146,6 +146,8 @@ try {
     drill_type: 'square',
     bags_required: 1.5,
   });
+  const marked = await owner.client.collection('kit_colors').update(ownerColor.id, { symbol: '▲' });
+  assert.equal(marked.symbol, '▲');
   const ownerSpare = await owner.client.collection('spare_drills').create({
     user: owner.id,
     catalog: 'DMC',

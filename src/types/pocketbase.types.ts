@@ -513,6 +513,7 @@ export type KitColorsRecord = {
 	id: string
 	name?: string
 	project: RecordIdString
+	symbol?: string
 	updated: IsoAutoDateString
 	user: RecordIdString
 }

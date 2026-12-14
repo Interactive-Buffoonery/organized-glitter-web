@@ -215,7 +215,7 @@ change and no realtime event fires for the project. Client writes to
 
 Required fields: `user`, `project`, `catalog`, `code`.
 
-Fields: `name`, `drill_type` and `color_problem` optional text,
+Fields: `name`, `symbol` (up to four characters), `drill_type` and `color_problem` optional text,
 `bags_required` and `bags_short` numbers with decimals, `added_to_spares` bool.
 
 Relations: `user` cascades on user delete; `project` cascades on project delete.

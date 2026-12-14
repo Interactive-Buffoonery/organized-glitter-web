@@ -241,16 +241,25 @@ function exactTitleMatch(path: string, library: BulkPhotoLibrary): BulkPhotoMatc
 
 function coloringPageNumberMatch(path: string, library: BulkPhotoLibrary): BulkPhotoMatch | null {
   const pageMatch =
-    path.match(/(?:page|p)[\s_-]*(\d{1,4})/i) ?? path.match(/(?:^|[\\/])(\d{1,4})(?:[\\/._-]|$)/);
+    path.match(/(?:^|[\\/._\s-])(?:page|p)[\s_-]*(\d{1,4})(?=$|[\\/._\s-])/i) ??
+    path.match(/(?:^|[\\/])(\d{1,4})(?:[\\/._-]|$)/);
   const pageNumber = pageMatch ? Number(pageMatch[1]) : NaN;
   if (!Number.isFinite(pageNumber)) return null;
 
   const { projects, books } = pathTitleMatches(path, library);
   if (projects.length + books.length > 1) return ambiguousTitleMatch();
+  if (projects.length) return null;
   const book = books[0];
-  const page = library.coloringPages.find(
+  const pages = library.coloringPages.filter(
     item => item.pageNumber === pageNumber && (!book || item.bookId === book.id)
   );
+  if (pages.length > 1) {
+    return {
+      confidence: 'unmatched',
+      reason: 'Choose a book and page. More than one page matches this number.',
+    };
+  }
+  const [page] = pages;
   if (!page) return null;
 
   const targetType = hasProgressToken(path) ? 'coloring-page-progress-note' : 'coloring-page-photo';

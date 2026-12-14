@@ -402,6 +402,8 @@ test.describe('local import/export workflows', () => {
     const retry = dialog.getByRole('button', { name: 'Retry 2 photos' });
     await expect(retry).toBeEnabled();
     await expect(dialog.getByLabel('Caption (optional)').first()).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Remove design-page-1.jpg' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Remove design-page-2.jpg' })).toBeEnabled();
     await retry.click();
     await expect(dialog.getByText('2 saved', { exact: true })).toBeVisible();
     await dialog.getByRole('button', { name: 'Done' }).click();

@@ -198,7 +198,7 @@ function Review({
                       type="button"
                       variant="link"
                       className="min-h-11 px-0"
-                      disabled={saving}
+                      disabled={locked}
                       aria-label={`Remove ${photo.name}`}
                       onClick={() => setPhotos(current => current.filter(p => p.id !== photo.id))}
                     >

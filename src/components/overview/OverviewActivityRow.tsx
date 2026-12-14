@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils';
 import { QuickLog } from '@/preview/QuickLog';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useContext, useRef, useState, type ReactNode, type Ref } from 'react';
 import { HomeRowActions, type LogMode } from './HomeRowActions';
-import { useRowActions } from '@/features/overview/useHomeActions';
+import { HomeActions } from '@/features/overview/useHomeActions';
 import { feedback } from '@/preview/mobile';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Image as ImageIcon } from 'lucide-react';
@@ -30,13 +30,14 @@ export function OverviewActivityRow({
   const thumbnailReady = Boolean(item.thumbnailUrl && loadedThumbnail === item.thumbnailUrl);
   const isDiamondProject = item.kind === 'diamond-project';
 
-  const { reveal, setReveal } = useRowActions();
+  const actions = useContext(HomeActions);
+  const reveal = actions?.reveal;
   const revealed = reveal?.key === item.key;
   const [mode, setMode] = useState<LogMode | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const suppress = useRef(false);
   const openLog = (next: LogMode) => {
-    setReveal(null);
+    actions?.setReveal(null);
     setMode(next);
   };
   return (
@@ -47,7 +48,7 @@ export function OverviewActivityRow({
         dragging && 'bg-card rounded-xl shadow-lg'
       )}
       onKeyDown={event => {
-        if (event.key === 'Escape') setReveal(null);
+        if (event.key === 'Escape') actions?.setReveal(null);
       }}
     >
       {!revealed && grip}
@@ -55,14 +56,30 @@ export function OverviewActivityRow({
         draggable={false}
         onPointerDown={event => {
           suppress.current = false;
-          if (order || !event.isPrimary || event.button !== 0) return;
+          if (!actions || order || !event.isPrimary || event.button !== 0) return;
           start.current = { x: event.clientX, y: event.clientY };
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
-        onPointerCancel={() => {
+        onPointerMove={event => {
+          const origin = start.current;
+          if (
+            !origin ||
+            !event.isPrimary ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          )
+            return;
+          const dx = event.clientX - origin.x;
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(event.clientY - origin.y) * 1.5) {
+            event.currentTarget.style.translate = Math.max(-36, Math.min(36, dx * 0.5)) + 'px';
+          }
+        }}
+        onPointerCancel={event => {
+          event.currentTarget.style.translate = '';
           start.current = null;
         }}
         onPointerUp={event => {
+          if (!event.isPrimary) return;
+          event.currentTarget.style.translate = '';
           const origin = start.current;
           start.current = null;
           if (!origin) return;
@@ -71,11 +88,11 @@ export function OverviewActivityRow({
           if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.5) {
             suppress.current = true;
             const side = dx > 0 ? 'manage' : 'log';
-            setReveal(revealed ? null : { key: item.key, side });
+            actions?.setReveal(revealed ? null : { key: item.key, side });
             feedback('selection');
           } else if (reveal) {
             suppress.current = true;
-            setReveal(null);
+            actions?.setReveal(null);
           }
         }}
         onClick={event => {
@@ -99,7 +116,7 @@ export function OverviewActivityRow({
         <span
           className={cn(
             'bg-muted relative block size-[46px] shrink-0 overflow-hidden rounded-lg',
-            revealed ? 'max-[360px]:hidden' : '@min-[32rem]/activity:size-18'
+            revealed ? '@max-[24rem]/activity:hidden' : '@min-[32rem]/activity:size-18'
           )}
         >
           {!thumbnailReady && (
@@ -140,7 +157,7 @@ export function OverviewActivityRow({
         open={() => openLog('log')}
         close={() => setMode(null)}
       />
-      <HomeRowActions item={item} order={order} openLog={openLog} />
+      {actions && <HomeRowActions item={item} order={order} openLog={openLog} />}
     </li>
   );
 }

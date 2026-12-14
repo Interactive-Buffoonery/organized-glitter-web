@@ -34,12 +34,11 @@ createRoot(document.getElementById('root')!).render(
         <section aria-label="In progress">
           <ul>
             <OverviewActivityRow
-              featured
               item={{
                 ...items[0],
-                key: 'featured',
+                key: 'rainbow',
                 title: 'Rainbow Mini Dazzles',
-                href: '#featured',
+                href: '#rainbow',
               }}
             />
           </ul>

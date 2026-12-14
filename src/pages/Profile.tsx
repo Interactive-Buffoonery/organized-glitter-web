@@ -72,6 +72,7 @@ const Profile = () => {
   } = useUserProfileQuery(user?.id);
 
   // Local form state derived from profile data
+  const [haptics, setHaptics] = useState(hapticsEnabled);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -274,9 +275,18 @@ const Profile = () => {
                           Haptic feedback
                           <Switch
                             id="haptic-feedback"
-                            defaultChecked={hapticsEnabled()}
+                            checked={haptics}
                             onCheckedChange={checked => {
-                              localStorage.setItem(hapticsKey, checked ? 'on' : 'off');
+                              try {
+                                localStorage.setItem(hapticsKey, checked ? 'on' : 'off');
+                                setHaptics(checked);
+                              } catch {
+                                notify({
+                                  kind: 'error',
+                                  title: 'Could not save haptic feedback settings',
+                                });
+                                return;
+                              }
                               if (checked) feedback('selection');
                             }}
                           />

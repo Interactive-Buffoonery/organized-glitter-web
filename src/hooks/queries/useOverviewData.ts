@@ -28,5 +28,6 @@ export function useOverviewData(options: UseOverviewDataOptions = {}) {
     queryFn: () => OverviewService.getOverviewData(userId!, verticals, timezone),
     enabled: enabled && !!userId,
     ...queryFreshness('interactive'),
+    refetchOnWindowFocus: 'always',
   });
 }

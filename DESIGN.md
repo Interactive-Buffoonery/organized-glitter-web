@@ -136,7 +136,7 @@ Start with what the person came to do. On a kit page, give the photo the most ro
 - Start new accounts in **Raspberry Sunrise** in both Light and Dark. This is also the iOS default when someone has no saved iOS choice.
 - Keep existing web accounts on the look they have today. An empty web preference means Berry Cream. A new browser or a first visit from another device never resets a palette.
 - Tell returning users about the new choices once. If they saw the previous update, show just the color announcement. Otherwise include the themes in the full update. Remember dismissal on the account. New users get the welcome tour.
-- Keep public pages on Berry Cream and respect the visitor's light or dark preference.
+- Use Lilac Dusk for signed-out visitors. Follow the system appearance unless the visitor chooses Light or Dark.
 - In Settings, show each palette by name with a small preview of the background and selected color. Mark the current choice with an outline and checkmark. Let long names wrap.
 - Web saves the palette in `users.web_theme_palette`. iOS uses `users.theme_palette`. Changing one leaves the other alone. Keep the web picker and announcement hidden until the account can save both the palette and the announcement dismissal.
 - Leave the [app icon](docs/design-system/app-icon.md), project artwork and status colors alone when the palette changes.

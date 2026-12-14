@@ -2,6 +2,8 @@
 @import '@fontsource/caveat/latin-600.css';
 @import '@fontsource/caveat/latin-700.css';
 
+@import '../../../src/styles/palettes.css';
+
 :root,
 [data-theme='light'] {
   color-scheme: light;
@@ -85,6 +87,16 @@ body {
 
 [data-theme='dark'] body {
   background: hsl(var(--background));
+}
+
+html[data-palette] .page-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: hsl(var(--background));
+  background-image: var(--page-atmosphere);
+  background-repeat: no-repeat;
 }
 
 html:not([data-palette]) .page-atmosphere {

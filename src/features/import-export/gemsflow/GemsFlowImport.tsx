@@ -237,6 +237,11 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
     <ImportSourceCard
       icon={FileArchive}
       title="GemsFlow"
+      description={
+        !review && !result
+          ? 'In GemsFlow, choose Export to download and save a zip of your collection, and include photos if you want to bring them into Organized Glitter too. Please upload the zip file below without unzipping it first.'
+          : undefined
+      }
       className="max-[400px]:px-3"
       formats={<FormatChip>ZIP</FormatChip>}
       step={result || (progress && review) ? 3 : review ? 2 : 1}

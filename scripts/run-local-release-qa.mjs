@@ -202,12 +202,19 @@ export function parseRandomizerFixtureIds(output) {
   return ids;
 }
 
-export async function resolveQaFixtures({ pbUrl, email, password, randomizerProjectIds = [] }) {
+export async function resolveQaFixtures({
+  pbUrl,
+  email,
+  password,
+  randomizerProjectIds = [],
+  prefix = 'local',
+}) {
   const auth = await authenticate({ pbUrl, email, password });
+  if (auth.record?.id !== `${prefix}user000001`) throw new Error('Unexpected seeded QA account.');
   const required = [
-    ['projects', 'localproject003'],
-    ['coloring_books', 'localcbook00001'],
-    ['coloring_mediums', 'localmedium0001'],
+    ['projects', `${prefix}project003`],
+    ['coloring_books', `${prefix}cbook00001`],
+    ['coloring_mediums', `${prefix}medium0001`],
   ];
 
   for (const [collection, id] of required) {
@@ -232,7 +239,7 @@ export async function resolveQaFixtures({ pbUrl, email, password, randomizerProj
   const params = new URLSearchParams({
     page: '1',
     perPage: '1',
-    filter: 'book = "localcbook00001" && page_number = 1',
+    filter: `book = "${prefix}cbook00001" && page_number = 1`,
   });
   const pages = await requestJson(`${pbUrl}/api/collections/coloring_pages/records?${params}`, {
     headers: { Authorization: `Bearer ${auth.token}` },
@@ -243,10 +250,10 @@ export async function resolveQaFixtures({ pbUrl, email, password, randomizerProj
   }
 
   return {
-    coloringBookId: 'localcbook00001',
-    coloringMediumId: 'localmedium0001',
+    coloringBookId: `${prefix}cbook00001`,
+    coloringMediumId: `${prefix}medium0001`,
     coloringPageId,
-    projectId: 'localproject003',
+    projectId: `${prefix}project003`,
     randomizerProjectIds,
   };
 }
@@ -401,6 +408,74 @@ export const runPlaywright = (
     });
   });
 
+export const smokeGroups = {
+  chromium: ['public-chromium-smoke', 'authenticated-chromium-smoke'],
+  webkit: ['public-webkit-smoke', 'mobile-webkit-smoke'],
+};
+
+export function smokeEnvironment(group, env, webkitFixtures) {
+  return {
+    ...env,
+    ...(group === 'webkit'
+      ? {
+          E2E_TEST_EMAIL: 'webkit-local@example.test',
+          LOCAL_POCKETBASE_TEST_USER_EMAIL: 'webkit-local@example.test',
+          E2E_STORAGE_STATE: path.join(path.dirname(env.E2E_STORAGE_STATE), 'webkit.json'),
+          E2E_FIXTURE_PROJECT_ID: webkitFixtures.projectId,
+          E2E_COLORING_BOOK_ID: webkitFixtures.coloringBookId,
+          E2E_COLORING_MEDIUM_ID: webkitFixtures.coloringMediumId,
+          E2E_COLORING_PAGE_ID: webkitFixtures.coloringPageId,
+        }
+      : {}),
+    PLAYWRIGHT_JSON_OUTPUT_FILE: path.join(
+      path.dirname(env.PLAYWRIGHT_JSON_OUTPUT_FILE),
+      `${group}.json`
+    ),
+    PLAYWRIGHT_OUTPUT_DIR: path.join(env.PLAYWRIGHT_OUTPUT_DIR, group),
+  };
+}
+
+export function combineSmokeReports(reports) {
+  const stats = { expected: 0, skipped: 0, unexpected: 0, flaky: 0 };
+  for (const report of reports) {
+    for (const key of Object.keys(stats)) {
+      const count = report.stats[key];
+      if (!Number.isSafeInteger(count) || count < 0)
+        throw new Error('Invalid browser result count.');
+      stats[key] += count;
+    }
+  }
+  return {
+    runStatus: reports.every(report => report.runStatus === 'passed') ? 'passed' : 'failed',
+    suites: reports.flatMap(report => report.suites),
+    errors: reports.flatMap(report => report.errors),
+    stats,
+  };
+}
+
+async function runSmokeGroups(command, args, env, webkitFixtures) {
+  const runs = Object.entries(smokeGroups).map(async ([group, projects]) => {
+    const worker = smokeEnvironment(group, env, webkitFixtures);
+    const result = await runPlaywright(
+      command,
+      [...args, ...projects.map(name => `--project=${name}`)],
+      worker
+    );
+    return {
+      ...result,
+      report: JSON.parse(readFileSync(worker.PLAYWRIGHT_JSON_OUTPUT_FILE, 'utf8')),
+    };
+  });
+  const results = await Promise.allSettled(runs);
+  const groups = results.map(result => {
+    if (result.status === 'rejected') throw result.reason;
+    return result.value;
+  });
+  const report = combineSmokeReports(groups.map(group => group.report));
+  writeFileSync(env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify(report), { mode: 0o600 });
+  return { status: groups.find(group => group.status !== 0)?.status ?? 0 };
+}
+
 export function seedRandomizerFixturesForSuite({ suite, env, logsDir, runCommand = runSync }) {
   if (suite !== 'full') return [];
   const result = runCommand({
@@ -434,7 +509,9 @@ const fullProject = name =>
 const managedInventory = {
   smoke: inventoryFor(expectedTestIds),
   full: inventoryFor(
-    expectedTestIds.map(id => id.replace(/^\[([^\]]+)\]/, (_, name) => `[${fullProject(name)}]`))
+    expectedTestIds
+      .filter(id => !id.startsWith('[setup-webkit]'))
+      .map(id => id.replace(/^\[([^\]]+)\]/, (_, name) => `[${fullProject(name)}]`))
   ),
 };
 
@@ -700,6 +777,7 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
       args: [
         'scripts/bootstrap-local-pocketbase.mjs',
         captureExamples ? '--seed-examples' : '--seed',
+        ...(harness.suite === 'smoke' ? ['--seed-webkit'] : []),
         '--no-keepalive',
       ],
       env,
@@ -717,6 +795,15 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
       password: defaultTestPassword,
       randomizerProjectIds,
     });
+    const webkitFixtures =
+      harness.suite === 'smoke'
+        ? await resolveQaFixtures({
+            pbUrl,
+            email: 'webkit-local@example.test',
+            password: defaultTestPassword,
+            prefix: 'wtest',
+          })
+        : undefined;
     Object.assign(env, {
       E2E_COLORING_BOOK_ID: fixtures.coloringBookId,
       E2E_COLORING_MEDIUM_ID: fixtures.coloringMediumId,
@@ -762,10 +849,12 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
         ? parseListedTestCount(listedOutput)
         : parseListedInventory(listedOutput, harness.suite).tests;
 
-    const result = await runPlaywright(
+    const run = harness.suite === 'smoke' ? runSmokeGroups : runPlaywright;
+    const result = await run(
       pnpm,
       [...basePlaywrightArgs, ...playwrightArgs, '--retries=0'],
-      playwrightEnv
+      playwrightEnv,
+      webkitFixtures
     );
     exitStatus = result.status ?? 1;
     if (exitStatus !== 0) failure = `Playwright failed with status ${exitStatus}.`;

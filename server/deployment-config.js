@@ -33,6 +33,7 @@ export function buildContentSecurityPolicy(env = {}, googlePhotosEnabled = false
       "'self'",
       backend,
       analytics,
+      wordpress,
       'https://accounts.google.com',
       googlePhotosEnabled && 'https://photospicker.googleapis.com',
     ],

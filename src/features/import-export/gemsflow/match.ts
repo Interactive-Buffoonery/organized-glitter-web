@@ -1,7 +1,7 @@
 import { matchLibraryKits, type LibraryMatchFields } from '@/utils/csv/csvImport';
 
 import { sha256Bytes } from '../archive/v3/canonical';
-import type { GemsFlowKit } from './reader';
+import type { GemsFlowExport, GemsFlowKit } from './reader';
 
 // Restore receipts are scoped by account, backup and item. Keep this namespace across exports.
 const GEMSFLOW_BACKUP_ID = '6045938d-d146-43d8-a60d-d1b9541bbcbe';
@@ -48,7 +48,14 @@ const MONEY_AMOUNTS = ['price', 'shippingCost', 'tax', 'totalCost'] as const;
  * undefined; an unrated kit may be 0, as PocketBase stores it.
  */
 export type GemsFlowLibraryKit = LibraryMatchFields &
-  Partial<Record<FillField, unknown>> & { id: string };
+  Partial<Record<FillField, unknown>> & {
+    id: string;
+    /** Account-scoped receipt for a previous fill of an existing kit. */
+    gemsFlowItemId?: string;
+    hasCover?: boolean;
+    hasTimeEntries?: boolean;
+    hasKitColors?: boolean;
+  };
 
 export type GemsFlowFill = Partial<Pick<GemsFlowKit, FillField>>;
 
@@ -97,9 +104,14 @@ export function matchGemsFlowKits(
   library: readonly GemsFlowLibraryKit[]
 ): GemsFlowKitMatch[] {
   const available = new Map(library.map(kit => [kit.id, kit]));
+  const linked = new Map<string, string>();
+  for (const item of library) {
+    if (item.gemsFlowItemId) linked.set(item.gemsFlowItemId, item.id);
+  }
   const results = kits.map<GemsFlowKitMatch>(kit => {
-    const id = restoredProjectId(accountId, kit.itemId);
-    if (!available.delete(id)) return { kit, kind: 'new', libraryId: undefined };
+    const restored = restoredProjectId(accountId, kit.itemId);
+    const id = available.has(restored) ? restored : linked.get(kit.itemId);
+    if (!id || !available.delete(id)) return { kit, kind: 'new', libraryId: undefined };
     return { kit, kind: 'imported', libraryId: id };
   });
   const remaining = results.filter(result => result.kind === 'new');
@@ -117,10 +129,39 @@ export function matchGemsFlowKits(
 /** `fill` is only for matches. An imported kit is always skipped. */
 export type GemsFlowChoice = 'fill' | 'skip' | 'new';
 
+type Related = Pick<GemsFlowExport, 'photos' | 'timeEntries' | 'kitColors'>;
+
+function groupRelated(records: Related) {
+  const groups = new Map<string, Related>();
+  function group(id: string) {
+    let value = groups.get(id);
+    if (!value) {
+      value = { photos: [], timeEntries: [], kitColors: [] };
+      groups.set(id, value);
+    }
+    return value;
+  }
+  for (const photo of records.photos) group(photo.kitItemId).photos.push(photo);
+  for (const entry of records.timeEntries) group(entry.kitItemId).timeEntries.push(entry);
+  for (const color of records.kitColors) group(color.kitItemId).kitColors.push(color);
+  return groups;
+}
+
+/** Unknown occupancy is not evidence of an empty cover, log or chart. */
+function relatedForMatch(records: Related, target: GemsFlowLibraryKit): Related {
+  return {
+    photos: records.photos.filter(photo => photo.kind === 'progress' || target.hasCover === false),
+    timeEntries: target.hasTimeEntries === false ? records.timeEntries : [],
+    kitColors: target.hasKitColors === false ? records.kitColors : [],
+  };
+}
+
 export interface GemsFlowImportPlan {
   counts: Record<GemsFlowKitMatch['kind'], number>;
   create: GemsFlowKit[];
-  /** Matches with at least one blank to fill. */
+  /** Only records for selected kits, keyed by the source kit item id. */
+  related: Map<string, Related>;
+  /** Matches with fields or related records to add. */
   fill: { kit: GemsFlowKit; libraryId: string; patch: GemsFlowFill }[];
   canImport: boolean;
 }
@@ -132,12 +173,15 @@ export interface GemsFlowImportPlan {
 export function planGemsFlowImport(
   matches: readonly GemsFlowKitMatch[],
   library: readonly GemsFlowLibraryKit[],
-  choices: ReadonlyMap<string, GemsFlowChoice> = new Map()
+  choices: ReadonlyMap<string, GemsFlowChoice> = new Map(),
+  records?: Related
 ): GemsFlowImportPlan {
   const byId = new Map(library.map(kit => [kit.id, kit]));
+  const groups = records && groupRelated(records);
   const plan: GemsFlowImportPlan = {
     counts: { new: 0, match: 0, imported: 0 },
     create: [],
+    related: new Map(),
     fill: [],
     canImport: false,
   };
@@ -146,14 +190,22 @@ export function planGemsFlowImport(
     if (kind === 'imported') continue;
     const choice = choices.get(kit.itemId) ?? (kind === 'match' ? 'fill' : 'new');
     if (choice === 'skip') continue;
-    const target =
-      kind === 'match' && choice === 'fill' && libraryId ? byId.get(libraryId) : undefined;
-    if (!target) {
+    const group = groups?.get(kit.itemId);
+    if (kind === 'new' || choice === 'new') {
       plan.create.push(kit);
+      if (group) plan.related.set(kit.itemId, group);
       continue;
     }
+    const target = libraryId && byId.get(libraryId);
+    if (!target) continue;
     const patch = blanksToFill(kit, target);
-    if (Object.keys(patch).length) plan.fill.push({ kit, libraryId: target.id, patch });
+    if (group) {
+      const additions = relatedForMatch(group, target);
+      if (additions.photos.length || additions.timeEntries.length || additions.kitColors.length)
+        plan.related.set(kit.itemId, additions);
+    }
+    if (Object.keys(patch).length || plan.related.has(kit.itemId))
+      plan.fill.push({ kit, libraryId: target.id, patch });
   }
   plan.canImport = plan.create.length + plan.fill.length > 0;
   return plan;

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { blanksToFill, planGemsFlowImport, type GemsFlowKitMatch } from '../match';
+import {
+  blanksToFill,
+  matchGemsFlowKits,
+  planGemsFlowImport,
+  type GemsFlowKitMatch,
+} from '../match';
 import type { GemsFlowKit } from '../reader';
 
 // All fixture data is invented.
@@ -80,6 +85,7 @@ describe('planGemsFlowImport', () => {
     expect(planGemsFlowImport(matches, library)).toStrictEqual({
       counts: { new: 1, match: 2, imported: 1 },
       create: [fresh],
+      related: new Map(),
       fill: [{ kit: matched, libraryId: 'lib1', patch: blanksToFill(matched, library[0]) }],
       canImport: true,
     });
@@ -100,5 +106,59 @@ describe('planGemsFlowImport', () => {
     expect(
       planGemsFlowImport(matches, library, new Map([...choices, ['match1', 'skip']]))
     ).toMatchObject({ create: [], fill: [], canImport: false });
+  });
+});
+
+describe('reviewing related records', () => {
+  const kit = gemsflow();
+  const target = {
+    ...kit,
+    id: 'local',
+    hasCover: true,
+    hasTimeEntries: false,
+    hasKitColors: false,
+  };
+  const parent = { kitItemId: kit.itemId };
+  const photos = [
+    { ...parent, itemId: 'cover', kind: 'cover' as const, path: 'cover.jpg' },
+    { ...parent, itemId: 'progress', kind: 'progress' as const, path: 'progress.jpg' },
+  ];
+  const timeEntries = [{ ...parent, itemId: 'session', minutes: 20 }];
+  const kitColors = [{ ...parent, itemId: 'color', code: '310' }];
+  const related = { photos, timeEntries, kitColors };
+
+  it('includes photo, time and chart work even when no kit fields are blank', () => {
+    const matches = matchGemsFlowKits([kit], 'account', [target]);
+    const plan = planGemsFlowImport(matches, [target], undefined, related);
+    expect(plan.fill).toMatchObject([{ libraryId: 'local', patch: {} }]);
+    expect(plan.related.get(kit.itemId)).toEqual({ photos: [photos[1]], timeEntries, kitColors });
+    expect(plan.canImport).toBe(true);
+    const populated = { ...target, hasTimeEntries: true, hasKitColors: true };
+    expect(
+      planGemsFlowImport(matches, [populated], undefined, related).related.get(kit.itemId)
+    ).toEqual({
+      photos: [photos[1]],
+      timeEntries: [],
+      kitColors: [],
+    });
+    expect(
+      planGemsFlowImport(matches, [populated], undefined, { ...related, photos: [photos[0]] })
+        .canImport
+    ).toBe(false);
+    expect(
+      planGemsFlowImport(matches, [target], new Map([[kit.itemId, 'skip']]), related).canImport
+    ).toBe(false);
+  });
+
+  it('recognizes a previously filled kit even after its owner renamed it', () => {
+    const saved = { ...target, title: 'Different name', gemsFlowItemId: kit.itemId };
+    const matches = matchGemsFlowKits([kit], 'account', [saved]);
+    expect(matches).toMatchObject([{ kind: 'imported', libraryId: saved.id }]);
+    expect(planGemsFlowImport(matches, [saved], undefined, related).canImport).toBe(false);
+  });
+
+  it('never turns a disappeared fill target into a new kit', () => {
+    const matches = matchGemsFlowKits([kit], 'account', [target]);
+    expect(planGemsFlowImport(matches, [], undefined, related).canImport).toBe(false);
   });
 });

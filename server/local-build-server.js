@@ -1,3 +1,5 @@
+import { googlePhotosClientId } from '../src/lib/betaSite.ts';
+import { serveGooglePhoto } from './google-photo-node.js';
 import { blogRequest } from './blog.js';
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
@@ -48,7 +50,7 @@ const contentTypes = new Map([
 const APPLE_APP_SITE_ASSOCIATION_PATH = '/.well-known/apple-app-site-association';
 
 export function buildContentSecurityPolicy(env = process.env) {
-  return deploymentCsp(env);
+  return deploymentCsp(env, !!googlePhotosClientId(env));
 }
 
 function applySecurityHeaders(res) {
@@ -715,6 +717,11 @@ export function createLocalBuildRequestHandler({
 } = {}) {
   const feedbackLimiterConfig = getFeedbackLimiterConfig();
   const feedbackRateLimiter = createFeedbackRateLimiter(feedbackLimiterConfig);
+  const photoRateLimiter = createFeedbackRateLimiter({
+    ...feedbackLimiterConfig,
+    maxRequests: 30,
+    windowMs: 60000,
+  });
 
   return async (req, res) => {
     try {
@@ -741,6 +748,17 @@ export function createLocalBuildRequestHandler({
         });
         const result = await blogRequest(request, config);
         sendJson(res, result.status, await result.json(), { 'Cache-Control': 'no-store' });
+        return;
+      }
+      if (url.pathname === '/api/google-photo' && googlePhotosClientId(process.env)) {
+        if (
+          !photoRateLimiter.check(getFeedbackClientIp(req, feedbackLimiterConfig.trustedProxyHops))
+            .allowed
+        ) {
+          sendJson(res, 429, { ok: false });
+          return;
+        }
+        await serveGooglePhoto(req, res);
         return;
       }
       if (url.pathname === '/api/send-feedback') {

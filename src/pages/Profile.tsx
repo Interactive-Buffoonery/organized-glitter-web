@@ -12,6 +12,7 @@ import ProfileHeader from '@/components/profile/ProfileHeader';
 import AccountSettings from '@/components/profile/AccountSettings';
 import { DataImportExportSections } from '@/features/import-export/components/DataImportExportSections';
 import { PalettePreferences } from '@/components/profile/PalettePreferences';
+import { GooglePhotosPreference } from '@/components/profile/GooglePhotosPreference';
 import { ThemePreferences } from '@/components/profile/ThemePreferences';
 import { TimezonePreferences } from '@/components/profile/TimezonePreferences';
 import { VerticalToggles } from '@/components/profile/VerticalToggles';
@@ -266,6 +267,8 @@ const Profile = () => {
                       <TimezonePreferences onTimezoneUpdate={handleTimezoneUpdate} />
                     </div>
                   </SettingsSection>
+
+                  <GooglePhotosPreference />
 
                   <SettingsSection title="Trackers">
                     <VerticalToggles focusColoring={location.hash === '#vertical-coloring'} />

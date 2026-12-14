@@ -310,13 +310,19 @@ const ProjectFormSections = ({
           selectedFileName={imageUploadHook.file?.name}
           cropFile={cropFile}
           isCropDialogOpen={isCropDialogOpen}
+          onPhoto={file => transitionImage({ type: 'open-crop', file, replacement: true })}
           onImageChange={handleImageChange}
           onImageRemove={handleImageRemove}
           onCropImage={handleOpenCropDialog}
           cropDisabled={isSubmitting || imageState.crop.phase === 'loading'}
           onCropDialogClose={() => transitionImage({ type: 'close-crop' })}
           onCropComplete={handleApplyImage}
-          onUseOriginalImage={imageState.change.type === 'keep' ? undefined : handleApplyImage}
+          onUseOriginalImage={
+            imageState.change.type === 'keep' &&
+            !(imageState.crop.phase === 'open' && imageState.crop.replacement)
+              ? undefined
+              : handleApplyImage
+          }
         />
 
         {statusSection}

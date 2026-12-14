@@ -6,6 +6,7 @@ import {
   DraftRecoveryPanel,
   DraftStorageError,
 } from '@/components/drafts/DraftRecoveryPanel';
+import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Button } from '@/components/ui/button';
 import { getDateFieldSelectedDate } from '@/components/ui/date-field-utils';
@@ -195,6 +196,7 @@ export function ProgressNoteEditDrawer({
                 {imageFile || note.imageUrl ? 'Change photo' : 'Add photo'}
               </Button>
             </div>
+            <GooglePhotosButton progressNote disabled={disabled} onPhoto={form.previewPhoto} />
             <input
               ref={fileInput}
               type="file"

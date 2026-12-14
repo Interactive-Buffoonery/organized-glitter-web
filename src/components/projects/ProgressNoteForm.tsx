@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react';
 import { Camera, CalendarDays, Image as ImageIcon, ChevronDown } from 'lucide-react';
 
+import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { Textarea } from '@/components/ui/textarea';
 import { DateField } from '@/components/ui/date-field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -41,6 +42,7 @@ const ProgressNoteForm = ({
     handleDateChange,
     handleContentChange,
     handleClearImage,
+    previewPhoto,
     handleOpenCropDialog,
     handleCropComplete,
     handleUseOriginalImage,
@@ -68,6 +70,10 @@ const ProgressNoteForm = ({
     />
   );
 
+  const googlePhotos = (
+    <GooglePhotosButton progressNote disabled={areInputsDisabled} onPhoto={previewPhoto} />
+  );
+
   const formFields = (
     <>
       <DateInput
@@ -89,6 +95,7 @@ const ProgressNoteForm = ({
         onCropImage={handleOpenCropDialog}
       />
 
+      {googlePhotos}
       {cropDialog}
 
       <div className="space-y-2">
@@ -188,6 +195,7 @@ const ProgressNoteForm = ({
             Photo
             {window.organizedGlitter?.desktop && <ChevronDown className="size-3" />}
           </Button>
+          {googlePhotos}
           <Popover>
             <PopoverTrigger asChild>
               <Button

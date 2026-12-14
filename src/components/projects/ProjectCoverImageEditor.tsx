@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Upload } from 'lucide-react';
+import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { Button } from '@/components/ui/button';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
 import { useProjectCoverAlbum } from '@/hooks/mutations/useProjectCoverAlbum';
@@ -146,6 +147,14 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
         </Button>
       )}
 
+      {!isAlbum && (
+        <GooglePhotosButton
+          disabled={isSubmitting}
+          onPhoto={file =>
+            setImageState(state => transitionProjectImage(state, { type: 'open-crop', file }))
+          }
+        />
+      )}
       <input
         ref={fileInputRef}
         type="file"

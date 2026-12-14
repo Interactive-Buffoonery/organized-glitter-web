@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Plus } from 'lucide-react';
@@ -27,6 +28,7 @@ const timeKey = (kit: Kit) => queryKeys.projects.sessions(kit.userId, kit.id);
 
 export function KitTime({ project, compact = false }: { project: Kit; compact?: boolean }) {
   const [screen, setScreen] = useState<Screen | null>(null);
+  if (!betaFeature('og-kit-time')) return null;
   const total = durationText(project.totalMinutes ?? 0);
   const sessions = (
     <Button

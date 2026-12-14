@@ -1,11 +1,14 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import type { ProjectsResponse } from '@/types/pocketbase.types';
 import type { Project, ProjectStatus } from '@/types/project';
 import type { ProjectDTO } from '@/services/types';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 
 function kitDetails(record: ProjectsResponse) {
+  const time = betaFeature('og-kit-time') ? { totalMinutes: record.total_minutes ?? 0 } : {};
+  if (!betaFeature('og-kit-details')) return time;
   return {
-    totalMinutes: record.total_minutes ?? 0,
+    ...time,
     rating: record.rating || undefined,
     outcome: record.outcome || undefined,
     drillCoverage: record.drill_coverage || undefined,

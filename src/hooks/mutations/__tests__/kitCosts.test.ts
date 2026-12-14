@@ -1,9 +1,16 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { validateProjectFormValues } from '@/schemas/project.schema';
 import { toExpandedProject } from '@/services/pocketbase/projectMappers';
 import type { ProjectsResponse } from '@/types/pocketbase.types';
 import { toCreateProjectInput, toUpdateProjectInput } from '../projectCommands';
 import { buildCreateProjectFormData, buildUpdateProjectFormData } from '../projectMutationAdapters';
+
+beforeEach(() => {
+  vi.stubEnv('OG_BETA_FEATURES', 'og-kit-details');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 it('keeps free, cleared and unedited kit amounts distinct', async () => {
   const form = {
@@ -98,4 +105,25 @@ it('saves kit details and clears them without erasing omitted fields', async () 
   expect(kit.drillCoverage).toBe('partial');
   expect(kit.rating).toBeUndefined();
   expect(kit.outcome).toBeUndefined();
+});
+
+it('leaves hidden beta values untouched when editing an ordinary kit', async () => {
+  vi.stubEnv('OG_BETA_FEATURES', '');
+  const form = {
+    title: 'New title',
+    userId: 'owner',
+    status: 'wishlist' as const,
+    price: '',
+    rating: null,
+    currency: '',
+    outcome: null,
+    drillCoverage: null,
+  };
+  const edited = await buildUpdateProjectFormData(toUpdateProjectInput('kit', form), form.userId);
+  expect(edited.get('title')).toBe('New title');
+  expect(
+    [...edited.keys()].filter(key =>
+      ['price', 'price_has_value', 'currency', 'rating', 'outcome', 'drill_coverage'].includes(key)
+    )
+  ).toEqual([]);
 });

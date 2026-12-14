@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import { z } from 'zod';
 import { isFutureDateOnly } from '@/utils/date/timezoneUtils';
 import { IMAGE_MAX_FILE_SIZE_BYTES, IMAGE_MIME_TYPES } from '@/utils/image/imagePolicy';
@@ -297,6 +298,18 @@ export const validateProjectFormValues = (
 ): { isValid: boolean; fieldErrors: ProjectFormFieldErrors } => {
   const result = ProjectFormSchema.safeParse({
     ...formData,
+    ...(betaFeature('og-kit-details')
+      ? {}
+      : {
+          price: undefined,
+          shippingCost: undefined,
+          tax: undefined,
+          totalPaid: undefined,
+          currency: undefined,
+          outcome: undefined,
+          rating: undefined,
+          drillCoverage: undefined,
+        }),
     userId,
     tagIds: formData.tags?.map(tag => tag.id) ?? formData.tagIds,
   });

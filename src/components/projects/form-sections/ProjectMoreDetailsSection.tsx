@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import { KitTime } from '@/features/kit-time/KitTime';
 import { useContext, useState } from 'react';
 import SegmentedControl from '@/components/shared/SegmentedControl';
@@ -137,6 +138,10 @@ export function ProjectMoreDetailsSection(props: KitDetailsProps) {
   const hasExtras = extras.some(key => formData[key] != null && formData[key] !== '');
   const hasPrice = formData.price != null && formData.price !== '';
   const [expanded, setExpanded] = useState<boolean>();
+  if (!betaFeature('og-kit-details'))
+    return props.savedProject && betaFeature('og-kit-time') ? (
+      <KitTime compact project={props.savedProject} key={props.savedProject.id} />
+    ) : null;
   const invalidExtra = extras.some(key => fieldErrors[key]);
   const open =
     (expanded ??
@@ -145,7 +150,7 @@ export function ProjectMoreDetailsSection(props: KitDetailsProps) {
         !!formData.currency ||
         !!formData.rating ||
         !!formData.outcome ||
-        !!props.savedProject?.totalMinutes)) ||
+        (betaFeature('og-kit-time') && !!props.savedProject?.totalMinutes))) ||
     invalidExtra ||
     !!fieldErrors.price ||
     !!fieldErrors.rating ||

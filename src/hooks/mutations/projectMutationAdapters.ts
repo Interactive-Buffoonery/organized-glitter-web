@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import type { ProjectUpdateData } from '@/types/file-upload';
 import { formatDateForStorage } from '@/utils/date/dateFormatting';
 import { resolveCompanyAndArtistIds } from '@/utils/project/field-mapping';
@@ -16,6 +17,7 @@ const appendIfPresent = (
 };
 
 function writeKitDetails(form: FormData, input: CreateProjectInput | UpdateProjectInput) {
+  if (!betaFeature('og-kit-details')) return;
   const amounts = {
     price: input.price,
     shipping_cost: input.shippingCost,

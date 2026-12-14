@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import { useState, type RefObject } from 'react';
 import { ChevronDown, Star } from 'lucide-react';
 import { SectionHeading } from '@/components/shared/Section';
@@ -41,7 +42,7 @@ export function ProjectStatusSummary({
         />
       </div>
       <ProjectDateRows project={project} />
-      {project.outcome && (
+      {betaFeature('og-kit-details') && project.outcome && (
         <dl className="flex justify-between gap-3 py-1 text-sm">
           <dt className="text-muted-foreground">Outcome</dt>
           <dd>{project.outcome === 'kept' ? 'Kept' : 'Gifted'}</dd>
@@ -92,6 +93,7 @@ export function ProjectKitAbout({
     {
       label: 'Drill coverage',
       value:
+        betaFeature('og-kit-details') &&
         project.drillCoverage &&
         (project.drillCoverage === 'full' ? 'Full drill' : 'Partial drill'),
     },
@@ -120,26 +122,27 @@ export function ProjectKitAbout({
             : undefined,
     },
     { label: 'Kit link', value: href ? new URL(href).hostname : project.sourceUrl, href },
-    ...kitCostRows(project),
+    ...(betaFeature('og-kit-details') ? kitCostRows(project) : []),
     {
       label: 'Rating',
-      value: project.rating ? (
-        <span className="inline-flex items-center gap-1">
-          <span aria-hidden className="inline-flex">
-            {[1, 2, 3, 4, 5].map(stars => (
-              <Star
-                key={stars}
-                className={
-                  stars <= (project.rating ?? 0)
-                    ? 'text-primary size-4 fill-current'
-                    : 'text-muted-foreground/40 size-4 fill-current'
-                }
-              />
-            ))}
+      value:
+        betaFeature('og-kit-details') && project.rating ? (
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden className="inline-flex">
+              {[1, 2, 3, 4, 5].map(stars => (
+                <Star
+                  key={stars}
+                  className={
+                    stars <= (project.rating ?? 0)
+                      ? 'text-primary size-4 fill-current'
+                      : 'text-muted-foreground/40 size-4 fill-current'
+                  }
+                />
+              ))}
+            </span>
+            {project.rating} of 5
           </span>
-          {project.rating} of 5
-        </span>
-      ) : undefined,
+        ) : undefined,
     },
     { label: 'Bought', value: formatDetailDateText(project.datePurchased, timezone) },
     { label: 'Arrived', value: formatDetailDateText(project.dateReceived, timezone) },

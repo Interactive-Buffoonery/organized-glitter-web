@@ -29,11 +29,15 @@ export async function googlePhoto(request) {
     const list = new URL('https://photospicker.googleapis.com/v1/mediaItems');
     list.searchParams.set('sessionId', session);
     list.searchParams.set('pageSize', '1');
+    const batch = request.headers.get('X-Picker-Batch') === '1';
+    const page = request.headers.get('X-Picker-Page');
+    if (batch && page) list.searchParams.set('pageToken', page);
     const selection = await fetch(list, options);
     if (!selection.ok) return failure(selection.status === 401 ? 401 : 502);
     const { mediaItems, nextPageToken } = await selection.json();
     const item = mediaItems?.[0];
-    if (nextPageToken || mediaItems?.length !== 1 || item.type !== 'PHOTO') return failure(415);
+    if ((!batch && nextPageToken) || mediaItems?.length !== 1 || item.type !== 'PHOTO')
+      return failure(415);
 
     const url = new URL(item.mediaFile.baseUrl);
     if (
@@ -73,7 +77,10 @@ export async function googlePhoto(request) {
         controller.close();
       },
     });
-    return new Response(body, { headers: { ...headers, 'Content-Type': type } });
+    const result = new Headers({ ...headers, 'Content-Type': type });
+    if (batch && nextPageToken) result.set('X-Picker-Page', nextPageToken);
+    if (batch && item.createTime) result.set('X-Photo-Time', item.createTime);
+    return new Response(body, { headers: result });
   } catch {
     return failure(502);
   }

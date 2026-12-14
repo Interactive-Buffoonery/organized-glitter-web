@@ -127,6 +127,16 @@ export class PhotoError extends Error {}
 export class PhotosAccessExpired extends PhotoError {}
 
 export async function pickPhoto(token: string, signal: AbortSignal, ready: (url: string) => void) {
+  return (await pickPhotos(token, signal, ready, 1))[0];
+}
+
+export async function pickPhotos(
+  token: string,
+  signal: AbortSignal,
+  ready: (url: string) => void,
+  limit: number,
+  progress?: (count: number) => void
+) {
   const headers = { Authorization: 'Bearer ' + token };
   const options = {
     headers,
@@ -154,7 +164,7 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
   const created = await request(sessions, {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pickingConfig: { maxItemCount: '1' } }),
+    body: JSON.stringify({ pickingConfig: { maxItemCount: String(limit) } }),
   });
   let session: Session = await created.json();
   if (!session.id) throw new Error();
@@ -179,17 +189,35 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
         throw new PhotoError('Google Photos timed out. Please try again.');
       session = await (await request(url)).json();
     }
-    const response = await request('/api/google-photo', {
-      mode: 'same-origin',
-      referrerPolicy: 'origin',
-      method: 'POST',
-      headers: { ...headers, 'X-Picker-Session': sessionId },
-    });
-    const blob = await response.blob();
-    if (!blob.size || blob.size > IMAGE_MAX_FILE_SIZE_BYTES || !isSupportedImageMime(blob.type)) {
-      throw new PhotoError('This photo can’t be used. Choose another photo.');
-    }
-    return new File([blob], 'google-photo.' + blob.type.slice(6), { type: blob.type });
+    const photos: File[] = [];
+    let page: string | null = null;
+    do {
+      signal.throwIfAborted();
+      if (photos.length >= limit) throw new PhotoError(`Choose up to ${limit} photos.`);
+      progress?.(photos.length + 1);
+      const relayHeaders = new Headers({ ...headers, 'X-Picker-Session': sessionId });
+      if (limit > 1) relayHeaders.set('X-Picker-Batch', '1');
+      if (page) relayHeaders.set('X-Picker-Page', page);
+      const response = await request('/api/google-photo', {
+        mode: 'same-origin',
+        referrerPolicy: 'origin',
+        method: 'POST',
+        headers: relayHeaders,
+      });
+      const blob = await response.blob();
+      if (!blob.size || blob.size > IMAGE_MAX_FILE_SIZE_BYTES || !isSupportedImageMime(blob.type)) {
+        throw new PhotoError('This photo can’t be used. Choose another photo.');
+      }
+      const name = limit === 1 ? 'google-photo' : `google-photo-${photos.length + 1}`;
+      photos.push(
+        new File([blob], name + '.' + blob.type.slice(6), {
+          type: blob.type,
+          lastModified: Date.parse(response.headers.get('X-Photo-Time') ?? '') || 0,
+        })
+      );
+      page = response.headers.get('X-Picker-Page');
+    } while (page);
+    return photos;
   } finally {
     void fetch(url, { ...options, method: 'DELETE', keepalive: true }).catch(() => {});
   }

@@ -98,7 +98,8 @@ export async function preparePhotos(
   existing: Set<string>,
   today: string,
   signal: AbortSignal,
-  progress: (count: number) => void
+  progress: (count: number) => void,
+  fallbackDay?: (file: File) => string | null
 ) {
   const photos: Photo[] = [];
   const skipped: string[] = [];
@@ -125,7 +126,7 @@ export async function preparePhotos(
       const tags = await parse(file, { pick: ['DateTimeOriginal'], reviveValues: false }).catch(
         () => undefined
       );
-      const day = captureDay(tags?.DateTimeOriginal);
+      const day = captureDay(tags?.DateTimeOriginal) ?? fallbackDay?.(source);
       if (signal.aborted) break;
       const { image, preview } = await optimize(file);
       photos.push({

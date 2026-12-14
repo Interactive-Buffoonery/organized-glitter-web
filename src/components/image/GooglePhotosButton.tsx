@@ -20,10 +20,14 @@ import {
   loadIdentity,
   PhotoError,
   pickPhoto,
+  pickPhotos,
 } from '@/utils/image/googlePhotos';
 import { compressUserImage } from '@/utils/image/sharedImageCompression';
 
+export type GooglePhotoBatch = { limit: number; onPhotos: (files: File[]) => void };
+
 type Props = {
+  batch?: GooglePhotoBatch;
   disabled?: boolean;
   onPhoto: (file: File) => void;
   compression?: 'progress' | 'cover';
@@ -53,6 +57,7 @@ function Picker({
   children,
   disabled,
   onPhoto,
+  batch,
   compression,
   account,
 }: Omit<Partial<Props>, 'children'> & {
@@ -63,6 +68,7 @@ function Picker({
   const [step, setStep] = useState<
     'closed' | 'loading' | 'ready' | 'authorizing' | 'picking' | 'error'
   >('closed');
+  const [downloading, setDownloading] = useState(0);
   const [error, setError] = useState('');
   const attempt = useRef<AbortController | null>(null);
   const picker = useRef('');
@@ -79,6 +85,7 @@ function Picker({
     if (disabled) return;
     const controller = new AbortController();
     attempt.current = controller;
+    setDownloading(0);
     setStep('loading');
     try {
       if (!connection || connection.expiresAt <= Date.now() + pickerWindowMs) {
@@ -108,11 +115,19 @@ function Picker({
         close();
         return;
       }
-      const photo = await pickPhoto(active.token, signal, url => {
+      const ready = (url: string) => {
         if (signal.aborted) return;
         picker.current = url;
         setStep('picking');
-      });
+      };
+      if (batch) {
+        const photos = await pickPhotos(active.token, signal, ready, batch.limit, setDownloading);
+        if (signal.aborted) return;
+        close();
+        batch.onPhotos(photos);
+        return;
+      }
+      const photo = await pickPhoto(active.token, signal, ready);
       signal.throwIfAborted();
       const file =
         compression && photo.size > (compression === 'progress' ? 3 : 5) * 1024 * 1024
@@ -124,6 +139,7 @@ function Picker({
     } catch (reason) {
       if (signal.aborted) return;
       picker.current = '';
+      setDownloading(0);
       if (reason instanceof PhotosAccessExpired && active) expire(active);
       setError(
         !active || active.expiresAt <= Date.now()
@@ -138,10 +154,16 @@ function Picker({
 
   const description =
     step === 'picking'
-      ? 'Choose one photo in the new tab, then select Done to return here.'
+      ? downloading
+        ? `Getting photo ${downloading}…`
+        : batch
+          ? `Choose up to ${batch.limit} photos in the new tab, then select Done.`
+          : 'Choose one photo in the new tab, then select Done to return here.'
       : !connection
-        ? 'Choose a Google account. We’ll show its email in Settings so you know which account you’re using. Your Organized Glitter sign-in stays the same.'
-        : 'Choose a photo to preview in Organized Glitter.';
+        ? 'Choose a Google account. You’ll see its email address in Settings. Your Organized Glitter sign-in stays the same.'
+        : batch
+          ? `Choose up to ${batch.limit} photos to review in Organized Glitter.`
+          : 'Choose a photo to preview in Organized Glitter.';
 
   return (
     <Dialog open={step !== 'closed'} onOpenChange={open => (open ? void start() : close())}>
@@ -155,14 +177,20 @@ function Picker({
         </DialogTrigger>
       )}
       <DialogContent>
-        <DialogHeader>
+        <DialogHeader className="text-left">
           <DialogTitle>
             {onPhoto ? 'Choose from Google Photos' : 'Connect Google Photos'}
           </DialogTitle>
-          <DialogDescription>
-            {description}{' '}
-            {step !== 'picking' &&
-              'We can only access photos you choose. Saving or sending a photo creates a copy in Organized Glitter.'}
+          <DialogDescription asChild>
+            <div className="space-y-3 leading-relaxed">
+              <p aria-live="polite">{description}</p>
+              {step !== 'picking' && (
+                <p>
+                  We can only access photos you choose. When you save or send a photo, Organized
+                  Glitter keeps a copy.
+                </p>
+              )}
+            </div>
           </DialogDescription>
         </DialogHeader>
         {step === 'error' && (
@@ -174,7 +202,7 @@ function Picker({
           <Button type="button" variant="ghost" onClick={close}>
             Cancel
           </Button>
-          {step === 'picking' ? (
+          {downloading ? null : step === 'picking' ? (
             <Button
               type="button"
               onClick={() => window.open(picker.current, '_blank', 'noopener,noreferrer')}
@@ -192,7 +220,9 @@ function Picker({
                 : step === 'loading'
                   ? 'Loading…'
                   : connection
-                    ? 'Choose photo'
+                    ? batch
+                      ? 'Choose photos'
+                      : 'Choose photo'
                     : 'Continue with Google'}
             </Button>
           )}

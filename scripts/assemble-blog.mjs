@@ -86,7 +86,12 @@ export async function assembleBlog({
     `${blog.map(({ entry }) => entry).join('\n')}\n</urlset>`
   );
   try {
-    await cp(blogRoot, appBlogRoot, { recursive: true, errorOnExist: true, force: false });
+    await cp(blogRoot, appBlogRoot, {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+      filter: source => source !== path.join(blogRoot, 'runtime'),
+    });
     await cp(contactSource, contactTarget, { errorOnExist: true, force: false });
     await writeFile(
       redirectsPath,

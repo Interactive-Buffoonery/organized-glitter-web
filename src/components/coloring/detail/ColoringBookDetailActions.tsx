@@ -53,7 +53,7 @@ export const ColoringBookDetailActions = ({
         }}
       >
         <ChevronLeft className="mr-2 size-4" />
-        {dashboardPath === OVERVIEW_PATH ? 'Overview' : 'Coloring books'}
+        {dashboardPath === OVERVIEW_PATH ? 'Home' : 'Coloring books'}
       </Link>
     </Button>
 

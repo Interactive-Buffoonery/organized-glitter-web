@@ -6,7 +6,7 @@ import { isNavigationItemActive } from '@/components/layout/navItems';
 import { useAuth } from '@/hooks/useAuth';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import './sidebar.css';
-import { feedback } from './mobile';
+import { feedback, mobile } from './mobile';
 
 const tabs = [
   ['/overview', 'Home', House],
@@ -24,13 +24,13 @@ const sidebarItems = [
 export function TabBar({ avatarConfig }: { avatarConfig: AvatarConfig }) {
   const { pathname } = useLocation();
   const { width, height } = useMobileDevice();
-  const sidebar = width >= 1024 || (width >= 744 && height >= 540);
+  const sidebar = (mobile && width >= 1024) || (width >= 744 && width < 1024 && height >= 540);
   const { user } = useAuth();
 
   return (
     <nav
       aria-label={sidebar ? 'Sidebar' : 'Bottom navigation'}
-      className={sidebar ? 'preview-sidebar' : 'preview-tabs'}
+      className={sidebar ? 'preview-sidebar' : mobile ? 'preview-tabs' : 'web-tabs'}
     >
       {(sidebar ? sidebarItems : tabs).map(([path, label, Icon]) => (
         <Link

@@ -53,8 +53,9 @@ The build writes two HTML documents for the root app:
 
 Every host must follow that split. The local build server serves `app.html`
 for app routes. The Spacefast Function embeds both documents and answers `/`
-with the landing. The service worker falls back to `app.html` and leaves `/`
-to the precached landing. Returning members use Login, which forwards an
+with the landing. The service worker serves app routes from the cached shell.
+It requests the landing page from the network first and uses the cached
+landing page when offline. Returning members use Login, which forwards an
 existing session to `/overview`. `pnpm dev` still serves the SPA at `/`,
 `/privacy`, and `/terms`.
 

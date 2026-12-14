@@ -71,7 +71,7 @@
   "[mobile-webkit-smoke] › ci/coloring-book-create-flow.spec.ts › coloring book UI creation › creates a book and edits its saved cover without picking another file",
   "[mobile-webkit-smoke] › ci/coloring-book-create-flow.spec.ts › coloring book UI creation › creates a book and edits only its active page from book detail",
   "[mobile-webkit-smoke] › ci/mobile-webkit-smoke.spec.ts › mobile WebKit critical interactions › restores scroll after account menu dismissal and navigation",
-  "[mobile-webkit-smoke] › ci/mobile-webkit-smoke.spec.ts › mobile WebKit critical interactions › opens the bottom add menu accessibly",
+  "[mobile-webkit-smoke] › ci/mobile-webkit-smoke.spec.ts › mobile WebKit critical interactions › opens the Home add menu accessibly",
   "[mobile-webkit-smoke] › ci/mobile-webkit-smoke.spec.ts › mobile WebKit critical interactions › keeps primary touch targets at least 44 pixels wide and tall",
   "[mobile-webkit-smoke] › ci/mobile-webkit-smoke.spec.ts › mobile WebKit critical interactions › opens coloring filters accessibly",
   "[mobile-webkit-smoke] › ci/mobile-webkit-smoke.spec.ts › mobile WebKit critical interactions › shows whole diamond status rows on short screens"

@@ -1,0 +1,37 @@
+---
+import ReaderForm from './ReaderForm.astro';
+import Sparkle from './Sparkle.astro';
+import Subscribe from './Subscribe.astro';
+import BlogLayout from '../layouts/BlogLayout.astro';
+import { formatEditorialDate } from '../lib/dates.mjs';
+import { featuredImage } from '../lib/publication.mjs';
+
+const { post, template = false } = Astro.props;
+const isSupportPage = !post.publishedAt;
+---
+
+<BlogLayout
+  title={post.title}
+  description={post.excerpt || post.title}
+  canonicalPath={post.url}
+  image={template ? '__OG_IMAGE__' : post.featuredMedia?.src}
+  publishedAt={post.publishedAt}
+  modifiedAt={post.modifiedAt}
+  noIndex={post.slug === 'subscription-confirmed'}
+>
+  <div class:list={['post-page', { 'support-page': isSupportPage }]}>
+    <article class:list={['post-paper', { 'support-paper': isSupportPage }]}>
+      <a class="back-link" href="/updates/">All updates</a>
+      <header class="post-heading">
+        {post.publishedAt && <time datetime={post.publishedAt}>{template ? '__OG_DATE__' : formatEditorialDate(post.displayDate)}</time>}
+        <h1>{post.title}</h1>
+      </header>
+      <Fragment set:html={template ? '__OG_FEATURE__' : featuredImage(post.featuredMedia)} />
+      <div class="post-content" set:html={post.html} />
+      {post.publishedAt && <Sparkle postId={post.id} />}
+      {!isSupportPage && <a class="back-link post-end-link" href="/updates/">All updates</a>}
+    </article>
+    {post.publishedAt && <ReaderForm post={post} />}
+    {post.publishedAt && <Subscribe />}
+  </div>
+</BlogLayout>

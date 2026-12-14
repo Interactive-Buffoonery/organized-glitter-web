@@ -7,7 +7,7 @@ import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { useNoteTargets } from '@/hooks/queries/useNoteTargets';
 import { useColoringBooks } from '@/hooks/queries/coloring/useColoringBooks';
 import { useAppReady } from '@/hooks/useAppReady';
-import { pb } from '@/lib/pocketbase';
+import { pbFilter } from '@/services/pocketbase/base/filtering';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import MainLayout from '@/components/layout/MainLayout';
 import ProjectThumbnail from '@/components/dashboard/ProjectThumbnail';
@@ -30,7 +30,7 @@ export default function SearchLibrary() {
     ready && verticals.coloring_books && user && term
       ? {
           userId: user.id,
-          filter: pb.filter('title ~ {:term}', { term }),
+          filter: pbFilter('title ~ {:term}', { term }),
           sort: 'title',
         }
       : undefined

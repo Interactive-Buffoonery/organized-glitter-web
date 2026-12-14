@@ -51,6 +51,15 @@ React + TypeScript + Vite with a PocketBase backend.
 
 Local PocketBase: [`docs/pocketbase/local-development.md`](./docs/pocketbase/local-development.md).
 
+## Runtime verification
+
+Run `pnpm qa:runtime` with Chromium installed (`pnpm exec playwright install chromium`).
+It builds the app, starts disposable local PocketBase and the app server, signs
+in through the UI, and checks note search, photo matching, desktop-to-phone
+review and saved images after reload. Both servers stop automatically.
+Open `playwright-report/index.html` for screenshots and request counts. Keep
+the report and the printed `.tmp/pocketbase-release-qa/` run directory private.
+
 ## PocketBase before a PR
 
 For changes to `pb_hooks/`, `pb_migrations/`, or the canonical schema:

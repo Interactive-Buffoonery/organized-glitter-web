@@ -12,7 +12,7 @@ import type {
 } from '@/features/import-export/bulk-photos/types';
 import {
   kindForTargetType,
-  targetTypesByKind,
+  type BulkPhotoTargetKind,
 } from '@/features/import-export/bulk-photos/targetKinds';
 import { CountGrid } from './CountGrid';
 import { pluralize, touchActionClass } from './importDisplay';
@@ -30,7 +30,6 @@ type BulkPhotoImportState = ReturnType<typeof useBulkPhotoImport>;
 interface BulkTargetOption {
   id: string;
   label: string;
-  types: readonly BulkPhotoTargetType[];
   hasCover: boolean;
 }
 
@@ -134,8 +133,20 @@ function BulkPhotoResultPanel({ result }: { result: BulkPhotoImportResult }) {
   );
 }
 
+function reviewOptions(options: BulkTargetOption[]) {
+  const records = disambiguateTargetLabels(options);
+  return {
+    byId: new Map(records.map(option => [option.id, option])),
+    elements: records.map(option => (
+      <option key={option.id} value={option.id}>
+        {option.label}
+      </option>
+    )),
+  };
+}
+
 interface ReviewControls {
-  targetOptions: BulkTargetOption[];
+  targetOptions: Record<BulkPhotoTargetKind, ReturnType<typeof reviewOptions>>;
   updateRow: BulkPhotoImportState['updateRow'];
 }
 
@@ -147,7 +158,7 @@ interface ReviewListProps extends ReviewControls {
   rows: BulkPhotoReviewRow[];
 }
 
-function BulkPhotoReviewFields({
+const BulkPhotoReviewFields = React.memo(function BulkPhotoReviewFields({
   row,
   targetOptions,
   updateRow,
@@ -156,18 +167,7 @@ function BulkPhotoReviewFields({
   const targetTypeId = `${idPrefix}-target-type`;
   const targetRecordId = `${idPrefix}-target-record`;
   const includeId = `${idPrefix}-include`;
-  const targetRecordOptions = targetOptions.reduce<React.ReactNode[]>((options, option) => {
-    if (!row.targetType || !option.types.includes(row.targetType)) {
-      return options;
-    }
-
-    options.push(
-      <option key={option.id} value={option.id}>
-        {option.label}
-      </option>
-    );
-    return options;
-  }, []);
+  const targets = row.targetType ? targetOptions[kindForTargetType(row.targetType)] : undefined;
 
   return (
     <>
@@ -187,11 +187,7 @@ function BulkPhotoReviewFields({
               targetType &&
               row.targetType &&
               kindForTargetType(targetType) === kindForTargetType(row.targetType);
-            const option = sameKind
-              ? targetOptions.find(
-                  item => item.id === row.targetId && item.types.includes(targetType)
-                )
-              : undefined;
+            const option = sameKind && row.targetId ? targets?.byId.get(row.targetId) : undefined;
             const coverBlocked = Boolean(option?.hasCover && targetType?.endsWith('-cover'));
             updateRow(row.id, {
               targetType,
@@ -226,9 +222,7 @@ function BulkPhotoReviewFields({
           disabled={!row.targetType}
           onChange={event => {
             const targetId = event.target.value;
-            const option = targetOptions.find(
-              item => item.id === targetId && row.targetType && item.types.includes(row.targetType)
-            );
+            const option = targets?.byId.get(targetId);
             const coverBlocked = Boolean(option?.hasCover && row.targetType?.endsWith('-cover'));
             updateRow(row.id, {
               targetId: option?.id,
@@ -244,7 +238,7 @@ function BulkPhotoReviewFields({
           }}
         >
           <option value="">Choose target</option>
-          {targetRecordOptions}
+          {targets?.elements}
         </select>
       </div>
       <label htmlFor={includeId} className="flex min-h-11 items-center gap-3 text-sm font-medium">
@@ -263,7 +257,7 @@ function BulkPhotoReviewFields({
       </label>
     </>
   );
-}
+});
 
 function BulkPhotoReviewTableRow({ row, targetOptions, updateRow }: ReviewRowProps) {
   return (
@@ -359,6 +353,23 @@ function BulkPhotoReviewTableDesktop({ rows, targetOptions, updateRow }: ReviewL
   );
 }
 
+const DESKTOP_QUERY = '(min-width: 48rem)';
+
+function subscribeToDesktop(onChange: () => void) {
+  const query = window.matchMedia(DESKTOP_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function BulkPhotoReview(props: ReviewListProps) {
+  const desktop = React.useSyncExternalStore(
+    subscribeToDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false
+  );
+  return desktop ? <BulkPhotoReviewTableDesktop {...props} /> : <BulkPhotoReviewCards {...props} />;
+}
+
 export function PhotoImportTask({
   bulkPhotoImport,
   showProgress,
@@ -371,30 +382,27 @@ export function PhotoImportTask({
   const bulkZipInputRef = useRef<HTMLInputElement>(null);
   const bulkFolderInputRef = useRef<HTMLInputElement>(null);
   const targetOptions = useMemo(() => {
-    if (!bulkPhotoImport.library) return [];
+    if (!bulkPhotoImport.library) return null;
     const projectOptions = bulkPhotoImport.library.diamondProjects.map(project => ({
       id: project.id,
       label: project.title,
-      types: targetTypesByKind.project,
       hasCover: Boolean(project.imageUrl),
     }));
     const bookOptions = bulkPhotoImport.library.coloringBooks.map(book => ({
       id: book.id,
       label: book.title,
-      types: targetTypesByKind['coloring-book'],
       hasCover: Boolean(book.coverImage),
     }));
     const pageOptions = bulkPhotoImport.library.coloringPages.map(page => ({
       id: page.id,
       label: `${page.bookTitle ?? 'Coloring book'}, page ${page.pageNumber}`,
-      types: targetTypesByKind['coloring-page'],
       hasCover: false,
     }));
-    return [
-      ...disambiguateTargetLabels(projectOptions),
-      ...disambiguateTargetLabels(bookOptions),
-      ...disambiguateTargetLabels(pageOptions),
-    ];
+    return {
+      project: reviewOptions(projectOptions),
+      'coloring-book': reviewOptions(bookOptions),
+      'coloring-page': reviewOptions(pageOptions),
+    };
   }, [bulkPhotoImport.library]);
 
   const handleBulkZipChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -494,7 +502,7 @@ export function PhotoImportTask({
         </div>
       )}
 
-      {bulkPhotoImport.rows.length > 0 && (
+      {targetOptions && bulkPhotoImport.rows.length > 0 && (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <p className="text-sm font-medium">
@@ -511,12 +519,7 @@ export function PhotoImportTask({
             </Button>
           </div>
           <BulkPhotoSummary rows={bulkPhotoImport.rows} />
-          <BulkPhotoReviewTableDesktop
-            rows={bulkPhotoImport.rows}
-            targetOptions={targetOptions}
-            updateRow={updateRow}
-          />
-          <BulkPhotoReviewCards
+          <BulkPhotoReview
             rows={bulkPhotoImport.rows}
             targetOptions={targetOptions}
             updateRow={updateRow}

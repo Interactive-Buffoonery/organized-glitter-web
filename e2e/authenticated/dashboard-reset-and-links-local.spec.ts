@@ -365,6 +365,10 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'grid'));
     const library = '/dashboard?status=completed&sort=kit_name&dir=asc';
     await page.goto(library);
+    await page.getByRole('button', { name: /^Sort & view/ }).click();
+    await page.getByRole('button', { name: '1 across', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
     const card = page.getByRole('button', { name: /Open project History kit D/ });
     await card.evaluate(element =>
       element.scrollIntoView({ block: 'center', behavior: 'instant' })

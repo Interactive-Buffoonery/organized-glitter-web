@@ -86,7 +86,7 @@ const SearchProjects = ({
       <div className="relative">
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 max-lg:left-3 max-lg:size-4"
+          className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 max-[360px]:hidden max-lg:left-3 max-lg:size-4"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -107,7 +107,7 @@ const SearchProjects = ({
           onChange={e => setLocal(e.target.value)}
           className={cn(
             'bg-background focus:border-primary h-12 w-full border-2 pr-12 pl-12 text-base transition-colors duration-200',
-            compact && 'pl-10',
+            compact && 'pl-10 max-[360px]:pl-2',
             compact && !showSpinner && 'pr-3'
           )}
           aria-describedby={helpId}

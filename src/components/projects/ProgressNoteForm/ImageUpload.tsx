@@ -96,11 +96,12 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
                 'border-destructive text-destructive-text hover:border-destructive/80 hover:text-destructive-text/80'
             )}
           >
-            Choose File
+            {window.organizedGlitter?.desktop ? 'Choose photo' : 'Choose File'}
           </Label>
           <Input
             id={inputId}
             type="file"
+            data-photo-source=""
             accept="image/*"
             onChange={onChange}
             className="sr-only"

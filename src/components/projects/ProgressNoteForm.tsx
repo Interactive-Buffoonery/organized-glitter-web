@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { Camera, CalendarDays } from 'lucide-react';
+import { Camera, CalendarDays, Image as ImageIcon, ChevronDown } from 'lucide-react';
 
 import { Textarea } from '@/components/ui/textarea';
 import { DateField } from '@/components/ui/date-field';
@@ -162,6 +162,7 @@ const ProgressNoteForm = ({
         <input
           ref={fileInputRef}
           type="file"
+          data-photo-source=""
           accept="image/*"
           hidden
           onChange={handleImageChange}
@@ -179,8 +180,13 @@ const ProgressNoteForm = ({
               fileInputRef.current.click();
             }}
           >
-            <Camera className="size-4" />
+            {window.organizedGlitter?.desktop ? (
+              <ImageIcon className="size-4" />
+            ) : (
+              <Camera className="size-4" />
+            )}
             Photo
+            {window.organizedGlitter?.desktop && <ChevronDown className="size-3" />}
           </Button>
           <Popover>
             <PopoverTrigger asChild>

@@ -362,6 +362,7 @@ export function AvatarManager({
             </Button>
             <input
               type="file"
+              data-photo-source=""
               ref={fileInputRef}
               onChange={handleFileSelect}
               accept={

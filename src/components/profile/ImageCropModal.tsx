@@ -181,6 +181,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
               <Input
                 ref={fileInputRef}
                 type="file"
+                data-photo-source=""
                 accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif"
                 onChange={handleFileInputChange}
                 className="hidden"

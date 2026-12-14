@@ -66,6 +66,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
               <RefreshCw />
               <input
                 type="file"
+                data-photo-source=""
                 accept="image/*"
                 className="absolute inset-0 size-full cursor-pointer opacity-0"
                 onChange={onImageChange}
@@ -125,6 +126,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
           <input
             id="project-image-input"
             type="file"
+            data-photo-source=""
             accept="image/*"
             className="sr-only"
             onChange={onImageChange}

@@ -90,6 +90,7 @@ export function ColoringBookCoverPanel({
         <Input
           id="coloring-cover"
           type="file"
+          data-photo-source=""
           accept="image/*"
           onChange={onFileChange}
           disabled={isSubmitting}

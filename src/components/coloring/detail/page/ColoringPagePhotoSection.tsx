@@ -42,6 +42,7 @@ function PagePhotoUploadInput({ ref, onChange, disabled }: PagePhotoUploadInputP
     <input
       ref={ref}
       type="file"
+      data-photo-source=""
       accept="image/*"
       className="sr-only"
       onChange={onChange}

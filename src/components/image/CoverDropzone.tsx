@@ -57,7 +57,9 @@ export function CoverDropzone({
       </div>
       <span className="text-foreground text-sm font-medium">
         Drag & drop, or{' '}
-        <span className="text-primary underline-offset-4 group-hover:underline">choose a file</span>
+        <span className="text-primary underline-offset-4 group-hover:underline">
+          {window.organizedGlitter?.desktop ? 'choose a photo' : 'choose a file'}
+        </span>
       </span>
       <span className="text-muted-foreground text-xs">JPG, PNG, GIF, WebP or HEIC</span>
       {children}

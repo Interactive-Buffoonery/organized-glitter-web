@@ -198,6 +198,7 @@ function RequestForm({
                 <input
                   id={`${id}-photo`}
                   type="file"
+                  data-photo-source=""
                   accept={IMAGE_ACCEPT_ATTRIBUTE}
                   aria-labelledby={`${id}-photo-label`}
                   aria-required="true"

@@ -198,6 +198,7 @@ export function ProgressNoteEditDrawer({
             <input
               ref={fileInput}
               type="file"
+              data-photo-source=""
               accept="image/*"
               hidden
               disabled={disabled}

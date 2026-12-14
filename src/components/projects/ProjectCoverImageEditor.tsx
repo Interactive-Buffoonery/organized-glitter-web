@@ -149,6 +149,7 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
       <input
         ref={fileInputRef}
         type="file"
+        data-photo-source=""
         accept={IMAGE_ACCEPT_ATTRIBUTE}
         className="sr-only"
         onChange={handleFileChange}

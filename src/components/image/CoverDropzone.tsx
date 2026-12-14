@@ -9,6 +9,7 @@ interface CoverDropzoneProps {
   onGooglePhoto?: (file: File) => void;
   onFile: (file: File) => void;
   disabled?: boolean;
+  compactOnMobile?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -19,6 +20,7 @@ export function CoverDropzone({
   onGooglePhoto,
   onFile,
   disabled = false,
+  compactOnMobile = false,
   className,
   children,
 }: CoverDropzoneProps) {
@@ -62,19 +64,28 @@ export function CoverDropzone({
           'focus-visible:border-primary focus-visible:ring-ring/50 focus-visible:ring-2',
           isDragging && 'border-primary bg-primary/5 ring-primary/30 ring-2 ring-offset-2',
           disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+          compactOnMobile && 'max-sm:min-h-14 max-sm:flex-row max-sm:border-solid',
           className
         )}
       >
-        <div className="bg-background/60 mb-1 rounded-full p-3 shadow-sm backdrop-blur-md transition-transform group-hover:-translate-y-0.5">
-          <Upload className="text-muted-foreground group-hover:text-primary size-6" />
-        </div>
-        <span className="text-foreground text-sm font-medium">
-          Drag & drop, or{' '}
-          <span className="text-primary underline-offset-4 group-hover:underline">
-            {window.organizedGlitter?.desktop ? 'choose a photo' : 'choose a file'}
+        {compactOnMobile && (
+          <span className="text-primary flex items-center gap-2 text-sm font-medium sm:hidden">
+            <Upload aria-hidden className="size-5" />
+            Add cover
           </span>
-        </span>
-        <span className="text-muted-foreground text-xs">JPG, PNG, GIF, WebP or HEIC</span>
+        )}
+        <div className={cn('flex flex-col items-center gap-2', compactOnMobile && 'max-sm:hidden')}>
+          <div className="bg-background/60 mb-1 rounded-full p-3 shadow-sm backdrop-blur-md transition-transform group-hover:-translate-y-0.5">
+            <Upload className="text-muted-foreground group-hover:text-primary size-6" />
+          </div>
+          <span className="text-foreground text-sm font-medium">
+            Drag & drop, or{' '}
+            <span className="text-primary underline-offset-4 group-hover:underline">
+              {window.organizedGlitter?.desktop ? 'choose a photo' : 'choose a file'}
+            </span>
+          </span>
+          <span className="text-muted-foreground text-xs">JPG, PNG, GIF, WebP or HEIC</span>
+        </div>
         {children}
       </button>
     </PhotoSourceMenu>

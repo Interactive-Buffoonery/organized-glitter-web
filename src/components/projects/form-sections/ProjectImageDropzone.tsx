@@ -125,7 +125,8 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
           onGooglePhoto={onPhoto}
           onFile={handleFile}
           disabled={isUploading || cropDisabled}
-          className="aspect-[4/3]"
+          compactOnMobile
+          className="sm:aspect-[4/3]"
         >
           {isUploading && (
             <div className="bg-background/70 absolute inset-0 flex items-center justify-center rounded-xl backdrop-blur-sm">

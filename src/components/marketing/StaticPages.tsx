@@ -11,6 +11,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { PrivacyPolicy } from '@/components/legal/PrivacyPolicy';
 import { TermsOfService } from '@/components/legal/TermsOfService';
 import { cn } from '@/lib/utils';
+import { LatestPost } from '@/components/marketing/LatestPost';
 import { HomeHero } from './HomeHero';
 import { SarahSignature } from './SarahSignature';
 import { ScrapbookFeatures } from './ScrapbookFeatures';
@@ -95,6 +96,7 @@ const pages: Record<string, () => ReactNode> = {
     <StaticPage currentPage="Home" className="home-marketing-bg">
       <HomeHero />
       <TwoCraftsSplit />
+      <LatestPost />
       <ScrapbookFeatures />
       <SarahSignature />
     </StaticPage>

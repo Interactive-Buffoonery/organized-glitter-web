@@ -177,6 +177,17 @@ try {
   );
   assert.ok(existsSync(imagePath));
   const projectId = result.body.id;
+  const importedRecords = {
+    time_entries: await create('time_entries', { user: owner.id, project: projectId, minutes: 20 }),
+    kit_colors: await create('kit_colors', {
+      user: owner.id,
+      project: projectId,
+      catalog: 'DMC',
+      code: '310',
+    }),
+    spare_drills: await create('spare_drills', { user: owner.id, catalog: 'DMC', code: '310' }),
+    custom_colors: await create('custom_colors', { user: owner.id, code: 'GLOW-1' }),
+  };
   db = new DatabaseSync(path.join(dataDir, 'data.db'));
   db.exec(
     `CREATE TRIGGER fail_deletion_test BEFORE DELETE ON users WHEN OLD.id = '${owner.id}' BEGIN SELECT RAISE(ABORT, 'disposable failure'); END;`
@@ -210,6 +221,13 @@ try {
   assert.deepEqual(completed.body, { status: 'deleted', cleanup: 'pending' });
   assert.equal(db.prepare('SELECT id FROM users WHERE id = ?').get(owner.id), undefined);
   assert.equal(db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId), undefined);
+  for (const [collection, id] of Object.entries(importedRecords)) {
+    assert.equal(
+      db.prepare(`SELECT id FROM ${collection} WHERE id = ?`).get(id),
+      undefined,
+      `account deletion removes ${collection}`
+    );
+  }
   for (let i = 0; i < 100 && existsSync(imagePath); i++) await delay(20);
   assert.equal(existsSync(imagePath), false, 'successful deletion removes stored files');
   assert.ok(db.prepare('SELECT id FROM users WHERE id = ?').get(other.id));

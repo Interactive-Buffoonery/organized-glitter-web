@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { memo, useMemo } from 'react';
 import { LatestUpdates } from './LatestUpdates';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
@@ -35,8 +36,8 @@ function WelcomeSectionComponent({
   );
 
   return (
-    <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
-      <div className="flex flex-col gap-1">
+    <header className="flex flex-wrap items-center gap-3 sm:gap-5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
         <h1 className="font-handwritten text-foreground text-3xl leading-tight tracking-tight md:text-4xl">
           Welcome back,{' '}
           {isLoadingProfile ? (
@@ -47,9 +48,9 @@ function WelcomeSectionComponent({
         </h1>
         <p className="text-muted-foreground text-sm">{todayLabel}</p>
       </div>
-      <div className="ml-auto flex items-center gap-4 empty:hidden max-lg:not-has-[[data-updates-trigger]]:hidden">
+      <div className="ml-auto flex items-center gap-4 empty:hidden max-sm:contents">
         {userId && <LatestUpdates userId={userId} />}
-        <AddItemMenu placement="overview" verticals={verticals} showTrigger={!isMobile} />
+        <AddItemMenu placement={isMobile || mobile ? 'header' : 'overview'} verticals={verticals} />
       </div>
     </header>
   );

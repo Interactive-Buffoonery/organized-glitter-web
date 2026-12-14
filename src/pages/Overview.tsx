@@ -1,3 +1,5 @@
+import { useIsMobile } from '@/hooks/use-mobile';
+import { mobile } from '@/preview/mobile';
 import { notify } from '@/lib/notifications';
 import { useMemo, useEffect, useState, useCallback, memo } from 'react';
 
@@ -74,6 +76,7 @@ const ErrorIcon = memo(() => <AlertCircle className="size-8 text-red-600 dark:te
 ErrorIcon.displayName = 'ErrorIcon';
 
 const Overview = () => {
+  const compact = useIsMobile() || mobile;
   useEffect(() => {
     const mountTime = performance.now();
     logger.debug(`[Overview] Overview mounted at: ${mountTime}`, { component: 'Overview' });
@@ -189,7 +192,7 @@ const Overview = () => {
 
   if (authLoading) {
     return (
-      <MainLayout currentPage="Overview">
+      <MainLayout currentPage="Overview" hideNav={compact}>
         <div
           className="flex min-h-[60vh] items-center justify-center"
           role="status"
@@ -206,7 +209,7 @@ const Overview = () => {
   }
 
   return (
-    <MainLayout currentPage="Overview">
+    <MainLayout currentPage="Overview" hideNav={compact}>
       <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch} hasInfrastructureError={false}>
         <div className="container mx-auto px-4 py-3 lg:py-8">
           <WelcomeSection

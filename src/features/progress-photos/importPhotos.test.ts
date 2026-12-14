@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureDay, photoNoteId } from './importPhotos';
+import { captureDay, photoNoteId, selectUpload } from './importPhotos';
 
 describe('progress photo import', () => {
   it.each([
@@ -10,6 +10,12 @@ describe('progress photo import', () => {
     [undefined, undefined],
   ])('keeps the camera day or flags %s for review', (timestamp, expected) => {
     expect(captureDay(timestamp)).toBe(expected);
+  });
+
+  it('keeps a compact WebP when the JPEG exceeds the upload limit', () => {
+    const source = new File(['compact'], 'photo.webp', { type: 'image/webp' });
+    const oversized = new Blob([new Uint8Array(4 * 1024 ** 2 + 1)], { type: 'image/jpeg' });
+    expect(selectUpload(source, oversized)).toBe(source);
   });
 
   it('recognizes the same bytes only in the same journal, independent of file name', async () => {

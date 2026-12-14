@@ -28,6 +28,17 @@ export async function photoNoteId(kind: Journal['kind'], parentId: string, file:
   ).slice(0, 15);
 }
 
+export function selectUpload(file: File, blob: Blob | null) {
+  if (
+    file.size <= maxBytes &&
+    ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) &&
+    (!blob?.size || blob.type !== 'image/jpeg' || file.size <= blob.size)
+  )
+    return file;
+  if (blob?.size && blob.type === 'image/jpeg' && blob.size <= maxBytes && blob.size <= file.size)
+    return new File([blob], 'progress.jpg', { type: blob.type });
+}
+
 async function optimize(file: File) {
   const url = URL.createObjectURL(file);
   const canvas = document.createElement('canvas');
@@ -59,12 +70,8 @@ async function optimize(file: File) {
       const blob = await new Promise<Blob | null>(resolve =>
         canvas.toBlob(resolve, 'image/jpeg', quality)
       );
-      if (!blob?.size || blob.size > maxBytes || blob.type !== 'image/jpeg') continue;
-      if (file.size <= blob.size && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        return { image: file, preview };
-      }
-      if (blob.size <= file.size)
-        return { image: new File([blob], 'progress.jpg', { type: blob.type }), preview };
+      const upload = selectUpload(file, blob);
+      if (upload) return { image: upload, preview };
     }
     throw new Error('Could not fit photo');
   } finally {
@@ -82,7 +89,7 @@ export type Photo = {
   uncertain: boolean;
   unchanged: boolean;
   caption: string;
-  status: 'ready' | 'failed' | 'saved';
+  status: 'ready' | 'failed' | 'unconfirmed' | 'saved';
 };
 
 export async function preparePhotos(
@@ -137,7 +144,11 @@ export async function preparePhotos(
       });
       seen.add(id);
     } catch {
-      skipped.push(`${source.name}: Could not prepare this photo. Try a smaller JPEG.`);
+      const reason =
+        file.type === 'image/heic' || file.type === 'image/heif'
+          ? 'Could not convert this photo to JPEG within the size limits. Choose a JPEG export.'
+          : 'Could not prepare this photo. Try a smaller JPEG.';
+      skipped.push(`${source.name}: ${reason}`);
     }
   }
   return { photos, skipped };

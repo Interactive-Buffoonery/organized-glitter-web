@@ -84,7 +84,6 @@ export const getDashboardFilterPanelCount = (filters: FilterState): number => {
   if (!filters.includeMiniKits) count++;
   if (filters.activeStatus === 'everything' && filters.includeDestashed) count++;
   if (filters.activeStatus === 'everything' && filters.includeArchived) count++;
-  if (filters.searchAllFields) count++;
   count += filters.selectedTags.length;
 
   return count;
@@ -138,7 +137,6 @@ const ACTIVE_FILTER_KEYS: Array<keyof FilterState> = [
   'includeDestashed',
   'includeArchived',
   'selectedTags',
-  'searchAllFields',
 ];
 
 /**

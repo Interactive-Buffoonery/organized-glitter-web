@@ -8,21 +8,21 @@ import React, {
   useDeferredValue,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   startTransition,
 } from 'react';
-import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import {
   MIN_PROJECT_SEARCH_LENGTH,
   normalizeProjectSearchTerm,
 } from '@/features/dashboard/dashboard.constants';
 
 interface SearchProjectsProps {
-  compact?: boolean;
+  searchAllFields: boolean;
+  onScopeChange: (allFields: boolean) => void;
   searchTerm: string;
   resetVersion: number;
   onSearchChange: (term: string) => void;
@@ -31,7 +31,8 @@ interface SearchProjectsProps {
 }
 
 const SearchProjects = ({
-  compact = false,
+  searchAllFields,
+  onScopeChange,
   searchTerm,
   resetVersion,
   onSearchChange,
@@ -74,54 +75,61 @@ const SearchProjects = ({
     return () => clearTimeout(t);
   }, [deferred, local, onSearchChange, searchTerm]);
 
-  const showSpinner = useMemo(() => Boolean(isPending), [isPending]);
+  const scope = searchAllFields ? 'Titles, notes and kit links' : 'Titles only';
   const inputId = useId();
   const helpId = useId();
 
   return (
     <div>
       <label htmlFor={inputId} className="sr-only">
-        Search project titles
+        Search projects
       </label>
-      <div className="relative">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 max-[360px]:hidden max-lg:left-3 max-lg:size-4"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+      <div className="bg-background border-input focus-within:border-primary flex h-12 items-center rounded-md border-2 shadow-xs">
+        {isPending ? (
+          <Loader2
+            className="text-muted-foreground ml-3 size-4 shrink-0 animate-spin"
+            aria-hidden
           />
-        </svg>
+        ) : (
+          <Search className="text-muted-foreground ml-3 size-4 shrink-0" aria-hidden />
+        )}
         <Input
           id={inputId}
           type="text"
-          placeholder={compact ? 'Search titles' : 'Search project titles'}
+          placeholder="Search projects"
           value={local}
           onChange={e => setLocal(e.target.value)}
-          className={cn(
-            'bg-background focus:border-primary h-12 w-full border-2 pr-12 pl-12 text-base transition-colors duration-200',
-            compact && 'pl-10 max-[360px]:pl-2',
-            compact && !showSpinner && 'pr-3'
-          )}
+          className="h-11 flex-1 border-0 px-2 text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
           aria-describedby={helpId}
           ref={inputRef}
         />
-        {showSpinner && (
-          <div className="absolute top-1/2 right-4 -translate-y-1/2">
-            <Loader2 className="text-muted-foreground size-5 animate-spin" />
-          </div>
-        )}
+        <div className="border-border h-6 border-l" />
+        <Select
+          value={searchAllFields ? 'all' : 'title'}
+          onValueChange={value => onScopeChange(value === 'all')}
+        >
+          <SelectTrigger
+            aria-label={
+              searchAllFields
+                ? 'Search in: Titles + more (titles, notes and kit links)'
+                : 'Search in: Titles only'
+            }
+            className="h-11 w-auto shrink-0 gap-2 border-0 bg-transparent px-3 font-medium max-[360px]:gap-1 max-[360px]:px-2"
+          >
+            {searchAllFields ? 'Titles + more' : 'Titles only'}
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem className="min-h-11" value="title">
+              Titles only
+            </SelectItem>
+            <SelectItem className="min-h-11" value="all">
+              Titles, notes and kit links
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       <div id={helpId} className="sr-only">
-        Search project titles. Enter at least 2 characters to search. Turn on the extra search
-        option to also search notes and source links.
+        Search in {scope.toLowerCase()}. Enter at least 2 characters to search.
       </div>
       {isTooShort && (
         <p className="text-muted-foreground mt-1 text-sm">Enter at least 2 characters to search.</p>

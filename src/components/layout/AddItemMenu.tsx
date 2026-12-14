@@ -21,7 +21,7 @@ const NoteTargetPicker = lazy(() =>
 );
 
 interface AddItemMenuProps {
-  placement: 'overview' | 'bottom-nav';
+  placement: 'overview' | 'bottom-nav' | 'header';
   verticals: UseEnabledVerticalsResult;
   showTrigger?: boolean;
   onNavigate?: (targetPath: string, linkName: string) => void;
@@ -81,7 +81,16 @@ export function AddItemMenu({
       {showTrigger && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild ref={addButton}>
-            {bottomNav ? (
+            {placement === 'header' ? (
+              <Button
+                type="button"
+                size="icon-touch"
+                className="rounded-full [&_svg]:size-6"
+                aria-label="Add new item"
+              >
+                <Plus aria-hidden />
+              </Button>
+            ) : bottomNav ? (
               <Button
                 type="button"
                 data-bottom-nav-add=""

@@ -1,5 +1,6 @@
 import { mobile } from '@/preview/mobile';
-import { MobileAccountMenu } from './MobileAccountMenu';
+import { AddItemMenu } from './AddItemMenu';
+import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { betaSite } from '@/constants/betaSite';
 import { SiteWordmark } from '@/components/layout/SiteWordmark';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -13,6 +14,11 @@ import { APP_NAV_ITEMS, isNavigationItemActive } from './navItems';
 import { createAvatarConfig } from '@/utils/image/avatarUtils';
 import { resolveFileUrl } from '@/lib/pocketbase';
 import { getPageScrollY } from '@/utils/scrollPosition';
+
+function MobileAddButton({ userId }: { userId: string }) {
+  const verticals = useEnabledVerticals(userId);
+  return <AddItemMenu placement="header" verticals={verticals} />;
+}
 
 interface SiteHeaderProps {
   currentPage?: string;
@@ -129,16 +135,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
             <ThemeToggle />
           ) : isLoggedIn && avatarConfig ? (
             <>
-              {mobile && (
-                <div>
-                  <MobileAccountMenu
-                    avatarConfig={avatarConfig}
-                    userName={user?.name || user?.username}
-                    userEmail={user?.email}
-                    currentPage={currentPage}
-                  />
-                </div>
-              )}
+              {mobile && user && <MobileAddButton userId={user.id} />}
               <div className={mobile ? 'hidden' : 'hidden items-center gap-2 lg:flex'}>
                 <AuthMenu
                   avatarConfig={avatarConfig}

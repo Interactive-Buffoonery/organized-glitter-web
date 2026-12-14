@@ -59,7 +59,6 @@ const BottomNavigation = memo(() => {
     return null;
   }
 
-  if (mobile) return <TabBar />;
   const handleNavClick = (targetPath: string, linkName: string) => {
     logger.info(`Bottom navigation clicked: ${linkName}`, {
       from: location.pathname,
@@ -74,6 +73,8 @@ const BottomNavigation = memo(() => {
     email: user?.email,
     username: user?.name || user?.username,
   });
+
+  if (mobile) return <TabBar avatarConfig={avatarConfig} />;
 
   return (
     <nav

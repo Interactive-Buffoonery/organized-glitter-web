@@ -103,6 +103,9 @@ export const AnalyticsEvent = {
   SUPPORT_ALTERNATIVE_CLICKED: 'support_alternative_clicked',
 
   // Import / Export
+  GEMSFLOW_REVIEWED: 'gemsflow_reviewed',
+  GEMSFLOW_RETRIED: 'gemsflow_photos_retried',
+  GEMSFLOW_UNDONE: 'gemsflow_undone',
   IMPORT_STARTED: 'import_started',
   IMPORT_COMPLETED: 'import_completed',
   ARCHIVE_IMPORT_STARTED: 'archive_import_started',

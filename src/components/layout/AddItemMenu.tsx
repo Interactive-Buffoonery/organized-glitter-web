@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -146,6 +147,14 @@ export function AddItemMenu({
             >
               Add a progress note
             </DropdownMenuItem>
+            {diamond_painting && betaFeature('og-gemsflow-import') && (
+              <DropdownMenuItem
+                className="min-h-12 text-base"
+                onSelect={() => navigateTo('/profile?tab=data', 'Add -> Import kits')}
+              >
+                Import kits
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

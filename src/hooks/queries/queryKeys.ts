@@ -170,6 +170,7 @@ export interface ColoringPagesQueryParams {
  * queryClient.invalidateQueries({ queryKey: queryKeys.projects.list(userId, params) });
  */
 export const queryKeys = {
+  gemsFlowHistory: (userId: string) => ['gemsflow-history', createUserKeyHash(userId)] as const,
   // Project-related keys
   projects: {
     /** Base key for all project queries */

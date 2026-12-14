@@ -282,13 +282,12 @@ export function GemsFlowReview({
           {plan.create.length} new · {plan.fill.length}{' '}
           {plan.fill.length === 1 ? 'update' : 'updates'}
         </span>
-        {count ? (
+        <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
+          Back to imports
+        </Button>
+        {count > 0 && (
           <Button className="min-h-11" type="button" disabled={busy} onClick={() => onImport(plan)}>
             Import {count} {count === 1 ? 'kit' : 'kits'}
-          </Button>
-        ) : (
-          <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
-            Back to imports
           </Button>
         )}
       </div>

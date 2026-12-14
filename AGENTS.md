@@ -68,6 +68,15 @@ CI still needs to prove. [Draft workflow](docs/agents/ci.md#draft-prs-against-de
 - Direct ready-for-review PRs still require full local validation. Release and
   Codex Cloud procedures stay separate.
 
+## Runtime verification
+
+Run `pnpm qa:runtime` with Chromium installed (`pnpm exec playwright install chromium`).
+It builds the app, starts disposable local PocketBase and the app server, signs
+in through the UI, and checks note search, photo matching, desktop-to-phone
+review and saved images after reload. Both servers stop automatically.
+Open `playwright-report/index.html` for screenshots and request counts. Keep
+the report and the printed `.tmp/pocketbase-release-qa/` run directory private.
+
 ## PocketBase before a PR
 
 For changes to `pb_hooks/`, `pb_migrations/`, or the canonical schema:

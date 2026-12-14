@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBookNoteTargets } from '@/hooks/queries/useBookNoteTargets';
 import { useNoteTargets } from '@/hooks/queries/useNoteTargets';
+import useDebounce from '@/hooks/useDebounce';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAddNoteFlow, type AddNoteData } from '@/hooks/useAddNoteFlow';
 import { cn } from '@/lib/utils';
@@ -184,9 +185,12 @@ export function NoteTargetPicker({
   const isBookMode = mode.kind === 'book';
   const trimmedSearchTerm = searchTerm.trim();
   const activeSearchTerm = trimmedSearchTerm.length >= MIN_SEARCH_LENGTH ? trimmedSearchTerm : '';
+  const librarySearch = open && !isBookMode ? activeSearchTerm : '';
+  const debouncedSearch = useDebounce(librarySearch, 220);
+  const waitingForSearch = librarySearch !== '' && librarySearch !== debouncedSearch;
   const noteTargetsQuery = useNoteTargets({
-    enabled: open && !isBookMode,
-    searchTerm: activeSearchTerm,
+    enabled: open && !isBookMode && !waitingForSearch,
+    searchTerm: waitingForSearch ? '' : librarySearch,
     verticals,
   });
   const bookQuery = useBookNoteTargets(isBookMode ? mode.bookId : undefined, {
@@ -229,7 +233,7 @@ export function NoteTargetPicker({
   const list = (
     <TargetList
       targets={visibleTargets}
-      isLoading={activeQuery.isLoading}
+      isLoading={waitingForSearch || activeQuery.isLoading}
       error={!!activeQuery.error}
       emptyMessage={emptyMessage}
       onSelect={setSelectedTarget}

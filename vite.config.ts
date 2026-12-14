@@ -332,7 +332,6 @@ export default defineConfig(({ mode }) => {
             }
             if (
               inPkg('lucide-react') ||
-              inPkg('cmdk') ||
               inPkg('sonner') ||
               inPkg('vaul') ||
               inPkg('next-themes') ||

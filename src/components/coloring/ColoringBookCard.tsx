@@ -28,7 +28,7 @@ export function ColoringBookCard({
   skipImageLoading = false,
 }: ColoringBookCardProps) {
   const location = useLocation();
-  const coverUrl = ColoringService.getCoverThumbnailUrl(book);
+  const coverUrl = ColoringService.getCoverImageUrl(book, '960x1200f');
   const pct = book.completionPercentage ?? 0;
   const statusLabel = getColoringBookStatusLabel(book.status);
   const returnTo = `${location.pathname}${location.search}`;

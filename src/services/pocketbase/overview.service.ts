@@ -424,8 +424,8 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: latestNote
-            ? `Last progress note ${formatMonthDay(latestNote.date)}`
-            : 'No progress notes yet',
+            ? `Last note · ${formatMonthDay(latestNote.date)}`
+            : 'No notes yet',
           href: `/projects/${project.id}`,
           sortAt: latestNote?.date || project.updatedAt,
           sortTitle: project.title,
@@ -445,8 +445,8 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: latestNote
-            ? `Last progress note ${formatMonthDay(latestNote.date)}`
-            : 'No progress notes yet',
+            ? `Last note · ${formatMonthDay(latestNote.date)}`
+            : 'No notes yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
           sortAt: latestNote?.date || page.updated,
           sortTitle: `${book?.title ?? 'Coloring'} ${page.page_number}`,

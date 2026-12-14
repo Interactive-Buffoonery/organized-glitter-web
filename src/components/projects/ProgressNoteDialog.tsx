@@ -34,6 +34,7 @@ interface ProgressNoteDialogProps {
   }) => Promise<boolean>;
   disabled?: boolean;
   target?: ProgressNoteDialogTarget;
+  openPhoto?: boolean;
   initialDate?: string;
 }
 
@@ -97,6 +98,7 @@ export function ProgressNoteDialog({
   onSubmit,
   disabled = false,
   target,
+  openPhoto,
   initialDate,
 }: ProgressNoteDialogProps) {
   useAutomaticReloadBlocker(open);
@@ -129,6 +131,7 @@ export function ProgressNoteDialog({
         )}
         {target && (
           <ProgressNoteForm
+            openPhoto={openPhoto}
             target={target}
             onSubmit={onSubmit}
             disabled={disabled}

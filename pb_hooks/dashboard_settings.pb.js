@@ -106,3 +106,39 @@ onRecordUpdate(e => {
 
   e.next();
 }, 'user_dashboard_settings');
+
+routerAdd(
+  'POST',
+  '/api/home/pins',
+  e => {
+    if (!e.auth.getBool('verified')) throw new ForbiddenError();
+    const { previous, next } = e.requestInfo().body;
+    const valid = keys =>
+      Array.isArray(keys) &&
+      keys.every(
+        key =>
+          typeof key === 'string' && /^(diamond-project|coloring-page)-[a-zA-Z0-9_-]+$/.test(key)
+      ) &&
+      new Set(keys).size === keys.length;
+    if (!valid(previous) || !valid(next)) throw new BadRequestError('Invalid Home pins.');
+    e.app.runInTransaction(app => {
+      const collection = app.findCollectionByNameOrId('user_dashboard_settings');
+      if (!collection.fields.getByName('home_pins'))
+        throw new ApiError(503, 'Home pins unavailable.');
+      const rows = app.findRecordsByFilter('user_dashboard_settings', 'user = {:user}', '', 1, 0, {
+        user: e.auth.id,
+      });
+      const settings = rows[0] || new Record(collection);
+      const saved = JSON.parse(settings.getString('home_pins') || 'null') || [];
+      if (JSON.stringify(saved) !== JSON.stringify(previous)) {
+        throw new ApiError(409, 'Home pins changed on another device.');
+      }
+      if (!rows.length) settings.set('user', e.auth.id);
+      settings.set('home_pins', JSON.stringify(next));
+      app.save(settings);
+    });
+    return e.json(200, { pins: next });
+  },
+  $apis.requireAuth('users'),
+  $apis.bodyLimit(210000)
+);

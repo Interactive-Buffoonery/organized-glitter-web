@@ -35,7 +35,6 @@ import { initializeResourceErrorTracking } from './utils/error/resourceErrorTrac
 import App from './App';
 import './index.css';
 // Self-hosted fonts to avoid third-party font blockers
-import '@fontsource-variable/karla/index.css';
 import '@fontsource-variable/caveat/index.css';
 
 /**

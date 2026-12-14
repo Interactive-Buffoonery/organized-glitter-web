@@ -8,7 +8,7 @@ import type { OverviewCraftFilter, OverviewFeedItem } from '@/services/pocketbas
 
 interface OverviewActivityListProps {
   items: OverviewFeedItem[];
-  hasFeatured?: boolean;
+  hasPins?: boolean;
   activeCraftFilter: OverviewCraftFilter;
   firstProjectCraft?: OverviewCraftFilter;
   isLoading: boolean;
@@ -24,7 +24,7 @@ const EMPTY_COPY: Record<OverviewCraftFilter, string> = {
 
 export function OverviewActivityList({
   items,
-  hasFeatured,
+  hasPins,
   activeCraftFilter,
   firstProjectCraft,
   isLoading,
@@ -89,7 +89,7 @@ export function OverviewActivityList({
     );
   }
 
-  if (!items.length && hasFeatured)
+  if (!items.length && hasPins)
     return <p className="text-muted-foreground py-4">No other projects in progress.</p>;
   if (items.length === 0) {
     return (
@@ -103,12 +103,7 @@ export function OverviewActivityList({
   }
 
   return (
-    <div className="@container/activity">
-      <div className="text-muted-foreground border-border/60 hidden grid-cols-[minmax(0,1fr)_8rem_4.5rem] gap-3 border-b pb-3 text-xs font-semibold @min-[36rem]/activity:grid">
-        <span>Project</span>
-        <span>Last activity</span>
-        <span className="sr-only">Open project</span>
-      </div>
+    <>
       <ul className="border-border/60 border-b">
         {(collapsible && !expanded ? items.slice(0, 4) : items).map(item => (
           <OverviewActivityRow key={item.key} item={item} />
@@ -125,6 +120,6 @@ export function OverviewActivityList({
           {expanded ? 'Show less' : `Show all (${items.length})`}
         </Button>
       )}
-    </div>
+    </>
   );
 }

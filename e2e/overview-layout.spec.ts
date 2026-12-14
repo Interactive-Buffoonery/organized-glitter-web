@@ -5,6 +5,7 @@ for (const [width, height] of [
   [1280, 800],
   [1024, 800],
   [768, 800],
+  [320, 844],
   [390, 844],
   [480, 844],
   [540, 844],
@@ -15,47 +16,39 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto('/e2e/fixtures/overview-layout/index.html');
     const links = page.getByRole('region', { name: 'In progress' }).getByRole('link');
-    await expect(links).toHaveCount(3);
+    await expect(links).toHaveCount(4);
+    await page.evaluate(() => document.fonts.ready);
     if (process.env.OVERVIEW_SCREENSHOTS)
       await page.screenshot({
         path: `${process.env.OVERVIEW_SCREENSHOTS}/${width}.png`,
         fullPage: true,
       });
-    for (const link of await links.all()) {
-      const identity = link.locator(':scope > span').nth(0);
-      const title = identity.locator(':scope > span').nth(1).locator('span').first();
-      const activity = link.locator(':scope > span').nth(1);
-      const titleBox = await title.boundingBox();
-      const identityBox = await identity.boundingBox();
-      const activityBox = await activity.boundingBox();
-      expect(titleBox!.width).toBeGreaterThanOrEqual(120);
-      expect(titleBox!.height).toBeGreaterThan(0);
-      expect(
-        activityBox!.x >= identityBox!.x + identityBox!.width ||
-          activityBox!.y >= identityBox!.y + identityBox!.height
-      ).toBe(true);
-      if (activityBox!.y >= identityBox!.y + identityBox!.height) {
-        const activityTextX = await activity.evaluate(element => {
-          const range = document.createRange();
-          range.selectNodeContents(element);
-          return range.getBoundingClientRect().x;
-        });
-        expect(Math.abs(activityTextX - titleBox!.x)).toBeLessThan(1);
-      }
+    const rows = page.getByRole('listitem');
+    const logX = (await rows.first().getByRole('button').boundingBox())!.x;
+    for (const row of await rows.all()) {
+      const link = row.getByRole('link');
+      const title = link.getByText(/Rainbow Mini|NASA|Smithsonian|Summer Garden/);
+      const subtitle = link.getByText('Layout test project');
+      const activity = link.getByText('Updated today');
+      const log = row.getByRole('button', { name: /Log progress for/ });
       await expect(activity).toBeVisible();
-      await expect(activity).toHaveText('Updated today');
-      await expect(link).toHaveAccessibleName(/NASA|Smithsonian|Summer Garden/);
-    }
-    const header = page.getByText('Project', { exact: true });
-    if (await header.isVisible()) {
-      const headerActivity = await page.getByText('Last activity', { exact: true }).boundingBox();
-      const rowActivity = await links.first().locator(':scope > span').nth(1).boundingBox();
-      expect(Math.abs(headerActivity!.x - rowActivity!.x)).toBeLessThan(1);
+      await expect(link).toHaveAccessibleName(/Rainbow Mini|NASA|Smithsonian|Summer Garden/);
+      const titleBox = (await title.boundingBox())!;
+      const subtitleBox = (await subtitle.boundingBox())!;
+      const activityBox = (await activity.boundingBox())!;
+      const logBox = (await log.boundingBox())!;
+      expect(titleBox.width).toBeGreaterThanOrEqual(120);
+      expect(titleBox.height).toBeGreaterThan(0);
+      expect(activityBox.y).toBeGreaterThanOrEqual(subtitleBox.y + subtitleBox.height);
+      expect(Math.abs(activityBox.x - titleBox.x)).toBeLessThan(1);
+      expect(Math.abs(logBox.x - logX)).toBeLessThan(1);
+      expect(logBox.height).toBeGreaterThanOrEqual(44);
+      expect(logBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
-    await links.first().focus();
+    await links.nth(1).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#project-0$/);
   });

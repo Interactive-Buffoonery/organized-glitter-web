@@ -1,5 +1,14 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { googlePhoto } from './google-photo.js';
+
+// Run the relay without the optional timeout helper available in Node.
+beforeEach(() => {
+  const timeout = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+  Reflect.deleteProperty(AbortSignal, 'timeout');
+  return () => {
+    if (timeout) Object.defineProperty(AbortSignal, 'timeout', timeout);
+  };
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,7 +38,7 @@ it('returns just the selected image without caching or exposing its temporary UR
   const result = await googlePhoto(request());
   expect(fetch).toHaveBeenLastCalledWith(
     'https://lh3.googleusercontent.com/p/private=w2048-h2048',
-    expect.objectContaining({ headers: { Authorization: 'Bearer example' }, redirect: 'error' })
+    expect.objectContaining({ headers: { Authorization: 'Bearer example' }, redirect: 'manual' })
   );
   expect(result.headers.get('Cache-Control')).toBe('no-store');
   expect(await result.text()).toBe('image bytes');

@@ -120,7 +120,8 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
           htmlFor="project-image-input"
           onFile={handleFile}
           disabled={isUploading}
-          className="aspect-[4/3]"
+          compactOnMobile
+          className="sm:aspect-[4/3]"
         >
           <input
             id="project-image-input"

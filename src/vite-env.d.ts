@@ -10,6 +10,7 @@ declare module 'virtual:pwa-register' {
     immediate?: boolean;
     onOfflineReady?: () => void;
     onRegisteredSW?: (swUrl: string, registration?: ServiceWorkerRegistration) => void;
+    onNeedReload?: () => void;
     onNeedRefresh?: () => void;
   }): (reloadPage?: boolean) => Promise<void>;
 }

@@ -126,6 +126,7 @@ export function ColoringPageProgressNotes({
       ) : (
         <div>
           <ProgressNoteForm
+            target={{ kind: 'coloring-page', id: pageId }}
             variant="coloring-composer"
             composerInputRef={composerInputRef}
             onSubmit={handleAddNote}

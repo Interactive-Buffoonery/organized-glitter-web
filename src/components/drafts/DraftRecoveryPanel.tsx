@@ -47,7 +47,7 @@ export function DraftRecoveryPanel({
         </p>
       ) : null}
       <p className="text-muted-foreground text-xs">
-        Drafts on this device are kept for up to 30 days and are removed when you sign out.
+        Drafts are kept locally for up to 30 days and are removed when you sign out.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button

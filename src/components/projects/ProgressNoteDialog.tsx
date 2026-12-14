@@ -1,4 +1,5 @@
 import { mobile } from '@/preview/mobile';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Gem, Palette, type LucideIcon } from 'lucide-react';
 
@@ -15,6 +16,7 @@ import type { MarkdownString } from '@/types/markdown';
 type ProgressNoteDialogTargetKind = 'diamond-project' | 'coloring-page';
 
 export interface ProgressNoteDialogTarget {
+  id: string;
   kind: ProgressNoteDialogTargetKind;
   title: string;
   subtitle?: string;
@@ -97,6 +99,7 @@ export function ProgressNoteDialog({
   target,
   initialDate,
 }: ProgressNoteDialogProps) {
+  useAutomaticReloadBlocker(open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -124,12 +127,15 @@ export function ProgressNoteDialog({
             </DialogDescription>
           </DialogHeader>
         )}
-        <ProgressNoteForm
-          onSubmit={onSubmit}
-          disabled={disabled}
-          initialDate={initialDate}
-          variant="dialog-sheet"
-        />
+        {target && (
+          <ProgressNoteForm
+            target={target}
+            onSubmit={onSubmit}
+            disabled={disabled}
+            initialDate={initialDate}
+            variant="dialog-sheet"
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

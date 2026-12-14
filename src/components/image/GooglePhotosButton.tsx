@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Check, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -138,7 +139,7 @@ function Picker({
         batch.onPhotos(photos, skipped);
         return;
       }
-      const photo = await pickPhoto(active.token, signal, ready);
+      const photo = await pickPhoto(active.token, signal, ready, setDownloading);
       signal.throwIfAborted();
       const file =
         compression && photo.size > (compression === 'progress' ? 3 : 5) * 1024 * 1024
@@ -165,11 +166,9 @@ function Picker({
 
   const description =
     step === 'picking'
-      ? downloading
-        ? `Getting photo ${downloading}…`
-        : batch
-          ? `Choose up to ${batch.limit} photos in the new tab, then select Done.`
-          : 'Choose one photo in the new tab, then select Done to return here.'
+      ? batch
+        ? `Choose up to ${batch.limit} photos in the new tab, then select Done.`
+        : 'Choose one photo in the new tab, then select Done to return here.'
       : !connection
         ? 'Choose a Google account. You’ll see its email address in Settings. Your Organized Glitter sign-in stays the same.'
         : batch
@@ -189,12 +188,33 @@ function Picker({
       )}
       <DialogContent>
         <DialogHeader className="text-left">
-          <DialogTitle>
+          <DialogTitle className="pr-10">
             {onPhoto ? 'Choose from Google Photos' : 'Connect Google Photos'}
           </DialogTitle>
           <DialogDescription asChild>
             <div className="space-y-3 leading-relaxed">
-              <p aria-live="polite">{description}</p>
+              <div aria-live="polite">
+                {downloading ? (
+                  <div className="space-y-1.5 pt-1.5">
+                    <p className="flex items-center gap-2.5">
+                      <Check
+                        aria-hidden="true"
+                        className="size-4.5 text-emerald-800 dark:text-emerald-300"
+                      />
+                      {batch ? 'Photos selected' : 'Photo selected'}
+                    </p>
+                    <p className="text-foreground flex items-center gap-2.5 font-semibold">
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="text-primary size-4.5 motion-safe:animate-spin"
+                      />
+                      {batch ? `Getting photo ${downloading}…` : 'Getting photo…'}
+                    </p>
+                  </div>
+                ) : (
+                  <p>{description}</p>
+                )}
+              </div>
               {step !== 'picking' && (
                 <p>
                   We can only access photos you choose. When you save or send a photo, Organized

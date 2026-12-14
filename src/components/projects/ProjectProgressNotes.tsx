@@ -109,9 +109,12 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
             , {progressNotes.length} {progressNotes.length === 1 ? 'entry' : 'entries'}
           </span>
         </SectionHeading>
-        {!isLoading && !error && (
-          <ProgressPhotoImport kind="kit" parentId={project.id} notes={progressNotes} />
-        )}
+        <ProgressPhotoImport
+          disabled={isLoading || !!error}
+          kind="kit"
+          parentId={project.id}
+          notes={progressNotes}
+        />
       </div>
 
       {isLoading ? (

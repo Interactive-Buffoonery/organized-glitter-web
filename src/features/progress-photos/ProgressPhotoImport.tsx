@@ -24,13 +24,14 @@ import { savePhotos } from './savePhotos';
 
 type Props = Journal & { notes: { id: string }[] };
 
-export function ProgressPhotoImport(props: Props) {
+export function ProgressPhotoImport({ disabled, ...props }: Props & { disabled: boolean }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Button
         type="button"
+        disabled={disabled}
         variant="link"
         className="min-h-11 px-0"
         onClick={event => {
@@ -168,7 +169,7 @@ function Review({
           </ul>
         )}
         {ordered.map((photo, index) => {
-          const locked = saving || photo.status === 'saved';
+          const locked = saving || photo.status === 'saved' || photo.status === 'unconfirmed';
           const valid = getDateFieldSelectedDate(photo.date);
           return (
             <div key={photo.id} className="space-y-3">
@@ -243,6 +244,11 @@ function Review({
                       onChange={event => update(photo.id, { caption: event.target.value })}
                     />
                   </label>
+                  {photo.status === 'unconfirmed' && (
+                    <p role="alert" className="text-destructive-text">
+                      Could not confirm this save. Retry to check before uploading again.
+                    </p>
+                  )}
                   {photo.status === 'failed' && (
                     <p role="alert" className="text-destructive-text">
                       Could not save this photo.
@@ -297,8 +303,10 @@ function Review({
                     }
                     onClick={() => void save()}
                   >
-                    {pending.some(p => p.status === 'failed') ? 'Retry' : 'Save'} {pending.length}{' '}
-                    {pending.length === 1 ? 'photo' : 'photos'}
+                    {pending.some(p => p.status === 'failed' || p.status === 'unconfirmed')
+                      ? 'Retry'
+                      : 'Save'}{' '}
+                    {pending.length} {pending.length === 1 ? 'photo' : 'photos'}
                   </Button>
                 )}
               </>

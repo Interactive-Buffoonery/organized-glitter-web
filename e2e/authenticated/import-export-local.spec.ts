@@ -374,7 +374,10 @@ test.describe('local import/export workflows', () => {
       path.join(rootDir, 'scripts/fixtures/example-library', name)
     );
     let attempts = 0;
-    // Simulate a lost acknowledgement followed by a failed upload.
+    // Lose the first acknowledgement and its verification read, then fail the second upload.
+    await page.route('**/api/collections/progress_notes/records?*', route =>
+      attempts === 1 ? route.abort() : route.continue()
+    );
     await page.route('**/api/collections/progress_notes/records', async route => {
       if (route.request().method() !== 'POST') return route.continue();
       attempts++;
@@ -396,7 +399,10 @@ test.describe('local import/export workflows', () => {
     await expect(dialog.getByText(/Check the date/)).toHaveCount(2);
     await dialog.getByLabel('Caption (optional)').first().fill('First row');
     await dialog.getByRole('button', { name: 'Save 2 photos' }).click();
-    await dialog.getByRole('button', { name: 'Retry 1 photo' }).click();
+    const retry = dialog.getByRole('button', { name: 'Retry 2 photos' });
+    await expect(retry).toBeEnabled();
+    await expect(dialog.getByLabel('Caption (optional)').first()).toBeDisabled();
+    await retry.click();
     await expect(dialog.getByText('2 saved', { exact: true })).toBeVisible();
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByText('First row', { exact: true })).toBeVisible();

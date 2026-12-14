@@ -98,9 +98,12 @@ export function ColoringPageProgressNotes({
             , {progressNotes.length} {progressNotes.length === 1 ? 'entry' : 'entries'}
           </span>
         </SectionHeading>
-        {!isLoading && !error && (
-          <ProgressPhotoImport kind="page" parentId={pageId} notes={pageNotes} />
-        )}
+        <ProgressPhotoImport
+          disabled={isLoading || !!error}
+          kind="page"
+          parentId={pageId}
+          notes={pageNotes}
+        />
       </div>
 
       {isLoading ? (

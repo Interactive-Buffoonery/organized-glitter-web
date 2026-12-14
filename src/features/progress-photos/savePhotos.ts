@@ -32,7 +32,11 @@ export async function savePhotos(
       report(id, 'saved');
     } catch {
       // A dropped response can mean the multipart create already committed.
-      const notes = await listJournal(journal).catch(() => []);
+      const notes = await listJournal(journal).catch(() => null);
+      if (!notes) {
+        report(id, 'unconfirmed');
+        continue;
+      }
       report(id, notes.some(note => note.id === id && note.imageUrl) ? 'saved' : 'failed');
     }
   }

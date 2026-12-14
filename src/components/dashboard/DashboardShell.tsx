@@ -1,5 +1,6 @@
 import { CompactLibrary } from '@/components/shared/CompactLibrary';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
+import { betaSite } from '@/constants/betaSite';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { useState } from 'react';
@@ -48,7 +49,14 @@ export function DashboardShell({
     <div className="container mx-auto space-y-3 px-3 py-3 lg:space-y-8 lg:px-4 lg:py-8">
       <header className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 max-[360px]:gap-1 lg:gap-3">
+            <Link
+              to="/overview"
+              aria-label={betaSite ? 'Organized Glitter Beta home' : 'Organized Glitter home'}
+              className="focus-visible:ring-ring flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:ring-2 focus-visible:outline-none lg:hidden"
+            >
+              <img src="/images/logo.png" alt="" className="size-9 object-contain" />
+            </Link>
             <h1
               data-testid="library-page-heading"
               className="font-handwritten text-3xl leading-tight tracking-tight md:text-4xl"

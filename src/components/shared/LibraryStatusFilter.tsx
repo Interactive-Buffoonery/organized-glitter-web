@@ -21,7 +21,7 @@ import {
 } from './StatusChips';
 
 const triggerClassName =
-  'border-input bg-background/50 flex h-11 w-fit max-w-full items-center justify-between gap-1 rounded-full border px-2 text-sm';
+  'ml-auto flex h-11 w-fit max-w-full items-center justify-end gap-1 rounded-md border-0 bg-transparent px-1 text-sm font-semibold shadow-none max-[360px]:gap-0.5 max-[360px]:px-0 max-[360px]:text-xs';
 const optionClassName =
   'min-h-11 data-[state=checked]:bg-secondary dark:data-[state=checked]:bg-accent/20 dark:focus:bg-accent/25 dark:focus:text-foreground';
 
@@ -47,9 +47,14 @@ export function LibraryStatusFilter<T extends string>({
     <span className="min-w-0 truncate whitespace-nowrap">
       <span className="sr-only">Status:</span>{' '}
       {selectedOptions.map((option, index) => (
-        <span key={option.value} className="font-semibold [&>span]:font-normal">
+        <span key={option.value}>
           {index > 0 && ', '}
-          <StatusOptionLabel {...option} />
+          {option.value === 'everything'
+            ? 'All projects'
+            : option.value === 'all'
+              ? 'All books'
+              : option.label}
+          {option.count !== undefined && ` (${option.count})`}
         </span>
       ))}
     </span>
@@ -69,7 +74,7 @@ export function LibraryStatusFilter<T extends string>({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className="max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-52 overflow-y-auto"
-              align="start"
+              align="end"
             >
               {visibleOptions.map(option => (
                 <DropdownMenuCheckboxItem

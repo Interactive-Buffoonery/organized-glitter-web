@@ -8,12 +8,12 @@ export function QuickLog({ item }: { item: OverviewFeedItem }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const savedScroll = useRef(0);
   const [open, setOpen] = useState(false);
-  const { submitNote, isSubmitting } = useAddNoteFlow();
+
   return (
     <>
       <button
         type="button"
-        className="preview-log"
+        className="bg-primary/15 text-foreground inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold"
         aria-label={'Log progress for ' + item.title}
         ref={trigger}
         onClick={() => {
@@ -25,24 +25,45 @@ export function QuickLog({ item }: { item: OverviewFeedItem }) {
         Log
       </button>
       {open && (
-        <ProgressNoteDialog
-          open
-          onOpenChange={setOpen}
-          onCloseAutoFocus={event => {
-            event.preventDefault();
+        <LogDialog
+          item={item}
+          close={() => setOpen(false)}
+          restore={() => {
             if (!trigger.current?.isConnected) return;
             trigger.current.focus({ preventScroll: true });
             window.scrollTo({ top: savedScroll.current, behavior: 'instant' });
           }}
-          disabled={isSubmitting}
-          target={item}
-          onSubmit={async data => {
-            await submitNote(item, data);
-            setOpen(false);
-            return true;
-          }}
         />
       )}
     </>
+  );
+}
+
+function LogDialog({
+  item,
+  close,
+  restore,
+}: {
+  item: OverviewFeedItem;
+  close: () => void;
+  restore: () => void;
+}) {
+  const { submitNote, isSubmitting } = useAddNoteFlow();
+  return (
+    <ProgressNoteDialog
+      open
+      onOpenChange={close}
+      onCloseAutoFocus={event => {
+        event.preventDefault();
+        restore();
+      }}
+      disabled={isSubmitting}
+      target={item}
+      onSubmit={async data => {
+        await submitNote(item, data);
+        close();
+        return true;
+      }}
+    />
   );
 }

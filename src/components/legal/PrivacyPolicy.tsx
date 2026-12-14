@@ -23,13 +23,15 @@ export function PrivacyPolicy() {
           <section className="mb-10">
             <h2 className="text-foreground mb-3 text-xl font-semibold">Google Photos</h2>
             <p className="text-foreground/90 leading-relaxed">
-              If you choose Google Photos, our server uses temporary access to retrieve the photo
-              you select for preview. We don’t keep the access token or Google photo link. Saving or
-              sending a photo creates a copy in Organized Glitter. Changes to the copy don’t affect
-              the original in Google Photos. You can also revoke access in your Google Account.
-              Revoking access does not delete copies you already saved. Turning off Google Photos
-              under Profile, Preferences hides the option in this browser. Our use of Google Photos
-              data follows the{' '}
+              When you connect Google Photos, we use your Google email to show which account is
+              connected. Your email and temporary access token stay in memory for this session. Our
+              server uses the token to retrieve the photo you select for preview. We don’t keep the
+              access token or Google photo link. Saving or sending a photo creates a copy in
+              Organized Glitter. Changes to the copy don’t affect the original in Google Photos. You
+              can also revoke access in your Google Account. Revoking access does not delete copies
+              you already saved. Disconnecting in Settings clears the local connection and hides
+              Google Photos in this browser. It leaves your Google permissions in place. Our use of
+              Google Photos data follows the{' '}
               <a
                 className="text-link underline"
                 href="https://developers.google.com/terms/api-services-user-data-policy"

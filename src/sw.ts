@@ -19,6 +19,21 @@ self.addEventListener('install', event => {
 // Activate on update so a fresh load gets new responses, including headers like CSP.
 self.skipWaiting();
 clientsClaim();
+// Register before the precache route, which maps / to the installed index.html.
+registerRoute(
+  new NavigationRoute(
+    async ({ request }) => {
+      try {
+        return await fetch(request);
+      } catch (error) {
+        const landing = await matchPrecache('index.html');
+        if (landing) return landing;
+        throw error;
+      }
+    },
+    { allowlist: [/^\/(?:index\.html)?(?:\?|$)/] }
+  )
+);
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 

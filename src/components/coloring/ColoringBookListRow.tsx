@@ -15,7 +15,7 @@ interface ColoringBookListRowProps {
 
 function ColoringBookListRow({ book }: ColoringBookListRowProps) {
   const location = useLocation();
-  const coverUrl = book.coverImage ? ColoringService.getCoverImageUrl(book, '160x220') : '';
+  const coverUrl = ColoringService.getCoverThumbnailUrl(book);
   const completionPercentage = book.completionPercentage ?? 0;
   const statusLabel = getColoringBookStatusLabel(book.status);
   const returnTo = `${location.pathname}${location.search}`;

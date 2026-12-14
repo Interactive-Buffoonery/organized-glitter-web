@@ -1,8 +1,8 @@
-import { mobile } from '@/preview/mobile';
+import { cn } from '@/lib/utils';
 import { QuickLog } from '@/preview/QuickLog';
 import { useState } from 'react';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
-import { ChevronRight, Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon } from 'lucide-react';
 import { createSearchParams, Link } from 'react-router-dom';
 import { OVERVIEW_PATH } from '@/pages/coloringBookNavigation';
 
@@ -10,15 +10,23 @@ import type { OverviewFeedItem } from '@/services/pocketbase/overview.service';
 
 interface OverviewActivityRowProps {
   item: OverviewFeedItem;
+  featured?: boolean;
 }
 
-export function OverviewActivityRow({ item }: OverviewActivityRowProps) {
+export function OverviewActivityRow({ item, featured }: OverviewActivityRowProps) {
   const [loadedThumbnail, setLoadedThumbnail] = useState<string | null>(null);
   const thumbnailReady = Boolean(item.thumbnailUrl && loadedThumbnail === item.thumbnailUrl);
   const isDiamondProject = item.kind === 'diamond-project';
 
   return (
-    <li data-quick-log={mobile || undefined} className="border-border/60 border-b last:border-b-0">
+    <li
+      className={cn(
+        'relative flex items-center gap-2',
+        featured
+          ? 'bg-card/60 rounded-2xl border p-3 sm:p-4'
+          : 'border-border/60 border-b last:border-b-0'
+      )}
+    >
       <Link
         to={
           item.kind === 'coloring-page'
@@ -28,12 +36,24 @@ export function OverviewActivityRow({ item }: OverviewActivityRowProps) {
               }
             : item.href
         }
-        className="group hover:bg-background/35 focus-visible:ring-ring/50 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg py-4 transition-colors focus-visible:ring-[3px] focus-visible:outline-none @min-[36rem]/activity:grid-cols-[minmax(0,1fr)_11rem_auto]"
-        id={isDiamondProject ? `overview-item-${item.key}` : undefined}
+        className={cn(
+          'group hover:bg-background/35 focus-visible:ring-ring/50 grid min-w-0 flex-1 items-center gap-x-3 gap-y-1 rounded-lg py-2 transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
+          featured
+            ? 'grid-cols-[36%_minmax(0,1fr)] pb-14'
+            : 'grid-cols-[3.5rem_minmax(0,1fr)] @min-[36rem]/activity:grid-cols-[3.5rem_minmax(0,1fr)_8rem]'
+        )}
+        id={`overview-item-${item.key}`}
         state={isDiamondProject ? { from: 'overview' } : undefined}
       >
-        <span className="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 @min-[28rem]/activity:grid-cols-[4rem_minmax(0,1fr)] @min-[28rem]/activity:gap-4">
-          <span className="bg-muted relative block aspect-square overflow-hidden rounded-lg">
+        <span className="contents">
+          <span
+            className={cn(
+              'bg-muted relative block overflow-hidden rounded-lg',
+              featured
+                ? 'row-span-2 aspect-[4/3] w-full translate-y-6 self-center'
+                : 'row-span-2 size-14 @min-[36rem]/activity:row-span-1'
+            )}
+          >
             {!thumbnailReady && (
               <span className="text-muted-foreground flex size-full items-center justify-center">
                 <ImageIcon aria-hidden="true" className="size-5" />
@@ -54,7 +74,12 @@ export function OverviewActivityRow({ item }: OverviewActivityRowProps) {
           </span>
 
           <span className="min-w-0">
-            <span className="text-foreground group-hover:text-primary line-clamp-2 text-sm font-semibold wrap-anywhere transition-colors">
+            <span
+              className={cn(
+                'text-foreground group-hover:text-primary line-clamp-2 font-semibold wrap-anywhere transition-colors',
+                featured ? 'text-lg leading-tight sm:text-xl' : 'text-sm'
+              )}
+            >
               {item.title}
             </span>
             <span className="text-muted-foreground mt-1 block truncate text-xs">
@@ -63,15 +88,13 @@ export function OverviewActivityRow({ item }: OverviewActivityRowProps) {
           </span>
         </span>
 
-        <span className="text-muted-foreground col-start-1 row-start-2 pl-[4.25rem] text-xs @min-[28rem]/activity:pl-20 @min-[36rem]/activity:col-start-2 @min-[36rem]/activity:row-start-1 @min-[36rem]/activity:pl-0 @min-[36rem]/activity:text-sm">
+        <span className="text-muted-foreground col-start-2 text-xs @min-[36rem]/activity:col-start-3 @min-[36rem]/activity:text-sm">
           {item.activityLabel}
         </span>
-        <ChevronRight
-          aria-hidden="true"
-          className="text-muted-foreground col-start-2 row-start-1 size-4 @min-[36rem]/activity:col-start-3"
-        />
       </Link>
-      {mobile && <QuickLog item={item} />}
+      <div className={featured ? 'absolute bottom-3 left-[calc(36%+16px)]' : undefined}>
+        <QuickLog item={item} />
+      </div>
     </li>
   );
 }

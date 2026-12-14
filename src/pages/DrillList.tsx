@@ -2,7 +2,7 @@ import { usePostHog } from '@posthog/react';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Minus, Plus } from 'lucide-react';
+import { ChevronRight, Minus, Plus, Search } from 'lucide-react';
 import { ManageListHeader, ManageListsLayout } from '@/components/manage-lists/ManageListsLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -114,16 +114,20 @@ function Inventory({ account, collection, title }: Props & { account: string }) 
       />
       {rows.length > 0 && (
         <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-          <Input
-            type="search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            aria-label="Search colors"
-            placeholder="Search colors"
-          />
+          <div className="bg-background border-input focus-within:border-primary flex h-12 flex-1 items-center rounded-md border-2 shadow-xs">
+            <Search className="text-muted-foreground ml-3 size-4 shrink-0" aria-hidden />
+            <Input
+              type="search"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              aria-label="Search colors"
+              placeholder="Search colors"
+              className="h-11 flex-1 border-0 px-2 text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
+            />
+          </div>
           {stock && (
             <Select value={shape} onValueChange={setShape}>
-              <SelectTrigger aria-label="Drill type" className="w-full sm:w-56">
+              <SelectTrigger aria-label="Drill type" className="h-12 w-full sm:w-56">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

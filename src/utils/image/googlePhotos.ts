@@ -1,5 +1,6 @@
 import { IMAGE_MAX_FILE_SIZE_BYTES, isSupportedImageMime } from './imagePolicy';
 
+export const pickerWindowMs = 15 * 60 * 1000;
 const sessions = 'https://photospicker.googleapis.com/v1/sessions';
 const pickerScope = 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly';
 
@@ -140,7 +141,7 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
       ...init,
       signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]),
     });
-    if (response.status === 401 || response.status === 403)
+    if (response.status === 401)
       throw new PhotosAccessExpired('Google Photos access expired. Please reconnect.');
     if ([404, 410].includes(response.status))
       throw new PhotoError('Google Photos expired. Please try again.');
@@ -164,12 +165,12 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
     if (picker.origin !== 'https://photos.google.com') throw new Error();
     picker.pathname += '/autoclose';
     ready(picker.href);
-    let deadline = Date.now() + 15 * 60 * 1000;
+    let deadline = Date.now() + pickerWindowMs;
     while (!session.mediaItemsSet) {
       const config = session.pollingConfig;
       deadline = Math.min(
         deadline,
-        Date.now() + duration(config?.timeoutIn, 900000),
+        Date.now() + duration(config?.timeoutIn, pickerWindowMs),
         Date.parse(session.expireTime ?? '') || Infinity
       );
       const interval = Math.max(1000, duration(config?.pollInterval, 5000));

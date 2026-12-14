@@ -78,9 +78,17 @@ it('requires consent, reuses access and forgets the Google account on expiry or 
   expect(picker()).toBeNull();
   rerender(view('first'));
   expect(picker()).not.toBeNull();
+  request.mockImplementationOnce(scope => ({
+    scope,
+    access_token: 'short-lived',
+    expires_in: 600,
+  }));
   await user.click(screen.getByRole('button', { name: 'Reconnect' }));
   await user.click(await connect());
   expect(await screen.findByText('photos@example.com')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Google Photos' }));
+  expect(await connect()).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
   rerender(view('second'));
   expect(screen.queryByText('photos@example.com')).toBeNull();
   rerender(view('first'));

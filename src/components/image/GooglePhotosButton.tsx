@@ -15,6 +15,7 @@ import {
 } from '@/hooks/useGooglePhotosPreference';
 import {
   PhotosAccessExpired,
+  pickerWindowMs,
   authorize,
   loadIdentity,
   PhotoError,
@@ -80,7 +81,10 @@ function Picker({
     attempt.current = controller;
     setStep('loading');
     try {
-      if (!connection || connection.expiresAt <= Date.now()) await loadIdentity();
+      if (!connection || connection.expiresAt <= Date.now() + pickerWindowMs) {
+        if (connection) expire(connection);
+        await loadIdentity();
+      }
       if (!controller.signal.aborted) setStep('ready');
     } catch {
       if (controller.signal.aborted) return;
@@ -95,7 +99,7 @@ function Picker({
     setStep('authorizing');
     let active = connection;
     try {
-      if (!active || active.expiresAt <= Date.now()) {
+      if (!active || active.expiresAt <= Date.now() + pickerWindowMs) {
         active = await authorize(clientId, signal);
         if (signal.aborted) return;
         connect(active);

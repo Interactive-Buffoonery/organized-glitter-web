@@ -57,6 +57,7 @@
     "test:cloud": "node scripts/run-local-validation.mjs --profile=cloud --base=${VALIDATION_BASE_REF:-origin/dev}",
     "test:pr": "node scripts/run-local-validation.mjs --profile=pr --base=${VALIDATION_BASE_REF:-origin/dev}",
     "test:pr:ci": "node scripts/run-local-validation.mjs --profile=ci --base=${VALIDATION_BASE_REF:-origin/dev}",
+    "test:pr:checks": "node scripts/run-local-validation.mjs --profile=checks --base=${VALIDATION_BASE_REF:-origin/dev}",
     "native:sync": "node scripts/native-sync-report.mjs",
     "test:release": "node scripts/run-local-validation.mjs --profile=release --base=${VALIDATION_BASE_REF:-origin/main}",
     "test:e2e": "playwright test",

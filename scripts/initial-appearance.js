@@ -61,7 +61,7 @@
   }
 
   applyPalette();
-  if (!document.currentScript.hasAttribute('data-static-auth')) return;
+  if (!document.currentScript?.hasAttribute('data-static-auth')) return;
 
   document.addEventListener('DOMContentLoaded', updateActions);
   systemDark.addEventListener('change', updateMode);

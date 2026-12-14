@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempDisposableSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { cp, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import { build } from 'vite';
 import { createLocalBuildRequestHandler } from '../server/local-build-server.js';
 
-const workspace = mkdtempDisposableSync(join(tmpdir(), 'og-status-bar-'));
-const candidate = join(workspace.path, 'candidate');
-const control = join(workspace.path, 'control');
+const workspace = mkdtempSync(join(tmpdir(), 'og-status-bar-'));
+const candidate = join(workspace, 'candidate');
+const control = join(workspace, 'control');
 const servers = [];
 
 async function serve(staticDir) {
@@ -76,5 +76,5 @@ try {
   });
 } finally {
   for (const server of servers) server.close();
-  workspace.remove();
+  rmSync(workspace, { recursive: true, force: true });
 }

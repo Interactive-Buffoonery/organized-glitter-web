@@ -1,0 +1,63 @@
+.home-swipe-track {
+  --action-width: clamp(3.4rem, 16vw, 4.5rem);
+  --slot: calc(var(--action-width) + 0.25rem);
+  --swipe: 0px;
+  --grip: 0px;
+  --thumbnail: 3.5rem;
+  translate: var(--swipe);
+}
+
+.home-swipe-sortable {
+  --grip: 3rem;
+}
+
+.home-swipe-manage {
+  --swipe: calc(3 * var(--slot));
+  --handle-opacity: 0;
+}
+
+.home-swipe-log {
+  --swipe: calc(-2 * var(--slot));
+  --shortcuts: 0;
+}
+
+/* Keep the project name in view as the shortcuts yield to the swipe actions. */
+.home-swipe-project {
+  translate: calc(
+    max(0px, -1 * var(--swipe) - var(--grip) - var(--thumbnail)) -
+      clamp(0px, var(--swipe) - 48px, var(--grip))
+  );
+}
+
+.home-swipe-grip {
+  opacity: var(--handle-opacity, 1);
+}
+
+@container activity (width < 19rem) {
+  .home-swipe-sortable {
+    --thumbnail: 0px;
+  }
+
+  .home-swipe-sortable .home-swipe-thumbnail {
+    display: none;
+  }
+}
+
+.home-swipe-controls {
+  opacity: var(--shortcuts, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-swipe-track {
+    transition: translate 220ms ease-out;
+  }
+
+  .home-swipe-project {
+    transition: inherit;
+  }
+
+  .home-swipe-grip,
+  .home-swipe-controls {
+    transition: opacity 120ms ease-out;
+  }
+}

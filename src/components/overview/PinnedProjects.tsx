@@ -85,7 +85,7 @@ function PinnedRow({
   const { ref, handleRef, isDragging } = useSortable({
     id: item.key,
     index,
-    disabled: !enabled || editing,
+    disabled: !enabled,
   });
   return (
     <OverviewActivityRow
@@ -94,16 +94,17 @@ function PinnedRow({
       dragging={isDragging}
       order={editing ? keysInView : undefined}
       grip={
-        <button
-          hidden={keysInView.length < 2 || editing}
-          type="button"
-          ref={handleRef}
-          disabled={!enabled}
-          aria-label={'Move ' + item.title}
-          className="text-muted-foreground flex min-h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center select-none [-webkit-touch-callout:none] [&[hidden]]:hidden"
-        >
-          <GripVertical aria-hidden className="size-5" />
-        </button>
+        keysInView.length > 1 && (
+          <button
+            type="button"
+            ref={handleRef}
+            disabled={!enabled}
+            aria-label={'Move ' + item.title}
+            className="text-muted-foreground flex min-h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center select-none [-webkit-touch-callout:none]"
+          >
+            <GripVertical aria-hidden className="size-5" />
+          </button>
+        )
       }
     />
   );

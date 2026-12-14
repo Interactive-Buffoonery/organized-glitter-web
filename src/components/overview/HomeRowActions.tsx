@@ -14,14 +14,15 @@ export function HomeRowActions({
   item,
   order,
   openLog,
+  side,
 }: {
   item: OverviewFeedItem;
   order?: string[];
+  side?: 'log' | 'manage';
   openLog: (mode: LogMode) => void;
 }) {
-  const { keys, toggle, canSave, reorder, busy, change, reveal, setReveal } = useRowActions();
+  const { keys, toggle, canSave, reorder, busy, change, setReveal } = useRowActions();
   const pinned = keys.includes(item.key);
-  const side = reveal?.key === item.key ? reveal.side : null;
   function setStatus(complete: boolean) {
     setReveal(null);
     change(item, complete);
@@ -56,7 +57,7 @@ export function HomeRowActions({
     );
   }
   const action =
-    'flex min-h-16 w-[clamp(3.4rem,16vw,4.5rem)] flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold text-white motion-safe:animate-in motion-safe:fade-in [&_svg]:size-5';
+    'flex min-h-16 w-[var(--action-width)] flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold text-white [&_svg]:size-5';
   if (side === 'log')
     return (
       <div className="flex shrink-0 gap-1">
@@ -82,7 +83,7 @@ export function HomeRowActions({
     );
   const managing = side === 'manage';
   return (
-    <div className={managing ? 'order-first flex shrink-0 gap-1' : 'flex shrink-0'}>
+    <div className={managing ? 'flex shrink-0 gap-1' : 'flex shrink-0'}>
       {managing && (
         <>
           <button

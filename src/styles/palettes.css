@@ -146,6 +146,10 @@ html[data-palette] .page-atmosphere {
   background-size: 100% 43%;
 }
 
+html[data-palette] .safari-edge-tint--top {
+  z-index: -2;
+}
+
 /* Keep the fixed gradient and transparent header out of Safari's status bar tint sampling. */
 @media (pointer: coarse) {
   html[data-palette] .page-atmosphere {
@@ -160,7 +164,10 @@ html[data-palette] .page-atmosphere {
     pointer-events: none;
   }
 
-  html[data-palette] .site-header-safe-area[data-scrolled='false'] :is(a, button) {
+  /* Radix hides the page from interaction while a modal is open. */
+  html[data-palette]
+    .site-header-safe-area[data-scrolled='false']
+    :is(a, button):not([aria-hidden='true'] *) {
     pointer-events: auto;
   }
 }

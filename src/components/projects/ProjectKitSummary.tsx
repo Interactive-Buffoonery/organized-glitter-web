@@ -42,7 +42,7 @@ export function ProjectStatusSummary({
         />
       </div>
       <ProjectDateRows project={project} />
-      {betaFeature('og-kit-details') && project.outcome && (
+      {!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details') && project.outcome && (
         <dl className="flex justify-between gap-3 py-1 text-sm">
           <dt className="text-muted-foreground">Outcome</dt>
           <dd>{project.outcome === 'kept' ? 'Kept' : 'Gifted'}</dd>
@@ -93,6 +93,7 @@ export function ProjectKitAbout({
     {
       label: 'Drill coverage',
       value:
+        !!import.meta.env.OG_BETA_FEATURES &&
         betaFeature('og-kit-details') &&
         project.drillCoverage &&
         (project.drillCoverage === 'full' ? 'Full drill' : 'Partial drill'),
@@ -122,11 +123,13 @@ export function ProjectKitAbout({
             : undefined,
     },
     { label: 'Kit link', value: href ? new URL(href).hostname : project.sourceUrl, href },
-    ...(betaFeature('og-kit-details') ? kitCostRows(project) : []),
+    ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details')
+      ? kitCostRows(project)
+      : []),
     {
       label: 'Rating',
       value:
-        betaFeature('og-kit-details') && project.rating ? (
+        !!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details') && project.rating ? (
           <span className="inline-flex items-center gap-1">
             <span aria-hidden className="inline-flex">
               {[1, 2, 3, 4, 5].map(stars => (

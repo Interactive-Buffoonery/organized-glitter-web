@@ -97,8 +97,8 @@ const DASHBOARD_PROJECT_FIELDS = [
   'width',
   'width_has_value',
   'height',
-  ...(betaFeature('og-kit-time') ? ['total_minutes'] : []),
-  ...(betaFeature('og-kit-details')
+  ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-time') ? ['total_minutes'] : []),
+  ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details')
     ? [
         'rating',
         'outcome',

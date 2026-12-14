@@ -298,7 +298,7 @@ export const validateProjectFormValues = (
 ): { isValid: boolean; fieldErrors: ProjectFormFieldErrors } => {
   const result = ProjectFormSchema.safeParse({
     ...formData,
-    ...(betaFeature('og-kit-details')
+    ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details')
       ? {}
       : {
           price: undefined,

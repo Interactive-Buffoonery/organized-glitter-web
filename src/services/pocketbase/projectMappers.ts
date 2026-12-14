@@ -5,8 +5,11 @@ import type { ProjectDTO } from '@/services/types';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 
 function kitDetails(record: ProjectsResponse) {
-  const time = betaFeature('og-kit-time') ? { totalMinutes: record.total_minutes ?? 0 } : {};
-  if (!betaFeature('og-kit-details')) return time;
+  const time =
+    !!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-time')
+      ? { totalMinutes: record.total_minutes ?? 0 }
+      : {};
+  if (!(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details'))) return time;
   return {
     ...time,
     rating: record.rating || undefined,

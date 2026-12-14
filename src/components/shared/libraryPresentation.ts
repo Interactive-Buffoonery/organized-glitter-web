@@ -17,17 +17,21 @@ export function formatKitMetadata(
     .join(' · ');
 }
 
+const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+const dateWithYear = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
 export function formatLibraryDate(value: string, today = new Date()) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? parseDateOnlyAsLocalDate(value)
     : parseTimestamp(value);
   if (!date || Number.isNaN(date.getTime())) return '';
   if (date.toDateString() === today.toDateString()) return 'Today';
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: date.getFullYear() < today.getFullYear() ? 'numeric' : undefined,
-  }).format(date);
+  const formatter = date.getFullYear() < today.getFullYear() ? dateWithYear : shortDate;
+  return formatter.format(date);
 }
 
 export function formatKitCardDate(

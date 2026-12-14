@@ -134,24 +134,23 @@ async function loadBulkPhotoLibrary(): Promise<BulkPhotoLibrary> {
     throw new Error('You must be logged in to import photos');
   }
 
-  const [diamondProjects, booksResult] = await Promise.all([
-    projectsService.getAllForUser(user.id),
-    ColoringService.listAllBooks({ userId: user.id }),
+  const [diamondProjects, coloring] = await Promise.all([
+    projectsService.getAllForUser(user.id, 'photo-import'),
+    loadColoringTargets(user.id),
   ]);
+  return { diamondProjects, ...coloring };
+}
 
+async function loadColoringTargets(userId: string) {
+  const coloringBooks = await ColoringService.listAllBooks({ userId });
   const pagesByBookId = await ColoringService.listAllPagesByBook(
-    user.id,
-    booksResult.map(book => book.id)
+    userId,
+    coloringBooks.map(book => book.id)
   );
-  const coloringPages = booksResult.flatMap(book =>
+  const coloringPages = coloringBooks.flatMap(book =>
     pagesByBookId[book.id].map(page => ({ ...page, bookTitle: book.title }))
   );
-
-  return {
-    diamondProjects,
-    coloringBooks: booksResult,
-    coloringPages,
-  };
+  return { coloringBooks, coloringPages };
 }
 
 export function useBulkPhotoImport() {
@@ -177,8 +176,10 @@ export function useBulkPhotoImport() {
       manifests: BulkPhotoManifestEntry[] = []
     ) => {
       try {
-        const loadedLibrary = await loadBulkPhotoLibrary();
-        const embeddedManifests = await parseManifestFiles(inputs);
+        const [loadedLibrary, embeddedManifests] = await Promise.all([
+          loadBulkPhotoLibrary(),
+          parseManifestFiles(inputs),
+        ]);
         const reviewRows = analyzePhotoFiles(inputs, loadedLibrary, [
           ...embeddedManifests,
           ...manifests,

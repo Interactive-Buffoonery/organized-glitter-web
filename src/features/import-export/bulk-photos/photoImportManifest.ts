@@ -163,10 +163,15 @@ function normalizeManifestPath(path: string): string {
     .toLowerCase();
 }
 
-export function validateUniqueManifestPaths(
+function validateUniqueManifestPaths(entries: BulkPhotoManifestEntry[], manifestName: string) {
+  indexManifestPaths(entries, manifestName);
+  return entries;
+}
+
+export function indexManifestPaths(
   entries: BulkPhotoManifestEntry[],
   manifestName = 'photo import manifest'
-): BulkPhotoManifestEntry[] {
+) {
   const seen = new Map<string, number>();
   entries.forEach((entry, index) => {
     const normalizedPath = normalizeManifestPath(entry.path);
@@ -178,7 +183,17 @@ export function validateUniqueManifestPaths(
     }
     seen.set(normalizedPath, index);
   });
-  return entries;
+  return (path: string, ambiguousBasenames: ReadonlySet<string>) => {
+    if (!seen.size) return undefined;
+    const normalized = normalizeManifestPath(path);
+    const exact = seen.get(normalized);
+    if (exact !== undefined) return entries[exact];
+
+    const basename = basenameOf(normalized);
+    if (ambiguousBasenames.has(basename)) return undefined;
+    const fallback = seen.get(basename);
+    return fallback === undefined ? undefined : entries[fallback];
+  };
 }
 
 function basenameOf(normalizedPath: string): string {
@@ -187,30 +202,6 @@ function basenameOf(normalizedPath: string): string {
 
 export function manifestPathBasename(path: string): string {
   return basenameOf(normalizeManifestPath(path));
-}
-
-export function findManifestForPath(
-  manifests: BulkPhotoManifestEntry[],
-  path: string,
-  ambiguousBasenames: Set<string> = new Set()
-): BulkPhotoManifestEntry | undefined {
-  const normalizedPath = normalizeManifestPath(path);
-
-  const exactMatch = manifests.find(entry => normalizeManifestPath(entry.path) === normalizedPath);
-  if (exactMatch) {
-    return exactMatch;
-  }
-
-  const basename = basenameOf(normalizedPath);
-  if (ambiguousBasenames.has(basename)) {
-    return undefined;
-  }
-
-  const basenameMatches = manifests.filter(entry => {
-    const normalizedEntryPath = normalizeManifestPath(entry.path);
-    return !normalizedEntryPath.includes('/') && normalizedEntryPath === basename;
-  });
-  return basenameMatches.length === 1 ? basenameMatches[0] : undefined;
 }
 
 export function toBulkPhotoFileInputs(files: FileList | File[]): BulkPhotoFileInput[] {

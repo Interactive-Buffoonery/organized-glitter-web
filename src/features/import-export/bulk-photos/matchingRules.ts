@@ -4,7 +4,7 @@ import type {
   BulkPhotoMatch,
   BulkPhotoTargetType,
 } from '@/features/import-export/bulk-photos/types';
-import { findManifestForPath } from '@/features/import-export/bulk-photos/photoImportManifest';
+import type { indexManifestPaths } from '@/features/import-export/bulk-photos/photoImportManifest';
 import {
   defaultTargetTypeByKind,
   isTargetTypeForKind,
@@ -35,9 +35,42 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function pathContainsExactIdToken(path: string, id: string): boolean {
-  const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegex(id.toLowerCase())}([^a-z0-9]|$)`);
-  return path.split(/[\\/]/).some(segment => pattern.test(segment.toLowerCase()));
+function indexIds<T extends { id: string }>(items: T[]) {
+  const positions = new Map<string, number>();
+  const unusual: { position: number; pattern: RegExp }[] = [];
+  items.forEach(({ id }, position) => {
+    const key = id.toLowerCase();
+    if (/^[a-z0-9]+$/.test(key)) {
+      if (!positions.has(key)) positions.set(key, position);
+    } else {
+      unusual.push({
+        position,
+        pattern: new RegExp(`(^|[^a-z0-9])${escapeRegex(key)}([^a-z0-9]|$)`),
+      });
+    }
+  });
+
+  return (tokens: string[], segments: string[]): T | undefined => {
+    // Library order wins even when a later record appears first in the path.
+    let first = items.length;
+    for (const token of tokens) {
+      const position = positions.get(token);
+      if (position !== undefined && position < first) first = position;
+    }
+    for (const { position, pattern } of unusual) {
+      if (position >= first) break;
+      if (segments.some(segment => pattern.test(segment))) return items[position];
+    }
+    return items[first];
+  };
+}
+
+export function indexPhotoIds(library: BulkPhotoLibrary) {
+  return {
+    project: indexIds(library.diamondProjects),
+    book: indexIds(library.coloringBooks),
+    page: indexIds(library.coloringPages),
+  };
 }
 
 function hasProgressToken(path: string): boolean {
@@ -119,8 +152,10 @@ function manifestMatch(
   return null;
 }
 
-function exactIdMatch(path: string, library: BulkPhotoLibrary): BulkPhotoMatch | null {
-  const project = library.diamondProjects.find(item => pathContainsExactIdToken(path, item.id));
+function exactIdMatch(path: string, ids: ReturnType<typeof indexPhotoIds>): BulkPhotoMatch | null {
+  const segments = path.split(/[\\/]/).map(segment => segment.toLowerCase());
+  const tokens = segments.flatMap(segment => segment.split(/[^a-z0-9]+/));
+  const project = ids.project(tokens, segments);
   if (project) {
     const targetType = hasProgressToken(path) ? 'project-progress-note' : 'project-cover';
     return {
@@ -132,7 +167,7 @@ function exactIdMatch(path: string, library: BulkPhotoLibrary): BulkPhotoMatch |
     };
   }
 
-  const book = library.coloringBooks.find(item => pathContainsExactIdToken(path, item.id));
+  const book = ids.book(tokens, segments);
   if (book) {
     return {
       targetType: 'coloring-book-cover',
@@ -143,7 +178,7 @@ function exactIdMatch(path: string, library: BulkPhotoLibrary): BulkPhotoMatch |
     };
   }
 
-  const page = library.coloringPages.find(item => pathContainsExactIdToken(path, item.id));
+  const page = ids.page(tokens, segments);
   if (page) {
     const targetType = hasProgressToken(path)
       ? 'coloring-page-progress-note'
@@ -255,17 +290,18 @@ function filenameTokenMatch(path: string, library: BulkPhotoLibrary): BulkPhotoM
 export function matchPhotoFile(
   path: string,
   library: BulkPhotoLibrary,
-  manifests: BulkPhotoManifestEntry[] = [],
-  ambiguousBasenames: Set<string> = new Set()
+  findManifest: ReturnType<typeof indexManifestPaths>,
+  ambiguousBasenames: Set<string>,
+  ids: ReturnType<typeof indexPhotoIds>
 ): BulkPhotoMatch {
-  const manifest = findManifestForPath(manifests, path, ambiguousBasenames);
+  const manifest = findManifest(path, ambiguousBasenames);
   if (manifest) {
     const match = manifestMatch(manifest, library);
     if (match) return match;
   }
 
   return (
-    exactIdMatch(path, library) ??
+    exactIdMatch(path, ids) ??
     coloringPageNumberMatch(path, library) ??
     exactTitleMatch(path, library) ??
     filenameTokenMatch(path, library) ?? {

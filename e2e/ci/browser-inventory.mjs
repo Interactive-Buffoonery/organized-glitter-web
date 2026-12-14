@@ -21,6 +21,7 @@ export const browserSpecInventory = {
     'authenticated/color-keys-local.spec.ts',
     'authenticated/library-redesign-local.spec.ts',
     'authenticated/protected-file-rotation-local.spec.ts',
+    'authenticated/runtime-local.spec.ts',
     'blog.spec.ts',
     'cold-load.spec.ts',
     'dialog-motion/motion.spec.ts',

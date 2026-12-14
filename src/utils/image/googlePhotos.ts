@@ -1,14 +1,19 @@
 import { IMAGE_MAX_FILE_SIZE_BYTES, isSupportedImageMime } from './imagePolicy';
 
 const sessions = 'https://photospicker.googleapis.com/v1/sessions';
-const scope = 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly';
+const pickerScope = 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly';
+
+const emailScope = 'https://www.googleapis.com/auth/userinfo.email';
+
+export type PhotosConnection = { token: string; email: string; expiresAt: number };
 
 type OAuth = {
   initTokenClient(config: {
     client_id: string;
     scope: string;
     include_granted_scopes: boolean;
-    callback: (response: { access_token?: string; scope?: string }) => void;
+    prompt: string;
+    callback: (response: { access_token?: string; scope?: string; expires_in?: number }) => void;
     error_callback: () => void;
   }): { requestAccessToken(): void };
 };
@@ -43,24 +48,51 @@ export function loadIdentity() {
   return loading;
 }
 
-export function authorize(clientId: string) {
-  return new Promise<string>((resolve, reject) => {
-    const oauth = identity();
-    if (!oauth) return reject(new Error());
-    oauth
-      .initTokenClient({
-        client_id: clientId,
-        scope,
-        include_granted_scopes: false,
-        callback: response => {
-          if (response.access_token && response.scope?.split(' ').includes(scope)) {
-            resolve(response.access_token);
-          } else reject(new Error());
-        },
-        error_callback: () => reject(new Error()),
-      })
-      .requestAccessToken();
+export async function authorize(clientId: string, signal: AbortSignal): Promise<PhotosConnection> {
+  const { token, expiresAt } = await new Promise<Pick<PhotosConnection, 'token' | 'expiresAt'>>(
+    (resolve, reject) => {
+      const oauth = identity();
+      if (!oauth) return reject(new Error());
+      oauth
+        .initTokenClient({
+          client_id: clientId,
+          scope: 'openid email ' + pickerScope,
+          prompt: 'select_account',
+          include_granted_scopes: false,
+          callback: response => {
+            const granted = new Set(response.scope?.split(' '));
+            const lifetime = Number(response.expires_in);
+            if (
+              response.access_token &&
+              granted.has(pickerScope) &&
+              (granted.has(emailScope) || granted.has('email')) &&
+              Number.isFinite(lifetime) &&
+              lifetime > 30
+            ) {
+              resolve({
+                token: response.access_token,
+                expiresAt: Date.now() + (Math.min(lifetime, 3600) - 30) * 1000,
+              });
+            } else reject(new Error());
+          },
+          error_callback: () => reject(new Error()),
+        })
+        .requestAccessToken();
+    }
+  );
+  signal.throwIfAborted();
+  const result = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+    headers: { Authorization: 'Bearer ' + token },
+    credentials: 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
   });
+  if (!result.ok) throw new Error();
+  const { email, email_verified } = await result.json();
+  if (typeof email !== 'string' || !email || email_verified !== true) throw new Error();
+  return { token, email, expiresAt };
 }
 
 type Session = {
@@ -91,6 +123,7 @@ function wait(ms: number, signal: AbortSignal) {
 }
 
 export class PhotoError extends Error {}
+export class PhotosAccessExpired extends PhotoError {}
 
 export async function pickPhoto(token: string, signal: AbortSignal, ready: (url: string) => void) {
   const headers = { Authorization: 'Bearer ' + token };
@@ -107,7 +140,9 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
       ...init,
       signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]),
     });
-    if ([401, 404, 410].includes(response.status))
+    if (response.status === 401 || response.status === 403)
+      throw new PhotosAccessExpired('Google Photos access expired. Please reconnect.');
+    if ([404, 410].includes(response.status))
       throw new PhotoError('Google Photos expired. Please try again.');
     if (response.status === 415)
       throw new PhotoError('Choose a supported photo instead of a video or another file.');

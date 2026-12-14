@@ -87,6 +87,10 @@ own required jobs. `pnpm test:pr` and `pnpm pr:create` remain strict. Do not
 merge with failing or incomplete backend/browser phases. Report baseline
 comparisons and genuine application failures without weakening tests.
 
+`pnpm test:pr:ci` and `pnpm test:pr:checks` together run every `pnpm test:pr`
+phase and may run on different computers. The pair counts as `pnpm test:pr`
+only when both pass on the same commit and base. Report both results.
+
 `dev` merges through a merge queue. Within a minute of `gh pr merge`, confirm
 the PR is queued with
 `gh api graphql -f query='{repository(owner:"Interactive-Buffoonery",name:"organized-glitter-web"){pullRequest(number:N){isInMergeQueue}}}'`.

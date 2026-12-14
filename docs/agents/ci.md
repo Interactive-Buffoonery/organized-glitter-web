@@ -27,6 +27,12 @@ the evidence and mark it blocked; the draft may obtain hosted proof. Backend
 source changes still require running and reporting the local backend profile
 before a draft. `pnpm test:pr` and `pnpm pr:create` remain strict.
 
+`pnpm test:pr:checks` runs the static, unit, React, build and publication
+phases that `pnpm test:pr:ci` leaves out. The two commands together equal
+`pnpm test:pr` when both pass on the same commit and base, so the browser-free
+half can run on a second computer. Its report marks the other phases
+`delegated-to-ci-profile`.
+
 Hosted jobs install Node from `.nvmrc` (24.x), pnpm from `packageManager`
 (11.1.3), and frozen lockfile dependencies with the existing setup action and
 provenance policy. Browser jobs use the official Playwright image resolved by

@@ -1,3 +1,5 @@
+import { mobile, hapticsKey, hapticsEnabled, feedback } from '@/preview/mobile';
+import { Switch } from '@/components/ui/switch';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, Navigate, useLocation } from 'react-router-dom';
@@ -263,6 +265,22 @@ const Profile = () => {
                           current={profileData.palette}
                           focusKey={location.hash === '#color-palette' ? location.key : undefined}
                         />
+                      )}
+                      {mobile && (
+                        <label
+                          htmlFor="haptic-feedback"
+                          className="flex min-h-11 items-center justify-between gap-3 font-semibold"
+                        >
+                          Haptic feedback
+                          <Switch
+                            id="haptic-feedback"
+                            defaultChecked={hapticsEnabled()}
+                            onCheckedChange={checked => {
+                              localStorage.setItem(hapticsKey, checked ? 'on' : 'off');
+                              if (checked) feedback('selection');
+                            }}
+                          />
+                        </label>
                       )}
                       <TimezonePreferences onTimezoneUpdate={handleTimezoneUpdate} />
                     </div>

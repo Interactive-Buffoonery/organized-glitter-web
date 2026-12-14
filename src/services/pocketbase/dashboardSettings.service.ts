@@ -171,6 +171,7 @@ let cachedRow: { session: SessionIdentity; id: string } | undefined;
 function saveSettingsField(
   userId: string,
   field:
+    | 'home_pins'
     | 'navigation_context'
     | 'coloring_navigation_context'
     | 'randomizer_next_up'
@@ -214,6 +215,37 @@ function saveSettingsField(
 }
 
 export class DashboardSettingsService {
+  static async getHomePins(userId: string): Promise<string[]> {
+    const result = await pb.collection('user_dashboard_settings').getList(1, 1, {
+      filter: pb.filter('user = {:userId}', { userId }),
+      fields: 'home_pins',
+      requestKey: null,
+    });
+    const pins: unknown = result.items[0]?.home_pins;
+    if (pins == null) return [];
+    if (!Array.isArray(pins) || !pins.every(key => typeof key === 'string')) {
+      throw new Error('Invalid Home pins');
+    }
+    return [...new Set<string>(pins)];
+  }
+
+  static async saveHomePins(userId: string, previous: string[], next: string[]) {
+    const session = captureSessionIdentity();
+    const current = await this.getHomePins(userId);
+    if (
+      session.accountId !== userId ||
+      !isCurrentSessionIdentity(session) ||
+      JSON.stringify(current) !== JSON.stringify(previous)
+    ) {
+      throw new Error('Home changed. Refresh and try again.');
+    }
+    await saveSettingsField(userId, 'home_pins', next);
+    const saved = await this.getHomePins(userId);
+    if (JSON.stringify(saved) !== JSON.stringify(next))
+      throw new Error('Home pins were not saved.');
+    return saved;
+  }
+
   /**
    * Load the persisted navigation context for a user. Returns `null` when no
    * record exists yet (first dashboard visit) or when the field is empty.

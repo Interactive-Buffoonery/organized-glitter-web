@@ -8,7 +8,7 @@ import type { OverviewCraftFilter, OverviewFeedItem } from '@/services/pocketbas
 
 interface OverviewActivityListProps {
   items: OverviewFeedItem[];
-  hasFeatured?: boolean;
+  hasPins?: boolean;
   activeCraftFilter: OverviewCraftFilter;
   firstProjectCraft?: OverviewCraftFilter;
   isLoading: boolean;
@@ -24,7 +24,7 @@ const EMPTY_COPY: Record<OverviewCraftFilter, string> = {
 
 export function OverviewActivityList({
   items,
-  hasFeatured,
+  hasPins,
   activeCraftFilter,
   firstProjectCraft,
   isLoading,
@@ -89,7 +89,7 @@ export function OverviewActivityList({
     );
   }
 
-  if (!items.length && hasFeatured)
+  if (!items.length && hasPins)
     return <p className="text-muted-foreground py-4">No other projects in progress.</p>;
   if (items.length === 0) {
     return (

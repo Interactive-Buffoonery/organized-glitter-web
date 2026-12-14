@@ -1,6 +1,9 @@
 import { cn } from '@/lib/utils';
 import { QuickLog } from '@/preview/QuickLog';
-import { useState } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { HomeRowActions, type LogMode } from './HomeRowActions';
+import { useRowActions } from '@/features/overview/useHomeActions';
+import { feedback } from '@/preview/mobile';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Image as ImageIcon } from 'lucide-react';
 import { createSearchParams, Link } from 'react-router-dom';
@@ -10,17 +13,77 @@ import type { OverviewFeedItem } from '@/services/pocketbase/overview.service';
 
 interface OverviewActivityRowProps {
   item: OverviewFeedItem;
-  featured?: boolean;
+  rowRef?: Ref<HTMLLIElement>;
+  dragging?: boolean;
+  grip?: ReactNode;
+  order?: string[];
 }
 
-export function OverviewActivityRow({ item, featured }: OverviewActivityRowProps) {
+export function OverviewActivityRow({
+  item,
+  rowRef,
+  dragging,
+  grip,
+  order,
+}: OverviewActivityRowProps) {
   const [loadedThumbnail, setLoadedThumbnail] = useState<string | null>(null);
   const thumbnailReady = Boolean(item.thumbnailUrl && loadedThumbnail === item.thumbnailUrl);
   const isDiamondProject = item.kind === 'diamond-project';
 
+  const { reveal, setReveal } = useRowActions();
+  const revealed = reveal?.key === item.key;
+  const [mode, setMode] = useState<LogMode | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const suppress = useRef(false);
+  const openLog = (next: LogMode) => {
+    setReveal(null);
+    setMode(next);
+  };
   return (
-    <li className="border-border/60 @container/activity flex items-center gap-2 border-b last:border-b-0">
+    <li
+      ref={rowRef}
+      className={cn(
+        'border-border/60 @container/activity flex items-center gap-1 border-b last:border-b-0',
+        dragging && 'bg-card rounded-xl shadow-lg'
+      )}
+      onKeyDown={event => {
+        if (event.key === 'Escape') setReveal(null);
+      }}
+    >
+      {!revealed && grip}
       <Link
+        draggable={false}
+        onPointerDown={event => {
+          suppress.current = false;
+          if (order || !event.isPrimary || event.button !== 0) return;
+          start.current = { x: event.clientX, y: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerCancel={() => {
+          start.current = null;
+        }}
+        onPointerUp={event => {
+          const origin = start.current;
+          start.current = null;
+          if (!origin) return;
+          const dx = event.clientX - origin.x;
+          const dy = event.clientY - origin.y;
+          if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            suppress.current = true;
+            const side = dx > 0 ? 'manage' : 'log';
+            setReveal(revealed ? null : { key: item.key, side });
+            feedback('selection');
+          } else if (reveal) {
+            suppress.current = true;
+            setReveal(null);
+          }
+        }}
+        onClick={event => {
+          if (suppress.current && event.detail !== 0) {
+            event.preventDefault();
+            suppress.current = false;
+          }
+        }}
         to={
           item.kind === 'coloring-page'
             ? {
@@ -29,16 +92,14 @@ export function OverviewActivityRow({ item, featured }: OverviewActivityRowProps
               }
             : item.href
         }
-        className="group hover:bg-background/35 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none @min-[32rem]/activity:gap-3.5"
+        className="group hover:bg-background/35 focus-visible:ring-ring/50 flex min-w-0 flex-1 touch-pan-y touch-pinch-zoom items-center gap-2.5 rounded-lg py-3 transition-colors select-none focus-visible:ring-[3px] focus-visible:outline-none @min-[32rem]/activity:gap-3.5"
         id={`overview-item-${item.key}`}
         state={isDiamondProject ? { from: 'overview' } : undefined}
       >
         <span
           className={cn(
             'bg-muted relative block size-[46px] shrink-0 overflow-hidden rounded-lg',
-            featured
-              ? '@min-[32rem]/activity:h-27 @min-[32rem]/activity:w-36'
-              : '@min-[32rem]/activity:size-18'
+            revealed ? 'max-[360px]:hidden' : '@min-[32rem]/activity:size-18'
           )}
         >
           {!thumbnailReady && (
@@ -72,7 +133,14 @@ export function OverviewActivityRow({ item, featured }: OverviewActivityRowProps
           </span>
         </span>
       </Link>
-      <QuickLog item={item} />
+      <QuickLog
+        item={item}
+        hidden={revealed || !!order}
+        mode={mode}
+        open={() => openLog('log')}
+        close={() => setMode(null)}
+      />
+      <HomeRowActions item={item} order={order} openLog={openLog} />
     </li>
   );
 }

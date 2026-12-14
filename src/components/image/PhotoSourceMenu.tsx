@@ -11,6 +11,7 @@ import { clipboardPhotos, readClipboardPhotos } from '@/utils/image/clipboardPho
 import { GooglePhotosButton, type GooglePhotoBatch } from './GooglePhotosButton';
 
 type Props = {
+  initiallyOpen?: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
   children: ReactElement;
   disabled?: boolean;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function PhotoSourceMenu({
+  initiallyOpen = false,
   inputRef,
   children,
   disabled,
@@ -29,7 +31,7 @@ export function PhotoSourceMenu({
   googleCompression,
   onGooglePhoto,
 }: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [reading, setReading] = useState(false);
   const pending = useRef(false);
   const desktop = window.organizedGlitter?.desktop;

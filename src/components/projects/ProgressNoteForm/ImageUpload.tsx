@@ -12,6 +12,7 @@ interface CompressionProgress {
 }
 
 interface ImageUploadProps {
+  openPhoto?: boolean;
   imageFile: File | null;
   statusText: string | null;
   isCompressing: boolean;
@@ -40,6 +41,7 @@ interface ImageUploadProps {
  * @returns {JSX.Element} The rendered ImageUpload component.
  */
 export const ImageUpload: React.FC<ImageUploadProps> = ({
+  openPhoto,
   imageFile,
   statusText,
   isCompressing,
@@ -87,6 +89,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {!imageFile && (
         <div className="mt-1.5">
           <PhotoSourceMenu
+            initiallyOpen={openPhoto}
             inputRef={inputRef}
             disabled={disabled}
             googleCompression="progress"

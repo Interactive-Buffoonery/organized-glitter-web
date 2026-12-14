@@ -5,37 +5,6 @@ import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 
-function BookPreview() {
-  return (
-    <div className="hero-phone">
-      <i className="hero-volume"></i>
-      <i className="hero-volume"></i>
-      <i className="hero-power"></i>
-      <div className="hero-screen">
-        <svg aria-hidden="true" viewBox="0 0 440 48" fill="white">
-          <rect x="157" y="10" width="126" height="37" rx="18.5" fill="#010102" />
-          <circle cx="263" cy="28" r="7" fill="#101017" />
-          <circle cx="264" cy="26" r="3" fill="#24243a" />
-          <text x="62" y="36" fontFamily="Arial" fontSize="18" fontWeight="700">
-            9:41
-          </text>
-          <path d="M320 35v-4h4v4zm6 0v-7h4v7zm6 0V25h4v10zm6 0V22h4v13z" />
-          <path d="M348 25q10-9 20 0l-3 3q-7-6-14 0zm4 5q6-6 12 0l-3 3q-3-3-6 0zm4 4q2-2 4 0l-2 3z" />
-          <rect x="373" y="23" width="23" height="12" rx="3" fill="none" stroke="white" />
-          <rect x="375" y="25" width="19" height="8" rx="2" />
-          <path d="M398 27v4h1v-4z" />
-        </svg>
-        <img
-          width={440}
-          height={952}
-          src="/images/marketing/contes-de-fees.webp"
-          alt="Contes de fées with two completed coloring pages"
-        />
-      </div>
-    </div>
-  );
-}
-
 export function HomeHero() {
   return (
     <section className="relative z-10 px-5 pt-8 pb-12 md:px-8 md:pt-20 md:pb-16">
@@ -96,7 +65,14 @@ export function HomeHero() {
                 fetchPriority="high"
               />
             </div>
-            <BookPreview />
+            <div className="hero-phone">
+              <img
+                width={440}
+                height={952}
+                src="/images/marketing/contes-de-fees.webp"
+                alt="Contes de fées with two completed coloring pages"
+              />
+            </div>
             <figure className="hero-photo">
               <div className="hero-photo__frame">
                 <img

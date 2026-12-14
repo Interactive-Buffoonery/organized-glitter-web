@@ -125,12 +125,12 @@ const Overview = () => {
     ? getFallbackCraftFilter('all', canUseDiamond, canUseColoring)
     : undefined;
   const { featured, visibleItems } = useMemo(() => {
-    const [featured, ...remaining] = overviewData.items.filter(isVisibleOverviewItem);
-    const filteredItems =
-      visibleCraftFilter === 'all'
-        ? remaining
-        : remaining.filter(item => item.craft === visibleCraftFilter);
-    return { featured, visibleItems: sortOverviewItems(filteredItems, activeSort) };
+    const [featured, ...remaining] = overviewData.items.filter(
+      item =>
+        isVisibleOverviewItem(item) &&
+        (visibleCraftFilter === 'all' || item.craft === visibleCraftFilter)
+    );
+    return { featured, visibleItems: sortOverviewItems(remaining, activeSort) };
   }, [activeSort, overviewData.items, visibleCraftFilter]);
 
   const handleCraftFilterChange = useCallback((nextFilter: OverviewCraftFilter) => {

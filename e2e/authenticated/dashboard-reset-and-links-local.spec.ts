@@ -322,10 +322,13 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 568 });
       await page.goto('/overview');
-      const craft = page
-        .getByRole('group', { name: 'Filter active projects' })
-        .getByRole('button', { name: 'Diamond paintings' });
+      const crafts = page.getByRole('group', { name: 'Filter active projects' });
+      const craft = crafts.getByRole('button', { name: 'Diamond paintings' });
+      const featured = page.locator('[id^="overview-item-"]').first();
+      await crafts.getByRole('button', { name: 'Coloring pages' }).click();
+      await expect(featured).toHaveAttribute('id', /^overview-item-coloring-page-/);
       await craft.click();
+      await expect(featured).toHaveAttribute('id', /^overview-item-diamond-project-/);
       const sort = page.getByRole('button', { name: /^Sort activity by/ });
       await sort.click();
       await page.getByRole('radio', { name: /Name A to Z/ }).click();

@@ -88,9 +88,10 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
   const trigger = (
     <Button
       type="button"
-      variant="outline"
+      variant={isMobile ? 'ghost' : 'outline'}
+      onClick={isMobile ? () => setOpen(true) : undefined}
       size="sm"
-      className="h-10 gap-2 max-lg:ml-auto max-lg:min-h-11 max-lg:gap-1 max-lg:border-0 max-lg:bg-transparent max-lg:px-1 max-lg:font-semibold max-lg:shadow-none pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+      className="h-10 gap-2 max-lg:ml-auto max-lg:min-h-11 max-lg:gap-1 max-lg:px-1 max-lg:font-semibold pointer-coarse:min-h-11 pointer-coarse:min-w-11"
       aria-label={`Sort activity by ${selectedOption.label}`}
     >
       <ArrowUpDown className="hidden size-4 lg:block" aria-hidden="true" />
@@ -102,18 +103,7 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
   if (isMobile) {
     return (
       <>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 gap-2"
-          aria-label={`Sort activity by ${selectedOption.label}`}
-          onClick={() => setOpen(true)}
-        >
-          <ArrowUpDown className="hidden size-4 lg:block" aria-hidden="true" />
-          <span>{selectedOption.label}</span>
-          <ChevronDown className="size-4 opacity-50 lg:hidden" aria-hidden="true" />
-        </Button>
+        {trigger}
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent
             className="max-h-[70dvh] px-4 pb-6"

@@ -1,7 +1,12 @@
 import { matchLibraryKits, type LibraryMatchFields } from '@/utils/csv/csvImport';
 
 import { sha256Bytes } from '../archive/v3/canonical';
-import type { GemsFlowExport, GemsFlowKit } from './reader';
+import type {
+  GemsFlowExport,
+  GemsFlowKit,
+  GemsFlowDrillStock,
+  GemsFlowCustomColor,
+} from './reader';
 
 // Restore receipts are scoped by account, backup and item. Keep this namespace across exports.
 const GEMSFLOW_BACKUP_ID = '6045938d-d146-43d8-a60d-d1b9541bbcbe';
@@ -164,6 +169,7 @@ export interface GemsFlowImportPlan {
   related: Map<string, Related>;
   /** Matches with fields or related records to add. */
   fill: { kit: GemsFlowKit; libraryId: string; patch: GemsFlowFill }[];
+  lists?: (GemsFlowDrillStock | GemsFlowCustomColor)[];
   canImport: boolean;
 }
 

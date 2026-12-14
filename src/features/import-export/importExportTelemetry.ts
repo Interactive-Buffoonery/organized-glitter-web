@@ -53,6 +53,8 @@ export interface ImportExportEventProperties {
   errors?: number;
   skipped?: number;
   imported_photos?: number;
+  custom_colors?: number;
+  spare_drills?: number;
   duration_ms?: number;
   file_size_bucket?: string;
   archive_schema_version?: number;

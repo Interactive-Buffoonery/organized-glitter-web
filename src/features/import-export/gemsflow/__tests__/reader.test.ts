@@ -416,3 +416,12 @@ describe('matchGemsFlowKits', () => {
     ]);
   });
 });
+
+it('keeps a collection with spare drills and no kits without guessing the catalog', async () => {
+  const result = await read({
+    'projects.csv': csv(PROJECT_COLUMNS, []),
+    'drill_stock.csv': csv(['Color Code', 'Round'], [{ 'Color Code': '310', Round: '1' }]),
+  });
+  expect(result.kits).toEqual([]);
+  expect(result.drillStock[0].catalog).toBe('Unspecified');
+});

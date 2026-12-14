@@ -23,6 +23,9 @@ import {
   getDurationMs,
 } from '../importExportTelemetry';
 import { GemsFlowReview } from './GemsFlowReview';
+import { drillLists } from '@/lib/drillLists';
+import { listColors } from '@/services/pocketbase/drillLists.service';
+import { newListEntries } from './listEntries';
 import { groupImports } from './history';
 import { readGemsFlowExport, type GemsFlowExport } from './reader';
 import { GemsFlowPhotoError } from './photos';
@@ -75,6 +78,9 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         setReview(undefined);
         await Promise.allSettled([
           history.refetch(),
+          ...drillLists.map(({ collection }) =>
+            client.invalidateQueries({ queryKey: queryKeys.drillList(accountId, collection) })
+          ),
           ...[
             queryKeys.projects,
             queryKeys.companies,
@@ -102,7 +108,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             parsed.error === 'too_large'
               ? 'This ZIP is too large.'
               : parsed.error === 'empty_export'
-                ? 'No kits found in this export.'
+                ? 'No kits or list entries found in this export.'
                 : 'Choose a GemsFlow collection ZIP.'
           );
           return;
@@ -123,10 +129,28 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           });
         } else {
           const library = await service.library();
-          setReview({ file, data, library });
+          const stock =
+            data.drillStock.length && drillLists.some(l => l.collection === 'spare_drills');
+          const colors =
+            data.customColors.length && drillLists.some(l => l.collection === 'custom_colors');
+          const seen = new Set(
+            stock || colors ? (await service.history()).map(row => row.source) : []
+          );
+          const drillStock = stock
+            ? newListEntries(data.drillStock, await listColors(accountId, 'spare_drills'), seen)
+            : [];
+          const customColors = colors
+            ? newListEntries(data.customColors, await listColors(accountId, 'custom_colors'), seen)
+            : [];
+          service.checkAccount();
+          if (!data.kits.length && !drillStock.length && !customColors.length) {
+            setResult('Nothing new to import.');
+            return;
+          }
+          setReview({ file, data: { ...data, drillStock, customColors }, library });
           captureImportExportEvent(AnalyticsEvent.GEMSFLOW_REVIEWED, {
             source: 'gemsflow',
-            records: data.kits.length,
+            records: data.kits.length + drillStock.length + customColors.length,
             warnings: data.warnings.length,
             file_size_bucket: bucketFileSize(file.size),
           });
@@ -139,20 +163,24 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
   function save(plan: GemsFlowImportPlan) {
     if (!review) return;
     void run(
-      'Importing kits…',
+      'Importing…',
       async () => {
         const startedAt = Date.now();
         captureImportExportEvent(AnalyticsEvent.IMPORT_STARTED, {
           source: 'gemsflow',
-          records: plan.create.length + plan.fill.length,
+          records: plan.create.length + plan.fill.length + (plan.lists?.length ?? 0),
           existing_records: plan.fill.length,
         });
         const r = await importGemsFlow(service, plan, review.file, (n, total) =>
-          setProgress(`Importing kits… ${n} of ${total}`)
+          setProgress(`Importing… ${n} of ${total}`)
         );
         setResult(
           [
-            `${r.created} new · ${r.filled} updated · ${r.uploaded} photos added`,
+            plan.create.length + plan.fill.length > 0 &&
+              `${r.created} new · ${r.filled} updated · ${r.uploaded} photos added`,
+            r.stock && `Spare drill entries added: ${r.stock}.`,
+            r.colors && `Custom colors added: ${r.colors}.`,
+            r.listFailed && `List entries that couldn’t be imported: ${r.listFailed}.`,
             r.pending && `Photos pending: ${r.pending}.`,
             r.already_imported && `Already imported: ${r.already_imported}.`,
             r.failed &&
@@ -164,16 +192,18 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {
           source: 'gemsflow',
           duration_ms: getDurationMs(startedAt),
-          records: r.created + r.filled,
+          records: r.created + r.filled + r.stock + r.colors,
           status: getImportExportStatus({
             success: true,
-            records: r.created + r.filled,
-            errors: r.failed + r.pending,
+            records: r.created + r.filled + r.stock + r.colors,
+            errors: r.failed + r.pending + r.listFailed,
           }),
           created_library_items: r.created,
+          spare_drills: r.stock,
+          custom_colors: r.colors,
           existing_records: r.filled,
           skipped: r.already_imported,
-          errors: r.failed + r.pending,
+          errors: r.failed + r.pending + r.listFailed,
           imported_photos: r.uploaded,
         });
       },
@@ -188,7 +218,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         const r = await undoGemsFlow(service, batch);
         setResult(
           `${r.removed} removed · ${r.restored} restored · ${r.kept} kept` +
-            (r.failed ? ` Couldn’t undo changes to ${r.failed} kits.` : '')
+            (r.failed ? ` Couldn’t undo changes to ${r.failed} items.` : '')
         );
         captureImportExportEvent(AnalyticsEvent.GEMSFLOW_UNDONE, {
           source: 'gemsflow',
@@ -256,8 +286,10 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
                     className="border-border mt-2 flex flex-wrap items-center gap-2 border-t pt-2"
                   >
                     <span className="mr-auto text-sm">
-                      {new Date(row.created.replace(' ', 'T')).toLocaleString()} · {row.kits}{' '}
-                      {row.kits === 1 ? 'kit' : 'kits'}
+                      {new Date(row.created.replace(' ', 'T')).toLocaleString()}
+                      {row.kits > 0 && ` · ${row.kits} ${row.kits === 1 ? 'kit' : 'kits'}`}
+                      {row.stock && ` · Spare drills: ${row.stock}`}
+                      {row.colors && ` · Custom colors: ${row.colors}`}
                     </span>
                     {row.pending > 0 && (
                       <Button
@@ -292,8 +324,9 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         <AlertDialogContent>
           <AlertDialogTitle>Undo this import?</AlertDialogTitle>
           <AlertDialogDescription>
-            New kits will be removed and matches restored. Kits you’ve edited since importing will
-            stay as they are. Companies, artists and tags will stay in your lists.
+            New kits and imported list entries will be removed and matches restored. Anything you’ve
+            edited since importing will stay as it is. Companies, artists and tags will stay in your
+            lists.
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel type="button">Cancel</AlertDialogCancel>

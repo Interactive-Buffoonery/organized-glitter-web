@@ -496,7 +496,6 @@ export async function readGemsFlowExport(
     kitsById.set(sourceId, kit);
     result.kits.push(kit);
   }
-  if (!result.kits.length) return { ok: false, error: 'empty_export' };
 
   const kitFor = (sourceId: string | undefined, name: string, line: number) => {
     const kit = sourceId === undefined ? undefined : kitsById.get(sourceId);
@@ -531,6 +530,8 @@ export async function readGemsFlowExport(
 
   await readPhotos(reader, result, kitFor);
   await readColors(reader, result, kitFor);
+  if (!result.kits.length && !result.drillStock.length && !result.customColors.length)
+    return { ok: false, error: 'empty_export' };
   return { ok: true, export: result };
 }
 
@@ -713,7 +714,7 @@ async function readColors(reader: Reader, result: GemsFlowExport, kitFor: KitLoo
       reader.warn('invalid_row', file, line, 'Color Code');
       continue;
     }
-    const catalog = clean(row.Catalog) ?? '';
+    const catalog = clean(row.Catalog) ?? 'Unspecified';
     const amounts = Object.fromEntries(
       Object.entries(STOCK_COLUMNS).map(([key, column]) => [
         key,

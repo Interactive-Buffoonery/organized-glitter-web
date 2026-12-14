@@ -59,6 +59,12 @@ for (const craft of ['diamond', 'coloring'] as const) {
       await page.goto(`/dashboard?${coloring ? 'craft=coloring&' : ''}sort=${sortField}&dir=asc`);
       await expect(search).toBeVisible();
       checkingInteractions = true;
+      if (!coloring && mobile) {
+        await search.fill('L');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await expect(search).toHaveValue('L');
+        await page.setViewportSize({ width, height: 900 });
+      }
       await search.fill(term);
       await expect(page).toHaveURL(new RegExp(`[?&]${coloring ? 'q' : 'search'}=`));
       await expect(page.getByRole('button', { name: /^Clear filters$/i })).toHaveCount(0);

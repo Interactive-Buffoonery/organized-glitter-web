@@ -176,7 +176,60 @@ html[data-palette] .site-header-safe-area[data-scrolled='false'],
 html[data-palette] .site-header-safe-area[data-scrolled='false'] + main .palette-sticky-row {
   background-color: transparent;
   border-color: transparent;
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* One backdrop spans the navigation and detail actions. Keep the compacted
+   space in the document so crossing the scroll threshold doesn't move content. */
+.site-header-safe-area[data-scrolled='true']:has(+ main .detail-toolbar):not(
+    :has(+ main .preview-project-pane)
+  ) {
+  background-color: transparent;
+  border-color: transparent;
+
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+
+  @media (width >= 40rem) {
+    border-bottom-width: 0;
+  }
+
+  > .container {
+    padding-bottom: 0.25rem;
+  }
+
+  + main .detail-toolbar {
+    --detail-tint: 0.4;
+
+    :where(.dark) & {
+      --detail-tint: 0.6;
+    }
+
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      --detail-tint: 1;
+    }
+
+    margin-bottom: 1.25rem;
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+
+    > :first-child {
+      padding-top: 0.25rem;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: calc(-1 * var(--site-header-total-height)) 0 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: hsl(var(--background) / var(--detail-tint));
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+    }
+  }
 }
 
 html[data-palette] .palette-selected {

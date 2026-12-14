@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 /**
  * Modern projects service with structured filters and performance optimizations
  * @author @serabi
@@ -96,6 +97,23 @@ const DASHBOARD_PROJECT_FIELDS = [
   'width',
   'width_has_value',
   'height',
+  ...(betaFeature('og-kit-time') ? ['total_minutes'] : []),
+  ...(betaFeature('og-kit-details')
+    ? [
+        'rating',
+        'outcome',
+        'drill_coverage',
+        'price',
+        'shipping_cost',
+        'tax',
+        'total_paid',
+        'price_has_value',
+        'shipping_cost_has_value',
+        'tax_has_value',
+        'total_paid_has_value',
+        'currency',
+      ]
+    : []),
   'total_diamonds',
   'color_count',
   'general_notes',

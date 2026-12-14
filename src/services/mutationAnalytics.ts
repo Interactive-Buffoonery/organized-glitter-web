@@ -12,6 +12,12 @@ const albumOperations = {
 // Mutation variables contain files, notes and record IDs. Only return fixed values.
 export function mutationDetails(label: string, variables: unknown, meta?: Record<string, unknown>) {
   if (!variables || typeof variables !== 'object') return;
+  if (label === 'kit_time' && 'action' in variables) {
+    const action = variables.action;
+    if (action === 'add' || action === 'edit' || action === 'delete') {
+      return { operation: action };
+    }
+  }
   if (label === 'project_cover_album' && 'type' in variables) {
     const type = variables.type;
     if (typeof type === 'string' && Object.hasOwn(albumOperations, type)) {

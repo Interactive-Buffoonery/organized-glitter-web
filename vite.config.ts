@@ -1,8 +1,8 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type UserConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { searchForWorkspaceRoot } from 'vite';
-import { googlePhotosClientId, isBetaSite } from './src/lib/betaSite';
+import { betaKeys, betaFeatureKeys, googlePhotosClientId, isBetaSite } from './src/lib/betaSite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js';
 import path from 'node:path';
@@ -111,7 +111,33 @@ function deploymentOutput(env: Record<string, string>, betaSite: boolean): Plugi
   };
 }
 
-export default defineConfig(({ mode }) => {
+async function loadBetaFeatures(token?: string) {
+  if (!token) {
+    console.warn('Beta features disabled. No public PostHog project key.');
+    return [];
+  }
+  try {
+    const response = await fetch('https://us.i.posthog.com/flags/?v=2', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: token,
+        distinct_id: 'organized-glitter-web-beta-build',
+        person_properties: { og_release_channel: 'beta' },
+        flag_keys_to_evaluate: betaKeys,
+      }),
+    });
+    if (!response.ok) throw new Error('Flag lookup failed');
+    return betaFeatureKeys(await response.json());
+  } catch {
+    console.warn('Beta features disabled. PostHog flag lookup failed.');
+    return [];
+  }
+}
+
+export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   const isProduction = mode === 'production';
   const projectRoot = fileURLToPath(new URL('.', import.meta.url));
   const worktreeParent = path.dirname(projectRoot);
@@ -121,6 +147,10 @@ export default defineConfig(({ mode }) => {
   const betaSite = isBetaSite(env.VITE_DEPLOYMENT_ENVIRONMENT, env.VITE_APP_URL);
   if (isProduction && !env.VITE_POCKETBASE_URL)
     throw new Error('VITE_POCKETBASE_URL is required for production builds');
+
+  const features =
+    betaSite && command === 'build' ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY) : [];
+  if (betaSite && command === 'build') console.info('Enabled beta features', features);
 
   const resolvedBuildIdFromEnv =
     process.env.GITHUB_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || process.env.VITE_APP_VERSION;
@@ -142,6 +172,7 @@ export default defineConfig(({ mode }) => {
     base: '/', // Ensure all assets load from root path
     define: {
       'import.meta.env.OG_BLOG_ENABLED': JSON.stringify(String(env.BLOG_ENABLED === 'true')),
+      'import.meta.env.OG_BETA_FEATURES': JSON.stringify(features.join(',')),
       'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),
       __APP_BUILD_ID__: JSON.stringify(buildId),
       __APP_TEST_ENV__: JSON.stringify(process.env.APP_TEST_ENV || ''),

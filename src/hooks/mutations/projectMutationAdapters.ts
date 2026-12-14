@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import type { ProjectUpdateData } from '@/types/file-upload';
 import { formatDateForStorage } from '@/utils/date/dateFormatting';
 import { resolveCompanyAndArtistIds } from '@/utils/project/field-mapping';
@@ -15,6 +16,26 @@ const appendIfPresent = (
   formData.append(key, String(value));
 };
 
+function writeKitDetails(form: FormData, input: CreateProjectInput | UpdateProjectInput) {
+  if (!betaFeature('og-kit-details')) return;
+  const amounts = {
+    price: input.price,
+    shipping_cost: input.shippingCost,
+    tax: input.tax,
+    total_paid: input.totalPaid,
+  };
+  for (const [key, amount] of Object.entries(amounts)) {
+    if (amount === undefined) continue;
+    form.set(key, amount === null ? '' : String(amount));
+    form.set(key + '_has_value', String(amount !== null));
+  }
+  if (input.currency !== undefined) form.set('currency', input.currency ?? '');
+  if (input.rating !== undefined)
+    form.set('rating', input.rating == null ? '' : String(input.rating));
+  if (input.outcome !== undefined) form.set('outcome', input.outcome ?? '');
+  if (input.drillCoverage !== undefined) form.set('drill_coverage', input.drillCoverage ?? '');
+}
+
 export const buildCreateProjectFormData = async (input: CreateProjectInput): Promise<FormData> => {
   const { companyId, artistId } = await resolveCompanyAndArtistIds(
     input.companyName ?? undefined,
@@ -24,6 +45,7 @@ export const buildCreateProjectFormData = async (input: CreateProjectInput): Pro
 
   const formData = new FormData();
 
+  writeKitDetails(formData, input);
   appendIfPresent(formData, 'title', input.title);
   appendIfPresent(formData, 'user', input.userId);
   appendIfPresent(formData, 'status', input.status ?? 'wishlist');
@@ -108,6 +130,8 @@ export const buildUpdateProjectFormData = async (
     input.imageFile ?? undefined,
     input.imageRemoved
   );
+
+  writeKitDetails(formData, input);
 
   // Project updates use one tri-state contract: undefined omits the field, null
   // clears it, and a concrete value replaces it. PocketBase receives clears as

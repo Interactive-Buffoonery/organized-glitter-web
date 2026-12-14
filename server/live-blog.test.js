@@ -36,7 +36,7 @@ it('serves new posts across the archive, direct links and feeds without a build'
     const sitemap = await serve(request('/sitemap.xml'));
     expect(await sitemap.text()).toContain('https://site.example.test/about');
     const closed = await serve(
-      request('/api/blog/comments?post=101', {
+      request('/api/blog/comments?post=102', {
         method: 'POST',
         headers: { origin: site, 'content-type': 'application/json' },
       })

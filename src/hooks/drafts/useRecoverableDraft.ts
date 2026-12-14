@@ -66,6 +66,7 @@ export function useRecoverableDraft<T>({
     values: T;
     baselineUpdatedAt?: string;
     dirty: boolean;
+    checkpointed?: boolean;
   } | null>(null);
   const retired = useRef(false);
   const ownsDraft = useRef(false);
@@ -82,7 +83,9 @@ export function useRecoverableDraft<T>({
   const flush = useCallback(() => {
     cancelTimer();
     const pending = latest.current;
-    if (!pending || retired.current) return;
+    // A second composer can restore, change or save this draft before pagehide.
+    // Only write an edit once, so closing the first composer cannot undo that work.
+    if (!pending || retired.current || pending.checkpointed) return;
     if (!pending.dirty && !ownsDraft.current) return;
     const ok = pending.dirty
       ? writeFormDraft(
@@ -92,7 +95,10 @@ export function useRecoverableDraft<T>({
           pending.baselineUpdatedAt
         )
       : removeFormDraft(pending.identity);
-    if (ok) ownsDraft.current = pending.dirty;
+    if (ok) {
+      ownsDraft.current = pending.dirty;
+      pending.checkpointed = true;
+    }
     if (!ok) setStorageFailed(true);
   }, [cancelTimer]);
 
@@ -201,24 +207,21 @@ export function useRecoverableDraft<T>({
     discard();
   }, [discard]);
 
-  const saved = useCallback(
-    (options?: { keepEditing: boolean }) => {
-      retired.current = !options?.keepEditing;
-      latest.current = null;
-      ownsDraft.current = false;
-      cancelTimer();
-      if (identity && !removeFormDraft(identity)) {
-        setStorageFailed(true);
-        notify({
-          kind: 'warning',
-          title: 'Saved, but local draft remains',
-          description:
-            'Saved to your account, but the old draft could not be cleared from this device. Check your library before using it.',
-        });
-      }
-    },
-    [identity, cancelTimer]
-  );
+  const saved = useCallback(() => {
+    retired.current = true;
+    latest.current = null;
+    ownsDraft.current = false;
+    cancelTimer();
+    if (identity && !removeFormDraft(identity)) {
+      setStorageFailed(true);
+      notify({
+        kind: 'warning',
+        title: 'Saved, but local draft remains',
+        description:
+          'Saved to your account, but the old draft could not be cleared from this device. Check your library before using it.',
+      });
+    }
+  }, [identity, cancelTimer]);
 
   return {
     pending,

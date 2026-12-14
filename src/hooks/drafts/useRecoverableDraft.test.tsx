@@ -134,3 +134,52 @@ it('holds automatic reloads until the last unfinished form is closed', async () 
   expect(reloads).toBe(1);
   vi.useRealTimers();
 });
+
+it('does not resurrect a note saved from another composer for the same kit', async () => {
+  const { default: ProgressNoteForm } = await import('@/components/projects/ProgressNoteForm');
+  const composer = (
+    <ProgressNoteForm
+      target={{ kind: 'diamond-project', id: 'kit-a' }}
+      variant="composer"
+      onSubmit={async () => true}
+    />
+  );
+  const first = render(composer);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Halfway' } });
+  const second = render(composer);
+  fireEvent.click(screen.getByRole('button', { name: 'Restore draft' }));
+  fireEvent.change(screen.getAllByRole('textbox')[1], { target: { value: 'Finished' } });
+  await act(async () => {
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[1]);
+  });
+  second.unmount();
+  first.unmount();
+  render(composer);
+  expect(screen.queryByRole('button', { name: 'Restore draft' })).toBeNull();
+});
+
+it('starts clean after saving a progress note across midnight', async () => {
+  const { default: ProgressNoteForm } = await import('@/components/projects/ProgressNoteForm');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date('2026-01-01T15:00:00Z'));
+    const composer = (
+      <ProgressNoteForm
+        target={{ kind: 'coloring-page', id: 'page-a' }}
+        variant="coloring-composer"
+        onSubmit={async () => true}
+      />
+    );
+    const view = render(composer);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Finished' } });
+    vi.setSystemTime(new Date('2026-01-02T15:00:00Z'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    view.unmount();
+    render(composer);
+    expect(screen.queryByRole('button', { name: 'Restore draft' })).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});

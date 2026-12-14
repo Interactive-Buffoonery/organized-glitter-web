@@ -45,8 +45,17 @@ function isNewNoteDraft(value: unknown): value is NewNoteDraft {
 function ProgressNoteForm(props: NewNoteProps) {
   const { user } = useAuth();
   const { kind, id } = props.target;
+  const [saves, setSaves] = useState(0);
   return (
-    <NoteEditor key={JSON.stringify([user?.id, kind, id])} {...props} ownerAccountId={user?.id} />
+    <NoteEditor
+      key={JSON.stringify([user?.id, kind, id, saves])}
+      {...props}
+      ownerAccountId={user?.id}
+      onSuccess={() => {
+        setSaves(count => count + 1);
+        props.onSuccess?.();
+      }}
+    />
   );
 }
 
@@ -86,8 +95,7 @@ const NoteEditor = ({
   } = useProgressNoteForm({
     onSubmit,
     onSuccess: () => {
-      setNeedsPhoto(false);
-      draft.saved({ keepEditing: true });
+      draft.saved();
       onSuccess?.();
     },
     disabled,

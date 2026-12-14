@@ -21,16 +21,30 @@ if (env.BLOG_ENABLED === 'true') {
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
-  const { posts } = JSON.parse(
+  const { pages } = JSON.parse(
     await readFile(path.join(root, 'blog/.generated/posts.json'), 'utf8')
   );
   const config = {
     api: env.WORDPRESS_API_URL ? wordpressApiUrl(env.WORDPRESS_API_URL).href : null,
     contact: optionalServiceUrl(env.WORDPRESS_CONTACT_URL),
     backend: optionalServiceUrl(env.VITE_POCKETBASE_URL),
-    posts: posts.map(post => post.id),
-    open: posts.filter(post => post.commentsOpen).map(post => post.id),
   };
+  if (config.api) {
+    config.site = new URL(env.VITE_APP_URL || 'http://localhost:3000').origin;
+    config.appSitemap = await readFile(path.join(root, 'dist/sitemap.xml'), 'utf8');
+    config.pages = pages
+      .filter(page => page.slug !== 'subscription-confirmed')
+      .map(page => page.url);
+    config.views = {};
+    const blogRoot = path.join(root, 'blog/dist/updates');
+    config.notFound = await readFile(path.join(blogRoot, '404.html'), 'utf8');
+    for (const view of ['index', 'archive', 'open', 'closed']) {
+      config.views[view] = await readFile(
+        path.join(blogRoot, 'runtime', view, 'index.html'),
+        'utf8'
+      );
+    }
+  }
   await writeFile(path.join(root, 'dist/blog-config.json'), JSON.stringify(config));
   await assembleBlog({
     appDist: path.join(root, 'dist'),

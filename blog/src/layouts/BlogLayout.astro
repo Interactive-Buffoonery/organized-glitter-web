@@ -1,6 +1,7 @@
 ---
 import { readFileSync } from 'node:fs';
 import '../styles/blog.css';
+import initialAppearance from '../../../scripts/initial-appearance.js?raw';
 import { siteOrigin } from '../lib/deployment.mjs';
 import { injectAppIconLinks } from '../../../scripts/app-icon-links.mjs';
 
@@ -58,6 +59,7 @@ const year = new Date().getFullYear();
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f8e8f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#151533" media="(prefers-color-scheme: dark)" />
+    <script is:inline set:html={initialAppearance}></script>
     <script is:inline src="/updates/theme.js"></script>
     <title>{betaSite ? `Beta · ${pageTitle}` : pageTitle}</title>
     <meta name="description" content={description} />

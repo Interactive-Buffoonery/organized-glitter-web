@@ -108,7 +108,8 @@ for (const craft of ['diamond', 'coloring'] as const) {
 for (const path of ['/dashboard', '/projects/new']) {
   test(`explains a disabled coloring tracker at ${path}`, async ({ page }) => {
     if (path === '/projects/new') await page.setViewportSize({ width: 390, height: 844 });
-    await page.route('**/api/collections/user_dashboard_settings/records?*', async route => {
+    const settingsList = /\/api\/collections\/user_dashboard_settings\/records\?/;
+    await page.route(settingsList, async route => {
       const response = await route.fetch();
       const data = await response.json();
       for (const item of data.items ?? []) {
@@ -117,7 +118,13 @@ for (const path of ['/dashboard', '/projects/new']) {
       await route.fulfill({ response, json: data });
     });
 
-    await page.goto(`${path}?craft=coloring`);
+    const [settings] = await Promise.all([
+      page.waitForResponse(
+        response => response.request().method() === 'GET' && settingsList.test(response.url())
+      ),
+      page.goto(`${path}?craft=coloring`),
+    ]);
+    expect(settings.ok()).toBe(true);
     const notice = page.getByRole('status').filter({ hasText: 'The coloring tracker is off.' });
     await expect(notice).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${path}\\?craft=coloring$`));

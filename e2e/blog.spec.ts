@@ -186,32 +186,39 @@ async function saveBlogSession(page: Page, expired = false, themePreference = 'l
 
 test.describe('signed-in blog navigation', () => {
   test('uses shared logout and returns to guest navigation', async ({ page, isMobile }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
     await saveBlogSession(page);
     await page.route('**/login', route =>
       route.fulfill({ contentType: 'text/html', body: '<h1>Login destination</h1>' })
     );
+    await page.route('**/updates/navigation.js*', route => route.abort(), { times: 1 });
     await page.goto('/updates/');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
+    await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
     await page.goto('/contact');
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'pool-party');
     await page
       .getByRole('button', { name: isMobile ? 'Open account menu' : 'Account menu', exact: true })
       .click();
+    const root = page.locator('html');
+    await expect(root).toHaveAttribute('data-theme', 'light');
     await page.getByRole(isMobile ? 'button' : 'menuitem', { name: 'Logout', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Login destination' })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
     await page.goto('/updates/');
     await expect(page.getByRole('link', { name: 'Login', exact: true })).toBeVisible();
-    await expect(page.locator('html')).not.toHaveAttribute('data-palette');
     await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toHaveCount(0);
     await expect(page.getByRole('contentinfo')).toBeVisible();
+    await expect(root).toHaveAttribute('data-palette', 'lilac-dusk');
+    await expect(root).toHaveAttribute('data-theme', 'dark');
   });
 
   test('keeps guest navigation for an expired session', async ({ page }) => {
     await saveBlogSession(page, true);
     await page.goto('/updates/');
     await expect(page.getByRole('link', { name: 'Login', exact: true })).toBeVisible();
-    await expect(page.locator('html')).not.toHaveAttribute('data-palette');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'lilac-dusk');
     await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toHaveCount(0);
   });

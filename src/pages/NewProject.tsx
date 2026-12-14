@@ -490,9 +490,6 @@ const NewProject = () => {
             <h1 className="text-foreground mt-3 truncate text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
               {formData.title?.trim() || 'New project'}
             </h1>
-            <p className="text-muted-foreground mt-1.5 text-sm">
-              Fill in what you know. You can always come back to add more.
-            </p>
           </div>
         </div>
 

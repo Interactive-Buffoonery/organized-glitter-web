@@ -28,6 +28,7 @@
     });
     import(script.dataset.entry)
       .then(function () {
+        if (login) login.hidden = true;
         loaded = true;
         loading = false;
       })

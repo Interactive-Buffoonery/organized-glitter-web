@@ -1,5 +1,46 @@
+export function sparkleReceipt(post: string, browser: Pick<Window, 'localStorage'> = window) {
+  const key = 'og-sparkle:' + post;
+  let saved: string | null = null;
+  let memoryOnly = false;
+
+  function read() {
+    if (!memoryOnly) {
+      try {
+        saved = browser.localStorage.getItem(key);
+      } catch {
+        memoryOnly = true;
+      }
+    }
+    return saved;
+  }
+
+  function save(receipt: string, active: boolean) {
+    saved = (active ? 'yes:' : 'no:') + receipt;
+    if (memoryOnly) return;
+    try {
+      browser.localStorage.setItem(key, saved);
+    } catch {
+      memoryOnly = true;
+    }
+  }
+
+  return {
+    get active() {
+      return read()?.startsWith('yes:') ?? false;
+    },
+    getOrCreate() {
+      const existing = read()?.split(':')[1];
+      if (existing) return existing;
+      const receipt = crypto.randomUUID().replaceAll('-', '');
+      save(receipt, false);
+      return receipt;
+    },
+    save,
+  };
+}
+
 async function initSparkle(root: HTMLElement) {
-  const key = 'og-sparkle:' + root.dataset.sparkle;
+  const reaction = sparkleReceipt(root.dataset.sparkle!);
   const endpoint = root.dataset.endpoint!;
   const button = root.querySelector('button')!;
   const label = root.querySelector('[data-action]')!;
@@ -32,7 +73,7 @@ async function initSparkle(root: HTMLElement) {
 
   try {
     const count = await request();
-    display(count, localStorage.getItem(key)?.startsWith('yes:') ?? false);
+    display(count, reaction.active);
     root.hidden = false;
   } catch {
     return;
@@ -43,12 +84,10 @@ async function initSparkle(root: HTMLElement) {
     button.disabled = true;
     status.textContent = '';
     try {
-      const saved = localStorage.getItem(key);
       const active = button.getAttribute('aria-pressed') !== 'true';
-      const receipt = saved?.split(':')[1] || crypto.randomUUID().replaceAll('-', '');
-      if (!saved) localStorage.setItem(key, 'no:' + receipt);
+      const receipt = reaction.getOrCreate();
       const count = await request({ receipt, active });
-      localStorage.setItem(key, (active ? 'yes:' : 'no:') + receipt);
+      reaction.save(receipt, active);
       display(count, active);
     } catch {
       status.textContent = 'Couldn’t save your like. Please try again.';

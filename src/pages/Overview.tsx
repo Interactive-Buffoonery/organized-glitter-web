@@ -222,7 +222,7 @@ const Overview = () => {
           <div className="mt-5 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
             <div className="min-w-0">
               {featured && (
-                <ul className="mb-6">
+                <ul className="border-border/60 mb-4 border-b">
                   <OverviewActivityRow key={featured.key} item={featured} featured />
                 </ul>
               )}

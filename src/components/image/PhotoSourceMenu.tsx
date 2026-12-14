@@ -8,13 +8,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { notifyError } from '@/lib/notifications/notify';
 import { clipboardPhotos, readClipboardPhotos } from '@/utils/image/clipboardPhotos';
-import { GooglePhotosButton } from './GooglePhotosButton';
+import { GooglePhotosButton, type GooglePhotoBatch } from './GooglePhotosButton';
 
 type Props = {
   inputRef: RefObject<HTMLInputElement | null>;
   children: ReactElement;
   disabled?: boolean;
   multiple?: boolean;
+  googleBatch?: GooglePhotoBatch;
   googleCompression?: 'progress' | 'cover';
   onGooglePhoto?: (file: File) => void;
 };
@@ -24,6 +25,7 @@ export function PhotoSourceMenu({
   children,
   disabled,
   multiple,
+  googleBatch,
   googleCompression,
   onGooglePhoto,
 }: Props) {
@@ -130,10 +132,11 @@ export function PhotoSourceMenu({
     );
   }
 
-  if (desktop || (multiple && !onGooglePhoto)) return menu();
+  if (desktop || (multiple && !onGooglePhoto && !googleBatch)) return menu();
   return (
     <GooglePhotosButton
       disabled={disabled || reading}
+      batch={googleBatch}
       compression={googleCompression}
       onPhoto={file => {
         const input = inputRef.current;

@@ -79,8 +79,8 @@ export function OverviewRightRail({
         to="/profile?tab=data"
         className="text-foreground hover:text-primary border-border/60 mt-5 flex min-h-11 items-center justify-between gap-4 border-t pt-4 text-sm font-medium"
       >
-        Import content
-        <ChevronRight aria-hidden="true" className="size-4" />
+        Import content from other apps and spreadsheets
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
       </Link>
 
       <div className="border-border/60 mt-7 border-t pt-6">

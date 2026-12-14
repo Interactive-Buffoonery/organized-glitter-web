@@ -1,3 +1,4 @@
+import { CompactHomeLink } from '@/components/layout/CompactHomeLink';
 import { mobile } from '@/preview/mobile';
 import { memo, useMemo } from 'react';
 import { LatestUpdates } from './LatestUpdates';
@@ -36,9 +37,10 @@ function WelcomeSectionComponent({
   );
 
   return (
-    <header className="flex flex-wrap items-center gap-3 sm:gap-5">
+    <header className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-5">
+      <CompactHomeLink />
       <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
-        <h1 className="font-handwritten text-foreground text-3xl leading-tight tracking-tight md:text-4xl">
+        <h1 className="font-handwritten text-foreground text-[clamp(1.35rem,6.5vw,1.875rem)] leading-tight tracking-tight md:text-4xl">
           Welcome back,{' '}
           {isLoadingProfile ? (
             <Skeleton className="inline-block h-9 w-32 align-middle" />

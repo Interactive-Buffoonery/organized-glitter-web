@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, ChevronDown } from 'lucide-react';
 import { usePostHog } from '@posthog/react';
 
 import { Button } from '@/components/ui/button';
@@ -90,11 +90,12 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
       type="button"
       variant="outline"
       size="sm"
-      className="h-10 gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+      className="h-10 gap-2 max-lg:ml-auto max-lg:min-h-11 max-lg:gap-1 max-lg:border-0 max-lg:bg-transparent max-lg:px-1 max-lg:font-semibold max-lg:shadow-none pointer-coarse:min-h-11 pointer-coarse:min-w-11"
       aria-label={`Sort activity by ${selectedOption.label}`}
     >
-      <ArrowUpDown className="size-4" aria-hidden="true" />
+      <ArrowUpDown className="hidden size-4 lg:block" aria-hidden="true" />
       <span>{selectedOption.label}</span>
+      <ChevronDown className="size-4 opacity-50 lg:hidden" aria-hidden="true" />
     </Button>
   );
 
@@ -109,8 +110,9 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
           aria-label={`Sort activity by ${selectedOption.label}`}
           onClick={() => setOpen(true)}
         >
-          <ArrowUpDown className="size-4" aria-hidden="true" />
+          <ArrowUpDown className="hidden size-4 lg:block" aria-hidden="true" />
           <span>{selectedOption.label}</span>
+          <ChevronDown className="size-4 opacity-50 lg:hidden" aria-hidden="true" />
         </Button>
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent

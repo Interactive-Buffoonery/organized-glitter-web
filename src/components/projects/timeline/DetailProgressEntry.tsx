@@ -67,7 +67,7 @@ export function DetailProgressEntry({
       {parsedDate ? (
         <time
           dateTime={formatLocalDate(parsedDate, 'yyyy-MM-dd')}
-          className="top-[calc(var(--site-header-total-height,76px)+1rem)] flex items-baseline gap-2 max-sm:self-center sm:sticky sm:flex-col sm:gap-1"
+          className="top-[calc(var(--site-header-total-height,76px)+5.5rem)] flex items-baseline gap-2 max-sm:self-center sm:sticky sm:flex-col sm:gap-1"
         >
           <span className="sr-only">{date}</span>
           <span

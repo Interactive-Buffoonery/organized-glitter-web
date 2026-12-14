@@ -126,8 +126,13 @@ function wait(ms: number, signal: AbortSignal) {
 export class PhotoError extends Error {}
 export class PhotosAccessExpired extends PhotoError {}
 
-export async function pickPhoto(token: string, signal: AbortSignal, ready: (url: string) => void) {
-  return (await pickPhotos(token, signal, ready, 1)).photos[0];
+export async function pickPhoto(
+  token: string,
+  signal: AbortSignal,
+  ready: (url: string) => void,
+  progress?: (count: number) => void
+) {
+  return (await pickPhotos(token, signal, ready, 1, progress)).photos[0];
 }
 
 export async function pickPhotos(

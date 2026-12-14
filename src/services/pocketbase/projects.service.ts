@@ -689,13 +689,17 @@ export class ProjectsService {
     }, 'Projects.getInProgress');
   }
 
-  /** Get all projects for a user (for export), with all relationships resolved */
-  async getAllForUser(userId: string): Promise<Project[]> {
+  async getAllForUser(
+    userId: string,
+    purpose: 'export' | 'photo-import' = 'export'
+  ): Promise<Project[]> {
     return ErrorHandler.handleAsync(async () => {
       const records = await pb.collection('projects').getFullList<ProjectsResponse>({
         filter: pb.filter('user = {:userId}', { userId }),
         sort: '-updated',
-        expand: 'company,artist,project_tags_via_project.tag',
+        ...(purpose === 'photo-import'
+          ? { fields: 'id,user,title,status,image,created,updated' }
+          : { expand: 'company,artist,project_tags_via_project.tag' }),
       });
       return records.map(r => toExpandedProject(r));
     }, 'Projects.getAllForUser');

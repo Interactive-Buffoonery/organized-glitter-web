@@ -5,7 +5,7 @@ import type {
   BulkPhotoManifestEntry,
   BulkPhotoReviewRow,
 } from '@/features/import-export/bulk-photos/types';
-import { matchPhotoFile } from '@/features/import-export/bulk-photos/matchingRules';
+import { indexPhotoIds, matchPhotoFile } from '@/features/import-export/bulk-photos/matchingRules';
 import {
   manifestPathBasename,
   validateUniqueManifestPaths,
@@ -60,8 +60,9 @@ export function analyzePhotoFiles(
     imageFiles.map(({ resolvedPath }) => resolvedPath)
   );
 
+  const ids = indexPhotoIds(library);
   return imageFiles.map(({ file, resolvedPath }, index) => {
-    const match = matchPhotoFile(resolvedPath, library, manifests, ambiguousBasenames);
+    const match = matchPhotoFile(resolvedPath, library, manifests, ambiguousBasenames, ids);
     const row: BulkPhotoReviewRow = {
       id: `${index}-${resolvedPath}`,
       file,

@@ -1,3 +1,4 @@
+import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import type { ChangeEvent } from 'react';
 import { Scissors, X } from 'lucide-react';
@@ -87,6 +88,10 @@ export function ColoringBookCoverPanel({
             className="aspect-[3/4] px-4"
           />
         )}
+        <GooglePhotosButton
+          disabled={isSubmitting || cropLoading}
+          onPhoto={file => dispatchSyntheticChange(file, onFileChange)}
+        />
         <Input
           id="coloring-cover"
           type="file"

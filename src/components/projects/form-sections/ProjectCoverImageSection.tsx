@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react';
+import { GooglePhotosButton } from '@/components/image/GooglePhotosButton';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
 import { PROJECT_IMAGE_CROP_PRESETS } from '@/utils/image/imagePolicy';
 import { ProjectImageDropzone } from './ProjectImageDropzone';
@@ -12,6 +13,7 @@ interface ProjectCoverImageSectionProps {
   selectedFileName?: string;
   cropFile: File | null;
   isCropDialogOpen: boolean;
+  onPhoto: (file: File) => void;
   onImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onImageRemove: (event: React.MouseEvent<HTMLElement>) => void;
   onCropImage: () => void;
@@ -28,6 +30,7 @@ export const ProjectCoverImageSection = ({
   selectedFileName,
   cropFile,
   isCropDialogOpen,
+  onPhoto,
   onImageChange,
   onImageRemove,
   onCropImage,
@@ -47,6 +50,7 @@ export const ProjectCoverImageSection = ({
       onCropImage={onCropImage}
     />
 
+    <GooglePhotosButton disabled={isUploading || cropDisabled} onPhoto={onPhoto} />
     <ImageCropDialog
       open={isCropDialogOpen}
       file={cropFile}

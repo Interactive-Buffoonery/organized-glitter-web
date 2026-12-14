@@ -1,8 +1,10 @@
+import { googlePhoto } from '../server/google-photo.js';
 import { blogRequest } from '../server/blog.js';
 import { proxyPosthog } from './posthog.js';
 import { isKnownAppRoute, isStaticFileRequest } from '../server/app-route-policy.js';
 import {
   BLOG_CONFIG,
+  GOOGLE_PHOTOS_ENABLED,
   APP_SHELL_HTML,
   HTML_SECURITY_HEADERS,
   LANDING_HTML,
@@ -20,6 +22,9 @@ export default {
       return proxyPosthog(request, env);
     }
 
+    if (url.pathname === '/api/google-photo' && GOOGLE_PHOTOS_ENABLED) {
+      return googlePhoto(request);
+    }
     if (url.pathname.startsWith('/api/blog/')) return blogRequest(request, BLOG_CONFIG);
     if (url.pathname.startsWith('/api/')) {
       return Response.json({ error: 'Not found' }, { status: 404 });

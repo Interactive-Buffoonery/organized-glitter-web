@@ -5,6 +5,14 @@ const failure = status => new Response(null, { status, headers });
 // Resolve the selection at Google. Never take a download URL from the browser.
 /** @returns {Promise<Response>} */
 export async function googlePhoto(request) {
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (
+    request.headers.get('Origin') !== new URL(request.url).origin ||
+    (site !== null && site !== 'same-origin')
+  ) {
+    return failure(403);
+  }
+
   const authorization = request.headers.get('Authorization');
   const session = request.headers.get('X-Picker-Session');
   if (request.method !== 'POST' || !authorization?.startsWith('Bearer ') || !session) {
@@ -43,17 +51,29 @@ export async function googlePhoto(request) {
       await image.body?.cancel();
       return failure(415);
     }
+    // Check actual bytes before committing success, even for chunked downloads.
+    const reader = image.body.getReader();
+    const chunks = [];
     let received = 0;
-    const capped = image.body.pipeThrough(
-      new TransformStream({
-        transform(chunk, controller) {
-          received += chunk.byteLength;
-          if (received > maxPhotoBytes) controller.error(new Error('Photo too large'));
-          else controller.enqueue(chunk);
-        },
-      })
-    );
-    return new Response(capped, { headers: { ...headers, 'Content-Type': type } });
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > maxPhotoBytes) {
+        await reader.cancel();
+        return failure(415);
+      }
+      chunks.push(value);
+    }
+    if (!received) return failure(415);
+    // Reuse the chunks instead of allocating a second image-sized buffer.
+    const body = new ReadableStream({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    return new Response(body, { headers: { ...headers, 'Content-Type': type } });
   } catch {
     return failure(502);
   }

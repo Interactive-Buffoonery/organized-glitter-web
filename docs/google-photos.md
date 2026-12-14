@@ -38,8 +38,8 @@ It leaves saved copies in Organized Glitter. To withdraw Google's grant, use
    and a recognized beta `VITE_APP_URL`. Production stays off even if both
    Photos variables are set. To disable beta access, turn the flag off and
    rebuild. The local build server needs the same environment as the build.
-5. Route `POST /api/google-photo` to the included handler. Forward Authorization
-   and X-Picker-Session privately. Exclude headers, request and response bodies
+5. Route `POST /api/google-photo` to the included handler. Preserve the browser origin and host.
+   Forward Authorization and X-Picker-Session privately. Exclude headers, request and response bodies
    and Google URLs from logs and traces. Disable caching and rate-limit the
    endpoint at the edge. A valid Picker token and session are required, but
    the handler does not authenticate an Organized Glitter account.
@@ -49,7 +49,8 @@ It leaves saved copies in Organized Glitter. To withdraw Google's grant, use
 Google Identity Services loads on demand. A single-item [session](https://developers.google.com/photos/picker/guides/sessions)
 is polled at Google's interval and deleted on a best-effort basis. The browser
 sends the short-lived bearer token and session ID in headers to the same-origin
-handler. It lists the selection directly with Google and streams only a
+handler. It checks the browser origin and lists the selection directly with
+Google. Before returning success, it checks the actual byte count of the
 [bounded photo](https://developers.google.com/photos/picker/guides/media-items)
 (up to 2048 × 2048, 50 MiB). The original filename, Google ID, access token and
 temporary URL are never added to the project. Normal crop and upload rules apply.

@@ -3,8 +3,9 @@ import { pipeline } from 'node:stream/promises';
 import { googlePhoto } from './google-photo.js';
 
 export async function serveGooglePhoto(req, res) {
+  const protocol = req.socket.encrypted ? 'https' : 'http';
   const result = await googlePhoto(
-    new Request('http://localhost/api/google-photo', {
+    new Request(`${protocol}://${req.headers.host}/api/google-photo`, {
       method: req.method,
       headers: req.headers,
     })

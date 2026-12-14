@@ -6,7 +6,11 @@ afterEach(() => vi.unstubAllGlobals());
 const request = () =>
   new Request('https://example.org/api/google-photo', {
     method: 'POST',
-    headers: { Authorization: 'Bearer example', 'X-Picker-Session': 'selected' },
+    headers: {
+      Origin: 'https://example.org',
+      Authorization: 'Bearer example',
+      'X-Picker-Session': 'selected',
+    },
   });
 
 function pickerResponse(baseUrl, type = 'PHOTO') {
@@ -43,20 +47,39 @@ it.each([
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-it('rejects an oversized image before streaming it to the browser', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn()
-      .mockResolvedValueOnce(pickerResponse('https://lh3.googleusercontent.com/p/private'))
-      .mockResolvedValueOnce(
-        new Response('image', {
-          headers: {
-            'Content-Type': 'image/png',
-            'Content-Length': '52428801',
-          },
-        })
-      )
-  );
-  expect((await googlePhoto(request())).status).toBe(415);
+it.each([
+  ['Origin', 'https://other.example.org'],
+  ['Origin', 'null'],
+  ['Sec-Fetch-Site', 'cross-site'],
+])('rejects %s: %s before contacting Google', async (name, value) => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  const submission = request();
+  submission.headers.set(name, value);
+  expect((await googlePhoto(submission)).status).toBe(403);
+  expect(fetch).not.toHaveBeenCalled();
 });
+
+it.each(['52428801', undefined, '1'])(
+  'rejects an oversized image before sending a success status with Content-Length %s',
+  async length => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let count = 0;
+    const body = new ReadableStream({
+      pull(controller) {
+        if (count++ === 51) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const headers = new Headers({ 'Content-Type': 'image/png' });
+    if (length) headers.set('Content-Length', length);
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(pickerResponse('https://lh3.googleusercontent.com/p/private'))
+        .mockResolvedValueOnce(new Response(body, { headers }))
+    );
+    expect((await googlePhoto(request())).status).toBe(415);
+  }
+);

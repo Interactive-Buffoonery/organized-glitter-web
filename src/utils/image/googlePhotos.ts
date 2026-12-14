@@ -144,6 +144,8 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
       session = await (await request(url)).json();
     }
     const response = await request('/api/google-photo', {
+      mode: 'same-origin',
+      referrerPolicy: 'origin',
       method: 'POST',
       headers: { ...headers, 'X-Picker-Session': sessionId },
     });

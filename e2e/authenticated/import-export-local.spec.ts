@@ -363,6 +363,59 @@ test.describe('local import/export workflows', () => {
     }
   });
 
+  test('reviews same-day progress photos and retries only the failed note', async ({ page }) => {
+    const project = await pb.collection('projects').create({
+      user: pb.authStore.record!.id,
+      title: `${runPrefix} Catch up`,
+      status: 'progress',
+      kit_category: 'full',
+    });
+    const photos = ['design-page-1.jpg', 'design-page-2.jpg'].map(name =>
+      path.join(rootDir, 'scripts/fixtures/example-library', name)
+    );
+    let attempts = 0;
+    // Lose the first acknowledgement and its verification read, then fail the second upload.
+    await page.route('**/api/collections/progress_notes/records?*', route =>
+      attempts === 1 ? route.abort() : route.continue()
+    );
+    await page.route('**/api/collections/progress_notes/records', async route => {
+      if (route.request().method() !== 'POST') return route.continue();
+      attempts++;
+      if (attempts === 1) expect((await route.fetch()).ok()).toBe(true);
+      if (attempts <= 2) return route.abort();
+      return route.continue();
+    });
+    await page.goto(`/projects/${project.id}`);
+    const review = async () => {
+      await page.getByRole('button', { name: 'Import photos' }).click();
+      await page.getByLabel('Choose progress photos').setInputFiles([...photos, photos[0]]);
+    };
+    const dialog = page.getByRole('dialog', { name: 'Import progress photos' });
+    await review();
+    await expect(dialog.getByText(/duplicate/i)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    expect(await getProgressNotes(pb, project.id)).toHaveLength(0);
+    await review();
+    await expect(dialog.getByText(/Check the date/)).toHaveCount(2);
+    await dialog.getByLabel('Caption (optional)').first().fill('First row');
+    await dialog.getByRole('button', { name: 'Save 2 photos' }).click();
+    const retry = dialog.getByRole('button', { name: 'Retry 2 photos' });
+    await expect(retry).toBeEnabled();
+    await expect(dialog.getByLabel('Caption (optional)').first()).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Remove design-page-1.jpg' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Remove design-page-2.jpg' })).toBeEnabled();
+    await retry.click();
+    await expect(dialog.getByText('2 saved', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByText('First row', { exact: true })).toBeVisible();
+    await page.reload();
+    await review();
+    await expect(dialog.getByText(/already imported/).first()).toBeVisible();
+    expect(attempts).toBe(3);
+    const notes = await getProgressNotes(pb, project.id);
+    expect(notes.filter(note => note.image)).toHaveLength(2);
+  });
+
   test('restores missing same-day progress photos once when replaying an export', async ({
     page,
     browser,

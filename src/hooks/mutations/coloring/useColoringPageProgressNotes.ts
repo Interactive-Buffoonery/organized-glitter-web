@@ -24,7 +24,7 @@ const getPageProgressNoteInvalidations = (pageId: string) => [
   queryKeys.coloring.books.all,
 ];
 
-const invalidatePageProgressNotes = async (
+export const invalidatePageProgressNotes = async (
   queryClient: QueryClient,
   pageId: string,
   affectsOverview = true

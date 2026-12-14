@@ -146,9 +146,23 @@ html[data-palette] .page-atmosphere {
   background-size: 100% 43%;
 }
 
-/* Keep the toolbar tint behind the fixed page background. */
-html[data-palette] .safari-edge-tint--top {
-  z-index: -2;
+/* Keep the fixed gradient and transparent header out of Safari's status bar tint sampling. */
+@media (pointer: coarse) {
+  html[data-palette] .page-atmosphere {
+    background-color: transparent;
+  }
+
+  html[data-palette] .safari-edge-tint--top {
+    display: none;
+  }
+
+  html[data-palette] .site-header-safe-area[data-scrolled='false'] {
+    pointer-events: none;
+  }
+
+  html[data-palette] .site-header-safe-area[data-scrolled='false'] :is(a, button) {
+    pointer-events: auto;
+  }
 }
 
 html[data-palette] .site-header-safe-area[data-scrolled='false'],

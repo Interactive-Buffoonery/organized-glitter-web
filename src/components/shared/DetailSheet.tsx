@@ -17,6 +17,7 @@ export function DetailSheet({
   dismissible = true,
   onCloseAutoFocus,
   gallery = false,
+  wide = false,
   trigger,
   showCloseButton = true,
 }: {
@@ -30,6 +31,7 @@ export function DetailSheet({
   dismissible?: boolean;
   onCloseAutoFocus?: (event: Event) => void;
   gallery?: boolean;
+  wide?: boolean;
   trigger?: ReactNode;
   showCloseButton?: boolean;
 }) {
@@ -99,7 +101,7 @@ export function DetailSheet({
         side="right"
         className={cn(
           'flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg [&>button:last-child]:size-11',
-          gallery && 'sm:max-w-3xl'
+          (gallery || wide) && 'sm:max-w-3xl'
         )}
         onEscapeKeyDown={onEscapeKeyDown}
         onCloseAutoFocus={onCloseAutoFocus}

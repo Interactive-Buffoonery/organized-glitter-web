@@ -1,7 +1,7 @@
 import './homeSwipe.css';
 import { cn } from '@/lib/utils';
 import { QuickLog } from '@/preview/QuickLog';
-import { useContext, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { renderHomeRowActions, type LogMode } from './HomeRowActions';
 import { HomeActions } from '@/features/overview/useHomeActions';
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
@@ -41,6 +41,21 @@ export function OverviewActivityRow({
   const swipe = useHomeSwipe(!!actions && !order, side, !!reveal, next => {
     actions?.setReveal(next ? { key: item.key, side: next } : null);
   });
+  const project = useRef<HTMLAnchorElement>(null);
+  const setReveal = actions?.setReveal;
+  const panel = side === 'manage' ? swipe.manage : swipe.log;
+  useEffect(() => {
+    if (!side || !setReveal) return;
+    const dismiss = () => {
+      if (panel.current?.contains(document.activeElement)) {
+        project.current?.focus({ preventScroll: true });
+      }
+      setReveal(null);
+    };
+    window.addEventListener('scroll', dismiss, { passive: true });
+    return () => window.removeEventListener('scroll', dismiss);
+  }, [panel, setReveal, side]);
+
   const openLog = (next: LogMode) => {
     actions?.setReveal(null);
     setMode(next);
@@ -72,6 +87,7 @@ export function OverviewActivityRow({
         ref={swipe.track}
         className={cn(
           'home-swipe-track relative flex items-center gap-1',
+          typeof CSSPropertyRule === 'undefined' && 'home-swipe-fallback',
           !!grip && 'home-swipe-sortable',
           side === 'manage' && 'home-swipe-manage',
           side === 'log' && 'home-swipe-log'
@@ -103,6 +119,7 @@ export function OverviewActivityRow({
           </div>
         )}
         <Link
+          ref={project}
           draggable={false}
           {...swipe.handlers}
           to={

@@ -73,6 +73,11 @@
     transition-timing-function: var(--settle-curve, ease-out);
   }
 
+  /* Older engines can interpolate translate but not custom properties. */
+  .home-swipe-fallback {
+    transition-property: translate;
+  }
+
   .home-swipe-leading {
     --direction: 1;
   }

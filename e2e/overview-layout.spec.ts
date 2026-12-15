@@ -54,3 +54,22 @@ for (const [width, height] of [
     await expect(page).toHaveURL(/#project-0$/);
   });
 }
+
+test('scrolling a focused swipe action closed returns focus to its project', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 300 });
+  await page.goto('/e2e/fixtures/overview-layout/index.html');
+  const row = page.getByRole('listitem').first();
+  const link = row.getByRole('link');
+  await link.scrollIntoViewIfNeeded();
+  const { x, y } = (await link.boundingBox())!;
+  await page.mouse.move(x + 16, y + 24);
+  await page.mouse.down();
+  await page.mouse.move(x + 150, y + 24, { steps: 8 });
+  await page.mouse.up();
+  const pause = row.getByRole('button', { name: /^Pause / });
+  await pause.focus();
+  await expect(pause).toBeFocused();
+  await page.mouse.wheel(0, 90);
+  await expect(pause).toBeHidden();
+  await expect(link).toBeFocused();
+});

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useUpdateProjectStatus } from '@/hooks/mutations/useUpdateProjectStatus';
@@ -16,12 +16,6 @@ type Reveal = { key: string; side: 'manage' | 'log' };
 export function useHomeActions(userId: string) {
   const client = useQueryClient();
   const [reveal, setReveal] = useState<Reveal | null>(null);
-  useEffect(() => {
-    if (!reveal) return;
-    const dismiss = () => setReveal(null);
-    window.addEventListener('scroll', dismiss, { passive: true });
-    return () => window.removeEventListener('scroll', dismiss);
-  }, [reveal]);
   const queryKey = [...queryKeys.stats.overview(userId), 'pins'];
   const pins = useQuery({
     queryKey,

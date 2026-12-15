@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { settleSwipe } from './homeSwipe';
+import { settleSwipe, swipeSpring } from './homeSwipe';
 
 it.each([
   [30, 0.8, 'manage'],
@@ -38,4 +38,12 @@ it.each([
 
 it('keeps opening when a second swipe catches the panel mid-animation', () => {
   expect(settleSwipe(135, 0, 180, 120, 'manage', 95)).toBe('manage');
+});
+
+it('keeps the panel open when the user flicks back toward it', () => {
+  expect(settleSwipe(150, 1, 180, 120, 'manage', 180)).toBe('manage');
+});
+
+it('drops momentum that would push a dismissal farther into the opposite actions', () => {
+  expect(swipeSpring(-36, 1.5)).toBe(swipeSpring(-36, 0));
 });

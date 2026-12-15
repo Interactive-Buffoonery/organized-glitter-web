@@ -17,7 +17,7 @@ export function settleSwipe(
   if (side === openSide) {
     const start = Math.abs(origin ?? width);
     // A short pull closes either panel, even if the finger slows before release.
-    return Math.min(distance, projected) <= start - 16 ? null : side;
+    return projected <= start - 16 ? null : side;
   }
   // Momentum alone shouldn't carry a dismissal into the opposite actions.
   if (openSide && distance < width * 0.6) return null;
@@ -32,7 +32,7 @@ export function swipeSpring(distance: number, velocity: number) {
   const stiffness = 330;
   const decay = damping / (2 * mass);
   const frequency = Math.sqrt(stiffness / mass - decay ** 2);
-  const speed = distance ? Math.max(-30, Math.min(30, (velocity * 1000) / distance)) : 0;
+  const speed = distance ? Math.max(0, Math.min(30, (velocity * 1000) / distance)) : 0;
   const slope = (decay - speed) / frequency;
   const samples = Array.from({ length: 31 }, (_, index) => {
     const t = index / 100;

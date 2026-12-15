@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, type PointerEvent, type MouseEvent } from 'react';
 import { feedback } from '@/preview/mobile';
 import { settleSwipe, swipeSpring, type SwipeSide as Side } from './homeSwipe';
 
@@ -9,7 +9,8 @@ export function useHomeSwipe(
   enabled: boolean,
   side: Side | null,
   anyOpen: boolean,
-  reveal: (next: Side | null) => void
+  reveal: (next: Side | null) => void,
+  openMenu: () => void
 ) {
   const track = useRef<HTMLDivElement>(null);
   const manage = useRef<HTMLDivElement>(null);
@@ -29,12 +30,34 @@ export function useHomeSwipe(
     reduced: boolean;
   } | null>(null);
 
+  const cancelHold = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelHold.current?.(), [enabled, anyOpen]);
+
   function onPointerDown(event: PointerEvent) {
     if (!event.isPrimary || event.button !== 0) return;
     // A scroll may cancel the pointer without a click. Start each press fresh.
     suppressPointerClick.current = false;
     if (!enabled || !track.current || !manage.current || !log.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'touch' && !anyOpen) {
+      const cancel = () => {
+        window.clearTimeout(timer);
+        window.removeEventListener('pointerdown', cancel, true);
+        window.removeEventListener('scroll', cancel);
+        cancelHold.current = null;
+      };
+      const timer = window.setTimeout(() => {
+        cancel();
+        gesture.current = null;
+        suppressPointerClick.current = true;
+        feedback('selection');
+        openMenu();
+      }, 500);
+      cancelHold.current = cancel;
+      // A second finger can land outside this row when starting a pinch.
+      window.addEventListener('pointerdown', cancel, true);
+      window.addEventListener('scroll', cancel, { passive: true });
+    }
     gesture.current = {
       id: event.pointerId,
       x: event.clientX,
@@ -58,6 +81,7 @@ export function useHomeSwipe(
     const dy = event.clientY - drag.y;
     if (!drag.horizontal) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) <= slop) return;
+      cancelHold.current?.();
       // Either drag direction can still produce a click on the project link.
       suppressPointerClick.current = true;
       if (Math.abs(dx) <= Math.abs(dy)) {
@@ -91,6 +115,7 @@ export function useHomeSwipe(
   function finish(event: PointerEvent) {
     const drag = gesture.current;
     if (!drag || drag.id !== event.pointerId) return;
+    cancelHold.current?.();
     gesture.current = null;
     if (!drag.horizontal) {
       if (event.type === 'pointerup' && anyOpen) {
@@ -150,6 +175,14 @@ export function useHomeSwipe(
       onPointerUp: finish,
       onPointerCancel: finish,
       onLostPointerCapture: finish,
+      onContextMenu(event: MouseEvent) {
+        if (
+          enabled &&
+          (cancelHold.current ||
+            ('pointerType' in event.nativeEvent && event.nativeEvent.pointerType === 'touch'))
+        )
+          event.preventDefault();
+      },
       onClick,
     },
   };

@@ -73,3 +73,44 @@ test('scrolling a focused swipe action closed returns focus to its project', asy
   await expect(pause).toBeHidden();
   await expect(link).toBeFocused();
 });
+
+test('holding a project opens More without following the link on release', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await page.goto('/e2e/fixtures/overview-layout/index.html');
+  const row = page.getByRole('listitem').first();
+  const link = row.getByRole('link');
+  await link.scrollIntoViewIfNeeded();
+  const { x, y } = (await link.boundingBox())!;
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: x + 35, y: y + 25 }],
+  });
+  const log = page.getByRole('menuitem', { name: 'Log progress' });
+  await expect(log).toBeVisible();
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(log).toBeVisible();
+  // Chromium can omit the compatibility click after a long press.
+  await page
+    .getByRole('link', { includeHidden: true })
+    .first()
+    .dispatchEvent('click', { detail: 1 });
+  await page.keyboard.press('Escape');
+  await expect(row.getByRole('button', { name: /^More actions for / })).toBeFocused();
+  await expect(page).toHaveURL(/index\.html$/);
+});
+
+test('a swipe starting on the thumbnail reveals actions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/e2e/fixtures/overview-layout/index.html');
+  const row = page.getByRole('listitem').first();
+  const thumbnail = row.getByRole('presentation');
+  await expect(thumbnail).toBeVisible();
+  const { x, y } = (await thumbnail.boundingBox())!;
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(x + 160, y + 20, { steps: 12 });
+  await page.mouse.up();
+  await expect(row.getByRole('button', { name: /^Pause / })).toBeInViewport();
+});

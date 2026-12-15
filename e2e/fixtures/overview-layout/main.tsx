@@ -42,6 +42,7 @@ export function Layout() {
                 item={{
                   ...items[0],
                   key: 'rainbow',
+                  thumbnailUrl: '/apple-touch-icon.png',
                   title: 'Rainbow Mini Dazzles',
                   href: '#rainbow',
                 }}

@@ -154,6 +154,7 @@ export function OverviewActivityRow({
             )}
             {item.thumbnailUrl && (
               <PrivateFileImage
+                draggable={false}
                 src={item.thumbnailUrl}
                 alt=""
                 loading="lazy"

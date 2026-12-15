@@ -18,11 +18,15 @@ export function renderHomeRowActions({
   openLog,
   managing,
   inlineMore,
+  keepManageMenu,
+  setKeepManageMenu,
 }: {
   item: OverviewFeedItem;
   order?: string[];
   actions: ReturnType<typeof useHomeActions>;
   managing: boolean;
+  keepManageMenu: boolean;
+  setKeepManageMenu: (keep: boolean) => void;
   inlineMore: RefObject<HTMLButtonElement | null>;
   openLog: (mode: LogMode) => void;
 }) {
@@ -107,25 +111,28 @@ export function renderHomeRowActions({
       <Ellipsis aria-hidden className="size-5" />
     </button>
   );
-  const menu = (
+  const menu = (fromSwipe: boolean) => (
     <DropdownMenu
       onOpenChange={open => {
+        // Keep the closing menu anchored to its original trigger through the exit animation.
+        if (open && fromSwipe) setKeepManageMenu(true);
         if (!open) setReveal(null);
       }}
     >
-      <DropdownMenuTrigger asChild>{managing ? manageMore : inlineButton}</DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild>{fromSwipe ? manageMore : inlineButton}</DropdownMenuTrigger>
       <DropdownMenuContent
         onCloseAutoFocus={event => {
-          if (!managing || !inlineMore.current) return;
+          if (!fromSwipe) return;
+          setKeepManageMenu(false);
+          event.preventDefault();
           if (
             document.activeElement !== document.body &&
             !(event.target instanceof HTMLElement && event.target.contains(document.activeElement))
           )
             return;
-          event.preventDefault();
-          inlineMore.current.focus({ preventScroll: true });
+          inlineMore.current?.focus({ preventScroll: true });
         }}
-        align={managing ? 'start' : 'end'}
+        align={fromSwipe ? 'start' : 'end'}
         className="min-w-48 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:gap-2 [&_svg]:size-4"
       >
         <DropdownMenuItem disabled={!canSave} onSelect={() => toggle(item.key)}>
@@ -175,9 +182,9 @@ export function renderHomeRowActions({
           <Check aria-hidden />
           Complete
         </button>
-        {managing ? menu : manageMore}
+        {managing || keepManageMenu ? menu(true) : manageMore}
       </div>
     ),
-    inline: <div className="flex shrink-0">{managing ? inlineButton : menu}</div>,
+    inline: <div className="flex shrink-0">{managing ? inlineButton : menu(false)}</div>,
   };
 }

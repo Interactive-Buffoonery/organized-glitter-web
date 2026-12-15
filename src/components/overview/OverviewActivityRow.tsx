@@ -31,6 +31,7 @@ export function OverviewActivityRow({
   const thumbnailReady = Boolean(item.thumbnailUrl && loadedThumbnail === item.thumbnailUrl);
   const isDiamondProject = item.kind === 'diamond-project';
 
+  const [keepManageMenu, setKeepManageMenu] = useState(false);
   const inlineMore = useRef<HTMLButtonElement>(null);
   const actions = useContext(HomeActions);
   const reveal = actions?.reveal;
@@ -52,6 +53,8 @@ export function OverviewActivityRow({
       order,
       openLog,
       inlineMore,
+      keepManageMenu,
+      setKeepManageMenu,
       managing: side === 'manage',
     });
   return (

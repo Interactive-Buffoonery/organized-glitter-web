@@ -74,6 +74,12 @@ export const ColoringBookPagesSection = ({
   const accessFailed = ErrorHandler.isAccessFailure(failure?.type);
   const showPages = !accessFailed && (!error || hasLoadedData);
   const location = useLocation();
+  const section = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (location.hash !== '#pages' || isLoading) return;
+    const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [location.hash, isLoading]);
   const entry = accountId ? `${accountId}:${location.key}:${book.id}` : undefined;
   const [view, setView] = useState<GridView>(() => {
     const saved = entry && gridViews.get(entry);
@@ -110,7 +116,7 @@ export const ColoringBookPagesSection = ({
   const pageCountLabel = `${pages.length} ${countUnit(pages.length, 'page')}`;
 
   return (
-    <section className="space-y-2">
+    <section ref={section} className="scroll-mt-20 space-y-2">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <SectionHeading>Pages</SectionHeading>
         {showPages && (

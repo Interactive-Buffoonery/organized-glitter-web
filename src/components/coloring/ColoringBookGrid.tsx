@@ -1,3 +1,4 @@
+import { LibraryRow } from '@/components/library/LibraryRow';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { ColoringBookCard, type ColoringBookCardData } from './ColoringBookCard';
 import { ColoringEmptyState } from './ColoringEmptyState';
@@ -107,7 +108,9 @@ export function ColoringBookGrid({
     return (
       <div role="list" aria-label="Coloring books" className="space-y-4">
         {books.map(book => (
-          <ColoringBookListRow key={book.id} book={book} />
+          <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
+            <ColoringBookListRow book={book} />
+          </LibraryRow>
         ))}
       </div>
     );
@@ -121,7 +124,9 @@ export function ColoringBookGrid({
       }
     >
       {books.map(book => (
-        <ColoringBookCard compactColumns={compact?.columns} key={book.id} book={book} />
+        <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
+          <ColoringBookCard compactColumns={compact?.columns} book={book} />
+        </LibraryRow>
       ))}
     </div>
   );

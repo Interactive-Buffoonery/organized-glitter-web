@@ -1,3 +1,4 @@
+import { LibraryActions } from '@/components/library/LibraryActions';
 import { CompactLibrary } from '@/components/shared/CompactLibrary';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
 import { CompactHomeLink } from '@/components/layout/CompactHomeLink';
@@ -86,7 +87,9 @@ export function DashboardShell({
         userId={user?.id ?? ''}
         books={activeMode === 'coloring-books'}
       >
-        {children}
+        <LibraryActions key={activeMode} userId={user?.id ?? ''}>
+          {children}
+        </LibraryActions>
       </CompactLibrary>
     </div>
   );

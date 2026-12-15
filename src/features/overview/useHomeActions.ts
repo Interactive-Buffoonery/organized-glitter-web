@@ -13,9 +13,8 @@ import type { OverviewFeedItem } from '@/services/pocketbase/overview.service';
 import { orderHomePins } from './homePins';
 
 type Reveal = { key: string; side: 'manage' | 'log' };
-export function useHomeActions(userId: string) {
+export function useHomePins(userId: string) {
   const client = useQueryClient();
-  const [reveal, setReveal] = useState<Reveal | null>(null);
   const queryKey = [...queryKeys.stats.overview(userId), 'pins'];
   const pins = useQuery({
     queryKey,
@@ -44,6 +43,24 @@ export function useHomeActions(userId: string) {
   });
   const keys = save.isPending ? save.variables : (pins.data ?? []);
   const canSave = pins.isSuccess && !save.isPending;
+  return {
+    keys,
+    canSave,
+    failed: pins.isError,
+    retry: pins.refetch,
+    toggle(key: string) {
+      if (canSave) save.mutate(keys.includes(key) ? keys.filter(k => k !== key) : [key, ...keys]);
+    },
+    reorder(visible: string[]) {
+      if (canSave) save.mutate(orderHomePins(keys, visible));
+    },
+  };
+}
+
+export function useHomeActions(userId: string) {
+  const client = useQueryClient();
+  const pins = useHomePins(userId);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
   const project = useUpdateProjectStatus();
   const page = useUpdateColoringPage();
   const status = useMutation({
@@ -127,18 +144,9 @@ export function useHomeActions(userId: string) {
     },
   });
   return {
-    keys,
-    canSave,
+    ...pins,
     reveal,
     setReveal,
-    failed: pins.isError,
-    retry: pins.refetch,
-    toggle(key: string) {
-      if (canSave) save.mutate(keys.includes(key) ? keys.filter(k => k !== key) : [key, ...keys]);
-    },
-    reorder(visible: string[]) {
-      if (canSave) save.mutate(orderHomePins(keys, visible));
-    },
     busy: status.isPending,
     change(item: OverviewFeedItem, complete: boolean) {
       if (!status.isPending) status.mutate({ item, complete });

@@ -1,0 +1,33 @@
+.library-hold {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.library-more {
+  opacity: calc(1 - max(var(--home-slots), -1 * var(--home-slots)));
+}
+.library-face {
+  --art-width: clamp(3.25rem, 18vw, 6rem);
+  --art-shift: clamp(0px, var(--home-swipe), var(--art-width));
+}
+.library-face :is(a, button) {
+  padding-right: 2.25rem;
+}
+.library-face :is(a, button) > :first-child {
+  width: var(--art-width);
+  translate: calc(-1 * var(--art-shift));
+}
+.library-face :is(a, button) > :nth-child(2) {
+  translate: calc(max(0px, -1 * var(--home-swipe) - var(--art-width)) - var(--art-shift));
+}
+.library-face :is(a, button) > :nth-child(2) > :last-child {
+  opacity: calc(1 - max(var(--home-slots), -1 * var(--home-slots)));
+}
+@media (width < 380px) {
+  .library-face :is(a, button) > :nth-child(2) {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+}

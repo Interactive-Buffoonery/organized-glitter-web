@@ -10,7 +10,8 @@ export function useHomeSwipe(
   side: Side | null,
   anyOpen: boolean,
   reveal: (next: Side | null) => void,
-  openMenu: () => void
+  openMenu: () => void,
+  mode: 'home' | 'row' | 'grid' = 'home'
 ) {
   const track = useRef<HTMLDivElement>(null);
   const manage = useRef<HTMLDivElement>(null);
@@ -37,8 +38,15 @@ export function useHomeSwipe(
     if (!event.isPrimary || event.button !== 0) return;
     // A scroll may cancel the pointer without a click. Start each press fresh.
     suppressPointerClick.current = false;
-    if (!enabled || !track.current || !manage.current || !log.current) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (!enabled || !track.current) return;
+    if (
+      mode !== 'home' &&
+      event.pointerType === 'touch' &&
+      (event.clientX < 20 || event.clientX > window.innerWidth - 20)
+    )
+      return;
+    const target = mode === 'home' ? event.currentTarget : event.target;
+    if (target instanceof Element) target.setPointerCapture(event.pointerId);
     if (event.pointerType === 'touch' && !anyOpen) {
       const cancel = () => {
         window.clearTimeout(timer);
@@ -67,8 +75,8 @@ export function useHomeSwipe(
       velocity: 0,
       horizontal: false,
       origin: 0,
-      manageWidth: manage.current.offsetWidth,
-      logWidth: log.current.offsetWidth,
+      manageWidth: manage.current?.offsetWidth ?? 0,
+      logWidth: log.current?.offsetWidth ?? 0,
       reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     };
   }
@@ -84,7 +92,7 @@ export function useHomeSwipe(
       cancelHold.current?.();
       // Either drag direction can still produce a click on the project link.
       suppressPointerClick.current = true;
-      if (Math.abs(dx) <= Math.abs(dy)) {
+      if (mode === 'grid' || Math.abs(dx) <= Math.abs(dy)) {
         gesture.current = null;
         return;
       }
@@ -108,7 +116,9 @@ export function useHomeSwipe(
       element.style.setProperty('--settle-time', '0ms');
       const position = Math.sign(offset) * distance;
       element.style.setProperty('--home-swipe', position + 'px');
-      element.style.setProperty('--home-slots', String((position / limit) * (offset > 0 ? 3 : 2)));
+      const count = (offset > 0 ? manage : log).current?.childElementCount;
+      const slots = mode === 'home' ? (offset > 0 ? 3 : 2) : (count ?? 0);
+      element.style.setProperty('--home-slots', String((position / limit) * slots));
     }
   }
 

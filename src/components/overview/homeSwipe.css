@@ -25,13 +25,13 @@
 }
 
 .home-swipe-manage {
-  --home-swipe: calc(3 * var(--slot));
-  --home-slots: 3;
+  --home-swipe: calc(var(--manage-count, 3) * var(--slot));
+  --home-slots: var(--manage-count, 3);
 }
 
 .home-swipe-log {
-  --home-swipe: calc(-2 * var(--slot));
-  --home-slots: -2;
+  --home-swipe: calc(-1 * var(--log-count, 2) * var(--slot));
+  --home-slots: calc(-1 * var(--log-count, 2));
 }
 
 /* Keep the project name in view as the shortcuts yield to the swipe actions. */

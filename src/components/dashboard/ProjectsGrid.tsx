@@ -1,3 +1,4 @@
+import { LibraryRow } from '@/components/library/LibraryRow';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
@@ -338,14 +339,15 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         dividers={dividerConfig.dividers}
         fullWidthClassName={compact ? 'col-span-full' : 'col-span-full my-4'}
         renderProject={project => (
-          <ProjectGridCard
-            compactColumns={compact?.columns}
-            compactSort={compact ? rowsSortField : undefined}
-            key={project.id}
-            project={project}
-            onNavigate={handleProjectNavigate}
-            isRecentlyEdited={project.id === recentlyEditedProjectId}
-          />
+          <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+            <ProjectGridCard
+              compactColumns={compact?.columns}
+              compactSort={compact ? rowsSortField : undefined}
+              project={project}
+              onNavigate={handleProjectNavigate}
+              isRecentlyEdited={project.id === recentlyEditedProjectId}
+            />
+          </LibraryRow>
         )}
       />
     </div>
@@ -358,13 +360,14 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         dividers={dividerConfig.dividers}
         fullWidthClassName="my-4"
         renderProject={project => (
-          <ProjectListRow
-            key={project.id}
-            project={project}
-            sortField={rowsSortField}
-            onNavigate={handleProjectNavigate}
-            isRecentlyEdited={project.id === recentlyEditedProjectId}
-          />
+          <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+            <ProjectListRow
+              project={project}
+              sortField={rowsSortField}
+              onNavigate={handleProjectNavigate}
+              isRecentlyEdited={project.id === recentlyEditedProjectId}
+            />
+          </LibraryRow>
         )}
       />
     </div>

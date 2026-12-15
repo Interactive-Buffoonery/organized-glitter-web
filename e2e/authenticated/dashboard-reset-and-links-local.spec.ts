@@ -822,3 +822,37 @@ test('keeps phone overlays below the status bar', async ({ page }) => {
     .poll(async () => (await toast.boundingBox())?.y, { timeout: 2000 })
     .toBeGreaterThanOrEqual(inset);
 });
+
+test('Library shortcuts keep a kit in place and offer book actions separately', async ({
+  page,
+}) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library shortcuts' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/dashboard?search=Local+Active+Kit');
+  await page.getByRole('button', { name: /^Sort & view/ }).click();
+  await button('List').click();
+  await button('Done').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const kit = page.getByRole('link', { name: /Open project Local Active Kit/ });
+  await expect(kit).toBeVisible();
+  const bounds = await kit.boundingBox();
+  if (!bounds) throw Error('Missing kit');
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + 80, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 225, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(button('Pause')).toBeVisible();
+  await button('More').click();
+  const menu = page.getByRole('dialog');
+  await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();
+  await menu.getByRole('button', { name: 'Cancel' }).click();
+  await expect(kit).toBeVisible();
+  await page.goto('/dashboard?craft=coloring');
+  const book = page.getByRole('link', { name: /Local Garden Coloring Book/ }).first();
+  await book.press('Shift+F10');
+  await expect(menu.getByText('Pages', { exact: true })).toBeVisible();
+  await expect(menu.getByText('Log progress', { exact: true })).toHaveCount(0);
+});

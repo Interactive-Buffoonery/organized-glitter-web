@@ -1,0 +1,36 @@
+.library-hold {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.library-more {
+  opacity: calc(1 + var(--home-slots));
+}
+.library-face {
+  --art-width: clamp(3.25rem, 18vw, 6rem);
+}
+.library-face :is(a, button) {
+  padding-right: 2.25rem;
+}
+.library-face :is(a, button) > :first-child {
+  width: var(--art-width);
+}
+.library-face :is(a, button) > :nth-child(2) {
+  --text-shift: max(0px, -1 * var(--home-swipe) - var(--art-width));
+  translate: var(--text-shift);
+}
+.library-face :is(a, button) > :nth-child(2) > :first-child {
+  /* The inline menu leaves 2.25rem free before the text needs to shrink. */
+  max-width: calc(100% - max(0px, var(--text-shift) - 2.25rem));
+}
+.library-face :is(a, button) > :nth-child(2) > :last-child {
+  opacity: calc(1 + var(--home-slots));
+}
+@media (width < 380px) {
+  .library-face[data-kind='kit'] :is(a, button) > :nth-child(2) {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+}

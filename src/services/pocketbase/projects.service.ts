@@ -72,6 +72,7 @@ function verifyOwnership(record: { user: string }, action: string): void {
 }
 
 const DASHBOARD_PROJECT_FIELDS = [
+  'revision',
   'id',
   'user',
   'title',

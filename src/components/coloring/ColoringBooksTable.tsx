@@ -1,3 +1,4 @@
+import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import React from 'react';
@@ -94,7 +95,9 @@ function ColoringBooksTableComponent({
     <>
       <div role="list" aria-label="Coloring books" className="space-y-3 lg:hidden">
         {books.map(book => (
-          <ColoringBookListRow key={book.id} book={book} />
+          <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
+            <ColoringBookListRow book={book} />
+          </LibraryRow>
         ))}
       </div>
 

@@ -58,7 +58,7 @@ export function PinnedProjects({ items }: { items: OverviewFeedItem[] }) {
               key={item.key}
               item={item}
               index={index}
-              enabled={canMove && canSave}
+              enabled={canSave && canMove}
               editing={editing && canMove}
               keysInView={keys}
             />
@@ -90,7 +90,7 @@ function PinnedRow({
   return (
     <OverviewActivityRow
       item={item}
-      rowRef={ref}
+      rowRef={enabled ? ref : undefined}
       dragging={isDragging}
       order={editing ? keysInView : undefined}
       grip={

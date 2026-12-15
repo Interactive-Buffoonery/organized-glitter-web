@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { ProgressNoteDialog } from '@/components/projects/ProgressNoteDialog';
 import { useAddNoteFlow } from '@/hooks/useAddNoteFlow';
-import type { OverviewFeedItem } from '@/services/pocketbase/overview.service';
+import type { ProgressNoteDialogTarget } from '@/components/projects/ProgressNoteDialog';
 import { feedback } from './mobile';
 
 export function QuickLog({
@@ -10,7 +10,7 @@ export function QuickLog({
   restore,
   openPhoto,
 }: {
-  item: OverviewFeedItem;
+  item: ProgressNoteDialogTarget;
   close: () => void;
   restore: () => void;
   openPhoto: boolean;

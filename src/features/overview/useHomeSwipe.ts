@@ -1,8 +1,8 @@
 import { useRef, type PointerEvent, type MouseEvent } from 'react';
 import { feedback } from '@/preview/mobile';
-import { settleSwipe } from './homeSwipe';
+import { settleSwipe, swipeSpring, type SwipeSide as Side } from './homeSwipe';
 
-type Side = 'manage' | 'log';
+const restingSpring = swipeSpring(0, 0);
 const slop = 8;
 
 export function useHomeSwipe(
@@ -43,7 +43,7 @@ export function useHomeSwipe(
       sampleTime: event.timeStamp,
       velocity: 0,
       horizontal: false,
-      origin: parseFloat(getComputedStyle(track.current).translate) || 0,
+      origin: 0,
       manageWidth: manage.current.offsetWidth,
       logWidth: log.current.offsetWidth,
       reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -65,6 +65,9 @@ export function useHomeSwipe(
         return;
       }
       drag.horizontal = true;
+      // Grab a settling row where it is when horizontal movement wins.
+      drag.origin = parseFloat(getComputedStyle(element).translate) || 0;
+      if (anyOpen && !side) reveal(null);
       drag.x += Math.sign(dx) * slop;
     }
     const elapsed = event.timeStamp - drag.sampleTime;
@@ -79,12 +82,9 @@ export function useHomeSwipe(
     const distance = Math.min(Math.abs(offset), limit) + (24 * excess) / (80 + excess);
     if (!drag.reduced) {
       element.style.setProperty('--settle-time', '0ms');
-      element.style.setProperty(
-        '--handle-opacity',
-        String(Math.max(0, 1 - Math.max(0, offset) / 48))
-      );
-      element.style.setProperty('--shortcuts', String(Math.max(0, 1 + Math.min(0, offset) / 48)));
-      element.style.setProperty('--swipe', Math.sign(offset) * distance + 'px');
+      const position = Math.sign(offset) * distance;
+      element.style.setProperty('--home-swipe', position + 'px');
+      element.style.setProperty('--home-slots', String((position / limit) * (offset > 0 ? 3 : 2)));
     }
   }
 
@@ -92,15 +92,8 @@ export function useHomeSwipe(
     const drag = gesture.current;
     if (!drag || drag.id !== event.pointerId) return;
     gesture.current = null;
-    if (track.current) {
-      track.current.style.removeProperty('--settle-time');
-      track.current.style.removeProperty('--swipe');
-      track.current.style.removeProperty('--shortcuts');
-      track.current.style.removeProperty('--handle-opacity');
-    }
-    if (event.type !== 'pointerup') return;
     if (!drag.horizontal) {
-      if (anyOpen) {
+      if (event.type === 'pointerup' && anyOpen) {
         suppressPointerClick.current = true;
         reveal(null);
       }
@@ -113,12 +106,29 @@ export function useHomeSwipe(
         : elapsed >= 16 && event.clientX !== drag.sampleX
           ? (event.clientX - drag.sampleX) / elapsed
           : drag.velocity;
-    const next = settleSwipe(
-      drag.origin + event.clientX - drag.x,
-      velocity,
-      drag.manageWidth,
-      drag.logWidth
-    );
+    const released = event.type === 'pointerup';
+    const next = released
+      ? settleSwipe(
+          drag.origin + event.clientX - drag.x,
+          velocity,
+          drag.manageWidth,
+          drag.logWidth,
+          side
+        )
+      : side;
+    const element = track.current;
+    if (element && !drag.reduced) {
+      const target = next === 'manage' ? drag.manageWidth : next === 'log' ? -drag.logWidth : 0;
+      const position = parseFloat(element.style.getPropertyValue('--home-swipe'));
+      element.style.setProperty(
+        '--settle-curve',
+        released && velocity ? swipeSpring(target - position, velocity) : restingSpring
+      );
+      element.style.removeProperty('--settle-time');
+      element.style.removeProperty('--home-swipe');
+      element.style.removeProperty('--home-slots');
+    }
+    if (!released) return;
     if (next !== side) feedback('selection');
     reveal(next);
   }

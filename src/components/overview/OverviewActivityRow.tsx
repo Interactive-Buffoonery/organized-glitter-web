@@ -83,7 +83,7 @@ export function OverviewActivityRow({
               ref={swipe.manage}
               aria-hidden={side !== 'manage'}
               inert={side !== 'manage'}
-              className="absolute right-full pr-1"
+              className="home-swipe-leading absolute right-full pr-1"
             >
               {controls.manage}
             </div>
@@ -91,7 +91,7 @@ export function OverviewActivityRow({
               ref={swipe.log}
               aria-hidden={side !== 'log'}
               inert={side !== 'log'}
-              className="absolute left-full pl-1"
+              className="home-swipe-trailing absolute left-full pl-1"
             >
               {controls.log}
             </div>

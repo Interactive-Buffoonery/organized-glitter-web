@@ -424,22 +424,26 @@ const agreement = (row: (string | number)[], kit: (string | number)[]) => {
 };
 
 /**
- * Flags rows that match a kit already in the library by title and company,
+ * Matches each row to a kit in the library by title and company,
  * unless a detail known on both sides (size, drill shape, product URL,
  * purchase date) conflicts. Each library kit absorbs at most one row, and a
  * shortened row tries its original title first.
  */
 // ponytail: greedy (most detailed rows pick first, best-fitting kit wins); optimal bipartite matching if users report it
-export const findLibraryMatches = (
+export const matchLibraryKits = <T extends LibraryMatchFields>(
   rows: readonly (LibraryMatchFields & { originalTitle?: string })[],
-  library: readonly LibraryMatchFields[]
-): boolean[] => {
-  const kitsByTitle = new Map<string, Map<string, (string | number)[][]>>();
+  library: readonly T[]
+): (T | undefined)[] => {
+  type Candidate = { kit: T; details: ReturnType<typeof kitDetails> };
+  const kitsByTitle = new Map<string, Map<string, Candidate[]>>();
   for (const kit of library) {
     const title = normalizeMatchText(kit.title);
     const company = normalizeMatchText(kit.company);
-    const kitsByCompany = kitsByTitle.get(title) ?? new Map<string, (string | number)[][]>();
-    kitsByCompany.set(company, [...(kitsByCompany.get(company) ?? []), kitDetails(kit)]);
+    const kitsByCompany = kitsByTitle.get(title) ?? new Map<string, Candidate[]>();
+    kitsByCompany.set(company, [
+      ...(kitsByCompany.get(company) ?? []),
+      { kit, details: kitDetails(kit) },
+    ]);
     kitsByTitle.set(title, kitsByCompany);
   }
 
@@ -449,7 +453,7 @@ export const findLibraryMatches = (
     .map((_, index) => index)
     .sort((a, b) => known(rowDetails[b]) - known(rowDetails[a]));
 
-  const matches = rows.map(() => false);
+  const matches = rows.map<T | undefined>(() => undefined);
   for (const index of order) {
     const row = rows[index];
     const titles = new Set([row.originalTitle, row.title].filter(Boolean).map(normalizeMatchText));
@@ -458,15 +462,19 @@ export const findLibraryMatches = (
       let best = -1;
       let bestAgreement = -1;
       kits.forEach((kit, kitIndex) => {
-        const shared = agreement(rowDetails[index], kit);
+        const shared = agreement(rowDetails[index], kit.details);
         if (shared > bestAgreement) [best, bestAgreement] = [kitIndex, shared];
       });
       if (best >= 0) {
-        kits.splice(best, 1);
-        matches[index] = true;
+        matches[index] = kits.splice(best, 1)[0].kit;
         break;
       }
     }
   }
   return matches;
 };
+
+export const findLibraryMatches = (
+  rows: readonly (LibraryMatchFields & { originalTitle?: string })[],
+  library: readonly LibraryMatchFields[]
+): boolean[] => matchLibraryKits(rows, library).map(Boolean);

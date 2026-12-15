@@ -19,13 +19,18 @@ async function uploadPhotos(
         await archive.read(photo)
       );
       if (outcome === 'kept' || outcome === 'absent') break;
-      uploaded++;
+      if (outcome === 'uploaded') uploaded++;
     } catch {
       // The receipt retains this photo for another attempt.
       service.checkAccount();
     }
   }
   return uploaded;
+}
+
+async function pendingPhotos(service: GemsFlowService, batch: string) {
+  const receipts = await service.history(batch);
+  return receipts.reduce((total, receipt) => total + JSON.parse(receipt.pending).length, 0);
 }
 
 export async function importGemsFlow(
@@ -45,6 +50,7 @@ export async function importGemsFlow(
     uploaded: 0,
     pending: 0,
   };
+  let checkPending = false;
   const items = [
     ...plan.create.map(kit => ({ kit, libraryId: undefined, patch: kit })),
     ...plan.fill,
@@ -69,14 +75,16 @@ export async function importGemsFlow(
       if (outcome !== 'already_imported') {
         const uploaded = await uploadPhotos(service, archive, batch, source, photos);
         counts.uploaded += uploaded;
-        counts.pending += photos.length - uploaded;
+        if (uploaded < photos.length) checkPending = true;
       }
     } catch {
       service.checkAccount();
       counts.failed++;
+      if (photos.length) checkPending = true;
     }
     onProgress?.(++completed, items.length);
   }
+  if (checkPending) counts.pending = await pendingPhotos(service, batch);
   return counts;
 }
 
@@ -90,6 +98,7 @@ export async function retryGemsFlowPhotos(
   const counts = { uploaded: 0, pending: 0 };
   if (!receipts.length) return counts;
   const archive = await openGemsFlowPhotos(file, receipts[0].digest);
+  let checkPending = false;
   const byId = new Map(photos.map(photo => [photo.itemId, photo]));
   for (const receipt of receipts) {
     const ids: string[] = JSON.parse(receipt.pending);
@@ -98,8 +107,9 @@ export async function retryGemsFlowPhotos(
       .filter((p): p is GemsFlowPhoto => p?.kitItemId === receipt.source);
     const uploaded = await uploadPhotos(service, archive, batch, receipt.source, selected);
     counts.uploaded += uploaded;
-    counts.pending += ids.length - uploaded;
+    if (uploaded < ids.length) checkPending = true;
   }
+  if (checkPending) counts.pending = await pendingPhotos(service, batch);
   return counts;
 }
 

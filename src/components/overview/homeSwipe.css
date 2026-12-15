@@ -78,6 +78,17 @@
     transition-property: translate;
   }
 
+  .home-swipe-fallback .home-swipe-project {
+    transition:
+      translate var(--settle-time, 300ms) var(--settle-curve, ease-out),
+      clip-path var(--settle-time, 300ms) var(--settle-curve, ease-out),
+      background-color 150ms;
+  }
+
+  .home-swipe-fallback :is(.home-swipe-grip, .home-swipe-controls) {
+    transition: opacity var(--settle-time, 300ms) var(--settle-curve, ease-out);
+  }
+
   .home-swipe-leading {
     --direction: 1;
   }

@@ -53,8 +53,12 @@ export function OverviewActivityRow({
       setReveal(null);
     };
     window.addEventListener('scroll', dismiss, { passive: true });
-    return () => window.removeEventListener('scroll', dismiss);
-  }, [panel, setReveal, side]);
+    return () => {
+      window.removeEventListener('scroll', dismiss);
+      // A filter or Show less can remove this row while its panel is open.
+      setReveal(current => (current === reveal ? null : current));
+    };
+  }, [panel, reveal, setReveal, side]);
 
   const openLog = (next: LogMode) => {
     actions?.setReveal(null);

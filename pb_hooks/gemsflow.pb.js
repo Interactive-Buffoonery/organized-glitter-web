@@ -18,7 +18,8 @@ routerAdd(
       !data ||
       !['apply', 'undo', 'photo'].includes(action) ||
       typeof data.source !== 'string' ||
-      !/^kit-[a-f0-9]{64}$/.test(data.source) ||
+      !/^(kit|stock|custom-color)-[a-f0-9]{64}$/.test(data.source) ||
+      (action === 'photo' && !data.source.startsWith('kit-')) ||
       typeof data.batch !== 'string' ||
       !/^[a-f0-9]{32}$/.test(data.batch)
     )

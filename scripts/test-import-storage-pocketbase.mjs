@@ -150,6 +150,8 @@ try {
     drill_type: 'square',
     bags_required: 1.5,
   });
+  const marked = await owner.client.collection('kit_colors').update(ownerColor.id, { symbol: '▲' });
+  assert.equal(marked.symbol, '▲');
   const ownerSpare = await owner.client.collection('spare_drills').create({
     user: owner.id,
     catalog: 'DMC',
@@ -393,6 +395,68 @@ try {
   }
   console.log('GemsFlow import, ownership, repeated requests, rollback and undo passed.');
 
+  const stock = {
+    source: 'stock-' + 'a'.repeat(64),
+    fields: {
+      catalog: 'DMC',
+      code: '321',
+      round: 0.5,
+      square: 2,
+      special: 3,
+      crystalRound: 4,
+      crystalSquare: 5,
+      crystalSpecial: 6,
+    },
+  };
+  const custom = {
+    source: 'custom-color-' + 'c'.repeat(64),
+    fields: { code: 'R1', name: 'Rose', hex: '#CC0011' },
+  };
+  const spareRows = owner.client.collection('spare_drills');
+  const colorRows = owner.client.collection('custom_colors');
+  for (const [item, collection, code] of [
+    [stock, spareRows, ' 310 '],
+    [custom, colorRows, ' glow-1 '],
+  ]) {
+    assert.equal(
+      (await send(owner, 'apply', { ...item, fields: { ...item.fields, code, catalog: ' dmc ' } }))
+        .outcome,
+      'already_imported'
+    );
+    assert.equal((await send(owner, 'apply', item)).outcome, 'created');
+    assert.equal(
+      (await send(owner, 'apply', { ...item, batch: 'a'.repeat(32) })).outcome,
+      'already_imported'
+    );
+    assert.equal((await send(other, 'undo', item)).outcome, 'absent');
+    assert.equal((await send(owner, 'undo', { ...item, batch: 'd'.repeat(32) })).outcome, 'absent');
+    const row = await collection.getFirstListItem('code = "' + item.fields.code + '"');
+    if (item === stock)
+      assert.deepEqual(
+        [
+          row.round,
+          row.square,
+          row.special,
+          row.crystal_round,
+          row.crystal_square,
+          row.crystal_special,
+        ],
+        [0.5, 2, 3, 4, 5, 6]
+      );
+    else assert.equal(row.hex, '#CC0011');
+    assert.equal((await send(owner, 'undo', item)).outcome, 'removed');
+    await reject(collection.getOne(row.id), 404);
+    assert.equal((await send(owner, 'apply', item)).outcome, 'created');
+    const saved = await collection.getFirstListItem('code = "' + item.fields.code + '"');
+    await collection.update(saved.id, { name: 'Edited' });
+    assert.equal((await send(owner, 'undo', item)).outcome, 'kept');
+    assert.equal((await collection.getOne(saved.id)).name, 'Edited');
+    await collection.delete(saved.id);
+    assert.equal((await send(owner, 'undo', item)).outcome, 'absent');
+  }
+  await reject(send(owner, 'apply', { ...stock, fields: { ...stock.fields, round: -1 } }), 400);
+  assert.equal((await receipts.getFullList()).length, 1);
+  console.log('List import, duplicates, ownership, fractional stock, edits and Undo passed.');
   console.log('Import storage PocketBase tests passed.');
 } catch (error) {
   console.error(output);

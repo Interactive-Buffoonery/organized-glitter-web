@@ -5971,6 +5971,21 @@
         "presentable": false,
         "system": false,
         "type": "autodate"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text_kit_colors_symbol",
+        "max": 4,
+        "min": 0,
+        "name": "symbol",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
       }
     ],
     "indexes": [
@@ -6329,7 +6344,7 @@
         "minSelect": 0,
         "name": "project",
         "presentable": false,
-        "required": true,
+        "required": false,
         "system": false,
         "type": "relation"
       },
@@ -6338,10 +6353,10 @@
         "help": "",
         "hidden": false,
         "id": "text_gf_source",
-        "max": 68,
+        "max": 77,
         "min": 0,
         "name": "source",
-        "pattern": "^kit-[a-f0-9]{64}$",
+        "pattern": "^(kit|stock|custom-color)-[a-f0-9]{64}$",
         "presentable": false,
         "primaryKey": false,
         "required": true,
@@ -6427,6 +6442,34 @@
         "presentable": false,
         "system": false,
         "type": "autodate"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "pbc_1797100202",
+        "help": "",
+        "hidden": false,
+        "id": "relation_gf_stock",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "stock",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "pbc_1797100203",
+        "help": "",
+        "hidden": false,
+        "id": "relation_gf_color",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "color",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
       }
     ],
     "indexes": [

@@ -181,6 +181,14 @@ Rules: list/view/update/delete through `project.user`; create also requires
 The update request hook validates changed project and tag relations against the
 authenticated owner.
 
+### `gemsflow_import_items` (base)
+
+Each verified account can read its own import history. The import routes
+write one receipt per account and source kit. The batch groups kits for Undo.
+The ZIP digest and pending photo IDs allow retries after a reload. The hidden
+state records the original blanks, added rows and a fingerprint used to keep
+edited kits. Deleting the project or account also deletes its receipt.
+
 ### `time_entries` (base)
 
 Required fields: `user`, `project`.

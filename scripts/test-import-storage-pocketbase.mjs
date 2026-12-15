@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto';
+import { JSDOM } from 'jsdom';
+import JSZip from 'jszip';
+import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -213,6 +217,181 @@ try {
     400
   );
   await other.client.collection('custom_colors').create({ user: other.id, code: 'GLOW-1' });
+
+  const batch = 'a'.repeat(32);
+  const upload = (who, source, kind, digest = '0'.repeat(64)) => {
+    const form = new FormData();
+    const photo = {
+      itemId: (kind === 'cover' ? 'cover' : 'note') + '-' + '1'.repeat(64),
+      kind,
+      date: '2026-01-01',
+      title: 'In progress',
+    };
+    form.set('request', JSON.stringify({ accountId: who.id, batch, source, digest, photo }));
+    form.set(
+      'photo',
+      new Blob(
+        [
+          Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+            'base64'
+          ),
+        ],
+        { type: 'image/png' }
+      ),
+      'kit.png'
+    );
+    return who.client.send('/api/gemsflow/photo', { method: 'POST', body: form });
+  };
+  const source = 'kit-' + 'b'.repeat(64);
+  const send = (who, action, data) =>
+    who.client.send('/api/gemsflow/' + action, {
+      method: 'POST',
+      body: {
+        request: JSON.stringify({
+          accountId: who.id,
+          batch,
+          source,
+          digest: '0'.repeat(64),
+          ...data,
+        }),
+      },
+    });
+  const payload = {
+    fields: {
+      title: 'Evening glow',
+      status: 'progress',
+      price: 0,
+      currency: 'USD',
+      company: 'River',
+      artist: 'Alex',
+      tags: ['Rose', 'rose'],
+    },
+    timeEntries: [{ minutes: 75 }],
+    kitColors: [{ code: '310', catalog: 'DMC' }],
+  };
+  await reject(send(owner, 'apply', { ...payload, accountId: other.id }), 403);
+  const imported = await send(owner, 'apply', payload);
+  const createdKit = await projects.getOne(imported.project);
+  assert.equal(createdKit.price_has_value, true);
+  assert.equal(createdKit.total_minutes, 75);
+  assert.equal((await send(owner, 'apply', payload)).outcome, 'already_imported');
+  const receipts = owner.client.collection('gemsflow_import_items');
+  assert.equal((await receipts.getFullList()).length, 1);
+  assert.equal((await other.client.collection('gemsflow_import_items').getFullList()).length, 0);
+  await reject(receipts.delete((await receipts.getFullList())[0].id), 403);
+  await reject(send(other, 'apply', { ...payload, project: imported.project }), 403);
+  assert.equal((await send(other, 'undo', {})).outcome, 'absent');
+  assert.equal((await send(owner, 'undo', { batch: 'd'.repeat(32) })).outcome, 'absent');
+  assert.equal((await send(owner, 'undo', {})).outcome, 'removed');
+  await reject(projects.getOne(imported.project), 404);
+  assert.equal((await receipts.getFullList()).length, 0);
+  assert.equal((await send(owner, 'undo', {})).outcome, 'absent');
+
+  const preserved = await send(owner, 'apply', payload);
+  const session = (
+    await entries.getFullList({ filter: 'project = "' + preserved.project + '"' })
+  )[0];
+  await entries.update(session.id, { note: 'Changed after import' });
+  assert.equal((await send(owner, 'undo', {})).outcome, 'kept');
+  assert.equal((await entries.getOne(session.id)).note, 'Changed after import');
+  const filled = await kit(owner);
+  const fill = {
+    source: 'kit-' + 'e'.repeat(64),
+    project: filled.id,
+    ...payload,
+    pending: ['cover-' + '1'.repeat(64), 'note-' + '1'.repeat(64)],
+  };
+  assert.equal((await send(owner, 'apply', fill)).outcome, 'filled');
+  await reject(upload(owner, fill.source, 'cover', '1'.repeat(64)), 400);
+  assert.equal((await upload(owner, fill.source, 'cover')).outcome, 'uploaded');
+  const pending = async () =>
+    JSON.parse((await receipts.getFullList()).find(r => r.source === fill.source).pending);
+  assert.deepEqual(await pending(), [fill.pending[1]]);
+  assert.equal((await upload(owner, fill.source, 'progress')).outcome, 'uploaded');
+  assert.deepEqual(await pending(), []);
+  assert.equal((await upload(owner, fill.source, 'progress')).outcome, 'already_uploaded');
+  const notes = owner.client.collection('progress_notes');
+  const notesForKit = () => notes.getFullList({ filter: 'project = "' + filled.id + '"' });
+  assert.equal((await notesForKit()).length, 1);
+  const after = await projects.getOne(filled.id);
+  assert.ok(after.image);
+  assert.equal(after.title, filled.title);
+  assert.equal(after.total_minutes, 75);
+  assert.equal(after.price_has_value, true);
+  assert.equal((await send(owner, 'undo', { source: fill.source })).outcome, 'restored');
+  const restored = await projects.getOne(filled.id);
+  assert.equal(restored.price_has_value, false);
+  assert.equal(restored.image, '');
+  assert.equal((await notesForKit()).length, 0);
+  assert.equal(restored.company, '');
+  assert.equal(restored.total_minutes, 0);
+  for (const key of ['kit_colors', 'time_entries', 'project_tags'])
+    assert.equal(
+      (await owner.client.collection(key).getFullList({ filter: 'project = "' + filled.id + '"' }))
+        .length,
+      0
+    );
+  const invalid = { ...payload, source: 'kit-' + 'f'.repeat(64), timeEntries: [{ minutes: -1 }] };
+  await reject(send(owner, 'apply', invalid), 400);
+  assert.equal((await receipts.getFullList()).length, 1);
+
+  // Another session undoes the batch after retry reads history but before upload.
+  const { window } = new JSDOM();
+  const previousReader = globalThis.FileReader;
+  const vite = await createServer({
+    configFile: false,
+    resolve: { alias: { '@': path.join(root, 'src') } },
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    globalThis.FileReader = window.FileReader;
+    const { retryGemsFlowPhotos } = await vite.ssrLoadModule(
+      '/src/features/import-export/gemsflow/import.ts'
+    );
+    const { gemsFlowService } = await vite.ssrLoadModule(
+      '/src/services/pocketbase/gemsFlow.service.ts'
+    );
+    const zip = new JSZip();
+    zip.file('cover.jpg', new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+    const bytes = await zip.generateAsync({ type: 'nodebuffer' });
+    const retryBatch = '9'.repeat(32);
+    const photo = {
+      itemId: fill.pending[0],
+      kitItemId: fill.source,
+      kind: 'cover',
+      path: 'cover.jpg',
+    };
+    const identity = { batch: retryBatch, source: fill.source };
+    await send(owner, 'apply', {
+      ...identity,
+      fields: payload.fields,
+      pending: [photo.itemId],
+      digest: createHash('sha256').update(bytes).digest('hex'),
+    });
+    let undoOutcome;
+    owner.client.beforeSend = async (url, options) => {
+      if (url.endsWith('/api/gemsflow/photo')) {
+        undoOutcome = (await send(owner, 'undo', identity)).outcome;
+      }
+      return { url, options };
+    };
+    const result = await retryGemsFlowPhotos(
+      gemsFlowService(owner.client, owner.id),
+      retryBatch,
+      new window.Blob([bytes]),
+      [photo]
+    );
+    assert.equal(undoOutcome, 'removed');
+    assert.deepEqual(result, { uploaded: 0, pending: 0 });
+  } finally {
+    owner.client.beforeSend = null;
+    globalThis.FileReader = previousReader;
+    window.close();
+    await vite.close();
+  }
+  console.log('GemsFlow import, ownership, repeated requests, rollback and undo passed.');
 
   console.log('Import storage PocketBase tests passed.');
 } catch (error) {

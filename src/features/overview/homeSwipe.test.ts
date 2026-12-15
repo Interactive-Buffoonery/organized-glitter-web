@@ -9,3 +9,13 @@ it.each([
 ] as const)('settles a Home swipe at %ipx moving %fpx/ms', (offset, velocity, expected) => {
   expect(settleSwipe(offset, velocity, 180, 120)).toBe(expected);
 });
+
+it.each([
+  [-40, 2],
+  [40, -2],
+])(
+  'closes instead of switching sides when a flick projects past zero from %ipx',
+  (offset, velocity) => {
+    expect(settleSwipe(offset, velocity, 200, 130)).toBeNull();
+  }
+);

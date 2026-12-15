@@ -5,7 +5,8 @@ export function settleSwipe(
   logWidth: number
 ) {
   const width = offset > 0 ? manageWidth : logWidth;
-  const projected = Math.abs(offset) + Math.sign(offset) * velocity * 100;
+  // Project 100 ms along the current side. Reversing past zero closes the row.
+  const projected = Math.sign(offset) * (offset + velocity * 100);
   if (Math.abs(offset) < 12 || projected < width / 2) return null;
   return offset > 0 ? 'manage' : 'log';
 }

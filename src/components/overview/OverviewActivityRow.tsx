@@ -2,7 +2,7 @@ import './homeSwipe.css';
 import { cn } from '@/lib/utils';
 import { QuickLog } from '@/preview/QuickLog';
 import { useContext, useRef, useState, type ReactNode, type Ref } from 'react';
-import { HomeRowActions, type LogMode } from './HomeRowActions';
+import { renderHomeRowActions, type LogMode } from './HomeRowActions';
 import { HomeActions } from '@/features/overview/useHomeActions';
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
@@ -31,7 +31,8 @@ export function OverviewActivityRow({
   const thumbnailReady = Boolean(item.thumbnailUrl && loadedThumbnail === item.thumbnailUrl);
   const isDiamondProject = item.kind === 'diamond-project';
 
-  const moreButton = useRef<HTMLButtonElement>(null);
+  const [keepManageMenu, setKeepManageMenu] = useState(false);
+  const inlineMore = useRef<HTMLButtonElement>(null);
   const actions = useContext(HomeActions);
   const reveal = actions?.reveal;
   const revealed = reveal?.key === item.key;
@@ -44,6 +45,18 @@ export function OverviewActivityRow({
     actions?.setReveal(null);
     setMode(next);
   };
+  const controls =
+    actions &&
+    renderHomeRowActions({
+      actions,
+      item,
+      order,
+      openLog,
+      inlineMore,
+      keepManageMenu,
+      setKeepManageMenu,
+      managing: side === 'manage',
+    });
   return (
     <li
       ref={rowRef}
@@ -64,7 +77,7 @@ export function OverviewActivityRow({
           side === 'log' && 'home-swipe-log'
         )}
       >
-        {actions && !order && (
+        {controls && !order && (
           <>
             <div
               ref={swipe.manage}
@@ -72,7 +85,7 @@ export function OverviewActivityRow({
               inert={side !== 'manage'}
               className="absolute right-full pr-1"
             >
-              <HomeRowActions item={item} openLog={openLog} side="manage" moreButton={moreButton} />
+              {controls.manage}
             </div>
             <div
               ref={swipe.log}
@@ -80,7 +93,7 @@ export function OverviewActivityRow({
               inert={side !== 'log'}
               className="absolute left-full pl-1"
             >
-              <HomeRowActions item={item} openLog={openLog} side="log" />
+              {controls.log}
             </div>
           </>
         )}
@@ -148,9 +161,7 @@ export function OverviewActivityRow({
             open={() => openLog('log')}
             close={() => setMode(null)}
           />
-          {actions && (
-            <HomeRowActions item={item} order={order} openLog={openLog} moreButton={moreButton} />
-          )}
+          {controls?.inline}
         </div>
       </div>
     </li>

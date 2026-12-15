@@ -26,3 +26,16 @@ it('closes an open panel after dragging back 42% of its width', () => {
   expect(settleSwipe(-69, 0, 180, 120, 'log')).toBeNull();
   expect(settleSwipe(104, 0, 180, 120, 'manage')).toBeNull();
 });
+
+it.each([
+  ['log', -100, 0],
+  ['manage', 160, 0],
+  ['log', 36, 1.5],
+  ['manage', -60, -0.2],
+] as const)('dismisses %s after a reverse swipe ending at %ipx', (side, offset, velocity) => {
+  expect(settleSwipe(offset, velocity, 180, 120, side)).toBeNull();
+});
+
+it('keeps opening when a second swipe catches the panel mid-animation', () => {
+  expect(settleSwipe(135, 0, 180, 120, 'manage', 95)).toBe('manage');
+});

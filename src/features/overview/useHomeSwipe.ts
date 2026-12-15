@@ -14,7 +14,7 @@ export function useHomeSwipe(
   const track = useRef<HTMLDivElement>(null);
   const manage = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
-  const suppress = useRef(false);
+  const suppressPointerClick = useRef(false);
   const gesture = useRef<{
     id: number;
     x: number;
@@ -31,7 +31,8 @@ export function useHomeSwipe(
 
   function onPointerDown(event: PointerEvent) {
     if (!event.isPrimary || event.button !== 0) return;
-    suppress.current = false;
+    // A scroll may cancel the pointer without a click. Start each press fresh.
+    suppressPointerClick.current = false;
     if (!enabled || !track.current || !manage.current || !log.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     gesture.current = {
@@ -57,7 +58,8 @@ export function useHomeSwipe(
     const dy = event.clientY - drag.y;
     if (!drag.horizontal) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) <= slop) return;
-      suppress.current = true;
+      // Either drag direction can still produce a click on the project link.
+      suppressPointerClick.current = true;
       if (Math.abs(dx) <= Math.abs(dy)) {
         gesture.current = null;
         return;
@@ -99,7 +101,7 @@ export function useHomeSwipe(
     if (event.type !== 'pointerup') return;
     if (!drag.horizontal) {
       if (anyOpen) {
-        suppress.current = true;
+        suppressPointerClick.current = true;
         reveal(null);
       }
       return;
@@ -122,9 +124,9 @@ export function useHomeSwipe(
   }
 
   function onClick(event: MouseEvent) {
-    if (suppress.current && event.detail !== 0) {
+    if (suppressPointerClick.current && event.detail !== 0) {
       event.preventDefault();
-      suppress.current = false;
+      suppressPointerClick.current = false;
     }
   }
 

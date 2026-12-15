@@ -4,6 +4,7 @@ import { queryClient } from '../../../src/lib/queryClient';
 import { HomeActions, useHomeActions } from '../../../src/features/overview/useHomeActions';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { PinnedProjects } from '../../../src/components/overview/PinnedProjects';
 import { OverviewActivityRow } from '../../../src/components/overview/OverviewActivityRow';
 import { OverviewActivityList } from '../../../src/components/overview/OverviewActivityList';
 import type { OverviewFeedItem } from '../../../src/services/pocketbase/overview.service';
@@ -35,6 +36,9 @@ export function Layout() {
     <HomeActions.Provider value={actions}>
       <main className="container mx-auto px-4 py-8">
         <h1>Overview layout fixture</h1>
+        {location.search === '?pinned' && (
+          <PinnedProjects items={[{ ...items[0], key: 'only-pin' }]} />
+        )}
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
           <section aria-label="In progress">
             <ul>

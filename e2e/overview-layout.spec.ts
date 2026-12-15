@@ -116,3 +116,19 @@ test('a right swipe on the thumbnail leaves the project closed', async ({ page }
   await expect(row.getByRole('link')).toBeInViewport();
   await expect(page).toHaveURL(/index\.html$/);
 });
+
+test('a single pinned project can open More after swiping left', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/e2e/fixtures/overview-layout/index.html?pinned');
+  const pinned = page.getByRole('region', { name: 'Pinned' });
+  const { x, y } = (await pinned.getByRole('link').boundingBox())!;
+  await page.mouse.move(x + 185, y + 28);
+  await page.mouse.down();
+  await page.mouse.move(x + 25, y + 28, { steps: 10 });
+  await page.mouse.up();
+  await expect(pinned.getByRole('button', { name: /^Photo for/ })).toBeInViewport();
+  const more = pinned.getByRole('button', { name: /^More actions/ });
+  await expect(more).toBeEnabled();
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Pause' })).toBeVisible();
+});

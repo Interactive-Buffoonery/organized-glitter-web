@@ -138,7 +138,8 @@ export function useHomeSwipe(
           velocity,
           drag.manageWidth,
           drag.logWidth,
-          side
+          side,
+          drag.origin
         )
       : side;
     const element = track.current;

@@ -157,13 +157,13 @@ export function OverviewActivityRow({
           </span>
 
           <span className="min-w-0">
-            <span className="text-foreground group-hover:text-primary line-clamp-2 text-[15px] leading-tight font-bold wrap-anywhere transition-colors @min-[32rem]/activity:text-base">
+            <span className="text-foreground group-hover:text-primary home-swipe-label line-clamp-2 text-[15px] leading-tight font-bold wrap-anywhere transition-colors @min-[32rem]/activity:text-base">
               {item.title}
             </span>
-            <span className="text-muted-foreground mt-1 line-clamp-2 text-[13px] leading-snug wrap-anywhere">
+            <span className="text-muted-foreground home-swipe-label mt-1 line-clamp-2 text-[13px] leading-snug wrap-anywhere">
               {item.subtitle}
             </span>
-            <span className="text-muted-foreground mt-1 block text-[13px] leading-snug">
+            <span className="text-muted-foreground mt-1 block truncate text-[13px] leading-snug">
               {item.activityLabel}
             </span>
           </span>

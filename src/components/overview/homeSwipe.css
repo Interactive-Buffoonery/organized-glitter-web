@@ -42,6 +42,10 @@
   max-width: calc(100% - var(--thumbnail) - var(--covered));
 }
 
+.home-swipe-label[data-single-line] {
+  -webkit-line-clamp: max(1, 2 + var(--home-slots));
+}
+
 .home-swipe-grip {
   opacity: calc(1 + 1.4 * var(--home-slots));
 }

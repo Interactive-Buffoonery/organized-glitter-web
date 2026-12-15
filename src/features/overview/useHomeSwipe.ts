@@ -96,6 +96,15 @@ export function useHomeSwipe(
       drag.horizontal = true;
       // Grab a settling row where it is when horizontal movement wins.
       drag.origin = parseFloat(getComputedStyle(element).translate) || 0;
+      if (mode === 'home' && !open && drag.origin === 0) {
+        // Preserve each label's resting line count while the shortcuts narrow the row.
+        const labels = element.querySelectorAll<HTMLElement>('.home-swipe-label');
+        const single = Array.from(
+          labels,
+          label => label.offsetHeight < parseFloat(getComputedStyle(label).lineHeight) * 1.5
+        );
+        labels.forEach((label, index) => label.toggleAttribute('data-single-line', single[index]));
+      }
       if (anyOpen && !open) reveal(false);
       drag.x += Math.sign(dx) * slop;
     }

@@ -37,7 +37,9 @@ export function Layout() {
       <main className="container mx-auto px-4 py-8">
         <h1>Overview layout fixture</h1>
         {location.search === '?pinned' && (
-          <PinnedProjects items={[{ ...items[0], key: 'only-pin' }]} />
+          <PinnedProjects
+            items={[{ ...items[0], key: 'only-pin', title: 'Monarch in the Garden' }]}
+          />
         )}
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
           <section aria-label="In progress">

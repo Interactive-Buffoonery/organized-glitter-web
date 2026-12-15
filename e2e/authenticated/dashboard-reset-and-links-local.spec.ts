@@ -827,7 +827,7 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   page,
 }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library shortcuts' });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await page.goto('/dashboard?search=Local+Active+Kit');
@@ -846,6 +846,10 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   await page.mouse.up();
   await expect(button('Log')).toBeVisible();
   await expect(button('Photo')).toBeVisible();
+  const title = await kit.getByRole('heading').boundingBox();
+  const log = await button('Log').boundingBox();
+  if (!title || !log) throw Error('Missing shortcut or title');
+  expect(title.x + title.width).toBeLessThanOrEqual(log.x);
   await button('More').click();
   const menu = page.getByRole('dialog');
   await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();

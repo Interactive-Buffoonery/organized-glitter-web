@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Pin, PinOff, Check } from 'lucide-react';
@@ -6,7 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { useHomePins } from '@/features/overview/useHomeActions';
-import type { SwipeSide } from '@/features/overview/homeSwipe';
+import { LibraryContext, type Reveal } from './libraryContext';
 import { useUpdateProjectStatus } from '@/hooks/mutations/useUpdateProjectStatus';
 import { useUpdateColoringBook } from '@/hooks/mutations/coloring/useUpdateColoringBook';
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
@@ -21,16 +21,7 @@ import { panels, transitions, type LibraryItem, type Shortcut } from './shortcut
 const ProjectEditDrawer = lazy(() => import('@/components/projects/ProjectEditDrawer'));
 const ColoringBookEditDrawer = lazy(() => import('@/components/coloring/ColoringBookEditDrawer'));
 
-type Reveal = { key: string; side: SwipeSide };
 type Selection = { item: LibraryItem; action: Shortcut };
-export const LibraryContext = createContext<{
-  reveal: Reveal | null;
-  setReveal: React.Dispatch<React.SetStateAction<Reveal | null>>;
-  select: (item: LibraryItem, action: Shortcut, source: HTMLElement) => void;
-  busy: boolean;
-  grid: boolean;
-} | null>(null);
-
 export function LibraryActions({ userId, children }: { userId: string; children: ReactNode }) {
   const compact = useCompactLibrary();
   return compact ? (
@@ -214,6 +205,7 @@ function Actions({
                         type="button"
                         variant="ghost"
                         className="justify-start"
+                        disabled={status.isPending}
                         key={a}
                         onClick={() => {
                           if (source.current) select(item, a, source.current);

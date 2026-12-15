@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { cn } from '@/lib/utils';
-import { LibraryContext } from './LibraryActions';
+import { LibraryContext } from './libraryContext';
 import { panels, type Shortcut, type LibraryItem } from './shortcuts';
 import '@/components/overview/homeSwipe.css';
 import './libraryRow.css';
@@ -108,7 +108,7 @@ function InteractiveRow({
         if (event.defaultPrevented) event.stopPropagation();
       }}
       onDragStart={event => event.preventDefault()}
-      onKeyDown={event => {
+      onKeyDownCapture={event => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
           event.preventDefault();
           run('More');
@@ -120,8 +120,16 @@ function InteractiveRow({
   );
   if (grid)
     return (
-      <div className="library-hold min-w-0" ref={swipe.track}>
+      <div className="library-hold group/hold relative min-w-0" ref={swipe.track}>
         {content}
+        <button
+          type="button"
+          className="bg-card text-link pointer-events-none absolute top-1 right-1 flex size-11 items-center justify-center rounded-full opacity-0 shadow-sm group-focus-within/hold:pointer-events-auto group-focus-within/hold:opacity-100"
+          aria-label={'More actions for ' + item.data.title}
+          onClick={() => run('More')}
+        >
+          <Ellipsis aria-hidden className="size-5" />
+        </button>
       </div>
     );
   const shortcuts = panels(item);

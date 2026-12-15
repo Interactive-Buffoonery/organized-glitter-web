@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 
 export type DetailFieldItem = {
   label: string;
-  value?: string | number | false | null;
+  value?: string | number | false | null | React.ReactElement;
   href?: string;
 };
 

@@ -9,6 +9,7 @@ export interface PocketBaseUser {
   analytics_opt_out?: boolean;
   theme_preference?: string;
   timezone?: string;
+  default_currency?: string;
   created: string;
   updated: string;
   verified?: boolean;

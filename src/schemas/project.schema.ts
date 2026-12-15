@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import { z } from 'zod';
 import { isFutureDateOnly } from '@/utils/date/timezoneUtils';
 import { IMAGE_MAX_FILE_SIZE_BYTES, IMAGE_MIME_TYPES } from '@/utils/image/imagePolicy';
@@ -45,6 +46,16 @@ function createDateFieldSchema(label: string) {
       )
   );
 }
+
+const amount = z.preprocess(
+  value => {
+    if (value === '' || value == null) return undefined;
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim();
+    return /^-?(?:\d+\.?\d*|\.\d+)$/.test(trimmed) ? Number(trimmed) : value;
+  },
+  z.number({ error: 'Enter a number.' }).nonnegative('Enter zero or a positive amount.').optional()
+);
 
 // Define the base object schema first
 export const BaseProjectFormObjectSchema = z.object({
@@ -105,6 +116,17 @@ export const BaseProjectFormObjectSchema = z.object({
     .optional()
     .nullable()
     .or(z.literal('')),
+  rating: z.number().int().min(1).max(5).nullish(),
+  outcome: z.enum(['kept', 'gifted']).nullish(),
+  drillCoverage: z.enum(['full', 'partial']).nullish(),
+  price: amount,
+  shippingCost: amount,
+  tax: amount,
+  totalPaid: amount,
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$|^$/, 'Choose a currency.')
+    .optional(),
   totalDiamonds: z.preprocess(
     val => {
       if (val === '' || val === undefined || val === null) return undefined;
@@ -202,6 +224,9 @@ const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof ProjectFormValues> = {
   kit_category: 'kitCategory',
   source_url: 'sourceUrl',
   tag_ids: 'tagIds',
+  drill_coverage: 'drillCoverage',
+  shipping_cost: 'shippingCost',
+  total_paid: 'totalPaid',
   total_diamonds: 'totalDiamonds',
   color_count: 'colorCount',
 };
@@ -227,6 +252,14 @@ const FORM_FIELD_NAMES = new Set<keyof ProjectFormValues>([
   'tagIds',
   'tags',
   'title',
+  'rating',
+  'outcome',
+  'drillCoverage',
+  'price',
+  'shippingCost',
+  'tax',
+  'totalPaid',
+  'currency',
   'totalDiamonds',
   'userId',
   'width',
@@ -265,6 +298,18 @@ export const validateProjectFormValues = (
 ): { isValid: boolean; fieldErrors: ProjectFormFieldErrors } => {
   const result = ProjectFormSchema.safeParse({
     ...formData,
+    ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details')
+      ? {}
+      : {
+          price: undefined,
+          shippingCost: undefined,
+          tax: undefined,
+          totalPaid: undefined,
+          currency: undefined,
+          outcome: undefined,
+          rating: undefined,
+          drillCoverage: undefined,
+        }),
     userId,
     tagIds: formData.tags?.map(tag => tag.id) ?? formData.tagIds,
   });

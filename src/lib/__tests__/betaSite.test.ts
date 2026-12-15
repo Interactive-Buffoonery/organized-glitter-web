@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBetaSite } from '../betaSite';
+import { isBetaSite, betaFeatureKeys } from '../betaSite';
 
 describe('beta site branding', () => {
   it.each([
@@ -11,4 +11,15 @@ describe('beta site branding', () => {
   ] as const)('identifies the %s build at %s', (environment, url, expected) => {
     expect(isBetaSite(environment, url)).toBe(expected);
   });
+});
+
+it('excludes failed, unknown and disabled flags from the beta build', () => {
+  const flags = {
+    'og-kit-details': { enabled: true },
+    'og-kit-time': { enabled: false },
+    'og-custom-colors': { enabled: true, failed: true },
+    unrelated: { enabled: true },
+  };
+  expect(betaFeatureKeys({ flags, errorsWhileComputingFlags: false })).toEqual(['og-kit-details']);
+  expect(betaFeatureKeys({ flags, errorsWhileComputingFlags: true })).toEqual([]);
 });

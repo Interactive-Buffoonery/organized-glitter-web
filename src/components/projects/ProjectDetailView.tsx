@@ -1,3 +1,4 @@
+import { KitTime } from '@/features/kit-time/KitTime';
 import { useMetadata } from '@/contexts/MetadataContext';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { ArtworkActions, type PhotoRequest } from '@/components/shared/ArtworkActions';
@@ -331,6 +332,9 @@ const ProjectDetailView = ({
             disabled={isSubmitting}
             savingStatus={savingStatus}
           />
+          {!!import.meta.env.OG_BETA_FEATURES && (
+            <KitTime key={project.id + '-time'} project={project} />
+          )}
           {note}
           <ProjectKitTags project={project} />
           <ProjectKitAbout compact={isMobile} project={project} onEdit={navigateToEdit} />

@@ -3,6 +3,8 @@ import { settleSwipe } from './homeSwipe';
 
 it.each([
   [30, 0.8, 'manage'],
+  [78, 0, 'manage'],
+  [-52, 0, 'log'],
   [30, 0.1, null],
   [-80, 0, 'log'],
   [-80, 0.9, null],
@@ -19,3 +21,8 @@ it.each([
     expect(settleSwipe(offset, velocity, 200, 130)).toBeNull();
   }
 );
+
+it('closes an open panel after dragging back 42% of its width', () => {
+  expect(settleSwipe(-69, 0, 180, 120, 'log')).toBeNull();
+  expect(settleSwipe(104, 0, 180, 120, 'manage')).toBeNull();
+});

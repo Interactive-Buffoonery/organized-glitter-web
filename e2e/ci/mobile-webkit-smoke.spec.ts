@@ -33,11 +33,12 @@ test.describe('mobile WebKit critical interactions', () => {
       timeout: 15_000,
     });
 
-    const log = page.getByRole('button', { name: /^Log progress for / }).first();
-    await log.click();
+    const more = page.getByRole('button', { name: /^More actions for / }).first();
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Log progress' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await pressEscape(page);
-    await expect(log).toBeFocused();
+    await expect(more).toBeFocused();
     await page.getByRole('button', { name: 'Add new item' }).click();
     await expect(page.getByRole('menuitem', { name: /new/i }).first()).toBeVisible();
     await expectNoStructuralAxeViolations(page, { include: '[role="menu"]' });

@@ -87,7 +87,7 @@ export function DashboardShell({
         userId={user?.id ?? ''}
         books={activeMode === 'coloring-books'}
       >
-        <LibraryActions key={activeMode} userId={user?.id ?? ''}>
+        <LibraryActions key={user?.id} userId={user?.id ?? ''}>
           {children}
         </LibraryActions>
       </CompactLibrary>

@@ -24,24 +24,6 @@ const ColoringBookEditDrawer = lazy(() => import('@/components/coloring/Coloring
 type Selection = { item: LibraryItem; action: Shortcut };
 export function LibraryActions({ userId, children }: { userId: string; children: ReactNode }) {
   const compact = useCompactLibrary();
-  return compact ? (
-    <Actions key={userId} userId={userId} grid={compact.layout === 'grid'}>
-      {children}
-    </Actions>
-  ) : (
-    children
-  );
-}
-
-function Actions({
-  children,
-  userId,
-  grid,
-}: {
-  children: ReactNode;
-  userId: string;
-  grid: boolean;
-}) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const source = useRef<HTMLElement | null>(null);
@@ -167,7 +149,13 @@ function Actions({
     if (!open) close();
   };
   return (
-    <LibraryContext.Provider value={{ reveal, setReveal, grid, busy: status.isPending, select }}>
+    <LibraryContext.Provider
+      value={
+        compact
+          ? { reveal, setReveal, grid: compact.layout === 'grid', busy: status.isPending, select }
+          : null
+      }
+    >
       {children}
       {dialog}
       {item && (action === 'More' || action === 'Status') && (

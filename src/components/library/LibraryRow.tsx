@@ -101,7 +101,7 @@ function InteractiveRow({
   const content = (
     <div
       ref={face}
-      className={grid ? 'h-full' : 'touch-pan-y touch-pinch-zoom'}
+      className={grid ? 'flex h-full' : 'touch-pan-y touch-pinch-zoom'}
       {...handlers}
       onClickCapture={event => {
         onClick(event);
@@ -134,7 +134,7 @@ function InteractiveRow({
     );
   const shortcuts: Shortcut[] = [...menuActions(item).slice(0, 2), 'More'];
   return (
-    <div className="library-hold overflow-clip rounded-xl">
+    <div className="library-hold ring-ring overflow-clip rounded-xl has-[.library-face_:focus-visible]:ring-2">
       <div
         ref={swipe.track}
         className={cn(
@@ -169,7 +169,9 @@ function InteractiveRow({
             );
           })}
         </div>
-        <div className="library-face">{content}</div>
+        <div className="library-face" data-kind={item.kind}>
+          {content}
+        </div>
         <button
           type="button"
           aria-label={'More actions for ' + item.data.title}

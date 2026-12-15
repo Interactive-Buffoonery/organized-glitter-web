@@ -840,11 +840,12 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   const bounds = await kit.boundingBox();
   if (!bounds) throw Error('Missing kit');
   const y = bounds.y + bounds.height / 2;
-  await page.mouse.move(bounds.x + 80, y);
+  await page.mouse.move(bounds.x + 225, y);
   await page.mouse.down();
-  await page.mouse.move(bounds.x + 225, y, { steps: 8 });
+  await page.mouse.move(bounds.x + 80, y, { steps: 8 });
   await page.mouse.up();
-  await expect(button('Pause')).toBeVisible();
+  await expect(button('Log')).toBeVisible();
+  await expect(button('Photo')).toBeVisible();
   await button('More').click();
   const menu = page.getByRole('dialog');
   await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();

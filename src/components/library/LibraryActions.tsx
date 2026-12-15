@@ -6,7 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { useHomePins } from '@/features/overview/useHomeActions';
-import { LibraryContext, type Reveal } from './libraryContext';
+import { LibraryContext } from './libraryContext';
 import { useUpdateProjectStatus } from '@/hooks/mutations/useUpdateProjectStatus';
 import { useUpdateColoringBook } from '@/hooks/mutations/coloring/useUpdateColoringBook';
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
@@ -17,14 +17,14 @@ import { COLORING_BOOK_STATUS_LABEL, PROJECT_FILTER_STATUS_LABEL } from '@/utils
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { feedback } from '@/preview/mobile';
 import { QuickLog } from '@/preview/QuickLog';
-import { panels, transitions, type LibraryItem, type Shortcut } from './shortcuts';
+import { menuActions, transitions, type LibraryItem, type Shortcut } from './shortcuts';
 const ProjectEditDrawer = lazy(() => import('@/components/projects/ProjectEditDrawer'));
 const ColoringBookEditDrawer = lazy(() => import('@/components/coloring/ColoringBookEditDrawer'));
 
 type Selection = { item: LibraryItem; action: Shortcut };
 export function LibraryActions({ userId, children }: { userId: string; children: ReactNode }) {
   const compact = useCompactLibrary();
-  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [reveal, setReveal] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const source = useRef<HTMLElement | null>(null);
   const navigate = useNavigate();
@@ -186,28 +186,26 @@ export function LibraryActions({ userId, children }: { userId: string; children:
                 ))
               ) : (
                 <>
-                  {[...new Set<Shortcut>([...panels(item).log, ...panels(item).manage, 'Edit'])]
-                    .filter(a => a !== 'More')
-                    .map(a => (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="justify-start"
-                        disabled={status.isPending}
-                        key={a}
-                        onClick={() => {
-                          if (source.current) select(item, a, source.current);
-                        }}
-                      >
-                        {a === 'Log'
-                          ? 'Log progress'
-                          : a === 'Photo'
-                            ? 'Add photo'
-                            : a === 'Status'
-                              ? 'Change status'
-                              : a}
-                      </Button>
-                    ))}
+                  {menuActions(item).map(a => (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="justify-start"
+                      disabled={status.isPending}
+                      key={a}
+                      onClick={() => {
+                        if (source.current) select(item, a, source.current);
+                      }}
+                    >
+                      {a === 'Log'
+                        ? 'Log progress'
+                        : a === 'Photo'
+                          ? 'Add photo'
+                          : a === 'Status'
+                            ? 'Change status'
+                            : a}
+                    </Button>
+                  ))}
                   {item.kind === 'kit' && item.data.status === 'progress' && (
                     <PinAction userId={userId} id={item.data.id} close={close} />
                   )}

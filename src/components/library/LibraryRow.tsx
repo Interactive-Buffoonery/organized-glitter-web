@@ -16,7 +16,7 @@ import {
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { cn } from '@/lib/utils';
 import { LibraryContext } from './libraryContext';
-import { panels, type Shortcut, type LibraryItem } from './shortcuts';
+import { menuActions, type Shortcut, type LibraryItem } from './shortcuts';
 import '@/components/overview/homeSwipe.css';
 import './libraryRow.css';
 
@@ -59,7 +59,7 @@ function InteractiveRow({
 }: Props & { actions: NonNullable<React.ContextType<typeof LibraryContext>> }) {
   const { grid, reveal, setReveal, select, busy } = actions;
   const key = item.kind + item.data.id + item.data.status;
-  const side = reveal?.key === key ? reveal.side : null;
+  const open = reveal === key;
   const face = useRef<HTMLDivElement>(null);
   const run = (action: Shortcut) => {
     const trigger = face.current?.querySelector<HTMLElement>('a,button');
@@ -67,15 +67,15 @@ function InteractiveRow({
   };
   const swipe = useHomeSwipe(
     true,
-    side,
+    open,
     !!reveal,
-    next => setReveal(next ? { key, side: next } : null),
+    next => setReveal(next ? key : null),
     () => run('More'),
     grid ? 'grid' : 'row'
   );
   const { onClick, ...handlers } = swipe.handlers;
   useEffect(() => {
-    if (!side) return;
+    if (!open) return;
     const row = face.current?.closest('.home-swipe-track');
     const dismiss = () => {
       if (row?.contains(document.activeElement))
@@ -97,7 +97,7 @@ function InteractiveRow({
       document.removeEventListener('keydown', escape);
       setReveal(current => (current === reveal ? null : current));
     };
-  }, [side, reveal, setReveal]);
+  }, [open, reveal, setReveal]);
   const content = (
     <div
       ref={face}
@@ -132,65 +132,48 @@ function InteractiveRow({
         </button>
       </div>
     );
-  const shortcuts = panels(item);
-  function panel(name: 'manage' | 'log') {
-    return (
-      <div
-        ref={swipe[name]}
-        inert={side !== name}
-        aria-hidden={side !== name}
-        className={cn(
-          'absolute inset-y-0 flex gap-1 py-1',
-          name === 'manage'
-            ? 'home-swipe-leading right-full pr-1'
-            : 'home-swipe-trailing left-full pl-1'
-        )}
-      >
-        {shortcuts[name].map(action => {
-          const Icon = icons[action];
-          return (
-            <button
-              type="button"
-              key={action}
-              disabled={busy}
-              onClick={() => run(action)}
-              className={cn(
-                'flex w-[var(--action-width)] flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold text-white max-[420px]:text-[11px]',
-                colors[action] ?? 'bg-purple-800'
-              )}
-            >
-              <Icon aria-hidden className="size-5" />
-              {action}
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
+  const shortcuts: Shortcut[] = [...menuActions(item).slice(0, 2), 'More'];
   return (
     <div className="library-hold overflow-clip rounded-xl">
       <div
         ref={swipe.track}
         className={cn(
           'home-swipe-track relative',
-          side === 'manage' && 'home-swipe-manage',
-          side === 'log' && 'home-swipe-log',
+          open && 'home-swipe-open',
           typeof CSSPropertyRule === 'undefined' && 'home-swipe-fallback'
         )}
-        style={
-          {
-            '--manage-count': shortcuts.manage.length,
-            '--log-count': shortcuts.log.length,
-          } as React.CSSProperties
-        }
+        style={{ '--action-count': shortcuts.length } as React.CSSProperties}
       >
-        {panel('manage')}
-        {panel('log')}
+        <div
+          ref={swipe.panel}
+          inert={!open}
+          aria-hidden={!open}
+          className="home-swipe-trailing absolute inset-y-0 left-full flex gap-1 py-1 pl-1"
+        >
+          {shortcuts.map(action => {
+            const Icon = icons[action];
+            return (
+              <button
+                type="button"
+                key={action}
+                disabled={busy}
+                onClick={() => run(action)}
+                className={cn(
+                  'flex w-[var(--action-width)] flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold text-white max-[420px]:text-[11px]',
+                  colors[action] ?? 'bg-purple-800'
+                )}
+              >
+                <Icon aria-hidden className="size-5" />
+                {action}
+              </button>
+            );
+          })}
+        </div>
         <div className="library-face">{content}</div>
         <button
           type="button"
           aria-label={'More actions for ' + item.data.title}
-          inert={!!side}
+          inert={open}
           onClick={() => run('More')}
           className="library-more text-link absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-full"
         >

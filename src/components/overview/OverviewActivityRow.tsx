@@ -31,26 +31,26 @@ export function OverviewActivityRow({
   const thumbnailReady = Boolean(item.thumbnailUrl && loadedThumbnail === item.thumbnailUrl);
   const isDiamondProject = item.kind === 'diamond-project';
 
-  const [keepManageMenu, setKeepManageMenu] = useState(false);
+  const [keepSwipeMenu, setKeepSwipeMenu] = useState(false);
   const [inlineOpen, setInlineOpen] = useState(false);
   const inlineMore = useRef<HTMLButtonElement>(null);
   const actions = useContext(HomeActions);
   const reveal = actions?.reveal;
-  const revealed = reveal?.key === item.key;
+  const revealed = reveal === item.key;
   const [mode, setMode] = useState<LogMode | null>(null);
-  const side = revealed ? reveal.side : null;
+
   const swipe = useHomeSwipe(
     !!actions && !order,
-    side,
+    revealed,
     !!reveal,
-    next => actions?.setReveal(next ? { key: item.key, side: next } : null),
+    next => actions?.setReveal(next ? item.key : null),
     () => setInlineOpen(true)
   );
   const project = useRef<HTMLAnchorElement>(null);
   const setReveal = actions?.setReveal;
-  const panel = side === 'manage' ? swipe.manage : swipe.log;
+  const panel = swipe.panel;
   useEffect(() => {
-    if (!side || !setReveal) return;
+    if (!revealed || !setReveal) return;
     const dismiss = () => {
       if (panel.current?.contains(document.activeElement)) {
         project.current?.focus({ preventScroll: true });
@@ -63,7 +63,7 @@ export function OverviewActivityRow({
       // A filter or Show less can remove this row while its panel is open.
       setReveal(current => (current === reveal ? null : current));
     };
-  }, [panel, reveal, setReveal, side]);
+  }, [panel, reveal, setReveal, revealed]);
 
   const openLog = (next: LogMode) => {
     actions?.setReveal(null);
@@ -79,9 +79,9 @@ export function OverviewActivityRow({
       inlineMore,
       inlineOpen,
       setInlineOpen,
-      keepManageMenu,
-      setKeepManageMenu,
-      managing: side === 'manage',
+      keepSwipeMenu,
+      setKeepSwipeMenu,
+      revealed,
     });
   return (
     <li
@@ -100,29 +100,18 @@ export function OverviewActivityRow({
           'home-swipe-track relative flex items-center gap-1',
           typeof CSSPropertyRule === 'undefined' && 'home-swipe-fallback',
           !!grip && 'home-swipe-sortable',
-          side === 'manage' && 'home-swipe-manage',
-          side === 'log' && 'home-swipe-log'
+          revealed && 'home-swipe-open'
         )}
       >
         {controls && !order && (
-          <>
-            <div
-              ref={swipe.manage}
-              aria-hidden={side !== 'manage'}
-              inert={side !== 'manage'}
-              className="home-swipe-leading absolute right-full pr-1"
-            >
-              {controls.manage}
-            </div>
-            <div
-              ref={swipe.log}
-              aria-hidden={side !== 'log'}
-              inert={side !== 'log'}
-              className="home-swipe-trailing absolute left-full pl-1"
-            >
-              {controls.log}
-            </div>
-          </>
+          <div
+            ref={panel}
+            aria-hidden={!revealed}
+            inert={!revealed}
+            className="home-swipe-trailing absolute left-full pl-1"
+          >
+            {controls.shortcuts}
+          </div>
         )}
         {grip && (
           <div aria-hidden={revealed} inert={revealed} className="home-swipe-grip">

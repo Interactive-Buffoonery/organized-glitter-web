@@ -12,7 +12,6 @@ import { projectsService } from '@/services/pocketbase/projects.service';
 import type { OverviewFeedItem } from '@/services/pocketbase/overview.service';
 import { orderHomePins } from './homePins';
 
-type Reveal = { key: string; side: 'manage' | 'log' };
 export function useHomePins(userId: string) {
   const client = useQueryClient();
   const queryKey = [...queryKeys.stats.overview(userId), 'pins'];
@@ -60,7 +59,7 @@ export function useHomePins(userId: string) {
 export function useHomeActions(userId: string) {
   const client = useQueryClient();
   const pins = useHomePins(userId);
-  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [reveal, setReveal] = useState<string | null>(null);
   const project = useUpdateProjectStatus();
   const page = useUpdateColoringPage();
   const status = useMutation({

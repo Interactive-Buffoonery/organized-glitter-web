@@ -14,20 +14,19 @@ export const transitions = {
 } as const satisfies Record<string, ProjectStatus>;
 export type Shortcut =
   keyof typeof transitions | 'Pages' | 'Status' | 'Log' | 'Photo' | 'Edit' | 'More';
-type Panels = { manage: Shortcut[]; log: Shortcut[] };
-const edit: Panels = { manage: ['More'], log: ['Edit'] };
-const kits: Record<ProjectStatus, Panels> = {
-  wishlist: { manage: ['Purchased', 'More'], log: ['Edit'] },
-  purchased: { manage: ['Received', 'More'], log: ['Edit'] },
-  stash: { manage: ['Kit up', 'Start', 'More'], log: ['Edit'] },
-  kitted: { manage: ['Start', 'More'], log: ['Edit'] },
-  progress: { manage: ['Pause', 'Complete', 'More'], log: ['Log', 'Photo'] },
-  onhold: { manage: ['Resume', 'Complete', 'More'], log: ['Log', 'Photo'] },
-  completed: { manage: ['More'], log: ['Photo', 'Edit'] },
-  archived: edit,
-  destashed: edit,
+// The first two menu actions are also available directly on the row.
+const kits: Record<ProjectStatus, Shortcut[]> = {
+  wishlist: ['Purchased', 'Edit'],
+  purchased: ['Received', 'Edit'],
+  stash: ['Kit up', 'Start', 'Edit'],
+  kitted: ['Start', 'Edit'],
+  progress: ['Log', 'Photo', 'Pause', 'Complete', 'Edit'],
+  onhold: ['Resume', 'Log', 'Photo', 'Complete', 'Edit'],
+  completed: ['Photo', 'Edit'],
+  archived: ['Edit'],
+  destashed: ['Edit'],
 };
-const books: Panels = { manage: ['Status', 'More'], log: ['Pages', 'Edit'] };
-export function panels(item: LibraryItem) {
+const books: Shortcut[] = ['Pages', 'Status', 'Edit'];
+export function menuActions(item: LibraryItem) {
   return item.kind === 'book' ? books : kits[item.data.status];
 }

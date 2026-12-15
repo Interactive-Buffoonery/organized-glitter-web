@@ -1,31 +1,18 @@
-export type SwipeSide = 'manage' | 'log';
-
 export function settleSwipe(
   offset: number,
   velocity: number,
-  manageWidth: number,
-  logWidth: number,
-  openSide: SwipeSide | null = null,
-  origin?: number
+  width: number,
+  open = false,
+  origin = -width
 ) {
-  const side = offset > 0 ? 'manage' : 'log';
-  const width = offset > 0 ? manageWidth : logWidth;
-  const distance = Math.abs(offset);
-  const projected = Math.sign(offset) * (offset + velocity * 60);
-
-  if (distance < 12) return null;
-  if (side === openSide) {
-    const start = Math.abs(origin ?? width);
-    // A short pull closes either panel, even if the finger slows before release.
-    return projected <= start - 16 ? null : side;
-  }
-  // Momentum alone shouldn't carry a dismissal into the opposite actions.
-  if (openSide && distance < width * 0.6) return null;
-  return projected < width * 0.42 ? null : side;
+  if (offset > -12 || width <= 0) return false;
+  const projected = offset + velocity * 60;
+  // A short pull back closes the panel, even on a slow release.
+  return open ? projected < origin + 16 : projected <= -width * 0.42;
 }
 
 // Sample the mobile spring for CSS linear(), stopping at the first arrival
-// so a closing row never bounces into the opposite actions.
+// so a closing row never bounces past the closed position.
 export function swipeSpring(distance: number, velocity: number) {
   const mass = 0.7;
   const damping = 26;

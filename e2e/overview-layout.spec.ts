@@ -62,15 +62,15 @@ test('scrolling a focused swipe action closed returns focus to its project', asy
   const link = row.getByRole('link');
   await link.scrollIntoViewIfNeeded();
   const { x, y } = (await link.boundingBox())!;
-  await page.mouse.move(x + 16, y + 24);
+  await page.mouse.move(x + 160, y + 24);
   await page.mouse.down();
-  await page.mouse.move(x + 150, y + 24, { steps: 8 });
+  await page.mouse.move(x + 16, y + 24, { steps: 8 });
   await page.mouse.up();
-  const pause = row.getByRole('button', { name: /^Pause / });
-  await pause.focus();
-  await expect(pause).toBeFocused();
+  const photo = row.getByRole('button', { name: /^Photo / });
+  await photo.focus();
+  await expect(photo).toBeFocused();
   await page.mouse.wheel(0, 90);
-  await expect(pause).toBeHidden();
+  await expect(photo).toBeHidden();
   await expect(link).toBeFocused();
 });
 
@@ -101,7 +101,7 @@ test('holding a project opens More without following the link on release', async
   await expect(page).toHaveURL(/index\.html$/);
 });
 
-test('a swipe starting on the thumbnail reveals actions', async ({ page }) => {
+test('a right swipe on the thumbnail leaves the project closed', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/e2e/fixtures/overview-layout/index.html');
   const row = page.getByRole('listitem').first();
@@ -112,5 +112,7 @@ test('a swipe starting on the thumbnail reveals actions', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(x + 160, y + 20, { steps: 12 });
   await page.mouse.up();
-  await expect(row.getByRole('button', { name: /^Pause / })).toBeInViewport();
+  await expect(row.getByRole('button')).toHaveCount(1);
+  await expect(row.getByRole('link')).toBeInViewport();
+  await expect(page).toHaveURL(/index\.html$/);
 });

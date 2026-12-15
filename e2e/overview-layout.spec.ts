@@ -134,3 +134,19 @@ test('a single pinned project can open More after swiping left', async ({ page }
   await more.click();
   await expect(page.getByRole('menuitem', { name: 'Pause' })).toBeVisible();
 });
+
+test('changing the pin count keeps the progress dialog open', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/e2e/fixtures/overview-layout/index.html?pinned');
+  const pinned = page.locator('section[aria-labelledby=home-pinned]');
+  await pinned.getByRole('button', { name: /^More actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Log progress' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  // Simulate a pin refresh from another tab without moving focus out of the dialog.
+  for (const count of [2, 1]) {
+    await page.getByText('Toggle second pin').evaluate(element => (element as HTMLElement).click());
+    await expect(pinned.getByRole('link', { includeHidden: true })).toHaveCount(count);
+    await expect(dialog).toBeVisible();
+  }
+});

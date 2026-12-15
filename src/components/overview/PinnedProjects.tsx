@@ -53,20 +53,16 @@ export function PinnedProjects({ items }: { items: OverviewFeedItem[] }) {
         }}
       >
         <ul className="bg-card/50 border-border/60 rounded-2xl border px-2">
-          {items.map((item, index) =>
-            canMove ? (
-              <PinnedRow
-                key={item.key}
-                item={item}
-                index={index}
-                enabled={canSave}
-                editing={editing}
-                keysInView={keys}
-              />
-            ) : (
-              <OverviewActivityRow key={item.key} item={item} />
-            )
-          )}
+          {items.map((item, index) => (
+            <PinnedRow
+              key={item.key}
+              item={item}
+              index={index}
+              enabled={canSave && canMove}
+              editing={editing && canMove}
+              keysInView={keys}
+            />
+          ))}
         </ul>
       </DragDropProvider>
     </section>
@@ -94,19 +90,21 @@ function PinnedRow({
   return (
     <OverviewActivityRow
       item={item}
-      rowRef={ref}
+      rowRef={enabled ? ref : undefined}
       dragging={isDragging}
       order={editing ? keysInView : undefined}
       grip={
-        <button
-          type="button"
-          ref={handleRef}
-          disabled={!enabled}
-          aria-label={'Move ' + item.title}
-          className="text-muted-foreground flex min-h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center select-none [-webkit-touch-callout:none]"
-        >
-          <GripVertical aria-hidden className="size-5" />
-        </button>
+        keysInView.length > 1 && (
+          <button
+            type="button"
+            ref={handleRef}
+            disabled={!enabled}
+            aria-label={'Move ' + item.title}
+            className="text-muted-foreground flex min-h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center select-none [-webkit-touch-callout:none]"
+          >
+            <GripVertical aria-hidden className="size-5" />
+          </button>
+        )
       }
     />
   );

@@ -1,66 +1,37 @@
-import { useRef, useState } from 'react';
-import { PencilLine } from 'lucide-react';
+import { useRef } from 'react';
 import { ProgressNoteDialog } from '@/components/projects/ProgressNoteDialog';
 import { useAddNoteFlow } from '@/hooks/useAddNoteFlow';
 import type { OverviewFeedItem } from '@/services/pocketbase/overview.service';
+import { feedback } from './mobile';
 
-export function QuickLog({ item }: { item: OverviewFeedItem }) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const savedScroll = useRef(0);
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <button
-        type="button"
-        className="bg-primary/15 text-foreground inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold"
-        aria-label={'Log progress for ' + item.title}
-        ref={trigger}
-        onClick={() => {
-          savedScroll.current = window.scrollY;
-          setOpen(true);
-        }}
-      >
-        <PencilLine size={18} aria-hidden />
-        Log
-      </button>
-      {open && (
-        <LogDialog
-          item={item}
-          close={() => setOpen(false)}
-          restore={() => {
-            if (!trigger.current?.isConnected) return;
-            trigger.current.focus({ preventScroll: true });
-            window.scrollTo({ top: savedScroll.current, behavior: 'instant' });
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-function LogDialog({
+export function QuickLog({
   item,
   close,
   restore,
+  openPhoto,
 }: {
   item: OverviewFeedItem;
   close: () => void;
   restore: () => void;
+  openPhoto: boolean;
 }) {
+  const savedScroll = useRef(window.scrollY);
   const { submitNote, isSubmitting } = useAddNoteFlow();
   return (
     <ProgressNoteDialog
+      openPhoto={openPhoto}
       open
       onOpenChange={close}
       onCloseAutoFocus={event => {
         event.preventDefault();
         restore();
+        window.scrollTo({ top: savedScroll.current, behavior: 'instant' });
       }}
       disabled={isSubmitting}
       target={item}
       onSubmit={async data => {
         await submitNote(item, data);
+        feedback('success');
         close();
         return true;
       }}

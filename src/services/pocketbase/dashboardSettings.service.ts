@@ -214,6 +214,34 @@ function saveSettingsField(
 }
 
 export class DashboardSettingsService {
+  static async getHomePins(userId: string): Promise<string[]> {
+    const result = await pb.collection('user_dashboard_settings').getList(1, 1, {
+      filter: pb.filter('user = {:userId}', { userId }),
+      fields: 'home_pins',
+      requestKey: null,
+    });
+    const pins: unknown = result.items[0]?.home_pins;
+    if (pins == null) return [];
+    if (!Array.isArray(pins) || !pins.every(key => typeof key === 'string')) {
+      throw new Error('Invalid Home pins');
+    }
+    return [...new Set<string>(pins)];
+  }
+
+  static async saveHomePins(userId: string, previous: string[], next: string[]) {
+    const session = captureSessionIdentity();
+    if (session.accountId !== userId || !isCurrentSessionIdentity(session))
+      throw new Error('Account changed');
+    const result = await pb.send<{ pins: string[] }>('/api/home/pins', {
+      method: 'POST',
+      body: { previous, next },
+      requestKey: null,
+    });
+    if (!isCurrentSessionIdentity(session) || JSON.stringify(result.pins) !== JSON.stringify(next))
+      throw new Error('Home pins were not saved.');
+    return result.pins;
+  }
+
   /**
    * Load the persisted navigation context for a user. Returns `null` when no
    * record exists yet (first dashboard visit) or when the field is empty.
@@ -225,7 +253,7 @@ export class DashboardSettingsService {
       try {
         const record = await pb
           .collection('user_dashboard_settings')
-          .getFirstListItem<UserDashboardSettingsResponse<unknown, T>>(
+          .getFirstListItem<UserDashboardSettingsResponse<unknown, unknown, T>>(
             pb.filter('user = {:userId}', { userId })
           );
         return (record.navigation_context ?? null) as T | null;

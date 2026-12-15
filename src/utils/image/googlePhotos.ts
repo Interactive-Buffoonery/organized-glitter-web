@@ -126,7 +126,22 @@ function wait(ms: number, signal: AbortSignal) {
 export class PhotoError extends Error {}
 export class PhotosAccessExpired extends PhotoError {}
 
-export async function pickPhoto(token: string, signal: AbortSignal, ready: (url: string) => void) {
+export async function pickPhoto(
+  token: string,
+  signal: AbortSignal,
+  ready: (url: string) => void,
+  progress?: (count: number) => void
+) {
+  return (await pickPhotos(token, signal, ready, 1, progress)).photos[0];
+}
+
+export async function pickPhotos(
+  token: string,
+  signal: AbortSignal,
+  ready: (url: string) => void,
+  limit: number,
+  progress?: (count: number) => void
+) {
   const headers = { Authorization: 'Bearer ' + token };
   const options = {
     headers,
@@ -141,6 +156,10 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
       ...init,
       signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]),
     });
+    if (limit > 1 && url === '/api/google-photo' && [415, 502].includes(response.status))
+      return response;
+    if (response.status === 429)
+      throw new PhotoError('Too many requests. Wait a minute and try again.');
     if (response.status === 401)
       throw new PhotosAccessExpired('Google Photos access expired. Please reconnect.');
     if ([404, 410].includes(response.status))
@@ -154,7 +173,7 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
   const created = await request(sessions, {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pickingConfig: { maxItemCount: '1' } }),
+    body: JSON.stringify({ pickingConfig: { maxItemCount: String(limit) } }),
   });
   let session: Session = await created.json();
   if (!session.id) throw new Error();
@@ -179,17 +198,67 @@ export async function pickPhoto(token: string, signal: AbortSignal, ready: (url:
         throw new PhotoError('Google Photos timed out. Please try again.');
       session = await (await request(url)).json();
     }
-    const response = await request('/api/google-photo', {
-      mode: 'same-origin',
-      referrerPolicy: 'origin',
-      method: 'POST',
-      headers: { ...headers, 'X-Picker-Session': sessionId },
-    });
-    const blob = await response.blob();
-    if (!blob.size || blob.size > IMAGE_MAX_FILE_SIZE_BYTES || !isSupportedImageMime(blob.type)) {
-      throw new PhotoError('This photo can’t be used. Choose another photo.');
-    }
-    return new File([blob], 'google-photo.' + blob.type.slice(6), { type: blob.type });
+    const photos: File[] = [];
+    const skipped: string[] = [];
+    let page: string | null = null;
+    let expired = false;
+    let position = 0;
+    do {
+      signal.throwIfAborted();
+      if (++position > limit) throw new PhotoError(`Choose up to ${limit} photos.`);
+      progress?.(position);
+      const relayHeaders = new Headers({ ...headers, 'X-Picker-Session': sessionId });
+      if (limit > 1) relayHeaders.set('X-Picker-Batch', '1');
+      if (page) relayHeaders.set('X-Picker-Page', page);
+      page = null;
+      let itemReceived = false;
+      try {
+        const download = () =>
+          request('/api/google-photo', {
+            mode: 'same-origin',
+            referrerPolicy: 'origin',
+            method: 'POST',
+            headers: relayHeaders,
+          });
+        let response = await download();
+        if (response.status === 502 && !response.headers.has('X-Picker-Page')) {
+          signal.throwIfAborted();
+          response = await download();
+        }
+        page = response.headers.get('X-Picker-Page');
+        itemReceived = response.status !== 502;
+        if (response.status === 415) throw new PhotoError('Unsupported photo or video.');
+        if (!response.ok) throw new Error();
+        const blob = await response.blob();
+        if (
+          !blob.size ||
+          blob.size > IMAGE_MAX_FILE_SIZE_BYTES ||
+          !isSupportedImageMime(blob.type)
+        ) {
+          throw new PhotoError('This photo can’t be used. Choose another photo.');
+        }
+        const name = limit === 1 ? 'google-photo' : `google-photo-${position}`;
+        photos.push(
+          new File([blob], name + '.' + blob.type.slice(6), {
+            type: blob.type,
+            lastModified:
+              limit === 1 ? undefined : Date.parse(response.headers.get('X-Photo-Time') ?? '') || 0,
+          })
+        );
+      } catch (error) {
+        signal.throwIfAborted();
+        if (!page && !photos.length) throw error;
+        if (!page && !itemReceived) {
+          expired = error instanceof PhotosAccessExpired;
+          const advice = error instanceof PhotoError ? error.message : 'Please try again.';
+          skipped.push(`Couldn’t download the rest of your selection. ${advice}`);
+          break;
+        }
+        const reason = error instanceof PhotoError ? error.message : 'Download failed.';
+        skipped.push(`Google Photos item ${position}: ${reason}`);
+      }
+    } while (page);
+    return { photos, skipped, expired };
   } finally {
     void fetch(url, { ...options, method: 'DELETE', keepalive: true }).catch(() => {});
   }

@@ -3,7 +3,9 @@ import { mobile } from '@/preview/mobile';
 import { notify } from '@/lib/notifications';
 import { useMemo, useEffect, useState, useCallback, memo } from 'react';
 
-import { OverviewActivityRow } from '@/components/overview/OverviewActivityRow';
+import { PinnedProjects } from '@/components/overview/PinnedProjects';
+import { HomeActions, useHomeActions } from '@/features/overview/useHomeActions';
+import { splitHomeItems } from '@/features/overview/homePins';
 import { OverviewActivityList } from '@/components/overview/OverviewActivityList';
 import { OverviewCraftTabs } from '@/components/overview/OverviewCraftTabs';
 import { OverviewRightRail } from '@/components/overview/OverviewRightRail';
@@ -124,14 +126,18 @@ const Overview = () => {
   const firstProjectCraft = overviewData.isLibraryEmpty
     ? getFallbackCraftFilter('all', canUseDiamond, canUseColoring)
     : undefined;
-  const { featured, visibleItems } = useMemo(() => {
-    const [featured, ...remaining] = overviewData.items.filter(
-      item =>
-        isVisibleOverviewItem(item) &&
-        (visibleCraftFilter === 'all' || item.craft === visibleCraftFilter)
+  const actions = useHomeActions(user?.id ?? '');
+  const { pinned, visibleItems } = useMemo(() => {
+    const { pinned, remaining } = splitHomeItems(
+      overviewData.items.filter(
+        item =>
+          isVisibleOverviewItem(item) &&
+          (visibleCraftFilter === 'all' || item.craft === visibleCraftFilter)
+      ),
+      actions.keys
     );
-    return { featured, visibleItems: sortOverviewItems(remaining, activeSort) };
-  }, [activeSort, overviewData.items, visibleCraftFilter]);
+    return { pinned, visibleItems: sortOverviewItems(remaining, activeSort) };
+  }, [activeSort, overviewData.items, visibleCraftFilter, actions.keys]);
 
   const handleCraftFilterChange = useCallback((nextFilter: OverviewCraftFilter) => {
     setActiveCraftFilter(nextFilter);
@@ -221,68 +227,79 @@ const Overview = () => {
 
           <div className="mt-5 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
             <div className="min-w-0">
-              {featured && (
-                <ul className="mb-6">
-                  <OverviewActivityRow key={featured.key} item={featured} featured />
-                </ul>
-              )}
-              <section aria-labelledby="in-progress-heading">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <SectionHeading id="in-progress-heading" className="m-0">
-                    {firstProjectCraft ? 'Start your Library' : 'In progress'}
-                  </SectionHeading>
-                  {!firstProjectCraft && (
-                    <OverviewSortControl value={activeSort} onValueChange={handleSortChange} />
-                  )}
-                  {!firstProjectCraft && (
-                    <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <OverviewCraftTabs
-                        value={visibleCraftFilter}
-                        canUseDiamond={canUseDiamond}
-                        canUseColoring={canUseColoring}
-                        onValueChange={handleCraftFilterChange}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {overviewQuery.isError && overviewData.items.length === 0 ? (
-                  <div className="space-y-6 py-12 text-center">
-                    <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
-                      <ErrorIcon />
-                    </div>
-                    <div className="space-y-2">
-                      <h3 className="text-foreground text-lg font-medium">Unable to load Home</h3>
-                      <p className="text-muted-foreground mx-auto max-w-md">
-                        There was a problem loading your active projects. Please try again.
-                      </p>
-                    </div>
-                    <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                      <Button type="button" onClick={() => overviewQuery.refetch()} variant="glass">
-                        Try again
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => window.location.reload()}
-                      >
-                        Refresh page
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <OverviewActivityList
-                    key={visibleCraftFilter}
-                    hasFeatured={!!featured}
-                    items={visibleItems}
-                    firstProjectCraft={firstProjectCraft}
-                    activeCraftFilter={visibleCraftFilter}
-                    isLoading={overviewQuery.isLoading || verticalsLoading}
-                    isError={overviewQuery.isError}
-                    onRetry={() => overviewQuery.refetch()}
-                  />
+              <HomeActions.Provider value={actions}>
+                {actions.failed && (
+                  <button
+                    type="button"
+                    className="text-link min-h-11"
+                    onClick={() => void actions.retry()}
+                  >
+                    Could not load pins. Try again
+                  </button>
                 )}
-              </section>
+                {pinned.length > 0 && <PinnedProjects items={pinned} />}
+                <section aria-labelledby="in-progress-heading">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <SectionHeading id="in-progress-heading" className="m-0">
+                      {firstProjectCraft ? 'Start your Library' : 'In progress'}
+                    </SectionHeading>
+                    {!firstProjectCraft && (
+                      <OverviewSortControl value={activeSort} onValueChange={handleSortChange} />
+                    )}
+                    {!firstProjectCraft && (
+                      <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <OverviewCraftTabs
+                          value={visibleCraftFilter}
+                          canUseDiamond={canUseDiamond}
+                          canUseColoring={canUseColoring}
+                          onValueChange={handleCraftFilterChange}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {overviewQuery.isError && overviewData.items.length === 0 ? (
+                    <div className="space-y-6 py-12 text-center">
+                      <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
+                        <ErrorIcon />
+                      </div>
+                      <div className="space-y-2">
+                        <h3 className="text-foreground text-lg font-medium">Unable to load Home</h3>
+                        <p className="text-muted-foreground mx-auto max-w-md">
+                          There was a problem loading your active projects. Please try again.
+                        </p>
+                      </div>
+                      <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                        <Button
+                          type="button"
+                          onClick={() => overviewQuery.refetch()}
+                          variant="glass"
+                        >
+                          Try again
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => window.location.reload()}
+                        >
+                          Refresh page
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <OverviewActivityList
+                      key={visibleCraftFilter}
+                      hasPins={pinned.length > 0}
+                      items={visibleItems}
+                      firstProjectCraft={firstProjectCraft}
+                      activeCraftFilter={visibleCraftFilter}
+                      isLoading={overviewQuery.isLoading || verticalsLoading}
+                      isError={overviewQuery.isError}
+                      onRetry={() => overviewQuery.refetch()}
+                    />
+                  )}
+                </section>
+              </HomeActions.Provider>
             </div>
 
             <OverviewRightRail

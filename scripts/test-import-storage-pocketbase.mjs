@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto';
+import { JSDOM } from 'jsdom';
+import JSZip from 'jszip';
+import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -331,6 +335,62 @@ try {
   const invalid = { ...payload, source: 'kit-' + 'f'.repeat(64), timeEntries: [{ minutes: -1 }] };
   await reject(send(owner, 'apply', invalid), 400);
   assert.equal((await receipts.getFullList()).length, 1);
+
+  // Another session undoes the batch after retry reads history but before upload.
+  const { window } = new JSDOM();
+  const previousReader = globalThis.FileReader;
+  const vite = await createServer({
+    configFile: false,
+    resolve: { alias: { '@': path.join(root, 'src') } },
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    globalThis.FileReader = window.FileReader;
+    const { retryGemsFlowPhotos } = await vite.ssrLoadModule(
+      '/src/features/import-export/gemsflow/import.ts'
+    );
+    const { gemsFlowService } = await vite.ssrLoadModule(
+      '/src/services/pocketbase/gemsFlow.service.ts'
+    );
+    const zip = new JSZip();
+    zip.file('cover.jpg', new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+    const bytes = await zip.generateAsync({ type: 'nodebuffer' });
+    const retryBatch = '9'.repeat(32);
+    const photo = {
+      itemId: fill.pending[0],
+      kitItemId: fill.source,
+      kind: 'cover',
+      path: 'cover.jpg',
+    };
+    const identity = { batch: retryBatch, source: fill.source };
+    await send(owner, 'apply', {
+      ...identity,
+      fields: payload.fields,
+      pending: [photo.itemId],
+      digest: createHash('sha256').update(bytes).digest('hex'),
+    });
+    let undoOutcome;
+    owner.client.beforeSend = async (url, options) => {
+      if (url.endsWith('/api/gemsflow/photo')) {
+        undoOutcome = (await send(owner, 'undo', identity)).outcome;
+      }
+      return { url, options };
+    };
+    const result = await retryGemsFlowPhotos(
+      gemsFlowService(owner.client, owner.id),
+      retryBatch,
+      new window.Blob([bytes]),
+      [photo]
+    );
+    assert.equal(undoOutcome, 'removed');
+    assert.deepEqual(result, { uploaded: 0, pending: 0 });
+  } finally {
+    owner.client.beforeSend = null;
+    globalThis.FileReader = previousReader;
+    window.close();
+    await vite.close();
+  }
   console.log('GemsFlow import, ownership, repeated requests, rollback and undo passed.');
 
   console.log('Import storage PocketBase tests passed.');

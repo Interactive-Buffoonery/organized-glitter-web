@@ -23,10 +23,10 @@
 
 /* Keep the project name in view as the shortcuts yield to the swipe actions. */
 .home-swipe-project {
-  translate: calc(
-    max(0px, -1 * var(--swipe) - var(--grip) - var(--thumbnail)) -
-      clamp(0px, var(--swipe) - 48px, var(--grip))
-  );
+  --log-shift: max(0px, -1 * var(--swipe) - var(--grip) - var(--thumbnail));
+  /* The More button and its gap leave 3rem before the Log action. */
+  clip-path: inset(0 max(0px, var(--log-shift) - 3rem) 0 0);
+  translate: calc(var(--log-shift) - clamp(0px, var(--swipe) - 48px, var(--grip)));
 }
 
 .home-swipe-grip {
@@ -61,6 +61,7 @@
   .home-swipe-project {
     transition:
       translate var(--settle-time, 220ms) ease-out,
+      clip-path var(--settle-time, 220ms) ease-out,
       background-color 150ms ease-in-out;
   }
 

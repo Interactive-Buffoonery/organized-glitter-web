@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 for (const [width, height] of [
   [1071, 1030],
@@ -24,26 +24,27 @@ for (const [width, height] of [
         fullPage: true,
       });
     const rows = page.getByRole('listitem');
-    const logX = (await rows.first().getByRole('button').boundingBox())!.x;
+    const moreButton = (row: Locator) => row.getByRole('button', { name: /^More actions for / });
+    const moreX = (await moreButton(rows.first()).boundingBox())!.x;
     for (const row of await rows.all()) {
       const link = row.getByRole('link');
       const title = link.getByText(/Rainbow Mini|NASA|Smithsonian|Summer Garden/);
       const subtitle = link.getByText('Layout test project');
       const activity = link.getByText('Updated today');
-      const log = row.getByRole('button', { name: /Log progress for/ });
+      await expect(row.getByRole('button')).toHaveCount(1);
       await expect(activity).toBeVisible();
       await expect(link).toHaveAccessibleName(/Rainbow Mini|NASA|Smithsonian|Summer Garden/);
       const titleBox = (await title.boundingBox())!;
       const subtitleBox = (await subtitle.boundingBox())!;
       const activityBox = (await activity.boundingBox())!;
-      const logBox = (await log.boundingBox())!;
+      const moreBox = (await moreButton(row).boundingBox())!;
       expect(titleBox.width).toBeGreaterThanOrEqual(120);
       expect(titleBox.height).toBeGreaterThan(0);
       expect(activityBox.y).toBeGreaterThanOrEqual(subtitleBox.y + subtitleBox.height);
       expect(Math.abs(activityBox.x - titleBox.x)).toBeLessThan(1);
-      expect(Math.abs(logBox.x - logX)).toBeLessThan(1);
-      expect(logBox.height).toBeGreaterThanOrEqual(44);
-      expect(logBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+      expect(Math.abs(moreBox.x - moreX)).toBeLessThan(1);
+      expect(moreBox.height).toBeGreaterThanOrEqual(44);
+      expect(moreBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true

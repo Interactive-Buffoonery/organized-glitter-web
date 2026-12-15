@@ -154,15 +154,16 @@ export function OverviewActivityRow({
           inert={revealed}
           className="home-swipe-controls flex shrink-0 items-center gap-1"
         >
-          <QuickLog
-            item={item}
-            hidden={!!order}
-            mode={mode}
-            open={() => openLog('log')}
-            close={() => setMode(null)}
-          />
           {controls?.inline}
         </div>
+        {mode && (
+          <QuickLog
+            item={item}
+            openPhoto={mode === 'photo'}
+            close={() => setMode(null)}
+            restore={() => inlineMore.current?.focus({ preventScroll: true })}
+          />
+        )}
       </div>
     </li>
   );

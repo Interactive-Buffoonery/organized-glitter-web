@@ -219,6 +219,8 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'images/chibi-wave.webp'],
           // The manifest uses images/logo.png and the site-* icons. Keep legacy URLs online.
           globIgnores: [
+            // Load the landing page screenshot on demand like the other marketing photos.
+            'images/marketing/randomizer-screenshot.png',
             'android-chrome-512x512.png',
             'apple-touch-icon.png',
             'favicon.ico',

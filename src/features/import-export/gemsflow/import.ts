@@ -44,6 +44,9 @@ export async function importGemsFlow(
   const counts = {
     batch,
     created: 0,
+    stock: 0,
+    colors: 0,
+    listFailed: 0,
     filled: 0,
     already_imported: 0,
     failed: 0,
@@ -55,6 +58,8 @@ export async function importGemsFlow(
     ...plan.create.map(kit => ({ kit, libraryId: undefined, patch: kit })),
     ...plan.fill,
   ];
+  const lists = plan.lists ?? [];
+  const total = items.length + lists.length;
   let completed = 0;
   for (const { kit, libraryId, patch } of items) {
     service.checkAccount();
@@ -82,7 +87,25 @@ export async function importGemsFlow(
       counts.failed++;
       if (photos.length) checkPending = true;
     }
-    onProgress?.(++completed, items.length);
+    onProgress?.(++completed, total);
+  }
+  for (const fields of lists) {
+    service.checkAccount();
+    try {
+      const outcome = await service.applyList({
+        source: fields.itemId,
+        fields,
+        batch,
+        digest: archive.sha256,
+      });
+      if (outcome === 'already_imported') counts.already_imported++;
+      else if ('catalog' in fields) counts.stock++;
+      else counts.colors++;
+    } catch {
+      service.checkAccount();
+      counts.listFailed++;
+    }
+    onProgress?.(++completed, total);
   }
   if (checkPending) counts.pending = await pendingPhotos(service, batch);
   return counts;

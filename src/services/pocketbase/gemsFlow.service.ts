@@ -3,6 +3,8 @@ import type { GemsflowImportItemsResponse, ProjectsResponse } from '@/types/pock
 import type { GemsFlowLibraryKit, GemsFlowFill } from '@/features/import-export/gemsflow/match';
 import type {
   GemsFlowPhoto,
+  GemsFlowCustomColor,
+  GemsFlowDrillStock,
   GemsFlowTimeEntry,
   GemsFlowKitColor,
 } from '@/features/import-export/gemsflow/reader';
@@ -87,6 +89,7 @@ export function gemsFlowService(client: PocketBase, accountId: string) {
     checkAccount();
     const sources = new Map<string, string[]>();
     for (const receipt of receipts) {
+      if (!receipt.project) continue;
       const ids = sources.get(receipt.project) ?? [];
       ids.push(receipt.source);
       sources.set(receipt.project, ids);
@@ -126,6 +129,9 @@ export function gemsFlowService(client: PocketBase, accountId: string) {
     checkAccount,
     history,
     library,
+    applyList: (
+      data: Identity & { digest: string; fields: GemsFlowCustomColor | GemsFlowDrillStock }
+    ) => send<'created' | 'already_imported'>('apply', data),
     apply: (data: Apply) => send<'created' | 'filled' | 'already_imported'>('apply', data),
     upload: (data: Identity & { digest: string; photo: GemsFlowPhoto }, file: File) =>
       send<'uploaded' | 'already_uploaded' | 'kept' | 'absent'>('photo', data, file),

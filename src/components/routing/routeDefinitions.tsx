@@ -7,6 +7,7 @@ import {
   LegacyNewColoringBookRedirect,
   ProfileListRedirect,
 } from '@/components/routing/routeRedirects';
+import { drillLists } from '@/lib/drillLists';
 import NotFound from '@/pages/NotFound';
 
 const RootRoute = lazy(() =>
@@ -314,6 +315,19 @@ export const APP_ROUTES: RouteDef[] = [
     protected: true,
     suspense: 'layout',
   },
+  ...(import.meta.env.OG_BETA_FEATURES
+    ? drillLists.map(({ label, href, collection }): RouteDef => ({
+        path: href,
+        element: lazy(async () => {
+          const { DrillList } = await import('@/pages/DrillList');
+          return { default: () => <DrillList collection={collection} title={label} /> };
+        }),
+        verticalAccess: 'diamond_painting',
+        metadata: { title: label + ' | Organized Glitter' },
+        protected: true,
+        suspense: 'layout',
+      }))
+    : []),
   {
     path: '/options/artists',
     element: ArtistList,

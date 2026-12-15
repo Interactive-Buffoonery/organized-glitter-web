@@ -1,3 +1,4 @@
+import { drillLists } from '@/lib/drillLists';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 
@@ -12,6 +13,7 @@ const groups: {
     items: [
       { label: 'Companies', href: '/options/companies' },
       { label: 'Artists', href: '/options/artists' },
+      ...drillLists,
     ],
   },
   {

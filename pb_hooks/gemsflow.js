@@ -164,6 +164,74 @@ function undo(app, kit, receipt, state) {
   return { outcome: 'restored' };
 }
 
+function importListItem(app, user, action, data, existing) {
+  const { batch, source, digest, fields } = data;
+  const stock = source.startsWith('stock-');
+  const name = stock ? 'spare_drills' : 'custom_colors';
+  const relation = stock ? 'stock' : 'color';
+  if (action === 'undo') {
+    const row = app.findRecordById(name, existing.getString(relation));
+    if (row.getString('user') !== user) throw new ForbiddenError();
+    if (row.getString('updated') !== JSON.parse(existing.getString('state')).updated)
+      return { outcome: 'kept' };
+    app.delete(row);
+    return { outcome: 'removed' };
+  }
+  if (
+    typeof digest !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(digest) ||
+    !fields ||
+    typeof fields.code !== 'string' ||
+    !fields.code.trim()
+  )
+    throw new BadRequestError('Invalid color.');
+  const code = fields.code.trim();
+  const catalog = stock && typeof fields.catalog === 'string' ? fields.catalog.trim() : '';
+  if (stock && !catalog) throw new BadRequestError('Missing catalog.');
+  const duplicate = app.findRecordsByFilter(
+    name,
+    'user = {:user} && code:lower = {:code}' + (stock ? ' && catalog:lower = {:catalog}' : ''),
+    '',
+    1,
+    0,
+    { user, code: code.toLowerCase(), catalog: catalog.toLowerCase() }
+  );
+  if (duplicate.length) return { outcome: 'already_imported' };
+  const row = new Record(app.findCollectionByNameOrId(name));
+  row.set('user', user);
+  row.set('code', code);
+  row.set('name', fields.name ?? '');
+  if (stock) {
+    row.set('catalog', catalog);
+    for (const key of [
+      'round',
+      'square',
+      'special',
+      'crystalRound',
+      'crystalSquare',
+      'crystalSpecial',
+    ]) {
+      const amount = fields[key] ?? 0;
+      if (!Number.isFinite(amount) || amount < 0) throw new BadRequestError('Invalid bag count.');
+      row.set(
+        key.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase()),
+        amount
+      );
+    }
+  } else row.set('hex', fields.hex ?? '');
+  app.save(row);
+  const receipt = new Record(app.findCollectionByNameOrId(history));
+  receipt.set('user', user);
+  receipt.set(relation, row.id);
+  receipt.set('source', source);
+  receipt.set('batch', batch);
+  receipt.set('digest', digest);
+  receipt.set('pending', '[]');
+  receipt.set('state', JSON.stringify({ updated: row.getString('updated') }));
+  app.save(receipt);
+  return { outcome: 'created' };
+}
+
 function run(app, user, action, data, files) {
   const { batch, source, digest } = data;
   const existing = app.findRecordsByFilter(
@@ -178,6 +246,7 @@ function run(app, user, action, data, files) {
     return { outcome: 'already_imported', project: existing.getString('project') };
   if (action !== 'apply' && (!existing || existing.getString('batch') !== batch))
     return { outcome: 'absent' };
+  if (!source.startsWith('kit-')) return importListItem(app, user, action, data, existing);
   const create = !existing && !data.project;
   const kit = create
     ? new Record(app.findCollectionByNameOrId('projects'))

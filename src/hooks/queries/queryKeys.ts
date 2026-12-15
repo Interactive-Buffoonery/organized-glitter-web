@@ -170,10 +170,15 @@ export interface ColoringPagesQueryParams {
  * queryClient.invalidateQueries({ queryKey: queryKeys.projects.list(userId, params) });
  */
 export const queryKeys = {
+  drillList: (userId: string, collection: string) =>
+    ['drill-list', createUserKeyHash(userId), collection] as const,
+  gemsFlowHistory: (userId: string) => ['gemsflow-history', createUserKeyHash(userId)] as const,
   // Project-related keys
   projects: {
     /** Base key for all project queries */
     all: ['projects'] as const,
+    colors: (userId: string, projectId: string) =>
+      ['projects', 'colors', createUserKeyHash(userId), projectId] as const,
     sessions: (userId: string, projectId: string) =>
       ['projects', 'sessions', createUserKeyHash(userId), projectId] as const,
     /** Base key for project list queries */

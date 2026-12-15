@@ -201,6 +201,12 @@ for problems before upload. A selection with some usable photos has `partial=tru
 
 Compare `import_started` by `source` with `import_completed` for Organized Glitter CSV
 and `dac_import_completed` for DAC. Check failed and partial outcomes separately.
+For GemsFlow, filter by `source=gemsflow`. Compare `gemsflow_reviewed` with
+`import_started` and `import_completed`. Check `gemsflow_photos_retried` for
+remaining uploads and `gemsflow_undone` for kits kept after edits. These
+events use counts, duration and file size ranges. They exclude filenames,
+kit text, ZIP digests and import IDs.
+
 Switching accounts can leave a start without a completion. For missing album files
 during archive restore, filter `$exception` by `operation=restore_project_album_photo`.
 
@@ -404,6 +410,7 @@ Missing configuration, timeout or evaluation failure leaves features off.
 | `og-kit-details`     | Costs, rating, outcome and drill coverage |
 | `og-kit-time`        | Time totals and sessions                  |
 | `og-gemsflow-import` | Reserved for the importer                 |
+| `og-kit-colors`      | Kit color charts and symbols              |
 | `og-spare-drills`    | Reserved for spare drills                 |
 | `og-custom-colors`   | Reserved for custom colors                |
 

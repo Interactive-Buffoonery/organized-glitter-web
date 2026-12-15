@@ -604,7 +604,7 @@ async function readWorkLog(
   }
 }
 
-function isSafeEntryPath(zip: JSZip, path: string) {
+export function isSafeEntryPath(zip: JSZip, path: string) {
   const entry = zip.file(path);
   return (
     !!entry &&

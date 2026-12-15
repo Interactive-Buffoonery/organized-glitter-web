@@ -848,8 +848,12 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   await button('More').click();
   const menu = page.getByRole('dialog');
   await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();
-  await menu.getByRole('button', { name: 'Cancel' }).click();
-  await expect(kit).toBeVisible();
+  await menu.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(kit).toHaveAccessibleName(/On hold/);
+  await button('Undo').click();
+  await expect(kit).toHaveAccessibleName(/In progress/);
+  await page.reload();
+  await expect(kit).toHaveAccessibleName(/In progress/);
   await page.goto('/dashboard?craft=coloring');
   const book = page.getByRole('link', { name: /Local Garden Coloring Book/ }).first();
   await book.press('Shift+F10');

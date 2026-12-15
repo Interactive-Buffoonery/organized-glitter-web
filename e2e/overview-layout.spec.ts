@@ -73,3 +73,25 @@ test('scrolling a focused swipe action closed returns focus to its project', asy
   await expect(pause).toBeHidden();
   await expect(link).toBeFocused();
 });
+
+test('holding a project opens More without following the link on release', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await page.goto('/e2e/fixtures/overview-layout/index.html');
+  const row = page.getByRole('listitem').first();
+  const link = row.getByRole('link');
+  await link.scrollIntoViewIfNeeded();
+  const { x, y } = (await link.boundingBox())!;
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: x + 35, y: y + 25 }],
+  });
+  const log = page.getByRole('menuitem', { name: 'Log progress' });
+  await expect(log).toBeVisible();
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(log).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(row.getByRole('button', { name: /^More actions for / })).toBeFocused();
+  await expect(page).toHaveURL(/index\.html$/);
+});

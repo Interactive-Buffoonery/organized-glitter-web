@@ -18,6 +18,8 @@ export function renderHomeRowActions({
   openLog,
   managing,
   inlineMore,
+  inlineOpen,
+  setInlineOpen,
   keepManageMenu,
   setKeepManageMenu,
 }: {
@@ -27,6 +29,8 @@ export function renderHomeRowActions({
   managing: boolean;
   keepManageMenu: boolean;
   setKeepManageMenu: (keep: boolean) => void;
+  inlineOpen: boolean;
+  setInlineOpen: (open: boolean) => void;
   inlineMore: RefObject<HTMLButtonElement | null>;
   openLog: (mode: LogMode) => void;
 }) {
@@ -113,7 +117,9 @@ export function renderHomeRowActions({
   );
   const menu = (fromSwipe: boolean) => (
     <DropdownMenu
+      open={fromSwipe ? undefined : inlineOpen}
       onOpenChange={open => {
+        if (!fromSwipe) setInlineOpen(open);
         // Keep the closing menu anchored to its original trigger through the exit animation.
         if (open && fromSwipe) setKeepManageMenu(true);
         if (!open) setReveal(null);

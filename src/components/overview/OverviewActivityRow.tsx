@@ -32,15 +32,20 @@ export function OverviewActivityRow({
   const isDiamondProject = item.kind === 'diamond-project';
 
   const [keepManageMenu, setKeepManageMenu] = useState(false);
+  const [inlineOpen, setInlineOpen] = useState(false);
   const inlineMore = useRef<HTMLButtonElement>(null);
   const actions = useContext(HomeActions);
   const reveal = actions?.reveal;
   const revealed = reveal?.key === item.key;
   const [mode, setMode] = useState<LogMode | null>(null);
   const side = revealed ? reveal.side : null;
-  const swipe = useHomeSwipe(!!actions && !order, side, !!reveal, next => {
-    actions?.setReveal(next ? { key: item.key, side: next } : null);
-  });
+  const swipe = useHomeSwipe(
+    !!actions && !order,
+    side,
+    !!reveal,
+    next => actions?.setReveal(next ? { key: item.key, side: next } : null),
+    () => setInlineOpen(true)
+  );
   const project = useRef<HTMLAnchorElement>(null);
   const setReveal = actions?.setReveal;
   const panel = side === 'manage' ? swipe.manage : swipe.log;
@@ -72,6 +77,8 @@ export function OverviewActivityRow({
       order,
       openLog,
       inlineMore,
+      inlineOpen,
+      setInlineOpen,
       keepManageMenu,
       setKeepManageMenu,
       managing: side === 'manage',
@@ -124,6 +131,7 @@ export function OverviewActivityRow({
         )}
         <Link
           ref={project}
+          style={actions && !order ? { WebkitTouchCallout: 'none' } : undefined}
           draggable={false}
           {...swipe.handlers}
           to={

@@ -3,7 +3,7 @@
 The curated local release check is `pnpm qa:browser:full`, which provisions
 disposable PocketBase data. For every project in the developer Playwright
 config, use the [complete disposable run](../docs/testing-playwright.md).
-`pnpm test:e2e` uses the persistent local developer setup. On Spacefast, use
+`pnpm test:e2e` defaults to the Pangolin dev database. On Spacefast, use
 `pnpm test:e2e:spacefast` by default. It runs four tests: real login setup
 and three read-only journeys covering public pages, signed-in routes, and
 mobile Safari. Each journey reuses one browser context and waits 15 seconds between
@@ -19,64 +19,32 @@ Run focused additional read-only journeys when a change needs them, using small
 batches and leaving time for the preview limit to reset. A red hosted run still
 needs investigation; do not assume every failure is rate limiting.
 
-## The local-env footgun
+## Branch previews
 
-`playwright.config.ts` and `e2e/fixtures/auth.setup.ts` both layer
-`.env.e2e.local` ON TOP of `.env.e2e`. `.env.e2e.local` holds values for a
-LOCAL PocketBase, and against a hosted preview those values are wrong in three
-places:
+Use a dedicated `organized-glitter-<branch>.view.fast` Spacefast URL. The permanent pre-ship preview
+`organized-glitter-dev.view.fast` shares production data and is reserved
+for manual verification. Its version URLs are also excluded from E2E.
 
-- `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` - the local account does not exist on
-  the preview backend, so login fails and every authenticated test is blocked.
-- `VITE_POCKETBASE_URL=http://localhost:8090` - direct-PocketBase specs
-  (`import-export-local`, `cover-image-update`) hit a dead localhost backend.
-- `E2E_FIXTURE_PROJECT_ID=localproject003` - fixture-dependent specs request a
-  project that only exists locally and 404 against the preview, so they SKIP
-  silently (they look "passed/skipped", not "failed").
-
-CI is unaffected: it has no `.env.e2e.local`, so the hardcoded prod-fixture
-defaults in the specs apply.
-
-## Spacefast recipe (run from repo root)
+Set `VITE_APP_URL` to the branch origin before building. Vite selects
+`https://ogdev.serabi.dev` for the app and security headers. Build a fresh
+bundle for each Space. A copied production bundle will fail the login check.
 
 ```sh
-# 1. credentials: source ONLY .env.e2e (NOT .env.e2e.local)
-set -a; . ./.env.e2e; set +a
-
-# 2. point at the preview's backend (prod PocketBase) and its fixtures
-export VITE_POCKETBASE_URL=https://data.organizedglitter.app
-export E2E_FIXTURE_PROJECT_ID=i8cbw6fl6vfv3dt
-export E2E_COLORING_BOOK_ID=tb26zj75f5e5alt
-export E2E_COLORING_PAGE_ID=lodlr3n5a1us1kq
-export E2E_COLORING_MEDIUM_ID=gug3x3ufw5hj7fv
-export E2E_RANDOMIZER_PROJECT_IDS=2s8feo1t3w4cwny,gpi34djxp45vpve,qkirrty89c0u2w9,9y984d1znv4yju2,9xt8wbkrd4s1p4k,voljswe2ngmdaf8,bp0z4t73q8orpt7,51oedioebsc1o4t
-
-# 3. Use the clean URL. For a private preview, provide an existing authorized
-# Playwright storage-state file containing the Spacefast viewer session.
-export E2E_APP_URL=https://organized-glitter-preview.view.fast
+export E2E_APP_URL=https://organized-glitter-kits.view.fast
+# For private Spaces, supply an authorized viewer session outside Git.
 export E2E_ACCESS_STORAGE_STATE=/absolute/path/to/ignored/access-state.json
-
 pnpm test:e2e:spacefast
 ```
 
-Do not put a Spacefast access token in `E2E_APP_URL`, commit the storage-state
-file, or print its contents. Omit `E2E_ACCESS_STORAGE_STATE` for a public space.
-`E2E_STORAGE_STATE` optionally changes the output path for the signed-in session;
-it must be a non-empty relative path within the repo and resolves from the repo
-root.
-The runner requires the credential and fixture variables to be exported before
-Playwright starts, preventing `.env.e2e.local` from supplying local credentials
-or a localhost PocketBase URL. It does not start a local Vite server.
-
-For a full hosted sweep when explicitly needed, use a separate temporary
-Playwright config and run focused read-only groups with pauses. Do not use the
-full suite as the routine private Spacefast preview check: repeated fresh
-browser contexts have produced asset 429 responses and upstream failures.
-Do not bypass the localhost guards in mutating suites.
+Use the dedicated dev account and fixture IDs described in
+[Playwright browser tests](../docs/testing-playwright.md). Keep access tokens
+out of the URL. Omit the access file for a public Space. The runner blocks
+service workers and restricts browser traffic to the preview and dev backend.
+Keep signed-in storage state private.
 
 ## Coloring and randomizer fixtures
 
-The coloring fixture IDs above are seeded by
+The coloring fixture IDs are seeded by
 `scripts/seed-e2e-coloring-fixture.mjs`. This script writes records; apply the
 shared backend environment boundary before running it.
 
@@ -102,9 +70,4 @@ is documented in
 
 ## Note on remaining skips
 
-Some specs (screen-review atlas, route-mount, authenticated-a11y) resolve
-fixtures by their own discovery/inventory rather than the env IDs above, so they
-may still skip against a preview. A serial full run against shared prod
-PocketBase also shows run-to-run timing variance (15s waits occasionally time
-out under load). These are not failures; do not treat a single full-run skip
-list as authoritative.
+Some specs discover their own fixtures. Check each skip reason before relying on the results.

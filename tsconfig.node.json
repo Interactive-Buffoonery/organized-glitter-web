@@ -17,6 +17,7 @@
   },
   "include": [
     "vite.config.ts",
+    "scripts/e2e-targets.mjs",
     "src/lib/betaSite.ts",
     "scripts/app-icon-links.mjs",
     "scripts/ensure-startup-script-order.mjs",

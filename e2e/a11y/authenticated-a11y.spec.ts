@@ -7,8 +7,7 @@ import {
   waitForAnyVisible,
 } from './axe-test';
 
-const DEFAULT_FIXTURE_PROJECT_ID = 'i8cbw6fl6vfv3dt';
-const FIXTURE_PROJECT_ID = process.env.E2E_FIXTURE_PROJECT_ID?.trim() || DEFAULT_FIXTURE_PROJECT_ID;
+const FIXTURE_PROJECT_ID = process.env.E2E_FIXTURE_PROJECT_ID?.trim();
 
 const stableRoutes = [
   {
@@ -38,6 +37,7 @@ test.describe('authenticated accessibility structural axe scans', () => {
   test('/projects/:id has no non-contrast WCAG A/AA axe violations when fixture exists', async ({
     page,
   }) => {
+    if (!FIXTURE_PROJECT_ID) requireFixtureOrSkip('Set E2E_FIXTURE_PROJECT_ID for this backend.');
     await page.goto(`/projects/${FIXTURE_PROJECT_ID}`);
 
     const notFoundHeading = page.getByRole('heading', { name: /project not found/i });

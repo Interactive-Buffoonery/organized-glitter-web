@@ -7,15 +7,12 @@ import { parseEnv } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const envFile = path.join(rootDir, '.env.e2e');
 const localEnvFile = path.join(rootDir, '.env.e2e.local');
 
-const parsedEnv = fs.existsSync(envFile) ? parseEnv(fs.readFileSync(envFile, 'utf8')) : {};
 const parsedLocalEnv = fs.existsSync(localEnvFile)
   ? parseEnv(fs.readFileSync(localEnvFile, 'utf8'))
   : {};
 const testEnv = {
-  ...parsedEnv,
   ...parsedLocalEnv,
   ...process.env,
   VITE_APP_URL: 'http://localhost:3000',
@@ -30,9 +27,7 @@ if (missingKeys.length > 0) {
   console.error('Missing required local Playwright accessibility environment values:');
   missingKeys.forEach(key => console.error(`- ${key}`));
   console.error('');
-  console.error(
-    `Add them to ${localEnvFile}, ${envFile}, or export them before running this command.`
-  );
+  console.error(`Add them to ${localEnvFile} or export them before running this command.`);
   process.exit(1);
 }
 

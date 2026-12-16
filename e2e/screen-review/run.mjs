@@ -8,14 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { webkit } from '@playwright/test';
 
 const rootDir = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-const envFile = path.join(rootDir, '.env.e2e');
 const localEnvFile = path.join(rootDir, '.env.e2e.local');
 
 const readEnvFile = filePath =>
   fs.existsSync(filePath) ? parseEnv(fs.readFileSync(filePath, 'utf8')) : {};
 
 const testEnv = {
-  ...readEnvFile(envFile),
   ...readEnvFile(localEnvFile),
   ...process.env,
   VITE_APP_VERSION: 'playwright-screen-review',

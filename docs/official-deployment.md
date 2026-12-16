@@ -102,4 +102,4 @@ use the web repository's default GitHub token to dispatch a private ops workflow
 
 Follow `Build labeled release preview` in ops Actions for build results and the
 immutable preview URL. The existing preview Space serves the accepted build at
-`https://organized-glitter-preview.view.fast`. Production promotion is separate.
+`https://organized-glitter-dev.view.fast`. Production promotion is separate.

@@ -274,17 +274,24 @@ function ByCraft({
   );
 }
 
+function useLibraryGroups() {
+  const [diamondGroupKey, setDiamondGroupKey] = useState<DiamondGroupKey>('companies');
+  const [coloringGroupKey, setColoringGroupKey] = useState<ColoringGroupKey>('mediums');
+  return { diamondGroupKey, setDiamondGroupKey, coloringGroupKey, setColoringGroupKey };
+}
+
 function LibraryDetails({
   show,
   currentYear,
   collection,
+  groups,
 }: {
   show: CraftVisibility;
   currentYear: number;
   collection: boolean;
+  groups: ReturnType<typeof useLibraryGroups>;
 }) {
-  const [diamondGroupKey, setDiamondGroupKey] = useState<DiamondGroupKey>('companies');
-  const [coloringGroupKey, setColoringGroupKey] = useState<ColoringGroupKey>('mediums');
+  const { diamondGroupKey, setDiamondGroupKey, coloringGroupKey, setColoringGroupKey } = groups;
   const diamondSummary = useStatsSummary(currentYear, { enabled: show.diamond });
   const coloringSummary = useColoringStatsSummary(currentYear, { enabled: show.coloring });
   const diamondTimes = useCompletionTimeStats({ enabled: show.diamond });
@@ -729,7 +736,15 @@ function MonthDetails({
   );
 }
 
-function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date }) {
+function CompletionHistory({
+  show,
+  today,
+  children,
+}: {
+  show: CraftVisibility;
+  today: Date;
+  children: ReactNode;
+}) {
   const currentYear = today.getFullYear();
   const [period, setPeriod] = useState<Period>(currentYear);
   const [chosenMonth, setChosenMonth] = useState<number | null>(null);
@@ -841,7 +856,7 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
       ) : (
         <section className={SECTION_RULE}>{byYear}</section>
       )}
-      <LibraryDetails collection={false} show={show} currentYear={currentYear} />
+      {children}
     </>
   );
 }
@@ -856,6 +871,7 @@ export default function Stats() {
   } = useEnabledVerticals(user?.id);
   const today = new Date();
   const currentYear = today.getFullYear();
+  const groups = useLibraryGroups();
   const [view, setView] = useState<'Year' | 'Collection'>('Year');
   const [scope, setScope] = useState<CraftScope>('all');
   const visibleScope = getFallbackScope(scope, canUseDiamond, canUseColoring);
@@ -874,6 +890,14 @@ export default function Stats() {
       canUseColoring &&
       (visibleScope === 'all' || visibleScope === 'coloring'),
   };
+  const library = (
+    <LibraryDetails
+      groups={groups}
+      collection={view === 'Collection'}
+      show={show}
+      currentYear={currentYear}
+    />
+  );
   return (
     <MainLayout currentPage="Stats">
       <div className="container mx-auto max-w-[1040px] px-4 py-6 md:px-8">
@@ -915,14 +939,12 @@ export default function Stats() {
             title="No craft verticals are enabled"
             description="Enable diamond painting or coloring in settings to see stats here."
           />
+        ) : view === 'Year' ? (
+          <CompletionHistory show={show} today={today}>
+            {library}
+          </CompletionHistory>
         ) : (
-          <>
-            {view === 'Year' ? (
-              <CompletionHistory show={show} today={today} />
-            ) : (
-              <LibraryDetails collection show={show} currentYear={currentYear} />
-            )}
-          </>
+          library
         )}
       </div>
     </MainLayout>

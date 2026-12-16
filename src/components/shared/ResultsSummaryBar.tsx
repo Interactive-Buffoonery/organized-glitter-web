@@ -10,6 +10,7 @@ interface ResultsSummaryBarProps {
   showCount?: boolean;
   item?: 'project' | 'book';
   filters: LibraryFilter[];
+  viewToggle?: React.ReactNode;
   onClearAll: () => void;
 }
 
@@ -20,6 +21,7 @@ export default function ResultsSummaryBar({
   showCount = true,
   item = 'project',
   filters,
+  viewToggle,
   onClearAll,
 }: ResultsSummaryBarProps) {
   const compact = useCompactLibrary();
@@ -72,6 +74,7 @@ export default function ResultsSummaryBar({
           Clear filters
         </button>
       )}
+      {!compact && viewToggle}
     </div>
   );
 }

@@ -98,7 +98,7 @@ const ProjectGridCardComponent = ({
               {cardDate.label} <span className="whitespace-nowrap">{cardDate.date}</span>
             </p>
           )}
-          <KitDetails project={project} />
+          <KitDetails project={project} columns={compactColumns} />
         </div>
       </div>
     </button>

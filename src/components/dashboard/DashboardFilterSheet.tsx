@@ -112,7 +112,7 @@ const DashboardFilterSheet = ({
               <div className="mb-3">
                 <DashboardQuickViews compact />
               </div>
-              <DashboardFilters hideHeader hideViewToggle hideResetButton />
+              <DashboardFilters hideHeader hideResetButton />
             </div>
             <footer className="bg-background flex items-center justify-between gap-3 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <span

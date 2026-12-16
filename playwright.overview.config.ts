@@ -7,7 +7,11 @@ export default defineConfig({
   webServer: {
     command: 'pnpm exec vite --port 3197 --strictPort',
     url: 'http://localhost:3197/e2e/fixtures/overview-layout/index.html',
-    reuseExistingServer: true,
-    env: { VITE_APP_VERSION: 'overview-layout-test', APP_TEST_ENV: 'test' },
+    reuseExistingServer: false,
+    env: {
+      VITE_POCKETBASE_URL: 'http://127.0.0.1:8090',
+      VITE_APP_VERSION: 'overview-layout-test',
+      APP_TEST_ENV: 'test',
+    },
   },
 });

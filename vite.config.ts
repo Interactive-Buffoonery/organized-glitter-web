@@ -8,6 +8,7 @@ import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { writeFileSync, readFileSync } from 'node:fs';
+import { branchPreview, devBackend } from './scripts/e2e-targets.mjs';
 import { serveGooglePhoto } from './server/google-photo-node.js';
 import { buildContentSecurityPolicy, configuredOrigin } from './server/deployment-config.js';
 import { injectAppIconLinks } from './scripts/app-icon-links.mjs';
@@ -144,6 +145,11 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   const dependencyRoot =
     path.basename(worktreeParent) === '.worktrees' ? path.dirname(worktreeParent) : projectRoot;
   const env = { ...loadEnv(mode, projectRoot, ''), ...process.env } as Record<string, string>;
+  const branchBuild = isProduction && branchPreview(env.VITE_APP_URL);
+  if (branchBuild) {
+    env.VITE_POCKETBASE_URL = devBackend;
+    env.VITE_DEPLOYMENT_ENVIRONMENT = 'preview';
+  }
   const betaSite = isBetaSite(env.VITE_DEPLOYMENT_ENVIRONMENT, env.VITE_APP_URL);
   if (isProduction && !env.VITE_POCKETBASE_URL)
     throw new Error('VITE_POCKETBASE_URL is required for production builds');
@@ -171,6 +177,10 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   return {
     base: '/', // Ensure all assets load from root path
     define: {
+      ...(branchBuild && {
+        'import.meta.env.VITE_POCKETBASE_URL': JSON.stringify(devBackend),
+        'import.meta.env.VITE_DEPLOYMENT_ENVIRONMENT': JSON.stringify('preview'),
+      }),
       'import.meta.env.OG_BLOG_ENABLED': JSON.stringify(String(env.BLOG_ENABLED === 'true')),
       'import.meta.env.OG_BETA_FEATURES': JSON.stringify(features.join(',')),
       'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),

@@ -2,10 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 import PocketBase from 'pocketbase';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseEnv } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
@@ -34,15 +32,7 @@ type TestFiles = {
 const rootDir = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const fixtureDir = path.join(rootDir, 'e2e', 'fixtures', 'import-export');
 const portraitFixture = path.join(rootDir, 'e2e', 'fixtures', 'portrait-cover.jpg');
-const envFile = path.join(rootDir, '.env.e2e');
-const localEnvFile = path.join(rootDir, '.env.e2e.local');
-
-const parsedEnv = fs.existsSync(envFile) ? parseEnv(fs.readFileSync(envFile, 'utf8')) : {};
-const parsedLocalEnv = fs.existsSync(localEnvFile)
-  ? parseEnv(fs.readFileSync(localEnvFile, 'utf8'))
-  : {};
-const testEnv = { ...parsedEnv, ...parsedLocalEnv, ...process.env };
-
+const testEnv = process.env;
 const pocketBaseUrl = testEnv.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = testEnv.E2E_APP_URL ?? 'http://localhost:3000';
 const email = testEnv.E2E_TEST_EMAIL;

@@ -12,7 +12,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm exec vite --host 127.0.0.1 --port 4196 --strictPort',
     url: 'http://127.0.0.1:4196/e2e/dialog-motion/index.html',
-    env: { VITE_APP_VERSION: 'dialog-motion-test' },
-    reuseExistingServer: true,
+    env: { VITE_POCKETBASE_URL: 'http://127.0.0.1:8090', VITE_APP_VERSION: 'dialog-motion-test' },
+    reuseExistingServer: false,
   },
 });

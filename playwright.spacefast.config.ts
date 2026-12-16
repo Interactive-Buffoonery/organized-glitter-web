@@ -8,6 +8,15 @@ if (process.env.SPACEFAST_QA_RUN !== '1') {
   throw new Error('Run Spacefast acceptance through pnpm test:e2e:spacefast');
 }
 
+for (const key of [
+  'E2E_TEST_EMAIL',
+  'E2E_TEST_PASSWORD',
+  'E2E_COLORING_BOOK_ID',
+  'E2E_COLORING_PAGE_ID',
+]) {
+  if (!process.env[key]) throw new Error(`Missing hosted QA setting: ${key}`);
+}
+
 const accessState = process.env.E2E_ACCESS_STORAGE_STATE
   ? path.resolve(process.env.E2E_ACCESS_STORAGE_STATE)
   : undefined;
@@ -28,7 +37,7 @@ export default defineConfig({
     ['list'],
     ['html', { outputFolder: process.env.PLAYWRIGHT_HTML_REPORT, open: 'never' }],
   ],
-  use: { ...base.use, baseURL: process.env.E2E_APP_URL },
+  use: { ...base.use, serviceWorkers: 'block', baseURL: process.env.E2E_APP_URL },
   projects: [
     {
       name: 'setup',

@@ -12,52 +12,22 @@
  * Injecting PocketBase auth tokens directly would skip the /login page,
  * which is itself one of the routes we care about not regressing.
  *
- * Credential source: environment variables in CI, or `.env.e2e.local` /
- * `.env.e2e` at repo root for local runs. Format:
- *     E2E_TEST_EMAIL=...
- *     E2E_TEST_PASSWORD=...
- * Not checked into git.
+ * The runner supplies credentials for the selected backend.
  */
 
 import { test as setup, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import fs from 'node:fs';
-import { parseEnv } from 'node:util';
 
 const rootDir = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-const envFile = path.join(rootDir, '.env.e2e');
-const localEnvFile = path.join(rootDir, '.env.e2e.local');
-
-const readEnvFile = (filePath: string) =>
-  fs.existsSync(filePath) ? parseEnv(fs.readFileSync(filePath, 'utf8')) : {};
-
 export const STORAGE_STATE = process.env.E2E_STORAGE_STATE
   ? path.resolve(rootDir, process.env.E2E_STORAGE_STATE)
   : path.join(rootDir, 'e2e', '.auth', 'user.json');
 
 setup('authenticate via real login form', async ({ page }) => {
-  const parsed = {
-    ...readEnvFile(envFile),
-    ...readEnvFile(localEnvFile),
-  };
-  const email = process.env.E2E_TEST_EMAIL ?? parsed.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD ?? parsed.E2E_TEST_PASSWORD;
-
-  if (!email || !password) {
-    if (!fs.existsSync(envFile) && !fs.existsSync(localEnvFile)) {
-      throw new Error(
-        `Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD. Export them in the ` +
-          `environment or create ${localEnvFile} / ${envFile} for local runs.`
-      );
-    }
-
-    throw new Error(
-      `process.env, .env.e2e.local, or .env.e2e is missing ` +
-        `E2E_TEST_EMAIL or E2E_TEST_PASSWORD. Current E2E env keys: ` +
-        `${Object.keys(parsed).join(', ')}.`
-    );
-  }
+  const { E2E_TEST_EMAIL: email, E2E_TEST_PASSWORD: password } = process.env;
+  if (!email || !password)
+    throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for the selected database');
 
   await page.goto('/login');
 

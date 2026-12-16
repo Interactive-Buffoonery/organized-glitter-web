@@ -1,3 +1,7 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from '../../../src/contexts/AuthContext';
+import { queryClient } from '../../../src/lib/queryClient';
+import { HomeActions, useHomeActions } from '../../../src/features/overview/useHomeActions';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { OverviewActivityRow } from '../../../src/components/overview/OverviewActivityRow';
@@ -25,32 +29,46 @@ const items: OverviewFeedItem[] = [
   sortTitle: title,
 }));
 
+export function Layout() {
+  const actions = useHomeActions('');
+  return (
+    <HomeActions.Provider value={actions}>
+      <main className="container mx-auto px-4 py-8">
+        <h1>Overview layout fixture</h1>
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
+          <section aria-label="In progress">
+            <ul>
+              <OverviewActivityRow
+                item={{
+                  ...items[0],
+                  key: 'rainbow',
+                  thumbnailUrl: '/apple-touch-icon.png',
+                  title: 'Rainbow Mini Dazzles',
+                  href: '#rainbow',
+                }}
+              />
+            </ul>
+            <OverviewActivityList
+              items={items}
+              activeCraftFilter="all"
+              isLoading={false}
+              isError={false}
+              onRetry={() => {}}
+            />
+          </section>
+          <aside>Overview sidebar</aside>
+        </div>
+      </main>
+    </HomeActions.Provider>
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
-    <main className="container mx-auto px-4 py-8">
-      <h1>Overview layout fixture</h1>
-      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
-        <section aria-label="In progress">
-          <ul>
-            <OverviewActivityRow
-              item={{
-                ...items[0],
-                key: 'rainbow',
-                title: 'Rainbow Mini Dazzles',
-                href: '#rainbow',
-              }}
-            />
-          </ul>
-          <OverviewActivityList
-            items={items}
-            activeCraftFilter="all"
-            isLoading={false}
-            isError={false}
-            onRetry={() => {}}
-          />
-        </section>
-        <aside>Overview sidebar</aside>
-      </div>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Layout />
+      </AuthProvider>
+    </QueryClientProvider>
   </BrowserRouter>
 );

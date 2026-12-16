@@ -1,0 +1,115 @@
+@property --home-swipe {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --home-slots {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.home-swipe-track {
+  --action-width: clamp(3.4rem, 16vw, 4.5rem);
+  --slot: calc(var(--action-width) + 0.25rem);
+  --home-swipe: 0px;
+  --home-slots: 0;
+  --grip: 0px;
+  --thumbnail: calc(46px + 0.625rem);
+  translate: var(--home-swipe);
+}
+
+.home-swipe-sortable {
+  --grip: 3rem;
+}
+
+.home-swipe-manage {
+  --home-swipe: calc(3 * var(--slot));
+  --home-slots: 3;
+}
+
+.home-swipe-log {
+  --home-swipe: calc(-2 * var(--slot));
+  --home-slots: -2;
+}
+
+/* Keep the project name in view as the shortcuts yield to the swipe actions. */
+.home-swipe-project {
+  --log-shift: max(0px, -1 * var(--home-swipe) - var(--grip) - var(--thumbnail));
+  /* The More button and its gap leave 3rem before the Log action. */
+  clip-path: inset(0 max(0px, var(--log-shift) - 3rem) 0 0);
+  translate: calc(var(--log-shift) - clamp(0px, var(--home-swipe) - 48px, var(--grip)));
+}
+
+.home-swipe-grip {
+  opacity: calc(1 - 1.4 * var(--home-slots));
+}
+
+@container activity (width >= 32rem) {
+  .home-swipe-track {
+    --thumbnail: calc(4.5rem + 0.875rem);
+  }
+}
+
+@container activity (width < 19rem) {
+  .home-swipe-sortable {
+    --thumbnail: 0px;
+  }
+
+  .home-swipe-sortable .home-swipe-thumbnail {
+    display: none;
+  }
+}
+
+.home-swipe-controls {
+  opacity: calc(1 + 1.4 * var(--home-slots));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-swipe-track {
+    transition-property: --home-swipe, --home-slots;
+    transition-duration: var(--settle-time, 300ms);
+    transition-timing-function: var(--settle-curve, ease-out);
+  }
+
+  /* Older engines can interpolate translate but not custom properties. */
+  .home-swipe-fallback {
+    transition-property: translate;
+  }
+
+  .home-swipe-fallback .home-swipe-project {
+    transition:
+      translate var(--settle-time, 300ms) var(--settle-curve, ease-out),
+      clip-path var(--settle-time, 300ms) var(--settle-curve, ease-out),
+      background-color 150ms;
+  }
+
+  .home-swipe-fallback :is(.home-swipe-grip, .home-swipe-controls) {
+    transition: opacity var(--settle-time, 300ms) var(--settle-curve, ease-out);
+  }
+
+  .home-swipe-leading {
+    --direction: 1;
+  }
+
+  .home-swipe-trailing {
+    --direction: -1;
+  }
+
+  :is(.home-swipe-leading, .home-swipe-trailing) button {
+    --entry: clamp(0, (var(--direction) * var(--home-slots) - var(--start, 0)) / 0.85, 1);
+    opacity: var(--entry);
+    scale: calc(0.78 + 0.22 * var(--entry));
+    translate: calc((1 - var(--entry)) * -14px * var(--direction));
+  }
+
+  .home-swipe-leading button:nth-last-child(2),
+  .home-swipe-trailing button:nth-child(2) {
+    --start: 1;
+  }
+
+  .home-swipe-leading button:nth-last-child(3) {
+    --start: 2;
+  }
+}

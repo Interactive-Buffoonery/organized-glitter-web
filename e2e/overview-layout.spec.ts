@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 for (const [width, height] of [
   [1071, 1030],
@@ -24,26 +24,27 @@ for (const [width, height] of [
         fullPage: true,
       });
     const rows = page.getByRole('listitem');
-    const logX = (await rows.first().getByRole('button').boundingBox())!.x;
+    const moreButton = (row: Locator) => row.getByRole('button', { name: /^More actions for / });
+    const moreX = (await moreButton(rows.first()).boundingBox())!.x;
     for (const row of await rows.all()) {
       const link = row.getByRole('link');
       const title = link.getByText(/Rainbow Mini|NASA|Smithsonian|Summer Garden/);
       const subtitle = link.getByText('Layout test project');
       const activity = link.getByText('Updated today');
-      const log = row.getByRole('button', { name: /Log progress for/ });
+      await expect(row.getByRole('button')).toHaveCount(1);
       await expect(activity).toBeVisible();
       await expect(link).toHaveAccessibleName(/Rainbow Mini|NASA|Smithsonian|Summer Garden/);
       const titleBox = (await title.boundingBox())!;
       const subtitleBox = (await subtitle.boundingBox())!;
       const activityBox = (await activity.boundingBox())!;
-      const logBox = (await log.boundingBox())!;
+      const moreBox = (await moreButton(row).boundingBox())!;
       expect(titleBox.width).toBeGreaterThanOrEqual(120);
       expect(titleBox.height).toBeGreaterThan(0);
       expect(activityBox.y).toBeGreaterThanOrEqual(subtitleBox.y + subtitleBox.height);
       expect(Math.abs(activityBox.x - titleBox.x)).toBeLessThan(1);
-      expect(Math.abs(logBox.x - logX)).toBeLessThan(1);
-      expect(logBox.height).toBeGreaterThanOrEqual(44);
-      expect(logBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+      expect(Math.abs(moreBox.x - moreX)).toBeLessThan(1);
+      expect(moreBox.height).toBeGreaterThanOrEqual(44);
+      expect(moreBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
@@ -53,3 +54,63 @@ for (const [width, height] of [
     await expect(page).toHaveURL(/#project-0$/);
   });
 }
+
+test('scrolling a focused swipe action closed returns focus to its project', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 300 });
+  await page.goto('/e2e/fixtures/overview-layout/index.html');
+  const row = page.getByRole('listitem').first();
+  const link = row.getByRole('link');
+  await link.scrollIntoViewIfNeeded();
+  const { x, y } = (await link.boundingBox())!;
+  await page.mouse.move(x + 16, y + 24);
+  await page.mouse.down();
+  await page.mouse.move(x + 150, y + 24, { steps: 8 });
+  await page.mouse.up();
+  const pause = row.getByRole('button', { name: /^Pause / });
+  await pause.focus();
+  await expect(pause).toBeFocused();
+  await page.mouse.wheel(0, 90);
+  await expect(pause).toBeHidden();
+  await expect(link).toBeFocused();
+});
+
+test('holding a project opens More without following the link on release', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await page.goto('/e2e/fixtures/overview-layout/index.html');
+  const row = page.getByRole('listitem').first();
+  const link = row.getByRole('link');
+  await link.scrollIntoViewIfNeeded();
+  const { x, y } = (await link.boundingBox())!;
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: x + 35, y: y + 25 }],
+  });
+  const log = page.getByRole('menuitem', { name: 'Log progress' });
+  await expect(log).toBeVisible();
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(log).toBeVisible();
+  // Chromium can omit the compatibility click after a long press.
+  await page
+    .getByRole('link', { includeHidden: true })
+    .first()
+    .dispatchEvent('click', { detail: 1 });
+  await page.keyboard.press('Escape');
+  await expect(row.getByRole('button', { name: /^More actions for / })).toBeFocused();
+  await expect(page).toHaveURL(/index\.html$/);
+});
+
+test('a swipe starting on the thumbnail reveals actions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/e2e/fixtures/overview-layout/index.html');
+  const row = page.getByRole('listitem').first();
+  const thumbnail = row.getByRole('presentation');
+  await expect(thumbnail).toBeVisible();
+  const { x, y } = (await thumbnail.boundingBox())!;
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(x + 160, y + 20, { steps: 12 });
+  await page.mouse.up();
+  await expect(row.getByRole('button', { name: /^Pause / })).toBeInViewport();
+});

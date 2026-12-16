@@ -1,3 +1,5 @@
+import { LibraryRow } from '@/components/library/LibraryRow';
+import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
 import { usePostHog } from '@posthog/react';
@@ -95,7 +97,9 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     totalItems,
     totalPages,
   } = dashboardData;
-  const { viewType, sortField, currentPage, pageSize, sortDirection } = filters;
+  const compact = useCompactLibrary();
+  const viewType = compact?.layout ?? filters.viewType;
+  const { sortField, currentPage, pageSize, sortDirection } = filters;
   const [rowsSortField, setRowsSortField] = React.useState(sortField);
   if (!isPlaceholderProjects && rowsSortField !== sortField) setRowsSortField(sortField);
   const getPageHref = React.useCallback(
@@ -248,7 +252,12 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     }
 
     return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      <div
+        className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+        style={
+          compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+        }
+      >
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
@@ -319,18 +328,26 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   }
 
   const renderGridBranch = () => (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+    <div
+      className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+      style={
+        compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+      }
+    >
       <ProjectsWithDividers
         projects={projects}
         dividers={dividerConfig.dividers}
-        fullWidthClassName="col-span-full my-4"
+        fullWidthClassName={compact ? 'col-span-full' : 'col-span-full my-4'}
         renderProject={project => (
-          <ProjectGridCard
-            key={project.id}
-            project={project}
-            onNavigate={handleProjectNavigate}
-            isRecentlyEdited={project.id === recentlyEditedProjectId}
-          />
+          <LibraryRow grid key={project.id} item={{ kind: 'kit', data: project }}>
+            <ProjectGridCard
+              compactColumns={compact?.columns}
+              compactSort={compact ? rowsSortField : undefined}
+              project={project}
+              onNavigate={handleProjectNavigate}
+              isRecentlyEdited={project.id === recentlyEditedProjectId}
+            />
+          </LibraryRow>
         )}
       />
     </div>
@@ -343,13 +360,14 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         dividers={dividerConfig.dividers}
         fullWidthClassName="my-4"
         renderProject={project => (
-          <ProjectListRow
-            key={project.id}
-            project={project}
-            sortField={rowsSortField}
-            onNavigate={handleProjectNavigate}
-            isRecentlyEdited={project.id === recentlyEditedProjectId}
-          />
+          <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+            <ProjectListRow
+              project={project}
+              sortField={rowsSortField}
+              onNavigate={handleProjectNavigate}
+              isRecentlyEdited={project.id === recentlyEditedProjectId}
+            />
+          </LibraryRow>
         )}
       />
     </div>

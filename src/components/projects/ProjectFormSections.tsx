@@ -14,6 +14,7 @@ import {
 } from '@/hooks/useCompletionDateStatus';
 import { RemoveCoverDialog } from '@/components/projects/RemoveCoverDialog';
 import { ProjectCoverImageSection } from '@/components/projects/form-sections/ProjectCoverImageSection';
+import { ProjectMoreDetailsSection } from '@/components/projects/form-sections/ProjectMoreDetailsSection';
 import { ProjectDatesSection } from '@/components/projects/form-sections/ProjectDatesSection';
 import { ProjectKitInfoSection } from '@/components/projects/form-sections/ProjectKitInfoSection';
 import { ProjectSourceNotesSection } from '@/components/projects/form-sections/ProjectSourceNotesSection';
@@ -21,7 +22,7 @@ import { ProjectSpecsSection } from '@/components/projects/form-sections/Project
 import { ProjectStatusSection } from '@/components/projects/form-sections/ProjectStatusSection';
 import { ProjectTitleSection } from '@/components/projects/form-sections/ProjectTitleSection';
 import type { ProjectFormFieldErrors } from '@/schemas/project.schema';
-import type { ProjectFormValues } from '@/types/project';
+import type { Project, ProjectFormValues } from '@/types/project';
 import { InlineTagManager } from '@/components/tags/InlineTagManager';
 import type { Tag } from '@/types/tag';
 import type { CreateCompanyData } from '@/hooks/mutations/useCompanyMutations';
@@ -38,6 +39,7 @@ import { Section } from './form-sections/ProjectFormSectionPrimitives';
 const EMPTY_FIELD_ERRORS: ProjectFormFieldErrors = {};
 
 interface ProjectFormSectionsProps {
+  savedProject?: Project;
   formData: ProjectFormValues;
   companies: string[];
   artists: string[];
@@ -53,6 +55,7 @@ interface ProjectFormSectionsProps {
 }
 
 const ProjectFormSections = ({
+  savedProject,
   formData,
   companies,
   artists,
@@ -283,7 +286,9 @@ const ProjectFormSections = ({
         open={removeCoverDialogOpen}
         onOpenChange={setRemoveCoverDialogOpen}
         getReturnFocus={() =>
-          hasSavedCover ? removeCoverOpener.current : document.getElementById('project-image-input')
+          hasSavedCover
+            ? removeCoverOpener.current
+            : document.getElementById('project-image-trigger')
         }
         onRemove={keepInAlbum => {
           setRemoveCoverDialogOpen(false);
@@ -310,13 +315,19 @@ const ProjectFormSections = ({
           selectedFileName={imageUploadHook.file?.name}
           cropFile={cropFile}
           isCropDialogOpen={isCropDialogOpen}
+          onPhoto={file => transitionImage({ type: 'open-crop', file, replacement: true })}
           onImageChange={handleImageChange}
           onImageRemove={handleImageRemove}
           onCropImage={handleOpenCropDialog}
           cropDisabled={isSubmitting || imageState.crop.phase === 'loading'}
           onCropDialogClose={() => transitionImage({ type: 'close-crop' })}
           onCropComplete={handleApplyImage}
-          onUseOriginalImage={imageState.change.type === 'keep' ? undefined : handleApplyImage}
+          onUseOriginalImage={
+            imageState.change.type === 'keep' &&
+            !(imageState.crop.phase === 'open' && imageState.crop.replacement)
+              ? undefined
+              : handleApplyImage
+          }
         />
 
         {statusSection}
@@ -339,6 +350,16 @@ const ProjectFormSections = ({
           heightProps={heightProps}
           onFieldChange={handleInputChange}
         />
+
+        {!!import.meta.env.OG_BETA_FEATURES && (
+          <ProjectMoreDetailsSection
+            savedProject={savedProject}
+            formData={formData}
+            isSubmitting={isSubmitting}
+            fieldErrors={fieldErrors}
+            onFieldChange={handleInputChange}
+          />
+        )}
 
         <ProjectDatesSection
           formData={formData}

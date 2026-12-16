@@ -4,6 +4,7 @@
  */
 
 import PocketBase, { BaseAuthStore, type RecordModel, type UnsubscribeFunc } from 'pocketbase';
+import { WHATS_NEW_RELEASE } from '@/lib/announcements';
 import { pb } from '@/lib/pocketbase';
 import { Collections, UsersResponse } from '@/types/pocketbase.types';
 import { UserDTO } from '@/services/types';
@@ -11,8 +12,8 @@ import { ErrorHandler } from './base/ErrorHandler';
 import { isAuthenticated, getCurrentUserId } from '@/services/auth';
 import { createLogger } from '@/utils/logger';
 import { FilterBuilder } from '@/services/pocketbase/base/filterBuilder';
-import { resolveThemePreference } from '@/lib/theme';
-import type { AppTheme } from '@/lib/theme';
+import { resolvePalette, resolveThemePreference } from '@/lib/theme';
+import type { AppTheme, Palette } from '@/lib/theme';
 
 const logger = createLogger('UsersService');
 
@@ -58,6 +59,11 @@ function toUserDTO(record: UsersResponse): UserDTO {
     avatar: record.avatar ?? '',
     timezone: record.timezone ?? '',
     themePreference: resolveThemePreference(record.theme_preference),
+    palette:
+      typeof record.web_theme_palette === 'string'
+        ? resolvePalette(record.web_theme_palette)
+        : undefined,
+    lastSeenAnnouncement: record.last_seen_announcement,
     betaTester: record.beta_tester ?? false,
     verified: record.verified ?? false,
     emailVisibility: record.emailVisibility ?? false,
@@ -71,6 +77,15 @@ export class UsersService {
     const client = new PocketBase(pb.baseURL, new BaseAuthStore());
     client.authStore.save(token, record);
     return client.collection(Collections.Users).authRefresh();
+  }
+
+  static async verifySession(userId: string): Promise<boolean> {
+    verifyOwnership(userId);
+    const record = await pb.collection(Collections.Users).getOne(userId, {
+      fields: 'id',
+      requestKey: 'beta-session-check',
+    });
+    return record.id === userId;
   }
 
   /** Get a user profile by ID */
@@ -88,6 +103,7 @@ export class UsersService {
       username: string;
       timezone: string;
       theme_preference: AppTheme;
+      web_theme_palette: Palette;
       beta_tester: boolean;
       analytics_opt_out: boolean;
     }>
@@ -154,12 +170,20 @@ export class UsersService {
     );
   }
 
+  static async markAnnouncementSeen(userId: string, release: string): Promise<void> {
+    verifyOwnership(userId);
+    await pb
+      .collection(Collections.Users)
+      .update(userId, { last_seen_announcement: release }, { requestKey: null });
+  }
+
   /** Mark the coloring walkthrough as seen. Verifies ownership. */
   static async markColoringWalkthroughSeen(userId: string): Promise<void> {
     verifyOwnership(userId);
     return ErrorHandler.handleAsync(async () => {
       await pb.collection(Collections.Users).update(userId, {
         coloring_walkthrough_seen: true,
+        last_seen_announcement: WHATS_NEW_RELEASE,
       });
 
       try {

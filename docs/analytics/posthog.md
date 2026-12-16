@@ -201,6 +201,12 @@ for problems before upload. A selection with some usable photos has `partial=tru
 
 Compare `import_started` by `source` with `import_completed` for Organized Glitter CSV
 and `dac_import_completed` for DAC. Check failed and partial outcomes separately.
+For GemsFlow, filter by `source=gemsflow`. Compare `gemsflow_reviewed` with
+`import_started` and `import_completed`. Check `gemsflow_photos_retried` for
+remaining uploads and `gemsflow_undone` for kits kept after edits. These
+events use counts, duration and file size ranges. They exclude filenames,
+kit text, ZIP digests and import IDs.
+
 Switching accounts can leave a start without a completion. For missing album files
 during archive restore, filter `$exception` by `operation=restore_project_album_photo`.
 
@@ -382,10 +388,40 @@ PostHog keys.
 - `respect_dnt: true`.
 - `save_campaign_params: false`; the event sanitizer also removes stored `utm_*` and
   `$initial_utm_*` properties from older sessions. Campaign query values can contain free text.
-- `advanced_disable_flags: true` and `advanced_disable_feature_flags: true`, because this app does
-  not currently use PostHog feature flags.
+- `advanced_disable_flags: true` and `advanced_disable_feature_flags: true`, so the browser SDK
+  never needs to evaluate release flags.
 - `mask_all_element_attributes: true`, `mask_all_text: true`, and
   `mask_personal_data_properties: true` as defensive privacy defaults.
+
+## Beta releases
+
+Keep shipping unrelated changes through dev to main. Only a preview build for
+`beta.organizedglitter.app` or `organized-glitter-dev.view.fast` checks flags.
+The app checks the origin again when it runs. Main ignores the flags.
+
+In the Organized Glitter PostHog project, use boolean flags with a 100% rollout
+filtered to the person property `og_release_channel` equal to `beta`.
+The build sends this value and the fixed ID `organized-glitter-web-beta-build`
+to the US flags endpoint with the public project key. It sends no visitor data.
+Missing configuration, timeout or evaluation failure leaves features off.
+
+| Flag                 | Scope                                     |
+| -------------------- | ----------------------------------------- |
+| `og-kit-details`     | Costs, rating, outcome and drill coverage |
+| `og-kit-time`        | Time totals and sessions                  |
+| `og-gemsflow-import` | Reserved for the importer                 |
+| `og-kit-colors`      | Kit color charts and symbols              |
+| `og-spare-drills`    | Reserved for spare drills                 |
+| `og-custom-colors`   | Reserved for custom colors                |
+
+1. Apply and verify the required PocketBase migrations and hooks separately.
+   Both sites use the same records. Flags control the web interface only.
+2. Enable the desired flag, rebuild and deploy beta. Check the enabled keys
+   in the build log and verify the feature on beta and its absence on main.
+3. To roll back, disable the flag and redeploy beta. Existing tabs and offline
+   installations need to load the new build. Stored values remain in PocketBase.
+4. To release one feature on main, remove its gate in a reviewed PR to dev.
+   Keep the other gates in place. Retire the flag after the release.
 
 ## PostHog project settings
 

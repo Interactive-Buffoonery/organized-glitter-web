@@ -18,12 +18,18 @@
   "include": [
     "vite.config.ts",
     "scripts/e2e-targets.mjs",
+    "src/lib/betaSite.ts",
     "scripts/app-icon-links.mjs",
     "scripts/ensure-startup-script-order.mjs",
     "scripts/static-pages.mjs",
     "scripts/bootstrap-build.mjs",
     "scripts/pwa-module-preloads.mjs",
     "server/local-build-server.js",
+    "server/blog.js",
+    "server/google-photo.js",
+    "server/google-photo-node.js",
+    "server/live-blog.js",
+    "blog/src/lib/*.mjs",
     "api/send-feedback.js",
     "server/app-route-policy.js",
     "server/deployment-config.js"

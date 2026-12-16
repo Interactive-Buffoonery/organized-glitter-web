@@ -1,3 +1,5 @@
+import { betaFeature } from '@/lib/releaseFeatures';
+import { KitTime } from '@/features/kit-time/KitTime';
 import { useMetadata } from '@/contexts/MetadataContext';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { ArtworkActions, type PhotoRequest } from '@/components/shared/ArtworkActions';
@@ -32,6 +34,9 @@ import {
 import { PocketBaseUser } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 
+const KitChart = import.meta.env.OG_BETA_FEATURES
+  ? lazy(() => import('@/features/kit-colors/KitChart'))
+  : null;
 const KitPhotos = lazy(() => import('./KitPhotos'));
 
 interface ProjectDetailViewProps {
@@ -207,8 +212,15 @@ const ProjectDetailView = ({
     navigationState?.from === 'randomizer' && Boolean(navigationState?.randomizerState);
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
   const fromOverview = navigationState?.from === 'overview';
-  const hasReturnEntry = fromOverview || navigationState?.from === 'library';
-  const destination = isFromRandomizer ? 'Randomizer' : fromOverview ? 'Overview' : 'Library';
+  const fromSearch = navigationState?.from === 'search';
+  const hasReturnEntry = fromSearch || fromOverview || navigationState?.from === 'library';
+  const destination = isFromRandomizer
+    ? 'Randomizer'
+    : fromSearch
+      ? 'Search'
+      : fromOverview
+        ? 'Home'
+        : 'Library';
   const backLabel = (
     <span className="truncate max-[360px]:sr-only">
       <span className="max-[460px]:sr-only">Back to </span>
@@ -239,7 +251,7 @@ const ProjectDetailView = ({
   return (
     <div className="text-foreground">
       {/* Top bar: back link + edit + overflow */}
-      <div className="bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md">
+      <div className="palette-sticky-row detail-toolbar bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
         <div
           className={cn(
             'mx-auto flex items-center justify-between gap-4 py-3 max-[360px]:gap-1',
@@ -324,6 +336,14 @@ const ProjectDetailView = ({
             disabled={isSubmitting}
             savingStatus={savingStatus}
           />
+          {!!import.meta.env.OG_BETA_FEATURES && (
+            <KitTime key={project.id + '-time'} project={project} />
+          )}
+          {KitChart && betaFeature('og-kit-colors') && (
+            <Suspense fallback={null}>
+              <KitChart key={project.userId + project.id} project={project} />
+            </Suspense>
+          )}
           {note}
           <ProjectKitTags project={project} />
           <ProjectKitAbout compact={isMobile} project={project} onEdit={navigateToEdit} />
@@ -344,6 +364,7 @@ const ProjectDetailView = ({
             key={project.id}
             project={project}
             request={photos}
+            onLogProgress={canLogProgress ? focusProgressComposer : undefined}
             onClose={() => setPhotos(null)}
           />
         </Suspense>

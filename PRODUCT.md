@@ -45,7 +45,7 @@ In the signed-in app:
 
 ## Public Pages
 
-The public home page can use paper, washi tape, scrapbook layouts, Caveat accents, and texture gradients. The signed-in app stays plain.
+The public home page pairs Library and book screenshots with photos of the same projects. Keep the paper, Caveat accents and scrapbook layout without decorative tape. The signed-in app stays plain.
 
 `/links` is my brand page, not a user profile feature.
 

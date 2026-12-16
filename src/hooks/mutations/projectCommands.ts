@@ -13,6 +13,14 @@ type ProjectCommandFields = {
   dateReceived?: string | null;
   width?: number | null;
   height?: number | null;
+  rating?: ProjectFormValues['rating'];
+  outcome?: ProjectFormValues['outcome'];
+  drillCoverage?: ProjectFormValues['drillCoverage'];
+  price?: number | null;
+  shippingCost?: number | null;
+  tax?: number | null;
+  totalPaid?: number | null;
+  currency?: string | null;
   totalDiamonds?: number | null;
   colorCount?: number | null;
   generalNotes?: string | null;
@@ -51,6 +59,7 @@ export interface UpdateProjectNotesSectionInput {
 }
 
 export interface ChangeProjectStatusInput {
+  expectedRevision?: number;
   projectId: string;
   nextStatus: ProjectStatus;
   currentStatus?: ProjectStatus;
@@ -103,6 +112,14 @@ const mapCreateProjectFormFields = (formData: ProjectFormValues): ProjectCommand
   dateReceived: normalizeCreateString(formData.dateReceived),
   width: normalizeCreateNumber(formData.width),
   height: normalizeCreateNumber(formData.height),
+  rating: formData.rating,
+  outcome: formData.outcome,
+  drillCoverage: formData.drillCoverage,
+  price: normalizeCreateNumber(formData.price),
+  shippingCost: normalizeCreateNumber(formData.shippingCost),
+  tax: normalizeCreateNumber(formData.tax),
+  totalPaid: normalizeCreateNumber(formData.totalPaid),
+  currency: normalizeCreateString(formData.currency),
   totalDiamonds: normalizeCreateNumber(formData.totalDiamonds),
   colorCount: normalizeCreateNumber(formData.colorCount),
   generalNotes: normalizeCreateString(formData.generalNotes),
@@ -122,6 +139,14 @@ const mapUpdateProjectFormFields = (formData: ProjectFormValues): ProjectCommand
   dateReceived: normalizeUpdateString(formData.dateReceived),
   width: normalizeUpdateNumber(formData.width),
   height: normalizeUpdateNumber(formData.height),
+  rating: formData.rating,
+  outcome: formData.outcome,
+  drillCoverage: formData.drillCoverage,
+  price: normalizeUpdateNumber(formData.price),
+  shippingCost: normalizeUpdateNumber(formData.shippingCost),
+  tax: normalizeUpdateNumber(formData.tax),
+  totalPaid: normalizeUpdateNumber(formData.totalPaid),
+  currency: normalizeUpdateString(formData.currency),
   totalDiamonds: normalizeUpdateNumber(formData.totalDiamonds),
   colorCount: normalizeUpdateNumber(formData.colorCount),
   generalNotes: normalizeUpdateString(formData.generalNotes),

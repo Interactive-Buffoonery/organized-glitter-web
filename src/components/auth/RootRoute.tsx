@@ -1,3 +1,5 @@
+import { Navigate } from 'react-router-dom';
+import { mobile } from '@/preview/mobile';
 import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useHideSplash } from '@/hooks/useAppReady';
@@ -33,5 +35,5 @@ export const RootRoute: React.FC = () => {
 
   logger.debug('Showing Home page...');
 
-  return <Home />;
+  return mobile ? <Navigate to="/overview" replace /> : <Home />;
 };

@@ -1,10 +1,11 @@
-import { extractVisibleNoteText, isLegacyHtmlNote } from '@/utils/progressNoteContent';
-import { useState } from 'react';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
+import { useMemo, useState } from 'react';
 import { createLogger } from '@/utils/logger';
 import FormField from './FormField';
 import { Pencil } from 'lucide-react';
 import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
-import MarkdownContent from '@/components/notes/MarkdownContent';
+import { getDetailNotePreview } from '@/utils/detailNotePreview';
+import { DetailNotePreview } from '@/components/notes/DetailNotePreview';
 import type { MarkdownString } from '@/types/markdown';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 
@@ -68,6 +69,10 @@ const ProjectNotes = ({
   const [editableNotes, setEditableNotes] = useState(restoredNotes ?? notes ?? '');
   const [expanded, setExpanded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  useAutomaticReloadBlocker(isEditing || isSaving);
+
+  const previewNotes = onChange ? '' : notes;
+  const preview = useMemo(() => getDetailNotePreview(previewNotes, 200), [previewNotes]);
 
   // Form-mode (controlled by parent)
   if (onChange) {
@@ -106,20 +111,11 @@ const ProjectNotes = ({
     }
   };
 
-  const hasLegacyHtml = isLegacyHtmlNote(notes);
-  const legacyMessage = (
-    <p className="text-muted-foreground">
-      This note uses an older format. Edit it to view or update its contents.
-    </p>
-  );
-
   if (readOnly) {
     return (
       <div>
-        {variant === 'pinned' && hasLegacyHtml ? (
-          legacyMessage
-        ) : notes ? (
-          <MarkdownContent content={notes} />
+        {notes ? (
+          <DetailNotePreview preview={preview} />
         ) : (
           <span className="text-muted-foreground italic">
             {getEmptyPlaceholder(variant, emptyPlaceholder)}
@@ -162,7 +158,6 @@ const ProjectNotes = ({
   }
 
   if (variant === 'pinned') {
-    const long = extractVisibleNoteText(notes).length > 200 || notes.split('\n').length > 5;
     return (
       <div className="relative text-sm">
         <button
@@ -177,14 +172,12 @@ const ProjectNotes = ({
         >
           {notes.trim() ? 'Edit' : 'Add note'}
         </button>
-        {hasLegacyHtml ? (
-          legacyMessage
-        ) : notes.trim() ? (
+        {notes.trim() ? (
           <>
-            <div className={long && !expanded ? 'line-clamp-5' : undefined}>
-              <MarkdownContent content={notes} className="text-sm" />
+            <div className={preview.long && !expanded ? 'line-clamp-5' : undefined}>
+              <DetailNotePreview preview={preview} className="text-sm" />
             </div>
-            {long && (
+            {preview.long && (
               <button
                 type="button"
                 className={`${TEXT_LINK_CLASSES} min-h-11`}
@@ -233,19 +226,14 @@ const ProjectNotes = ({
           onClick={handleEdit}
           aria-label="Edit notes"
           className={
-            hasNotes && !hasLegacyHtml
+            !preview.legacy
               ? 'text-muted-foreground hover:bg-muted/60 hover:text-foreground absolute top-0 right-0 grid size-7 place-items-center rounded-md opacity-0 transition-opacity group-hover/notes:opacity-100 focus-visible:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100'
               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground absolute top-0 right-0 grid size-7 place-items-center rounded-md transition-colors pointer-coarse:size-11'
           }
         >
           <Pencil className="size-3.5" />
         </button>
-        {hasLegacyHtml && (
-          <p className="text-muted-foreground pr-10 text-sm pointer-coarse:pr-14">
-            This note uses an older format. Edit it to view or update its contents.
-          </p>
-        )}
-        <MarkdownContent content={notes} className="pr-10 pointer-coarse:pr-14" />
+        <DetailNotePreview preview={preview} className="pr-10 pointer-coarse:pr-14" />
       </div>
     );
   }
@@ -253,7 +241,7 @@ const ProjectNotes = ({
   return (
     <div>
       {notes ? (
-        <MarkdownContent content={notes} />
+        <DetailNotePreview preview={preview} />
       ) : (
         <span className="text-muted-foreground italic">
           {getEmptyPlaceholder(variant, emptyPlaceholder)}

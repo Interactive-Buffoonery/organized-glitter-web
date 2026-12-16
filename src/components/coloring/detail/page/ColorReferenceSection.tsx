@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { ChevronLeft, ChevronRight, ImagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -323,6 +324,8 @@ function ColorReferenceEditor({
         <div className="space-y-4">
           <input
             ref={libraryInput}
+            data-photo-source=""
+            disabled={preparing || save.isPending || uploadNeedsRetry}
             type="file"
             accept={IMAGE_ACCEPT_ATTRIBUTE}
             multiple
@@ -335,6 +338,7 @@ function ColorReferenceEditor({
           />
           <input
             ref={cameraInput}
+            disabled={preparing || save.isPending || uploadNeedsRetry}
             type="file"
             accept={IMAGE_ACCEPT_ATTRIBUTE}
             capture="environment"
@@ -346,14 +350,20 @@ function ColorReferenceEditor({
             }}
           />
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="glass"
+            <PhotoSourceMenu
+              inputRef={libraryInput}
+              onGooglePhoto={file => void chooseFiles([file])}
               disabled={preparing || save.isPending || uploadNeedsRetry}
-              onClick={() => libraryInput.current?.click()}
+              multiple
             >
-              Choose photos
-            </Button>
+              <Button
+                type="button"
+                variant="glass"
+                disabled={preparing || save.isPending || uploadNeedsRetry}
+              >
+                Choose photos
+              </Button>
+            </PhotoSourceMenu>
             <Button
               type="button"
               variant="glass"

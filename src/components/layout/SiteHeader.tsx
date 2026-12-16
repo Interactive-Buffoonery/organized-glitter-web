@@ -1,3 +1,8 @@
+import { mobile } from '@/preview/mobile';
+import { AddItemMenu } from './AddItemMenu';
+import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
+import { betaSite } from '@/constants/betaSite';
+import { SiteWordmark } from '@/components/layout/SiteWordmark';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -9,6 +14,11 @@ import { APP_NAV_ITEMS, isNavigationItemActive } from './navItems';
 import { createAvatarConfig } from '@/utils/image/avatarUtils';
 import { resolveFileUrl } from '@/lib/pocketbase';
 import { getPageScrollY } from '@/utils/scrollPosition';
+
+function MobileAddButton({ userId }: { userId: string }) {
+  const verticals = useEnabledVerticals(userId);
+  return <AddItemMenu placement="header" verticals={verticals} />;
+}
 
 interface SiteHeaderProps {
   currentPage?: string;
@@ -54,7 +64,6 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
   }, []);
 
   const isAuthPage = currentPage === 'Login' || currentPage === 'Register';
-  const shouldShowMobileBrandTitle = authPending || isLoggedIn || isAuthPage || logoFailed;
 
   const avatarConfig = useMemo(() => {
     if (!user) return undefined;
@@ -68,6 +77,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
   return (
     <header
       ref={headerRef}
+      data-scrolled={scrolled}
       className={cn(
         'site-header-safe-area sticky top-0 z-40 transition-colors duration-200',
         scrolled
@@ -78,9 +88,9 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
     >
       <div className="relative container mx-auto flex items-center justify-between p-4">
         <Link
-          to="/"
+          to={mobile && isLoggedIn ? '/overview' : '/'}
           className="focus-visible:ring-ring focus-visible:ring-offset-background flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-          aria-label="Organized Glitter home"
+          aria-label={betaSite ? 'Organized Glitter Beta home' : 'Organized Glitter home'}
         >
           <img
             src="/images/logo.png"
@@ -90,17 +100,10 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
             onError={() => setLogoFailed(true)}
             className="size-10 flex-shrink-0 object-contain"
           />
-          <span
-            className={cn(
-              'font-handwritten text-foreground text-2xl whitespace-nowrap',
-              shouldShowMobileBrandTitle ? 'inline' : 'hidden sm:inline'
-            )}
-          >
-            Organized Glitter
-          </span>
+          <SiteWordmark compact={!authPending && !isLoggedIn && !isAuthPage} />
         </Link>
 
-        {isLoggedIn && (
+        {isLoggedIn && !mobile && (
           <nav
             aria-label="Primary navigation"
             className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex"
@@ -116,7 +119,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
                   className={cn(
                     'rounded-lg px-2.5 py-1.5 text-sm font-semibold tracking-tight transition-colors',
                     isActive
-                      ? 'bg-primary/8 text-foreground'
+                      ? 'palette-selected bg-primary/8 text-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -132,7 +135,12 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
             <ThemeToggle />
           ) : isLoggedIn && avatarConfig ? (
             <>
-              <div className="hidden items-center gap-2 lg:flex">
+              {user && currentPage !== 'Overview' && (
+                <div className={mobile ? undefined : 'lg:hidden'}>
+                  <MobileAddButton userId={user.id} />
+                </div>
+              )}
+              <div className={mobile ? 'hidden' : 'hidden items-center gap-2 lg:flex'}>
                 <AuthMenu
                   avatarConfig={avatarConfig}
                   userName={user?.name || user?.username}

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 486 990" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="-147" y1="316" x2="621" y2="674">
+      <stop stop-color="#777779" />
+      <stop offset=".07" stop-color="#d9d8d5" />
+      <stop offset=".14" stop-color="#454547" />
+      <stop offset=".32" stop-color="#929295" />
+      <stop offset=".51" stop-color="#38383c" />
+      <stop offset=".75" stop-color="#bdbdbf" />
+      <stop offset=".91" stop-color="#49494d" />
+      <stop offset="1" stop-color="#c0bfc2" />
+    </linearGradient>
+    <linearGradient id="button" x2="0" y2="1">
+      <stop stop-color="#a6a6ad" />
+      <stop offset=".09" stop-color="#535359" />
+      <stop offset=".92" stop-color="#77777d" />
+      <stop offset="1" stop-color="#bbb" />
+    </linearGradient>
+    <mask id="frame">
+      <rect width="474" height="990" fill="white" />
+      <rect x="17" y="17" width="440" height="956" rx="64" />
+    </mask>
+  </defs>
+  <g mask="url(#frame)">
+    <rect width="474" height="990" rx="81" fill="url(#metal)" />
+    <rect x="5" y="5" width="464" height="981" rx="76" fill="#050506" />
+  </g>
+  <g fill="url(#button)">
+    <rect x="-5.5" y="188" width="7.5" height="40" rx="2" ry="12" />
+    <rect x="-5.5" y="267" width="7.5" height="71" rx="2" ry="21" />
+    <rect x="-5.5" y="356" width="7.5" height="71" rx="2" ry="21" />
+    <rect x="472" y="307" width="7.5" height="109" rx="2" ry="33" />
+  </g>
+  <g transform="translate(17 17)" fill="white">
+    <rect x="157" y="10" width="126" height="37" rx="18.5" fill="#010102" />
+    <circle cx="263" cy="28" r="7" fill="#101017" />
+    <circle cx="264" cy="26" r="3" fill="#24243a" />
+    <text x="62" y="36" font-family="Arial" font-size="18" font-weight="700">
+      9:41
+    </text>
+    <path d="M320 35v-4h4v4zm6 0v-7h4v7zm6 0V25h4v10zm6 0V22h4v13z" />
+    <path d="M348 25q10-9 20 0l-3 3q-7-6-14 0zm4 5q6-6 12 0l-3 3q-3-3-6 0zm4 4q2-2 4 0l-2 3z" />
+    <rect x="373" y="23" width="23" height="12" rx="3" fill="none" stroke="white" />
+    <rect x="375" y="25" width="19" height="8" rx="2" />
+    <path d="M398 27v4h1v-4z" />
+    <rect x="145" y="945" width="150" height="5" rx="2.5" />
+  </g>
+</svg>

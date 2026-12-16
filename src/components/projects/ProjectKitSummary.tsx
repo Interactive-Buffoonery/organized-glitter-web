@@ -1,5 +1,6 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import { useState, type RefObject } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Star } from 'lucide-react';
 import { SectionHeading } from '@/components/shared/Section';
 import { Button } from '@/components/ui/button';
 import { InlineTagManager } from '@/components/tags/InlineTagManager';
@@ -41,8 +42,34 @@ export function ProjectStatusSummary({
         />
       </div>
       <ProjectDateRows project={project} />
+      {!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details') && project.outcome && (
+        <dl className="flex justify-between gap-3 py-1 text-sm">
+          <dt className="text-muted-foreground">Outcome</dt>
+          <dd>{project.outcome === 'kept' ? 'Kept' : 'Gifted'}</dd>
+        </dl>
+      )}
     </div>
   );
+}
+
+function kitCostRows(project: ProjectType): DetailFieldItem[] {
+  const amounts = [
+    ['Price', project.price],
+    ['Shipping', project.shippingCost],
+    ['Tax', project.tax],
+    ['Total paid', project.totalPaid],
+  ] as const;
+  const currency = project.currency;
+  const format = new Intl.NumberFormat(undefined, {
+    ...(currency && /^[A-Z]{3}$/.test(currency)
+      ? { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }
+      : {}),
+    maximumFractionDigits: 12,
+  });
+  const rows = amounts.flatMap(([label, value]) =>
+    value == null ? [] : [{ label, value: format.format(value) }]
+  );
+  return rows.length && currency ? [...rows, { label: 'Currency', value: currency }] : rows;
 }
 
 export function ProjectKitAbout({
@@ -62,6 +89,14 @@ export function ProjectKitAbout({
       label: 'Drill shape',
       value:
         project.drillShape && project.drillShape[0].toUpperCase() + project.drillShape.slice(1),
+    },
+    {
+      label: 'Drill coverage',
+      value:
+        !!import.meta.env.OG_BETA_FEATURES &&
+        betaFeature('og-kit-details') &&
+        project.drillCoverage &&
+        (project.drillCoverage === 'full' ? 'Full drill' : 'Partial drill'),
     },
     {
       label: 'Size',
@@ -88,6 +123,30 @@ export function ProjectKitAbout({
             : undefined,
     },
     { label: 'Kit link', value: href ? new URL(href).hostname : project.sourceUrl, href },
+    ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details')
+      ? kitCostRows(project)
+      : []),
+    {
+      label: 'Rating',
+      value:
+        !!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details') && project.rating ? (
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden className="inline-flex">
+              {[1, 2, 3, 4, 5].map(stars => (
+                <Star
+                  key={stars}
+                  className={
+                    stars <= (project.rating ?? 0)
+                      ? 'text-primary size-4 fill-current'
+                      : 'text-muted-foreground/40 size-4 fill-current'
+                  }
+                />
+              ))}
+            </span>
+            {project.rating} of 5
+          </span>
+        ) : undefined,
+    },
     { label: 'Bought', value: formatDetailDateText(project.datePurchased, timezone) },
     { label: 'Arrived', value: formatDetailDateText(project.dateReceived, timezone) },
   ];

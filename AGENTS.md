@@ -45,7 +45,7 @@ React + TypeScript + Vite with a PocketBase backend.
 | App        | `pnpm dev:local`, `pnpm dev:lan`                                                                 |
 | PocketBase | `pnpm pb:local`, `pnpm pb:bootstrap:local -- --seed`                                             |
 | Checks     | `pnpm typecheck`, `pnpm lint`, `pnpm lint:pb-boundary`, `pnpm format:check`                      |
-| Tests      | `pnpm test`; pre-PR: `pnpm test:pr`; cloud draft: `pnpm test:cloud`                              |
+| Tests      | `pnpm test`; full: `pnpm test:pr`; cloud draft: `pnpm test:cloud`                                |
 | Build      | `pnpm build`, `pnpm preview`                                                                     |
 | PB types   | `pnpm pb:types`, `pnpm pb:types:local`, `pnpm pb:validate:schema`, `pnpm pb:validate:migrations` |
 
@@ -62,6 +62,32 @@ For Spacefast branch previews, build with the branch URL in `VITE_APP_URL`
 and `VITE_POCKETBASE_URL=https://ogdev.serabi.dev`. Reserve
 `organized-glitter-dev.view.fast` for manual pre-ship checks on production.
 Never run automated journeys or seed fixtures there.
+
+## Draft PRs against dev
+
+For ordinary app and documentation changes, use a draft PR for full validation.
+Run the pre-push checks above plus `pnpm typecheck` locally on each push.
+Open with `gh pr create --draft --base dev`. Report what ran locally and what
+CI still needs to prove. [Draft workflow](docs/agents/ci.md#draft-prs-against-dev)
+
+- Before marking ready, require both checks below on the latest commit and
+  finish focused local QA for changed UI flows. Fix failures while in draft.
+- Run full `pnpm test:pr` locally before opening any PR that changes PocketBase
+  hooks, migrations, the canonical schema, CI workflows, test discovery or the
+  validation harness. For PocketBase changes, follow the ordering below first.
+  Recheck the entire diff on each push. If scope expands, complete the stricter
+  checks before pushing those changes.
+- Direct ready-for-review PRs still require full local validation. Release and
+  Codex Cloud procedures stay separate.
+
+## Runtime verification
+
+Run `pnpm qa:runtime` with Chromium installed (`pnpm exec playwright install chromium`).
+It builds the app, starts disposable local PocketBase and the app server, signs
+in through the UI, and checks note search, photo matching, desktop-to-phone
+review and saved images after reload. Both servers stop automatically.
+Open `playwright-report/index.html` for screenshots and request counts. Keep
+the report and the printed `.tmp/pocketbase-release-qa/` run directory private.
 
 ## PocketBase before a PR
 
@@ -98,6 +124,10 @@ browser phases. Static, unit, React, build and publication phases run in their
 own required jobs. `pnpm test:pr` and `pnpm pr:create` remain strict. Do not
 merge with failing or incomplete backend/browser phases. Report baseline
 comparisons and genuine application failures without weakening tests.
+
+`pnpm test:pr:ci` and `pnpm test:pr:checks` together run every `pnpm test:pr`
+phase and may run on different computers. The pair counts as `pnpm test:pr`
+only when both pass on the same commit and base. Report both results.
 
 `dev` merges through a merge queue. Within a minute of `gh pr merge`, confirm
 the PR is queued with
@@ -145,6 +175,18 @@ Read `PRODUCT.md`, `DESIGN.md`, and design-system docs before UI work.
 - Check mobile Safari for forms, editors, uploads, and PWA changes.
 - Before saying a UI change is done or opening its PR, capture light and 320px
   screenshots and attach them to the PR. Don't wait to be asked.
+
+### iOS Home Screen status bar
+
+Run `pnpm qa:pwa:ios` on the Mac hosting the iOS Simulator. It builds once
+and serves two temporary previews. Before omits the two Apple status bar
+settings. After uses the current build. No account or PocketBase is needed.
+
+Open each printed URL in Simulator Safari. Choose Share > Add to Home Screen,
+enable Open as Web App, and name the icons Before and After. Launch each icon
+in light mode and capture the same screen. Before has a solid strip above the
+logo. After should show the gradient behind the clock with the logo below it.
+Check dark mode and reopen After. Remove both test icons and press Ctrl+C.
 
 ## PR review
 

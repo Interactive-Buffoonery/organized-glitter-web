@@ -1,5 +1,6 @@
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import React from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Button } from '@/components/ui/button';
 import { Scissors, X, RefreshCw } from 'lucide-react';
 import { CoverDropzone } from '@/components/image/CoverDropzone';
@@ -7,6 +8,7 @@ import { dispatchSyntheticChange } from './dispatchSyntheticChange';
 
 interface ProjectImageDropzoneProps {
   imageUrl?: string;
+  onPhoto: (file: File) => void;
   isUploading: boolean;
   cropDisabled?: boolean;
   uploadError?: string | null;
@@ -18,6 +20,7 @@ interface ProjectImageDropzoneProps {
 
 export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
   imageUrl,
+  onPhoto,
   isUploading,
   cropDisabled,
   uploadError,
@@ -26,6 +29,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
   onImageRemove,
   onCropImage,
 }) => {
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const handleFile = (file: File) => dispatchSyntheticChange(file, onImageChange);
 
   const handleDropReplace = (e: React.DragEvent) => {
@@ -55,24 +59,23 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
           />
 
           <div className="absolute top-3 right-3 flex gap-2">
-            <Button
-              type="button"
-              variant="glass"
-              size="icon-sm"
-              disabled={isUploading}
-              aria-label="Replace image"
-              className="relative size-11 overflow-hidden"
+            <PhotoSourceMenu
+              googleCompression="cover"
+              inputRef={inputRef}
+              disabled={isUploading || cropDisabled}
+              onGooglePhoto={onPhoto}
             >
-              <RefreshCw />
-              <input
-                type="file"
-                accept="image/*"
-                className="absolute inset-0 size-full cursor-pointer opacity-0"
-                onChange={onImageChange}
-                disabled={isUploading}
-                aria-label="Replace image file picker"
-              />
-            </Button>
+              <Button
+                type="button"
+                variant="glass"
+                size="icon-sm"
+                disabled={isUploading || cropDisabled}
+                aria-label="Replace image"
+                className="relative size-11 overflow-hidden"
+              >
+                <RefreshCw />
+              </Button>
+            </PhotoSourceMenu>
             {onCropImage && (
               <Button
                 type="button"
@@ -117,20 +120,14 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
         </div>
       ) : (
         <CoverDropzone
-          htmlFor="project-image-input"
+          id="project-image-trigger"
+          inputRef={inputRef}
+          onGooglePhoto={onPhoto}
           onFile={handleFile}
-          disabled={isUploading}
-          className="aspect-[4/3]"
+          disabled={isUploading || cropDisabled}
+          compactOnMobile
+          className="sm:aspect-[4/3]"
         >
-          <input
-            id="project-image-input"
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={onImageChange}
-            disabled={isUploading}
-          />
-
           {isUploading && (
             <div className="bg-background/70 absolute inset-0 flex items-center justify-center rounded-xl backdrop-blur-sm">
               <div className="flex flex-col items-center gap-2">
@@ -142,6 +139,18 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
         </CoverDropzone>
       )}
 
+      <input
+        id="project-image-input"
+        ref={inputRef}
+        type="file"
+        data-photo-source=""
+        accept="image/*"
+        hidden
+        tabIndex={-1}
+        aria-label={imageUrl ? 'Replace image file picker' : 'Project image'}
+        onChange={onImageChange}
+        disabled={isUploading || cropDisabled}
+      />
       {uploadError && (
         <div className="border-destructive/30 bg-destructive/10 rounded-md border px-3 py-2">
           <p className="text-destructive-text text-xs">{uploadError}</p>

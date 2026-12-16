@@ -8,6 +8,26 @@ already run. Its report marks each of those phases `delegated-to-<job>`.
 `CI result` fails closed unless every expected job succeeds, including complete
 PR validation.
 
+## Draft PRs against dev
+
+Use the [local checks and exceptions](../../AGENTS.md#draft-prs-against-dev)
+before pushing. Open an ordinary change as a draft once those checks pass.
+Batch related fixes because every push replaces the previous PR run.
+
+1. Check that the CI run started for the draft head. The pull request workflow
+   runs on opening and new commits. Only pushes to dev can reuse queue results.
+2. While CI runs, exercise changed UI flows locally on a production build with
+   disposable data. Check mobile WebKit where relevant. For uploads, choose a
+   real fixture file and verify the saved image after reload. Record the result
+   and any gaps. Smoke tests cover only selected journeys.
+3. Check the latest commit for successful `Complete PR validation` and
+   `CI result`. Keep the draft open if either is missing or if any required
+   phase failed, was skipped or was cancelled. Investigate failures locally.
+   A new push needs fresh results. Mark ready only after CI and focused QA pass.
+
+Hosted results cover the full suite for eligible drafts. Report them separately
+from local checks. The merge queue still validates the combined change.
+
 ## Cloud drafts and complete validation
 
 ```bash
@@ -26,6 +46,12 @@ local results and limitations. If the cloud environment blocks a check, include
 the evidence and mark it blocked; the draft may obtain hosted proof. Backend
 source changes still require running and reporting the local backend profile
 before a draft. `pnpm test:pr` and `pnpm pr:create` remain strict.
+
+`pnpm test:pr:checks` runs the static, unit, React, build and publication
+phases that `pnpm test:pr:ci` leaves out. The two commands together equal
+`pnpm test:pr` when both pass on the same commit and base, so the browser-free
+half can run on a second computer. Its report marks the other phases
+`delegated-to-ci-profile`.
 
 Hosted jobs install Node from `.nvmrc` (24.x), pnpm from `packageManager`
 (11.1.3), and frozen lockfile dependencies with the existing setup action and

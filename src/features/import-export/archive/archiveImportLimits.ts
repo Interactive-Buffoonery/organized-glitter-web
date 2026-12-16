@@ -60,12 +60,12 @@ function readBlobBytes(blob: Blob): Promise<ArrayBuffer> {
   });
 }
 
-function readFileRange(file: File, start: number, end?: number): Promise<ArrayBuffer> {
+function readFileRange(file: Blob, start: number, end?: number): Promise<ArrayBuffer> {
   return readBlobBytes(file.slice(start, end));
 }
 
 export async function assertArchiveCentralDirectoryLimits(
-  file: File,
+  file: Blob,
   isAdditionalManifest?: (name: string) => boolean
 ): Promise<void> {
   const tailStart = Math.max(0, file.size - 65_557);

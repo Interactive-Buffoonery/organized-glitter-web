@@ -6,7 +6,7 @@ export function TwoCraftsSplit() {
           <div className="craft-sheet__grid">
             <div className="craft-sheet__col">
               <div className="craft-head">
-                <h2 className="tape-label tape--sage" style={{ transform: 'rotate(-2deg)' }}>
+                <h2 className="craft-title" style={{ transform: 'rotate(-2deg)' }}>
                   Diamond painting
                 </h2>
               </div>
@@ -28,7 +28,7 @@ export function TwoCraftsSplit() {
 
             <div className="craft-sheet__col">
               <div className="craft-head">
-                <h2 className="tape-label tape--butter" style={{ transform: 'rotate(1.5deg)' }}>
+                <h2 className="craft-title" style={{ transform: 'rotate(1.5deg)' }}>
                   Coloring books
                 </h2>
               </div>

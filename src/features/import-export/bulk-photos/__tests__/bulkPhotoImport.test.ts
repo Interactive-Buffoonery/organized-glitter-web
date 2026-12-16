@@ -226,6 +226,40 @@ describe('bulk photo import', () => {
     expect(row.reason).toMatch(/reference was not found/i);
   });
 
+  it.each([
+    ['X9T66P3Z34EANOQ2X.jpg', undefined, 'unmatched'],
+    ['zip3.jpg', undefined, 'unmatched'],
+    ['P3z.jpg', undefined, 'unmatched'],
+    ['P30000.jpg', undefined, 'unmatched'],
+    ['page-3.jpg', 'third', 'medium'],
+    ['P3.jpg', 'third', 'medium'],
+    ['book_page_03.jpg', 'third', 'medium'],
+    ['P12.jpg', undefined, 'unmatched'],
+    ['Forest Animals/P12.jpg', 'page-1', 'high'],
+    ['Sea/P3.jpg', undefined, 'unmatched'],
+    ['Sea/cover.jpg', 'other', 'high'],
+    ['Starry Fox/P12.jpg', 'project-1', 'high'],
+  ] as const)(
+    'only matches complete, unambiguous page numbers in %s',
+    (path, targetId, confidence) => {
+      const [page] = library.coloringPages;
+      const [row] = analyzePhotoFiles([{ path, file: imageFile(path) }], {
+        ...library,
+        coloringBooks: [
+          ...library.coloringBooks,
+          { ...library.coloringBooks[0], id: 'other', title: 'Sea' },
+        ],
+        coloringPages: [
+          { ...page, id: 'other-page', bookId: 'other', bookTitle: 'Sea' },
+          page,
+          { ...page, id: 'third', pageNumber: 3 },
+          { ...page, id: 'large', pageNumber: 3000 },
+        ],
+      });
+      expect([row.targetId, row.confidence]).toEqual([targetId, confidence]);
+    }
+  );
+
   it('falls back to a unique basename but skips ambiguous basenames', () => {
     const manifests: BulkPhotoManifestEntry[] = [
       {

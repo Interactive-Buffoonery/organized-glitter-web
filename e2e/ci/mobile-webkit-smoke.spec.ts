@@ -7,7 +7,7 @@ test.describe('mobile WebKit critical interactions', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('restores scroll after account menu dismissal and navigation', async ({ page }) => {
-    await page.goto('/projects/localproject003');
+    await page.goto(`/projects/${process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003'}`);
     await expect(page.getByRole('button', { name: 'Edit project' })).toBeVisible();
     const scrollY = () => page.evaluate(() => window.scrollY);
     await page.evaluate(() => window.scrollTo({ top: 460, behavior: 'instant' }));
@@ -27,12 +27,18 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect.poll(scrollY).toBe(460);
   });
 
-  test('opens the bottom add menu accessibly', async ({ page }) => {
+  test('opens the Home add menu accessibly', async ({ page }) => {
     await page.goto('/overview');
     await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible({
       timeout: 15_000,
     });
 
+    const more = page.getByRole('button', { name: /^More actions for / }).first();
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Log progress' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await pressEscape(page);
+    await expect(more).toBeFocused();
     await page.getByRole('button', { name: 'Add new item' }).click();
     await expect(page.getByRole('menuitem', { name: /new/i }).first()).toBeVisible();
     await expectNoStructuralAxeViolations(page, { include: '[role="menu"]' });
@@ -52,7 +58,9 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await page.goto('/overview');
     await expectTouchTarget(page.getByRole('button', { name: /^Sort activity by/ }));
-    await page.getByRole('link', { name: /Page 1.*Local Garden Coloring Book/ }).click();
+    await page
+      .getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
+      .click();
     await page.getByRole('link', { name: 'Track the colors used for this page' }).click();
     await expectTouchTarget(page.getByRole('link', { name: 'Page 1', exact: true }));
     await expectTouchTarget(page.getByRole('tab', { name: 'Color strip', exact: true }));
@@ -94,7 +102,7 @@ test.describe('mobile WebKit critical interactions', () => {
       .getByRole('button', { name: 'Close filters', exact: true })
       .last()
       .click();
-    const status = page.getByRole('button', { name: /^Status: All \d+$/ });
+    const status = page.getByRole('button', { name: /^Status: All books \(\d+\)$/ });
     await status.click();
     const menu = page.getByRole('menu', { name: /^Status:/ });
     await expect(
@@ -104,7 +112,7 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect(status).toBeFocused();
     await status.click();
     await menu.getByRole('menuitemcheckbox', { name: /^In progress \d+$/ }).click();
-    await expect(page.getByRole('button', { name: /^Status: In progress \d+$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Status: In progress \(\d+\)$/ })).toBeVisible();
     await expect(page).toHaveURL(/status=in_progress/);
     await page.getByRole('button', { name: 'Open filters', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Filters' });
@@ -130,7 +138,7 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await page.goto('/dashboard?craft=diamond');
     const diamondStatus = page.getByRole('combobox', { name: /^Status:/ });
-    await expect(diamondStatus).toHaveAccessibleName(/^Status: All \d+$/);
+    await expect(diamondStatus).toHaveAccessibleName(/^Status: All projects \(\d+\)$/);
     // The status list opens upward on short screens and must never cut a row in half.
     const options = page.getByRole('option');
     const visibleRows = async () => {
@@ -172,7 +180,7 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await diamondStatus.click();
     await page.getByRole('option', { name: /^In progress \d+$/ }).click();
-    await expect(diamondStatus).toHaveAccessibleName(/^Status: In progress \d+$/);
+    await expect(diamondStatus).toHaveAccessibleName(/^Status: In progress \(\d+\)$/);
     await expect(page).toHaveURL(/status=progress/);
     await expectNoStructuralAxeViolations(page);
   });

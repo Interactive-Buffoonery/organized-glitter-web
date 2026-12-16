@@ -47,6 +47,8 @@
   .mx-auto {
     margin-inline: auto;
   }
+  .hero-phone img,
+  .mystery-portrait__before,
   .hero-photo__image,
   .feature-photo__image,
   .wheel-preview {

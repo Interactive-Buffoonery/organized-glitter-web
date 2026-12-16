@@ -7,11 +7,7 @@ const STYLESHEET = /<link rel="stylesheet" crossorigin href="\/assets\/[^"]+\.cs
 const STYLESHEET_MARKER = '<!-- og-app-stylesheet -->';
 const PAGE_MARKER = '<!-- og-static-page -->';
 const AUTH_ACTIONS_MARKER = '<!-- og-static-auth-actions -->';
-const AUTH_ACTIONS_SCRIPT = '<script src="/js/static-auth-actions.js?v=1" defer></script>';
-
-export function injectStaticAuthActions(html) {
-  return html.replace(AUTH_ACTIONS_MARKER, AUTH_ACTIONS_SCRIPT);
-}
+const initialAppearance = readFileSync(new URL('./initial-appearance.js', import.meta.url), 'utf8');
 
 /**
  * Serve the prerendered landing as dist/index.html and move the SPA shell to
@@ -26,12 +22,19 @@ export function promoteStaticPages(bundle, emitFile, criticalCss) {
   const styles = [`<style>\n${criticalCss}\n</style>`, ...stylesheets].join('\n    ');
   for (const asset of Object.values(bundle)) {
     if (asset.type === 'asset' && String(asset.source).includes(STYLESHEET_MARKER)) {
-      asset.source = injectStaticAuthActions(
-        String(asset.source).replace(STYLESHEET_MARKER, styles)
-      );
+      asset.source = String(asset.source).replace(STYLESHEET_MARKER, styles);
     }
   }
-  const landing = bundle['landing.html'].source;
+  let landing = bundle['landing.html'].source;
+  const preview = Object.values(bundle).find(
+    file => file.type === 'chunk' && file.isEntry && file.name === 'landingPost'
+  );
+  if (preview) {
+    landing = landing.replace(
+      '</body>',
+      `<script type="module" src="/${preview.fileName}"></script></body>`
+    );
+  }
   delete bundle['index.html'];
   delete bundle['landing.html'];
   emitFile({ type: 'asset', fileName: 'app.html', source: app });
@@ -79,11 +82,18 @@ export function staticPages() {
     transformIndexHtml: {
       order: 'pre',
       async handler(html, { filename }) {
-        if (!html.includes(PAGE_MARKER)) return html;
+        if (!html.includes(PAGE_MARKER)) {
+          return html.replace('</head>', `<script>${initialAppearance}</script></head>`);
+        }
+        html = html.replace(
+          AUTH_ACTIONS_MARKER,
+          `<script data-static-auth>${initialAppearance}</script>`
+        );
         const { module } = await runnerImport('/src/components/marketing/StaticPages.tsx', {
           configFile: false,
           root: config.root,
           mode: config.mode,
+          define: config.define,
           resolve: { alias: { '@': path.join(config.root, 'src') } },
           esbuild: { jsx: 'automatic' },
           logLevel: 'error',

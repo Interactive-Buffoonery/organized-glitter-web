@@ -1,3 +1,4 @@
+import { LibraryStatusPosition, useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -10,11 +11,13 @@ import {
   setColoringPaginationParams,
 } from '@/contexts/ColoringFilterContext';
 import { useColoringList } from '@/hooks/coloring/useColoringList';
-import { useMobileDevice } from '@/hooks/use-mobile';
+import { useLibraryWidth } from '@/components/shared/CompactLibrary';
 import { useAppReady } from '@/hooks/useAppReady';
 import LibraryPagination from '@/components/ui/LibraryPagination';
 import { Button } from '@/components/ui/button';
 
+import ResultsSummaryBar from '@/components/shared/ResultsSummaryBar';
+import { bookFilters } from '@/components/shared/libraryFilters';
 import { ColoringStatusChips } from './ColoringStatusChips';
 import { ColoringBookGrid } from './ColoringBookGrid';
 import { ColoringControlsRow, ColoringFilterPanel } from './ColoringFilterStrip';
@@ -27,7 +30,7 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
   const location = useLocation();
   const locationPathname = location.pathname;
   const locationSearch = location.search;
-  const { isMobile } = useMobileDevice();
+  const isMobile = useLibraryWidth() < 1024;
   const {
     books,
     isLoading,
@@ -41,7 +44,10 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
     totalItems,
     totalPages,
   } = useColoringList({ userId });
-  const { filters, viewType } = useColoringFilters();
+  const compact = useCompactLibrary();
+  const context = useColoringFilters();
+  const { filters, viewType } = context;
+  const chips = bookFilters(context);
   const { clearActiveFilters, updatePage, updatePageSize, updateSort } = useColoringFilterHelpers();
   // Dismiss splash on mount; coloring list still uses in-app loading UI.
   useAppReady();
@@ -86,8 +92,22 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
           </div>
         )}
         <div className="min-w-0 space-y-4">
-          <ColoringControlsRow showFilterTrigger={isMobile} />
-          <ColoringStatusChips userId={userId} />
+          <div data-library-controls="">
+            <ColoringControlsRow showFilterTrigger={isMobile} />
+          </div>
+          <LibraryStatusPosition>
+            <ColoringStatusChips userId={userId} />
+          </LibraryStatusPosition>
+          {chips.length > 0 && (
+            <ResultsSummaryBar
+              item="book"
+              totalItems={totalItems}
+              isLoading={isLoading}
+              showCount={!isError || books.length > 0}
+              filters={chips}
+              onClearAll={clearActiveFilters}
+            />
+          )}
           {isError && books.length === 0 ? (
             <div
               className="border-border/60 border-y px-6 py-12 text-center"
@@ -139,7 +159,7 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
                 onClearFilters={
                   getColoringFilterPanelCount(filters) > 0 ? clearActiveFilters : undefined
                 }
-                viewType={viewType}
+                viewType={compact?.layout ?? viewType}
                 sortField={filters.sortField}
                 sortDirection={filters.sortDirection}
                 onSort={updateSort}

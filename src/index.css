@@ -2,6 +2,48 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './styles/scrapbook.css';
+@import './styles/palettes.css';
+
+/* Share the Latin font with the standalone 404 page and cache it once. */
+/* karla-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Karla Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(@fontsource-variable/karla/files/karla-latin-ext-wght-normal.woff2)
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/* karla-latin-wght-normal */
+@font-face {
+  font-family: 'Karla Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(/fonts/karla-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'OpenMono Kinky';
+  src: url('./fonts/OpenMonoKinky-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'OpenMono Kinky';
+  src: url('./fonts/OpenMonoKinky-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -11,8 +53,8 @@
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-handwritten: Caveat, 'Caveat Variable', cursive;
   --font-mono:
-    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    'Liberation Mono', 'Courier New', monospace;
+    'OpenMono Kinky', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
 
   --breakpoint-xs: 30rem;
 
@@ -130,6 +172,11 @@
     --site-header-total-height: calc(77px + env(safe-area-inset-top, 0px));
   }
 
+  /* Spacefast fixes its notice to bottom: 0 with an inline !important. */
+  body.has-bottom-nav spacefast-privacy {
+    translate: 0 calc(-1 * var(--bottom-nav-total-height));
+  }
+
   /* Berry Cream */
   :root,
   [data-theme='light'] {
@@ -181,7 +228,8 @@
     --glass-highlight: 0 0% 100% / 0.6;
 
     /* Product page atmosphere. Matches iOS Berry Cream light wash. */
-    --page-atmosphere: linear-gradient(
+    --page-atmosphere: var(--berry-cream);
+    --berry-cream: linear-gradient(
       180deg,
       hsl(340 79% 96%) 0%,
       hsl(308 52% 94%) 48%,
@@ -246,7 +294,8 @@
 
     /* Quiet lavender bloom over the navy stage. Lower saturation than the
        iOS grape hotspot so it reads as atmosphere, not a spotlight. */
-    --page-atmosphere: radial-gradient(
+    --page-atmosphere: var(--berry-cream);
+    --berry-cream: radial-gradient(
       ellipse 120% 76% at 50% 118%,
       hsl(271 28% 52% / 0.45) 0%,
       hsl(270 26% 34% / 0.22) 42%,
@@ -264,7 +313,7 @@
  * ── Paper register ──────────────────────────────────────────────────
  * A deliberately non-themed sub-system used by the marketing scrapbook
  * surfaces (HomeHero subtree: TwoCraftsSplit, ScrapbookFeatures,
- * SarahSignature). Real paper and washi tape don't recolor when a user
+ * SarahSignature). Real paper doesn't recolor when a user
  * flips dark mode, so these tokens are defined once on :root and only
  * lightly softened under .dark to keep them comfortable in low light.
  * The feature and signature cards override these roles locally with themed
@@ -287,13 +336,6 @@
     --marketing-bg-start: 340 79% 96%;
     --marketing-bg-middle: 308 52% 94%;
     --marketing-bg-end: 259 74% 93%;
-
-    /* Washi tape palette */
-    --washi-sage: 151 49% 87%;
-    --washi-peach: 342 84% 90%;
-    --washi-sky: 228 80% 91%;
-    --washi-butter: 43 92% 86%;
-    --washi-dusty: 276 72% 91%;
   }
 
   /*
@@ -749,9 +791,9 @@
   }
 
   .keyboard-safe-sheet-dialog-content {
-    inset: 0 !important;
+    inset: var(--safe-top, 0px) 0 0 !important;
     width: 100vw !important;
-    height: 100dvh !important;
+    height: calc(100dvh - var(--safe-top, 0px)) !important;
     max-height: none !important;
     transform: none !important;
     border-radius: 0;

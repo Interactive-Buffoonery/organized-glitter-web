@@ -1,3 +1,4 @@
+import { ProgressPhotoImport } from '@/features/progress-photos/ProgressPhotoImport';
 import { useMemo, type Ref } from 'react';
 import { SectionHeading } from '@/components/shared/Section';
 
@@ -90,13 +91,19 @@ export function ColoringPageProgressNotes({
 
   return (
     <section>
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3">
         <SectionHeading>
           Progress
           <span className="sr-only">
             , {progressNotes.length} {progressNotes.length === 1 ? 'entry' : 'entries'}
           </span>
         </SectionHeading>
+        <ProgressPhotoImport
+          disabled={isLoading || !!error}
+          kind="page"
+          parentId={pageId}
+          notes={pageNotes}
+        />
       </div>
 
       {isLoading ? (
@@ -119,6 +126,7 @@ export function ColoringPageProgressNotes({
       ) : (
         <div>
           <ProgressNoteForm
+            target={{ kind: 'coloring-page', id: pageId }}
             variant="coloring-composer"
             composerInputRef={composerInputRef}
             onSubmit={handleAddNote}

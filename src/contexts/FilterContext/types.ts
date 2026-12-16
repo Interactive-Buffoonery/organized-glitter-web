@@ -84,7 +84,6 @@ export const getDashboardFilterPanelCount = (filters: FilterState): number => {
   if (!filters.includeMiniKits) count++;
   if (filters.activeStatus === 'everything' && filters.includeDestashed) count++;
   if (filters.activeStatus === 'everything' && filters.includeArchived) count++;
-  if (filters.searchAllFields) count++;
   count += filters.selectedTags.length;
 
   return count;
@@ -95,10 +94,8 @@ export const getActiveFilterCount = (filters: FilterState): number =>
   Number(filters.activeStatus !== 'everything') +
   Number(Boolean(filters.searchTerm));
 
-export const getDashboardFilterSummary = (filters: FilterState, includeStatus = false) => {
-  const count =
-    getDashboardFilterPanelCount(filters) +
-    Number(includeStatus && filters.activeStatus !== 'everything');
+export const getDashboardFilterSummary = (filters: FilterState) => {
+  const count = getDashboardFilterPanelCount(filters);
   const tagCount = filters.selectedTags.length;
   const nonTagCount = count - tagCount;
 
@@ -138,7 +135,6 @@ const ACTIVE_FILTER_KEYS: Array<keyof FilterState> = [
   'includeDestashed',
   'includeArchived',
   'selectedTags',
-  'searchAllFields',
 ];
 
 /**

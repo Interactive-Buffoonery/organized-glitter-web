@@ -1,5 +1,5 @@
 import { appendFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
@@ -53,13 +53,21 @@ export async function resolvePlaywrightImage(
   }
 }
 
-export function installedPlaywrightVersion() {
-  return createRequire(import.meta.url)('@playwright/test/package.json').version;
+export function lockedPlaywrightVersion(cwd = process.cwd()) {
+  const output = execFileSync(
+    'pnpm',
+    ['list', '--lockfile-only', '--depth=0', '--json', '@playwright/test'],
+    { cwd, encoding: 'utf8' }
+  );
+  const [project] = JSON.parse(output);
+  const version = project?.devDependencies?.['@playwright/test']?.version;
+  if (!version) throw new Error('Missing @playwright/test version in pnpm-lock.yaml.');
+  return version;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const image = await resolvePlaywrightImage(installedPlaywrightVersion());
+    const image = await resolvePlaywrightImage(lockedPlaywrightVersion());
     console.log(image);
     if (process.env.GITHUB_OUTPUT) {
       appendFileSync(process.env.GITHUB_OUTPUT, `image=${image}\n`);

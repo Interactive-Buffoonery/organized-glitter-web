@@ -1,5 +1,15 @@
-import { useId, useRef } from 'react';
-import { Camera, CalendarDays } from 'lucide-react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
+import { CalendarDays, Image as ImageIcon, ChevronDown } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
+import type { NoteTargetRef } from '@/hooks/useAddNoteFlow';
+import {
+  DraftPhotoReminder,
+  DraftRecoveryPanel,
+  DraftStorageError,
+} from '@/components/drafts/DraftRecoveryPanel';
+import { useId, useMemo, useRef, useState } from 'react';
 
 import { Textarea } from '@/components/ui/textarea';
 import { DateField } from '@/components/ui/date-field';
@@ -17,14 +27,50 @@ import { DateInput } from './ProgressNoteForm/DateInput';
 import { ImageUpload } from './ProgressNoteForm/ImageUpload';
 import type { ProgressNoteFormProps } from './ProgressNoteForm/types';
 
-const ProgressNoteForm = ({
+type NewNoteProps = ProgressNoteFormProps & { target: NoteTargetRef };
+type NewNoteDraft = { content: string; date: string; photo: boolean };
+
+function isNewNoteDraft(value: unknown): value is NewNoteDraft {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'content' in value &&
+    typeof value.content === 'string' &&
+    'date' in value &&
+    typeof value.date === 'string' &&
+    'photo' in value &&
+    typeof value.photo === 'boolean'
+  );
+}
+
+function ProgressNoteForm(props: NewNoteProps) {
+  const { user } = useAuth();
+  const { kind, id } = props.target;
+  const [saves, setSaves] = useState(0);
+  return (
+    <NoteEditor
+      key={JSON.stringify([user?.id, kind, id, saves])}
+      {...props}
+      ownerAccountId={user?.id}
+      onSuccess={() => {
+        setSaves(count => count + 1);
+        props.onSuccess?.();
+      }}
+    />
+  );
+}
+
+const NoteEditor = ({
+  target,
+  ownerAccountId,
   onSubmit,
   onSuccess,
   disabled = false,
   variant = 'default',
   composerInputRef,
+  openPhoto,
   initialDate,
-}: ProgressNoteFormProps) => {
+}: NewNoteProps & { ownerAccountId?: string }) => {
   const {
     date,
     content,
@@ -36,19 +82,65 @@ const ProgressNoteForm = ({
     isSubmitting,
     isCompressing,
     compressionProgress,
-    handleSubmit,
+    handleSubmit: submit,
     handleImageChange,
     handleDateChange,
     handleContentChange,
     handleClearImage,
+    previewPhoto,
     handleOpenCropDialog,
     handleCropComplete,
     handleUseOriginalImage,
     handleCropDialogClosed,
     setIsCropDialogOpen,
-    isFormDisabled,
-    areInputsDisabled,
-  } = useProgressNoteForm({ onSubmit, onSuccess, disabled, initialDate });
+    isFormDisabled: submitDisabled,
+    areInputsDisabled: inputsDisabled,
+  } = useProgressNoteForm({
+    onSubmit,
+    onSuccess: () => {
+      draft.saved();
+      onSuccess?.();
+    },
+    disabled,
+    initialDate,
+  });
+
+  const [baseline] = useState(() => ({ content: '', date, photo: false }));
+  const [needsPhoto, setNeedsPhoto] = useState(false);
+  const values = useMemo(
+    () => ({ content, date, photo: Boolean(imageFile || needsPhoto) }),
+    [content, date, imageFile, needsPhoto]
+  );
+  const draft = useRecoverableDraft({
+    kind: target.kind === 'diamond-project' ? 'kit-progress-new' : 'coloring-progress-new',
+    ownerAccountId,
+    recordId: target.id,
+    baseline,
+    values,
+    validate: isNewNoteDraft,
+    onRestore: saved => {
+      handleContentChange(saved.content);
+      handleDateChange(saved.date);
+      setNeedsPhoto(saved.photo);
+    },
+  });
+  useAutomaticReloadBlocker(isSubmitting || isCompressing || isCropDialogOpen);
+  const areInputsDisabled = inputsDisabled || draft.pending;
+  const missingPhoto = needsPhoto && !imageFile;
+  const isFormDisabled = submitDisabled || draft.pending || missingPhoto;
+  const handleSubmit = (event: React.FormEvent) => {
+    if (isFormDisabled) return event.preventDefault();
+    return submit(event);
+  };
+  const recovery = (
+    <>
+      {draft.recoverable && (
+        <DraftRecoveryPanel onRestore={draft.restore} onDiscard={draft.discard} />
+      )}
+      {draft.storageFailed && <DraftStorageError />}
+      {missingPhoto && <DraftPhotoReminder onContinue={() => setNeedsPhoto(false)} />}
+    </>
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const timezone = useUserTimezone();
@@ -70,6 +162,7 @@ const ProgressNoteForm = ({
 
   const formFields = (
     <>
+      {recovery}
       <DateInput
         value={date}
         onChange={handleDateChange}
@@ -78,9 +171,11 @@ const ProgressNoteForm = ({
       />
 
       <ImageUpload
+        openPhoto={openPhoto}
         imageFile={imageFile}
         statusText={imageAnnouncement}
         onChange={handleImageChange}
+        onGooglePhoto={previewPhoto}
         onClearImage={handleClearImage}
         isCompressing={isCompressing}
         compressionProgress={compressionProgress}
@@ -136,6 +231,7 @@ const ProgressNoteForm = ({
         onSubmit={handleSubmit}
         className="border-border/60 bg-card rounded-xl border p-3"
       >
+        {recovery}
         {cropDialog}
         <Textarea
           ref={composerInputRef}
@@ -151,6 +247,7 @@ const ProgressNoteForm = ({
             imageFile={imageFile}
             statusText={imageAnnouncement}
             onChange={handleImageChange}
+            onGooglePhoto={previewPhoto}
             onClearImage={handleClearImage}
             onCropImage={handleOpenCropDialog}
             isCompressing={isCompressing}
@@ -162,26 +259,29 @@ const ProgressNoteForm = ({
         <input
           ref={fileInputRef}
           type="file"
+          data-photo-source=""
           accept="image/*"
           hidden
           onChange={handleImageChange}
           disabled={areInputsDisabled}
         />
         <div className="border-border/60 mt-3 flex flex-wrap items-center gap-2 border-t pt-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-muted-foreground min-h-11 px-2"
+          <PhotoSourceMenu
+            inputRef={fileInputRef}
             disabled={areInputsDisabled}
-            onClick={() => {
-              if (!fileInputRef.current) return;
-              fileInputRef.current.value = '';
-              fileInputRef.current.click();
-            }}
+            googleCompression="progress"
+            onGooglePhoto={previewPhoto}
           >
-            <Camera className="size-4" />
-            Photo
-          </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-muted-foreground min-h-11 px-2"
+              disabled={areInputsDisabled}
+            >
+              <ImageIcon className="size-4" /> Photo <ChevronDown className="size-3" />
+            </Button>
+          </PhotoSourceMenu>
+
           <Popover>
             <PopoverTrigger asChild>
               <Button

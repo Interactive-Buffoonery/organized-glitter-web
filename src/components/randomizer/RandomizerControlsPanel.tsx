@@ -8,6 +8,7 @@ import {
 } from '@/types/randomizer';
 
 interface RandomizerControlsPanelProps {
+  statusRef: React.Ref<HTMLFieldSetElement>;
   mode: RandomizerMode;
   eligibility: RandomizerEligibility;
   onEligibilityChange: (patch: Partial<RandomizerEligibility>) => void;
@@ -75,6 +76,7 @@ export function RandomizerCraftSelector({
 }
 
 export function RandomizerControlsPanel({
+  statusRef,
   mode,
   eligibility,
   onEligibilityChange,
@@ -101,7 +103,11 @@ export function RandomizerControlsPanel({
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <fieldset className="space-y-2">
+      <fieldset
+        ref={statusRef}
+        tabIndex={-1}
+        className="focus:outline-ring scroll-my-24 space-y-2 rounded-lg focus:outline-2 focus:outline-offset-4"
+      >
         <legend className="text-foreground text-sm font-semibold">
           {mode === 'coloring-book'
             ? 'Book status'

@@ -5,7 +5,7 @@ import { classifyExternalError } from '@/utils/error/exceptionContext';
 const IMPORT_EXPORT_SURFACE = 'settings_data' as const;
 const SUPPORTED_ARCHIVE_SCHEMA_VERSIONS: readonly number[] = [1, 2, 3, 4, 5];
 
-type ImportExportSource = 'archive' | 'dac_csv' | 'organized_csv' | 'bulk_photos';
+type ImportExportSource = 'gemsflow' | 'archive' | 'dac_csv' | 'organized_csv' | 'bulk_photos';
 export type ImportExportStatus = 'success' | 'partial' | 'failed';
 export type ImportExportExceptionSource =
   | 'archive_import'
@@ -53,6 +53,8 @@ export interface ImportExportEventProperties {
   errors?: number;
   skipped?: number;
   imported_photos?: number;
+  custom_colors?: number;
+  spare_drills?: number;
   duration_ms?: number;
   file_size_bucket?: string;
   archive_schema_version?: number;

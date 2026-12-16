@@ -1,32 +1,33 @@
-import type { CSSProperties } from 'react';
+import { betaSite, mainSiteUrl } from '@/constants/betaSite';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { FavouriteIcon, Tick01Icon } from '@hugeicons/core-free-icons';
 import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 
-function customProperties(values: Record<string, string>): CSSProperties {
-  return values as CSSProperties;
-}
-
 export function HomeHero() {
   return (
-    <section className="relative z-10 px-5 pt-14 pb-12 md:px-8 md:pt-20 md:pb-16">
+    <section className="relative z-10 px-5 pt-8 pb-12 md:px-8 md:pt-20 md:pb-16">
       <div className="container mx-auto max-w-6xl">
-        <div className="grid grid-cols-1 items-center gap-12 [@media(min-width:900px)]:grid-cols-[1.02fr_0.98fr] [@media(min-width:900px)]:gap-14">
+        <div className="mx-auto grid max-w-xl grid-cols-1 items-center gap-8 min-[900px]:max-w-none [@media(min-width:900px)]:grid-cols-[1.02fr_0.98fr] [@media(min-width:900px)]:gap-14">
           <div className="hero-copy max-w-xl">
-            <h1 className="font-handwritten text-foreground mb-4 text-4xl leading-[1.03] font-semibold tracking-tight sm:text-5xl md:text-6xl">
+            <h1 className="font-handwritten text-foreground mb-4 text-4xl leading-[1.03] font-semibold tracking-tight text-balance sm:text-5xl md:text-6xl">
               Organize your coloring books and diamond art
             </h1>
 
             <p className="text-muted-foreground mb-7 max-w-lg text-base leading-relaxed md:text-lg">
-              Organized Glitter is designed to allow you to track your coloring books and pages, and
-              your diamond art projects, all in the same web app!
+              {betaSite
+                ? 'Try new features with your usual account. You’re editing the same collection you use on the main site.'
+                : 'Organized Glitter is a web app for tracking both your coloring books and pages and your diamond art projects!'}
             </p>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="shimmer h-11 text-base md:h-10">
-                <Link to="/register">Start tracking - it's free</Link>
+                {betaSite ? (
+                  <Link to="/login">Sign in to the beta</Link>
+                ) : (
+                  <Link to="/register">Start tracking - it's free</Link>
+                )}
               </Button>
               <Button
                 asChild
@@ -34,7 +35,11 @@ export function HomeHero() {
                 variant="outline"
                 className="text-foreground h-11 text-base md:h-10"
               >
-                <a href="#features">See what it does</a>
+                {betaSite ? (
+                  <a href={mainSiteUrl}>Go to the main site</a>
+                ) : (
+                  <a href="#features">See what it does</a>
+                )}
               </Button>
             </div>
 
@@ -51,31 +56,37 @@ export function HomeHero() {
           </div>
 
           <div className="hero-photo-wrap">
-            <figure className="hero-photo paper-shadow">
-              <span
-                className="tape tape--peach hero-photo__tape hero-photo__tape--tl"
-                aria-hidden
-                style={customProperties({ '--tape-rot': '-7deg' })}
+            <div className="hero-library">
+              <img
+                src="/images/marketing/diamond-library.webp"
+                alt="Diamond paintings in progress in the Organized Glitter Library"
+                width={1232}
+                height={800}
+                fetchPriority="high"
               />
-              <span
-                className="tape tape--sky hero-photo__tape hero-photo__tape--tr"
-                aria-hidden
-                style={customProperties({ '--tape-rot': '5deg' })}
+            </div>
+            <div className="hero-phone">
+              <img
+                width={440}
+                height={952}
+                src="/images/marketing/contes-de-fees.webp"
+                alt="Contes de fées with two completed coloring pages"
               />
+            </div>
+            <figure className="hero-photo">
               <div className="hero-photo__frame">
                 <img
-                  src="/images/marketing/aladdin-coloring-in-progress.webp"
-                  alt="An Aladdin coloring page in progress, with purple and blue areas filled in"
-                  width={720}
-                  height={1053}
-                  className="hero-photo__image"
-                  fetchPriority="high"
-                />
-                <img
-                  src="/images/marketing/diamond-art-finished.webp"
-                  alt="A completed diamond painting of a colorful harbor at sunset"
+                  src="/images/marketing/floral-portrait.webp"
+                  alt="Finished floral portrait on page 9 of Contes de fées"
                   width={720}
                   height={960}
+                  className="hero-photo__image"
+                />
+                <img
+                  src="/images/marketing/princess-of-earth.webp"
+                  alt="Blue and gold drills on Princess of Earth in progress"
+                  width={672}
+                  height={900}
                   className="hero-photo__image"
                 />
               </div>

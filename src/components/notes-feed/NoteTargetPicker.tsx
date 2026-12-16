@@ -1,3 +1,4 @@
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useMemo, useState } from 'react';
 import { ChevronRight, Gem, Image as ImageIcon, Palette, Search } from 'lucide-react';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBookNoteTargets } from '@/hooks/queries/useBookNoteTargets';
 import { useNoteTargets } from '@/hooks/queries/useNoteTargets';
+import useDebounce from '@/hooks/useDebounce';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAddNoteFlow, type AddNoteData } from '@/hooks/useAddNoteFlow';
 import { cn } from '@/lib/utils';
@@ -20,6 +22,7 @@ export type PickerMode = { kind: 'targets' } | { kind: 'book'; bookId: string };
 interface NoteTargetPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   mode?: PickerMode;
   verticals?: VerticalToggles;
   initialDate?: string;
@@ -85,7 +88,11 @@ function TargetRow({
       <span className="min-w-0">
         <span className="text-foreground group-hover:text-primary flex items-center gap-1.5 text-sm font-semibold transition-colors">
           <CraftIcon aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
-          <span className="truncate">{target.title}</span>
+          <span
+            className={target.kind === 'coloring-page' ? 'line-clamp-2 wrap-anywhere' : 'truncate'}
+          >
+            {target.title}
+          </span>
         </span>
         {target.subtitle ? (
           <span className="text-muted-foreground mt-0.5 block truncate text-xs">
@@ -164,10 +171,12 @@ function filterBookTargets(targets: NoteTarget[], searchTerm: string): NoteTarge
 export function NoteTargetPicker({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   mode = TARGETS_MODE,
   verticals,
   initialDate,
 }: NoteTargetPickerProps) {
+  useAutomaticReloadBlocker(open);
   const isMobile = useIsMobile();
   const [selectedTarget, setSelectedTarget] = useState<NoteTarget | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -176,9 +185,12 @@ export function NoteTargetPicker({
   const isBookMode = mode.kind === 'book';
   const trimmedSearchTerm = searchTerm.trim();
   const activeSearchTerm = trimmedSearchTerm.length >= MIN_SEARCH_LENGTH ? trimmedSearchTerm : '';
+  const librarySearch = open && !isBookMode ? activeSearchTerm : '';
+  const debouncedSearch = useDebounce(librarySearch, 220);
+  const waitingForSearch = librarySearch !== '' && librarySearch !== debouncedSearch;
   const noteTargetsQuery = useNoteTargets({
-    enabled: open && !isBookMode,
-    searchTerm: activeSearchTerm,
+    enabled: open && !isBookMode && !waitingForSearch,
+    searchTerm: waitingForSearch ? '' : librarySearch,
     verticals,
   });
   const bookQuery = useBookNoteTargets(isBookMode ? mode.bookId : undefined, {
@@ -217,10 +229,11 @@ export function NoteTargetPicker({
   };
 
   const listOpen = open && selectedTarget === null;
+  const onListCloseAutoFocus = selectedTarget ? undefined : onCloseAutoFocus;
   const list = (
     <TargetList
       targets={visibleTargets}
-      isLoading={activeQuery.isLoading}
+      isLoading={waitingForSearch || activeQuery.isLoading}
       error={!!activeQuery.error}
       emptyMessage={emptyMessage}
       onSelect={setSelectedTarget}
@@ -231,7 +244,7 @@ export function NoteTargetPicker({
     <>
       {isMobile ? (
         <Drawer open={listOpen} onOpenChange={value => !value && closeAll()}>
-          <DrawerContent className="h-[70dvh]">
+          <DrawerContent className="h-[70dvh]" onCloseAutoFocus={onListCloseAutoFocus}>
             <DrawerTitle className="sr-only">{copy.heading}</DrawerTitle>
             <div className="flex h-full flex-col">
               <header className="space-y-3 px-4 pt-2 pb-3">
@@ -259,7 +272,10 @@ export function NoteTargetPicker({
         </Drawer>
       ) : (
         <Dialog open={listOpen} onOpenChange={value => !value && closeAll()}>
-          <DialogContent className="flex max-h-[70dvh] flex-col overflow-hidden">
+          <DialogContent
+            className="flex max-h-[70dvh] flex-col overflow-hidden"
+            onCloseAutoFocus={onListCloseAutoFocus}
+          >
             <DialogHeader>
               <DialogTitle>{copy.heading}</DialogTitle>
             </DialogHeader>
@@ -285,6 +301,7 @@ export function NoteTargetPicker({
       <ProgressNoteDialog
         open={selectedTarget !== null}
         onOpenChange={value => !value && closeAll()}
+        onCloseAutoFocus={onCloseAutoFocus}
         onSubmit={handleSubmit}
         disabled={isSubmitting}
         target={selectedTarget ?? undefined}

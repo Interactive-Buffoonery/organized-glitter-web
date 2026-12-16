@@ -1,10 +1,6 @@
 # Design system overview
 
-This overview is the source of truth for high-level Organized Glitter design-system decisions. `AGENTS.md` should link here instead of duplicating detailed design rules.
-
-## Status
-
-Working document. Update it whenever typography, color, glass, or page-surface rules change.
+Start with [How to design for Organized Glitter](../../DESIGN.md) for the rules and examples. This page covers the web components and the reasons for a few exceptions.
 
 ## Typography
 
@@ -12,19 +8,11 @@ Current implementation in `src/index.css` defines these Tailwind font tokens:
 
 - `font-sans`: Karla, used as the default body family.
 - `font-handwritten`: Caveat, used as a friendly accent. Default use is the page H1; project create/edit forms may instead use it for the small rotated `Adding`/`Editing` label above a Karla H1.
-- `font-mono`: JetBrains Mono, used for verbatim technical strings.
+- `font-mono`: OpenMono Kinky for exact values and short, right-aligned links at the end of a section. Use semibold for these links and a single arrow glyph, as in “More about me →”.
 
-### Decision: no Quicksand/display font
+## Font hosting
 
-The audit found stale guidance saying Quicksand Variable / `font-display` exists and is applied to headings. Current code does not define `font-display`, and dependencies do not include Quicksand.
-
-Decision: do not restore Quicksand. The canonical app font stack is Karla + Caveat + JetBrains Mono.
-
-Do not add new `font-display` usage unless a future design-system decision reintroduces a display font.
-
-## Fonts and external CDNs
-
-App UI fonts should be self-hosted through `@fontsource` / `@fontsource-variable` packages. Do not add Google Fonts `<link>` tags or third-party font CDNs to the React app shell.
+Self-host all app fonts. Karla and Caveat come from Fontsource. The app bundles Latin subsets of [OpenMono Kinky](https://github.com/anomalyco/openmono/tree/6a91729ee0fcdd22894bac658db77145cf128401/fonts/OpenMonoKinky/woff2) Regular and SemiBold. Other scripts use the system monospace fallback. Keep the license in `public/fonts/` and check the offline cache budget when refreshing fonts.
 
 Transactional email templates may need separate compatibility decisions. If remote email fonts are retained, document that as an explicit exception.
 
@@ -41,7 +29,11 @@ Use `text-link` for readable link text on public surfaces. Inline links in prose
 also need a persistent underline; the decorative `text-primary` color alone is
 not a sufficient text-link treatment in Berry Cream Light.
 
-Light uses the Berry Cream palette for warm pink surfaces and berry actions. Dark uses Berry Cream after dark: a deep navy stage, raspberry actions, and a lavender accent. Both palettes map into the same semantic token roles and component language. System follows the device's light or dark appearance.
+Guests see Lilac Dusk in the system appearance by default. Signing out returns to Lilac Dusk and System.
+
+[The account creation hook](../../pb_hooks/appearance.pb.js) sets `web_theme_palette` to `raspberry-sunrise` when a new record has no web choice. Keep that decision out of sign-in and profile reads. Existing accounts with an empty value keep Berry Cream. iOS reads its own `theme_palette` and defaults to Raspberry Sunrise.
+
+Use [the shared palette styles](../../src/styles/palettes.css) for Lilac Dusk, Raspberry Sunrise, Sorbet and Pool Party. The picker shows each background in miniature. Keep the Settings picker and announcement hidden until the profile supports both `web_theme_palette` and `last_seen_announcement`.
 
 New visitors start in System mode (matching the device light or dark appearance), including on public marketing, auth, and `/links` pages. Visitors can choose Light, Dark, or System, and the browser remembers their choice. Signing in applies the saved account preference; accounts without a saved preference use System. Browser preferences do not overwrite account preferences.
 
@@ -49,21 +41,37 @@ In Light, quiet interactive hover and highlighted option surfaces use `secondary
 
 Avoid hardcoded gray/white surface classes unless an explicit implementation exception applies. Product code should prefer semantic tokens such as `bg-card`, `bg-background`, `text-foreground`, and `border-border`; glass surfaces should prefer `GlassPanel` and the glass variables below.
 
-## Surface Registers
+## Page backgrounds
 
-Choose the register before applying design-system rules:
+- In the app, draw `.page-atmosphere` once behind the viewport. On the four new palettes, `SiteHeader` and rows with `palette-sticky-row` start transparent. The header's `data-scrolled` state restores their backgrounds as content moves beneath them. Keep dividers between groups of fields.
+- The home page and the Astro blog at `/updates/` can use paper and handwritten labels. Only the blog uses decorative washi tape. Keep those styles in `src/components/marketing/`, `src/styles/scrapbook.css` and `blog/src/`. Use Karla for articles. Keep the signed-out header and footer consistent.
+- Use `html.utility-register` on `/links` to cover the whole viewport, including safe areas, with a solid background. Use plain links and Karla.
 
-- **Product app register:** Authenticated product pages, dashboards, project/detail/edit flows, settings, and product overlays. Use semantic tokens, strict glass rules for grouped regions, the product Caveat H1 rule, product `SectionHeading` headings, flat content lists, and restrained berry accents. The page atmosphere (Light wash, Dark bloom) is the documented product-body exception. Decorative gradients stay out of chrome except for documented utility exceptions such as image scrims and progressive placeholder shimmer.
-- **Marketing paper register:** Public home marketing surfaces may use Paper Register tokens, washi tape, scrapbook composition, Caveat accents beyond the H1, and texture gradients in `src/styles/scrapbook.css`. Keep this register inside `src/components/marketing/**`, `src/styles/scrapbook.css`, and marketing preview assets explicitly referenced by the home page.
-- **Public utility register:** `/links` uses the selected site palette with semantic tokens, flat semantic link blocks, Karla typography, and clear focus/touch states. It does not use `GlassPanel`, paper/washi materials, Caveat accents, or gradients. `html.utility-register` keeps the app shell opaque so safe-area padding cannot leak the product atmosphere.
+## Home and Library shortcuts
 
-Berry Cream after dark is the Dark semantic palette. It does not define a separate component language or a general page-design direction.
+Use the same [tap, hold and swipe gestures](../../DESIGN.md#home-and-library-shortcuts) on mobile web and in the app. Swipe left to reveal the actions below, in order from left to right. More opens the same menu as a long press. Swiping alone never changes a record.
 
-The public Astro blog at `/updates/` also uses the marketing paper register,
-scoped to `blog/src/`. It matches the site's signed-out header and footer and
-the existing WordPress blog's editorial layout. This explicit extension uses
-the approved craft image, Caveat display headings, cream paper sections, and
-Karla reading text. It does not change the product or `/links` registers.
+| Item                                            | Visible shortcuts   |
+| ----------------------------------------------- | ------------------- |
+| Home, including pinned items and coloring pages | Log, Photo, More    |
+| Library kit in progress                         | Log, Photo, More    |
+| On hold                                         | Resume, Log, More   |
+| In stash                                        | Kit up, Start, More |
+| Kitted                                          | Start, Edit         |
+| Wishlist                                        | Purchased, Edit     |
+| Purchased                                       | Received, Edit      |
+| Completed                                       | Photo, Edit         |
+| Archived or destashed                           | Edit                |
+| Coloring book                                   | Pages, Status, More |
+
+Show More on swipe only when the menu has actions beyond the first two. Keep Pause and Complete in More for active kits. A coloring book opens its pages. Log progress against a page.
+
+- Keep one row open at a time. Close it on a short swipe right, a tap outside, scrolling or Escape. Keep the title readable and the row height steady as actions appear.
+- Cancel a hold when the finger starts scrolling or swiping. Keep screen edges available for browser navigation in Library. Respect Reduce Motion.
+- Give full-width rows and every Library Grid card a visible More button with the item name in its accessible label. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
+- Keep reordering on the Home grip separate from swiping. Show a grip only when two or more pins can be reordered. Keep an open progress form intact when other pins change.
+
+On desktop, show an × on each selected Library status except All. On compact screens, keep the status picker beside Library and show removable status chips above the results. Show other applied filters by name beside the result count. Removing a chip keeps the search and all other selections. Offer Clear filters for multiple selections.
 
 ## Feedback notifications
 
@@ -162,20 +170,9 @@ See [`glass.md`](./glass.md) for the detailed glass style guide, including the
 Dialog close-button contract (glass icon button, coarse-pointer sizing, and the
 `showCloseButton` opt-out for media dialogs).
 
-Canonical product app glass surfaces should use existing primitives/tokens such as:
+Use these shared styles for glass surfaces and highlights so they stay consistent across themes.
 
 - `GlassPanel` from `src/components/ui/glass-panel.tsx`
-- `--glass-bg`
-- `--glass-border`
-- `--glass-highlight`
-
-### Decision: no alpha-white glass utilities
-
-The audit found `bg-white/*` classes used for glass-like highlights/surfaces. These can create a frosted look, but they hardcode white opacity values and can drift across themes.
-
-Decision: do not use alpha-white utilities for product app glass surfaces or highlights. Use semantic glass primitives and variables instead:
-
-- `GlassPanel`
 - `--glass-bg`
 - `--glass-border`
 - `--glass-highlight`
@@ -242,13 +239,7 @@ Applies to the kit, coloring book and coloring page detail sidebars.
 
 ## Progress journal
 
-Applies to the progress notes on the kit and coloring page detail pages. Grid view is unchanged.
-
-- **Months get a label and a rule.** A small muted month label with a hairline filling the row, the same as the Notes page. Notes used to run together with nothing marking where a month started.
-- **The date leads.** A bold day number with a muted weekday ("9 Wed"), in Karla. On desktop it sits in a sticky left column; on phones it sits above the note with the menu at the trailing edge.
-- **A photo and its text are one object.** The photo sits on top and the text sits on `bg-card` underneath, sharing one set of rounded corners. Text-only notes stay flat with larger text. Only photo notes get a surface, so photos stand out and text notes stay quiet.
-- **Hairlines between notes.** `border-border/60` with 20px above and below, and none after the last note in a month.
-- **Tried and dropped.** A card around every note and a tinted panel behind text-only notes both made every note the same weight again. No calendar badges, tape, shadows or handwritten dates.
+Kit and coloring page journals use [JournalEntryRow](../../src/components/shared/JournalEntryRow.tsx). Keep the handwritten date above the entry on phones and to its left on desktop. Align the markers on one dashed line. Keep the photo with its text and leave text-only entries flat. Grid view keeps its own layout.
 
 ## Current product surfaces
 

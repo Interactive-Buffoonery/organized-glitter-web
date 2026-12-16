@@ -8,6 +8,7 @@ import {
   type ProjectsResponse,
   ProjectsStatusOptions,
 } from '@/types/pocketbase.types';
+import { COLORING_THUMBNAIL } from './coloringThumbnails';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import {
   NotesFeedService,
@@ -55,6 +56,7 @@ export interface OverviewData {
 }
 
 export interface NoteTarget {
+  href?: string;
   id: string;
   kind: OverviewItemKind;
   craft: Exclude<OverviewCraftFilter, 'all'>;
@@ -119,13 +121,13 @@ const getProjectSubtitle = (company?: string, artist?: string) => {
 
 const getBookCoverUrl = (book: Pick<ColoringBooksResponse, 'id' | 'cover_image'>): string | null =>
   book.cover_image
-    ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, '160x220')
+    ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, COLORING_THUMBNAIL)
     : null;
 
 const getPageThumbnailUrl = (page: ExpandedColoringPageRecord): string | null => {
   const firstPhoto = page.photos?.[0];
   if (firstPhoto) {
-    return resolveFileUrl(Collections.ColoringPages, page.id, firstPhoto, '160x160');
+    return resolveFileUrl(Collections.ColoringPages, page.id, firstPhoto, COLORING_THUMBNAIL);
   }
   return page.expand?.book ? getBookCoverUrl(page.expand.book) : null;
 };
@@ -198,6 +200,7 @@ const mapProjectToNoteTarget = (record: ProjectsResponse): NoteTarget => {
   const project = toExpandedProject(record);
   return {
     id: project.id,
+    href: `/projects/${project.id}`,
     kind: 'diamond-project',
     craft: 'diamond',
     title: project.title,
@@ -209,18 +212,29 @@ const mapProjectToNoteTarget = (record: ProjectsResponse): NoteTarget => {
   };
 };
 
-const mapPageToNoteTarget = (page: ExpandedColoringPageRecord): NoteTarget => {
-  const book = page.expand?.book;
+function pageLabels(page: ExpandedColoringPageRecord, scope: 'library' | 'book' = 'library') {
+  const bookTitle = page.expand?.book?.title?.trim();
+  const pageLabel = `Page ${page.page_number}`;
+  if (!bookTitle) return { title: pageLabel, subtitle: 'Coloring' };
+  return scope === 'book'
+    ? { title: pageLabel, subtitle: `Coloring · ${bookTitle}` }
+    : { title: bookTitle, subtitle: `${pageLabel} · Coloring` };
+}
+
+function mapPageToNoteTarget(
+  page: ExpandedColoringPageRecord,
+  scope: 'library' | 'book'
+): NoteTarget {
   return {
     id: page.id,
+    href: `/coloring/${page.book}/pages/${page.id}`,
     kind: 'coloring-page',
     craft: 'coloring',
-    title: `Page ${page.page_number}`,
-    subtitle: book?.title ? `Coloring · ${book.title}` : 'Coloring',
+    ...pageLabels(page, scope),
     thumbnailUrl: getPageThumbnailUrl(page),
     updatedAt: page.updated,
   };
-};
+}
 
 const toNotesFeedTargetKey = (craft: NotesFeedCraft, id: string): NotesFeedTargetKey =>
   `${craft}:${id}`;
@@ -256,7 +270,7 @@ export class OverviewService {
 
   static async getNoteTargets(
     userId: string,
-    options: { searchTerm?: string; verticals?: VerticalToggles } = {}
+    options: { searchTerm?: string; verticals?: VerticalToggles; signal?: AbortSignal } = {}
   ): Promise<NoteTarget[]> {
     if (!userId) {
       return [];
@@ -275,6 +289,7 @@ export class OverviewService {
               sort: '-updated',
               expand: 'company,artist',
               requestKey: null,
+              signal: options.signal,
             })
           : Promise.resolve([] as ProjectsResponse[]),
         canUseColoring
@@ -283,13 +298,14 @@ export class OverviewService {
               sort: '-updated',
               expand: PAGE_NOTE_TARGET_EXPAND,
               requestKey: null,
+              signal: options.signal,
             })
           : Promise.resolve([] as ExpandedColoringPageRecord[]),
       ]);
 
       return [
         ...projectRecords.map(mapProjectToNoteTarget),
-        ...pageRecords.map(mapPageToNoteTarget),
+        ...pageRecords.map(page => mapPageToNoteTarget(page, 'library')),
       ].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
     }, 'Overview.getNoteTargets');
   }
@@ -309,7 +325,7 @@ export class OverviewService {
           requestKey: null,
         });
 
-      return pages.map(mapPageToNoteTarget);
+      return pages.map(page => mapPageToNoteTarget(page, 'book'));
     }, 'Overview.getPagesForBook');
   }
 
@@ -408,8 +424,8 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: latestNote
-            ? `Last progress note ${formatMonthDay(latestNote.date)}`
-            : 'No progress notes yet',
+            ? `Last note · ${formatMonthDay(latestNote.date)}`
+            : 'No notes yet',
           href: `/projects/${project.id}`,
           sortAt: latestNote?.date || project.updatedAt,
           sortTitle: project.title,
@@ -424,14 +440,13 @@ export class OverviewService {
           key: `coloring-page-${page.id}`,
           kind: 'coloring-page',
           craft: 'coloring',
-          title: `Page ${page.page_number}`,
-          subtitle: book?.title ? `Coloring · ${book.title}` : 'Coloring',
+          ...pageLabels(page),
           thumbnailUrl: getPageThumbnailUrl(page),
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: latestNote
-            ? `Last progress note ${formatMonthDay(latestNote.date)}`
-            : 'No progress notes yet',
+            ? `Last note · ${formatMonthDay(latestNote.date)}`
+            : 'No notes yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
           sortAt: latestNote?.date || page.updated,
           sortTitle: `${book?.title ?? 'Coloring'} ${page.page_number}`,

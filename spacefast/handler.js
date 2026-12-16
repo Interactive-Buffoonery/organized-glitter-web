@@ -1,12 +1,18 @@
+import { googlePhoto } from '../server/google-photo.js';
+import { createLiveBlog } from '../server/live-blog.js';
+import { blogRequest } from '../server/blog.js';
 import { proxyPosthog } from './posthog.js';
 import { isKnownAppRoute, isStaticFileRequest } from '../server/app-route-policy.js';
 import {
+  BLOG_CONFIG,
+  GOOGLE_PHOTOS_ENABLED,
   APP_SHELL_HTML,
   HTML_SECURITY_HEADERS,
   LANDING_HTML,
   NOT_FOUND_HTML,
 } from './app-pages.js';
 
+const liveBlog = BLOG_CONFIG.api ? createLiveBlog(BLOG_CONFIG, HTML_SECURITY_HEADERS) : null;
 const htmlHeaders = {
   'Content-Type': 'text/html; charset=utf-8',
   ...HTML_SECURITY_HEADERS,
@@ -18,6 +24,14 @@ export default {
       return proxyPosthog(request, env);
     }
 
+    if (url.pathname === '/api/google-photo' && GOOGLE_PHOTOS_ENABLED) {
+      return googlePhoto(request);
+    }
+    if (liveBlog) {
+      const response = await liveBlog(request);
+      if (response) return response;
+    }
+    if (url.pathname.startsWith('/api/blog/')) return blogRequest(request, BLOG_CONFIG);
     if (url.pathname.startsWith('/api/')) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }

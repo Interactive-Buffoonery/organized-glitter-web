@@ -41,7 +41,6 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
     const isMobile = useIsMobile();
     const { filters, companies, artists, tags: allTags, setFilters } = useFilters();
     const {
-      updateSearchAllFields,
       updateCompany,
       updateArtist,
       updateDrillShape,
@@ -104,17 +103,6 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
         )}
 
         <div className="space-y-4 md:space-y-5">
-          <div className="flex items-start gap-3">
-            <Checkbox
-              id="search-all-fields"
-              className="mt-0.5"
-              checked={filters.searchAllFields}
-              onCheckedChange={value => updateSearchAllFields(Boolean(value))}
-            />
-            <Label htmlFor="search-all-fields" className="text-sm font-normal">
-              Search notes and kit links (slower)
-            </Label>
-          </div>
           <FilterDropdown
             label="Company"
             options={companiesOptions}

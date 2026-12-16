@@ -1,6 +1,8 @@
+import { useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useEffect, useId, useState } from 'react';
 import { usePostHog } from '@posthog/react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import DashboardQuickViews from './DashboardQuickViews';
+import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
@@ -26,6 +28,7 @@ const DashboardFilterSheet = ({
   const { filters } = useFilters();
   const { clearPanelFilters } = useFilterHelpers();
   const posthog = usePostHog();
+  const panel = useLibraryPanel('filters');
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -51,16 +54,16 @@ const DashboardFilterSheet = ({
       <Button
         type="button"
         variant="outline"
+        size="sm"
         className={cn(
-          'relative min-h-11 shrink-0',
+          'relative min-h-11 shrink-0 px-2 max-[360px]:text-xs',
           hasActiveFilters && 'border-primary text-primary'
         )}
         onClick={() => setOpen(true)}
         aria-label={hasActiveFilters ? undefined : 'Open filters'}
         aria-describedby={hasActiveFilters ? triggerDescriptionId : undefined}
       >
-        <SlidersHorizontal className="size-5" />
-        <span>Filters</span>
+        Filters
         {hasActiveFilters && (
           <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
             {filterPanelSummary.count}
@@ -73,9 +76,9 @@ const DashboardFilterSheet = ({
         </span>
       )}
 
-      <Drawer open={open} onOpenChange={setOpen}>
+      <Drawer direction={panel.direction} open={open} onOpenChange={setOpen}>
         <DrawerContent
-          className="h-[70dvh]"
+          className={panel.className}
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
         >
@@ -83,7 +86,7 @@ const DashboardFilterSheet = ({
           <DrawerDescription className="sr-only">
             Narrow the Library results by company, artist, tag, drill shape, and more.
           </DrawerDescription>
-          <div className="flex h-full flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
             <header className="flex items-start justify-between px-4 pt-2 pb-3">
               <div>
                 <h2 id={titleId} className="text-lg font-semibold">
@@ -106,6 +109,9 @@ const DashboardFilterSheet = ({
               </Button>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+              <div className="mb-3">
+                <DashboardQuickViews compact />
+              </div>
               <DashboardFilters hideHeader hideViewToggle hideResetButton />
             </div>
             <footer className="bg-background flex items-center justify-between gap-3 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

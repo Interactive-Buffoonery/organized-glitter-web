@@ -43,7 +43,9 @@ export default tseslint.config(
     },
     rules: {
       ...jsxA11y.flatConfigs.recommended.rules,
-      ...reactHooks.configs.recommended.rules,
+      // Keep the existing Hooks checks independent of the React Compiler preset.
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
       'jsx-a11y/anchor-has-content': 'off',
       'jsx-a11y/click-events-have-key-events': 'warn',
       'jsx-a11y/heading-has-content': 'off',

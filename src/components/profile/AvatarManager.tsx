@@ -9,6 +9,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ import { resolveFileUrl } from '@/lib/pocketbase';
 import { getCurrentUserId } from '@/services/auth';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { AvatarConfig, AvatarManagerProps } from '@/types/avatar';
+import { avatarTypes, avatarTypesWithHeic, validateAvatarPhoto } from '@/utils/image/avatarPhoto';
 import ImageCropModal from './ImageCropModal';
 import { logger } from '@/utils/logger';
 
@@ -119,6 +121,15 @@ export function AvatarManager({
       if (!file) return;
 
       if (isProcessing || isProcessingRef.current) return;
+      const validation = validateAvatarPhoto(
+        file,
+        isIOSSafari() ? avatarTypes : avatarTypesWithHeic
+      );
+      if (!validation.isValid) {
+        notify({ kind: 'error', title: 'Invalid File', description: validation.error });
+        event.target.value = '';
+        return;
+      }
       isProcessingRef.current = true;
 
       setProcessingError(null);
@@ -348,33 +359,28 @@ export function AvatarManager({
         {/* Upload Section */}
         <div className="space-y-4 rounded-md border p-4 text-center">
           <div>
-            <Button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isProcessing || showCropModal}
-            >
-              {isProcessing && !showCropModal ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : (
-                <UploadCloud className="mr-2 size-4" />
-              )}
-              Choose Image
-            </Button>
+            <PhotoSourceMenu inputRef={fileInputRef} disabled={isProcessing || showCropModal}>
+              <Button type="button" disabled={isProcessing || showCropModal}>
+                {isProcessing && !showCropModal ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <UploadCloud className="mr-2 size-4" />
+                )}
+                Choose Image
+              </Button>
+            </PhotoSourceMenu>
             <input
               type="file"
+              data-photo-source=""
               ref={fileInputRef}
               onChange={handleFileSelect}
-              accept={
-                isIOSSafari()
-                  ? 'image/png, image/jpeg, image/webp, image/gif'
-                  : 'image/png, image/jpeg, image/webp, image/gif, image/heic, image/heif'
-              }
+              accept={(isIOSSafari() ? avatarTypes : avatarTypesWithHeic).join(',')}
               style={{ display: 'none' }}
               disabled={isProcessing || showCropModal}
             />
 
             <p className="text-muted-foreground mt-2 text-xs">
-              Max file size: 50MB. JPG, PNG, GIF, WEBP{isIOSSafari() ? '' : ', HEIC'}.
+              Max file size: 50MB. JPG, PNG, WEBP{isIOSSafari() ? '' : ', HEIC'}.
             </p>
           </div>
 

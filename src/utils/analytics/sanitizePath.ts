@@ -2,6 +2,8 @@ import { sanitizeSensitivePath } from '@/utils/auth/sensitivePath';
 
 export function sanitizeAnalyticsPath(pathname: string): string {
   const path = sanitizeSensitivePath(pathname);
+  if (path.startsWith('/v1/sessions/')) return '/v1/sessions/[redacted]';
+  if (/^\/api\/files\//i.test(path)) return '/api/files/[redacted]';
   if (/^\/(projects|coloring)\/new\/?$/i.test(path)) return path.replace(/\/$/, '');
 
   const page = path.match(/^\/coloring\/[^/]+\/pages\/[^/]+(\/colors)?\/?$/i);

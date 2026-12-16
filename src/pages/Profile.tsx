@@ -1,3 +1,5 @@
+import { mobile, hapticsKey, hapticsEnabled, feedback } from '@/preview/mobile';
+import { Switch } from '@/components/ui/switch';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, Navigate, useLocation } from 'react-router-dom';
@@ -11,6 +13,8 @@ import { useAvatar } from '@/hooks/useAvatar';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import AccountSettings from '@/components/profile/AccountSettings';
 import { DataImportExportSections } from '@/features/import-export/components/DataImportExportSections';
+import { PalettePreferences } from '@/components/profile/PalettePreferences';
+import { GooglePhotosPreference } from '@/components/profile/GooglePhotosPreference';
 import { ThemePreferences } from '@/components/profile/ThemePreferences';
 import { TimezonePreferences } from '@/components/profile/TimezonePreferences';
 import { VerticalToggles } from '@/components/profile/VerticalToggles';
@@ -68,6 +72,7 @@ const Profile = () => {
   } = useUserProfileQuery(user?.id);
 
   // Local form state derived from profile data
+  const [haptics, setHaptics] = useState(hapticsEnabled);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -82,8 +87,6 @@ const Profile = () => {
       );
     }
   }, [profileData]);
-
-  const isBetaTester = profileData?.betaTester ?? false;
 
   const updateTimezoneMutation = useUpdateTimezoneMutation();
   const updateThemePreferenceMutation = useUpdateThemePreferenceMutation();
@@ -202,7 +205,7 @@ const Profile = () => {
             }}
             className="w-full"
           >
-            <div className="border-border/50 bg-background sticky top-[var(--site-header-total-height)] z-10 -mx-4 border-b px-4 pt-2 pb-4 md:mx-0 md:px-0">
+            <div className="palette-sticky-row border-border/50 bg-background sticky top-[var(--site-header-total-height)] z-10 -mx-4 border-b px-4 pt-2 pb-4 transition-colors duration-200 md:mx-0 md:px-0">
               <div className="overflow-x-auto">
                 <TabsList className="flex w-max min-w-full">
                   <TabsTrigger
@@ -242,7 +245,6 @@ const Profile = () => {
                   setName={setName}
                   userId={user?.id}
                   avatarUrl={avatarUrl}
-                  isBetaTester={isBetaTester}
                   isVerified={profileData?.verified}
                   createdAt={profileData?.createdAt}
                   onAvatarUpdate={handleAvatarUpdate}
@@ -257,9 +259,44 @@ const Profile = () => {
                         currentThemePreference={profileData?.themePreference}
                         onThemeUpdate={handleThemeUpdate}
                       />
+                      {profileData?.palette && profileData.lastSeenAnnouncement !== undefined && (
+                        <PalettePreferences
+                          key={user.id}
+                          userId={user.id}
+                          current={profileData.palette}
+                          focusKey={location.hash === '#color-palette' ? location.key : undefined}
+                        />
+                      )}
+                      {mobile && (
+                        <label
+                          htmlFor="haptic-feedback"
+                          className="flex min-h-11 items-center justify-between gap-3 font-semibold"
+                        >
+                          Haptic feedback
+                          <Switch
+                            id="haptic-feedback"
+                            checked={haptics}
+                            onCheckedChange={checked => {
+                              try {
+                                localStorage.setItem(hapticsKey, checked ? 'on' : 'off');
+                                setHaptics(checked);
+                              } catch {
+                                notify({
+                                  kind: 'error',
+                                  title: 'Could not save haptic feedback settings',
+                                });
+                                return;
+                              }
+                              if (checked) feedback('selection');
+                            }}
+                          />
+                        </label>
+                      )}
                       <TimezonePreferences onTimezoneUpdate={handleTimezoneUpdate} />
                     </div>
                   </SettingsSection>
+
+                  <GooglePhotosPreference />
 
                   <SettingsSection title="Trackers">
                     <VerticalToggles focusColoring={location.hash === '#vertical-coloring'} />
@@ -268,7 +305,11 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="data" className="space-y-6">
-                <DataImportExportSections disabled={profileLoading} />
+                <DataImportExportSections
+                  key={user.id}
+                  accountId={user.id}
+                  disabled={profileLoading}
+                />
               </TabsContent>
 
               <TabsContent value="support" className="space-y-6">

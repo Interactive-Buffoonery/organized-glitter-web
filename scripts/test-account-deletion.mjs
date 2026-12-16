@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { setTimeout as delay } from 'node:timers/promises';
 import { testAccountDeletionMigration } from './test-support/account-deletion-migration.mjs';
 import { startAppleFixture } from './test-support/apple/fixture.mjs';
 
@@ -44,6 +46,22 @@ try {
     'PUT'
   );
   assert.equal(result.status, 204);
+  const guardDir = path.join(fixture.runDir, 'deletion-guards');
+  mkdirSync(guardDir);
+  const migration = '1785182000_atomic_taxonomy_delete_guards.js';
+  copyFileSync(path.join(root, 'pb_migrations', migration), path.join(guardDir, migration));
+  execFileSync(
+    fixture.binary,
+    ['migrate', 'up', `--dir=${dataDir}`, `--migrationsDir=${guardDir}`],
+    {
+      cwd: fixture.runDir,
+    }
+  );
+  const create = async (collection, data) => {
+    const response = await request(`/api/collections/${collection}/records`, admin, data);
+    assert.equal(response.status, 200, `create ${collection}`);
+    return response.body.id;
+  };
   const password = 'disposable-deletion-password-123';
   const makeUser = async (suffix, verified = true) => {
     const identity = `deletion-${suffix}@localhost.test`;
@@ -78,6 +96,18 @@ try {
   const owner = await makeUser('owner');
   const other = await makeUser('other');
   const unverified = await makeUser('unverified', false);
+  const otherProject = await create('projects', {
+    user: other.id,
+    title: 'Keep this project',
+    status: 'stash',
+    kit_category: 'full',
+  });
+  const otherBook = await create('coloring_books', {
+    user: other.id,
+    title: 'Keep this book',
+    status: 'in_stash',
+    total_pages: 1,
+  });
   const deletion = (token, proof, confirmed = true) =>
     request('/api/account/delete', token, { proof, confirmed });
   const verify = (user, proof, suppliedPassword = password) =>
@@ -107,6 +137,8 @@ try {
   );
   result = await request('/api/collections/projects/records', admin, {
     user: owner.id,
+    company: await create('companies', { user: owner.id, name: 'Company' }),
+    artist: await create('artists', { user: owner.id, name: 'Artist' }),
     title: 'Disposable project',
     status: 'stash',
     kit_category: 'full',
@@ -145,6 +177,17 @@ try {
   );
   assert.ok(existsSync(imagePath));
   const projectId = result.body.id;
+  const importedRecords = {
+    time_entries: await create('time_entries', { user: owner.id, project: projectId, minutes: 20 }),
+    kit_colors: await create('kit_colors', {
+      user: owner.id,
+      project: projectId,
+      catalog: 'DMC',
+      code: '310',
+    }),
+    spare_drills: await create('spare_drills', { user: owner.id, catalog: 'DMC', code: '310' }),
+    custom_colors: await create('custom_colors', { user: owner.id, code: 'GLOW-1' }),
+  };
   db = new DatabaseSync(path.join(dataDir, 'data.db'));
   db.exec(
     `CREATE TRIGGER fail_deletion_test BEFORE DELETE ON users WHEN OLD.id = '${owner.id}' BEGIN SELECT RAISE(ABORT, 'disposable failure'); END;`
@@ -178,6 +221,14 @@ try {
   assert.deepEqual(completed.body, { status: 'deleted', cleanup: 'pending' });
   assert.equal(db.prepare('SELECT id FROM users WHERE id = ?').get(owner.id), undefined);
   assert.equal(db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId), undefined);
+  for (const [collection, id] of Object.entries(importedRecords)) {
+    assert.equal(
+      db.prepare(`SELECT id FROM ${collection} WHERE id = ?`).get(id),
+      undefined,
+      `account deletion removes ${collection}`
+    );
+  }
+  for (let i = 0; i < 100 && existsSync(imagePath); i++) await delay(20);
   assert.equal(existsSync(imagePath), false, 'successful deletion removes stored files');
   assert.ok(db.prepare('SELECT id FROM users WHERE id = ?').get(other.id));
   assert.equal(
@@ -218,14 +269,52 @@ try {
     'rejected owner collection deletion creates no job'
   );
   const adminDeleted = await makeUser('adminremoved');
+  const publisher = await create('book_publishers', { user: adminDeleted.id, name: 'Publisher' });
+  const book = await create('coloring_books', {
+    user: adminDeleted.id,
+    publisher,
+    title: 'Disposable book',
+    status: 'in_stash',
+    total_pages: 1,
+  });
+  const medium = await create('coloring_mediums', {
+    user: adminDeleted.id,
+    name: 'Pencil',
+    type: 'colored_pencil',
+  });
+  const page = await create('coloring_pages', {
+    book,
+    page_number: 1,
+    status: 'in_progress',
+    mediums: [medium],
+  });
+  const note = await create('coloring_page_progress_notes', {
+    page,
+    user: other.id,
+    date: '2026-01-01 00:00:00.000Z',
+  });
+  const deleteFromDashboard = () =>
+    request(`/api/collections/users/records/${adminDeleted.id}`, admin, undefined, 'DELETE');
+  assert.notEqual((await deleteFromDashboard()).status, 204, 'mixed-owner notes block deletion');
+  assert.equal(
+    db.prepare('SELECT user FROM coloring_page_progress_notes WHERE id = ?').get(note).user,
+    other.id
+  );
+  assert.equal(
+    (
+      await request(
+        `/api/collections/coloring_page_progress_notes/records/${note}`,
+        admin,
+        { user: adminDeleted.id },
+        'PATCH'
+      )
+    ).status,
+    200
+  );
   db.exec(
     "CREATE TRIGGER fail_job_test BEFORE INSERT ON account_deletion_jobs BEGIN SELECT RAISE(ABORT, 'disposable failure'); END;"
   );
-  assert.notEqual(
-    (await request(`/api/collections/users/records/${adminDeleted.id}`, admin, undefined, 'DELETE'))
-      .status,
-    204
-  );
+  assert.notEqual((await deleteFromDashboard()).status, 204);
   assert.ok(
     db.prepare('SELECT id FROM users WHERE id = ?').get(adminDeleted.id),
     'job failure rolls back administrative deletion'
@@ -234,22 +323,28 @@ try {
   db.exec(
     `CREATE TRIGGER fail_legacy_delete BEFORE DELETE ON users WHEN OLD.id = '${adminDeleted.id}' BEGIN SELECT RAISE(ABORT, 'disposable failure'); END;`
   );
-  assert.notEqual(
-    (await request(`/api/collections/users/records/${adminDeleted.id}`, admin, undefined, 'DELETE'))
-      .status,
-    204
-  );
+  assert.notEqual((await deleteFromDashboard()).status, 204);
   assert.equal(
     db.prepare('SELECT id FROM account_deletion_jobs WHERE user_id = ?').get(adminDeleted.id),
     undefined,
     'failed user deletion rolls back legacy job'
   );
+  assert.ok(db.prepare('SELECT id FROM coloring_books WHERE id = ?').get(book));
   db.exec('DROP TRIGGER fail_legacy_delete');
-  assert.equal(
-    (await request(`/api/collections/users/records/${adminDeleted.id}`, admin, undefined, 'DELETE'))
-      .status,
-    204
+  assert.equal((await deleteFromDashboard()).status, 204);
+  assert.equal(db.prepare('SELECT id FROM coloring_books WHERE id = ?').get(book), undefined);
+  assert.equal(db.prepare('SELECT id FROM book_publishers WHERE id = ?').get(publisher), undefined);
+  assert.ok(
+    db.prepare('SELECT id FROM projects WHERE id = ? AND user = ?').get(otherProject, other.id)
   );
+  assert.ok(
+    db.prepare('SELECT id FROM coloring_books WHERE id = ? AND user = ?').get(otherBook, other.id)
+  );
+  assert.equal(
+    db.prepare('SELECT id FROM coloring_page_progress_notes WHERE id = ?').get(note),
+    undefined
+  );
+  assert.equal(db.prepare('SELECT id FROM coloring_mediums WHERE id = ?').get(medium), undefined);
   const legacyJob = db
     .prepare('SELECT * FROM account_deletion_jobs WHERE user_id = ?')
     .get(adminDeleted.id);

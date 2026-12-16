@@ -1,3 +1,7 @@
+import { googlePhotosClientId } from '../src/lib/betaSite.ts';
+import { serveGooglePhoto } from './google-photo-node.js';
+import { createLiveBlog } from './live-blog.js';
+import { blogRequest } from './blog.js';
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
@@ -47,7 +51,7 @@ const contentTypes = new Map([
 const APPLE_APP_SITE_ASSOCIATION_PATH = '/.well-known/apple-app-site-association';
 
 export function buildContentSecurityPolicy(env = process.env) {
-  return deploymentCsp(env);
+  return deploymentCsp(env, !!googlePhotosClientId(env));
 }
 
 function applySecurityHeaders(res) {
@@ -712,13 +716,59 @@ export function createLocalBuildRequestHandler({
   createFileStream = createReadStream,
   staticDir = distDir,
 } = {}) {
+  let publication;
+  const getBlog = () =>
+    (publication ??= fs
+      .readFile(path.join(staticDir, 'blog-config.json'), 'utf8')
+      .then(JSON.parse)
+      .catch(() => ({}))
+      .then(config => ({
+        config,
+        live: config.api ? createLiveBlog(config) : null,
+      })));
   const feedbackLimiterConfig = getFeedbackLimiterConfig();
   const feedbackRateLimiter = createFeedbackRateLimiter(feedbackLimiterConfig);
+  const photoRateLimiter = createFeedbackRateLimiter({
+    ...feedbackLimiterConfig,
+    maxRequests: 30,
+    windowMs: 60000,
+  });
 
   return async (req, res) => {
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
+      if (url.pathname.startsWith('/api/blog/')) {
+        const { config, live } = await getBlog();
+        if (
+          req.method === 'POST' &&
+          !feedbackRateLimiter.check(
+            getFeedbackClientIp(req, feedbackLimiterConfig.trustedProxyHops)
+          ).allowed
+        ) {
+          sendJson(res, 429, { ok: false });
+          return;
+        }
+        const request = new Request(url, {
+          method: req.method,
+          headers: req.headers,
+          ...(req.method === 'POST' ? { body: req, duplex: 'half' } : {}),
+        });
+        const result = (await live?.(request)) ?? (await blogRequest(request, config));
+        sendJson(res, result.status, await result.json(), { 'Cache-Control': 'no-store' });
+        return;
+      }
+      if (url.pathname === '/api/google-photo' && googlePhotosClientId(process.env)) {
+        if (
+          !photoRateLimiter.check(getFeedbackClientIp(req, feedbackLimiterConfig.trustedProxyHops))
+            .allowed
+        ) {
+          sendJson(res, 429, { ok: false });
+          return;
+        }
+        await serveGooglePhoto(req, res);
+        return;
+      }
       if (url.pathname === '/api/send-feedback') {
         await handleFeedback(req, res, {
           rateLimiter: feedbackRateLimiter,
@@ -739,6 +789,20 @@ export function createLocalBuildRequestHandler({
         return;
       }
 
+      if (
+        url.pathname === '/sitemap.xml' ||
+        url.pathname === '/updates' ||
+        url.pathname.startsWith('/updates/')
+      ) {
+        const { live } = await getBlog();
+        const result = await live?.(new Request(url, { method: req.method }));
+        if (result) {
+          applySecurityHeaders(res);
+          res.writeHead(result.status, Object.fromEntries(result.headers));
+          res.end(await result.text());
+          return;
+        }
+      }
       const publicPage = PUBLIC_PAGE_PATHS.find(
         route => url.pathname === route || url.pathname === `${route}/`
       );

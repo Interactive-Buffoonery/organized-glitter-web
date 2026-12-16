@@ -1,4 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
+import { betaSite } from '@/constants/betaSite';
+import { SiteWordmark } from '@/components/layout/SiteWordmark';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Link, MemoryRouter } from 'react-router-dom';
 
@@ -9,6 +11,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { PrivacyPolicy } from '@/components/legal/PrivacyPolicy';
 import { TermsOfService } from '@/components/legal/TermsOfService';
 import { cn } from '@/lib/utils';
+import { LatestPost } from '@/components/marketing/LatestPost';
 import { HomeHero } from './HomeHero';
 import { SarahSignature } from './SarahSignature';
 import { ScrapbookFeatures } from './ScrapbookFeatures';
@@ -25,7 +28,7 @@ function StaticSiteHeader() {
         <Link
           to="/"
           className="focus-visible:ring-ring focus-visible:ring-offset-background flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-          aria-label="Organized Glitter home"
+          aria-label={betaSite ? 'Organized Glitter Beta home' : 'Organized Glitter home'}
         >
           <img
             src="/images/logo.png"
@@ -35,9 +38,7 @@ function StaticSiteHeader() {
             height={32}
             className="size-8 flex-shrink-0 object-contain"
           />
-          <span className="font-handwritten text-foreground hidden text-2xl whitespace-nowrap sm:inline">
-            Organized Glitter
-          </span>
+          <SiteWordmark compact />
         </Link>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-2" data-static-auth="guest">
@@ -95,6 +96,7 @@ const pages: Record<string, () => ReactNode> = {
     <StaticPage currentPage="Home" className="home-marketing-bg">
       <HomeHero />
       <TwoCraftsSplit />
+      <LatestPost />
       <ScrapbookFeatures />
       <SarahSignature />
     </StaticPage>

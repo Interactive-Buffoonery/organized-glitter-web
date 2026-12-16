@@ -1,18 +1,16 @@
 ---
 import Subscribe from './Subscribe.astro';
 import BlogLayout from '../layouts/BlogLayout.astro';
-import { formatEditorialDate } from '../lib/dates.mjs';
-import { pageCount, postsForPage } from '../lib/snapshot.mjs';
+import { archivePath, archiveList } from '../lib/publication.mjs';
+import { posts } from '../lib/snapshot.mjs';
 
 interface Props {
   page: number;
+  template?: boolean;
 }
 
-const { page } = Astro.props;
-const posts = postsForPage(page);
-const featuredPost = page === 1 ? posts[0] : null;
-const remainingPosts = featuredPost ? posts.slice(1) : posts;
-const path = page === 1 ? '/updates/' : `/updates/page/${page}/`;
+const { page, template } = Astro.props;
+const path = template && page > 1 ? '/updates/page/__OG_PAGE__/' : archivePath(page);
 ---
 
 <BlogLayout
@@ -27,7 +25,7 @@ const path = page === 1 ? '/updates/' : `/updates/page/${page}/`;
           <h1 id="updates-heading">What’s new in Organized Glitter</h1>
           <a class="button-primary" href="#subscribe">Subscribe to updates</a>
         </div>
-        <figure class="hero-photo">
+        <figure class="updates-hero-photo">
           <img
             src="/images/marketing/coloring-in-progress.webp"
             alt="A colorful illustration being filled in with pencils and markers"
@@ -35,7 +33,7 @@ const path = page === 1 ? '/updates/' : `/updates/page/${page}/`;
             height="960"
             fetchpriority="high"
           />
-          <figcaption>mystery coloring books are our favorite</figcaption>
+          <figcaption>mystery coloring books are my favorite</figcaption>
         </figure>
       </div>
     </section>
@@ -51,39 +49,7 @@ const path = page === 1 ? '/updates/' : `/updates/page/${page}/`;
 
   <section class="recent-section" id="recent-updates" aria-label="Recent updates">
     <div class="recent-inner">
-      {featuredPost && (
-        <article class="post-summary featured-panel">
-          <time datetime={featuredPost.displayDate}>{formatEditorialDate(featuredPost.displayDate)}</time>
-          <h2><a href={featuredPost.url}>{featuredPost.title}</a></h2>
-          {featuredPost.excerpt && <p>{featuredPost.excerpt}</p>}
-          <a class="read-link" href={featuredPost.url}>Read update <span aria-hidden="true">→</span></a>
-        </article>
-      )}
-
-      {remainingPosts.length > 0 ? (
-        <div class="post-list">
-          {remainingPosts.map(post => (
-            <article class="post-summary">
-              <time datetime={post.publishedAt}>{formatEditorialDate(post.displayDate)}</time>
-              <h2><a href={post.url}>{post.title}</a></h2>
-              {post.excerpt && <p>{post.excerpt}</p>}
-              <a class="read-link" href={post.url} aria-label={`Read ${post.title}`}>Read post <span aria-hidden="true">→</span></a>
-            </article>
-          ))}
-        </div>
-      ) : posts.length === 0 ? (
-        <p class="empty-state">No updates have been published yet.</p>
-      ) : null}
-
-      {pageCount > 1 && (
-        <nav class="pagination" aria-label="Updates pages">
-          {page > 1 ? (
-            <a href={page === 2 ? '/updates/' : `/updates/page/${page - 1}/`}>Newer posts</a>
-          ) : <span></span>}
-          <span>Page {page} of {pageCount}</span>
-          {page < pageCount ? <a href={`/updates/page/${page + 1}/`}>Older posts</a> : <span></span>}
-        </nav>
-      )}
+      <Fragment set:html={template ? '__OG_LIST__' : archiveList(posts, page)} />
     </div>
   </section>
 

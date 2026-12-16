@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react';
-import MarkdownContent from '@/components/notes/MarkdownContent';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
+import { useMemo, useRef, useState } from 'react';
+import { getDetailNotePreview } from '@/utils/detailNotePreview';
+import { DetailNotePreview } from '@/components/notes/DetailNotePreview';
 import RichTextEditor from '@/components/notes/RichTextEditor.lazy';
 import { SectionHeading } from '@/components/shared/Section';
 import { textLinkActionClass } from '@/components/ui/variants';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { cn } from '@/lib/utils';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
-import { getNotePreview, isLegacyHtmlNote } from '@/utils/progressNoteContent';
 
 interface ColoringBookNotesSectionProps {
   bookId: string;
@@ -31,12 +32,11 @@ export const ColoringBookNotesSection = ({
   );
   const [draft, setDraft] = useState<string | null>(recovered ?? null);
   const [saving, setSaving] = useState(false);
+  useAutomaticReloadBlocker(draft !== null || saving);
   const [expanded, setExpanded] = useState(false);
   const restoreFocus = useRef(false);
   const hasNotes = Boolean(notes.trim());
-  const { visibleText, hasHiddenHtmlBlock } = getNotePreview(notes);
-  const showLegacyHint = hasHiddenHtmlBlock || (!visibleText && isLegacyHtmlNote(notes));
-  const long = visibleText.length > 0 && (visibleText.length > 280 || notes.split('\n').length > 5);
+  const preview = useMemo(() => getDetailNotePreview(notes, 280), [notes]);
 
   function setRestoredDraft(value: string) {
     setDraft(value);
@@ -112,15 +112,10 @@ export const ColoringBookNotesSection = ({
         </div>
       ) : hasNotes ? (
         <>
-          {showLegacyHint && (
-            <p className="text-muted-foreground text-sm">
-              This note uses an older format. Edit it to view or update its contents.
-            </p>
-          )}
-          <div className={cn('text-sm wrap-anywhere', long && !expanded && 'line-clamp-4')}>
-            <MarkdownContent content={notes} />
+          <div className={cn('text-sm wrap-anywhere', preview.long && !expanded && 'line-clamp-4')}>
+            <DetailNotePreview preview={preview} />
           </div>
-          {long && (
+          {preview.long && (
             <button
               type="button"
               className={textLinkActionClass}

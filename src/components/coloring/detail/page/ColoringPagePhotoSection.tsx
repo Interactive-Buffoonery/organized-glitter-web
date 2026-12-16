@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, type ChangeEvent, type Ref } from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { ImagePlus } from 'lucide-react';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
 import ImageGallery from '@/components/projects/ImageGallery';
@@ -15,6 +16,7 @@ const ArtworkPhotos = lazy(() =>
 
 interface ColoringPagePhotoSectionProps {
   request: PhotoRequest | null;
+  onLogProgress: () => void;
   onOpen: (request: PhotoRequest | null) => void;
   page: ColoringPageDTO;
   pagePhotoUrls: string[];
@@ -41,8 +43,9 @@ function PagePhotoUploadInput({ ref, onChange, disabled }: PagePhotoUploadInputP
     <input
       ref={ref}
       type="file"
+      data-photo-source=""
       accept="image/*"
-      className="sr-only"
+      hidden
       onChange={onChange}
       aria-label="Add page photos"
       disabled={disabled}
@@ -54,6 +57,7 @@ function PagePhotoUploadInput({ ref, onChange, disabled }: PagePhotoUploadInputP
 export function ColoringPagePhotoSection({
   page,
   request,
+  onLogProgress,
   onOpen,
   pagePhotoUrls,
   leadPhotoUrl,
@@ -102,14 +106,11 @@ export function ColoringPagePhotoSection({
           ) : (
             <div className="bg-card border-border flex aspect-[5/4] w-full flex-col items-center justify-center gap-4 rounded-2xl border px-5 text-center">
               <p className="text-foreground text-lg font-semibold">No photo yet</p>
-              <Button
-                type="button"
-                className="min-h-11"
-                onClick={() => emptyUploadInputRef.current?.click()}
-                disabled={disabled}
-              >
-                Add a photo
-              </Button>
+              <PhotoSourceMenu inputRef={emptyUploadInputRef} disabled={disabled}>
+                <Button type="button" className="min-h-11" disabled={disabled}>
+                  Add a photo
+                </Button>
+              </PhotoSourceMenu>
               <PagePhotoUploadInput
                 ref={emptyUploadInputRef}
                 onChange={onPhotoUpload}
@@ -126,6 +127,7 @@ export function ColoringPagePhotoSection({
           <ArtworkPhotos
             key={page.id}
             kind="page"
+            onLogProgress={onLogProgress}
             notes={notes.data ?? []}
             disabled={disabled}
             saved={pagePhotoUrls.map((url, index) => ({
@@ -147,16 +149,17 @@ export function ColoringPagePhotoSection({
             onDelete={async filename => !!(await onPhotoDelete(filename))}
             addPhoto={
               <>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="min-h-11 px-0"
-                  onClick={() => manageUploadInputRef.current?.click()}
-                  disabled={disabled}
-                >
-                  <ImagePlus aria-hidden="true" />
-                  Add photo
-                </Button>
+                <PhotoSourceMenu inputRef={manageUploadInputRef} disabled={disabled}>
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="min-h-11 px-0"
+                    disabled={disabled}
+                  >
+                    <ImagePlus aria-hidden="true" />
+                    Add photo
+                  </Button>
+                </PhotoSourceMenu>
                 <PagePhotoUploadInput
                   ref={manageUploadInputRef}
                   onChange={onPhotoUpload}

@@ -1,4 +1,4 @@
-import { ChevronRight, Heart } from 'lucide-react';
+import { ChevronRight, Download, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { showUserReportDialog } from '@/components/FeedbackDialogStore';
@@ -77,10 +77,11 @@ export function OverviewRightRail({
 
       <Link
         to="/profile?tab=data"
-        className="text-foreground hover:text-primary border-border/60 mt-5 flex min-h-11 items-center justify-between gap-4 border-t pt-4 text-sm font-medium"
+        className="bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-ring mt-5 flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        Import content
-        <ChevronRight aria-hidden="true" className="size-4" />
+        <Download aria-hidden="true" className="size-5 shrink-0" />
+        <span className="flex-1">Import content from other apps and spreadsheets</span>
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
       </Link>
 
       <div className="border-border/60 mt-7 border-t pt-6">
@@ -90,7 +91,7 @@ export function OverviewRightRail({
             className="text-muted-foreground mt-0.5 size-4 shrink-0"
             strokeWidth={1.75}
           />
-          <div className="max-w-prose min-w-0 space-y-1.5">
+          <div className="max-w-prose min-w-0">
             <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
               Thank you for being part of Organized Glitter, I am SO glad to have you here. If you
               have any feedback or bug reports to share,{' '}
@@ -106,10 +107,12 @@ export function OverviewRightRail({
                 className="text-foreground decoration-primary/50 hover:decoration-primary focus-visible:ring-ring/50 inline font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:outline-none"
               >
                 please send me a message
-              </button>
-              .
+                <span aria-hidden="true" className="inline-block no-underline">
+                  .
+                </span>
+              </button>{' '}
+              Happy crafting!
             </p>
-            <p className="text-muted-foreground text-sm leading-relaxed">Happy crafting!</p>
           </div>
         </div>
 

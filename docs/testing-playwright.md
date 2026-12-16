@@ -47,8 +47,14 @@ turn a missing test into a green result. Required seed fixtures are checked
 before Playwright starts.
 
 Pull requests and releases run the same `pnpm qa:browser` suite.
+Two single-worker Playwright processes share the build and local PocketBase.
+Chromium and WebKit each log in through the UI with a separate account,
+sample library, storage state and output directory. Use the worker's
+`E2E_FIXTURE_PROJECT_ID` for links to the active kit. Both processes finish before
+the harness checks their combined results against the full inventory.
+
 The older `pnpm qa:browser:full` and `pnpm qa:browser:full:ci` commands
-retain their project names, fixture setup, and report paths. The validation
+run serially with the same fixtures and report paths. The validation
 plan also runs the separate blog, standalone 404, PWA navigation, cold-load,
 and protected-file rotation checks.
 
@@ -77,9 +83,10 @@ fixture values:
 node scripts/check-browser-discovery.mjs
 ```
 
-Both commands run in `pnpm test:ci:static`, locally and in CI. When a spec is
-added to or removed from a managed suite, update the counts in
-`scripts/run-local-release-qa.mjs`.
+Both commands run in `pnpm test:ci:static`, locally and in CI. When a test is
+added to, renamed in or removed from a managed suite, update its ID in
+`scripts/managed-browser-inventory.json`. A mismatch lists each added and
+missing test ID, so you can fix the file and confirm with the command above.
 
 The manual visual inventory remains `e2e/screen-review/screen-review.spec.ts`.
 Hosted deployment coverage remains `e2e/hosted/authenticated.spec.ts`,

@@ -1,13 +1,15 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type UserConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { searchForWorkspaceRoot } from 'vite';
+import { betaKeys, betaFeatureKeys, googlePhotosClientId, isBetaSite } from './src/lib/betaSite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { branchPreview, devBackend } from './scripts/e2e-targets.mjs';
+import { serveGooglePhoto } from './server/google-photo-node.js';
 import { buildContentSecurityPolicy, configuredOrigin } from './server/deployment-config.js';
 import { injectAppIconLinks } from './scripts/app-icon-links.mjs';
 import { ensureStartupScriptsBeforeAppModules } from './scripts/ensure-startup-script-order.mjs';
@@ -57,7 +59,7 @@ function preserveStartupScriptOrder(): Plugin {
   };
 }
 
-function deploymentOutput(env: Record<string, string>): Plugin {
+function deploymentOutput(env: Record<string, string>, betaSite: boolean): Plugin {
   const origin = configuredOrigin(env.VITE_APP_URL) || 'http://localhost:3000';
   const contact = env.VITE_CONTACT_EMAIL?.trim() || '';
   if (contact && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(contact)) {
@@ -68,6 +70,14 @@ function deploymentOutput(env: Record<string, string>): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
+        if (betaSite) {
+          html = html
+            .replace('<title>', '<title>Beta · ')
+            .replace(
+              'name="apple-mobile-web-app-title" content="Organized Glitter"',
+              'name="apple-mobile-web-app-title" content="OG Beta"'
+            );
+        }
         return (
           contact
             ? html
@@ -82,12 +92,16 @@ function deploymentOutput(env: Record<string, string>): Plugin {
     },
     writeBundle(options) {
       const directory = options.dir || 'dist';
+      writeFileSync(
+        path.join(directory, 'features.json'),
+        JSON.stringify({ googlePhotos: !!googlePhotosClientId(env) })
+      );
       const headers = readFileSync(path.join(directory, '_headers'), 'utf8');
       writeFileSync(
         path.join(directory, '_headers'),
         headers.replace(
           /Content-Security-Policy: [^\n]+/,
-          `Content-Security-Policy: ${buildContentSecurityPolicy(env)}`
+          `Content-Security-Policy: ${buildContentSecurityPolicy(env, !!googlePhotosClientId(env))}`
         )
       );
       for (const name of ['robots.txt', 'sitemap.xml']) {
@@ -98,7 +112,33 @@ function deploymentOutput(env: Record<string, string>): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+async function loadBetaFeatures(token?: string) {
+  if (!token) {
+    console.warn('Beta features disabled. No public PostHog project key.');
+    return [];
+  }
+  try {
+    const response = await fetch('https://us.i.posthog.com/flags/?v=2', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: token,
+        distinct_id: 'organized-glitter-web-beta-build',
+        person_properties: { og_release_channel: 'beta' },
+        flag_keys_to_evaluate: betaKeys,
+      }),
+    });
+    if (!response.ok) throw new Error('Flag lookup failed');
+    return betaFeatureKeys(await response.json());
+  } catch {
+    console.warn('Beta features disabled. PostHog flag lookup failed.');
+    return [];
+  }
+}
+
+export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   const isProduction = mode === 'production';
   const projectRoot = fileURLToPath(new URL('.', import.meta.url));
   const worktreeParent = path.dirname(projectRoot);
@@ -110,8 +150,13 @@ export default defineConfig(({ mode }) => {
     env.VITE_POCKETBASE_URL = devBackend;
     env.VITE_DEPLOYMENT_ENVIRONMENT = 'preview';
   }
+  const betaSite = isBetaSite(env.VITE_DEPLOYMENT_ENVIRONMENT, env.VITE_APP_URL);
   if (isProduction && !env.VITE_POCKETBASE_URL)
     throw new Error('VITE_POCKETBASE_URL is required for production builds');
+
+  const features =
+    betaSite && command === 'build' ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY) : [];
+  if (betaSite && command === 'build') console.info('Enabled beta features', features);
 
   const resolvedBuildIdFromEnv =
     process.env.GITHUB_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || process.env.VITE_APP_VERSION;
@@ -136,6 +181,9 @@ export default defineConfig(({ mode }) => {
         'import.meta.env.VITE_POCKETBASE_URL': JSON.stringify(devBackend),
         'import.meta.env.VITE_DEPLOYMENT_ENVIRONMENT': JSON.stringify('preview'),
       }),
+      'import.meta.env.OG_BLOG_ENABLED': JSON.stringify(String(env.BLOG_ENABLED === 'true')),
+      'import.meta.env.OG_BETA_FEATURES': JSON.stringify(features.join(',')),
+      'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),
       __APP_BUILD_ID__: JSON.stringify(buildId),
       __APP_TEST_ENV__: JSON.stringify(process.env.APP_TEST_ENV || ''),
       // dist/index.html is the static landing; app routes fall back to the SPA shell.
@@ -150,8 +198,16 @@ export default defineConfig(({ mode }) => {
       ),
     },
     plugins: [
+      {
+        name: 'google-photo',
+        configureServer(server) {
+          if (googlePhotosClientId(env)) {
+            server.middlewares.use('/api/google-photo', serveGooglePhoto);
+          }
+        },
+      },
       staticPages(),
-      deploymentOutput(env),
+      deploymentOutput(env, betaSite),
       { name: 'og-app-icon-links', transformIndexHtml: injectAppIconLinks },
       injectPublicAnalyticsConfig(env, buildId),
       tailwindcss(),
@@ -171,8 +227,11 @@ export default defineConfig(({ mode }) => {
           // service-worker sourcemap so no dangling reference is emitted.
           sourcemap: false,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'images/chibi-wave.webp'],
-          // The HTML and manifest use the site-* copies of these icons on Spacefast.
+          // The manifest uses images/logo.png and the site-* icons. Keep legacy URLs online.
           globIgnores: [
+            // Load the landing page screenshot on demand like the other marketing photos.
+            'images/marketing/randomizer-screenshot.png',
+            'android-chrome-512x512.png',
             'apple-touch-icon.png',
             'favicon.ico',
             'favicon-16x16.png',
@@ -181,8 +240,8 @@ export default defineConfig(({ mode }) => {
         },
         includeAssets: ['site-icon.ico', 'site-touch-icon.png'],
         manifest: {
-          name: 'Organized Glitter',
-          short_name: 'Organized Glitter',
+          name: betaSite ? 'Organized Glitter Beta' : 'Organized Glitter',
+          short_name: betaSite ? 'OG Beta' : 'Organized Glitter',
           description:
             'A coloring book and diamond art tracker for stash status, progress photos, and completed projects',
           id: '/',
@@ -202,7 +261,7 @@ export default defineConfig(({ mode }) => {
               type: 'image/png',
             },
             {
-              src: 'android-chrome-512x512.png',
+              src: 'images/logo.png',
               sizes: '512x512',
               type: 'image/png',
             },
@@ -267,6 +326,7 @@ export default defineConfig(({ mode }) => {
           terms: fileURLToPath(new URL('./terms.html', import.meta.url)),
           ...(env.BLOG_ENABLED === 'true'
             ? {
+                landingPost: fileURLToPath(new URL('./src/landing-post.ts', import.meta.url)),
                 blogNavigation: fileURLToPath(
                   new URL('./src/blog-navigation.tsx', import.meta.url)
                 ),
@@ -315,7 +375,6 @@ export default defineConfig(({ mode }) => {
             }
             if (
               inPkg('lucide-react') ||
-              inPkg('cmdk') ||
               inPkg('sonner') ||
               inPkg('vaul') ||
               inPkg('next-themes') ||

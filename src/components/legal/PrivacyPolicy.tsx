@@ -1,3 +1,4 @@
+import { googlePhotosClientId } from '@/lib/betaSite';
 import { getContactEmail, getSupportMailto } from '@/lib/contactConfig';
 
 /** Privacy policy shared by the app route and the static privacy.html. */
@@ -7,7 +8,7 @@ export function PrivacyPolicy() {
     <div className="relative z-10 px-4 pt-6 pb-16 md:pt-10 md:pb-24">
       <div className="mx-auto max-w-2xl">
         <h1 className="text-foreground mb-2 text-3xl font-semibold md:text-4xl">Privacy Policy</h1>
-        <p className="text-muted-foreground mb-10 text-sm">Last updated: October 6, 2026</p>
+        <p className="text-muted-foreground mb-10 text-sm">Last updated: December 13, 2026</p>
 
         <section className="mb-10">
           <h2 className="text-foreground mb-3 text-xl font-semibold">Overview</h2>
@@ -17,6 +18,30 @@ export function PrivacyPolicy() {
             protecting your privacy. This policy explains what data the app handles and how.
           </p>
         </section>
+
+        {!!googlePhotosClientId(import.meta.env) && (
+          <section className="mb-10">
+            <h2 className="text-foreground mb-3 text-xl font-semibold">Google Photos</h2>
+            <p className="text-foreground/90 leading-relaxed">
+              When you connect Google Photos, we use your Google email to show which account is
+              connected. Your email and temporary access token stay in memory for this session. Our
+              server uses the token to retrieve the photo you select for preview. We don’t keep the
+              access token or Google photo link. Saving or sending a photo creates a copy in
+              Organized Glitter. Changes to the copy don’t affect the original in Google Photos. You
+              can also revoke access in your Google Account. Revoking access does not delete copies
+              you already saved. Disconnecting in Settings clears the local connection and hides
+              Google Photos in this browser. It leaves your Google permissions in place. Our use of
+              Google Photos data follows the{' '}
+              <a
+                className="text-link underline"
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+              >
+                Google API Services User Data Policy
+              </a>
+              , including its Limited Use requirements.
+            </p>
+          </section>
+        )}
 
         <section className="mb-10">
           <h2 className="text-foreground mb-3 text-xl font-semibold">Data We Do Not Collect</h2>
@@ -83,15 +108,31 @@ export function PrivacyPolicy() {
         <section className="mb-10">
           <h2 className="text-foreground mb-3 text-xl font-semibold">Third-Party Services</h2>
           <p className="text-foreground/90 mb-3 leading-relaxed">
-            <strong>PostHog Analytics.</strong> We use PostHog to see which parts of Organized
-            Glitter are used and to help find problems. When you&apos;re signed in, this activity is
-            linked to your account ID. PostHog respects the Do Not Track browser setting. We do not
-            use PostHog for advertising, session recording, or automatic click tracking. We only
-            send specific product events we have chosen to measure, such as page views and feature
-            usage. We do not send your name, email address, craft titles, notes, or photos as
-            product analytics. You can turn off usage analytics and error reports in Account
-            settings under Privacy. This choice is saved to your account and applies across
-            signed-in devices.
+            <strong>PostHog Analytics.</strong> We use PostHog to see which features people use and
+            to find problems. When you&apos;re signed in, we link this activity to your account ID.
+            We don&apos;t use PostHog for advertising. On organizedglitter.app, we track specific
+            events such as page views and feature use. These events exclude your name, email
+            address, craft titles, notes, and photos.
+          </p>
+          <p className="text-foreground/90 mb-3 leading-relaxed">
+            <strong>Beta site.</strong> On beta.organizedglitter.app ONLY, PostHog also tracks
+            clicks automatically after you choose Continue to beta. You can turn off Allow Session
+            Replay before continuing or later under Privacy in Account settings. These recorded
+            sessions - Replays - hide what you type in form fields, but they can show your email
+            address, craft titles, notes, and photos. To stop sharing beta activity, choose Leave
+            beta and use the main site. Your beta choices apply in this browser.
+          </p>
+          <p className="text-foreground/90 mb-3 leading-relaxed">
+            On the main site, turn off Usage analytics under Privacy in Account settings to stop
+            your browser from sending new analytics and error reports to PostHog. Other signed-in
+            devices apply your choice when they sync. Both sites respect your browser&apos;s Do Not
+            Track setting. Our server can still send technical error reports to PostHog without your
+            account ID.
+          </p>
+          <p className="text-foreground/90 mb-3 leading-relaxed">
+            <strong>Spacefast Stats.</strong> Our front end web host, Spacefast, counts requests and
+            daily visitors and shows us which pages and files get the most traffic. These counts are
+            separate from PostHog and aren&apos;t affected by your Account settings.
           </p>
           <p className="text-foreground/90 leading-relaxed">
             <strong>Error Tracking.</strong> We collect technical information about errors (such as

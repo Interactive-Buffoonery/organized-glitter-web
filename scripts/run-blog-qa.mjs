@@ -118,28 +118,24 @@ async function waitForServer(url, childFinished) {
   throw new Error('The built app server did not start');
 }
 
-async function runScenario(scenario) {
+const dist = path.join(root, 'dist');
+const appDist = path.join(artifactRoot, 'app-dist');
+
+async function runScenario(scenario, fixture, env) {
   const artifactDir = path.join(artifactRoot, scenario);
   await fs.mkdir(artifactDir, { recursive: true });
-  const fixture = await startWordPressFixture(scenario);
   let appServer;
   let appServerFinished;
   let appServerSettled = false;
   let serverLog;
   try {
-    const env = {
-      BLOG_ENABLED: 'true',
-      WORDPRESS_API_URL: fixture.url,
-      MAILPOET_IFRAME_URL: new URL('/?mailpoet_form_iframe=1', fixture.url).href,
-      WORDPRESS_CONTACT_URL: new URL('/contact/', fixture.url).href,
-      VITE_APP_URL: 'https://site.example.test',
-      VITE_SUPPORT_URL: '/contact',
-      PUBLIC_IMAGE_ORIGINS: 'https://content.example.test',
-      VITE_UPDATES_URL: 'https://site.example.test/updates/',
-      VITE_POCKETBASE_URL: 'http://127.0.0.1:8090',
-      VITE_APP_VERSION: `blog-qa-${scenario}`,
-    };
-    await run('pnpm', ['build'], { logPath: path.join(artifactDir, 'build.log'), env });
+    fixture.use(scenario);
+    await fs.rm(dist, { recursive: true, force: true });
+    await fs.cp(appDist, dist, { recursive: true });
+    await run('node', ['scripts/build-blog.mjs'], {
+      logPath: path.join(artifactDir, 'build.log'),
+      env,
+    });
     const port = await freePort();
     const baseURL = `http://127.0.0.1:${port}`;
     serverLog = await fs.open(path.join(artifactDir, 'server.log'), 'w');
@@ -190,16 +186,33 @@ async function runScenario(scenario) {
       await appServerFinished;
     }
     await serverLog?.close();
-    await fixture.close();
   }
 }
 
 await fs.mkdir(artifactRoot, { recursive: true });
+// One fixture keeps the WordPress origin, which the app build embeds, the same for both scenarios.
+const fixture = await startWordPressFixture();
 try {
-  for (const scenario of ['full', 'empty']) await runScenario(scenario);
+  const env = {
+    BLOG_ENABLED: 'true',
+    WORDPRESS_API_URL: fixture.url,
+    MAILPOET_IFRAME_URL: new URL('/?mailpoet_form_iframe=1', fixture.url).href,
+    WORDPRESS_CONTACT_URL: new URL('/contact/', fixture.url).href,
+    VITE_APP_URL: 'https://site.example.test',
+    VITE_SUPPORT_URL: '/contact',
+    PUBLIC_IMAGE_ORIGINS: 'https://content.example.test',
+    VITE_UPDATES_URL: 'https://site.example.test/updates/',
+    VITE_POCKETBASE_URL: 'http://127.0.0.1:8090',
+    VITE_APP_VERSION: 'blog-qa',
+  };
+  await run('pnpm', ['build:app'], { logPath: path.join(artifactRoot, 'build.log'), env });
+  await fs.cp(dist, appDist, { recursive: true });
+  for (const scenario of ['full', 'empty']) await runScenario(scenario, fixture, env);
   console.log(`Blog QA passed. Artifacts: ${artifactRoot}`);
 } catch (error) {
   await fs.writeFile(path.join(artifactRoot, 'failure.txt'), `${error.stack ?? error}\n`);
   console.error(`Blog QA failed. Artifacts: ${artifactRoot}`);
   process.exitCode = 1;
+} finally {
+  await fixture.close();
 }

@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 /**
  * Modern projects service with structured filters and performance optimizations
  * @author @serabi
@@ -71,6 +72,7 @@ function verifyOwnership(record: { user: string }, action: string): void {
 }
 
 const DASHBOARD_PROJECT_FIELDS = [
+  'revision',
   'id',
   'user',
   'title',
@@ -96,6 +98,23 @@ const DASHBOARD_PROJECT_FIELDS = [
   'width',
   'width_has_value',
   'height',
+  ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-time') ? ['total_minutes'] : []),
+  ...(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details')
+    ? [
+        'rating',
+        'outcome',
+        'drill_coverage',
+        'price',
+        'shipping_cost',
+        'tax',
+        'total_paid',
+        'price_has_value',
+        'shipping_cost_has_value',
+        'tax_has_value',
+        'total_paid_has_value',
+        'currency',
+      ]
+    : []),
   'total_diamonds',
   'color_count',
   'general_notes',
@@ -689,13 +708,17 @@ export class ProjectsService {
     }, 'Projects.getInProgress');
   }
 
-  /** Get all projects for a user (for export), with all relationships resolved */
-  async getAllForUser(userId: string): Promise<Project[]> {
+  async getAllForUser(
+    userId: string,
+    purpose: 'export' | 'photo-import' = 'export'
+  ): Promise<Project[]> {
     return ErrorHandler.handleAsync(async () => {
       const records = await pb.collection('projects').getFullList<ProjectsResponse>({
         filter: pb.filter('user = {:userId}', { userId }),
         sort: '-updated',
-        expand: 'company,artist,project_tags_via_project.tag',
+        ...(purpose === 'photo-import'
+          ? { fields: 'id,user,title,status,image,created,updated' }
+          : { expand: 'company,artist,project_tags_via_project.tag' }),
       });
       return records.map(r => toExpandedProject(r));
     }, 'Projects.getAllForUser');

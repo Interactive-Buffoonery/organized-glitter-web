@@ -197,9 +197,16 @@ try {
     passwordConfirm: password,
     verified: true,
   });
+  await check('only new accounts without a web palette start in Raspberry Sunrise', async () => {
+    assert.equal(verified.web_theme_palette, 'raspberry-sunrise');
+    assert.equal(verified.theme_palette, '');
+    await admin.collection('users').update(verified.id, { web_theme_palette: '' });
+  });
+
   const legacyOAuth = await admin.collection('users').create({
     email: 'oauth@localhost.test',
     username: 'oauth-user',
+    web_theme_palette: 'sorbet',
     password,
     passwordConfirm: password,
     verified: false,
@@ -280,6 +287,7 @@ try {
   await check('the migration preserves existing OAuth-only account access', async () => {
     const migrated = await admin.collection('users').getOne(legacyOAuth.id);
     assert.equal(migrated.verified, true);
+    assert.equal(migrated.web_theme_palette, 'sorbet');
   });
 
   await check('the auth-rule change invalidates pre-existing unverified tokens', async () => {
@@ -317,7 +325,8 @@ try {
 
   await check('verified password users retain collection and custom-route access', async () => {
     const client = new PocketBase(url);
-    await client.collection('users').authWithPassword(verified.email, password);
+    const { record } = await client.collection('users').authWithPassword(verified.email, password);
+    assert.equal(record.web_theme_palette, '', 'sign-in keeps an existing empty preference');
     await client.collection('companies').create({
       name: 'Verified company',
       user: verified.id,

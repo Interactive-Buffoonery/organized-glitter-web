@@ -39,15 +39,42 @@ for (const width of [1440, 390]) {
           await expect(page.getByRole('dialog')).toBeHidden();
         }
         if (width < 1024) {
+          const view = page.getByRole('button', { name: /^Sort & view/ });
+          await view.click();
+          const columns = (count: number) => page.getByRole('button', { name: count + ' across' });
+          await expect(columns(craft === 'diamond' ? 3 : 2)).toHaveAttribute(
+            'aria-pressed',
+            'true'
+          );
+          if (craft === 'diamond') {
+            for (const [size, count] of [
+              [360, 3],
+              [359, 2],
+              [320, 2],
+            ]) {
+              await page.setViewportSize({ width: size, height: 1000 });
+              await expect(columns(count)).toHaveAttribute('aria-pressed', 'true');
+            }
+          }
+          await columns(4).click();
+          await page.getByRole('button', { name: 'Done', exact: true }).click();
+          await page.reload();
+          await view.click();
+          await expect(columns(4)).toHaveAttribute('aria-pressed', 'true');
+          await page.setViewportSize({ width, height: 1000 });
+          await columns(craft === 'diamond' ? 3 : 2).click();
+          await page.getByRole('button', { name: 'Done', exact: true }).click();
           const status = page.getByRole(craft === 'diamond' ? 'combobox' : 'button', {
             name: /^Status:/,
           });
           const rowRole = craft === 'diamond' ? 'option' : 'menuitemcheckbox';
-          await expect(status).toHaveText(/^Status: All \d+$/);
+          await expect(status).toHaveText(
+            craft === 'diamond' ? /^Status: All projects \(\d+\)$/ : /^Status: All books \(\d+\)$/
+          );
           await status.click();
           await page.getByRole(rowRole, { name: /^In progress \d+$/ }).click();
           await expect(page).toHaveURL(/status=/);
-          await expect(status).toHaveText(/^Status: In progress \d+$/);
+          await expect(status).toHaveText(/^Status: In progress \(\d+\)$/);
           await status.click();
           await page.getByRole(rowRole, { name: /^All \d+$/ }).click();
         } else {

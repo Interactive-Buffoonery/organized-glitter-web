@@ -1,3 +1,4 @@
+import { betaFeature } from '@/lib/releaseFeatures';
 import React, { useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -57,7 +58,12 @@ interface DataImportExportState {
   projectImportResultMode: ProjectImportMode | null;
 }
 
+const GemsFlowImport = import.meta.env.OG_BETA_FEATURES
+  ? React.lazy(() => import('../gemsflow/GemsFlowImport'))
+  : null;
+
 interface DataImportExportSectionsProps {
+  accountId?: string;
   disabled?: boolean;
 }
 
@@ -737,7 +743,12 @@ function DacImportTask({
   );
 }
 
-export function DataImportExportSections({ disabled = false }: DataImportExportSectionsProps) {
+export function DataImportExportSections({
+  accountId,
+  disabled: loading = false,
+}: DataImportExportSectionsProps) {
+  const [gemsBusy, setGemsBusy] = useState(false);
+  const disabled = loading || gemsBusy;
   const { isLoading } = useMetadata();
   const metadataLoading = isLoading.companies || isLoading.artists || isLoading.tags;
   const {
@@ -928,6 +939,22 @@ export function DataImportExportSections({ disabled = false }: DataImportExportS
         description="Bring projects and photos into Organized Glitter."
         aria-busy={disabled}
       >
+        {GemsFlowImport && accountId && betaFeature('og-gemsflow-import') && (
+          <React.Suspense fallback={null}>
+            <GemsFlowImport
+              key={accountId}
+              accountId={accountId}
+              disabled={
+                loading ||
+                projectImportLoading ||
+                metadataLoading ||
+                archiveImportLoading ||
+                bulkPhotoImport.loading
+              }
+              onBusy={setGemsBusy}
+            />
+          </React.Suspense>
+        )}
         <ImportSourceCard
           icon={FileSpreadsheet}
           title="Organized Glitter CSV"

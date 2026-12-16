@@ -1,3 +1,4 @@
+import { feedback } from '@/preview/mobile';
 import { useCallback } from 'react';
 
 import { useAddColoringPageProgressNoteMutation } from '@/hooks/mutations/coloring/useColoringPageProgressNotes';
@@ -23,10 +24,12 @@ export function useAddNoteFlow() {
     async (target: NoteTargetRef, noteData: AddNoteData) => {
       if (target.kind === 'diamond-project') {
         await addDiamondNoteAsync({ projectId: target.id, noteData });
+        feedback('success');
         return;
       }
 
       await addColoringNoteAsync({ pageId: target.id, noteData });
+      feedback('success');
     },
     [addColoringNoteAsync, addDiamondNoteAsync]
   );

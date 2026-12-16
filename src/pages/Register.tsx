@@ -1,3 +1,6 @@
+import { mobile } from '@/preview/mobile';
+import { AccountEntry } from '@/preview/AccountEntry';
+import { betaSite } from '@/constants/betaSite';
 import { captureAccountAnalyticsEvent } from '@/services/analytics-preference';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect } from 'react';
@@ -50,6 +53,7 @@ const Register = () => {
   }, [isAuthenticated, isLoading, initialCheckComplete, navigate, redirectTo]);
 
   if (authPending) {
+    if (mobile) return <div className="entry-splash" role="status" aria-label="Loading" />;
     return (
       <MainLayout currentPage="Register">
         <div
@@ -180,6 +184,23 @@ const Register = () => {
     }
   };
 
+  if (mobile)
+    return (
+      <AccountEntry
+        register={true}
+        loading={loading}
+        error={error}
+        providers={<SocialLogin onProviderLogin={handleProviderLogin} loading={loading} />}
+      >
+        <AuthForm
+          type="register"
+          loading={loading}
+          onSubmit={handleRegister}
+          error={error}
+          authRedirectState={authRedirectState}
+        />
+      </AccountEntry>
+    );
   return (
     <MainLayout currentPage="Register">
       <section className="relative z-10 px-4 pt-16 pb-10 md:pt-28 md:pb-40">
@@ -193,7 +214,9 @@ const Register = () => {
                   <span className="text-primary">Organized Glitter</span>
                 </h1>
                 <p className="text-muted-foreground text-lg">
-                  Create your account to start organizing your collection
+                  {betaSite
+                    ? 'Your account and collection work on both the beta and the main site.'
+                    : 'Create your account to start organizing your collection'}
                 </p>
               </div>
 

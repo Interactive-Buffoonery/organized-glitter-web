@@ -1,3 +1,4 @@
+import { requestAutomaticReload } from '@/utils/pwa/automaticReload';
 import { useEffect } from 'react';
 import { notifyError, notifyInfo, notifySuccess, notifyWarning } from '@/lib/notifications';
 import { setupErrorHandler } from '@/utils/error/rateLimitNotifier';
@@ -67,9 +68,10 @@ export const useAppInitialization = (): void => {
         if (import.meta.env.DEV) {
           logger.log('Chunk loading error detected, reloading page...');
         }
-        reloadTimeout ??= setTimeout(() => {
+        if (reloadTimeout !== undefined) return;
+        reloadTimeout = setTimeout(() => {
           reloadTimeout = undefined;
-          window.location.reload();
+          requestAutomaticReload();
         }, 1000);
       }
     };

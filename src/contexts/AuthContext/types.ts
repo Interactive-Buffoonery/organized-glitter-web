@@ -9,10 +9,13 @@ export interface PocketBaseUser {
   analytics_opt_out?: boolean;
   theme_preference?: string;
   timezone?: string;
+  default_currency?: string;
   created: string;
   updated: string;
   verified?: boolean;
   coloring_walkthrough_seen?: boolean;
+  last_seen_announcement?: string;
+  web_theme_palette?: string;
 }
 
 export interface AuthContextType {

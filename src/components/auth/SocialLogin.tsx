@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,6 +10,7 @@ import {
 interface SocialLoginProps {
   onProviderLogin: (provider: OAuthProvider) => void;
   loading?: boolean;
+  forComments?: boolean;
 }
 
 function ProviderIcon({ provider }: { provider: OAuthProvider }) {
@@ -53,7 +55,11 @@ function ProviderIcon({ provider }: { provider: OAuthProvider }) {
   );
 }
 
-const SocialLogin = ({ onProviderLogin, loading = false }: SocialLoginProps) => {
+const SocialLogin = ({
+  onProviderLogin,
+  loading = false,
+  forComments = false,
+}: SocialLoginProps) => {
   const [providers, setProviders] = useState<OAuthProvider[]>([]);
   const [providerError, setProviderError] = useState<string>();
   const [providersLoading, setProvidersLoading] = useState(true);
@@ -67,7 +73,11 @@ const SocialLogin = ({ onProviderLogin, loading = false }: SocialLoginProps) => 
       })
       .catch(() => {
         if (active) {
-          setProviderError('Social sign-in is unavailable right now. Use email and password.');
+          setProviderError(
+            forComments
+              ? 'Sign-in is unavailable. You can still comment as a guest.'
+              : 'Social sign-in is unavailable right now. Use email and password.'
+          );
         }
       })
       .finally(() => {
@@ -77,21 +87,25 @@ const SocialLogin = ({ onProviderLogin, loading = false }: SocialLoginProps) => 
     return () => {
       active = false;
     };
-  }, []);
+  }, [forComments]);
 
-  if (!providersLoading && providers.length === 0 && !providerError) return null;
+  if (!providersLoading && providers.length === 0 && !providerError)
+    return forComments ? (
+      <p role="status">No sign-in methods available. You can still comment as a guest.</p>
+    ) : null;
 
   return (
-    <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="relative py-4">
-        <div className="absolute inset-0 flex items-center" aria-hidden="true">
-          <div className="border-border w-full border-t" />
+    <div className={forComments ? 'comment-providers' : 'mx-auto w-full max-w-md space-y-4'}>
+      {!forComments && !mobile && (
+        <div className="relative py-4">
+          <div className="absolute inset-0 flex items-center" aria-hidden="true">
+            <div className="border-border w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="bg-background text-muted-foreground px-3">Or continue with</span>
+          </div>
         </div>
-        <div className="relative flex justify-center text-sm">
-          <span className="bg-background text-muted-foreground px-3">Or continue with</span>
-        </div>
-      </div>
-
+      )}
       {providersLoading ? (
         <p className="text-muted-foreground text-center text-sm" role="status" aria-live="polite">
           Loading sign-in methods…
@@ -105,7 +119,9 @@ const SocialLogin = ({ onProviderLogin, loading = false }: SocialLoginProps) => 
           <p className="sr-only" role="status" aria-live="polite">
             {loading ? 'Signing in with a social provider…' : ''}
           </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div
+            className={forComments ? 'provider-buttons' : 'grid grid-cols-1 gap-3 sm:grid-cols-4'}
+          >
             {providers.map(provider => (
               <Button
                 key={provider}
@@ -113,9 +129,14 @@ const SocialLogin = ({ onProviderLogin, loading = false }: SocialLoginProps) => 
                 variant="outline"
                 onClick={() => onProviderLogin(provider)}
                 disabled={loading}
-                className="w-full sm:col-span-2 sm:last:odd:col-start-2 pointer-coarse:min-h-11"
+                className={
+                  forComments
+                    ? 'min-h-11'
+                    : 'w-full sm:col-span-2 sm:last:odd:col-start-2 pointer-coarse:min-h-11'
+                }
               >
                 <ProviderIcon provider={provider} />
+                {mobile && 'Continue with '}
                 {OAUTH_PROVIDER_LABELS[provider]}
               </Button>
             ))}

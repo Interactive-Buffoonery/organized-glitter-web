@@ -1,3 +1,5 @@
+import { mobile } from '@/preview/mobile';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Gem, Palette, type LucideIcon } from 'lucide-react';
 
@@ -14,6 +16,7 @@ import type { MarkdownString } from '@/types/markdown';
 type ProgressNoteDialogTargetKind = 'diamond-project' | 'coloring-page';
 
 export interface ProgressNoteDialogTarget {
+  id: string;
   kind: ProgressNoteDialogTargetKind;
   title: string;
   subtitle?: string;
@@ -23,6 +26,7 @@ export interface ProgressNoteDialogTarget {
 interface ProgressNoteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   onSubmit: (noteData: {
     date: string;
     content: MarkdownString;
@@ -30,6 +34,7 @@ interface ProgressNoteDialogProps {
   }) => Promise<boolean>;
   disabled?: boolean;
   target?: ProgressNoteDialogTarget;
+  openPhoto?: boolean;
   initialDate?: string;
 }
 
@@ -89,14 +94,26 @@ function ProgressNoteTargetHeader({ target }: { target: ProgressNoteDialogTarget
 export function ProgressNoteDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   onSubmit,
   disabled = false,
   target,
+  openPhoto,
   initialDate,
 }: ProgressNoteDialogProps) {
+  useAutomaticReloadBlocker(open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        onOpenAutoFocus={
+          mobile
+            ? event => {
+                event.preventDefault();
+                (event.target as HTMLElement).focus({ preventScroll: true });
+              }
+            : undefined
+        }
         layout="keyboard-safe-sheet"
         className="progress-note-dialog-content border-border bg-card text-card-foreground flex flex-col overflow-hidden p-0 shadow-xl"
       >
@@ -112,12 +129,16 @@ export function ProgressNoteDialog({
             </DialogDescription>
           </DialogHeader>
         )}
-        <ProgressNoteForm
-          onSubmit={onSubmit}
-          disabled={disabled}
-          initialDate={initialDate}
-          variant="dialog-sheet"
-        />
+        {target && (
+          <ProgressNoteForm
+            openPhoto={openPhoto}
+            target={target}
+            onSubmit={onSubmit}
+            disabled={disabled}
+            initialDate={initialDate}
+            variant="dialog-sheet"
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

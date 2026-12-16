@@ -18,12 +18,17 @@ export type { ColoringBookCardData } from './coloringBookCardTypes';
 
 interface ColoringBookCardProps {
   book: ColoringBookCardData;
+  compactColumns?: number;
   skipImageLoading?: boolean;
 }
 
-export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBookCardProps) {
+export function ColoringBookCard({
+  book,
+  compactColumns,
+  skipImageLoading = false,
+}: ColoringBookCardProps) {
   const location = useLocation();
-  const coverUrl = book.coverImage ? ColoringService.getCoverImageUrl(book) : '';
+  const coverUrl = ColoringService.getCoverImageUrl(book, '960x1200f');
   const pct = book.completionPercentage ?? 0;
   const statusLabel = getColoringBookStatusLabel(book.status);
   const returnTo = `${location.pathname}${location.search}`;
@@ -38,14 +43,16 @@ export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBoo
       )}
     >
       <div className="relative w-full">
-        <AspectRatio ratio={4 / 3}>
+        <AspectRatio ratio={compactColumns ? 1 : 4 / 3}>
           {coverUrl ? (
             <PrivateFileImage
               src={coverUrl}
               alt={book.title}
               loading={skipImageLoading ? 'eager' : 'lazy'}
               decoding="async"
-              className="size-full object-cover"
+              className={
+                compactColumns ? 'bg-muted size-full object-contain' : 'size-full object-cover'
+              }
             />
           ) : (
             <div className="feat-paper flex size-full items-center justify-center">
@@ -55,23 +62,35 @@ export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBoo
         </AspectRatio>
 
         {book.isMystery && (
-          <span className="bg-secondary text-secondary-foreground absolute top-2 left-2 inline-flex items-center rounded-full px-2 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm">
+          <span
+            className={cn(
+              'bg-secondary text-secondary-foreground absolute top-2 left-2 inline-flex items-center rounded-full px-2 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm',
+              compactColumns && compactColumns > 2 && 'sr-only'
+            )}
+          >
             Mystery
           </span>
         )}
       </div>
 
-      <div className="w-full min-w-0 p-3">
-        <div className="space-y-2">
-          <div className="flex min-h-9 items-start">
-            <h3 className="group-hover:text-link text-sm leading-tight font-semibold wrap-anywhere transition-colors duration-200">
+      <div className={cn('w-full min-w-0', compactColumns ? 'px-1.5 py-2' : 'p-3')}>
+        <div className={compactColumns ? 'space-y-1' : 'space-y-2'}>
+          <div className={cn('flex items-start', !compactColumns && 'min-h-9')}>
+            <h3
+              className={cn(
+                'group-hover:text-link leading-tight font-semibold transition-colors duration-200',
+                compactColumns ? 'line-clamp-2 text-[13px] wrap-anywhere' : 'text-sm wrap-anywhere'
+              )}
+            >
               {book.title}
             </h3>
           </div>
 
-          <p className="text-muted-foreground h-5 truncate text-xs leading-5">
-            {getColoringBookMetadataLabel(book) || ' '}
-          </p>
+          {(!compactColumns || compactColumns <= 2) && (
+            <p className="text-muted-foreground h-5 truncate text-xs leading-5">
+              {getColoringBookMetadataLabel(book) || ' '}
+            </p>
+          )}
 
           <div className="flex items-center gap-2">
             <Progress
@@ -80,7 +99,11 @@ export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBoo
               aria-label={`Completion for ${book.title}`}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            className={
+              compactColumns ? 'sr-only' : 'flex flex-wrap items-center justify-between gap-2'
+            }
+          >
             <StatusPill label={statusLabel} dotClassName={COLORING_BOOK_STATUS_DOT[book.status]} />
             <span className="text-muted-foreground text-xs tabular-nums">
               {getColoringCompletedPages(book)} of {book.totalPages}

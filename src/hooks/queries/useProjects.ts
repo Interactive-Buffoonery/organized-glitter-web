@@ -1,3 +1,4 @@
+import { mobile } from '@/preview/mobile';
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getFileUrl } from '@/lib/pocketbase';
@@ -13,14 +14,31 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
     userId,
     queryKey: queryKeys.projects.list(userId, params),
     freshness: 'interactive',
-    queryFn: () =>
-      projectsService.getProjects({
-        filters: { ...params.filters, userId },
-        sort: { field: params.sortField, direction: params.sortDirection },
-        page: params.currentPage,
-        pageSize: params.pageSize,
-        expand: { tags: false, company: false, artist: false, user: false },
-      }),
+    queryFn: async () => {
+      const load = (page: number) =>
+        projectsService.getProjects({
+          filters: { ...params.filters, userId },
+          sort: { field: params.sortField, direction: params.sortDirection },
+          page,
+          pageSize: mobile ? 100 : params.pageSize,
+          expand: { tags: false, company: false, artist: false, user: false },
+        });
+      if (!mobile) return load(params.currentPage);
+      const first = await load(1);
+      const items = new Map(first.projects.map(item => [item.id, item]));
+      let result = first;
+      for (let page = 2; page <= result.totalPages; page++) {
+        result = await load(page);
+        for (const item of result.projects) items.set(item.id, item);
+      }
+      return {
+        ...first,
+        projects: [...items.values()],
+        totalPages: 1,
+        totalItems: items.size,
+        totalItemsIsEstimate: false,
+      };
+    },
   });
 }
 

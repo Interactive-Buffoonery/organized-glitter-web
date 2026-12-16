@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { StatusPill } from '@/components/shared/StatusPill';
-import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
+import { KitDetails } from './KitDetails';
+import { PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { ProjectType } from '@/types/project';
 import { getLifecycleDate, getSizeAndShapeLabel } from './projectsTableUtils';
@@ -95,8 +95,8 @@ const ProjectListRowComponent = ({
           />
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:gap-4 sm:p-4">
-          <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-2 sm:p-3">
+          <div className="min-w-0 space-y-1">
             <h3 className="group-hover:text-link line-clamp-1 text-sm leading-tight font-semibold transition-colors duration-200">
               {project.title}
             </h3>
@@ -105,25 +105,13 @@ const ProjectListRowComponent = ({
               <p className="text-muted-foreground line-clamp-1 text-xs">{companyAndArtist}</p>
             )}
 
-            {(sizeAndShape !== '-' || lifecycleDate) && (
-              <p className="text-muted-foreground line-clamp-1 text-xs">
-                {sizeAndShape !== '-' && <span className="tabular-nums">{sizeAndShape}</span>}
-                {lifecycleDate && (
-                  <>
-                    {sizeAndShape !== '-' && <span className="mx-1.5">·</span>}
-                    <span>
-                      {lifecycleDate.label}{' '}
-                      <span className="tabular-nums">{lifecycleDate.value}</span>
-                    </span>
-                  </>
-                )}
+            {lifecycleDate && (
+              <p className="text-muted-foreground truncate text-xs">
+                {lifecycleDate.label} {lifecycleDate.value}
               </p>
             )}
           </div>
-
-          <div className="flex-shrink-0">
-            <StatusPill label={statusLabel} dotClassName={PROJECT_STATUS_DOT[project.status]} />
-          </div>
+          <KitDetails project={project} />
         </div>
       </a>
     </div>

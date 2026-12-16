@@ -119,8 +119,8 @@ const ProjectListRowComponent = ({
           <div className={compact ? 'min-w-0 space-y-1' : 'min-w-0 space-y-0.5'}>
             <h3
               className={cn(
-                'group-hover:text-link line-clamp-1 leading-tight font-semibold transition-colors duration-200',
-                compact ? 'text-sm' : 'text-[15px]'
+                'group-hover:text-link line-clamp-1 font-semibold transition-colors duration-200',
+                compact ? 'text-sm leading-tight' : 'text-[15px] leading-tight'
               )}
             >
               {project.title}

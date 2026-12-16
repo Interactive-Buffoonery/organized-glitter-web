@@ -94,10 +94,8 @@ export const getActiveFilterCount = (filters: FilterState): number =>
   Number(filters.activeStatus !== 'everything') +
   Number(Boolean(filters.searchTerm));
 
-export const getDashboardFilterSummary = (filters: FilterState, includeStatus = false) => {
-  const count =
-    getDashboardFilterPanelCount(filters) +
-    Number(includeStatus && filters.activeStatus !== 'everything');
+export const getDashboardFilterSummary = (filters: FilterState) => {
+  const count = getDashboardFilterPanelCount(filters);
   const tagCount = filters.selectedTags.length;
   const nonTagCount = count - tagCount;
 

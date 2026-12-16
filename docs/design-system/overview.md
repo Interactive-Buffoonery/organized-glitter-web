@@ -71,6 +71,8 @@ Keep Pause and Complete in More for active kits. A coloring book opens its pages
 - Give full-width rows and every Library Grid card a visible More button with the item name in its accessible label. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
 - Keep reordering on the Home grip separate from swiping. Show a grip only when two or more pins can be reordered. Keep an open progress form intact when other pins change.
 
+On desktop, show an × on each selected Library status except All. On compact screens, keep the status picker beside Library and show removable status chips above the results. Show other applied filters by name beside the result count. Removing a chip keeps the search and all other selections. Offer Clear filters for multiple selections.
+
 ## Feedback notifications
 
 The app uses Sonner through a small local notification layer:

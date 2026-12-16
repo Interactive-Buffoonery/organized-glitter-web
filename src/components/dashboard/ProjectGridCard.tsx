@@ -2,13 +2,9 @@ import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
-import {
-  formatLibraryDate,
-  formatKitCardDate,
-  formatKitMetadata,
-} from '@/components/shared/libraryPresentation';
-import { StatusPill } from '@/components/shared/StatusPill';
-import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
+import { formatLibraryDate, formatKitCardDate } from '@/components/shared/libraryPresentation';
+import { getSortDate } from './projectsTableUtils';
+import { KitDetails } from './KitDetails';
 import ProjectThumbnail from './ProjectThumbnail';
 
 interface ProjectGridCardProps {
@@ -16,22 +12,9 @@ interface ProjectGridCardProps {
   onClick?: () => void;
   onNavigate?: (projectId: string) => void;
   compactColumns?: number;
-  compactSort?: DashboardValidSortField;
+  sortField?: DashboardValidSortField;
   skipImageLoading?: boolean;
   isRecentlyEdited?: boolean;
-}
-
-function getSortDate(project: ProjectType, field: DashboardValidSortField) {
-  switch (field) {
-    case 'date_purchased':
-      return project.datePurchased;
-    case 'date_received':
-      return project.dateReceived;
-    case 'date_started':
-      return project.dateStarted;
-    case 'date_finished':
-      return project.dateCompleted;
-  }
 }
 
 const ProjectGridCardComponent = ({
@@ -39,7 +22,7 @@ const ProjectGridCardComponent = ({
   onClick,
   onNavigate,
   compactColumns,
-  compactSort,
+  sortField,
   skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectGridCardProps) => {
@@ -52,9 +35,8 @@ const ProjectGridCardComponent = ({
     onClick?.();
   }, [onClick, onNavigate, project.id]);
 
-  const metadata = formatKitMetadata(project);
   const cardDate = formatKitCardDate(project);
-  const sortDate = compactSort && getSortDate(project, compactSort);
+  const sortDate = getSortDate(project, sortField);
 
   return (
     <button
@@ -77,44 +59,46 @@ const ProjectGridCardComponent = ({
         />
       </div>
 
-      <div className={cn('w-full min-w-0', compactColumns ? 'px-1.5 py-2' : 'p-3')}>
-        <div className={compactColumns ? 'space-y-1' : 'space-y-2'}>
+      <div
+        className={cn(
+          '@container flex w-full min-w-0 flex-1 flex-col',
+          compactColumns ? 'py-2' : 'p-3'
+        )}
+      >
+        <div
+          className={cn(
+            'flex flex-1 flex-col',
+            compactColumns ? 'gap-1 px-1.5 @max-[90px]:px-0.75' : 'gap-2'
+          )}
+        >
           <div className="flex items-start">
             <h3
               className={cn(
-                'group-hover:text-link min-h-[2lh] leading-tight font-semibold transition-colors duration-200',
-                compactColumns ? 'line-clamp-2 text-[13px] wrap-anywhere' : 'line-clamp-2 text-sm'
+                'group-hover:text-link leading-tight font-semibold transition-colors duration-200',
+                compactColumns
+                  ? 'line-clamp-2 min-h-[2lh] text-[13px] wrap-anywhere @max-[90px]:text-xs'
+                  : 'line-clamp-2 text-[15px]'
               )}
             >
               {project.title}
             </h3>
           </div>
 
-          {(!compactColumns || compactColumns <= 2) && (
-            <p
-              data-testid="grid-metadata-line"
-              className="text-muted-foreground h-5 truncate text-xs"
-            >
-              {metadata}
-            </p>
+          {(!compactColumns || compactColumns <= 2) && project.company && (
+            <p className="text-muted-foreground truncate text-xs">{project.company}</p>
           )}
-
-          {sortDate && (
+          {sortDate?.date && (
             <p className="text-muted-foreground text-xs wrap-anywhere">
-              {formatLibraryDate(sortDate)}
+              <span className="sr-only">{sortDate.label} </span>
+              {formatLibraryDate(sortDate.date)}
             </p>
           )}
-          <div className={compactColumns ? 'sr-only' : 'flex flex-col items-start gap-2'}>
-            <StatusPill
-              label={PROJECT_FILTER_STATUS_LABEL[project.status]}
-              dotClassName={PROJECT_STATUS_DOT[project.status]}
-            />
-            {cardDate && (
-              <p className="text-muted-foreground text-xs">
-                {cardDate.label} <span className="whitespace-nowrap">{cardDate.date}</span>
-              </p>
-            )}
-          </div>
+          {!sortDate?.date && cardDate && (
+            <p className="sr-only">
+              {cardDate.label} <span className="whitespace-nowrap">{cardDate.date}</span>
+            </p>
+          )}
+          <KitDetails project={project} />
         </div>
       </div>
     </button>

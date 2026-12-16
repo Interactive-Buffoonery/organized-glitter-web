@@ -342,7 +342,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           <LibraryRow grid key={project.id} item={{ kind: 'kit', data: project }}>
             <ProjectGridCard
               compactColumns={compact?.columns}
-              compactSort={compact ? rowsSortField : undefined}
+              sortField={rowsSortField}
               project={project}
               onNavigate={handleProjectNavigate}
               isRecentlyEdited={project.id === recentlyEditedProjectId}
@@ -354,7 +354,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   );
 
   const renderListBranch = () => (
-    <div role="list" aria-label="Projects" className="space-y-4">
+    <div role="list" aria-label="Projects" className="space-y-4 lg:space-y-2.5">
       <ProjectsWithDividers
         projects={projects}
         dividers={dividerConfig.dividers}

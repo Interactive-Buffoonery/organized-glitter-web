@@ -122,7 +122,7 @@ function InteractiveRow({
   );
   if (grid)
     return (
-      <div className="library-hold relative min-w-0" ref={swipe.track}>
+      <div className="library-hold @container relative min-w-0" ref={swipe.track}>
         {content}
         <button
           type="button"
@@ -130,7 +130,10 @@ function InteractiveRow({
           aria-label={'More actions for ' + item.data.title}
           onClick={event => select(item, 'More', event.currentTarget)}
         >
-          <Ellipsis aria-hidden className="bg-card size-7 rounded-full p-1 shadow-sm" />
+          <Ellipsis
+            aria-hidden
+            className="bg-card size-7 rounded-full p-1 shadow-sm @max-[96px]:absolute @max-[96px]:top-1 @max-[96px]:right-1 @max-[96px]:size-5 @max-[96px]:p-0.5"
+          />
         </button>
       </div>
     );

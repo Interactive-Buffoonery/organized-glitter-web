@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { format, resolveConfig } from 'prettier';
+import { injectAppIconLinks } from './app-icon-links.mjs';
 
 const root = new URL('../', import.meta.url);
 const content = JSON.parse(await readFile(new URL('src/content/not-found.json', root), 'utf8'));
@@ -11,7 +12,7 @@ const escapeHtml = value =>
 const output = new URL('public/404.html', root);
 const options = await resolveConfig(output.pathname);
 const html = await format(
-  template.replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
+  injectAppIconLinks(template).replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
     const value = key.split('.').reduce((entry, part) => entry?.[part], content);
     if (typeof value !== 'string') throw new Error(`Unknown recovery content key: ${key}`);
     return escapeHtml(value);

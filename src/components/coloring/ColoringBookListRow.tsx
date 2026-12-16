@@ -1,7 +1,7 @@
+import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
@@ -38,9 +38,7 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
             className="size-full object-cover"
           />
         ) : (
-          <div className="feat-paper flex size-full items-center justify-center">
-            <BookOpen className="text-muted-foreground/60 size-8" aria-hidden />
-          </div>
+          <LibraryArtworkPlaceholder kind="book" />
         )}
       </div>
 

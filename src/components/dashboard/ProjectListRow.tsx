@@ -1,7 +1,8 @@
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { StatusPill } from '@/components/shared/StatusPill';
-import { PROJECT_STATUS_DOT, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
+import { useCompactLibrary } from '@/components/shared/CompactLibrary';
+import { KitDetails, KitMeasurements, KitStatus } from './KitDetails';
+import { PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { ProjectType } from '@/types/project';
 import { getLifecycleDate, getSizeAndShapeLabel } from './projectsTableUtils';
@@ -56,12 +57,18 @@ const ProjectListRowComponent = ({
     [onClick, onNavigate, openProject]
   );
 
+  const compact = useCompactLibrary();
   const statusLabel = PROJECT_FILTER_STATUS_LABEL[project.status];
 
   const artistLabel = project.artist && project.artist !== '-' ? project.artist : null;
   const companyAndArtist = [project.company, artistLabel].filter(Boolean).join(' · ');
   const sizeAndShape = getSizeAndShapeLabel(project);
-  const lifecycleDate = getLifecycleDate(project, sortField);
+  const lifecycleDate = getLifecycleDate(project, sortField, compact ? 'numeric' : 'short');
+  const date = lifecycleDate && (
+    <span className="truncate">
+      {lifecycleDate.label} {lifecycleDate.value}
+    </span>
+  );
 
   const linkLabel = [
     `Open project ${project.title}`,
@@ -82,12 +89,20 @@ const ProjectListRowComponent = ({
         onClick={handleProjectClick}
         className={cn(
           'text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
+          !compact && 'items-center gap-3.5 p-[7px] pr-[18px] text-sm',
           isRecentlyEdited
             ? 'border-accent bg-accent/10 ring-accent ring-opacity-50 ring-2'
             : 'border-border bg-card hover:border-primary/20'
         )}
       >
-        <div className="bg-muted relative size-24 flex-shrink-0 sm:size-28">
+        <div
+          className={cn(
+            'bg-muted relative shrink-0',
+            compact
+              ? 'size-24 sm:size-28'
+              : 'h-[69px] w-[92px] overflow-hidden rounded-lg [&_svg]:size-7'
+          )}
+        >
           <ProjectThumbnail
             imageUrl={project.imageUrl}
             title={project.title}
@@ -95,36 +110,48 @@ const ProjectListRowComponent = ({
           />
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:gap-4 sm:p-4">
-          <div className="min-w-0 flex-1 space-y-1">
-            <h3 className="group-hover:text-link line-clamp-1 text-sm leading-tight font-semibold transition-colors duration-200">
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 flex-col justify-center',
+            compact ? 'gap-1 p-2 sm:p-3' : 'gap-0.5 text-[13px] leading-[18px]'
+          )}
+        >
+          <div className={compact ? 'min-w-0 space-y-1' : 'min-w-0 space-y-0.5'}>
+            <h3
+              className={cn(
+                'group-hover:text-link line-clamp-1 font-semibold transition-colors duration-200',
+                compact ? 'text-sm leading-tight' : 'text-[15px] leading-tight'
+              )}
+            >
               {project.title}
             </h3>
 
             {companyAndArtist && (
-              <p className="text-muted-foreground line-clamp-1 text-xs">{companyAndArtist}</p>
-            )}
-
-            {(sizeAndShape !== '-' || lifecycleDate) && (
-              <p className="text-muted-foreground line-clamp-1 text-xs">
-                {sizeAndShape !== '-' && <span className="tabular-nums">{sizeAndShape}</span>}
-                {lifecycleDate && (
-                  <>
-                    {sizeAndShape !== '-' && <span className="mx-1.5">·</span>}
-                    <span>
-                      {lifecycleDate.label}{' '}
-                      <span className="tabular-nums">{lifecycleDate.value}</span>
-                    </span>
-                  </>
-                )}
+              <p className={cn('text-muted-foreground line-clamp-1', compact && 'text-xs')}>
+                {companyAndArtist}
               </p>
             )}
-          </div>
 
-          <div className="flex-shrink-0">
-            <StatusPill label={statusLabel} dotClassName={PROJECT_STATUS_DOT[project.status]} />
+            {compact && date && <p className="text-muted-foreground truncate text-xs">{date}</p>}
           </div>
+          {compact ? (
+            <KitDetails project={project} />
+          ) : (
+            <div
+              className={cn(
+                'text-muted-foreground flex gap-0.5',
+                companyAndArtist ? 'flex-wrap items-center gap-x-2' : 'flex-col items-start'
+              )}
+            >
+              <KitMeasurements project={project} showLabel />
+              {companyAndArtist && sizeAndShape !== '-' && date && (
+                <span aria-hidden="true">·</span>
+              )}
+              {date}
+            </div>
+          )}
         </div>
+        {!compact && <KitStatus status={project.status} />}
       </a>
     </div>
   );

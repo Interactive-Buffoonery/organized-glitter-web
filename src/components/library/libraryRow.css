@@ -26,7 +26,7 @@
   opacity: calc(1 + var(--home-slots));
 }
 @media (width < 380px) {
-  .library-face[data-kind='kit'] :is(a, button) > :nth-child(2) {
+  .library-face[data-kind='kit'] button > :nth-child(2) {
     flex-direction: column;
     align-items: start;
     justify-content: center;

@@ -30,6 +30,7 @@ const PATTERN_FORMATTERS: Record<string, (date: Date) => string> = {
   'M/d/yyyy': date => `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`,
   'MMM yyyy': date => `${monthShort.format(date)} ${date.getFullYear()}`,
   'MMMM yyyy': date => `${monthLong.format(date)} ${date.getFullYear()}`,
+  'MMM d, yyyy': date => `${monthShort.format(date)} ${date.getDate()}, ${date.getFullYear()}`,
   'MMMM d, yyyy': date => `${monthLong.format(date)} ${date.getDate()}, ${date.getFullYear()}`,
   'MMM d': date => `${monthShort.format(date)} ${date.getDate()}`,
   EEE: date => weekdayShort.format(date),

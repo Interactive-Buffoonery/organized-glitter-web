@@ -16,19 +16,19 @@ export function renderHomeRowActions({
   item,
   order,
   openLog,
-  managing,
+  revealed,
   inlineMore,
   inlineOpen,
   setInlineOpen,
-  keepManageMenu,
-  setKeepManageMenu,
+  keepSwipeMenu,
+  setKeepSwipeMenu,
 }: {
   item: OverviewFeedItem;
   order?: string[];
   actions: ReturnType<typeof useHomeActions>;
-  managing: boolean;
-  keepManageMenu: boolean;
-  setKeepManageMenu: (keep: boolean) => void;
+  revealed: boolean;
+  keepSwipeMenu: boolean;
+  setKeepSwipeMenu: (keep: boolean) => void;
   inlineOpen: boolean;
   setInlineOpen: (open: boolean) => void;
   inlineMore: RefObject<HTMLButtonElement | null>;
@@ -73,29 +73,7 @@ export function renderHomeRowActions({
   }
   const action =
     'flex min-h-16 w-[var(--action-width)] flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold text-white [&_svg]:size-5';
-  const log = (
-    <div className="flex shrink-0 gap-1">
-      <button
-        type="button"
-        aria-label={'Log progress for ' + item.title}
-        className={action + ' bg-purple-800'}
-        onClick={() => openLog('log')}
-      >
-        <PencilLine aria-hidden />
-        Log
-      </button>
-      <button
-        type="button"
-        aria-label={'Photo for ' + item.title}
-        className={action + ' bg-indigo-700'}
-        onClick={() => openLog('photo')}
-      >
-        <Camera aria-hidden />
-        Photo
-      </button>
-    </div>
-  );
-  const manageMore = (
+  const swipeMore = (
     <button
       type="button"
       aria-label={'More actions for ' + item.title}
@@ -121,15 +99,15 @@ export function renderHomeRowActions({
       onOpenChange={open => {
         if (!fromSwipe) setInlineOpen(open);
         // Keep the closing menu anchored to its original trigger through the exit animation.
-        if (open && fromSwipe) setKeepManageMenu(true);
+        if (open && fromSwipe) setKeepSwipeMenu(true);
         if (!open) setReveal(null);
       }}
     >
-      <DropdownMenuTrigger asChild>{fromSwipe ? manageMore : inlineButton}</DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild>{fromSwipe ? swipeMore : inlineButton}</DropdownMenuTrigger>
       <DropdownMenuContent
         onCloseAutoFocus={event => {
           if (!fromSwipe) return;
-          setKeepManageMenu(false);
+          setKeepSwipeMenu(false);
           event.preventDefault();
           if (
             document.activeElement !== document.body &&
@@ -138,7 +116,7 @@ export function renderHomeRowActions({
             return;
           inlineMore.current?.focus({ preventScroll: true });
         }}
-        align={fromSwipe ? 'start' : 'end'}
+        align="end"
         className="min-w-48 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:gap-2 [&_svg]:size-4"
       >
         <DropdownMenuItem disabled={!canSave} onSelect={() => toggle(item.key)}>
@@ -165,32 +143,29 @@ export function renderHomeRowActions({
     </DropdownMenu>
   );
   return {
-    log,
-    manage: (
+    shortcuts: (
       <div className="flex shrink-0 gap-1">
         <button
           type="button"
-          aria-label={'Pause ' + item.title}
-          className={action + ' bg-rose-800'}
-          disabled={busy}
-          onClick={() => setStatus(false)}
+          aria-label={'Log progress for ' + item.title}
+          className={action + ' bg-purple-800'}
+          onClick={() => openLog('log')}
         >
-          <Pause aria-hidden />
-          Pause
+          <PencilLine aria-hidden />
+          Log
         </button>
         <button
           type="button"
-          aria-label={'Complete ' + item.title}
-          className={action + ' bg-emerald-800'}
-          disabled={busy}
-          onClick={() => setStatus(true)}
+          aria-label={'Photo for ' + item.title}
+          className={action + ' bg-indigo-700'}
+          onClick={() => openLog('photo')}
         >
-          <Check aria-hidden />
-          Complete
+          <Camera aria-hidden />
+          Photo
         </button>
-        {managing || keepManageMenu ? menu(true) : manageMore}
+        {revealed || keepSwipeMenu ? menu(true) : swipeMore}
       </div>
     ),
-    inline: <div className="flex shrink-0">{managing ? inlineButton : menu(false)}</div>,
+    inline: <div className="flex shrink-0">{revealed ? inlineButton : menu(false)}</div>,
   };
 }

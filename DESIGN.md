@@ -191,6 +191,14 @@ On phones, use 16px input text and give controls at least 44px of tap space. Kee
 
 Keep the create button in the middle of the five phone navigation slots. Use `ProjectFormFooter` for sticky form actions so Save stays clear of the bottom bar and safe area. Use `useIsPhone` for the 640px phone layout and `useIsMobile` for the 1024px tablet breakpoint.
 
+## Home and Library shortcuts
+
+On mobile web and in the app, tap to open an item. Hold it still for half a second to open More. This works on Home rows and in all three compact Library views, including Grid. Lifting your finger leaves the menu open. Choose an action with a separate tap.
+
+Swipe left on a Home row or a full-width Library row in List or Table to reveal shortcuts on the right. A short swipe back closes them. Keep Grid cards in place so a swipe never covers the next card. Leave desktop tables unchanged.
+
+Keep More within reach without a gesture. See the [shortcut labels and interaction rules](docs/design-system/overview.md#home-and-library-shortcuts).
+
 ## What each screen needs
 
 - **Library** keeps the craft switcher above the results. Desktop has one filter sidebar and a New kit or New book button. On phones, open filters in a drawer about 70% of the screen height so people can see the results change. Keep the existing `/dashboard` route.

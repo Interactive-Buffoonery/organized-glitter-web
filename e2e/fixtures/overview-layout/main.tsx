@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '../../../src/contexts/AuthContext';
 import { queryClient } from '../../../src/lib/queryClient';
 import { HomeActions, useHomeActions } from '../../../src/features/overview/useHomeActions';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { PinnedProjects } from '../../../src/components/overview/PinnedProjects';
 import { OverviewActivityRow } from '../../../src/components/overview/OverviewActivityRow';
 import { OverviewActivityList } from '../../../src/components/overview/OverviewActivityList';
 import type { OverviewFeedItem } from '../../../src/services/pocketbase/overview.service';
@@ -31,10 +33,24 @@ const items: OverviewFeedItem[] = [
 
 export function Layout() {
   const actions = useHomeActions('');
+  const [extraPin, setExtraPin] = useState(false);
   return (
     <HomeActions.Provider value={actions}>
       <main className="container mx-auto px-4 py-8">
         <h1>Overview layout fixture</h1>
+        {location.search === '?pinned' && (
+          <>
+            <button type="button" onClick={() => setExtraPin(!extraPin)}>
+              Toggle second pin
+            </button>
+            <PinnedProjects
+              items={[
+                { ...items[0], key: 'only-pin', title: 'Monarch in the Garden' },
+                ...(extraPin ? [items[1]] : []),
+              ]}
+            />
+          </>
+        )}
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
           <section aria-label="In progress">
             <ul>

@@ -1,3 +1,4 @@
+import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
@@ -100,12 +101,14 @@ const ProjectsTable = ({
                   {divider.label}
                 </div>
               )}
-              <ProjectTableCard
-                project={project}
-                sortField={rowsSortField}
-                onNavigate={onNavigate}
-                isRecentlyEdited={project.id === recentlyEditedProjectId}
-              />
+              <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+                <ProjectTableCard
+                  project={project}
+                  sortField={rowsSortField}
+                  onNavigate={onNavigate}
+                  isRecentlyEdited={project.id === recentlyEditedProjectId}
+                />
+              </LibraryRow>
             </React.Fragment>
           );
         })}

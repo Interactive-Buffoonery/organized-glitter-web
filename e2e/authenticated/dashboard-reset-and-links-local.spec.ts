@@ -822,3 +822,46 @@ test('keeps phone overlays below the status bar', async ({ page }) => {
     .poll(async () => (await toast.boundingBox())?.y, { timeout: 2000 })
     .toBeGreaterThanOrEqual(inset);
 });
+
+test('Library shortcuts keep a kit in place and offer book actions separately', async ({
+  page,
+}) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library shortcuts' });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/dashboard?search=Local+Active+Kit');
+  await page.getByRole('button', { name: /^Sort & view/ }).click();
+  await button('List').click();
+  await button('Done').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const kit = page.getByRole('link', { name: /Open project Local Active Kit/ });
+  await expect(kit).toBeVisible();
+  const bounds = await kit.boundingBox();
+  if (!bounds) throw Error('Missing kit');
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + 225, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 80, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(button('Log')).toBeVisible();
+  await expect(button('Photo')).toBeVisible();
+  const title = await kit.getByRole('heading').boundingBox();
+  const log = await button('Log').boundingBox();
+  if (!title || !log) throw Error('Missing shortcut or title');
+  expect(title.x + title.width).toBeLessThanOrEqual(log.x);
+  await button('More').click();
+  const menu = page.getByRole('dialog');
+  await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();
+  await menu.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(kit).toHaveAccessibleName(/On hold/);
+  await button('Undo').click();
+  await expect(kit).toHaveAccessibleName(/In progress/);
+  await page.reload();
+  await expect(kit).toHaveAccessibleName(/In progress/);
+  await page.goto('/dashboard?craft=coloring');
+  const book = page.getByRole('link', { name: /Local Garden Coloring Book/ }).first();
+  await book.press('Shift+F10');
+  await expect(menu.getByText('Pages', { exact: true })).toBeVisible();
+  await expect(menu.getByText('Log progress', { exact: true })).toHaveCount(0);
+});

@@ -1,20 +1,20 @@
 import { useEffect, useRef, type PointerEvent, type MouseEvent } from 'react';
 import { feedback } from '@/preview/mobile';
-import { settleSwipe, swipeSpring, type SwipeSide as Side } from './homeSwipe';
+import { settleSwipe, swipeSpring } from './homeSwipe';
 
 const restingSpring = swipeSpring(0, 0);
 const slop = 8;
 
 export function useHomeSwipe(
   enabled: boolean,
-  side: Side | null,
+  open: boolean,
   anyOpen: boolean,
-  reveal: (next: Side | null) => void,
-  openMenu: () => void
+  reveal: (next: boolean) => void,
+  openMenu: () => void,
+  mode: 'home' | 'row' | 'grid' = 'home'
 ) {
   const track = useRef<HTMLDivElement>(null);
-  const manage = useRef<HTMLDivElement>(null);
-  const log = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const suppressPointerClick = useRef(false);
   const gesture = useRef<{
     id: number;
@@ -25,8 +25,7 @@ export function useHomeSwipe(
     velocity: number;
     horizontal: boolean;
     origin: number;
-    manageWidth: number;
-    logWidth: number;
+    width: number;
     reduced: boolean;
   } | null>(null);
 
@@ -37,8 +36,15 @@ export function useHomeSwipe(
     if (!event.isPrimary || event.button !== 0) return;
     // A scroll may cancel the pointer without a click. Start each press fresh.
     suppressPointerClick.current = false;
-    if (!enabled || !track.current || !manage.current || !log.current) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (!enabled || !track.current) return;
+    if (
+      mode !== 'home' &&
+      event.pointerType === 'touch' &&
+      (event.clientX < 20 || event.clientX > window.innerWidth - 20)
+    )
+      return;
+    const target = mode === 'home' ? event.currentTarget : event.target;
+    if (target instanceof Element) target.setPointerCapture(event.pointerId);
     if (event.pointerType === 'touch' && !anyOpen) {
       const cancel = () => {
         window.clearTimeout(timer);
@@ -50,6 +56,20 @@ export function useHomeSwipe(
         cancel();
         gesture.current = null;
         suppressPointerClick.current = true;
+        // A drawer can open under the finger. Cancel the browser's synthetic
+        // tap on release so it cannot activate an action in the new menu.
+        const release = new AbortController();
+        const options = { capture: true, signal: release.signal };
+        window.addEventListener(
+          'touchend',
+          event => {
+            event.preventDefault();
+            release.abort();
+          },
+          { ...options, passive: false }
+        );
+        window.addEventListener('touchcancel', () => release.abort(), options);
+        window.addEventListener('pointerdown', () => release.abort(), options);
         feedback('selection');
         openMenu();
       }, 500);
@@ -67,8 +87,7 @@ export function useHomeSwipe(
       velocity: 0,
       horizontal: false,
       origin: 0,
-      manageWidth: manage.current.offsetWidth,
-      logWidth: log.current.offsetWidth,
+      width: panel.current?.offsetWidth ?? 0,
       reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     };
   }
@@ -84,14 +103,23 @@ export function useHomeSwipe(
       cancelHold.current?.();
       // Either drag direction can still produce a click on the project link.
       suppressPointerClick.current = true;
-      if (Math.abs(dx) <= Math.abs(dy)) {
+      if (mode === 'grid' || !drag.width || Math.abs(dx) <= Math.abs(dy)) {
         gesture.current = null;
         return;
       }
       drag.horizontal = true;
       // Grab a settling row where it is when horizontal movement wins.
       drag.origin = parseFloat(getComputedStyle(element).translate) || 0;
-      if (anyOpen && !side) reveal(null);
+      if (mode === 'home' && !open && drag.origin === 0) {
+        // Preserve each label's resting line count while the shortcuts narrow the row.
+        const labels = element.querySelectorAll<HTMLElement>('.home-swipe-label');
+        const single = Array.from(
+          labels,
+          label => label.offsetHeight < parseFloat(getComputedStyle(label).lineHeight) * 1.5
+        );
+        labels.forEach((label, index) => label.toggleAttribute('data-single-line', single[index]));
+      }
+      if (anyOpen && !open) reveal(false);
       drag.x += Math.sign(dx) * slop;
     }
     const elapsed = event.timeStamp - drag.sampleTime;
@@ -100,15 +128,14 @@ export function useHomeSwipe(
       drag.sampleX = event.clientX;
       drag.sampleTime = event.timeStamp;
     }
-    const offset = drag.origin + event.clientX - drag.x;
-    const limit = offset > 0 ? drag.manageWidth : drag.logWidth;
-    const excess = Math.max(0, Math.abs(offset) - limit);
-    const distance = Math.min(Math.abs(offset), limit) + (24 * excess) / (80 + excess);
+    const distance = Math.max(0, drag.x - event.clientX - drag.origin);
+    const excess = Math.max(0, distance - drag.width);
     if (!drag.reduced) {
       element.style.setProperty('--settle-time', '0ms');
-      const position = Math.sign(offset) * distance;
+      const position = -Math.min(distance, drag.width) - (24 * excess) / (80 + excess);
       element.style.setProperty('--home-swipe', position + 'px');
-      element.style.setProperty('--home-slots', String((position / limit) * (offset > 0 ? 3 : 2)));
+      const count = mode === 'home' ? 3 : (panel.current?.childElementCount ?? 0);
+      element.style.setProperty('--home-slots', String((position / drag.width) * count));
     }
   }
 
@@ -120,7 +147,7 @@ export function useHomeSwipe(
     if (!drag.horizontal) {
       if (event.type === 'pointerup' && anyOpen) {
         suppressPointerClick.current = true;
-        reveal(null);
+        reveal(false);
       }
       return;
     }
@@ -133,18 +160,11 @@ export function useHomeSwipe(
           : drag.velocity;
     const released = event.type === 'pointerup';
     const next = released
-      ? settleSwipe(
-          drag.origin + event.clientX - drag.x,
-          velocity,
-          drag.manageWidth,
-          drag.logWidth,
-          side,
-          drag.origin
-        )
-      : side;
+      ? settleSwipe(drag.origin + event.clientX - drag.x, velocity, drag.width, open, drag.origin)
+      : open;
     const element = track.current;
     if (element && !drag.reduced) {
-      const target = next === 'manage' ? drag.manageWidth : next === 'log' ? -drag.logWidth : 0;
+      const target = next ? -drag.width : 0;
       const position = parseFloat(element.style.getPropertyValue('--home-swipe'));
       element.style.setProperty(
         '--settle-curve',
@@ -155,7 +175,7 @@ export function useHomeSwipe(
       element.style.removeProperty('--home-slots');
     }
     if (!released) return;
-    if (next !== side) feedback('selection');
+    if (next !== open) feedback('selection');
     reveal(next);
   }
 
@@ -168,8 +188,7 @@ export function useHomeSwipe(
 
   return {
     track,
-    manage,
-    log,
+    panel,
     handlers: {
       onPointerDown,
       onPointerMove,

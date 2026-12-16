@@ -101,9 +101,12 @@ function SessionDialog({
     onSuccess: async identity => {
       if (!isCurrentSessionIdentity(identity)) return;
       await Promise.all(
-        [timeKey(project), queryKeys.projects.detail(project.id), queryKeys.projects.lists()].map(
-          queryKey => client.invalidateQueries({ queryKey })
-        )
+        [
+          timeKey(project),
+          queryKeys.projects.detail(project.id),
+          queryKeys.projects.lists(),
+          queryKeys.stats.kitReport(project.userId, 'Time logged', zone),
+        ].map(queryKey => client.invalidateQueries({ queryKey }))
       );
       if (isCurrentSessionIdentity(identity)) onChange('list');
     },

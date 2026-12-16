@@ -199,6 +199,18 @@ node scripts/test-color-references.mjs
 
 ## E2E fixture seeders
 
+### `seed-e2e-library.mjs`
+
+Run this on the dedicated `e2eweb` account to enable both trackers and create
+the kit, book, page and progress note for dashboard navigation checks. It
+requires the exact Pangolin dev origin. Use the disposable bootstrap for local
+runs.
+
+```bash
+set -a; . ~/.config/organized-glitter/e2e-web.env; set +a
+node scripts/seed-e2e-library.mjs
+```
+
 ### `seed-e2e-coloring-fixture.mjs`
 
 Idempotently creates the E2E coloring book, pages, and medium on the account
@@ -206,8 +218,7 @@ from `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD`. Prints
 `E2E_COLORING_BOOK_ID`, `E2E_COLORING_PAGE_ID`, and `E2E_COLORING_MEDIUM_ID`.
 
 ```bash
-set -a; . ./.env.e2e; set +a
-export VITE_POCKETBASE_URL=http://localhost:8090
+set -a; . ~/.config/organized-glitter/e2e-web.env; set +a
 node scripts/seed-e2e-coloring-fixture.mjs
 ```
 
@@ -222,8 +233,7 @@ fixture fails. On success, it prints `E2E_RANDOMIZER_PROJECT_IDS` for all eight
 projects.
 
 ```bash
-set -a; . ./.env.e2e; set +a
-export VITE_POCKETBASE_URL=http://localhost:8090
+set -a; . ~/.config/organized-glitter/e2e-web.env; set +a
 node scripts/seed-e2e-randomizer-fixture.mjs
 ```
 
@@ -283,7 +293,7 @@ authenticated). This optional focused command is available through
 `pnpm test:e2e:a11y:local`. The `pnpm test:pr` gate uses the disposable
 `qa:browser` smoke harness instead.
 
-Requires `.env.e2e` or `.env.e2e.local` with `VITE_POCKETBASE_URL`,
+Requires `.env.e2e.local` with `VITE_POCKETBASE_URL`,
 `E2E_TEST_EMAIL`, and `E2E_TEST_PASSWORD`.
 
 ```bash

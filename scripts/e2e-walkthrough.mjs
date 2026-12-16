@@ -2,28 +2,31 @@
 // Logs in with E2E_TEST_EMAIL/PASSWORD, walks the main flows, screenshots each
 // step, collects console errors, and cleans up the project it creates.
 //
-// Usage (from repo root):
-//   set -a; . ./.env.e2e; set +a
-//   E2E_APP_URL=https://organized-glitter-preview.up.railway.app \
-//   SHOT_DIR=/tmp/og-walkthrough node scripts/e2e-walkthrough.mjs
+// Source ~/.config/organized-glitter/e2e-web.env and set E2E_APP_URL to a branch preview.
+import { checkApp, devBackend, guardPreview, testBackend } from './e2e-targets.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
-const BASE = (process.env.E2E_APP_URL || '').replace(/\/$/, '');
+const BASE = checkApp(process.env.E2E_APP_URL, true);
+if (testBackend(process.env.VITE_POCKETBASE_URL) !== devBackend)
+  throw new Error('Spacefast tests require Pangolin');
 const OUT = process.env.SHOT_DIR || 'walkthrough-shots';
 const EMAIL = process.env.E2E_TEST_EMAIL;
 const PASSWORD = process.env.E2E_TEST_PASSWORD;
 if (!BASE || !EMAIL || !PASSWORD) {
-  console.error(
-    'Set E2E_APP_URL, E2E_TEST_EMAIL, E2E_TEST_PASSWORD (source .env.e2e, NOT .env.e2e.local)'
-  );
+  console.error('Set E2E_APP_URL, E2E_TEST_EMAIL, E2E_TEST_PASSWORD from the dev E2E environment');
   process.exit(1);
 }
 fs.mkdirSync(OUT, { recursive: true });
 
 const consoleErrors = [];
 const browser = await chromium.launch();
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+const context = await browser.newContext({
+  serviceWorkers: 'block',
+  viewport: { width: 1280, height: 900 },
+});
+await guardPreview(context, BASE);
+const page = await context.newPage();
 page.on('console', m => {
   if (m.type() === 'error') consoleErrors.push(`[${page.url()}] ${m.text().slice(0, 300)}`);
 });

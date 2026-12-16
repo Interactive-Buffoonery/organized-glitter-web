@@ -11,28 +11,30 @@
  * the user might be using; it owns its own fixture records by title.
  *
  * Usage:
- *   set -a; . ./.env.e2e; set +a
- *   export VITE_POCKETBASE_URL=http://localhost:8090
+ *   set -a; . ~/.config/organized-glitter/e2e-web.env; set +a
  *   node scripts/seed-e2e-coloring-fixture.mjs
  *
  * Prints the resulting ids as KEY=VALUE lines (E2E_COLORING_BOOK_ID,
  * E2E_COLORING_PAGE_ID, E2E_COLORING_MEDIUM_ID) so they can be appended to
- * .env.e2e.local or stored as CI secrets. Re-running is safe and returns the
+ * the matching private test environment. Re-running is safe and returns the
  * same ids.
  */
 
 import PocketBase from 'pocketbase';
+import { testBackend } from './e2e-targets.mjs';
 
 const FIXTURE_BOOK_TITLE = 'E2E Fixture Coloring Book';
 const FIXTURE_MEDIUM_NAME = 'E2E Fixture Medium';
 const FIXTURE_TOTAL_PAGES = 3;
 
-const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
+const pocketBaseUrl = testBackend(process.env.VITE_POCKETBASE_URL ?? '');
 const email = process.env.E2E_TEST_EMAIL;
 const password = process.env.E2E_TEST_PASSWORD;
 
 if (!email || !password) {
-  console.error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD. Source .env.e2e first.');
+  console.error(
+    'Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD. Load the matching test account first.'
+  );
   process.exit(1);
 }
 

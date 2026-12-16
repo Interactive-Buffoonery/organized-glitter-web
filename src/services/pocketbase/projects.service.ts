@@ -476,14 +476,16 @@ export class ProjectsService {
     const existing = await ErrorHandler.handleAsync(
       () =>
         pb.collection('projects').getOne(projectId, {
-          fields: ['id', 'user', ...fields].join(','),
+          fields: ['id', 'user', 'revision', ...fields].join(','),
         }),
       'Projects.updateWithCurrent'
     );
     verifyOwnership(existing, 'update');
+    const options = expectedRevisionOptions(existing.revision);
+    if (!options) throw new Error('Missing project revision. Refresh the project and try again.');
     const data = await buildData(toProjectDTO(existing));
     const record = await ErrorHandler.handleAsync(
-      () => pb.collection('projects').update(projectId, withStatusOrder(data)),
+      () => pb.collection('projects').update(projectId, withStatusOrder(data), options),
       'Projects.updateWithCurrent'
     );
     return toProjectDTO(record);

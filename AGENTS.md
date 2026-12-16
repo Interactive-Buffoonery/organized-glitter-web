@@ -51,6 +51,18 @@ React + TypeScript + Vite with a PocketBase backend.
 
 Local PocketBase: [`docs/pocketbase/local-development.md`](./docs/pocketbase/local-development.md).
 
+## E2E databases
+
+Use the dedicated Pangolin account for shared E2E runs. Playwright reads
+`~/.config/organized-glitter/e2e-web.env`. Never source the historical
+production login for automation. Keep mutation suites and CI on disposable
+loopback PocketBase. See [browser testing](docs/testing-playwright.md).
+
+For Spacefast branch previews, build with the branch URL in `VITE_APP_URL`
+and `VITE_POCKETBASE_URL=https://ogdev.serabi.dev`. Reserve
+`organized-glitter-dev.view.fast` for manual pre-ship checks on production.
+Never run automated journeys or seed fixtures there.
+
 ## Draft PRs against dev
 
 For ordinary app and documentation changes, use a draft PR for full validation.

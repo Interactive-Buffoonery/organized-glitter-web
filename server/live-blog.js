@@ -20,7 +20,7 @@ function renderPost(post, config) {
     TITLE: escapeText(post.title),
     DESCRIPTION: escapeText(post.excerpt || post.title),
     IMAGE: escapeText(
-      post.featuredMedia?.src ?? new URL('/images/social-preview-2026-09-27.jpg', config.site).href
+      post.featuredMedia?.src ?? new URL('/images/social-preview-2026-12-16.jpg', config.site).href
     ),
     SLUG: post.slug,
     PUBLISHED: post.publishedAt,

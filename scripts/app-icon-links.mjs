@@ -1,4 +1,4 @@
-export const APP_ICON_VERSION = 'sorted-painted-3';
+export const APP_ICON_VERSION = 'sorted-painted-4';
 
 const appIconLinks = `
 <link rel="icon" href="/site-icon.ico?v=${APP_ICON_VERSION}" />

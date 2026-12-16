@@ -26,15 +26,22 @@ export function KitStatus({ status }: { status: ProjectStatus }) {
 export function KitMeasurements({
   project,
   showLabel = false,
+  columns = 2,
 }: {
   project: ProjectType;
   showLabel?: boolean;
+  columns?: number;
 }) {
   const { width, height, drillShape } = project;
   const shape = formatKitMetadata({ drillShape: drillShape?.toLowerCase() });
   const Icon = shape === 'Round' ? Circle : shape === 'Square' ? Square : null;
+  const compact = !showLabel && columns >= 3;
   const size =
-    typeof width === 'number' && typeof height === 'number' ? `${width}×${height}` : null;
+    typeof width === 'number' && typeof height === 'number'
+      ? compact
+        ? `${width}×${height} cm`
+        : `${width} × ${height} cm`
+      : null;
 
   if (!size && !drillShape) return null;
 
@@ -43,39 +50,34 @@ export function KitMeasurements({
       className={
         showLabel
           ? 'flex flex-wrap items-center gap-x-2 tabular-nums lg:grid lg:w-64 lg:grid-cols-2'
-          : 'ml-auto flex min-w-0 items-center justify-between gap-1 tabular-nums @max-[120px]:w-full @max-[82px]:sr-only'
+          : 'flex w-full flex-wrap items-center justify-between gap-x-1 tabular-nums'
       }
     >
-      {showLabel ? (
-        <span className="empty:hidden lg:empty:block">{size && `${width} × ${height} cm`}</span>
-      ) : (
-        size
-      )}
-      {Icon ? (
+      <span className={showLabel ? 'empty:hidden lg:empty:block' : 'empty:hidden'}>{size}</span>
+      {drillShape && (
         <span
           className={
-            showLabel ? 'flex items-center gap-1' : 'ml-auto flex shrink-0 items-center gap-1'
+            !showLabel && columns >= 4
+              ? 'max-sm:sr-only sm:flex sm:items-center sm:gap-1'
+              : 'flex items-center gap-1'
           }
         >
-          <Icon
-            className={showLabel ? 'size-3 fill-current' : 'size-3.5 fill-current'}
-            aria-hidden="true"
-          />
-          <span className={showLabel ? undefined : 'sr-only'}>{shape}</span>
+          {Icon && <Icon className="size-3 fill-current" aria-hidden="true" />}
+          <span className={compact && Icon ? 'max-sm:sr-only sm:@max-[140px]:sr-only' : undefined}>
+            {shape}
+          </span>
         </span>
-      ) : (
-        drillShape
       )}
     </span>
   );
 }
 
-export function KitDetails({ project }: { project: ProjectType }) {
+export function KitDetails({ project, columns }: { project: ProjectType; columns?: number }) {
   return (
     <div className="@container mt-auto w-full">
-      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[11px] wrap-anywhere @min-[160px]:text-xs">
+      <div className="text-muted-foreground flex flex-col gap-1 text-[11px] wrap-anywhere @min-[160px]:text-xs">
         <KitStatus status={project.status} />
-        <KitMeasurements project={project} />
+        <KitMeasurements project={project} columns={columns} />
       </div>
     </div>
   );

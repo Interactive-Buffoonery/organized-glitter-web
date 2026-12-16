@@ -3,6 +3,9 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import ProjectsGrid from '@/components/dashboard/ProjectsGrid';
 import DashboardStatusSegments from '@/components/dashboard/DashboardStatusSegments';
+import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
+import { usePostHog } from '@posthog/react';
+import { AnalyticsEvent } from '@/services/analytics-events';
 import ResultsSummaryBar from '@/components/shared/ResultsSummaryBar';
 import { useDashboardStatusCounts } from '@/hooks/queries/useDashboardStatusCounts';
 import { useAuth } from '@/hooks/useAuth';
@@ -29,9 +32,10 @@ interface ProjectsSectionProps {
 
 const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsSectionProps) => {
   const { user } = useAuth();
+  const posthog = usePostHog();
   const context = useFilters();
   const { filters } = context;
-  const { updateStatus, clearActiveFilters } = useFilterHelpers();
+  const { updateStatus, clearActiveFilters, updateViewType } = useFilterHelpers();
 
   const statusCounts = useDashboardStatusCounts(user?.id, filters);
 
@@ -69,6 +73,15 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
       </LibraryStatusPosition>
 
       <ResultsSummaryBar
+        viewToggle={
+          <LibraryViewToggle
+            activeView={filters.viewType}
+            onViewChange={nextView => {
+              updateViewType(nextView);
+              posthog.capture(AnalyticsEvent.DASHBOARD_VIEW_TOGGLED, { to: nextView });
+            }}
+          />
+        }
         totalItems={dashboardData.totalItems}
         totalItemsIsEstimate={dashboardData.totalItemsIsEstimate}
         isLoading={dashboardData.isLoadingProjects}

@@ -714,7 +714,7 @@ export class ProjectsService {
             : '',
         ]
           .filter(Boolean)
-          .join(' · '),
+          .join(', '),
         startedOn: normalizeDateOnlyValue(record.date_started) || null,
         completedOn: normalizeDateOnlyValue(record.date_completed),
         imageUrl: record.image ? getFileUrl(record, record.image, '300x200') || null : null,

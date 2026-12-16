@@ -202,20 +202,6 @@ export function StatsSelect<T extends string>({
   );
 }
 
-export function CraftDot({ craft }: { craft: keyof CraftCounts }) {
-  return (
-    <i
-      aria-hidden="true"
-      className={cn(
-        'inline-block size-[11px] flex-none',
-        craft === 'diamond'
-          ? 'bg-primary rounded-[3px]'
-          : 'dark:bg-aurora-teal rounded-full bg-[#168579]'
-      )}
-    />
-  );
-}
-
 export function StatsLegend({
   counts,
   show,
@@ -226,33 +212,28 @@ export function StatsLegend({
   isLoading?: boolean;
 }) {
   const keys = (['diamond', 'coloring'] as const).filter(craft => show[craft]);
+  if (isLoading) return <Skeleton className="h-8 w-64 max-w-full" />;
   return (
-    <div
-      role="group"
-      aria-label="Completed totals"
-      className="flex flex-wrap items-center gap-7 leading-[1.18] max-[575px]:gap-4 max-[405px]:gap-3.5"
-    >
-      {keys.map(craft => {
+    <p className="text-[21px] leading-normal max-[575px]:text-[clamp(14px,4.4vw,19px)]">
+      {keys.map((craft, index) => {
         const count = counts[craft];
-        const unit = countUnit(count, craft === 'diamond' ? 'painting' : 'page');
+        const diamond = craft === 'diamond';
         return (
-          <span
-            key={craft}
-            className="flex items-center gap-2 text-base max-[575px]:gap-1.5 max-[575px]:text-[15px]"
-          >
-            <CraftDot craft={craft} />
-            {isLoading ? (
-              <Skeleton className="h-8 w-10" />
-            ) : (
-              <strong className="text-[30px] font-[630] tracking-[-1px] tabular-nums max-[575px]:text-[25px]">
-                {formatStatsNumber(count)}
-              </strong>
-            )}{' '}
-            {unit}
+          <span key={craft} className="inline-block">
+            <strong
+              className={cn(
+                'text-[1.2em] font-semibold tabular-nums',
+                diamond ? 'text-link' : 'dark:text-aurora-teal text-[#106e64]'
+              )}
+            >
+              {formatStatsNumber(count)}
+            </strong>{' '}
+            {countUnit(count, diamond ? 'diamond painting' : 'coloring page')}
+            {index < keys.length - 1 ? ', ' : ''}
           </span>
         );
       })}
-    </div>
+    </p>
   );
 }
 
@@ -344,7 +325,7 @@ export function CompletionChart({
             style={{ gridTemplateColumns: `repeat(${scale.length}, minmax(0, 1fr))` }}
           >
             {scale.map(column => {
-              const description = `${column.name} · ${readableCounts(column.counts, show)}`;
+              const description = `${column.name} · ${readableCounts(column.counts, show, true)}`;
               return (
                 <button
                   key={column.key}

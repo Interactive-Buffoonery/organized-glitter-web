@@ -25,6 +25,11 @@ export function branchPreview(value) {
   );
 }
 
+export function previewOverrides(appUrl) {
+  if (!branchPreview(appUrl)) return undefined;
+  return { VITE_POCKETBASE_URL: devBackend, VITE_DEPLOYMENT_ENVIRONMENT: 'preview' };
+}
+
 export function testBackend(value = devBackend, localOnly = false) {
   const url = origin(value, 'VITE_POCKETBASE_URL');
   if (loopback(url) || (!localOnly && url.origin === devBackend)) return url.origin;

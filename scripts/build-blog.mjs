@@ -5,12 +5,14 @@ import { optionalServiceUrl } from '../blog/src/lib/deployment.mjs';
 import path from 'node:path';
 import { loadEnv } from 'vite';
 
+import { previewOverrides } from './e2e-targets.mjs';
 import { assembleBlog } from './assemble-blog.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const env = { ...loadEnv('production', root, ''), ...process.env };
 
 if (env.BLOG_ENABLED === 'true') {
+  Object.assign(env, previewOverrides(env.VITE_APP_URL));
   const result = spawnSync('pnpm', ['--dir', 'blog', 'build'], {
     cwd: root,
     env: {

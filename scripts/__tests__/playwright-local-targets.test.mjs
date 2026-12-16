@@ -5,7 +5,14 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { branchPreview, devBackend, testBackend, checkApp, allowRequest } from '../e2e-targets.mjs';
+import {
+  previewOverrides,
+  branchPreview,
+  devBackend,
+  testBackend,
+  checkApp,
+  allowRequest,
+} from '../e2e-targets.mjs';
 
 const binDir = mkdtempSync(path.join(tmpdir(), 'og-local-playwright-'));
 const pnpmStub = path.join(binDir, 'pnpm');
@@ -52,6 +59,21 @@ describe('E2E database boundary', () => {
     expect(branchPreview('https://organized-glitter-dev--v3.view.fast')).toBe(false);
     expect(branchPreview('https://organizedglitter.app')).toBe(false);
     expect(branchPreview('https://organized-glitter-kits.view.fast')).toBe(true);
+    const production = { VITE_POCKETBASE_URL: 'https://data.organizedglitter.app' };
+    expect({
+      ...production,
+      ...previewOverrides('https://organized-glitter-kits.view.fast'),
+    }).toEqual({
+      VITE_POCKETBASE_URL: devBackend,
+      VITE_DEPLOYMENT_ENVIRONMENT: 'preview',
+    });
+    for (const site of [
+      'https://beta.organizedglitter.app',
+      'https://organized-glitter-dev.view.fast',
+      'https://organizedglitter.app',
+    ]) {
+      expect({ ...production, ...previewOverrides(site) }).toEqual(production);
+    }
     expect(testBackend()).toBe('https://ogdev.serabi.dev');
     expect(testBackend('http://127.0.0.1:8090')).toBe('http://127.0.0.1:8090');
     expect(() => testBackend(devBackend, true)).toThrow();

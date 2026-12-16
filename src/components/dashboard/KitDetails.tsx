@@ -42,13 +42,21 @@ export function KitMeasurements({
     <span
       className={
         showLabel
-          ? 'flex items-center gap-1.5 tabular-nums'
-          : 'ml-auto flex min-w-0 items-center justify-between gap-1 tabular-nums @max-[120px]:w-full'
+          ? 'flex flex-wrap items-center gap-x-2 tabular-nums lg:grid lg:w-64 lg:grid-cols-2'
+          : 'ml-auto flex min-w-0 items-center justify-between gap-1 tabular-nums @max-[120px]:w-full @max-[82px]:sr-only'
       }
     >
-      {size}
+      {showLabel ? (
+        <span className="empty:hidden lg:empty:block">{size && `${width} × ${height} cm`}</span>
+      ) : (
+        size
+      )}
       {Icon ? (
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+        <span
+          className={
+            showLabel ? 'flex items-center gap-1' : 'ml-auto flex shrink-0 items-center gap-1'
+          }
+        >
           <Icon
             className={showLabel ? 'size-3 fill-current' : 'size-3.5 fill-current'}
             aria-hidden="true"

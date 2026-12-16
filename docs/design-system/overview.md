@@ -68,7 +68,7 @@ Keep Pause and Complete in More for active kits. A coloring book opens its pages
 
 - Keep one row open at a time. Close it on a short swipe right, a tap outside, scrolling or Escape. Keep the title readable and the row height steady as actions appear.
 - Cancel a hold when the finger starts scrolling or swiping. Keep screen edges available for browser navigation in Library. Respect Reduce Motion.
-- Give full-width rows a visible More button with the item name in its accessible label. In compact Library Grid, show More on keyboard focus. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
+- Give full-width rows and every Library Grid card a visible More button with the item name in its accessible label. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
 - Keep reordering on the Home grip separate from swiping. Show a grip only when two or more pins can be reordered. Keep an open progress form intact when other pins change.
 
 ## Feedback notifications

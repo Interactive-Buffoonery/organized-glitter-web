@@ -1,6 +1,6 @@
+import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
@@ -55,9 +55,7 @@ export function ColoringBookCard({
               }
             />
           ) : (
-            <div className="feat-paper flex size-full items-center justify-center">
-              <BookOpen className="text-muted-foreground/60 size-10" aria-hidden />
-            </div>
+            <LibraryArtworkPlaceholder kind="book" />
           )}
         </AspectRatio>
 

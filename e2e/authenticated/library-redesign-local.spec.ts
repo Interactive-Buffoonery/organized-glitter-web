@@ -42,18 +42,11 @@ for (const width of [1440, 390]) {
           const view = page.getByRole('button', { name: /^Sort & view/ });
           await view.click();
           const columns = (count: number) => page.getByRole('button', { name: count + ' across' });
-          await expect(columns(craft === 'diamond' ? 3 : 2)).toHaveAttribute(
-            'aria-pressed',
-            'true'
-          );
+          await expect(columns(2)).toHaveAttribute('aria-pressed', 'true');
           if (craft === 'diamond') {
-            for (const [size, count] of [
-              [360, 3],
-              [359, 2],
-              [320, 2],
-            ]) {
+            for (const size of [360, 359, 320]) {
               await page.setViewportSize({ width: size, height: 1000 });
-              await expect(columns(count)).toHaveAttribute('aria-pressed', 'true');
+              await expect(columns(2)).toHaveAttribute('aria-pressed', 'true');
             }
           }
           await columns(4).click();

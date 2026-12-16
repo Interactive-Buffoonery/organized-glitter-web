@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { ColoringSortControl } from './ColoringSortControl';
 import { Checkbox } from '@/components/ui/checkbox';
 import TagMultiSelectFilter from '@/components/dashboard/TagMultiSelectFilter';
-import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
 import { cn } from '@/lib/utils';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { getSearchAnalyticsProperties } from '@/services/coloring-analytics';
@@ -55,8 +54,7 @@ export function ColoringFilterPanel({
   hideResetButton = false,
 }: ColoringFilterPanelProps = {}) {
   const posthog = usePostHog();
-  const { filters, publishers, illustrators, tags, viewType, setViewType, activeFilterCount } =
-    useColoringFilters();
+  const { filters, publishers, illustrators, tags, activeFilterCount } = useColoringFilters();
   const {
     updatePublishers,
     updateIllustrators,
@@ -98,18 +96,6 @@ export function ColoringFilterPanel({
     });
     clearPanelFilters();
   }, [panelCount, clearPanelFilters, posthog]);
-  const handleViewChange = useCallback(
-    (nextView: typeof viewType) => {
-      setViewType(nextView);
-      posthog.capture(AnalyticsEvent.COLORING_BOOKS_VIEW_TOGGLED, {
-        craft: 'coloring',
-        surface: 'coloring_books',
-        to: nextView,
-      });
-    },
-    [posthog, setViewType]
-  );
-
   const content = (
     <>
       {!hideHeader && (
@@ -210,12 +196,6 @@ export function ColoringFilterPanel({
             />
           </div>
         </FilterSection>
-
-        {!hideHeader && (
-          <FilterSection label="View">
-            <LibraryViewToggle activeView={viewType} onViewChange={handleViewChange} />
-          </FilterSection>
-        )}
 
         {!hideResetButton && panelCount > 0 && (
           <Button

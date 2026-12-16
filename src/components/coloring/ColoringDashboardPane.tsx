@@ -16,6 +16,9 @@ import { useAppReady } from '@/hooks/useAppReady';
 import LibraryPagination from '@/components/ui/LibraryPagination';
 import { Button } from '@/components/ui/button';
 
+import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
+import { usePostHog } from '@posthog/react';
+import { AnalyticsEvent } from '@/services/analytics-events';
 import ResultsSummaryBar from '@/components/shared/ResultsSummaryBar';
 import { bookFilters } from '@/components/shared/libraryFilters';
 import { ColoringStatusChips } from './ColoringStatusChips';
@@ -45,6 +48,7 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
     totalPages,
   } = useColoringList({ userId });
   const compact = useCompactLibrary();
+  const posthog = usePostHog();
   const context = useColoringFilters();
   const { filters, viewType } = context;
   const chips = bookFilters(context);
@@ -98,8 +102,21 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
           <LibraryStatusPosition>
             <ColoringStatusChips userId={userId} />
           </LibraryStatusPosition>
-          {chips.length > 0 && (
+          {(!isMobile || chips.length > 0) && (
             <ResultsSummaryBar
+              viewToggle={
+                <LibraryViewToggle
+                  activeView={viewType}
+                  onViewChange={nextView => {
+                    context.setViewType(nextView);
+                    posthog.capture(AnalyticsEvent.COLORING_BOOKS_VIEW_TOGGLED, {
+                      craft: 'coloring',
+                      surface: 'coloring_books',
+                      to: nextView,
+                    });
+                  }}
+                />
+              }
               item="book"
               totalItems={totalItems}
               isLoading={isLoading}

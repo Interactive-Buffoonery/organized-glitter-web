@@ -16,7 +16,7 @@ import {
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { cn } from '@/lib/utils';
 import { LibraryContext } from './libraryContext';
-import { menuActions, type Shortcut, type LibraryItem } from './shortcuts';
+import { menuActions, swipeShortcuts, type Shortcut, type LibraryItem } from './shortcuts';
 import '@/components/overview/homeSwipe.css';
 import './libraryRow.css';
 
@@ -134,7 +134,7 @@ function InteractiveRow({
         </button>
       </div>
     );
-  const shortcuts: Shortcut[] = [...menuActions(item).slice(0, 2), 'More'];
+  const shortcuts = swipeShortcuts(menuActions(item));
   return (
     <div className="library-hold ring-ring overflow-clip rounded-xl has-[.library-face_:focus-visible]:ring-2">
       <div

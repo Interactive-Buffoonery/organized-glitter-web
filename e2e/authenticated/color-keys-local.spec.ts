@@ -423,7 +423,9 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await page.getByRole('combobox', { name: 'Completion period' }).selectOption(year);
     const completed = stats.metrics.completedPagesThisYear + 1;
     await expect(page.getByRole('group', { name: 'Completed totals' })).toHaveText(
-      new RegExp(`^${completed.toLocaleString('en-US')}\\s*${completed === 1 ? 'page' : 'pages'}$`)
+      new RegExp(
+        `^${completed.toLocaleString('en-US')}\\s*coloring ${completed === 1 ? 'page' : 'pages'}$`
+      )
     );
 
     // An undated completion still offers the prompt for older records.

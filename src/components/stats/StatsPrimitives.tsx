@@ -214,7 +214,11 @@ export function StatsLegend({
   const keys = (['diamond', 'coloring'] as const).filter(craft => show[craft]);
   if (isLoading) return <Skeleton className="h-8 w-64 max-w-full" />;
   return (
-    <p className="text-[21px] leading-normal max-[575px]:text-[clamp(14px,4.4vw,19px)]">
+    <div
+      role="group"
+      aria-label="Completed totals"
+      className="text-[21px] leading-normal max-[575px]:text-[clamp(14px,4.4vw,19px)]"
+    >
       {keys.map((craft, index) => {
         const count = counts[craft];
         const diamond = craft === 'diamond';
@@ -233,7 +237,7 @@ export function StatsLegend({
           </span>
         );
       })}
-    </p>
+    </div>
   );
 }
 

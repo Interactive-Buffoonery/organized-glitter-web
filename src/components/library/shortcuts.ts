@@ -30,3 +30,7 @@ const books: Shortcut[] = ['Pages', 'Status', 'Edit'];
 export function menuActions(item: LibraryItem) {
   return item.kind === 'book' ? books : kits[item.data.status];
 }
+
+export function swipeShortcuts(actions: Shortcut[]): Shortcut[] {
+  return actions.length > 2 ? [actions[0], actions[1], 'More'] : actions;
+}

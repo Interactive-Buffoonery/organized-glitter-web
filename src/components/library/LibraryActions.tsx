@@ -150,11 +150,7 @@ export function LibraryActions({ userId, children }: { userId: string; children:
   };
   return (
     <LibraryContext.Provider
-      value={
-        compact
-          ? { reveal, setReveal, grid: compact.layout === 'grid', busy: status.isPending, select }
-          : null
-      }
+      value={{ reveal, setReveal, compact: !!compact, busy: status.isPending, select }}
     >
       {children}
       {dialog}

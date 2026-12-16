@@ -124,7 +124,7 @@ export function ColoringBookGrid({
       }
     >
       {books.map(book => (
-        <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
+        <LibraryRow grid key={book.id} item={{ kind: 'book', data: book }}>
           <ColoringBookCard compactColumns={compact?.columns} book={book} />
         </LibraryRow>
       ))}

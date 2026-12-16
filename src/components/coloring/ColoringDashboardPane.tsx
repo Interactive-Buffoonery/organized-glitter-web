@@ -16,6 +16,8 @@ import { useAppReady } from '@/hooks/useAppReady';
 import LibraryPagination from '@/components/ui/LibraryPagination';
 import { Button } from '@/components/ui/button';
 
+import ResultsSummaryBar from '@/components/shared/ResultsSummaryBar';
+import { bookFilters } from '@/components/shared/libraryFilters';
 import { ColoringStatusChips } from './ColoringStatusChips';
 import { ColoringBookGrid } from './ColoringBookGrid';
 import { ColoringControlsRow, ColoringFilterPanel } from './ColoringFilterStrip';
@@ -43,7 +45,9 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
     totalPages,
   } = useColoringList({ userId });
   const compact = useCompactLibrary();
-  const { filters, viewType } = useColoringFilters();
+  const context = useColoringFilters();
+  const { filters, viewType } = context;
+  const chips = bookFilters(context);
   const { clearActiveFilters, updatePage, updatePageSize, updateSort } = useColoringFilterHelpers();
   // Dismiss splash on mount; coloring list still uses in-app loading UI.
   useAppReady();
@@ -94,21 +98,16 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
           <LibraryStatusPosition>
             <ColoringStatusChips userId={userId} />
           </LibraryStatusPosition>
-          {compact &&
-            (getColoringFilterPanelCount(filters) > 0 || filters.selectedStatuses.length > 0) && (
-              <div className="preview-filter-summary flex items-center justify-between text-sm">
-                <span>
-                  {totalItems} {totalItems === 1 ? 'book' : 'books'}
-                </span>
-                <button
-                  type="button"
-                  className="min-h-11 underline underline-offset-4"
-                  onClick={() => clearActiveFilters()}
-                >
-                  Clear filters
-                </button>
-              </div>
-            )}
+          {chips.length > 0 && (
+            <ResultsSummaryBar
+              item="book"
+              totalItems={totalItems}
+              isLoading={isLoading}
+              showCount={!isError || books.length > 0}
+              filters={chips}
+              onClearAll={clearActiveFilters}
+            />
+          )}
           {isError && books.length === 0 ? (
             <div
               className="border-border/60 border-y px-6 py-12 text-center"

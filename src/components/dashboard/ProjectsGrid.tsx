@@ -339,7 +339,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         dividers={dividerConfig.dividers}
         fullWidthClassName={compact ? 'col-span-full' : 'col-span-full my-4'}
         renderProject={project => (
-          <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+          <LibraryRow grid key={project.id} item={{ kind: 'kit', data: project }}>
             <ProjectGridCard
               compactColumns={compact?.columns}
               compactSort={compact ? rowsSortField : undefined}

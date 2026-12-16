@@ -51,25 +51,27 @@ Avoid hardcoded gray/white surface classes unless an explicit implementation exc
 
 Use the same [tap, hold and swipe gestures](../../DESIGN.md#home-and-library-shortcuts) on mobile web and in the app. Swipe left to reveal the actions below, in order from left to right. More opens the same menu as a long press. Swiping alone never changes a record.
 
-| Item                                            | Visible shortcuts     |
-| ----------------------------------------------- | --------------------- |
-| Home, including pinned items and coloring pages | Log, Photo, More      |
-| Library kit in progress                         | Log, Photo, More      |
-| On hold                                         | Resume, Log, More     |
-| In stash                                        | Kit up, Start, More   |
-| Kitted                                          | Start, Edit, More     |
-| Wishlist                                        | Purchased, Edit, More |
-| Purchased                                       | Received, Edit, More  |
-| Completed                                       | Photo, Edit, More     |
-| Archived or destashed                           | Edit, More            |
-| Coloring book                                   | Pages, Status, More   |
+| Item                                            | Visible shortcuts   |
+| ----------------------------------------------- | ------------------- |
+| Home, including pinned items and coloring pages | Log, Photo, More    |
+| Library kit in progress                         | Log, Photo, More    |
+| On hold                                         | Resume, Log, More   |
+| In stash                                        | Kit up, Start, More |
+| Kitted                                          | Start, Edit         |
+| Wishlist                                        | Purchased, Edit     |
+| Purchased                                       | Received, Edit      |
+| Completed                                       | Photo, Edit         |
+| Archived or destashed                           | Edit                |
+| Coloring book                                   | Pages, Status, More |
 
-Keep Pause and Complete in More for active kits. A coloring book opens its pages. Log progress against a page.
+Show More on swipe only when the menu has actions beyond the first two. Keep Pause and Complete in More for active kits. A coloring book opens its pages. Log progress against a page.
 
 - Keep one row open at a time. Close it on a short swipe right, a tap outside, scrolling or Escape. Keep the title readable and the row height steady as actions appear.
 - Cancel a hold when the finger starts scrolling or swiping. Keep screen edges available for browser navigation in Library. Respect Reduce Motion.
-- Give full-width rows a visible More button with the item name in its accessible label. In compact Library Grid, show More on keyboard focus. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
+- Give full-width rows and every Library Grid card a visible More button with the item name in its accessible label. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
 - Keep reordering on the Home grip separate from swiping. Show a grip only when two or more pins can be reordered. Keep an open progress form intact when other pins change.
+
+On desktop, show an × on each selected Library status except All. On compact screens, keep the status picker beside Library and show removable status chips above the results. Show other applied filters by name beside the result count. Removing a chip keeps the search and all other selections. Offer Clear filters for multiple selections.
 
 ## Feedback notifications
 

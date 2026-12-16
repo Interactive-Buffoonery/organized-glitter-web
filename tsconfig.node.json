@@ -26,8 +26,6 @@
     "scripts/pwa-module-preloads.mjs",
     "server/local-build-server.js",
     "server/blog.js",
-    "server/google-photo.js",
-    "server/google-photo-node.js",
     "server/live-blog.js",
     "blog/src/lib/*.mjs",
     "api/send-feedback.js",

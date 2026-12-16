@@ -34,7 +34,3 @@ restore use their own structured inputs.
   and absent on Windows and the web. Multiple inputs use the web menu until
   the shell advertises `organizedGlitter.multiplePhotos`. The camera input
   bypasses the menu.
-- [Google Photos](google-photos.md) comes last for enabled beta accounts in
-  supported browsers. Color references append one selection at a time.
-  Progress batch import needs multi-item Google support. Desktop needs a
-  secure authorization return. Neither offers Google Photos yet.

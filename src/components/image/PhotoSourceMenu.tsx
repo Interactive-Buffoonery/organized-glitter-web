@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { notifyError } from '@/lib/notifications/notify';
 import { clipboardPhotos, readClipboardPhotos } from '@/utils/image/clipboardPhotos';
-import { GooglePhotosButton, type GooglePhotoBatch } from './GooglePhotosButton';
 
 type Props = {
   initiallyOpen?: boolean;
@@ -16,9 +15,6 @@ type Props = {
   children: ReactElement;
   disabled?: boolean;
   multiple?: boolean;
-  googleBatch?: GooglePhotoBatch;
-  googleCompression?: 'progress' | 'cover';
-  onGooglePhoto?: (file: File) => void;
 };
 
 export function PhotoSourceMenu({
@@ -27,9 +23,6 @@ export function PhotoSourceMenu({
   children,
   disabled,
   multiple,
-  googleBatch,
-  googleCompression,
-  onGooglePhoto,
 }: Props) {
   const [open, setOpen] = useState(initiallyOpen);
   const [reading, setReading] = useState(false);
@@ -106,48 +99,24 @@ export function PhotoSourceMenu({
       </Slot>
     );
 
-  function menu(google?: () => void) {
-    return (
-      <DropdownMenu
-        open={open && !disabled && !reading}
-        onOpenChange={next => setOpen(next && !pending.current)}
-      >
-        <DropdownMenuTrigger asChild disabled={disabled || reading} onPaste={paste}>
-          {children}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent collisionPadding={8} onPaste={paste}>
-          <DropdownMenuItem className="min-h-11" onSelect={chooseFile}>
-            Choose File
-          </DropdownMenuItem>
-          {typeof navigator.clipboard?.read === 'function' && (
-            <DropdownMenuItem className="min-h-11" onSelect={() => void read()}>
-              Paste from Clipboard
-            </DropdownMenuItem>
-          )}
-          {google && (
-            <DropdownMenuItem className="min-h-11" onSelect={google}>
-              Google Photos
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  }
-
-  if (desktop || (multiple && !onGooglePhoto && !googleBatch)) return menu();
   return (
-    <GooglePhotosButton
-      disabled={disabled || reading}
-      batch={googleBatch}
-      compression={googleCompression}
-      onPhoto={file => {
-        const input = inputRef.current;
-        if (!input || input.disabled || disabled || !input.isConnected) return;
-        if (onGooglePhoto) onGooglePhoto(file);
-        else deliver(input, [file]);
-      }}
+    <DropdownMenu
+      open={open && !disabled && !reading}
+      onOpenChange={next => setOpen(next && !pending.current)}
     >
-      {menu}
-    </GooglePhotosButton>
+      <DropdownMenuTrigger asChild disabled={disabled || reading} onPaste={paste}>
+        {children}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent collisionPadding={8} onPaste={paste}>
+        <DropdownMenuItem className="min-h-11" onSelect={chooseFile}>
+          Choose File
+        </DropdownMenuItem>
+        {typeof navigator.clipboard?.read === 'function' && (
+          <DropdownMenuItem className="min-h-11" onSelect={() => void read()}>
+            Paste from Clipboard
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

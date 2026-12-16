@@ -23,12 +23,9 @@ for (const file of ['handler.js', 'posthog.js']) {
   cpSync(resolve(root, 'spacefast', file), resolve(output, 'spacefast', file));
 }
 mkdirSync(resolve(output, 'server'), { recursive: true });
-for (const file of ['app-route-policy.js', 'deployment-config.js', 'blog.js', 'google-photo.js']) {
+for (const file of ['app-route-policy.js', 'deployment-config.js', 'blog.js']) {
   cpSync(resolve(root, 'server', file), resolve(output, 'server', file));
 }
-const featuresFile = resolve(output, 'features.json');
-const googlePhotosEnabled =
-  existsSync(featuresFile) && JSON.parse(readFileSync(featuresFile, 'utf8')).googlePhotos === true;
 const blogConfig = resolve(output, 'blog-config.json');
 const blog = existsSync(blogConfig) ? JSON.parse(readFileSync(blogConfig, 'utf8')) : {};
 const liveModule = resolve(output, 'server/live-blog.js');
@@ -91,6 +88,6 @@ for (const name of [
 }
 writeFileSync(
   resolve(output, 'spacefast/app-pages.js'),
-  `export const GOOGLE_PHOTOS_ENABLED = ${googlePhotosEnabled};\nexport const BLOG_CONFIG = ${JSON.stringify(blog)};\nexport const APP_SHELL_HTML = ${JSON.stringify(shell)};\nexport const LANDING_HTML = ${JSON.stringify(landing)};\nexport const NOT_FOUND_HTML = ${JSON.stringify(notFound)};\nexport const HTML_SECURITY_HEADERS = ${JSON.stringify(securityHeaders)};\n`
+  `export const BLOG_CONFIG = ${JSON.stringify(blog)};\nexport const APP_SHELL_HTML = ${JSON.stringify(shell)};\nexport const LANDING_HTML = ${JSON.stringify(landing)};\nexport const NOT_FOUND_HTML = ${JSON.stringify(notFound)};\nexport const HTML_SECURITY_HEADERS = ${JSON.stringify(securityHeaders)};\n`
 );
 cpSync(resolve(root, 'spacefast/sf.jsonc'), resolve(output, 'sf.jsonc'));

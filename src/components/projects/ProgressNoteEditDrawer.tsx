@@ -187,12 +187,7 @@ export function ProgressNoteEditDrawer({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium">Photo</span>
-              <PhotoSourceMenu
-                inputRef={fileInput}
-                disabled={disabled}
-                googleCompression="progress"
-                onGooglePhoto={form.previewPhoto}
-              >
+              <PhotoSourceMenu inputRef={fileInput} disabled={disabled}>
                 <Button type="button" variant="ghost" disabled={disabled}>
                   {imageFile || note.imageUrl ? 'Change photo' : 'Add photo'}
                 </Button>

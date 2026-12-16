@@ -2,14 +2,13 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { searchForWorkspaceRoot } from 'vite';
-import { googlePhotosClientId, isBetaSite } from './src/lib/betaSite';
+import { isBetaSite } from './src/lib/betaSite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { previewOverrides } from './scripts/e2e-targets.mjs';
-import { serveGooglePhoto } from './server/google-photo-node.js';
 import { buildContentSecurityPolicy, configuredOrigin } from './server/deployment-config.js';
 import { injectAppIconLinks } from './scripts/app-icon-links.mjs';
 import { ensureStartupScriptsBeforeAppModules } from './scripts/ensure-startup-script-order.mjs';
@@ -92,16 +91,12 @@ function deploymentOutput(env: Record<string, string>, betaSite: boolean): Plugi
     },
     writeBundle(options) {
       const directory = options.dir || 'dist';
-      writeFileSync(
-        path.join(directory, 'features.json'),
-        JSON.stringify({ googlePhotos: !!googlePhotosClientId(env) })
-      );
       const headers = readFileSync(path.join(directory, '_headers'), 'utf8');
       writeFileSync(
         path.join(directory, '_headers'),
         headers.replace(
           /Content-Security-Policy: [^\n]+/,
-          `Content-Security-Policy: ${buildContentSecurityPolicy(env, !!googlePhotosClientId(env))}`
+          `Content-Security-Policy: ${buildContentSecurityPolicy(env)}`
         )
       );
       for (const name of ['robots.txt', 'sitemap.xml']) {
@@ -166,14 +161,6 @@ export default defineConfig(({ mode }) => {
       ),
     },
     plugins: [
-      {
-        name: 'google-photo',
-        configureServer(server) {
-          if (googlePhotosClientId(env)) {
-            server.middlewares.use('/api/google-photo', serveGooglePhoto);
-          }
-        },
-      },
       staticPages(),
       deploymentOutput(env, betaSite),
       { name: 'og-app-icon-links', transformIndexHtml: injectAppIconLinks },

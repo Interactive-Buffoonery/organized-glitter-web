@@ -19,7 +19,6 @@ interface ImageUploadProps {
   compressionProgress: CompressionProgress | null;
   disabled: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onGooglePhoto?: (file: File) => void;
   onClearImage: () => void;
   onCropImage?: () => void;
   error?: string; // Added error prop
@@ -48,7 +47,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   compressionProgress,
   disabled,
   onChange,
-  onGooglePhoto,
   onClearImage,
   onCropImage,
   error,
@@ -90,13 +88,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {/* Show upload button only when no image is selected */}
       {!imageFile && (
         <div className="mt-1.5">
-          <PhotoSourceMenu
-            initiallyOpen={openOnEntry}
-            inputRef={inputRef}
-            disabled={disabled}
-            googleCompression="progress"
-            onGooglePhoto={onGooglePhoto}
-          >
+          <PhotoSourceMenu initiallyOpen={openOnEntry} inputRef={inputRef} disabled={disabled}>
             <Button
               type="button"
               disabled={disabled}

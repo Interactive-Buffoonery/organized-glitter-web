@@ -87,7 +87,6 @@ const NoteEditor = ({
     handleDateChange,
     handleContentChange,
     handleClearImage,
-    previewPhoto,
     handleOpenCropDialog,
     handleCropComplete,
     handleUseOriginalImage,
@@ -175,7 +174,6 @@ const NoteEditor = ({
         imageFile={imageFile}
         statusText={imageAnnouncement}
         onChange={handleImageChange}
-        onGooglePhoto={previewPhoto}
         onClearImage={handleClearImage}
         isCompressing={isCompressing}
         compressionProgress={compressionProgress}
@@ -247,7 +245,6 @@ const NoteEditor = ({
             imageFile={imageFile}
             statusText={imageAnnouncement}
             onChange={handleImageChange}
-            onGooglePhoto={previewPhoto}
             onClearImage={handleClearImage}
             onCropImage={handleOpenCropDialog}
             isCompressing={isCompressing}
@@ -266,12 +263,7 @@ const NoteEditor = ({
           disabled={areInputsDisabled}
         />
         <div className="border-border/60 mt-3 flex flex-wrap items-center gap-2 border-t pt-2">
-          <PhotoSourceMenu
-            inputRef={fileInputRef}
-            disabled={areInputsDisabled}
-            googleCompression="progress"
-            onGooglePhoto={previewPhoto}
-          >
+          <PhotoSourceMenu inputRef={fileInputRef} disabled={areInputsDisabled}>
             <Button
               type="button"
               variant="ghost"

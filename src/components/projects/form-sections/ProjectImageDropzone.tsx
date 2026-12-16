@@ -8,7 +8,6 @@ import { dispatchSyntheticChange } from './dispatchSyntheticChange';
 
 interface ProjectImageDropzoneProps {
   imageUrl?: string;
-  onPhoto: (file: File) => void;
   isUploading: boolean;
   cropDisabled?: boolean;
   uploadError?: string | null;
@@ -20,7 +19,6 @@ interface ProjectImageDropzoneProps {
 
 export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
   imageUrl,
-  onPhoto,
   isUploading,
   cropDisabled,
   uploadError,
@@ -59,12 +57,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
           />
 
           <div className="absolute top-3 right-3 flex gap-2">
-            <PhotoSourceMenu
-              googleCompression="cover"
-              inputRef={inputRef}
-              disabled={isUploading || cropDisabled}
-              onGooglePhoto={onPhoto}
-            >
+            <PhotoSourceMenu inputRef={inputRef} disabled={isUploading || cropDisabled}>
               <Button
                 type="button"
                 variant="glass"
@@ -122,7 +115,6 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
         <CoverDropzone
           id="project-image-trigger"
           inputRef={inputRef}
-          onGooglePhoto={onPhoto}
           onFile={handleFile}
           disabled={isUploading || cropDisabled}
           compactOnMobile

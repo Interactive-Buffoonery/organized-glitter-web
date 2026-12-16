@@ -5,13 +5,3 @@ export function isBetaSite(environment: string | undefined, url: string | undefi
       url === 'https://beta.organizedglitter.app')
   );
 }
-
-export function googlePhotosClientId(env: Record<string, string | undefined>) {
-  if (
-    env.VITE_GOOGLE_PHOTOS_ENABLED !== 'true' ||
-    !isBetaSite(env.VITE_DEPLOYMENT_ENVIRONMENT, env.VITE_APP_URL)
-  ) {
-    return '';
-  }
-  return env.VITE_GOOGLE_PHOTOS_CLIENT_ID?.trim() ?? '';
-}

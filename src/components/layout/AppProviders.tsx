@@ -6,7 +6,6 @@ import { Toaster } from '@/components/ui/sonner';
 
 import { DeletionBootstrap } from '@/components/accountDeletion/DeletionBootstrap';
 import { AuthProvider } from '@/contexts/AuthContext';
-import { GooglePhotosProvider } from '@/contexts/GooglePhotosProvider';
 import { PrivateFileTokenProvider } from '@/contexts/PrivateFileTokenContext';
 import { MetadataProvider } from '@/contexts/MetadataContext';
 import FeedbackDialogProvider from '@/components/FeedbackDialogProvider';
@@ -54,7 +53,7 @@ const AppProviderContents: React.FC = () => {
               <MetadataProvider>
                 <FeedbackDialogProvider />
                 <TooltipProvider>
-                  <GooglePhotosProvider>{children}</GooglePhotosProvider>
+                  {children}
                   <Toaster />
                   <UpdateToast buildId={__APP_BUILD_ID__} />
                 </TooltipProvider>

@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils';
 interface CoverDropzoneProps {
   id?: string;
   inputRef: RefObject<HTMLInputElement | null>;
-  onGooglePhoto?: (file: File) => void;
   onFile: (file: File) => void;
   disabled?: boolean;
   compactOnMobile?: boolean;
@@ -17,7 +16,6 @@ interface CoverDropzoneProps {
 export function CoverDropzone({
   id,
   inputRef,
-  onGooglePhoto,
   onFile,
   disabled = false,
   compactOnMobile = false,
@@ -44,12 +42,7 @@ export function CoverDropzone({
   };
 
   return (
-    <PhotoSourceMenu
-      googleCompression="cover"
-      inputRef={inputRef}
-      disabled={disabled}
-      onGooglePhoto={onGooglePhoto}
-    >
+    <PhotoSourceMenu inputRef={inputRef} disabled={disabled}>
       <button
         type="button"
         id={id}

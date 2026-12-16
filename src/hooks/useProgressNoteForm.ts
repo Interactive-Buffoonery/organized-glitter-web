@@ -217,15 +217,13 @@ export const useProgressNoteForm = ({
     setErrors((prev: ProgressNoteFormErrors) => ({ ...prev, image: undefined, form: undefined }));
   }, []);
 
-  const previewPhoto = useCallback((file: File) => {
-    setImageAnnouncement(null);
-    setCropFile(file);
-    setIsCropDialogOpen(true);
-  }, []);
-
   const handleOpenCropDialog = useCallback(() => {
-    if (imageFile) previewPhoto(imageFile);
-  }, [imageFile, previewPhoto]);
+    if (!imageFile) return;
+
+    setImageAnnouncement(null);
+    setCropFile(imageFile);
+    setIsCropDialogOpen(true);
+  }, [imageFile]);
 
   const handleCropComplete = useCallback((file: File) => {
     setImageFile(file);
@@ -274,7 +272,6 @@ export const useProgressNoteForm = ({
     handleDateChange,
     handleContentChange,
     handleClearImage,
-    previewPhoto,
     handleOpenCropDialog,
     handleCropComplete,
     handleUseOriginalImage,

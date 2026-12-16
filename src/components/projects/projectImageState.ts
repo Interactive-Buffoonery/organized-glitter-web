@@ -5,9 +5,7 @@ export type ImageChange =
   | { type: 'remove'; archive: boolean };
 
 export type CropDialogState =
-  | { phase: 'closed' }
-  | { phase: 'loading'; id: number }
-  | { phase: 'open'; file: File; replacement?: boolean };
+  { phase: 'closed' } | { phase: 'loading'; id: number } | { phase: 'open'; file: File };
 
 export type ProjectImageState = {
   change: ImageChange;
@@ -30,7 +28,7 @@ type ImageEvent =
   | { type: 'load-crop' }
   | { type: 'loaded-crop'; id: number; file: File }
   | { type: 'crop-failed'; id: number }
-  | { type: 'open-crop'; file: File; replacement?: boolean }
+  | { type: 'open-crop'; file: File }
   | { type: 'close-crop' }
   | { type: 'apply'; file: File }
   | { type: 'source-changed'; change: ImageChange };
@@ -74,10 +72,7 @@ export function transitionProjectImage(
         ? { ...state, crop: { phase: 'closed' } }
         : state;
     case 'open-crop':
-      return {
-        ...state,
-        crop: { phase: 'open', file: event.file, replacement: event.replacement },
-      };
+      return { ...state, crop: { phase: 'open', file: event.file } };
     case 'close-crop':
       return { ...state, crop: { phase: 'closed' } };
     case 'apply':
@@ -86,10 +81,7 @@ export function transitionProjectImage(
         change: {
           type: 'replace',
           file: event.file,
-          archive:
-            state.change.type === 'keep'
-              ? state.crop.phase === 'open' && !!state.crop.replacement
-              : state.change.archive,
+          archive: state.change.type !== 'keep' && state.change.archive,
         },
         crop: { phase: 'open', file: event.file },
       };

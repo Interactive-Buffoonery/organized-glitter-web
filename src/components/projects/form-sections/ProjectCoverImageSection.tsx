@@ -12,7 +12,6 @@ interface ProjectCoverImageSectionProps {
   selectedFileName?: string;
   cropFile: File | null;
   isCropDialogOpen: boolean;
-  onPhoto: (file: File) => void;
   onImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onImageRemove: (event: React.MouseEvent<HTMLElement>) => void;
   onCropImage: () => void;
@@ -29,7 +28,6 @@ export const ProjectCoverImageSection = ({
   selectedFileName,
   cropFile,
   isCropDialogOpen,
-  onPhoto,
   onImageChange,
   onImageRemove,
   onCropImage,
@@ -39,7 +37,6 @@ export const ProjectCoverImageSection = ({
 }: ProjectCoverImageSectionProps) => (
   <Section label="Cover" flush="lg">
     <ProjectImageDropzone
-      onPhoto={onPhoto}
       imageUrl={imageUrl}
       isUploading={isUploading}
       cropDisabled={cropDisabled}

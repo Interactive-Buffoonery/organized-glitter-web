@@ -11,7 +11,7 @@ import { invalidatePageProgressNotes } from '@/hooks/mutations/coloring/useColor
 import { invalidateProjectDetailAndProgressNotes } from '@/hooks/mutations/projectCache';
 import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import { getCurrentDateInUserTimezone, toUserDateString } from '@/utils/date/timezoneUtils';
+import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { formatFileSize } from '@/utils/image/imageCompression';
 import { batchMiB, batchLimit, preparePhotos, type Journal, type Photo } from './importPhotos';
 import { savePhotos } from './savePhotos';
@@ -73,7 +73,7 @@ function Review({
   const overBudget = bytes > batchMiB * 1024 ** 2;
   const update = (id: string, patch: Partial<Photo>) =>
     setPhotos(current => current.map(p => (p.id === id ? { ...p, ...patch } : p)));
-  const choose = async (files: File[], googleSkipped?: string[]) => {
+  const choose = async (files: File[]) => {
     setSkipped([]);
     setError('');
     if (files.length > batchLimit) {
@@ -88,15 +88,11 @@ function Review({
       new Set(notes.map(n => n.id)),
       getCurrentDateInUserTimezone(timezone),
       job.signal,
-      count => setPreparing(`Preparing ${count} of ${files.length}…`),
-      googleSkipped
-        ? file =>
-            file.lastModified ? toUserDateString(new Date(file.lastModified), timezone) : null
-        : undefined
+      count => setPreparing(`Preparing ${count} of ${files.length}…`)
     );
     if (job.signal.aborted) return;
     setPhotos(result.photos);
-    setSkipped([...(googleSkipped ?? []), ...result.skipped]);
+    setSkipped(result.skipped);
     setPreparing('');
   };
 
@@ -147,14 +143,7 @@ function Review({
               We use the date each photo was taken if it’s available. Otherwise, we use today’s
               date. You can change the dates and add notes before saving.
             </p>
-            <PhotoSourceMenu
-              inputRef={inputRef}
-              multiple
-              googleBatch={{
-                limit: batchLimit,
-                onPhotos: (files, failures) => void choose(files, failures),
-              }}
-            >
+            <PhotoSourceMenu inputRef={inputRef} multiple>
               <Button type="button">Choose progress photos</Button>
             </PhotoSourceMenu>
             <input

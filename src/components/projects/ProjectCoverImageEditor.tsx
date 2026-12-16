@@ -110,11 +110,7 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
 
   return (
     <>
-      <PhotoSourceMenu
-        googleCompression={isAlbum ? undefined : 'cover'}
-        inputRef={fileInputRef}
-        disabled={isSubmitting}
-      >
+      <PhotoSourceMenu inputRef={fileInputRef} disabled={isSubmitting}>
         {isAlbum ? (
           <button
             type="button"

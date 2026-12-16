@@ -62,11 +62,7 @@ export function ColoringBookCoverPanel({
                 </Button>
               </div>
             </div>
-            <PhotoSourceMenu
-              googleCompression="cover"
-              inputRef={inputRef}
-              disabled={isSubmitting || cropLoading}
-            >
+            <PhotoSourceMenu inputRef={inputRef} disabled={isSubmitting || cropLoading}>
               <Button
                 type="button"
                 variant="glass"

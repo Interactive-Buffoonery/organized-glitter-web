@@ -1,5 +1,4 @@
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
-import { sanitizeAnalyticsPath } from '@/utils/analytics/sanitizePath';
 import { logger } from '@/utils/logger';
 
 /**
@@ -31,9 +30,6 @@ function isBackendUrl(value: string): boolean {
 export function withoutFileToken(rawUrl: string): string {
   try {
     const url = new URL(rawUrl);
-    if (url.origin === 'https://photospicker.googleapis.com') {
-      return url.origin + sanitizeAnalyticsPath(url.pathname);
-    }
     url.searchParams.delete('token');
     return url.toString();
   } catch {

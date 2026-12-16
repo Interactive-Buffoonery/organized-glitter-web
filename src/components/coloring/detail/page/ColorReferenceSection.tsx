@@ -352,7 +352,6 @@ function ColorReferenceEditor({
           <div className="flex flex-wrap gap-2">
             <PhotoSourceMenu
               inputRef={libraryInput}
-              onGooglePhoto={file => void chooseFiles([file])}
               disabled={preparing || save.isPending || uploadNeedsRetry}
               multiple
             >

@@ -1,4 +1,3 @@
-import { googlePhotosClientId } from '@/lib/betaSite';
 import { getContactEmail, getSupportMailto } from '@/lib/contactConfig';
 
 /** Privacy policy shared by the app route and the static privacy.html. */
@@ -18,30 +17,6 @@ export function PrivacyPolicy() {
             protecting your privacy. This policy explains what data the app handles and how.
           </p>
         </section>
-
-        {!!googlePhotosClientId(import.meta.env) && (
-          <section className="mb-10">
-            <h2 className="text-foreground mb-3 text-xl font-semibold">Google Photos</h2>
-            <p className="text-foreground/90 leading-relaxed">
-              When you connect Google Photos, we use your Google email to show which account is
-              connected. Your email and temporary access token stay in memory for this session. Our
-              server uses the token to retrieve the photo you select for preview. We don’t keep the
-              access token or Google photo link. Saving or sending a photo creates a copy in
-              Organized Glitter. Changes to the copy don’t affect the original in Google Photos. You
-              can also revoke access in your Google Account. Revoking access does not delete copies
-              you already saved. Disconnecting in Settings clears the local connection and hides
-              Google Photos in this browser. It leaves your Google permissions in place. Our use of
-              Google Photos data follows the{' '}
-              <a
-                className="text-link underline"
-                href="https://developers.google.com/terms/api-services-user-data-policy"
-              >
-                Google API Services User Data Policy
-              </a>
-              , including its Limited Use requirements.
-            </p>
-          </section>
-        )}
 
         <section className="mb-10">
           <h2 className="text-foreground mb-3 text-xl font-semibold">Data We Do Not Collect</h2>

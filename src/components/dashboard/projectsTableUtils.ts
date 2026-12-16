@@ -97,3 +97,25 @@ export const getLifecycleDate = (
       return firstAvailable([purchased, added], month);
   }
 };
+
+export function getSortDate(project: ProjectType, field?: DashboardValidSortField) {
+  switch (field) {
+    case 'date_purchased':
+      return { label: 'Purchased', date: project.datePurchased };
+    case 'date_received':
+      return { label: 'Received', date: project.dateReceived };
+    case 'date_started':
+      return { label: 'Started', date: project.dateStarted };
+    case 'date_finished':
+      return { label: 'Finished', date: project.dateCompleted };
+  }
+}
+
+export function getListDate(
+  project: ProjectType,
+  field: DashboardValidSortField | undefined,
+  month: 'numeric' | 'short'
+) {
+  const milestone = getSortDate(project, field);
+  return milestone ? firstAvailable([milestone], month) : null;
+}

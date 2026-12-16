@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { formatLibraryDate, formatKitCardDate } from '@/components/shared/libraryPresentation';
+import { getSortDate } from './projectsTableUtils';
 import { KitDetails } from './KitDetails';
 import ProjectThumbnail from './ProjectThumbnail';
 
@@ -11,22 +12,9 @@ interface ProjectGridCardProps {
   onClick?: () => void;
   onNavigate?: (projectId: string) => void;
   compactColumns?: number;
-  compactSort?: DashboardValidSortField;
+  sortField?: DashboardValidSortField;
   skipImageLoading?: boolean;
   isRecentlyEdited?: boolean;
-}
-
-function getSortDate(project: ProjectType, field: DashboardValidSortField) {
-  switch (field) {
-    case 'date_purchased':
-      return project.datePurchased;
-    case 'date_received':
-      return project.dateReceived;
-    case 'date_started':
-      return project.dateStarted;
-    case 'date_finished':
-      return project.dateCompleted;
-  }
 }
 
 const ProjectGridCardComponent = ({
@@ -34,7 +22,7 @@ const ProjectGridCardComponent = ({
   onClick,
   onNavigate,
   compactColumns,
-  compactSort,
+  sortField,
   skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectGridCardProps) => {
@@ -48,7 +36,7 @@ const ProjectGridCardComponent = ({
   }, [onClick, onNavigate, project.id]);
 
   const cardDate = formatKitCardDate(project);
-  const sortDate = compactSort && getSortDate(project, compactSort);
+  const sortDate = getSortDate(project, sortField);
 
   return (
     <button
@@ -86,10 +74,10 @@ const ProjectGridCardComponent = ({
           <div className="flex items-start">
             <h3
               className={cn(
-                'group-hover:text-link min-h-[2lh] leading-tight font-semibold transition-colors duration-200',
+                'group-hover:text-link leading-tight font-semibold transition-colors duration-200',
                 compactColumns
-                  ? 'line-clamp-2 text-[13px] wrap-anywhere @max-[90px]:text-xs'
-                  : 'line-clamp-2 text-sm'
+                  ? 'line-clamp-2 min-h-[2lh] text-[13px] wrap-anywhere @max-[90px]:text-xs'
+                  : 'line-clamp-2 text-[15px]'
               )}
             >
               {project.title}
@@ -99,13 +87,14 @@ const ProjectGridCardComponent = ({
           {(!compactColumns || compactColumns <= 2) && project.company && (
             <p className="text-muted-foreground truncate text-xs">{project.company}</p>
           )}
-          {sortDate && (
+          {sortDate?.date && (
             <p className="text-muted-foreground text-xs wrap-anywhere">
-              {formatLibraryDate(sortDate)}
+              <span className="sr-only">{sortDate.label} </span>
+              {formatLibraryDate(sortDate.date)}
             </p>
           )}
-          {cardDate && (
-            <p className={compactColumns ? 'sr-only' : 'text-muted-foreground text-xs'}>
+          {!sortDate?.date && cardDate && (
+            <p className="sr-only">
               {cardDate.label} <span className="whitespace-nowrap">{cardDate.date}</span>
             </p>
           )}

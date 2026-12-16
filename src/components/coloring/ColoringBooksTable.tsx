@@ -1,9 +1,10 @@
+import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
 import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -143,9 +144,7 @@ function ColoringBooksTableComponent({
                           className="size-full object-cover"
                         />
                       ) : (
-                        <span className="flex size-full items-center justify-center">
-                          <BookOpen className="text-muted-foreground/60 size-4" aria-hidden />
-                        </span>
+                        <LibraryArtworkPlaceholder kind="book" />
                       )}
                     </Link>
                   </TableCell>

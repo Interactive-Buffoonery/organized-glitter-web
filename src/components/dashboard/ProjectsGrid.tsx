@@ -342,7 +342,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           <LibraryRow grid key={project.id} item={{ kind: 'kit', data: project }}>
             <ProjectGridCard
               compactColumns={compact?.columns}
-              compactSort={compact ? rowsSortField : undefined}
+              sortField={rowsSortField}
               project={project}
               onNavigate={handleProjectNavigate}
               isRecentlyEdited={project.id === recentlyEditedProjectId}

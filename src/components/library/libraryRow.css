@@ -8,6 +8,9 @@
 .library-face {
   --art-width: clamp(3.25rem, 18vw, 6rem);
 }
+.library-face[data-kind='kit']:has(a) {
+  --art-width: 72px;
+}
 .library-face :is(a, button) {
   padding-right: 2.25rem;
 }

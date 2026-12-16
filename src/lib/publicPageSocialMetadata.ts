@@ -2,7 +2,7 @@ import { publicUrl } from '@/lib/publicUrl';
 
 const SOCIAL_IMAGE_URL = publicUrl('/images/social-preview-2026-12-16.jpg');
 const SOCIAL_IMAGE_ALT =
-  'Track your coloring books and diamond art with Organized Glitter. Library and phone views alongside a colored portrait and a diamond painting in progress.';
+  'Track your coloring books and diamond art with Organized Glitter. The diamond art library on desktop and a coloring book on a phone.';
 
 export function publicPageSocialMetadata(title: string, description: string, url: string) {
   return {

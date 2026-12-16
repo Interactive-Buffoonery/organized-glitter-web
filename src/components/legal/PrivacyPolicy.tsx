@@ -4,7 +4,8 @@ import { getSupportMailto } from '@/lib/contactConfig';
 /** Privacy policy shared by the app route and the static privacy.html. */
 export function PrivacyPolicy() {
   const underageReportHref = getSupportMailto('Underage account report') || '#privacy-contact';
-  const contactHref = getSupportMailto() || '/contact';
+  const contactHref =
+    getSupportMailto() || (import.meta.env.OG_BLOG_ENABLED === 'true' ? '/contact' : null);
   return (
     <div className="relative z-10 px-4 pt-6 pb-16 md:pt-10 md:pb-24">
       <div className="mx-auto max-w-2xl">
@@ -236,9 +237,13 @@ export function PrivacyPolicy() {
             <p>
               If you have questions about your privacy or how Organized Glitter handles your
               information, please{' '}
-              <a href={contactHref} className="text-link underline underline-offset-4">
-                get in touch
-              </a>
+              {contactHref ? (
+                <a href={contactHref} className="text-link underline underline-offset-4">
+                  get in touch
+                </a>
+              ) : (
+                'contact your administrator'
+              )}
               .
             </p>
           </section>

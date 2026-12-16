@@ -151,8 +151,13 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   if (isProduction && !env.VITE_POCKETBASE_URL)
     throw new Error('VITE_POCKETBASE_URL is required for production builds');
 
-  const features =
-    betaSite && command === 'build' ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY) : [];
+  const privateApp = mode === 'capacitor' && env.VITE_APP_VERSION === 'capacitor-dev';
+  const requested = (env.OG_CAPACITOR_KIT_FEATURES ?? '').split(',');
+  const features = privateApp
+    ? ['og-kit-details', 'og-kit-time'].filter(key => requested.includes(key))
+    : betaSite && command === 'build'
+      ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY)
+      : [];
   if (betaSite && command === 'build') console.info('Enabled beta features', features);
 
   const resolvedBuildIdFromEnv =

@@ -476,7 +476,7 @@ export function StatsDatumList({
   );
 }
 
-export function StatsDisclosure({ title, children }: { title: string; children: ReactNode }) {
+export function StatsDisclosure({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <details className="group border-border border-t">
       <summary

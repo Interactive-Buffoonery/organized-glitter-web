@@ -437,6 +437,8 @@ export const queryKeys = {
 
   // Stats and analytics keys
   stats: {
+    kitReport: (userId: string, report: string, zone: string) =>
+      [...queryKeys.stats.all, 'kitReport', createUserKeyHash(userId), report, zone] as const,
     all: ['stats'] as const,
     overview: (userId: string) =>
       [...queryKeys.stats.all, 'overview', createUserKeyHash(userId)] as const,

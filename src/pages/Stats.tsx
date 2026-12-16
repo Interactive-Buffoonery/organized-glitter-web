@@ -1,3 +1,6 @@
+import { KitReportView } from '@/components/stats/KitReportView';
+import { betaFeature } from '@/lib/releaseFeatures';
+import type { KitReport } from '@/utils/kitReports';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import {
@@ -752,24 +755,57 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
 
   const byYear = <YearlyTotals yearly={yearly} show={show} />;
 
-  return (
-    <>
-      <div className="mb-[18px] flex items-center justify-between gap-3 max-[575px]:mb-2.5">
+  const reports: ('Completed' | KitReport)[] = ['Completed'];
+  if (show.diamond && betaFeature('og-kit-details')) reports.push('Spending');
+  if (show.diamond && betaFeature('og-kit-time')) reports.push('Time logged');
+  const [selected, setReport] = useState<KitReport | 'Completed'>('Completed');
+  const report = reports.includes(selected) ? selected : 'Completed';
+  if (report !== selected) setReport(report);
+  const restoreFocus = useRef(false);
+  const header = (extraYears: number[]) => (
+    <div className="mb-[18px] flex items-center justify-between gap-3 max-[575px]:mb-2.5">
+      {reports.length === 1 ? (
         <h2 className={HEADING}>Completed</h2>
+      ) : (
         <StatsSelect
-          ref={periodSelect}
-          label="Completion period"
-          value={String(period)}
-          options={[
-            ...yearly.periodYears.map(entryYear => ({
+          label="Stats report"
+          className={cn(HEADING, 'pl-0 text-left')}
+          value={report}
+          options={reports.map(value => ({ label: value, value }))}
+          ref={element => {
+            if (element && restoreFocus.current) {
+              element.focus({ preventScroll: true });
+              restoreFocus.current = false;
+            }
+          }}
+          onValueChange={value => {
+            restoreFocus.current = true;
+            setReport(value);
+          }}
+        />
+      )}
+      <StatsSelect
+        ref={periodSelect}
+        label={report === 'Completed' ? 'Completion period' : 'Report period'}
+        value={String(period)}
+        options={[
+          ...Array.from(new Set([...yearly.periodYears, ...extraYears]))
+            .sort((a, b) => b - a)
+            .map(entryYear => ({
               value: String(entryYear),
               label: String(entryYear),
             })),
-            { value: 'all', label: 'All time' },
-          ]}
-          onValueChange={value => changePeriod(value === 'all' ? 'all' : Number(value))}
-        />
-      </div>
+          { value: 'all', label: 'All time' },
+        ]}
+        onValueChange={value => changePeriod(value === 'all' ? 'all' : Number(value))}
+      />
+    </div>
+  );
+  if (report !== 'Completed')
+    return <KitReportView key={report} report={report} period={period} header={header} />;
+  return (
+    <>
+      {header([])}
       {!chart.isError && (
         <StatsLegend counts={chart.totals} show={show} isLoading={chart.isLoading} />
       )}
@@ -805,6 +841,7 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
       ) : (
         <section className={SECTION_RULE}>{byYear}</section>
       )}
+      <LibraryDetails collection={false} show={show} currentYear={currentYear} />
     </>
   );
 }
@@ -880,12 +917,11 @@ export default function Stats() {
           />
         ) : (
           <>
-            {view === 'Year' && <CompletionHistory show={show} today={today} />}
-            <LibraryDetails
-              collection={view === 'Collection'}
-              show={show}
-              currentYear={currentYear}
-            />
+            {view === 'Year' ? (
+              <CompletionHistory show={show} today={today} />
+            ) : (
+              <LibraryDetails collection show={show} currentYear={currentYear} />
+            )}
           </>
         )}
       </div>

@@ -415,6 +415,13 @@ Missing configuration, timeout or evaluation failure leaves features off.
 | `og-spare-drills`    | Reserved for spare drills                 |
 | `og-custom-colors`   | Reserved for custom colors                |
 
+For private iPhone and iPad builds, set
+`OG_CAPACITOR_KIT_FEATURES=og-kit-details,og-kit-time` when bundling Glitter Dev.
+Either key can be used alone. Each key enables its kit fields and its Stats
+report together. Both default to off. Only the `capacitor-dev` build running
+at `capacitor://localhost` accepts these keys. The sample app and public
+website ignore this setting.
+
 1. Apply and verify the required PocketBase migrations and hooks separately.
    Both sites use the same records. Flags control the web interface only.
 2. Enable the desired flag, rebuild and deploy beta. Check the enabled keys

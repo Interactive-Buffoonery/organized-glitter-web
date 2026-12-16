@@ -1,6 +1,6 @@
 # App icon
 
-The approved icon is Sarah's supplied 2048px PNG: hand-drawn pink and lilac
+The approved icon is Sarah's supplied 2000px PNG: hand-drawn pink and lilac
 squares, a white center square, and a raspberry diamond on navy.
 
 - Preserve the supplied artwork, highlights, spacing, and colors. Do not redraw
@@ -13,7 +13,7 @@ squares, a white center square, and a raspberry diamond on navy.
 
 ## Source and regeneration
 
-[app-icon-source.png](../icons/app-icon-source.png) is the unchanged 2048px
+[app-icon-source.png](../icons/app-icon-source.png) is the unchanged 2000px
 master supplied by Sarah. app-icon.html (historical reference outside this extraction) previews it.
 The renderer trims seven pixels from every edge to remove a gray fringe at the
 top and right while keeping the crop square. It then resizes the artwork,

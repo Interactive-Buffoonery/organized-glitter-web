@@ -71,7 +71,9 @@ Show More on swipe only when the menu has actions beyond the first two. Keep Pau
 - Give full-width rows and every Library Grid card a visible More button with the item name in its accessible label. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
 - Keep reordering on the Home grip separate from swiping. Show a grip only when two or more pins can be reordered. Keep an open progress form intact when other pins change.
 
-In Library Grid and List, show kit status as colored text on the left. Align dimensions and the filled round or square drill icon to the right. On narrow cards, move dimensions to the next line on the left and keep the icon at the bottom right. The icon inherits the dimensions’ text color. Keep the shape name available to screen readers.
+In Library Grid and compact List, show kit status as colored text on the left. Align dimensions and the filled round or square drill icon to the right. On narrow cards, move dimensions to the next line on the left and keep the icon at the bottom right. The icon inherits the dimensions’ text color. Keep the shape name available to screen readers.
+
+In desktop kit List, use 85px rows with a 92×69px inset cover. Show dimensions, the filled icon and the shape name below the title. When company or artist is present, put it under the title and share the next line between drill details and date. Align colored status text at the right.
 
 On desktop, show an × on each selected Library status except All. On compact screens, keep the status picker beside Library and show removable status chips above the results. Show other applied filters by name beside the result count. Removing a chip keeps the search and all other selections. Offer Clear filters for multiple selections.
 

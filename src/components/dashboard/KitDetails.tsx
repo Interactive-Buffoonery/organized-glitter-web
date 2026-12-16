@@ -15,32 +15,59 @@ const statusText: Record<ProjectStatus, string> = {
   destashed: 'text-rose-800 dark:text-rose-300',
 };
 
-export function KitDetails({ project }: { project: ProjectType }) {
-  const { width, height, drillShape, status } = project;
+export function KitStatus({ status }: { status: ProjectStatus }) {
+  return (
+    <span className={`font-semibold ${statusText[status]}`}>
+      {PROJECT_FILTER_STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+export function KitMeasurements({
+  project,
+  showLabel = false,
+}: {
+  project: ProjectType;
+  showLabel?: boolean;
+}) {
+  const { width, height, drillShape } = project;
   const shape = formatKitMetadata({ drillShape: drillShape?.toLowerCase() });
   const Icon = shape === 'Round' ? Circle : shape === 'Square' ? Square : null;
   const size =
     typeof width === 'number' && typeof height === 'number' ? `${width}×${height}` : null;
 
+  if (!size && !drillShape) return null;
+
+  return (
+    <span
+      className={
+        showLabel
+          ? 'flex items-center gap-1.5 tabular-nums'
+          : 'ml-auto flex min-w-0 items-center justify-between gap-1 tabular-nums @max-[120px]:w-full'
+      }
+    >
+      {size}
+      {Icon ? (
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          <Icon
+            className={showLabel ? 'size-3 fill-current' : 'size-3.5 fill-current'}
+            aria-hidden="true"
+          />
+          <span className={showLabel ? undefined : 'sr-only'}>{shape}</span>
+        </span>
+      ) : (
+        drillShape
+      )}
+    </span>
+  );
+}
+
+export function KitDetails({ project }: { project: ProjectType }) {
   return (
     <div className="@container mt-auto w-full">
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[11px] wrap-anywhere @min-[160px]:text-xs">
-        <span className={`font-semibold ${statusText[status]}`}>
-          {PROJECT_FILTER_STATUS_LABEL[status]}
-        </span>
-        {(size || drillShape) && (
-          <span className="ml-auto flex min-w-0 items-center justify-between gap-1 tabular-nums @max-[120px]:w-full">
-            {size}
-            {Icon ? (
-              <span className="ml-auto shrink-0">
-                <Icon className="size-3.5 fill-current" aria-hidden="true" />
-                <span className="sr-only">{shape}</span>
-              </span>
-            ) : (
-              drillShape
-            )}
-          </span>
-        )}
+        <KitStatus status={project.status} />
+        <KitMeasurements project={project} />
       </div>
     </div>
   );

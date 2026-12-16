@@ -16,7 +16,7 @@ import {
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { cn } from '@/lib/utils';
 import { LibraryContext } from './libraryContext';
-import { menuActions, type Shortcut, type LibraryItem } from './shortcuts';
+import { menuActions, swipeShortcuts, type Shortcut, type LibraryItem } from './shortcuts';
 import '@/components/overview/homeSwipe.css';
 import './libraryRow.css';
 
@@ -47,17 +47,19 @@ const colors: Partial<Record<Shortcut, string>> = {
   Edit: 'bg-indigo-700',
 };
 
-type Props = { item: LibraryItem; children: ReactNode };
+type Props = { grid?: boolean; item: LibraryItem; children: ReactNode };
 export function LibraryRow(props: Props) {
   const actions = useContext(LibraryContext);
-  return actions ? <InteractiveRow {...props} actions={actions} /> : props.children;
+  if (!actions || (!props.grid && !actions.compact)) return props.children;
+  return <InteractiveRow {...props} actions={actions} />;
 }
 function InteractiveRow({
+  grid,
   item,
   children,
   actions,
 }: Props & { actions: NonNullable<React.ContextType<typeof LibraryContext>> }) {
-  const { grid, reveal, setReveal, select, busy } = actions;
+  const { reveal, setReveal, select, busy } = actions;
   const key = item.kind + item.data.id + item.data.status;
   const open = reveal === key;
   const face = useRef<HTMLDivElement>(null);
@@ -120,19 +122,19 @@ function InteractiveRow({
   );
   if (grid)
     return (
-      <div className="library-hold group/hold relative min-w-0" ref={swipe.track}>
+      <div className="library-hold relative min-w-0" ref={swipe.track}>
         {content}
         <button
           type="button"
-          className="bg-card text-link pointer-events-none absolute top-1 right-1 flex size-11 items-center justify-center rounded-full opacity-0 shadow-sm group-focus-within/hold:pointer-events-auto group-focus-within/hold:opacity-100"
+          className="text-link focus-visible:ring-ring absolute top-0 right-0 flex size-11 items-center justify-center rounded-full focus-visible:ring-2"
           aria-label={'More actions for ' + item.data.title}
-          onClick={() => run('More')}
+          onClick={event => select(item, 'More', event.currentTarget)}
         >
-          <Ellipsis aria-hidden className="size-5" />
+          <Ellipsis aria-hidden className="bg-card size-7 rounded-full p-1 shadow-sm" />
         </button>
       </div>
     );
-  const shortcuts: Shortcut[] = [...menuActions(item).slice(0, 2), 'More'];
+  const shortcuts = swipeShortcuts(menuActions(item));
   return (
     <div className="library-hold ring-ring overflow-clip rounded-xl has-[.library-face_:focus-visible]:ring-2">
       <div

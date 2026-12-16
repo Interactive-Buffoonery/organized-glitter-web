@@ -69,7 +69,7 @@ const ProjectGridCardComponent = ({
       )}
     >
       <span className="sr-only">Open project </span>
-      <div className="bg-muted relative aspect-[4/3] w-full">
+      <div className="bg-muted relative aspect-[4/3] min-h-0 w-full">
         <ProjectThumbnail
           imageUrl={project.imageUrl}
           title={project.title}
@@ -79,10 +79,10 @@ const ProjectGridCardComponent = ({
 
       <div className={cn('w-full min-w-0', compactColumns ? 'px-1.5 py-2' : 'p-3')}>
         <div className={compactColumns ? 'space-y-1' : 'space-y-2'}>
-          <div className={cn('flex items-start', !compactColumns && 'min-h-9')}>
+          <div className="flex items-start">
             <h3
               className={cn(
-                'group-hover:text-link leading-tight font-semibold transition-colors duration-200',
+                'group-hover:text-link min-h-[2lh] leading-tight font-semibold transition-colors duration-200',
                 compactColumns ? 'line-clamp-2 text-[13px] wrap-anywhere' : 'line-clamp-2 text-sm'
               )}
             >

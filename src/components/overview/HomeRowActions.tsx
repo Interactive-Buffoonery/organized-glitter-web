@@ -121,7 +121,7 @@ export function renderHomeRowActions({
       >
         <DropdownMenuItem disabled={!canSave} onSelect={() => toggle(item.key)}>
           <Pin aria-hidden fill={pinned ? 'currentColor' : 'none'} />
-          {pinned ? 'Unpin from Home' : 'Pin to Home'}
+          {pinned ? 'Unpin' : 'Pin to top'}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openLog('log')}>
           <PencilLine />

@@ -6,5 +6,5 @@ export const LibraryContext = createContext<{
   setReveal: React.Dispatch<React.SetStateAction<string | null>>;
   select: (item: LibraryItem, action: Shortcut, source: HTMLElement) => void;
   busy: boolean;
-  grid: boolean;
+  compact: boolean;
 } | null>(null);

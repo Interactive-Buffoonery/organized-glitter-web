@@ -19,9 +19,9 @@ const LINKS_PAGE_URL = publicUrl('/links');
 const LINKS_PAGE_TITLE = "Sarah's Links | Organized Glitter";
 const LINKS_PAGE_DESCRIPTION =
   "Sarah's current Organized Glitter links: the free coloring book and diamond art tracker, craft videos, affiliate codes, and Instagram.";
-const SOCIAL_IMAGE_URL = publicUrl('/images/social-preview-2026-09-27.jpg');
+const SOCIAL_IMAGE_URL = publicUrl('/images/social-preview-2026-12-16.jpg');
 const SOCIAL_IMAGE_ALT =
-  'Organized Glitter: track your coloring books and diamond art, with taped-in photos of a coloring page and a finished diamond painting';
+  'Track your coloring books and diamond art with Organized Glitter. Library and phone views alongside a colored portrait and a diamond painting in progress.';
 
 const linkCardClasses =
   'group block rounded-lg border border-border bg-card p-4 text-card-foreground transition-colors hover:border-primary hover:bg-secondary focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none';

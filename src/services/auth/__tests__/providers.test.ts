@@ -89,8 +89,8 @@ describe('OAuth provider service', () => {
     listExternalAuthsMock.mockResolvedValueOnce([{ provider: 'apple' }]);
 
     expect(await listAccountSignInMethods('user-1')).toStrictEqual([
-      { provider: 'apple', label: 'Apple', configured: false, linked: true },
       { provider: 'google', label: 'Google', configured: true, linked: false },
+      { provider: 'apple', label: 'Apple', configured: false, linked: true },
     ]);
   });
 

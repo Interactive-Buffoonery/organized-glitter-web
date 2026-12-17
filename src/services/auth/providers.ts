@@ -9,7 +9,9 @@ import { captureSessionIdentity, isCurrentSessionIdentity } from './sessionIdent
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 
-const OAUTH_PROVIDERS: readonly OAuthProvider[] = ['apple', 'google', 'discord'];
+const OAUTH_PROVIDERS: readonly OAuthProvider[] = appleSignInPaused
+  ? ['google', 'discord', 'apple']
+  : ['apple', 'google', 'discord'];
 
 export const OAUTH_PROVIDER_LABELS: Record<OAuthProvider, string> = {
   apple: 'Apple',

@@ -123,18 +123,7 @@ const SocialLogin = ({
           <div
             className={forComments ? 'provider-buttons' : 'grid grid-cols-1 gap-3 sm:grid-cols-4'}
           >
-            {appleSignInPaused && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                className="text-muted-foreground h-auto min-h-11 w-full border-dashed bg-transparent text-balance whitespace-normal shadow-none disabled:opacity-100 sm:col-span-4"
-              >
-                <ProviderIcon provider="apple" />
-                {appleSignInMessage}
-              </Button>
-            )}
-            {providers.map(provider => (
+            {providers.map((provider, index) => (
               <Button
                 key={provider}
                 type="button"
@@ -144,7 +133,7 @@ const SocialLogin = ({
                 className={
                   forComments
                     ? 'min-h-11'
-                    : `w-full sm:col-span-2 pointer-coarse:min-h-11 ${providers.length % 2 ? 'sm:last:col-start-2' : ''}`
+                    : `w-full sm:col-span-2 pointer-coarse:min-h-11 ${index === providers.length - 1 && index % 2 === 0 ? 'sm:col-start-2' : ''}`
                 }
               >
                 <ProviderIcon provider={provider} />
@@ -152,6 +141,18 @@ const SocialLogin = ({
                 {OAUTH_PROVIDER_LABELS[provider]}
               </Button>
             ))}
+            {appleSignInPaused && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled
+                data-provider="apple"
+                className="text-muted-foreground h-auto min-h-11 w-full border-dashed bg-transparent text-balance whitespace-normal shadow-none disabled:opacity-100 sm:col-span-4"
+              >
+                <ProviderIcon provider="apple" />
+                {appleSignInMessage}
+              </Button>
+            )}
           </div>
         </>
       )}

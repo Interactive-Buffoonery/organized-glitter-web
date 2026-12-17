@@ -77,12 +77,11 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
     await admin.collection('user_dashboard_settings').update(settings.id, {
       vertical_enabled: { diamond_painting: true, coloring_books: false },
     });
-    // Deliver the first list, read before the create, only after the create finishes.
-    const created = page.waitForResponse(
-      response =>
-        response.request().method() === 'POST' &&
-        new URL(response.url()).pathname === '/api/collections/tags/records'
-    );
+    // Hold the first list until the new tag shows, so the refresh cannot reuse it.
+    let releaseFirstList = () => {};
+    const firstListReleased = new Promise<void>(resolve => {
+      releaseFirstList = resolve;
+    });
     let heldFirstList = false;
     await page.route(
       url => url.pathname === '/api/collections/tags/records',
@@ -90,8 +89,7 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
         if (heldFirstList || route.request().method() !== 'GET') return route.continue();
         heldFirstList = true;
         const response = await route.fetch();
-        await created;
-        await expect(page.getByRole('dialog', { name: 'Add tag' })).toBeHidden();
+        await firstListReleased;
         await route.fulfill({ response });
       }
     );
@@ -100,6 +98,8 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
     await expect(page.getByText('Coloring fixture tag', { exact: true })).toHaveCount(0);
     await addTag('Diamond fixture tag');
     expect(heldFirstList).toBe(true);
+    releaseFirstList();
+    await page.unrouteAll({ behavior: 'wait' });
 
     await admin.collection('user_dashboard_settings').update(settings.id, {
       vertical_enabled: { diamond_painting: true, coloring_books: true },

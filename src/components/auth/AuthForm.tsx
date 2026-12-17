@@ -1,3 +1,5 @@
+import { BetaLoginNotice } from '@/components/BetaParticipation';
+import { isBetaSite } from '@/utils/analytics/betaSite';
 import { mobile } from '@/preview/mobile';
 import React from 'react';
 import { useForm } from 'react-hook-form';
@@ -247,6 +249,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
             numbers, hyphens, or underscores.
           </p>
         )}
+        {type === 'login' && isBetaSite() && <BetaLoginNotice />}
         <Button
           type="submit"
           className="w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"

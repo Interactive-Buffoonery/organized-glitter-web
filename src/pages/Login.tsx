@@ -1,7 +1,12 @@
 import { mobile } from '@/preview/mobile';
 import { AccountEntry } from '@/preview/AccountEntry';
 import { betaSite } from '@/constants/betaSite';
-import { captureAccountAnalyticsEvent } from '@/services/analytics-preference';
+import { isBetaSite } from '@/utils/analytics/betaSite';
+import {
+  getBetaChoice,
+  setBetaChoice,
+  captureAccountAnalyticsEvent,
+} from '@/services/analytics-preference';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -22,6 +27,10 @@ import { AnalyticsEvent } from '@/services/analytics-events';
 import { extractAuthRedirectState, resolveAuthRedirectDestination } from '@/utils/auth/redirects';
 
 const loginLogger = createLogger('Login');
+
+function confirmBetaPreference() {
+  if (isBetaSite() && !getBetaChoice()) setBetaChoice('replay');
+}
 
 const Login = () => {
   const [loading, setLoading] = useState(false);
@@ -87,6 +96,7 @@ const Login = () => {
   }
 
   const handleLogin = async (data: { email: string; password: string }) => {
+    confirmBetaPreference();
     setLoading(true);
     setError(undefined);
     setVerificationEmail(undefined);
@@ -147,6 +157,7 @@ const Login = () => {
   };
 
   const handleProviderLogin = async (provider: OAuthProvider) => {
+    confirmBetaPreference();
     setLoading(true);
     setError(undefined);
     setVerificationEmail(undefined);
@@ -224,7 +235,7 @@ const Login = () => {
                 <p className="text-muted-foreground text-lg">
                   {authRedirectState?.sessionExpired
                     ? 'Your session expired. Sign in again to continue.'
-                    : betaSite
+                    : betaSite || isBetaSite()
                       ? 'Sign in with your usual account. Changes you make here also appear on the main site.'
                       : 'Sign in to access your coloring and diamond art collection'}
                 </p>

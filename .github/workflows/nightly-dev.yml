@@ -1,0 +1,42 @@
+name: Nightly dev regression
+
+on:
+  schedule:
+    - cron: '17 8 * * *'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  nightly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the last successful full dev run
+        id: lookup
+        run: |
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/dev" --jq .object.sha)
+          previous=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?branch=dev&event=workflow_dispatch&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+      - name: Compare dev with the last full run
+        id: plan
+        env:
+          HEAD_SHA: ${{ steps.lookup.outputs.head }}
+          PREVIOUS: ${{ steps.lookup.outputs.previous }}
+        run: |
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$HEAD_SHA" == "$PREVIOUS" ]]; then
+            echo 'run=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run full CI on dev
+        if: steps.plan.outputs.run == 'true'
+        env:
+          BASE: ${{ steps.lookup.outputs.previous || github.sha }}
+        run: gh workflow run ci.yml --ref dev -f comparison_base="$BASE"

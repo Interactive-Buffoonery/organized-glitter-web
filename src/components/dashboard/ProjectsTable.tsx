@@ -1,8 +1,9 @@
+import { LibraryMenu } from '@/components/library/LibraryMenu';
 import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -222,9 +223,7 @@ const ProjectsTable = ({
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="text-muted-foreground flex justify-end">
-                        <MoreHorizontal className="size-4" aria-hidden="true" />
-                      </div>
+                      <LibraryMenu item={{ kind: 'kit', data: project }} />
                     </TableCell>
                   </TableRow>
                 </React.Fragment>

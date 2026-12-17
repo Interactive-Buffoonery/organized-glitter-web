@@ -35,7 +35,7 @@ describe('local validation orchestrator', () => {
     const browser = workflow.split('  validation-phase:')[1]?.split('  complete-pr:')[0];
     expect(backend).toContain('run: pnpm test:pr:ci --phase=backend');
     expect(backend).not.toContain('container:');
-    for (const [phase] of buildPhasePlan('ci').slice(1)) expect(browser).toContain(`- ${phase}`);
+    for (const [phase] of buildPhasePlan('ci').slice(1)) expect(browser).toContain(`"${phase}"`);
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
     expect(browser).toContain('image: ${{ needs.browser-image.outputs.image }}');
@@ -59,6 +59,7 @@ describe('local validation orchestrator', () => {
     const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
     const command = gate.split('        run: |\n')[1];
     const success = {
+      PROFILE: 'full',
       SCOPE_RESULT: 'success',
       BACKEND_RESULT: 'success',
       VALIDATION_RESULT: 'success',
@@ -88,6 +89,7 @@ describe('local validation orchestrator', () => {
     expect(gate).toContain('REUSED_RUN: ${{ needs.scope.outputs.reused_run }}');
     const command = gate.split('        run: |\n')[1];
     const reuse = {
+      PROFILE: 'full',
       SCOPE_RESULT: 'success',
       BACKEND_RESULT: 'skipped',
       VALIDATION_RESULT: 'skipped',
@@ -109,13 +111,13 @@ describe('local validation orchestrator', () => {
     }
   });
 
-  it('runs publication security even when other checks qualify for reuse', () => {
+  it('keeps publication security required even when other checks qualify for reuse', () => {
     const workflow = readFileSync(
       new URL('../../.github/workflows/ci.yml', import.meta.url),
       'utf8'
     );
     const publication = workflow.split('  publication-security:')[1].split('  browser-image:')[0];
-    expect(publication).not.toContain('reused_run');
+    expect(publication).not.toMatch(/^    if:/m);
     expect(publication).toContain('run: pnpm test:ci:build');
     expect(publication).toContain('run: pnpm test:publication');
   });

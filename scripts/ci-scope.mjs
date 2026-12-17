@@ -105,53 +105,19 @@ const readChangedPaths = (comparison, gitFn) =>
     .split('\0')
     .filter(Boolean);
 
-export function classifyCiScope(paths, context = {}) {
-  const { eventName, targetBranch, comparison, gitFn = git } = context;
-  const changedPaths = paths ?? readChangedPaths(comparison, gitFn);
-  const full =
-    eventName === 'schedule' ||
-    eventName === 'workflow_dispatch' ||
-    targetBranch === 'main' ||
-    comparison?.branchCreation === true;
-
-  if (full) {
-    return {
-      backend: true,
-      browser: true,
-      full: true,
-      reason: 'release, branch creation, scheduled, or manual run',
-    };
-  }
-  if (changedPaths.length > 0 && changedPaths.every(isOrdinaryDocumentation)) {
-    return {
-      backend: false,
-      browser: false,
-      full: false,
-      reason: 'ordinary documentation only',
-    };
-  }
-  if (changedPaths.some(filePath => isSharedOrSensitive(filePath) || isBackendPath(filePath))) {
-    return {
-      backend: true,
-      browser: true,
-      full: false,
-      reason: 'backend or shared changes',
-    };
-  }
-  if (changedPaths.length > 0 && changedPaths.every(isBrowserPath)) {
-    return {
-      backend: false,
-      browser: true,
-      full: false,
-      reason: 'browser-facing changes',
-    };
-  }
-  return {
-    backend: true,
-    browser: true,
-    full: false,
-    reason: changedPaths.length === 0 ? 'no changed paths resolved' : 'unclassified changes',
-  };
+export function devProfile(event, target, paths) {
+  if (target !== 'dev' || !['pull_request', 'merge_group'].includes(event) || !paths.length)
+    return 'full';
+  const queue = event === 'merge_group';
+  if (
+    paths.some(
+      path => !isBrowserPath(path) && !isOrdinaryDocumentation(path) && !isBackendPath(path)
+    )
+  )
+    return 'full';
+  if (paths.some(path => isBackendPath(path) || isSharedOrSensitive(path)))
+    return queue ? 'backend' : 'full';
+  return queue || paths.every(isOrdinaryDocumentation) ? 'checks' : 'smoke';
 }
 
 export const resolveGitCommit = (ref, { fetchMissing = false, gitFn = git } = {}) => {
@@ -186,19 +152,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       range: `${base}${separator}${head}`,
       branchCreation: rawComparison.branchCreation === true,
     };
-    const scope = classifyCiScope(undefined, {
-      comparison,
-      eventName: process.env.CI_EVENT_NAME,
-      targetBranch: process.env.CI_TARGET_BRANCH?.replace(/^refs\/heads\//, ''),
-    });
-    const plan = JSON.stringify({ backend: scope.backend, browser: scope.browser });
-    const outputs = [
-      `base_sha=${base}`,
-      `run_backend=${scope.backend}`,
-      `run_browser=${scope.browser}`,
-      `run_full_browser=${scope.full}`,
-      `plan=${plan}`,
-    ].join('\n');
+    const profile = devProfile(
+      process.env.CI_EVENT_NAME,
+      process.env.CI_TARGET_BRANCH?.replace(/^refs\/heads\//, ''),
+      readChangedPaths(comparison, git)
+    );
+    const full = profile === 'full';
+    const scope = {
+      profile,
+      full,
+      backend: full || profile === 'backend',
+      browser: full || profile === 'smoke',
+    };
+    const outputs = [`base_sha=${base}`, `profile=${profile}`].join('\n');
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${outputs}\n`);
     process.stdout.write(`${JSON.stringify({ base, head, ...scope }, null, 2)}\n`);
   } catch (error) {

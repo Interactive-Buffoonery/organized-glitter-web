@@ -1,3 +1,4 @@
+import { appleSignInMessage, appleSignInPaused } from '@/services/auth/appleSignIn';
 import { mobile } from '@/preview/mobile';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -89,7 +90,7 @@ const SocialLogin = ({
     };
   }, [forComments]);
 
-  if (!providersLoading && providers.length === 0 && !providerError)
+  if (!appleSignInPaused && !providersLoading && providers.length === 0 && !providerError)
     return forComments ? (
       <p role="status">No sign-in methods available. You can still comment as a guest.</p>
     ) : null;
@@ -122,6 +123,17 @@ const SocialLogin = ({
           <div
             className={forComments ? 'provider-buttons' : 'grid grid-cols-1 gap-3 sm:grid-cols-4'}
           >
+            {appleSignInPaused && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled
+                className="text-muted-foreground h-auto min-h-11 w-full border-dashed bg-transparent text-balance whitespace-normal shadow-none disabled:opacity-100 sm:col-span-4"
+              >
+                <ProviderIcon provider="apple" />
+                {appleSignInMessage}
+              </Button>
+            )}
             {providers.map(provider => (
               <Button
                 key={provider}
@@ -132,7 +144,7 @@ const SocialLogin = ({
                 className={
                   forComments
                     ? 'min-h-11'
-                    : 'w-full sm:col-span-2 sm:last:odd:col-start-2 pointer-coarse:min-h-11'
+                    : `w-full sm:col-span-2 pointer-coarse:min-h-11 ${providers.length % 2 ? 'sm:last:col-start-2' : ''}`
                 }
               >
                 <ProviderIcon provider={provider} />

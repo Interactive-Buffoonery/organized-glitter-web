@@ -304,7 +304,10 @@ routerAdd(
       const externalAuths = txApp.findAllExternalAuthsByRecord(user);
       const configuredProviders = [];
       if (users.oauth2.enabled) {
-        for (const config of users.oauth2.providers) configuredProviders.push(config.name);
+        for (const config of users.oauth2.providers) {
+          if (config.name === 'apple' && $os.getenv('OG_APPLE_SIGN_IN') !== 'enabled') continue;
+          configuredProviders.push(config.name);
+        }
       }
 
       let target = null;

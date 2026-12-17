@@ -2,6 +2,7 @@ import PocketBase, { BaseAuthStore, ClientResponseError } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
 import type { PocketBaseUser } from '@/contexts/AuthContext';
 import type { AuthResult, OAuthProvider } from './types';
+import { appleSignInMessage, appleSignInPaused } from './appleSignIn';
 import { authLogger } from './shared';
 import { getStructuredErrorReason } from '@/utils/error/structuredErrorReason';
 import { captureSessionIdentity, isCurrentSessionIdentity } from './sessionIdentity';
@@ -72,6 +73,7 @@ function normalizeOAuthProviders(methods: unknown): OAuthProvider[] {
   const configured = new Set<OAuthProvider>();
   for (const entry of entries as ProviderEntry[]) {
     const name = typeof entry?.name === 'string' ? entry.name.toLowerCase() : '';
+    if (appleSignInPaused && name === 'apple') continue;
     if (isOAuthProvider(name)) configured.add(name);
   }
 
@@ -129,14 +131,17 @@ export async function listAccountSignInMethods(userId: string): Promise<AccountS
     if (isOAuthProvider(provider)) linked.add(provider);
   }
 
-  return OAUTH_PROVIDERS.filter(provider => configured.has(provider) || linked.has(provider)).map(
-    provider => ({
-      provider,
-      label: OAUTH_PROVIDER_LABELS[provider],
-      configured: configured.has(provider),
-      linked: linked.has(provider),
-    })
-  );
+  return OAUTH_PROVIDERS.filter(
+    provider =>
+      configured.has(provider) ||
+      linked.has(provider) ||
+      (appleSignInPaused && provider === 'apple')
+  ).map(provider => ({
+    provider,
+    label: OAUTH_PROVIDER_LABELS[provider],
+    configured: configured.has(provider),
+    linked: linked.has(provider),
+  }));
 }
 
 function oauthErrorMessage(
@@ -197,6 +202,9 @@ export async function authenticateWithOAuth2(
   expectedUserId?: string,
   proof?: FreshSignInMethodProof
 ): Promise<OAuthActionResult> {
+  if (appleSignInPaused && provider === 'apple') {
+    return { success: false, error: appleSignInMessage };
+  }
   const initiatingSession = captureSessionIdentity();
   const previousToken = pb.authStore.token;
   const previousRecord = pb.authStore.record;
@@ -403,6 +411,9 @@ export async function requestOAuthSignInMethodProof(
   targetProvider: OAuthProvider,
   userId: string
 ): Promise<StepUpResult> {
+  if (appleSignInPaused && verificationProvider === 'apple') {
+    return { success: false, error: appleSignInMessage };
+  }
   const value = createProofValue();
   const sessionIdentity = captureSessionIdentity();
   const authToken = pb.authStore.token;

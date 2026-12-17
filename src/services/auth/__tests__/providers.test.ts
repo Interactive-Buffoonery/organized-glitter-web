@@ -71,6 +71,7 @@ vi.mock('@/services/auth/sessionIdentity', () => ({
 
 import {
   connectOAuthProvider,
+  listAccountSignInMethods,
   listConfiguredOAuthProviders,
   requestOAuthSignInMethodProof,
 } from '../providers';
@@ -81,13 +82,25 @@ describe('OAuth provider service', () => {
     sessionState.current = { accountId: 'user-1', generation: 0, epoch: 'epoch-a' };
   });
 
+  it('keeps a paused Apple link visible without offering it for verification', async () => {
+    listAuthMethodsMock.mockResolvedValueOnce({
+      oauth2: { providers: [{ name: 'apple' }, { name: 'google' }] },
+    });
+    listExternalAuthsMock.mockResolvedValueOnce([{ provider: 'apple' }]);
+
+    expect(await listAccountSignInMethods('user-1')).toStrictEqual([
+      { provider: 'apple', label: 'Apple', configured: false, linked: true },
+      { provider: 'google', label: 'Google', configured: true, linked: false },
+    ]);
+  });
+
   it('restores the authenticated account if a missing backend guard returns another user', async () => {
     authWithOAuth2Mock.mockResolvedValue({ record: { id: 'user-2' }, token: 'wrong-token' });
 
-    const result = await connectOAuthProvider('apple', 'user-1', {
+    const result = await connectOAuthProvider('discord', 'user-1', {
       action: 'link',
       authToken: 'original-token',
-      targetProvider: 'apple',
+      targetProvider: 'discord',
       userId: 'user-1',
       value: 'proof',
     });

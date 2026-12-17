@@ -10,7 +10,9 @@ export function useCreateBookPublisher() {
     meta: { label: 'book_publisher_create' },
     mutationFn: (input: { name: string; website_url?: string }) =>
       BookPublishersService.createIfNotExists(input),
-    onSuccess: (_data, variables) => {
+    onSuccess: async (_data, variables) => {
+      // A first load still in flight would be reused by the refetch and miss the new publisher.
+      await queryClient.cancelQueries({ queryKey: queryKeys.coloring.publishers.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.coloring.publishers.all });
       capture(AnalyticsEvent.BOOK_PUBLISHER_CREATED, {
         craft: 'coloring',

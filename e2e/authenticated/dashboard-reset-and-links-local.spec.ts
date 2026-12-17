@@ -575,6 +575,54 @@ test('keeps a pending company edit open and allows retry after failure', async (
   }
 });
 
+for (const { item, path, collection } of [
+  { item: 'company', path: 'companies', collection: 'companies' },
+  { item: 'artist', path: 'artists', collection: 'artists' },
+  { item: 'publisher', path: 'publishers', collection: 'book_publishers' },
+  { item: 'illustrator', path: 'illustrators', collection: 'book_illustrators' },
+]) {
+  test(`shows a new ${item} added before its list finishes loading`, async ({ page }) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Add before list loads' });
+    const email = process.env.E2E_TEST_EMAIL;
+    const password = process.env.E2E_TEST_PASSWORD;
+    if (!email || !password) throw new Error('Missing local E2E credentials.');
+    const pb = new PocketBase(pocketBaseUrl);
+    await pb.collection('users').authWithPassword(email, password);
+    const name = `Early ${item}`;
+    let releaseFirstList!: () => void;
+    const firstListReleased = new Promise<void>(resolve => {
+      releaseFirstList = resolve;
+    });
+    let heldFirstList = false;
+
+    try {
+      await page.route(
+        url => url.pathname === `/api/collections/${collection}/records`,
+        async route => {
+          if (heldFirstList || route.request().method() !== 'GET') return route.continue();
+          heldFirstList = true;
+          const response = await route.fetch();
+          await firstListReleased;
+          await route.fulfill({ response });
+        }
+      );
+      await page.goto(`/options/${path}`);
+      await page.getByRole('button', { name: `Add ${item}`, exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('textbox').first().fill(name);
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
+      expect(heldFirstList).toBe(true);
+    } finally {
+      releaseFirstList();
+      await page.unrouteAll({ behavior: 'wait' });
+      const added = await pb.collection(collection).getFullList({ filter: `name = "${name}"` });
+      for (const { id } of added) await pb.collection(collection).delete(id);
+    }
+  });
+}
+
 const managedLists = [
   {
     path: 'tags',

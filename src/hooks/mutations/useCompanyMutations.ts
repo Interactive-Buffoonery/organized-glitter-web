@@ -193,9 +193,11 @@ export function useCreateCompany({ notifyOnSuccess = true }: { notifyOnSuccess?:
       if (!isCurrentSessionIdentity(sessionIdentity)) throw new SessionChangedError();
       return CompaniesService.create(data, sessionIdentity);
     },
-    onSuccess: (created, { sessionIdentity }) => {
+    onSuccess: async (created, { sessionIdentity }) => {
       if (!isCurrentSessionIdentity(sessionIdentity)) return;
       capture(AnalyticsEvent.COMPANY_CREATED);
+      // A first load still in flight would be reused by the refetch and miss the new company.
+      await queryClient.cancelQueries({ queryKey: queryKeys.companies.all });
       insertCreatedCompanyIntoAllCompanyQueriesCache(queryClient, companyDtoToListItem(created));
       queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
 

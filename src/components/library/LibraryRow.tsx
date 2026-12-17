@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Camera,
   Check,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { cn } from '@/lib/utils';
+import { CompactLibraryMenu } from './CompactLibraryMenu';
 import { LibraryMenu } from './LibraryMenu';
 import { LibraryContext } from './libraryContext';
 import { menuActions, swipeShortcuts, type Shortcut, type LibraryItem } from './shortcuts';
@@ -65,9 +66,16 @@ function InteractiveRow({
   const key = item.kind + item.data.id + item.data.status;
   const open = reveal === key;
   const face = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<'More' | 'Status' | null>(null);
+  const source = useRef<HTMLElement | null>(null);
   const run = (action: Shortcut) => {
     const trigger = face.current?.querySelector<HTMLElement>('a,button');
-    if (trigger) select(item, action, trigger);
+    if (!trigger) return;
+    if (action === 'More' || action === 'Status') {
+      source.current = trigger;
+      setReveal(null);
+      setMenu(action);
+    } else select(item, action, trigger);
   };
   const swipe = useHomeSwipe(
     true,
@@ -122,21 +130,33 @@ function InteractiveRow({
       {children}
     </div>
   );
+  const popup = (
+    <CompactLibraryMenu item={item} page={menu} setPage={setMenu} source={source}>
+      <button
+        type="button"
+        aria-label={'More actions for ' + item.data.title}
+        inert={open}
+        className={cn(
+          'text-link focus-visible:ring-ring absolute right-0 flex size-11 items-center justify-center rounded-full focus-visible:ring-2',
+          grid ? 'top-0' : 'library-more top-1/2 -translate-y-1/2'
+        )}
+      >
+        <Ellipsis
+          aria-hidden
+          className={
+            grid
+              ? 'bg-card size-7 rounded-full p-1 shadow-sm @max-[96px]:absolute @max-[96px]:top-1 @max-[96px]:right-1 @max-[96px]:size-5 @max-[96px]:p-0.5'
+              : 'size-5'
+          }
+        />
+      </button>
+    </CompactLibraryMenu>
+  );
   if (grid)
     return (
       <div className="library-hold @container relative min-w-0" ref={swipe.track}>
         {content}
-        <button
-          type="button"
-          className="text-link focus-visible:ring-ring absolute top-0 right-0 flex size-11 items-center justify-center rounded-full focus-visible:ring-2"
-          aria-label={'More actions for ' + item.data.title}
-          onClick={event => select(item, 'More', event.currentTarget)}
-        >
-          <Ellipsis
-            aria-hidden
-            className="bg-card size-7 rounded-full p-1 shadow-sm @max-[96px]:absolute @max-[96px]:top-1 @max-[96px]:right-1 @max-[96px]:size-5 @max-[96px]:p-0.5"
-          />
-        </button>
+        {popup}
       </div>
     );
   const shortcuts = swipeShortcuts(menuActions(item));
@@ -179,15 +199,7 @@ function InteractiveRow({
         <div className="library-face" data-kind={item.kind}>
           {content}
         </div>
-        <button
-          type="button"
-          aria-label={'More actions for ' + item.data.title}
-          inert={open}
-          onClick={() => run('More')}
-          className="library-more text-link absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-full"
-        >
-          <Ellipsis aria-hidden className="size-5" />
-        </button>
+        {popup}
       </div>
     </div>
   );

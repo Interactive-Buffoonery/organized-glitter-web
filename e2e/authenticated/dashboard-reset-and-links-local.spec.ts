@@ -833,6 +833,7 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   await page.goto('/dashboard?search=Local+Active+Kit');
   await page.getByRole('button', { name: /^Sort & view/ }).click();
   await button('List').click();
+  await expect(page.getByRole('group', { name: 'Grid size' })).toBeHidden();
   await button('Done').click();
   await expect(page.getByRole('dialog')).toBeHidden();
   const kit = page.getByRole('link', { name: /Open project Local Active Kit/ });
@@ -852,10 +853,13 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   if (!title || !log) throw Error('Missing shortcut or title');
   expect(title.x + title.width).toBeLessThanOrEqual(log.x);
   await button('More').click();
-  const menu = page.getByRole('dialog');
+  const menu = page.getByRole('menu');
   await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();
-  await menu.getByRole('button', { name: 'Change status' }).click();
-  await menu.getByRole('button', { name: 'On hold', exact: true }).click();
+  await menu.getByRole('menuitem', { name: 'Change status' }).click();
+  await expect(menu.getByText('Local Active Kit', { exact: true })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Back' }).click();
+  await menu.getByRole('menuitem', { name: 'Change status' }).click();
+  await menu.getByRole('menuitem', { name: 'On hold', exact: true }).click();
   await expect(kit).toHaveAccessibleName(/On hold/);
   await button('Undo').click();
   await expect(kit).toHaveAccessibleName(/In progress/);
@@ -916,12 +920,32 @@ test('Library asks before reopening a kit with a completion date', async ({ page
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     const row = page.getByRole('link', { name: /Open project Dated finished kit/ });
     await row.press('Shift+F10');
-    await page.getByRole('button', { name: 'Change status' }).click();
-    await page.getByRole('button', { name: 'In progress', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await page.getByRole('menuitem', { name: 'In progress', exact: true }).click();
     await page.getByRole('button', { name: 'Keep Completed' }).click();
     await expect(row).toBeFocused();
     expect((await pb.collection('projects').getOne(project.id)).status).toBe('completed');
   } finally {
     await pb.collection('projects').delete(project.id);
   }
+});
+
+test.describe('Library touch menus', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('a tap outside the menu dismisses it without opening the kit underneath', async ({
+    page,
+  }) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library touch menus' });
+    await page.goto('/dashboard?search=Local+Active+Kit');
+    const kit = page.getByRole('button', { name: /Open project.*Local Active Kit/ });
+    const bounds = await kit.boundingBox();
+    if (!bounds) throw Error('Missing kit');
+    await page.getByRole('button', { name: 'More actions for Local Active Kit' }).tap();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.touchscreen.tap(bounds.x + 30, bounds.y + 20);
+    await expect(page.getByRole('menu')).toBeHidden();
+    await expect(kit).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
 });

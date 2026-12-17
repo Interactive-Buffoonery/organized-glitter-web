@@ -127,39 +127,41 @@ export function GridPicker() {
           </Button>
         ))}
       </div>
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Grid size</legend>
-        <div className="grid grid-cols-4 gap-2">
-          {sizes.map(size => {
-            const selected = layout === 'grid' && size === columns;
-            return (
-              <button
-                key={size}
-                type="button"
-                aria-label={size + ' across'}
-                aria-pressed={selected}
-                onClick={() => setDisplay({ columns: size, layout: 'grid' })}
-                className={cn(
-                  'focus-visible:ring-ring flex min-h-14 items-center justify-center rounded-xl border focus-visible:ring-2',
-                  selected
-                    ? 'border-primary bg-primary/15 text-foreground'
-                    : 'bg-card text-muted-foreground'
-                )}
-              >
-                <span
-                  aria-hidden
-                  className="grid size-8 gap-[2px]"
-                  style={{ gridTemplateColumns: 'repeat(' + size + ',1fr)' }}
+      {layout === 'grid' && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Grid size</legend>
+          <div className="grid grid-cols-4 gap-2">
+            {sizes.map(size => {
+              const selected = size === columns;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  aria-label={size + ' across'}
+                  aria-pressed={selected}
+                  onClick={() => setDisplay({ columns: size, layout: 'grid' })}
+                  className={cn(
+                    'focus-visible:ring-ring flex min-h-14 items-center justify-center rounded-xl border focus-visible:ring-2',
+                    selected
+                      ? 'border-primary bg-primary/15 text-foreground'
+                      : 'bg-card text-muted-foreground'
+                  )}
                 >
-                  {Array.from({ length: size * size }, (_, i) => (
-                    <span key={i} className="rounded-[1px] bg-current" />
-                  ))}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+                  <span
+                    aria-hidden
+                    className="grid size-8 gap-[2px]"
+                    style={{ gridTemplateColumns: 'repeat(' + size + ',1fr)' }}
+                  >
+                    {Array.from({ length: size * size }, (_, i) => (
+                      <span key={i} className="rounded-[1px] bg-current" />
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
     </div>
   );
 }

@@ -17,16 +17,15 @@ export function useColoringBooks(filters: ColoringBookListOptions | undefined, t
     queryFn: async () => {
       if (!filters) throw Error('No account selected');
       if (table || filters.sort?.includes('last_activity_at'))
-        return libraryBooks(
-          filters,
-          !!mobile,
+        return libraryBooks(filters, !!mobile, bookIds =>
           client.fetchQuery({
             queryKey: [
               ...queryKeys.coloring.books.list({ userId: filters.userId }),
               'activity',
               timezone,
+              bookIds,
             ],
-            queryFn: () => loadActivity(filters.userId, timezone),
+            queryFn: () => loadActivity(filters.userId, timezone, bookIds),
             ...queryFreshness('activity'),
           })
         );

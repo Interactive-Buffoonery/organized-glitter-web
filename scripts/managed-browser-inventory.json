@@ -41,6 +41,8 @@
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › focuses status filters without changing the single project on the wheel",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › keeps phone overlays below the status bar",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library shortcuts keep a kit in place and offer book actions separately",
+  "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library action menus open without navigating away from a desktop row",
+  "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library asks before reopening a kit with a completion date",
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › imports CSV and DAC data, attaches bulk photos, exports and restores an archive",
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › reviews same-day progress photos and retries only the failed note",
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › restores missing same-day progress photos once when replaying an export",

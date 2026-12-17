@@ -1,8 +1,6 @@
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
-import { Ellipsis } from 'lucide-react';
-import { LibraryContext } from '@/components/library/libraryContext';
 import { KitMeasurements, KitStatus } from './KitDetails';
 import { PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
@@ -68,7 +66,6 @@ const ProjectListRowComponent = ({
   const month = compact ? 'numeric' : 'short';
   const sortDate = getListDate(project, sortField, month);
   const lifecycleDate = sortDate ?? getLifecycleDate(project, sortField, month);
-  const actions = React.useContext(LibraryContext);
 
   const linkLabel = [
     `Open project ${project.title}`,
@@ -87,16 +84,6 @@ const ProjectListRowComponent = ({
         href={`/projects/${project.id}`}
         aria-label={linkLabel}
         onClick={handleProjectClick}
-        onKeyDown={event => {
-          if (
-            !compact &&
-            actions &&
-            (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
-          ) {
-            event.preventDefault();
-            actions.select({ kind: 'kit', data: project }, 'More', event.currentTarget);
-          }
-        }}
         className={cn(
           'text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
           compact ? 'items-center p-2' : 'items-center gap-3.5 p-[7px] pr-12 text-sm',
@@ -166,18 +153,6 @@ const ProjectListRowComponent = ({
           </>
         )}
       </a>
-      {!compact && actions && (
-        <button
-          type="button"
-          className="text-link absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full"
-          aria-label={`More actions for ${project.title}`}
-          onClick={event =>
-            actions.select({ kind: 'kit', data: project }, 'More', event.currentTarget)
-          }
-        >
-          <Ellipsis aria-hidden className="size-5" />
-        </button>
-      )}
     </div>
   );
 };

@@ -43,7 +43,7 @@ export function KitMeasurements({
         : `${width} × ${height} cm`
       : null;
 
-  if (!size && !drillShape) return null;
+  if (!size && !drillShape) return showLabel ? <span className="hidden lg:block lg:w-64" /> : null;
 
   return (
     <span

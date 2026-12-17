@@ -837,6 +837,7 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   await expect(page.getByRole('dialog')).toBeHidden();
   const kit = page.getByRole('link', { name: /Open project Local Active Kit/ });
   await expect(kit).toBeVisible();
+  await kit.click({ trial: true });
   const bounds = await kit.boundingBox();
   if (!bounds) throw Error('Missing kit');
   const y = bounds.y + bounds.height / 2;
@@ -853,7 +854,8 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   await button('More').click();
   const menu = page.getByRole('dialog');
   await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();
-  await menu.getByRole('button', { name: 'Pause', exact: true }).click();
+  await menu.getByRole('button', { name: 'Change status' }).click();
+  await menu.getByRole('button', { name: 'On hold', exact: true }).click();
   await expect(kit).toHaveAccessibleName(/On hold/);
   await button('Undo').click();
   await expect(kit).toHaveAccessibleName(/In progress/);
@@ -862,6 +864,64 @@ test('Library shortcuts keep a kit in place and offer book actions separately', 
   await page.goto('/dashboard?craft=coloring');
   const book = page.getByRole('link', { name: /Local Garden Coloring Book/ }).first();
   await book.press('Shift+F10');
-  await expect(menu.getByText('Pages', { exact: true })).toBeVisible();
+  await expect(menu.getByText('View pages', { exact: true })).toBeVisible();
   await expect(menu.getByText('Log progress', { exact: true })).toHaveCount(0);
+});
+
+test('Library action menus open without navigating away from a desktop row', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library action menus' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/dashboard?search=Local+Active+Kit');
+  const views = page.getByRole('group', { name: 'Library view' });
+  for (const layout of ['Table', 'List', 'Grid']) {
+    await views.getByRole('button', { name: layout, exact: true }).click();
+    const more = page.getByRole('button', { name: 'More actions for Local Active Kit' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await expect(page.getByRole('menuitem', { name: /In progress/ })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+  }
+});
+
+test('Library asks before reopening a kit with a completion date', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library completed kit' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const project = await pb.collection('projects').create({
+    user: user.id,
+    title: 'Dated finished kit',
+    status: 'completed',
+    company: 'localcompany001',
+    kit_category: 'full',
+    drill_shape: 'square',
+    date_completed: '2024-12-12',
+  });
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/dashboard?search=Dated+finished+kit');
+    const more = page.getByRole('button', { name: 'More actions for Dated finished kit' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await page.getByRole('menuitem', { name: 'In progress' }).click();
+    await page.getByRole('button', { name: 'Keep Completed' }).click({ timeout: 5000 });
+    await expect(more).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /^Sort & view/ }).click();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    const row = page.getByRole('link', { name: /Open project Dated finished kit/ });
+    await row.press('Shift+F10');
+    await page.getByRole('button', { name: 'Change status' }).click();
+    await page.getByRole('button', { name: 'In progress', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep Completed' }).click();
+    await expect(row).toBeFocused();
+    expect((await pb.collection('projects').getOne(project.id)).status).toBe('completed');
+  } finally {
+    await pb.collection('projects').delete(project.id);
+  }
 });

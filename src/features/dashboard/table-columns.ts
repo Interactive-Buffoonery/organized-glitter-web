@@ -21,5 +21,5 @@ export const PROJECTS_TABLE_COLUMNS: readonly ProjectsTableColumn[] = [
   { id: 'company', label: 'Company', sortField: 'company', className: 'w-[19%]' },
   { id: 'size-shape', label: 'Size · Shape', sortField: 'width', className: 'w-[16%]' },
   { id: 'date', label: 'Latest', className: 'w-[16%]' },
-  { id: 'actions', label: '', className: 'w-8' },
+  { id: 'actions', label: '', className: 'w-16' },
 ] as const;

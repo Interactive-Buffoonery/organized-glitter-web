@@ -1,4 +1,5 @@
 import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
+import { LibraryMenu } from '@/components/library/LibraryMenu';
 import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
@@ -121,6 +122,9 @@ function ColoringBooksTableComponent({
                   {renderSortableHeader(column)}
                 </TableHead>
               ))}
+              <TableHead className="w-14">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -187,6 +191,9 @@ function ColoringBooksTableComponent({
                   </TableCell>
                   <TableCell className="text-xs tabular-nums">
                     {getColoringActivityLabel(book)}
+                  </TableCell>
+                  <TableCell>
+                    <LibraryMenu item={{ kind: 'book', data: book }} />
                   </TableCell>
                 </TableRow>
               );

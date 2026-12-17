@@ -130,7 +130,10 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
   if (isMobile) {
     return (
       <Drawer direction={panel.direction} open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className={panel.className} aria-describedby={descriptionId}>
+        <DrawerContent
+          className={cn(panel.className, 'overflow-hidden')}
+          aria-describedby={descriptionId}
+        >
           <div className="flex items-center justify-between px-4">
             <DrawerTitle>Sort &amp; view</DrawerTitle>
             <button
@@ -141,15 +144,19 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
               Done
             </button>
           </div>
-          <GridPicker />
-          <DrawerDescription className="sr-only">Choose how projects are ordered</DrawerDescription>
-          <SortList
-            selectedId={selectedId}
-            onSelect={handleSelect}
-            titleId={titleId}
-            descriptionId={descriptionId}
-            resultCount={resultCount}
-          />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <GridPicker />
+            <DrawerDescription className="sr-only">
+              Choose how projects are ordered
+            </DrawerDescription>
+            <SortList
+              selectedId={selectedId}
+              onSelect={handleSelect}
+              titleId={titleId}
+              descriptionId={descriptionId}
+              resultCount={resultCount}
+            />
+          </div>
         </DrawerContent>
       </Drawer>
     );

@@ -4,7 +4,8 @@ updates:
     directory: /
     target-branch: dev
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 9 * * 1,4'
     open-pull-requests-limit: 10
     ignore:
       - dependency-name: '@types/node'

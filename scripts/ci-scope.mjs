@@ -93,10 +93,16 @@ const isBackendPath = filePath =>
   filePath.startsWith('docs/pocketbase/') ||
   filePath === 'pocketbase';
 
+const isBlogPath = path =>
+  path.startsWith('blog/') ||
+  path === 'src/blog-navigation.tsx' ||
+  path === 'src/components/layout/BlogNavigation.tsx' ||
+  path === 'src/lib/betaSite.ts' ||
+  path === 'src/styles/palettes.css';
+
 const isBrowserPath = filePath =>
   filePath.startsWith('src/') ||
   filePath.startsWith('public/') ||
-  filePath.startsWith('blog/') ||
   filePath === 'index.html' ||
   /\.(css|html|svg|png|jpe?g|webp|woff2?)$/i.test(filePath);
 
@@ -108,6 +114,7 @@ const readChangedPaths = (comparison, gitFn) =>
 export function devProfile(event, target, paths) {
   if (target !== 'dev' || !['pull_request', 'merge_group'].includes(event) || !paths.length)
     return 'full';
+  if (paths.some(isBlogPath)) return 'full';
   const queue = event === 'merge_group';
   if (
     paths.some(

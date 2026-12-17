@@ -18,6 +18,17 @@ it.each([
   expect(devProfile(event, 'main', [path])).toBe('full');
 });
 
+it.each([
+  'blog/src/layouts/BlogLayout.astro',
+  'blog/package.json',
+  'src/blog-navigation.tsx',
+  'src/components/layout/BlogNavigation.tsx',
+  'src/lib/betaSite.ts',
+  'src/styles/palettes.css',
+])('runs blog validation before merging changes to %s', path => {
+  expect(devProfile('pull_request', 'dev', ['src/Home.tsx', path])).toBe('full');
+});
+
 it('accepts only the planned phase skips', () => {
   const gate = jobs['complete-pr'].steps[0].run;
   for (const [profile, backend, browser] of [

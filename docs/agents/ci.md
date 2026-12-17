@@ -9,6 +9,7 @@ React Doctor findings are advisory. The scope job chooses additional checks.
 | Ordinary documentation             | Base checks   | Base checks     |
 | Ordinary web app                   | Browser smoke | Base checks     |
 | Backend or sensitive app paths     | Full suite    | Backend         |
+| Blog and shared blog entry points  | Full suite    | Full suite      |
 | CI, tooling, unknown or empty diff | Full suite    | Full suite      |
 
 The full suite includes backend validation, built app, browser smoke, protected

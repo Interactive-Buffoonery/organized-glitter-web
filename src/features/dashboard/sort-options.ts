@@ -125,6 +125,13 @@ export const SORT_OPTION_GROUPS: SortOptionGroup[] = [
         subtitle: 'Grouped by brand',
       },
       {
+        id: 'company_desc',
+        field: 'company',
+        direction: 'desc',
+        label: 'Company (Z → A)',
+        subtitle: 'Grouped by brand',
+      },
+      {
         id: 'artist_asc',
         field: 'artist',
         direction: 'asc',
@@ -143,6 +150,13 @@ export const SORT_OPTION_GROUPS: SortOptionGroup[] = [
         direction: 'asc',
         label: 'Status',
         subtitle: 'Wishlist → Completed',
+      },
+      {
+        id: 'status_desc',
+        field: 'status',
+        direction: 'desc',
+        label: 'Status (reverse)',
+        subtitle: 'Completed → Wishlist',
       },
       {
         id: 'width_desc',
@@ -168,15 +182,6 @@ const OPTION_BY_FIELD_AND_DIRECTION = new Map<string, SortOption>(
   ALL_OPTIONS.map(option => [`${option.field}:${option.direction}`, option])
 );
 
-/**
- * Resolve the current sort (field + direction) to a concrete option.
- *
- * If the pair is not represented in `SORT_OPTION_GROUPS` (e.g. the Table view
- * sorts by column headers like `company:desc`, `artist:desc`, `status:desc`
- * that aren't surfaced in the Sort menu), synthesize a label from the active
- * field and direction instead of silently falling back to "Last Updated". The
- * summary bar needs to tell the truth about what's currently sorted.
- */
 export const findSortOption = (
   field: DashboardValidSortField,
   direction: SortDirection

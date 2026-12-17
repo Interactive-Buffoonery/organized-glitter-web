@@ -124,9 +124,12 @@ function RequestForm({
   };
   const fail = (message: string, field?: Field) => setError({ message, field });
   // Sending disables the focused control; bring focus back to the button, under the error.
-  const settle = () => {
-    // A disabled button ignores focus, so render it enabled first.
-    flushSync(() => setBusy(false));
+  const settle = (failure: FormError) => {
+    // Render first: a disabled button ignores focus, and the error should already be there.
+    flushSync(() => {
+      setError(failure);
+      setBusy(false);
+    });
     document.getElementById(`${id}-submit`)?.focus();
   };
 
@@ -148,15 +151,14 @@ function RequestForm({
       try {
         prepared = await prepareSymbolRequestPhoto(photo.file);
       } catch (prepError) {
-        settle();
-        return fail(prepError instanceof Error ? prepError.message : FIELD_ERRORS.photo, 'photo');
+        const message = prepError instanceof Error ? prepError.message : FIELD_ERRORS.photo;
+        return settle({ message, field: 'photo' });
       }
       try {
         requestId = (await send.mutateAsync({ ...parsed.data, photo: prepared })).id;
       } catch (requestError) {
         logger.warn('Could not send a symbol request', requestError);
-        settle();
-        return setError(sendError(requestError));
+        return settle(sendError(requestError));
       }
     }
     setBusy(true);
@@ -167,8 +169,7 @@ function RequestForm({
     // On success the parent closes the sheet and this form unmounts.
     if (placed) return setBusy(false);
     setSentId(requestId);
-    fail(PLACE_FAILED);
-    settle();
+    settle({ message: PLACE_FAILED });
   };
 
   const field = 'space-y-1.5';

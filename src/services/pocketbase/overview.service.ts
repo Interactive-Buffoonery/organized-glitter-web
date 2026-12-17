@@ -18,7 +18,12 @@ import {
 } from '@/services/pocketbase/notesFeed.service';
 import type { VerticalToggles } from '@/services/pocketbase/dashboardSettings.service';
 import { toExpandedProject } from '@/services/pocketbase/projectMappers';
-import { detectUserTimezone, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
+import {
+  detectUserTimezone,
+  getCurrentDateInUserTimezone,
+  toUserDateString,
+  normalizeDateOnlyValue,
+} from '@/utils/date/timezoneUtils';
 
 export type OverviewCraftFilter = 'all' | 'diamond' | 'coloring';
 
@@ -428,7 +433,10 @@ export class OverviewService {
             ? `Last note · ${formatMonthDay(latestNote.date)}`
             : 'No notes yet',
           href: `/projects/${project.id}`,
-          sortAt: latestNote?.date || project.updatedAt,
+          sortAt:
+            normalizeDateOnlyValue(latestNote?.date) ||
+            toUserDateString(project.updatedAt, timezone) ||
+            project.updatedAt,
           sortTitle: project.title,
         };
       });
@@ -450,7 +458,7 @@ export class OverviewService {
             ? `Last activity · ${activityDateLabel(activity.date)} · ${activity.kind}`
             : 'No activity yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
-          sortAt: activity?.date || page.updated,
+          sortAt: activity?.date || toUserDateString(page.updated, timezone) || page.updated,
           sortTitle: `${book?.title ?? 'Coloring'} ${page.page_number}`,
         };
       });

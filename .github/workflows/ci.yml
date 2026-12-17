@@ -11,14 +11,12 @@ on:
         description: Base commit or ref for changed-source and upgrade checks
         required: false
         type: string
-  schedule:
-    - cron: '0 9 * * 0'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

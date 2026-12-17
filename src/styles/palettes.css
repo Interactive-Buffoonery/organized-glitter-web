@@ -176,7 +176,7 @@ html[data-palette] .safari-edge-tint--top {
    below the clock. Standalone apps already draw behind the status bar. */
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: browser) and (pointer: coarse) {
-    html[data-palette]:has(.aurora-bg.site-header-safe-area) {
+    html[data-palette]:has(.compact-page-tint) {
       .safari-edge-tint--top {
         display: block;
         z-index: 0;

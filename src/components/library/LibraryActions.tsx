@@ -1,9 +1,6 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { ActionChoices, StatusChoices } from './LibraryActionChoices';
-import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
-import { Button } from '@/components/ui/button';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import type { ProjectStatus } from '@/types/project';
 import { LibraryContext } from './libraryContext';
@@ -178,32 +175,6 @@ export function LibraryActions({ userId, children }: { userId: string; children:
       {children}
       {kitConfirmation.dialog}
       {bookConfirmation.dialog}
-      {item && (action === 'More' || action === 'Status') && (
-        <Drawer open onOpenChange={onOpenChange}>
-          <DrawerContent
-            aria-describedby={undefined}
-            onCloseAutoFocus={e => {
-              e.preventDefault();
-              restore();
-            }}
-            className="mx-auto max-h-[85dvh] max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-          >
-            <DrawerTitle className="line-clamp-2 py-4 text-center">
-              {action === 'Status' ? 'Change status' : item.data.title}
-            </DrawerTitle>
-            <div className="flex flex-col overflow-y-auto">
-              {action === 'Status' ? (
-                <StatusChoices item={item} trigger={source} mobile />
-              ) : (
-                <ActionChoices item={item} trigger={source} mobile close={close} />
-              )}
-            </div>
-            <Button type="button" variant="outline" className="mt-2" onClick={close}>
-              Cancel
-            </Button>
-          </DrawerContent>
-        </Drawer>
-      )}
       {item && action === 'Edit' && (
         <Suspense fallback={<div role="status">Opening editor…</div>}>
           {item.kind === 'kit' ? (

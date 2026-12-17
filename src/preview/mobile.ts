@@ -29,7 +29,7 @@ export function usePreviewRefresh() {
     if (!mobile) return;
     const host = window as PreviewWindow;
     host.refreshLibrary = async () => {
-      if (document.querySelector('[role="dialog"],[role="alertdialog"]')) return;
+      if (document.querySelector('[role="dialog"],[role="alertdialog"],[role="menu"]')) return;
       await client.refetchQueries({ type: 'active' }, { cancelRefetch: false });
     };
     return () => {

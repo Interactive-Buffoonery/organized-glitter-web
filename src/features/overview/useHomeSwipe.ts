@@ -5,6 +5,23 @@ import { settleSwipe, swipeSpring } from './homeSwipe';
 const restingSpring = swipeSpring(0, 0);
 const slop = 8;
 
+// Opening or dismissing a menu under a finger can send the synthetic click
+// to a different control when the finger lifts.
+export function suppressTouchRelease() {
+  const release = new AbortController();
+  const options = { capture: true, signal: release.signal };
+  window.addEventListener(
+    'touchend',
+    event => {
+      event.preventDefault();
+      release.abort();
+    },
+    { ...options, passive: false }
+  );
+  window.addEventListener('touchcancel', () => release.abort(), options);
+  window.addEventListener('pointerdown', () => release.abort(), options);
+}
+
 export function useHomeSwipe(
   enabled: boolean,
   open: boolean,
@@ -56,20 +73,7 @@ export function useHomeSwipe(
         cancel();
         gesture.current = null;
         suppressPointerClick.current = true;
-        // A drawer can open under the finger. Cancel the browser's synthetic
-        // tap on release so it cannot activate an action in the new menu.
-        const release = new AbortController();
-        const options = { capture: true, signal: release.signal };
-        window.addEventListener(
-          'touchend',
-          event => {
-            event.preventDefault();
-            release.abort();
-          },
-          { ...options, passive: false }
-        );
-        window.addEventListener('touchcancel', () => release.abort(), options);
-        window.addEventListener('pointerdown', () => release.abort(), options);
+        suppressTouchRelease();
         feedback('selection');
         openMenu();
       }, 500);

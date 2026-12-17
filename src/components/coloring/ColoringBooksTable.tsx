@@ -40,12 +40,12 @@ interface ColoringTableColumn {
 
 const TABLE_COLUMNS: readonly ColoringTableColumn[] = [
   { id: 'cover', label: 'Cover', className: 'w-16' },
-  { id: 'title', label: 'Book', sortField: 'title', className: 'min-w-[16rem]' },
+  { id: 'title', label: 'Book', sortField: 'title', className: 'min-w-[14rem]' },
   { id: 'status', label: 'Status', className: 'w-28', headerClassName: 'text-center' },
-  { id: 'format', label: 'Format', className: 'w-32' },
-  { id: 'publisher', label: 'Publisher', sortField: 'publisher', className: 'w-44' },
-  { id: 'completion', label: 'Pages', sortField: 'completion', className: 'w-40' },
-  { id: 'activity', label: 'Latest', sortField: 'last_activity', className: 'w-32' },
+  { id: 'format', label: 'Format', className: 'w-24' },
+  { id: 'publisher', label: 'Publisher', sortField: 'publisher', className: 'w-36' },
+  { id: 'completion', label: 'Pages', sortField: 'completion', className: 'w-32' },
+  { id: 'activity', label: 'Latest', sortField: 'last_activity', className: 'w-24' },
 ];
 
 const SortIndicator = ({
@@ -104,7 +104,7 @@ function ColoringBooksTableComponent({
       </div>
 
       <div className="bg-card hidden overflow-x-auto rounded-xl border lg:block">
-        <table className="w-full min-w-[64rem] caption-bottom text-sm">
+        <table className="w-full min-w-[58rem] caption-bottom text-sm">
           <TableHeader>
             <TableRow>
               {TABLE_COLUMNS.map(column => (
@@ -122,7 +122,7 @@ function ColoringBooksTableComponent({
                   {renderSortableHeader(column)}
                 </TableHead>
               ))}
-              <TableHead className="w-14">
+              <TableHead className="bg-card sticky top-0 right-0 z-20 w-14 shadow-[-1px_0_var(--color-border)]">
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
@@ -152,7 +152,7 @@ function ColoringBooksTableComponent({
                       )}
                     </Link>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="wrap-anywhere whitespace-normal">
                     <Link
                       id={`library-item-book-table-title-${book.id}`}
                       to={getColoringBookDetailPath(book.id, returnTo)}
@@ -174,7 +174,9 @@ function ColoringBooksTableComponent({
                     />
                   </TableCell>
                   <TableCell>{getColoringBookFormatLabel(book)}</TableCell>
-                  <TableCell>{getColoringPublisherLabel(book)}</TableCell>
+                  <TableCell className="wrap-anywhere whitespace-normal">
+                    {getColoringPublisherLabel(book)}
+                  </TableCell>
                   <TableCell>
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
@@ -192,7 +194,7 @@ function ColoringBooksTableComponent({
                   <TableCell className="text-xs tabular-nums">
                     {getColoringActivityLabel(book)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="bg-card sticky right-0 shadow-[-1px_0_var(--color-border)]">
                     <LibraryMenu item={{ kind: 'book', data: book }} />
                   </TableCell>
                 </TableRow>

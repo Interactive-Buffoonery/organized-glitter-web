@@ -7,7 +7,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
+import { BookPages } from './ColoringBookDetails';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
@@ -19,7 +19,6 @@ import ColoringBookListRow from './ColoringBookListRow';
 import {
   getColoringActivityLabel,
   getColoringBookFormatLabel,
-  getColoringProgressLabel,
   getColoringPublisherLabel,
 } from './coloringBookPresentation';
 
@@ -98,7 +97,7 @@ function ColoringBooksTableComponent({
       <div role="list" aria-label="Coloring books" className="space-y-3 lg:hidden">
         {books.map(book => (
           <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
-            <ColoringBookListRow book={book} />
+            <ColoringBookListRow book={book} table />
           </LibraryRow>
         ))}
       </div>
@@ -178,18 +177,7 @@ function ColoringBooksTableComponent({
                     {getColoringPublisherLabel(book)}
                   </TableCell>
                   <TableCell>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-muted-foreground">
-                          {getColoringProgressLabel(book)}
-                        </span>
-                      </div>
-                      <Progress
-                        value={book.completionPercentage ?? 0}
-                        className="h-1.5"
-                        aria-label={`Completion for ${book.title}`}
-                      />
-                    </div>
+                    <BookPages book={book} barClassName="h-1.5" />
                   </TableCell>
                   <TableCell className="text-xs tabular-nums">
                     {getColoringActivityLabel(book)}

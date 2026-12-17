@@ -21,9 +21,10 @@ test('new accounts start in Raspberry Sunrise and can switch to Berry Cream', as
     const current = page.getByText(`Current theme: ${theme}`, { exact: true });
     await expect(current).toBeVisible();
     const link = page.getByText('Choose a theme in Settings', { exact: true });
-    await link.scrollIntoViewIfNeeded();
-    if (screenshots)
+    if (screenshots) {
+      await link.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${screenshots}/theme-${width}.png`, animations: 'disabled' });
+    }
     await link.click();
     await expect(page.getByRole('group', { name: 'Color palette' })).toBeInViewport();
   };

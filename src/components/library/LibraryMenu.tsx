@@ -68,7 +68,7 @@ export function LibraryMenu({
             event.preventDefault();
         }}
       >
-        <ActionChoices item={item} trigger={trigger} close={() => setOpen(false)} />
+        <ActionChoices item={item} trigger={trigger} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

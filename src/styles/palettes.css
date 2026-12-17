@@ -172,6 +172,28 @@ html[data-palette] .safari-edge-tint--top {
   }
 }
 
+/* Safari paints one color above compact pages. Blend it into the page wash
+   below the clock. Standalone apps already draw behind the status bar. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: browser) and (pointer: coarse) {
+    html[data-palette]:has(.compact-page-tint) {
+      .safari-edge-tint--top {
+        display: block;
+        z-index: 0;
+        background-color: var(--glow-middle);
+      }
+
+      .page-atmosphere::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 64px;
+        background: linear-gradient(var(--glow-middle) 6px, transparent);
+      }
+    }
+  }
+}
+
 html[data-palette] .site-header-safe-area[data-scrolled='false'],
 html[data-palette] .site-header-safe-area[data-scrolled='false'] + main .palette-sticky-row {
   background-color: transparent;

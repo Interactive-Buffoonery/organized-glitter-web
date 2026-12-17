@@ -2,8 +2,6 @@ import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import {
   armDeletionTransportFence,
-  discardDeletionAnalyticsQueues,
-  recordCompletedDeletionTransportFence,
   releaseDeletionTransportFence,
   resumeDeletionAnalytics,
   suspendDeletionAnalytics,
@@ -25,8 +23,6 @@ export const installAccountDeletionBridge = (): void => {
   window.__ogDeletionQa = Object.freeze({
     deletionIntents,
     armDeletionTransportFence,
-    discardDeletionAnalyticsQueues,
-    recordCompletedDeletionTransportFence,
     releaseDeletionTransportFence,
     resumeDeletionAnalytics,
     suspendDeletionAnalytics,
@@ -40,8 +36,6 @@ declare global {
     __ogDeletionQa?: Readonly<{
       deletionIntents: typeof deletionIntents;
       armDeletionTransportFence: typeof armDeletionTransportFence;
-      discardDeletionAnalyticsQueues: typeof discardDeletionAnalyticsQueues;
-      recordCompletedDeletionTransportFence: typeof recordCompletedDeletionTransportFence;
       releaseDeletionTransportFence: typeof releaseDeletionTransportFence;
       resumeDeletionAnalytics: typeof resumeDeletionAnalytics;
       suspendDeletionAnalytics: typeof suspendDeletionAnalytics;

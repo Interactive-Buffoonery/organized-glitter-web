@@ -3,7 +3,11 @@ import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import posthog from 'posthog-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setAnalyticsEnabled } from '@/services/analytics-preference';
+import {
+  armDeletionTransportFence,
+  releaseDeletionTransportFence,
+} from '@/services/accountDeletion/analytics';
+import { getAnalyticsEnabled, setAnalyticsEnabled } from '@/services/analytics-preference';
 
 const { auth, authListeners } = vi.hoisted(() => {
   vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_synthetic_analytics_test');
@@ -60,6 +64,40 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('blocks capture immediately in a second tab until every deletion marker is released', async () => {
+    render(
+      <MemoryRouter>
+        <AnalyticsProvider>App</AnalyticsProvider>
+      </MemoryRouter>
+    );
+    await settlePreference();
+    const backend = 'http://localhost:8090';
+    const first = armDeletionTransportFence(backend, 'account-a');
+    expect(getAnalyticsEnabled()).toBe(false);
+    expect(posthog.capture('project_created')).toBeUndefined();
+    const second = armDeletionTransportFence(backend, 'account-a');
+    releaseDeletionTransportFence(backend, 'account-a', first);
+    expect(posthog.capture('project_created')).toBeUndefined();
+    releaseDeletionTransportFence(backend, 'account-a', second);
+    expect(posthog.capture('project_created')?.event).toBe('project_created');
+  });
+
+  it('blocks capture when deletion markers cannot be read', async () => {
+    render(
+      <MemoryRouter>
+        <AnalyticsProvider>App</AnalyticsProvider>
+      </MemoryRouter>
+    );
+    await settlePreference();
+    expect(getAnalyticsEnabled()).toBe(true);
+    // Simulate a browser denying storage enumeration after startup.
+    vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    expect(getAnalyticsEnabled()).toBe(false);
+    expect(posthog.capture('project_created')).toBeUndefined();
   });
 
   it('strips the document title from real SDK pageviews and drops unregistered events', async () => {

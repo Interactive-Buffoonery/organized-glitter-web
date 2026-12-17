@@ -5,6 +5,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { cn } from '@/lib/utils';
 import { LibraryContext } from './libraryContext';
 import type { LibraryItem } from './shortcuts';
@@ -22,6 +23,15 @@ export function LibraryMenu({
   const actions = useContext(LibraryContext);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const hold = useHomeSwipe(
+    !!grid,
+    false,
+    false,
+    () => {},
+    () => setOpen(true),
+    'grid'
+  );
+  const { onClick, ...handlers } = hold.handlers;
   if (!actions) return children;
   const label = 'More actions for ' + item.data.title;
   const menu = (
@@ -66,6 +76,22 @@ export function LibraryMenu({
   return (
     <div
       className={cn('relative min-w-0', grid && 'flex')}
+      ref={grid ? hold.track : undefined}
+      {...(grid && handlers)}
+      onPointerDown={event => {
+        if (
+          grid &&
+          event.pointerType === 'touch' &&
+          event.currentTarget.contains(event.target as Node) &&
+          !trigger.current?.contains(event.target as Node)
+        )
+          handlers.onPointerDown(event);
+      }}
+      onClickCapture={event => {
+        if (!grid || !event.currentTarget.contains(event.target as Node)) return;
+        onClick(event);
+        if (event.defaultPrevented) event.stopPropagation();
+      }}
       onKeyDownCapture={event => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
           event.preventDefault();

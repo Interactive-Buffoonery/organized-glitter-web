@@ -31,7 +31,8 @@ export function LibraryActions({ userId, children }: { userId: string; children:
   const location = useLocation();
   const project = useUpdateProjectStatus();
   const book = useUpdateColoringBook('coloring_book_status_update');
-  const { requestChange, dialog } = useCompletionStatusConfirmation({
+  const kitConfirmation = useCompletionStatusConfirmation();
+  const bookConfirmation = useCompletionStatusConfirmation({
     subject: 'book',
     countsAsFinished: false,
   });
@@ -78,7 +79,8 @@ export function LibraryActions({ userId, children }: { userId: string; children:
     source.current = trigger;
     close();
     const verify = guard();
-    void requestChange(data.status, next, data.dateCompleted, () =>
+    bookConfirmation.triggerRef.current = trigger instanceof HTMLButtonElement ? trigger : null;
+    void bookConfirmation.requestChange(data.status, next, data.dateCompleted, () =>
       status.mutate(async () => {
         verify();
         const { book: updated } = await book.mutateAsync({
@@ -130,27 +132,30 @@ export function LibraryActions({ userId, children }: { userId: string; children:
     close();
 
     const verify = guard();
-    status.mutate(async () => {
-      verify();
-      const updated = await project.mutateAsync({
-        projectId: data.id,
-        currentStatus: data.status,
-        nextStatus: next,
-        expectedRevision: data.revision ?? 0,
-      });
-      return {
-        label: PROJECT_FILTER_STATUS_LABEL[next],
-        undo: async () => {
-          verify();
-          await project.mutateAsync({
-            projectId: data.id,
-            currentStatus: next,
-            nextStatus: data.status,
-            expectedRevision: updated.revision ?? 0,
-          });
-        },
-      };
-    });
+    kitConfirmation.triggerRef.current = trigger instanceof HTMLButtonElement ? trigger : null;
+    void kitConfirmation.requestChange(data.status, next, data.dateCompleted, () =>
+      status.mutate(async () => {
+        verify();
+        const updated = await project.mutateAsync({
+          projectId: data.id,
+          currentStatus: data.status,
+          nextStatus: next,
+          expectedRevision: data.revision ?? 0,
+        });
+        return {
+          label: PROJECT_FILTER_STATUS_LABEL[next],
+          undo: async () => {
+            verify();
+            await project.mutateAsync({
+              projectId: data.id,
+              currentStatus: next,
+              nextStatus: data.status,
+              expectedRevision: updated.revision ?? 0,
+            });
+          },
+        };
+      })
+    );
   }
   const item = selection?.item;
   const action = selection?.action;
@@ -171,7 +176,8 @@ export function LibraryActions({ userId, children }: { userId: string; children:
       }}
     >
       {children}
-      {dialog}
+      {kitConfirmation.dialog}
+      {bookConfirmation.dialog}
       {item && (action === 'More' || action === 'Status') && (
         <Drawer open onOpenChange={onOpenChange}>
           <DrawerContent

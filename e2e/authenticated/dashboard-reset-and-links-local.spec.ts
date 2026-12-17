@@ -884,3 +884,34 @@ test('Library action menus open without navigating away from a desktop row', asy
     await expect(more).toBeFocused();
   }
 });
+
+test('Library asks before reopening a kit with a completion date', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library completed kit' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const project = await pb.collection('projects').create({
+    user: user.id,
+    title: 'Dated finished kit',
+    status: 'completed',
+    company: 'localcompany001',
+    kit_category: 'full',
+    drill_shape: 'square',
+    date_completed: '2024-12-12',
+  });
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/dashboard?search=Dated+finished+kit');
+    const more = page.getByRole('button', { name: 'More actions for Dated finished kit' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await page.getByRole('menuitem', { name: 'In progress' }).click();
+    await page.getByRole('button', { name: 'Keep Completed' }).click({ timeout: 5000 });
+    await expect(more).toBeFocused();
+    expect((await pb.collection('projects').getOne(project.id)).status).toBe('completed');
+  } finally {
+    await pb.collection('projects').delete(project.id);
+  }
+});

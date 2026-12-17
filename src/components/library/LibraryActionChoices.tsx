@@ -26,11 +26,13 @@ function Choice({
   children,
   disabled,
   choose,
+  keepOpen,
 }: {
   mobile?: boolean;
   children: ReactNode;
   disabled?: boolean;
   choose: () => void;
+  keepOpen?: boolean;
 }) {
   const style = 'min-h-9 gap-2 [&_svg]:size-4';
   return mobile ? (
@@ -44,7 +46,14 @@ function Choice({
       {children}
     </Button>
   ) : (
-    <DropdownMenuItem className={style} disabled={disabled} onSelect={choose}>
+    <DropdownMenuItem
+      className={style}
+      disabled={disabled}
+      onSelect={event => {
+        if (keepOpen) event.preventDefault();
+        choose();
+      }}
+    >
       {children}
     </DropdownMenuItem>
   );
@@ -151,7 +160,7 @@ function PinAction({
   const Icon = pinned ? PinOff : Pin;
   if (pins.failed)
     return (
-      <Choice mobile={mobile} choose={() => void pins.retry()}>
+      <Choice mobile={mobile} keepOpen choose={() => void pins.retry()}>
         Retry loading pins
       </Choice>
     );

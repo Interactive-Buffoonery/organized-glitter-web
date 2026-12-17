@@ -1,3 +1,4 @@
+import { PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import { useMemo } from 'react';
 import type { Project as ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
@@ -27,18 +28,6 @@ const DATE_FIELD_MAP = {
   date_started: { propertyKey: 'dateStarted', label: 'start date' },
   date_finished: { propertyKey: 'dateCompleted', label: 'finish date' },
 } satisfies Record<string, { propertyKey: keyof ProjectType; label: string }>;
-
-const STATUS_DISPLAY_NAMES: Record<string, string> = {
-  wishlist: 'Wishlist',
-  purchased: 'Purchased',
-  stash: 'Stash',
-  kitted: 'Kitted Up',
-  progress: 'In Progress',
-  onhold: 'On Hold',
-  completed: 'Completed',
-  archived: 'Archived',
-  destashed: 'Destashed',
-};
 
 /**
  * For a date-based sort, emit a single divider at the first project that
@@ -173,7 +162,7 @@ export const useSortDividers = (
       const dividers = buildGroupDividers(
         projects,
         project => project.status,
-        key => STATUS_DISPLAY_NAMES[key ?? ''] ?? key ?? 'Unknown',
+        key => (key ? PROJECT_FILTER_STATUS_LABEL[key] : 'Unknown'),
         'Unknown status'
       );
       return dividers.length === 0 ? EMPTY_CONFIG : { hasDividers: true, dividers };

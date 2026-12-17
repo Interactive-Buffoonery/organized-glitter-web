@@ -1,3 +1,4 @@
+import { formatKitMetadata } from '@/components/shared/libraryPresentation';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import type { ProjectType } from '@/types/project';
 import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
@@ -14,21 +15,8 @@ const shortMonthFormatter = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
 });
 
-export const getSizeAndShapeLabel = (project: ProjectType) => {
-  const size =
-    typeof project.width === 'number' && typeof project.height === 'number'
-      ? `${project.width}×${project.height}`
-      : null;
-  const shape = project.drillShape
-    ? project.drillShape[0].toUpperCase() + project.drillShape.slice(1)
-    : null;
-
-  if (size && shape) return `${size} · ${shape}`;
-  if (size) return size;
-  if (shape) return shape;
-
-  return '-';
-};
+export const getSizeAndShapeLabel = ({ width, height, drillShape }: ProjectType) =>
+  formatKitMetadata({ width, height, drillShape });
 
 export interface LifecycleDate {
   label: string;

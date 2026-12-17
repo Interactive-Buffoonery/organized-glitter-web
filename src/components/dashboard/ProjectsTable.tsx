@@ -1,13 +1,12 @@
 import { LibraryMenu } from '@/components/library/LibraryMenu';
 import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
-import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
+import { PROJECT_FILTER_STATUS_LABEL, PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { useProjectStatus } from '@/hooks/useProjectStatus';
 import { ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { PROJECTS_TABLE_COLUMNS } from '@/features/dashboard/table-columns';
@@ -50,7 +49,6 @@ const ProjectsTable = ({
   recentlyEditedProjectId,
   dividers = EMPTY_DIVIDERS,
 }: ProjectsTableProps) => {
-  const { getStatusLabel } = useProjectStatus();
   const dividerByIndex = React.useMemo(
     () => new Map(dividers.map(d => [d.insertBeforeIndex, d])),
     [dividers]
@@ -97,7 +95,10 @@ const ProjectsTable = ({
               {divider && (
                 <div
                   key={`divider-${divider.label}`}
-                  className="bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold tracking-wide uppercase"
+                  className={cn(
+                    'bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold tracking-wide',
+                    rowsSortField !== 'status' && 'uppercase'
+                  )}
                 >
                   {divider.label}
                 </div>
@@ -139,12 +140,7 @@ const ProjectsTable = ({
 
           <TableBody>
             {projects.map((project, index) => {
-              const statusLabel =
-                project.status === 'purchased'
-                  ? 'Purchased'
-                  : project.status === 'kitted'
-                    ? 'Kitted Up'
-                    : getStatusLabel(project.status);
+              const statusLabel = PROJECT_FILTER_STATUS_LABEL[project.status];
               const lifecycleDate = getLifecycleDate(project, rowsSortField);
               const artistLabel = project.artist && project.artist !== '-' ? project.artist : null;
               const divider = dividerByIndex.get(index);
@@ -205,12 +201,15 @@ const ProjectsTable = ({
                     </TableCell>
 
                     <TableCell className="wrap-anywhere whitespace-normal">
-                      {project.company || (
-                        <span className="text-muted-foreground">Not specified</span>
+                      {project.company?.trim() || (
+                        <span className="text-muted-foreground">
+                          <span aria-hidden="true">–</span>
+                          <span className="sr-only">No company</span>
+                        </span>
                       )}
                     </TableCell>
                     <TableCell className="text-xs whitespace-normal tabular-nums">
-                      {getSizeAndShapeLabel(project)}
+                      {getSizeAndShapeLabel(project) || '-'}
                     </TableCell>
                     <TableCell className="text-xs whitespace-normal">
                       {lifecycleDate ? (

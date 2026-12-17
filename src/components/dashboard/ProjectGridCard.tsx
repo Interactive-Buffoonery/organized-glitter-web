@@ -84,7 +84,7 @@ const ProjectGridCardComponent = ({
             </h3>
           </div>
 
-          {(!compactColumns || compactColumns <= 2) && project.company && (
+          {(!compactColumns || compactColumns <= 2) && project.company?.trim() && (
             <p className="text-muted-foreground truncate text-xs">{project.company}</p>
           )}
           {sortDate?.date && (

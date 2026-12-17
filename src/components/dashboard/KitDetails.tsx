@@ -1,5 +1,5 @@
 import { Circle, Square } from 'lucide-react';
-import { formatKitMetadata } from '@/components/shared/libraryPresentation';
+import { formatKitMeasurements } from '@/components/shared/libraryPresentation';
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { PROJECT_FILTER_STATUS_LABEL, PROJECT_STATUS_TEXT } from '@/utils/statusColors';
 
@@ -20,18 +20,11 @@ export function KitMeasurements({
   showLabel?: boolean;
   columns?: number;
 }) {
-  const { width, height, drillShape } = project;
-  const shape = formatKitMetadata({ drillShape: drillShape?.toLowerCase() });
-  const Icon = shape === 'Round' ? Circle : shape === 'Square' ? Square : null;
   const compact = !showLabel && columns >= 3;
-  const size =
-    typeof width === 'number' && typeof height === 'number'
-      ? compact
-        ? `${width}×${height} cm`
-        : `${width} × ${height} cm`
-      : null;
+  const { size, shape } = formatKitMeasurements(project, compact);
+  const Icon = shape === 'Round' ? Circle : shape === 'Square' ? Square : null;
 
-  if (!size && !drillShape) return showLabel ? <span className="hidden lg:block lg:w-64" /> : null;
+  if (!size && !shape) return showLabel ? <span className="hidden lg:block lg:w-64" /> : null;
 
   return (
     <span
@@ -42,7 +35,7 @@ export function KitMeasurements({
       }
     >
       <span className={showLabel ? 'empty:hidden lg:empty:block' : 'empty:hidden'}>{size}</span>
-      {drillShape && (
+      {shape && (
         <span
           className={
             !showLabel && columns >= 4

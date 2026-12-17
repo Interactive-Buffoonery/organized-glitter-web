@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   armDeletionTransportFence,
   installDeletionAnalyticsFence,
@@ -91,6 +91,29 @@ describe('deletion analytics transport fence', () => {
       expect.objectContaining({ data: { distinct_id: 'fresh-account' } }),
       expect.any(Function)
     );
+  });
+
+  it('preserves retry timestamps through enqueue, held delivery and immediate delivery', () => {
+    const wire = allowSdkDispatch();
+    // Observe the arguments even on SDK versions that ignore replay timestamps.
+    const retry = new RetryQueue(mocked.sdk);
+    onTestFinished(() => retry.unload());
+    const enqueue = vi.spyOn(retry, '_enqueue');
+    const send = vi.spyOn(retry, 'retriableRequest');
+    mocked.sdk._retryQueue = retry;
+    installDeletionAnalyticsFence();
+    const options = { url: '/e/', data: { fixture: 1 } };
+    const savedAt = 1_790_000_000_000;
+    retry._enqueue(options, 5000, savedAt);
+    expect.soft(enqueue).toHaveBeenCalledWith(options, 5000, savedAt);
+    suspendDeletionAnalytics();
+    retry.retriableRequest(options, undefined, savedAt);
+    expect(wire).not.toHaveBeenCalled();
+    resumeDeletionAnalytics();
+    retry.retriableRequest(options, 'XHR', savedAt);
+    expect.soft(send).toHaveBeenNthCalledWith(1, options, undefined, savedAt);
+    expect(send).toHaveBeenNthCalledWith(2, options, 'XHR', savedAt);
+    expect(wire).toHaveBeenCalledTimes(2);
   });
 
   it('preserves both queued SDK retries across a proven safe cancellation', async () => {

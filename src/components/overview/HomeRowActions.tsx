@@ -4,6 +4,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { useHomeActions } from '@/features/overview/useHomeActions';
@@ -117,8 +119,15 @@ export function renderHomeRowActions({
           inlineMore.current?.focus({ preventScroll: true });
         }}
         align="end"
-        className="min-w-48 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:gap-2 [&_svg]:size-4"
+        className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-56 max-w-[calc(100vw-1rem)] scroll-pt-20 overflow-y-auto overscroll-contain [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:gap-2 [&_svg]:size-4"
       >
+        <DropdownMenuLabel className="bg-popover sticky -top-1 z-10 wrap-anywhere">
+          <span className="line-clamp-2">{item.title}</span>
+          {item.kind === 'coloring-page' && (
+            <span className="text-muted-foreground block truncate text-xs">{item.subtitle}</span>
+          )}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
         <DropdownMenuItem disabled={!canSave} onSelect={() => toggle(item.key)}>
           <Pin aria-hidden fill={pinned ? 'currentColor' : 'none'} />
           {pinned ? 'Unpin' : 'Pin to top'}

@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Camera } from 'lucide-react';
 import { ClientResponseError } from 'pocketbase';
@@ -124,8 +125,9 @@ function RequestForm({
   const fail = (message: string, field?: Field) => setError({ message, field });
   // Sending disables the focused control; bring focus back to the button, under the error.
   const settle = () => {
-    setBusy(false);
-    requestAnimationFrame(() => document.getElementById(`${id}-submit`)?.focus());
+    // A disabled button ignores focus, so render it enabled first.
+    flushSync(() => setBusy(false));
+    document.getElementById(`${id}-submit`)?.focus();
   };
 
   const onSubmit = async (event: FormEvent) => {

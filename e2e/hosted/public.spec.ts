@@ -10,5 +10,5 @@ test('public pages and login load in one paced session', async ({ page }) => {
   await visit('/links', page.getByRole('region', { name: 'Primary links' }));
   await visit('/login', page.getByLabel('Password'));
 
-  await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
 });

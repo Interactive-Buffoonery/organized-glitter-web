@@ -910,6 +910,16 @@ test('Library asks before reopening a kit with a completion date', async ({ page
     await page.getByRole('menuitem', { name: 'In progress' }).click();
     await page.getByRole('button', { name: 'Keep Completed' }).click({ timeout: 5000 });
     await expect(more).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /^Sort & view/ }).click();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    const row = page.getByRole('link', { name: /Open project Dated finished kit/ });
+    await row.press('Shift+F10');
+    await page.getByRole('button', { name: 'Change status' }).click();
+    await page.getByRole('button', { name: 'In progress', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep Completed' }).click();
+    await expect(row).toBeFocused();
     expect((await pb.collection('projects').getOne(project.id)).status).toBe('completed');
   } finally {
     await pb.collection('projects').delete(project.id);

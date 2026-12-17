@@ -31,8 +31,8 @@ export function LibraryActions({ userId, children }: { userId: string; children:
   const location = useLocation();
   const project = useUpdateProjectStatus();
   const book = useUpdateColoringBook('coloring_book_status_update');
-  const kitConfirmation = useCompletionStatusConfirmation();
-  const bookConfirmation = useCompletionStatusConfirmation({
+  const kitConfirmation = useCompletionStatusConfirmation<HTMLElement>();
+  const bookConfirmation = useCompletionStatusConfirmation<HTMLElement>({
     subject: 'book',
     countsAsFinished: false,
   });
@@ -79,7 +79,7 @@ export function LibraryActions({ userId, children }: { userId: string; children:
     source.current = trigger;
     close();
     const verify = guard();
-    bookConfirmation.triggerRef.current = trigger instanceof HTMLButtonElement ? trigger : null;
+    bookConfirmation.triggerRef.current = trigger;
     void bookConfirmation.requestChange(data.status, next, data.dateCompleted, () =>
       status.mutate(async () => {
         verify();
@@ -132,7 +132,7 @@ export function LibraryActions({ userId, children }: { userId: string; children:
     close();
 
     const verify = guard();
-    kitConfirmation.triggerRef.current = trigger instanceof HTMLButtonElement ? trigger : null;
+    kitConfirmation.triggerRef.current = trigger;
     void kitConfirmation.requestChange(data.status, next, data.dateCompleted, () =>
       status.mutate(async () => {
         verify();

@@ -24,13 +24,13 @@ export function needsCompletionStatusConfirmation(
   );
 }
 
-export function useCompletionStatusConfirmation({
+export function useCompletionStatusConfirmation<TTrigger extends HTMLElement = HTMLButtonElement>({
   countsAsFinished = true,
   subject = 'project',
 }: { countsAsFinished?: boolean; subject?: 'project' | 'book' | 'page' } = {}) {
   const [open, setOpen] = useState(false);
   const resolve = useRef<((confirmed: boolean) => void) | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<TTrigger | null>(null);
   const finish = useCallback((confirmed: boolean) => {
     resolve.current?.(confirmed);
     resolve.current = null;

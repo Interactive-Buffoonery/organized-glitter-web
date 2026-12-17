@@ -1,3 +1,4 @@
+import { CompactSort, type FieldOption } from '@/components/shared/CompactSort';
 import { GridPicker, useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useState } from 'react';
 import { ArrowUpDown } from 'lucide-react';
@@ -7,12 +8,12 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { ColoringSortField, ColoringSortDirection } from '@/contexts/ColoringFilterContext';
 
-const options: Array<{ value: ColoringSortField; label: string }> = [
-  { value: 'date_added', label: 'Date added' },
-  { value: 'title', label: 'Title' },
-  { value: 'publisher', label: 'Publisher' },
-  { value: 'completion', label: 'Progress' },
-  { value: 'last_activity', label: 'Last activity' },
+const options: FieldOption<ColoringSortField>[] = [
+  { value: 'date_added', label: 'Date added', order: 'date' },
+  { value: 'title', label: 'Title', order: 'text' },
+  { value: 'publisher', label: 'Publisher', order: 'text' },
+  { value: 'completion', label: 'Progress', order: 'progress' },
+  { value: 'last_activity', label: 'Last activity', order: 'date' },
 ];
 export function ColoringSortControl({
   field,
@@ -95,9 +96,16 @@ export function ColoringSortControl({
                 Done
               </button>
             </div>
-            <GridPicker />
-            <DrawerDescription className="px-4">Choose how books are ordered</DrawerDescription>
-            {choices}
+            <DrawerDescription className="sr-only">Choose how books are ordered</DrawerDescription>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <GridPicker />
+              <CompactSort
+                options={options}
+                field={field}
+                direction={direction}
+                onChange={onChange}
+              />
+            </div>
           </DrawerContent>
         </Drawer>
       ) : (

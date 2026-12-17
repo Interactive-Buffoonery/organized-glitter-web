@@ -1,3 +1,4 @@
+import { CompactSort, type FieldOption } from '@/components/shared/CompactSort';
 import { GridPicker, useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useEffect, useId } from 'react';
 import { usePostHog } from '@posthog/react';
@@ -8,6 +9,19 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { SORT_OPTION_GROUPS, type SortOption } from '@/features/dashboard/sort-options';
+
+const fields: FieldOption<SortOption['field']>[] = [
+  { value: 'last_updated', label: 'Last updated', order: 'date' },
+  { value: 'date_purchased', label: 'Date purchased', order: 'date' },
+  { value: 'date_started', label: 'Date started', order: 'date' },
+  { value: 'date_finished', label: 'Date finished', order: 'date' },
+  { value: 'date_received', label: 'Date received', order: 'date' },
+  { value: 'kit_name', label: 'Kit name', order: 'text' },
+  { value: 'company', label: 'Company', order: 'text' },
+  { value: 'artist', label: 'Artist', order: 'text' },
+  { value: 'status', label: 'Status', order: 'status' },
+  { value: 'width', label: 'Width', order: 'width' },
+];
 
 interface SortSheetProps {
   open: boolean;
@@ -117,23 +131,20 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
 
   const selectedId = `${filters.sortField}_${filters.sortDirection}`;
 
-  const handleSelect = (option: SortOption) => {
+  const handleSelect = (option: Pick<SortOption, 'field' | 'direction'>) => {
     updateSort(option.field, option.direction);
     posthog.capture(AnalyticsEvent.DASHBOARD_SORT_CHANGED, {
       field: option.field,
       direction: option.direction,
       surface: 'header',
     });
-    onOpenChange(false);
+    if (!isMobile) onOpenChange(false);
   };
 
   if (isMobile) {
     return (
       <Drawer direction={panel.direction} open={open} onOpenChange={onOpenChange}>
-        <DrawerContent
-          className={cn(panel.className, 'overflow-hidden')}
-          aria-describedby={descriptionId}
-        >
+        <DrawerContent className={panel.className}>
           <div className="flex items-center justify-between px-4">
             <DrawerTitle>Sort &amp; view</DrawerTitle>
             <button
@@ -149,12 +160,11 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
             <DrawerDescription className="sr-only">
               Choose how projects are ordered
             </DrawerDescription>
-            <SortList
-              selectedId={selectedId}
-              onSelect={handleSelect}
-              titleId={titleId}
-              descriptionId={descriptionId}
-              resultCount={resultCount}
+            <CompactSort
+              options={fields}
+              field={filters.sortField}
+              direction={filters.sortDirection}
+              onChange={(field, direction) => handleSelect({ field, direction })}
             />
           </div>
         </DrawerContent>

@@ -357,15 +357,7 @@ function ColoringFilterSheetTrigger() {
         }}
         aria-label={panelCount === 0 ? 'Open filters' : undefined}
       >
-        <span>Filters</span>
-        {panelCount > 0 && (
-          <>
-            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
-              {panelCount}
-            </span>
-            <span className="sr-only">active</span>
-          </>
-        )}
+        {panelCount > 0 ? `Filters (${panelCount})` : 'Filters'}
       </Button>
 
       <Drawer direction={panel.direction} open={open} onOpenChange={setOpen}>

@@ -276,6 +276,30 @@ restart PocketBase again.
 If a standalone hook upload causes `502` responses, remove the last uploaded
 hook file from `hooks/` over SFTP and restart PocketBase.
 
+### After every production rollout
+
+Do this after any production change to migrations, hooks, shared modules,
+settings or the PocketBase version. The rollout is finished when all five steps
+are done.
+
+1. Verify the changed endpoints against production.
+2. Compare production with the development backend: applied migrations,
+   collection schema and rules, hook and module files, and PocketBase version.
+3. Settle each difference. Before writing to the shared development backend,
+   get explicit authorization as described in
+   [backend environment safety](../agents/backend-environment-safety.md). Then
+   deploy to development what production has and development is missing. Keep
+   newer development work that is waiting for release; never copy production
+   over it.
+4. Write down each difference that should stay, with the reason and the issue
+   or PR that will close it.
+5. Ask the maintainer to refresh the baseline for the daily "Organized Glitter
+   PocketBase check" and run it once. This scheduled task and its baseline live
+   outside this repository. It should report only the differences from step 4.
+
+Refreshing the baseline before step 3 hides real differences from the next
+check.
+
 ## Apple Shared Modules
 
 The native readiness and exchange callbacks load `native_apple.js` through

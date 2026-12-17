@@ -75,20 +75,24 @@ export function LibraryMenu({
   if (!children) return menu;
   return (
     <div
-      className={cn('relative min-w-0', grid && 'flex')}
+      className={cn('relative min-w-0', grid && 'library-hold flex')}
       ref={grid ? hold.track : undefined}
       {...(grid && handlers)}
       onPointerDown={event => {
         if (
           grid &&
-          event.pointerType === 'touch' &&
           event.currentTarget.contains(event.target as Node) &&
           !trigger.current?.contains(event.target as Node)
         )
           handlers.onPointerDown(event);
       }}
       onClickCapture={event => {
-        if (!grid || !event.currentTarget.contains(event.target as Node)) return;
+        if (
+          !grid ||
+          !event.currentTarget.contains(event.target as Node) ||
+          trigger.current?.contains(event.target as Node)
+        )
+          return;
         onClick(event);
         if (event.defaultPrevented) event.stopPropagation();
       }}

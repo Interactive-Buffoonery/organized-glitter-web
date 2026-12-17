@@ -18,8 +18,8 @@ type RetryQueue = {
   resume: () => void;
   _onlineListener?: EventListener;
   _offlineListener?: EventListener;
-  retriableRequest: (options: RetryOptions, transport?: string) => void;
-  _enqueue?: (options: RetryOptions, retryAfterMs?: number) => void;
+  retriableRequest: (options: RetryOptions, transport?: string, savedAt?: number) => void;
+  _enqueue?: (options: RetryOptions, retryAfterMs?: number, savedAt?: number) => void;
   _flush?: () => void;
   unload: () => void;
 };
@@ -144,20 +144,20 @@ function installBatchFence(sdk: AnalyticsSDK, batch: BatchQueue, items: RetryOpt
   const enqueue = batch.enqueue;
   const flush = batch._flush;
   const unload = batch.unload;
-  batch.enqueue = options => {
-    stampRequest(options);
-    enqueue.call(batch, options);
+  batch.enqueue = (...args) => {
+    stampRequest(args[0]);
+    return enqueue.apply(batch, args);
   };
   if (flush)
-    batch._flush = () => {
+    batch._flush = (...args) => {
       observeCompletedFences(sdk);
       items.forEach(stampRequest);
-      flush.call(batch);
+      return flush.apply(batch, args);
     };
-  batch.unload = () => {
+  batch.unload = (...args) => {
     observeCompletedFences(sdk);
     items.forEach(stampRequest);
-    unload.call(batch);
+    return unload.apply(batch, args);
   };
 }
 
@@ -173,7 +173,8 @@ function installRetryFence(
   const flush = retry._flush;
   const unload = retry.unload;
   items.forEach(item => stampRequest(item.requestOptions));
-  retry.retriableRequest = (options, transport) => {
+  retry.retriableRequest = (...args) => {
+    const [options] = args;
     if (observeCompletedFences(sdk)) return;
     if (isStaleRequest(options)) return;
     stampRequest(options);
@@ -187,29 +188,30 @@ function installRetryFence(
           held?.unshift(deliver);
           return;
         }
-        send.call(retry, options, transport);
+        return send.apply(retry, args);
       };
       held?.push(deliver);
       return;
     }
-    send.call(retry, options, transport);
+    return send.apply(retry, args);
   };
   if (enqueue)
-    retry._enqueue = (options, retryAfterMs) => {
+    retry._enqueue = (...args) => {
+      const [options] = args;
       if (isStaleRequest(options)) return;
       stampRequest(options);
-      enqueue.call(retry, options, retryAfterMs);
+      return enqueue.apply(retry, args);
     };
   if (flush)
-    retry._flush = () => {
+    retry._flush = (...args) => {
       observeCompletedFences(sdk);
       items.forEach(item => stampRequest(item.requestOptions));
-      flush.call(retry);
+      return flush.apply(retry, args);
     };
-  retry.unload = () => {
+  retry.unload = (...args) => {
     observeCompletedFences(sdk);
     items.forEach(item => stampRequest(item.requestOptions));
-    unload.call(retry);
+    return unload.apply(retry, args);
   };
 }
 

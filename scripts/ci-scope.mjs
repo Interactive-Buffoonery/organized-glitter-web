@@ -97,6 +97,7 @@ const isBlogPath = path =>
   path.startsWith('blog/') ||
   path === 'src/blog-navigation.tsx' ||
   path === 'src/components/layout/BlogNavigation.tsx' ||
+  path === 'src/components/theme/AccountThemeSync.tsx' ||
   path === 'src/lib/betaSite.ts' ||
   path === 'src/styles/palettes.css';
 

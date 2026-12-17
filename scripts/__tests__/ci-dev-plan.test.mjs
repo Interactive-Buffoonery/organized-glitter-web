@@ -23,6 +23,7 @@ it.each([
   'blog/package.json',
   'src/blog-navigation.tsx',
   'src/components/layout/BlogNavigation.tsx',
+  'src/components/theme/AccountThemeSync.tsx',
   'src/lib/betaSite.ts',
   'src/styles/palettes.css',
 ])('runs blog validation before merging changes to %s', path => {

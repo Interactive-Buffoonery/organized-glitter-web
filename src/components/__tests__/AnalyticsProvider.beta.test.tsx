@@ -4,7 +4,15 @@ import posthog from 'posthog-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { AnalyticsEvent } from '@/services/analytics-events';
-import { captureAccountAnalyticsEvent, getAnalyticsEnabled } from '@/services/analytics-preference';
+import {
+  resumeDeletionAnalytics,
+  suspendDeletionAnalytics,
+} from '@/services/accountDeletion/analytics';
+import {
+  captureAccountAnalyticsEvent,
+  getAnalyticsEnabled,
+  syncAnalyticsConsent,
+} from '@/services/analytics-preference';
 import { AnalyticsPreference } from '../profile/AnalyticsPreference';
 
 const { auth, authListeners } = vi.hoisted(() => {
@@ -160,6 +168,25 @@ describe('AnalyticsProvider on the beta site', () => {
     expect(typeof dropLog === 'function' && dropLog({} as never)).toBeNull();
     const snapshot = posthog.capture('$snapshot', { $snapshot_data: [{ data: '/projects/a' }] });
     expect(snapshot?.properties.$snapshot_data).toEqual([{ data: '/projects/a' }]);
+  });
+
+  it('stops capture and replay and restores the same account after unsent cancellation', async () => {
+    await renderProvider();
+    const reset = vi.spyOn(posthog, 'reset');
+    const stop = vi.spyOn(posthog, 'stopSessionRecording');
+    act(() => suspendDeletionAnalytics());
+    expect(stop).toHaveBeenCalledOnce();
+    expect(getAnalyticsEnabled()).toBe(false);
+    expect(posthog.has_opted_out_capturing()).toBe(true);
+    expect(posthog.capture('project_created')).toBeUndefined();
+    act(() => {
+      resumeDeletionAnalytics();
+      syncAnalyticsConsent();
+    });
+    expect(reset).not.toHaveBeenCalled();
+    expect(posthog.get_distinct_id()).toBe('beta-account');
+    expect(posthog.config.disable_session_recording).toBe(false);
+    expect(posthog.capture('project_created')?.event).toBe('project_created');
   });
 
   it('removes account tokens from replay navigation and links', async () => {

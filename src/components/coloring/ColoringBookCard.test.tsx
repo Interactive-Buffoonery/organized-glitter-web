@@ -24,7 +24,8 @@ describe('coloring book card', () => {
     );
     expect(screen.getByText('Example Illustrator')).toBeInTheDocument();
     expect(screen.queryByText('No publisher')).not.toBeInTheDocument();
-    expect(screen.getByText('0 of 10 pages')).toBeInTheDocument();
+    expect(screen.getByText('10 pages')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
 
     rerender(
@@ -49,6 +50,7 @@ describe('coloring book card', () => {
     );
     expect(screen.getByRole('heading', { name: 'Example Book' })).toBeVisible();
     expect(screen.getByText('PDF · Example Press')).toBeInTheDocument();
-    expect(screen.getByText('10 of 10')).toBeInTheDocument();
+    expect(screen.getByText('10 of 10 pages')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });
 });

@@ -2,17 +2,12 @@ import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPl
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Link, useLocation } from 'react-router-dom';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
-import { Progress } from '@/components/ui/progress';
+import { BookPages, BookStatus } from './ColoringBookDetails';
 import { cn } from '@/lib/utils';
-import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
-import { StatusPill } from '@/components/shared/StatusPill';
-import {
-  getColoringBookMetadataLabel,
-  getColoringCompletedPages,
-} from './coloringBookPresentation';
+import { getColoringBookMetadataLabel } from './coloringBookPresentation';
 
 export type { ColoringBookCardData } from './coloringBookCardTypes';
 
@@ -29,8 +24,6 @@ export function ColoringBookCard({
 }: ColoringBookCardProps) {
   const location = useLocation();
   const coverUrl = ColoringService.getCoverImageUrl(book, '960x1200f');
-  const pct = book.completionPercentage ?? 0;
-  const statusLabel = getColoringBookStatusLabel(book.status);
   const returnTo = `${location.pathname}${location.search}`;
 
   return (
@@ -71,42 +64,30 @@ export function ColoringBookCard({
         )}
       </div>
 
-      <div className={cn('w-full min-w-0', compactColumns ? 'px-1.5 py-2' : 'p-3')}>
-        <div className={compactColumns ? 'space-y-1' : 'space-y-2'}>
-          <div className={cn('flex items-start', !compactColumns && 'min-h-9')}>
-            <h3
-              className={cn(
-                'group-hover:text-link leading-tight font-semibold transition-colors duration-200',
-                compactColumns ? 'line-clamp-2 text-[13px] wrap-anywhere' : 'text-sm wrap-anywhere'
-              )}
-            >
-              {book.title}
-            </h3>
-          </div>
-
-          {(!compactColumns || compactColumns <= 2) && (
-            <p className="text-muted-foreground h-5 truncate text-xs leading-5">
-              {getColoringBookMetadataLabel(book) || ' '}
-            </p>
+      <div
+        className={cn(
+          '@container flex w-full min-w-0 flex-1 flex-col',
+          compactColumns ? 'gap-1 px-1.5 py-2 @max-[90px]:px-0.75' : 'gap-2 p-3'
+        )}
+      >
+        <h3
+          className={cn(
+            'group-hover:text-link leading-tight font-semibold wrap-anywhere transition-colors duration-200',
+            compactColumns
+              ? 'line-clamp-2 min-h-[2lh] text-[13px] @max-[90px]:text-xs'
+              : 'text-[15px]'
           )}
-
-          <div className="flex items-center gap-2">
-            <Progress
-              value={pct}
-              className="h-1 flex-1"
-              aria-label={`Completion for ${book.title}`}
-            />
-          </div>
-          <div
-            className={
-              compactColumns ? 'sr-only' : 'flex flex-wrap items-center justify-between gap-2'
-            }
-          >
-            <StatusPill label={statusLabel} dotClassName={COLORING_BOOK_STATUS_DOT[book.status]} />
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {getColoringCompletedPages(book)} of {book.totalPages}
-            </span>
-          </div>
+        >
+          {book.title}
+        </h3>
+        {(!compactColumns || compactColumns <= 2) && (
+          <p className="text-muted-foreground truncate text-xs">
+            {getColoringBookMetadataLabel(book)}
+          </p>
+        )}
+        <div className="mt-auto flex min-h-[46px] flex-col gap-1 text-xs wrap-anywhere @max-[90px]:text-[11px]">
+          <BookStatus status={book.status} />
+          <BookPages book={book} />
         </div>
       </div>
     </Link>

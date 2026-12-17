@@ -113,17 +113,17 @@ onRecordDelete(e => {
   }
 }, 'users');
 
-cronAdd('account_deletion_posthog', '*/5 * * * *', () => {
+cronAdd('account_deletion_reminder', '45 * * * *', () => {
   try {
-    require(`${__hooks}/account_deletion_posthog.js`).processPending($app);
+    require(`${__hooks}/account_deletion.js`).remindPending($app);
   } catch (error) {
-    $app.logger().warn('Account deletion worker failed.', 'reason', 'worker_failure');
     try {
       const reporter = require(`${__hooks}/posthog_reporter.js`);
       reporter.report($app, 'server_cron_failed', {
-        job: 'account_deletion_posthog',
+        job: 'account_deletion_reminder',
         error_class: reporter.errorClass(error),
       });
     } catch (_) {}
+    throw error;
   }
 });

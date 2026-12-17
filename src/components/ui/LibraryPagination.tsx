@@ -27,7 +27,6 @@ interface LibraryPaginationProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   getPageHref?: (page: number) => string;
-  itemLabel: string;
   itemsLabel: string;
   className?: string;
   disabled?: boolean;
@@ -43,7 +42,6 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
     onPageChange,
     onPageSizeChange,
     getPageHref,
-    itemLabel,
     itemsLabel,
     className,
     disabled = false,
@@ -182,52 +180,7 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       return pages;
     }, [currentPage, totalPages, isMobile, controlsDisabled, getPageNavigationProps]);
 
-    if (totalPages <= 1) {
-      return (
-        <div
-          className={cn(
-            'flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0',
-            className
-          )}
-        >
-          {/* Status text - showing total items */}
-          <div
-            className="text-muted-foreground text-center text-sm sm:text-left"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {isLoading
-              ? `Loading page ${currentPage}`
-              : `Showing ${totalItems} ${totalItems === 1 ? itemLabel : itemsLabel}`}
-          </div>
-
-          {/* Page size selector - still useful for single page */}
-          <div className="flex items-center justify-center gap-x-2 sm:justify-start">
-            <span className="text-muted-foreground text-sm whitespace-nowrap">
-              <span className="sm:hidden">Per page</span>
-              <span className="hidden sm:inline">Items per page:</span>
-            </span>
-            <Select
-              value={pageSize.toString()}
-              onValueChange={value => onPageSizeChange(parseInt(value))}
-              disabled={disabled}
-            >
-              <SelectTrigger className="w-[4.5rem] sm:w-20" aria-label="Items per page">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LIBRARY_PAGE_SIZES.map(size => (
-                  <SelectItem key={size} value={String(size)}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      );
-    }
+    if (totalPages <= 1) return null;
 
     return (
       <div

@@ -427,7 +427,6 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           onPageChange={updatePage}
           onPageSizeChange={updatePageSize}
           getPageHref={getPageHref}
-          itemLabel="project"
           itemsLabel="projects"
           disabled={totalPages <= 1}
           isLoading={isFetchingProjects}

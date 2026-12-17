@@ -123,6 +123,7 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
               item="book"
               totalItems={totalItems}
               isLoading={isLoading}
+              singlePage={totalPages === 1}
               showCount={!isError || books.length > 0}
               filters={chips}
               onClearAll={clearActiveFilters}
@@ -196,7 +197,6 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
                   onPageChange={updatePage}
                   onPageSizeChange={updatePageSize}
                   getPageHref={getPageHref}
-                  itemLabel="book"
                   itemsLabel="books"
                   disabled={isError}
                   isLoading={isFetching}

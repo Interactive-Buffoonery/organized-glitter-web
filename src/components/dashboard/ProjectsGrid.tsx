@@ -29,6 +29,7 @@ interface ProjectsGridProps {
   isCorrectingPage?: boolean;
   dashboardData: {
     projects: ProjectType[];
+    tableColumns?: import('@/types/projectFilters').ProjectQueryResult['tableColumns'];
     totalItems: number;
     totalPages: number;
     isLoadingProjects: boolean;
@@ -211,6 +212,9 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
                     </TableCell>
                     <TableCell>
                       <div className="bg-muted h-4 w-20 animate-pulse rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <div className="bg-muted h-4 w-16 max-w-full animate-pulse rounded" />
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
@@ -398,6 +402,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     <div className="space-y-6">
       {viewType === 'table' ? (
         <ProjectsTable
+          tableColumns={dashboardData.tableColumns}
           projects={projects}
           sortField={sortField}
           rowsSortField={rowsSortField}

@@ -58,7 +58,7 @@ function ColoringBookListRow({ book, table = false }: ColoringBookListRowProps) 
       </div>
 
       {table ? (
-        <div className={cn(bookTableColumns, 'book-table-data min-w-0 flex-1 text-xs')}>
+        <div className={cn(bookTableColumns, 'library-table-data min-w-0 flex-1 text-xs')}>
           <div className="min-w-0 space-y-1 pr-1 text-left wrap-anywhere">
             <h3 className="group-hover:text-link text-sm leading-tight font-semibold max-[360px]:text-[13px]">
               {book.title}

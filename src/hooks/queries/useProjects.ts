@@ -18,6 +18,7 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
       const load = (page: number) =>
         projectsService.getProjects({
           filters: { ...params.filters, userId },
+          checkTableColumns: params.checkTableColumns === true && !mobile,
           sort: { field: params.sortField, direction: params.sortDirection },
           page,
           pageSize: mobile ? 100 : params.pageSize,
@@ -49,6 +50,7 @@ export function useProjects(
     sortField,
     sortDirection,
     currentPage,
+    checkTableColumns,
     pageSize,
   }: ProjectQueryParams & {
     userId: string | undefined;
@@ -58,8 +60,8 @@ export function useProjects(
 ) {
   const queryClient = useQueryClient();
   const params = useMemo(
-    () => ({ filters, sortField, sortDirection, currentPage, pageSize }),
-    [filters, sortField, sortDirection, currentPage, pageSize]
+    () => ({ filters, sortField, sortDirection, currentPage, pageSize, checkTableColumns }),
+    [filters, sortField, sortDirection, currentPage, pageSize, checkTableColumns]
   );
   const options = projectListOptions(userId ?? '', params);
 

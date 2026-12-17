@@ -30,6 +30,36 @@ it.each([
   expect(devProfile('pull_request', 'dev', ['src/Home.tsx', path])).toBe('full');
 });
 
+it.each([
+  [['src/Card.test.tsx'], 'checks', 'checks'],
+  [['src/Card.tsx', 'src/Card.test.tsx'], 'smoke', 'checks'],
+  [['docs/pocketbase/hooks.md', 'e2e/RUNNING-AGAINST-PREVIEW.md'], 'checks', 'checks'],
+  [['e2e/authenticated/appearance-local.spec.ts', 'src/Card.tsx'], 'smoke', 'smoke'],
+  [['scripts/managed-browser-inventory.json'], 'smoke', 'smoke'],
+  [['e2e/authenticated/appearance-local.spec.ts', 'pb_hooks/save.js'], 'full', 'full'],
+])('combines dev checks for %j', (paths, pr, queue) => {
+  expect(devProfile('pull_request', 'dev', paths)).toBe(pr);
+  expect(devProfile('merge_group', 'dev', paths)).toBe(queue);
+  expect(devProfile('pull_request', 'main', paths)).toBe('full');
+});
+
+it.each([
+  'src/sw.ts',
+  'src/utils/pwa/automaticReload.ts',
+  'src/hooks/usePWAInstall.ts',
+  'src/content/not-found.json',
+  'index.html',
+  'public/_headers',
+  'public/_redirects',
+  'public/404.html',
+  'public/js/loading.js',
+])('keeps built-app coverage for %s alongside smoke changes', path => {
+  for (const event of ['pull_request', 'merge_group']) {
+    expect(devProfile(event, 'dev', [path])).toBe('full');
+    expect(devProfile(event, 'dev', ['scripts/managed-browser-inventory.json', path])).toBe('full');
+  }
+});
+
 it('accepts only the planned phase skips', () => {
   const gate = jobs['complete-pr'].steps[0].run;
   for (const [profile, backend, browser] of [

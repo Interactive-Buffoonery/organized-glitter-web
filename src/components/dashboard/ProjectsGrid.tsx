@@ -354,23 +354,39 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   );
 
   const renderListBranch = () => (
-    <div role="list" aria-label="Projects" className="space-y-4 lg:space-y-2.5">
-      <ProjectsWithDividers
-        projects={projects}
-        dividers={dividerConfig.dividers}
-        fullWidthClassName="my-4"
-        renderProject={project => (
-          <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
-            <ProjectListRow
-              project={project}
-              sortField={rowsSortField}
-              onNavigate={handleProjectNavigate}
-              isRecentlyEdited={project.id === recentlyEditedProjectId}
-            />
-          </LibraryRow>
-        )}
-      />
-    </div>
+    <>
+      {!compact && (
+        <div
+          aria-hidden="true"
+          className="text-muted-foreground mb-2 flex items-center gap-3.5 border border-transparent pr-12 pl-[7px] text-xs font-semibold"
+        >
+          <span className="w-[92px]" />
+          <span className="min-w-0 flex-1">Project</span>
+          <span className="grid w-64 grid-cols-2 gap-x-2">
+            <span>Size</span>
+            <span>Drill shape</span>
+          </span>
+          <span className="w-28">Status</span>
+        </div>
+      )}
+      <div role="list" aria-label="Projects" className="space-y-4 lg:space-y-2.5">
+        <ProjectsWithDividers
+          projects={projects}
+          dividers={dividerConfig.dividers}
+          fullWidthClassName="my-4"
+          renderProject={project => (
+            <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+              <ProjectListRow
+                project={project}
+                sortField={rowsSortField}
+                onNavigate={handleProjectNavigate}
+                isRecentlyEdited={project.id === recentlyEditedProjectId}
+              />
+            </LibraryRow>
+          )}
+        />
+      </div>
+    </>
   );
 
   return (

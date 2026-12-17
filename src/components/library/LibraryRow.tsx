@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { cn } from '@/lib/utils';
+import { LibraryMenu } from './LibraryMenu';
 import { LibraryContext } from './libraryContext';
 import { menuActions, swipeShortcuts, type Shortcut, type LibraryItem } from './shortcuts';
 import '@/components/overview/homeSwipe.css';
@@ -50,7 +51,8 @@ const colors: Partial<Record<Shortcut, string>> = {
 type Props = { grid?: boolean; item: LibraryItem; children: ReactNode };
 export function LibraryRow(props: Props) {
   const actions = useContext(LibraryContext);
-  if (!actions || (!props.grid && !actions.compact)) return props.children;
+  if (!actions) return props.children;
+  if (!actions.compact) return <LibraryMenu {...props} />;
   return <InteractiveRow {...props} actions={actions} />;
 }
 function InteractiveRow({

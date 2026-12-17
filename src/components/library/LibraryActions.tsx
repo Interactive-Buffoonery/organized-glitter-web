@@ -1,11 +1,11 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Pin, PinOff, Check } from 'lucide-react';
+import { ActionChoices, StatusChoices } from './LibraryActionChoices';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
-import { useHomePins } from '@/features/overview/useHomeActions';
+import type { ProjectStatus } from '@/types/project';
 import { LibraryContext } from './libraryContext';
 import { useUpdateProjectStatus } from '@/hooks/mutations/useUpdateProjectStatus';
 import { useUpdateColoringBook } from '@/hooks/mutations/coloring/useUpdateColoringBook';
@@ -14,10 +14,10 @@ import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/aut
 import { notify, notifyStatusChanged } from '@/lib/notifications';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import { COLORING_BOOK_STATUS_LABEL, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
-import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
+import type { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { feedback } from '@/preview/mobile';
 import { QuickLog } from '@/preview/QuickLog';
-import { menuActions, transitions, type LibraryItem, type Shortcut } from './shortcuts';
+import { transitions, type LibraryItem, type Shortcut } from './shortcuts';
 const ProjectEditDrawer = lazy(() => import('@/components/projects/ProjectEditDrawer'));
 const ColoringBookEditDrawer = lazy(() => import('@/components/coloring/ColoringBookEditDrawer'));
 
@@ -72,8 +72,10 @@ export function LibraryActions({ userId, children }: { userId: string; children:
   }
   function changeBook(
     data: Extract<LibraryItem, { kind: 'book' }>['data'],
-    next: ColoringBooksStatusOptions
+    next: ColoringBooksStatusOptions,
+    trigger: HTMLElement
   ) {
+    source.current = trigger;
     close();
     const verify = guard();
     void requestChange(data.status, next, data.dateCompleted, () =>
@@ -114,34 +116,41 @@ export function LibraryActions({ userId, children }: { userId: string; children:
       return;
     }
     if (action in transitions && item.kind === 'kit') {
-      close();
-      const data = item.data;
-      const next = transitions[action as keyof typeof transitions];
-      const verify = guard();
-      status.mutate(async () => {
-        verify();
-        const updated = await project.mutateAsync({
-          projectId: data.id,
-          currentStatus: data.status,
-          nextStatus: next,
-          expectedRevision: data.revision ?? 0,
-        });
-        return {
-          label: PROJECT_FILTER_STATUS_LABEL[next],
-          undo: async () => {
-            verify();
-            await project.mutateAsync({
-              projectId: data.id,
-              currentStatus: next,
-              nextStatus: data.status,
-              expectedRevision: updated.revision ?? 0,
-            });
-          },
-        };
-      });
+      changeKit(item.data, transitions[action as keyof typeof transitions], trigger);
       return;
     }
     setSelection({ item, action });
+  }
+  function changeKit(
+    data: Extract<LibraryItem, { kind: 'kit' }>['data'],
+    next: ProjectStatus,
+    trigger: HTMLElement
+  ) {
+    source.current = trigger;
+    close();
+
+    const verify = guard();
+    status.mutate(async () => {
+      verify();
+      const updated = await project.mutateAsync({
+        projectId: data.id,
+        currentStatus: data.status,
+        nextStatus: next,
+        expectedRevision: data.revision ?? 0,
+      });
+      return {
+        label: PROJECT_FILTER_STATUS_LABEL[next],
+        undo: async () => {
+          verify();
+          await project.mutateAsync({
+            projectId: data.id,
+            currentStatus: next,
+            nextStatus: data.status,
+            expectedRevision: updated.revision ?? 0,
+          });
+        },
+      };
+    });
   }
   const item = selection?.item;
   const action = selection?.action;
@@ -150,7 +159,16 @@ export function LibraryActions({ userId, children }: { userId: string; children:
   };
   return (
     <LibraryContext.Provider
-      value={{ reveal, setReveal, compact: !!compact, busy: status.isPending, select }}
+      value={{
+        userId,
+        changeKit,
+        changeBook,
+        reveal,
+        setReveal,
+        compact: !!compact,
+        busy: status.isPending,
+        select,
+      }}
     >
       {children}
       {dialog}
@@ -164,48 +182,14 @@ export function LibraryActions({ userId, children }: { userId: string; children:
             }}
             className="mx-auto max-h-[85dvh] max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
-            <DrawerTitle className="line-clamp-2 py-4 text-center">{item.data.title}</DrawerTitle>
+            <DrawerTitle className="line-clamp-2 py-4 text-center">
+              {action === 'Status' ? 'Change status' : item.data.title}
+            </DrawerTitle>
             <div className="flex flex-col overflow-y-auto">
-              {action === 'Status' && item.kind === 'book' ? (
-                Object.values(ColoringBooksStatusOptions).map(value => (
-                  <Button
-                    type="button"
-                    key={value}
-                    variant="ghost"
-                    className="justify-start"
-                    disabled={value === item.data.status}
-                    onClick={() => changeBook(item.data, value)}
-                  >
-                    {COLORING_BOOK_STATUS_LABEL[value]}
-                    {value === item.data.status && <Check aria-hidden />}
-                  </Button>
-                ))
+              {action === 'Status' ? (
+                <StatusChoices item={item} trigger={source} mobile />
               ) : (
-                <>
-                  {menuActions(item).map(a => (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="justify-start"
-                      disabled={status.isPending}
-                      key={a}
-                      onClick={() => {
-                        if (source.current) select(item, a, source.current);
-                      }}
-                    >
-                      {a === 'Log'
-                        ? 'Log progress'
-                        : a === 'Photo'
-                          ? 'Add photo'
-                          : a === 'Status'
-                            ? 'Change status'
-                            : a}
-                    </Button>
-                  ))}
-                  {item.kind === 'kit' && item.data.status === 'progress' && (
-                    <PinAction userId={userId} id={item.data.id} close={close} />
-                  )}
-                </>
+                <ActionChoices item={item} trigger={source} mobile close={close} />
               )}
             </div>
             <Button type="button" variant="outline" className="mt-2" onClick={close}>
@@ -237,33 +221,5 @@ export function LibraryActions({ userId, children }: { userId: string; children:
         />
       )}
     </LibraryContext.Provider>
-  );
-}
-
-function PinAction({ userId, id, close }: { userId: string; id: string; close: () => void }) {
-  const pins = useHomePins(userId);
-  const key = 'diamond-project-' + id;
-  const pinned = pins.keys.includes(key);
-  const Icon = pinned ? PinOff : Pin;
-  if (pins.failed)
-    return (
-      <Button type="button" variant="ghost" onClick={() => void pins.retry()}>
-        Retry loading pins
-      </Button>
-    );
-  return (
-    <Button
-      type="button"
-      className="justify-start"
-      variant="ghost"
-      disabled={!pins.canSave}
-      onClick={() => {
-        pins.toggle(key);
-        close();
-      }}
-    >
-      <Icon aria-hidden />
-      {pinned ? 'Unpin from Home' : 'Pin to Home'}
-    </Button>
   );
 }

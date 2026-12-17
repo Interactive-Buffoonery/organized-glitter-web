@@ -65,20 +65,18 @@ Never run automated journeys or seed fixtures there.
 
 ## Draft PRs against dev
 
-For ordinary app and documentation changes, use a draft PR for full validation.
+For ordinary app and documentation changes, use a draft PR for scoped validation.
 Run the pre-push checks above plus `pnpm typecheck` locally on each push.
 Open with `gh pr create --draft --base dev`. Report what ran locally and what
 CI still needs to prove. [Draft workflow](docs/agents/ci.md#draft-prs-against-dev)
 
 - Before marking ready, require both checks below on the latest commit and
   finish focused local QA for changed UI flows. Fix failures while in draft.
-- Run full `pnpm test:pr` locally before opening any PR that changes PocketBase
-  hooks, migrations, the canonical schema, CI workflows, test discovery or the
-  validation harness. For PocketBase changes, follow the ordering below first.
-  Recheck the entire diff on each push. If scope expands, complete the stricter
-  checks before pushing those changes.
-- Direct ready-for-review PRs still require full local validation. Release and
-  Codex Cloud procedures stay separate.
+- Run full `pnpm test:pr` locally for changes to CI workflows, test discovery
+  or the validation harness. Finish the local PocketBase checks below first
+  when applicable. Recheck scope on each push.
+- Direct ready-for-review PRs and drafts use the same local checks. Release
+  and Codex Cloud procedures stay separate.
 
 ## Runtime verification
 
@@ -99,7 +97,7 @@ For changes to `pb_hooks/`, `pb_migrations/`, or the canonical schema:
 2. Inspect the generated `.tmp/local-validation/<run>/report.md` and report
    results to Sarah before opening the PR. Include the machine, comparison
    baseline, changed hook or migration behavior tested, and failures or gaps.
-3. Finish `pnpm test:pr` and include the local PocketBase results in the PR.
+3. Include the local PocketBase results in the PR.
    Never treat hosted Actions as a substitute for this local runtime check.
 
 The local instance may be updated or recreated. The example library can be
@@ -118,12 +116,13 @@ exception also applies to the local browser requirement above; backend source
 changes still require the backend run and its report before a draft.
 
 Before merge, require `CI result` and `Complete PR validation` to succeed on the
-latest PR commit. The latter runs `pnpm test:pr:ci` on GitHub-hosted Ubuntu:
-checksum-verified disposable PocketBase, migration/upgrade checks and all
-browser phases. Static, unit, React, build and publication phases run in their
-own required jobs. `pnpm test:pr` and `pnpm pr:create` remain strict. Do not
-merge with failing or incomplete backend/browser phases. Report baseline
-comparisons and genuine application failures without weakening tests.
+latest PR commit. Check the [CI profile](docs/agents/ci.md) for required phases.
+Ordinary dev app PRs run browser smoke. Sensitive PRs, releases and manual
+runs require the full suite. For release PRs, verify the successful full
+`pull_request` CI run targeting `main` for the current head and base. A queue
+or dev push check on the same commit cannot establish release readiness.
+Require every planned phase to pass. Report
+skipped phases accurately. Keep local `pnpm test:pr` and `pnpm pr:create` strict.
 
 `pnpm test:pr:ci` and `pnpm test:pr:checks` together run every `pnpm test:pr`
 phase and may run on different computers. The pair counts as `pnpm test:pr`

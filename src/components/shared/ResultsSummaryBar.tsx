@@ -8,6 +8,7 @@ interface ResultsSummaryBarProps {
   totalItemsIsEstimate?: boolean;
   isLoading: boolean;
   showCount?: boolean;
+  singlePage?: boolean;
   item?: 'project' | 'book';
   filters: LibraryFilter[];
   viewToggle?: React.ReactNode;
@@ -19,6 +20,7 @@ export default function ResultsSummaryBar({
   totalItemsIsEstimate = false,
   isLoading,
   showCount = true,
+  singlePage,
   item = 'project',
   filters,
   viewToggle,
@@ -42,6 +44,7 @@ export default function ResultsSummaryBar({
           role="status"
           className={cn(
             'font-medium max-lg:order-last',
+            singlePage && !filters.length && 'sr-only',
             showClear ? 'max-lg:sr-only' : 'max-lg:ml-auto'
           )}
         >

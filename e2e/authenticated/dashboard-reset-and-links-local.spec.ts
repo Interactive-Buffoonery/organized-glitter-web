@@ -229,7 +229,8 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
         const row = table.getByRole('row').filter({ has: projectButton });
         await expect(row.getByText('Local Sparkle Studio')).toBeInViewport();
         await expect(row.getByText('In stash')).toBeInViewport();
-        await expect(row.getByText('30 × 40 cm · Square')).toBeInViewport();
+        await expect(row.getByRole('cell', { name: '30 × 40 cm', exact: true })).toBeInViewport();
+        await expect(row.getByRole('cell', { name: 'Square', exact: true })).toBeInViewport();
         expect(
           await table.evaluate(element => {
             const container = element.parentElement!;

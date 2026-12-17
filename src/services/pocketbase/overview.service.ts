@@ -1,3 +1,4 @@
+import { pageActivity, activityDateLabel } from './coloringActivity';
 import { createLogger } from '@/utils/logger';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
@@ -17,7 +18,12 @@ import {
 } from '@/services/pocketbase/notesFeed.service';
 import type { VerticalToggles } from '@/services/pocketbase/dashboardSettings.service';
 import { toExpandedProject } from '@/services/pocketbase/projectMappers';
-import { detectUserTimezone, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
+import {
+  detectUserTimezone,
+  getCurrentDateInUserTimezone,
+  toUserDateString,
+  normalizeDateOnlyValue,
+} from '@/utils/date/timezoneUtils';
 
 export type OverviewCraftFilter = 'all' | 'diamond' | 'coloring';
 
@@ -427,7 +433,10 @@ export class OverviewService {
             ? `Last note · ${formatMonthDay(latestNote.date)}`
             : 'No notes yet',
           href: `/projects/${project.id}`,
-          sortAt: latestNote?.date || project.updatedAt,
+          sortAt:
+            normalizeDateOnlyValue(latestNote?.date) ||
+            toUserDateString(project.updatedAt, timezone) ||
+            project.updatedAt,
           sortTitle: project.title,
         };
       });
@@ -435,6 +444,7 @@ export class OverviewService {
       const pageItems: OverviewFeedItem[] = activePages.map(page => {
         const book = page.expand?.book;
         const latestNote = latestNotesByTarget[toNotesFeedTargetKey('coloring', page.id)];
+        const activity = pageActivity(page, latestNote?.date, timezone);
         return {
           id: page.id,
           key: `coloring-page-${page.id}`,
@@ -444,11 +454,11 @@ export class OverviewService {
           thumbnailUrl: getPageThumbnailUrl(page),
           statusLabel: 'In progress',
           statusTone: 'progress',
-          activityLabel: latestNote
-            ? `Last note · ${formatMonthDay(latestNote.date)}`
-            : 'No notes yet',
+          activityLabel: activity
+            ? `Last activity · ${activityDateLabel(activity.date)} · ${activity.kind}`
+            : 'No activity yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
-          sortAt: latestNote?.date || page.updated,
+          sortAt: activity?.date || toUserDateString(page.updated, timezone) || page.updated,
           sortTitle: `${book?.title ?? 'Coloring'} ${page.page_number}`,
         };
       });

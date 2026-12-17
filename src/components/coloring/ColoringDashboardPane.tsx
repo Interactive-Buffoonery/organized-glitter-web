@@ -34,8 +34,14 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
   const locationPathname = location.pathname;
   const locationSearch = location.search;
   const isMobile = useLibraryWidth() < 1024;
+  const compact = useCompactLibrary();
+  const context = useColoringFilters();
+  const { filters, viewType } = context;
+  const layout = compact?.layout ?? viewType;
   const {
     books,
+    hasPublisher,
+    hasFormat,
     isLoading,
     isFetching,
     isPlaceholderData,
@@ -46,11 +52,8 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
     pageSize,
     totalItems,
     totalPages,
-  } = useColoringList({ userId });
-  const compact = useCompactLibrary();
+  } = useColoringList({ userId, table: layout === 'table' });
   const posthog = usePostHog();
-  const context = useColoringFilters();
-  const { filters, viewType } = context;
   const chips = bookFilters(context);
   const { clearActiveFilters, updatePage, updatePageSize, updateSort } = useColoringFilterHelpers();
   // Dismiss splash on mount; coloring list still uses in-app loading UI.
@@ -120,6 +123,7 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
               item="book"
               totalItems={totalItems}
               isLoading={isLoading}
+              singlePage={totalPages === 1}
               showCount={!isError || books.length > 0}
               filters={chips}
               onClearAll={clearActiveFilters}
@@ -176,7 +180,9 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
                 onClearFilters={
                   getColoringFilterPanelCount(filters) > 0 ? clearActiveFilters : undefined
                 }
-                viewType={compact?.layout ?? viewType}
+                viewType={layout}
+                hasPublisher={hasPublisher}
+                hasFormat={hasFormat}
                 sortField={filters.sortField}
                 sortDirection={filters.sortDirection}
                 onSort={updateSort}
@@ -191,7 +197,6 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
                   onPageChange={updatePage}
                   onPageSizeChange={updatePageSize}
                   getPageHref={getPageHref}
-                  itemLabel="book"
                   itemsLabel="books"
                   disabled={isError}
                   isLoading={isFetching}

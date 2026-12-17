@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
+import { mobile as unpagedPreview } from '@/preview/mobile';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { LIBRARY_PAGE_SIZES } from '@/constants/pagination';
@@ -27,7 +28,6 @@ interface LibraryPaginationProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   getPageHref?: (page: number) => string;
-  itemLabel: string;
   itemsLabel: string;
   className?: string;
   disabled?: boolean;
@@ -43,7 +43,6 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
     onPageChange,
     onPageSizeChange,
     getPageHref,
-    itemLabel,
     itemsLabel,
     className,
     disabled = false,
@@ -182,52 +181,37 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       return pages;
     }, [currentPage, totalPages, isMobile, controlsDisabled, getPageNavigationProps]);
 
-    if (totalPages <= 1) {
-      return (
-        <div
-          className={cn(
-            'flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0',
-            className
-          )}
+    if (unpagedPreview || totalItems <= LIBRARY_PAGE_SIZES[0] || totalPages < 1) return null;
+    const pageSizeSelector = (
+      <div className="flex items-center justify-center gap-x-2 sm:justify-start">
+        <span className="text-muted-foreground text-sm whitespace-nowrap">
+          <span className="sm:hidden">Per page</span>
+          <span className="hidden sm:inline">Items per page:</span>
+        </span>
+        <Select
+          value={pageSize.toString()}
+          onValueChange={value => onPageSizeChange(parseInt(value))}
+          disabled={disabled}
         >
-          {/* Status text - showing total items */}
-          <div
-            className="text-muted-foreground text-center text-sm sm:text-left"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {isLoading
-              ? `Loading page ${currentPage}`
-              : `Showing ${totalItems} ${totalItems === 1 ? itemLabel : itemsLabel}`}
-          </div>
-
-          {/* Page size selector - still useful for single page */}
-          <div className="flex items-center justify-center gap-x-2 sm:justify-start">
-            <span className="text-muted-foreground text-sm whitespace-nowrap">
-              <span className="sm:hidden">Per page</span>
-              <span className="hidden sm:inline">Items per page:</span>
-            </span>
-            <Select
-              value={pageSize.toString()}
-              onValueChange={value => onPageSizeChange(parseInt(value))}
-              disabled={disabled}
-            >
-              <SelectTrigger className="w-[4.5rem] sm:w-20" aria-label="Items per page">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LIBRARY_PAGE_SIZES.map(size => (
-                  <SelectItem key={size} value={String(size)}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelectTrigger className="w-[4.5rem] sm:w-20" aria-label="Items per page">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LIBRARY_PAGE_SIZES.map(size => (
+              <SelectItem key={size} value={String(size)}>
+                {size}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
+    if (totalPages === 1)
+      return (
+        <div className={cn('flex justify-center sm:justify-end', className)}>
+          {pageSizeSelector}
         </div>
       );
-    }
 
     return (
       <div
@@ -250,29 +234,7 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
 
         {/* Controls container - stacked on mobile, row on desktop */}
         <div className="flex flex-col gap-y-3 sm:flex-row sm:items-center sm:gap-x-4 sm:gap-y-0">
-          {/* Page size selector */}
-          <div className="flex items-center justify-center gap-x-2 sm:justify-start">
-            <span className="text-muted-foreground text-sm whitespace-nowrap">
-              <span className="sm:hidden">Per page</span>
-              <span className="hidden sm:inline">Items per page:</span>
-            </span>
-            <Select
-              value={pageSize.toString()}
-              onValueChange={value => onPageSizeChange(parseInt(value))}
-              disabled={disabled}
-            >
-              <SelectTrigger className="w-[4.5rem] sm:w-20" aria-label="Items per page">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LIBRARY_PAGE_SIZES.map(size => (
-                  <SelectItem key={size} value={String(size)}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {pageSizeSelector}
 
           {/* Pagination controls */}
           <div className="flex justify-center sm:justify-end">

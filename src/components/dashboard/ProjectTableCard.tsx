@@ -56,7 +56,9 @@ const ProjectTableCardComponent = ({
       aria-describedby={detailsId}
     >
       <div className="bg-muted relative min-h-24 w-24 flex-shrink-0">
-        <ProjectThumbnail imageUrl={project.imageUrl} title={project.title} />
+        <div className="absolute inset-0">
+          <ProjectThumbnail imageUrl={project.imageUrl} title={project.title} />
+        </div>
       </div>
 
       <div

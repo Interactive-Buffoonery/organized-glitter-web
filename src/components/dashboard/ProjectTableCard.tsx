@@ -51,12 +51,13 @@ const ProjectTableCardComponent = ({
         className={cn(kitTableColumns, 'library-table-data min-w-0 flex-1 text-xs wrap-anywhere')}
       >
         <div className="min-w-0 space-y-1 pr-1">
-          <h3 className="group-hover:text-link text-sm leading-tight font-semibold max-[360px]:text-[13px]">
+          <h3
+            title={project.title}
+            className="group-hover:text-link text-sm leading-tight font-semibold max-[360px]:text-[13px]"
+          >
             {project.title}
           </h3>
-          {companyAndArtist && (
-            <p className="text-muted-foreground max-sm:hidden">{companyAndArtist}</p>
-          )}
+          {companyAndArtist && <p className="text-muted-foreground">{companyAndArtist}</p>}
           <KitStatus status={project.status} />
         </div>
         <div className="text-muted-foreground pr-1 max-[360px]:text-[11px] [&>span]:flex-col [&>span]:items-start">

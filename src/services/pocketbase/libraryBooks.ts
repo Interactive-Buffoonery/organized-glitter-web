@@ -3,7 +3,7 @@ import { Collections } from '@/types/pocketbase.types';
 import { ColoringService, type ColoringBookListOptions } from './coloring.service';
 import { bookActivities } from './coloringActivity';
 
-export async function loadActivity(userId: string) {
+export async function loadActivity(userId: string, timezone: string) {
   const [pages, notes] = await Promise.all([
     pb.collection(Collections.ColoringPages).getFullList({
       filter: pb.filter('book.user = {:userId}', { userId }),
@@ -16,7 +16,7 @@ export async function loadActivity(userId: string) {
       requestKey: null,
     }),
   ]);
-  return bookActivities(pages, notes);
+  return bookActivities(pages, notes, timezone);
 }
 
 export async function libraryBooks(

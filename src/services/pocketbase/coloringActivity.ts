@@ -1,4 +1,8 @@
-import { normalizeDateOnlyValue, parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
+import {
+  normalizeDateOnlyValue,
+  parseDateOnlyAsLocalDate,
+  toUserDateString,
+} from '@/utils/date/timezoneUtils';
 
 export type PageProgress = {
   status: string;
@@ -9,10 +13,15 @@ export type PageProgress = {
 };
 export type ColoringActivity = { date: string; kind: 'Note' | 'Progress' };
 
-export function pageActivity(page: PageProgress, note?: string): ColoringActivity | undefined {
-  const dates = [page.started_at, page.completed_at, page.revealed_at].map(normalizeDateOnlyValue);
+export function pageActivity(
+  page: PageProgress,
+  note: string | undefined,
+  timezone: string
+): ColoringActivity | undefined {
+  const dates = [page.started_at, page.completed_at].map(normalizeDateOnlyValue);
+  dates.push(toUserDateString(page.revealed_at, timezone) ?? '');
   if (!dates.some(Boolean) && page.status !== 'not_started')
-    dates.push(normalizeDateOnlyValue(page.updated));
+    dates.push(toUserDateString(page.updated, timezone) ?? '');
   const progress = dates.sort().at(-1);
   const date = normalizeDateOnlyValue(note);
   if (date && (!progress || date >= progress)) return { date, kind: 'Note' };
@@ -28,7 +37,8 @@ export function activityDateLabel(value?: string) {
 
 export function bookActivities(
   pages: (PageProgress & { id: string; book: string; page_number: number })[],
-  notes: { page: string; date: string }[]
+  notes: { page: string; date: string }[],
+  timezone: string
 ) {
   const latest = new Map<string, string>();
   for (const note of notes) {
@@ -36,7 +46,7 @@ export function bookActivities(
   }
   const books = new Map<string, ColoringActivity & { pageNumber: number }>();
   for (const page of pages) {
-    const activity = pageActivity(page, latest.get(page.id));
+    const activity = pageActivity(page, latest.get(page.id), timezone);
     if (!activity) continue;
     const previous = books.get(page.book);
     if (

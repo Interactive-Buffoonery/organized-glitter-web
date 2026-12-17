@@ -37,47 +37,42 @@ const failing = () => {
 };
 
 describe('cron failure reporting', () => {
-  it.each([
-    [
-      'account_deletion.pb.js',
-      'account_deletion_posthog',
-      { 'account_deletion_posthog.js': { processPending: failing } },
-    ],
-    [
-      'apple_grants.pb.js',
-      'apple_grant_revocation',
-      { 'apple_revocation.js': { processPending: failing } },
-    ],
-  ])('%s %s reports one server_cron_failed and keeps logging', (file, job, workers) => {
-    const { crons, send, warn } = loadCrons(file, workers);
+  it('reports one Apple revocation failure and keeps logging', () => {
+    const { crons, send, warn } = loadCrons('apple_grants.pb.js', {
+      'apple_revocation.js': { processPending: failing },
+    });
 
-    crons[job]();
+    crons.apple_grant_revocation();
 
     expect(sentPayloads(send)).toEqual([
       expect.objectContaining({
         event: 'server_cron_failed',
-        properties: expect.objectContaining({ job, error_class: 'TypeError' }),
+        properties: expect.objectContaining({
+          job: 'apple_grant_revocation',
+          error_class: 'TypeError',
+        }),
       }),
     ]);
     expect(send.mock.calls[0][0].body).not.toContain('user@example.test');
     expect(warn).toHaveBeenCalledOnce();
   });
 
-  it('reports the retention cron failure and still surfaces it to PocketBase', () => {
+  it.each([
+    ['completed_account_deletion_retention', 'maintainRetention'],
+    ['account_deletion_reminder', 'remindPending'],
+  ])('reports %s and rethrows the original failure', (job, method) => {
     const { crons, send } = loadCrons('account_deletion.pb.js', {
-      'account_deletion.js': { maintainRetention: failing },
+      'account_deletion.js': { [method]: failing },
     });
 
-    expect(() => crons.completed_account_deletion_retention()).toThrow(TypeError);
-    expect(sentPayloads(send)).toEqual([
+    expect(() => crons[job]()).toThrow(TypeError);
+    expect(sentPayloads(send)).toStrictEqual([
       expect.objectContaining({
         event: 'server_cron_failed',
-        properties: expect.objectContaining({
-          job: 'completed_account_deletion_retention',
-          error_class: 'TypeError',
-        }),
+        properties: expect.objectContaining({ job, error_class: 'TypeError' }),
       }),
     ]);
+    expect(send.mock.calls[0][0].body).not.toContain('user@example.test');
   });
 
   it('keeps the original cron error when the reporter fails to load', () => {
@@ -92,12 +87,11 @@ describe('cron failure reporting', () => {
 
   it('stays quiet when cron jobs succeed', () => {
     const { crons, send } = loadCrons('account_deletion.pb.js', {
-      'account_deletion.js': { maintainRetention: vi.fn() },
-      'account_deletion_posthog.js': { processPending: vi.fn() },
+      'account_deletion.js': { maintainRetention: vi.fn(), remindPending: vi.fn() },
     });
 
     crons.completed_account_deletion_retention();
-    crons.account_deletion_posthog();
+    crons.account_deletion_reminder();
 
     expect(send).not.toHaveBeenCalled();
   });

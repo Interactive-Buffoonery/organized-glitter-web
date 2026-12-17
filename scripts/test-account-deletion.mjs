@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -247,6 +247,53 @@ try {
     ).status,
     403
   );
+  const runReminder = () => request('/api/test/apple/deletion-cron', admin, { reminder: true });
+  const jobs = () => db.prepare('SELECT * FROM account_deletion_jobs ORDER BY id').all();
+  const [initial] = jobs();
+  assert.ok(Date.parse(initial.next_alert) <= Date.now(), 'new requests are due immediately');
+  const config = path.join(dataDir, 'hook-settings-private');
+  mkdirSync(config, { mode: 0o700 });
+  const recipient = address =>
+    writeFileSync(
+      path.join(config, 'config.json'),
+      JSON.stringify({ FEEDBACK_TO_EMAIL: address }),
+      { mode: 0o600 }
+    );
+  assert.equal((await runReminder()).status, 400, 'missing recipient must fail');
+  assert.deepEqual(jobs(), [initial]);
+  recipient('fail@example.test');
+  assert.equal((await runReminder()).status, 400, 'delivery failure must surface');
+  assert.deepEqual(jobs(), [initial], 'failed delivery leaves the request due');
+  recipient('owner@example.test');
+  const meta = { appURL: 'https://preview.example.test/?a=1&b=2' };
+  assert.equal((await request('/api/settings', admin, { meta }, 'PATCH')).status, 200);
+  const first = await runReminder();
+  assert.equal(first.status, 200);
+  assert.equal(first.body.length, 1);
+  assert.equal(first.body[0].to, 'owner@example.test');
+  const { html } = first.body[0];
+  assert.match(html, /1 open request\b/);
+  assert.match(html, /1 new\b/);
+  assert.ok(html.includes('https://preview.example.test/?a=1&amp;b=2'));
+  assert.ok(html.includes('href="https://data.organizedglitter.app/_/"'));
+  assert.ok(
+    html.includes(
+      'href="https://github.com/Interactive-Buffoonery/organized-glitter-web/blob/main/docs/pocketbase/account-deletion.md"'
+    )
+  );
+  for (const value of [
+    owner.id,
+    initial.id,
+    initial.proof_hash,
+    'deletion-owner@localhost.test',
+    'pending',
+  ]) {
+    assert.ok(!JSON.stringify(first.body).includes(value), 'mail omits private deletion data');
+  }
+  const [sent] = jobs();
+  assert.equal(Date.parse(sent.next_alert) - Date.parse(sent.alerted_at), 7 * 24 * 60 * 60 * 1000);
+  assert.deepEqual((await runReminder()).body, [], 'another hourly run sends nothing');
+
   const expired = secret();
   assert.equal((await verify(other, expired)).status, 204);
   db.prepare(
@@ -351,10 +398,8 @@ try {
   assert.ok(legacyJob, 'superuser deletion creates a private job');
   assert.equal(legacyJob.source_kind, 'legacy');
   assert.equal(legacyJob.proof_hash, '', 'legacy deletion never fabricates a receipt proof');
-  assert.ok(
-    Date.parse(legacyJob.next_attempt) >= Date.now() + 3500_000,
-    'initial worker attempt allows in-flight batches to settle'
-  );
+  assert.equal(legacyJob.next_attempt, '');
+  assert.ok(Date.parse(legacyJob.next_alert) <= Date.now());
   assert.equal(
     db
       .prepare('SELECT COUNT(*) AS count FROM account_deletion_jobs WHERE user_id = ?')
@@ -500,7 +545,7 @@ try {
     0,
     'new route does not retain emails or feedback'
   );
-  const runRetention = () => request('/api/test/apple/deletion-retention', admin, {});
+  const runRetention = () => request('/api/test/apple/deletion-cron', admin, {});
   const receipt = db
     .prepare('SELECT id FROM account_deletion_jobs WHERE user_id = ?')
     .get(owner.id);
@@ -597,8 +642,79 @@ try {
     db.prepare('SELECT id FROM users WHERE id = ?').get(unverified.id),
     'audit is not deletion evidence'
   );
+  db.exec(`WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 100000)
+    INSERT INTO account_deletions (id, user_id, user_email, signup_method, created, updated)
+    SELECT printf('oldaudit%07d', x), 'synthetic', 'synthetic@localhost.test', 'unknown', '2000-01-01 00:00:00.000Z', '2000-01-01 00:00:00.000Z' FROM n`);
+  const plan = db
+    .prepare(
+      'EXPLAIN QUERY PLAN SELECT id FROM account_deletions WHERE created <= ? ORDER BY created LIMIT 100'
+    )
+    .all('2001-01-01')
+    .map(row => row.detail)
+    .join('\n');
+  assert.match(plan, /SEARCH account_deletions USING INDEX idx_account_deletions_created/);
+  assert.doesNotMatch(plan, /TEMP B-TREE/);
+  assert.equal((await runRetention()).status, 200);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM account_deletions').get().n, 99900);
+
+  // Only the unverified completion is overdue. All open requests share the next reminder.
+  db.exec(`UPDATE account_deletion_jobs SET next_alert = '2099-01-01', alerted_at = '2000-01-01',
+    posthog_target = '{"distinctIds":["private-device"]}', last_error = 'private-error',
+    posthog_requested_at = '2000-01-01 00:00:00.000Z';
+    INSERT INTO account_deletion_jobs (id, user_id, source_kind, posthog_status, alerted_at, next_alert)
+    VALUES ('unverifiedjob01', 'unverifiedid001', 'legacy', 'completed', '2000-01-01', '2000-01-08'),
+           ('pendingjob00001', 'pendingid000001', 'legacy', 'pending', '2000-01-01', '2099-01-01')`);
+  db.prepare("UPDATE account_deletion_jobs SET posthog_status = 'blocked' WHERE user_id = ?").run(
+    adminDeleted.id
+  );
+  db.prepare("UPDATE account_deletion_jobs SET posthog_status = 'requested' WHERE user_id = ?").run(
+    oauthUserId
+  );
+  const before = jobs();
+  recipient('concurrent@example.test');
+  const weekly = await runReminder();
+  assert.equal(weekly.status, 200);
+  assert.equal(weekly.body.length, 1);
+  assert.match(weekly.body[0].html, /4 open requests/);
+  assert.match(weekly.body[0].html, /0 new\b/);
+  assert.doesNotMatch(
+    JSON.stringify(weekly.body),
+    /private-device|private-error|blocked|requested|completed/
+  );
+  const after = jobs();
+  const schedule = after.find(job => job.id === 'unverifiedjob01');
+  assert.equal(
+    Date.parse(schedule.next_alert) - Date.parse(schedule.alerted_at),
+    7 * 24 * 60 * 60 * 1000
+  );
+  for (const job of before) {
+    const current = after.find(row => row.id === job.id);
+    if (job.user_id === appleUser.id) {
+      assert.deepEqual(current, job, 'verified completion is excluded');
+    } else {
+      assert.deepEqual(
+        { ...current },
+        {
+          ...job,
+          alerted_at: schedule.alerted_at,
+          next_alert: schedule.next_alert,
+          updated: current.updated,
+          last_error: job.posthog_status === 'blocked' ? 'edited' : job.last_error,
+        }
+      );
+    }
+  }
+  const concurrent = after.find(job => job.user_id === 'duringdelivery1');
+  assert.equal(concurrent.alerted_at, '');
+  assert.ok(Date.parse(concurrent.next_alert) <= Date.now());
+  recipient('owner@example.test');
+  db.exec("UPDATE account_deletion_jobs SET next_alert = '' WHERE user_id = 'duringdelivery1'");
+  const followup = await runReminder();
+  assert.equal(followup.body.length, 1);
+  assert.match(followup.body[0].html, /5 open requests/);
+  assert.match(followup.body[0].html, /1 new\b/);
   console.log(
-    'Account deletion: authentication, proof binding, rollback, retry, cascades, Apple queue, and legacy collection deletes passed.'
+    'Account deletion: authentication, proof binding, rollback, retry, cascades, Apple queue, legacy collection deletes, reminders, and retention passed.'
   );
 } finally {
   db?.close();

@@ -44,12 +44,14 @@ interface ProjectsWithDividersProps {
   dividers: ReturnType<typeof useSortDividers>['dividers'];
   renderProject: (project: ProjectType) => React.ReactElement;
   fullWidthClassName: string;
+  uppercase: boolean;
 }
 
 function ProjectsWithDividers({
   projects,
   dividers,
   renderProject,
+  uppercase,
   fullWidthClassName,
 }: ProjectsWithDividersProps) {
   const elements: React.ReactElement[] = [];
@@ -63,7 +65,8 @@ function ProjectsWithDividers({
           key={`divider-${divider.label}`}
           className={cn(
             fullWidthClassName,
-            'bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-sm font-semibold tracking-wide uppercase'
+            'bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-sm font-semibold tracking-wide',
+            uppercase && 'uppercase'
           )}
         >
           {divider.label}
@@ -337,6 +340,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
       <ProjectsWithDividers
         projects={projects}
         dividers={dividerConfig.dividers}
+        uppercase={rowsSortField !== 'status'}
         fullWidthClassName={compact ? 'col-span-full' : 'col-span-full my-4'}
         renderProject={project => (
           <LibraryRow grid key={project.id} item={{ kind: 'kit', data: project }}>
@@ -373,6 +377,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         <ProjectsWithDividers
           projects={projects}
           dividers={dividerConfig.dividers}
+          uppercase={rowsSortField !== 'status'}
           fullWidthClassName="my-4"
           renderProject={project => (
             <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>

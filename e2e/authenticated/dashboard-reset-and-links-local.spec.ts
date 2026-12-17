@@ -228,8 +228,8 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
         const table = page.getByRole('table');
         const row = table.getByRole('row').filter({ has: projectButton });
         await expect(row.getByText('Local Sparkle Studio')).toBeInViewport();
-        await expect(row.getByText('In Stash')).toBeInViewport();
-        await expect(row.getByText(/30.*40.*Square/i)).toBeInViewport();
+        await expect(row.getByText('In stash')).toBeInViewport();
+        await expect(row.getByText('30 × 40 cm · Square')).toBeInViewport();
         expect(
           await table.evaluate(element => {
             const container = element.parentElement!;
@@ -238,8 +238,9 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
         ).toBe(true);
       } else {
         await expect(projectButton.getByText('Local Sparkle Studio')).toBeInViewport();
-        await expect(projectButton.getByText('In Stash')).toBeInViewport();
-        await expect(projectButton.getByText(/30.*40.*Square/i)).toBeInViewport();
+        await expect(projectButton.getByText('In stash')).toBeInViewport();
+        await expect(projectButton.getByText('30 × 40 cm')).toBeInViewport();
+        await expect(projectButton.getByText('Square')).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           width
         );

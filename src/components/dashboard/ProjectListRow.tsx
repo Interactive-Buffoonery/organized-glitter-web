@@ -1,3 +1,4 @@
+import { formatCompanyAndArtist } from '@/components/shared/libraryPresentation';
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { useCompactLibrary } from '@/components/shared/CompactLibrary';
@@ -60,8 +61,7 @@ const ProjectListRowComponent = ({
   const compact = useCompactLibrary();
   const statusLabel = PROJECT_FILTER_STATUS_LABEL[project.status];
 
-  const artistLabel = project.artist && project.artist !== '-' ? project.artist : null;
-  const companyAndArtist = [project.company, artistLabel].filter(Boolean).join(' · ');
+  const companyAndArtist = formatCompanyAndArtist(project);
   const sizeAndShape = getSizeAndShapeLabel(project);
   const month = compact ? 'numeric' : 'short';
   const sortDate = getListDate(project, sortField, month);
@@ -71,7 +71,7 @@ const ProjectListRowComponent = ({
     `Open project ${project.title}`,
     statusLabel,
     companyAndArtist || null,
-    sizeAndShape !== '-' ? sizeAndShape : null,
+    sizeAndShape,
     lifecycleDate ? `${lifecycleDate.label} ${lifecycleDate.value}` : null,
   ]
     .filter(Boolean)

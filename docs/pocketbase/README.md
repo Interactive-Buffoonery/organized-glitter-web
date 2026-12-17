@@ -40,6 +40,8 @@ pnpm pb:validate:migrations
 
 ## SFTP migration deploys
 
+Finish every deploy with the [post-rollout check](hooks.md#after-every-production-rollout).
+
 For INT-1084, deploy the two dashboard-generated revision field migrations
 (`1790568959_updated_projects.js` and
 `1790568959_updated_coloring_books.js`) before the revision and coloring hook

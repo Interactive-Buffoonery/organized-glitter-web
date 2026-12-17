@@ -1,3 +1,4 @@
+import { appleSignInMessage } from '@/services/auth/appleSignIn';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Link2, Unlink } from 'lucide-react';
 import { notify } from '@/lib/notifications';
@@ -199,6 +200,16 @@ function SignInMethodsForUser({ userId }: SignInMethodsProps) {
         ) : (
           <ul className="divide-border/60 divide-y">
             {methods.map(method => {
+              if (!method.configured && !method.linked && method.provider === 'apple') {
+                return (
+                  <li
+                    key={method.provider}
+                    className="text-muted-foreground py-4 text-sm first:pt-0 last:pb-0"
+                  >
+                    {appleSignInMessage}
+                  </li>
+                );
+              }
               const busy = busyProvider === method.provider;
               return (
                 <li

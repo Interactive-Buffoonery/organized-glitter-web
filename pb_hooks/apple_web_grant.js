@@ -7,6 +7,10 @@ module.exports = {
       return;
     }
 
+    if ($os.getenv('OG_APPLE_SIGN_IN') !== 'enabled') {
+      throw new ApiError(503, 'Apple sign-in is temporarily unavailable.');
+    }
+
     let ciphertext = '';
     let clientId = '';
     let identityHash = '';

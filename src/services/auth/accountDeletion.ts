@@ -1,3 +1,4 @@
+import { appleSignInPaused } from './appleSignIn';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
 import { captureSessionIdentity, isCurrentSessionIdentity } from './sessionIdentity';
@@ -85,6 +86,7 @@ export async function requestDeletionOAuthProof(
   accountId: string,
   existingProof?: string
 ): Promise<VerificationResult> {
+  if (appleSignInPaused && provider === 'apple') return failure();
   const proof = prepare(accountId, existingProof);
   if (!proof) return failure();
   const client = new PocketBase(pb.baseURL, new BaseAuthStore());

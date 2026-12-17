@@ -8,7 +8,7 @@ import path from 'node:path';
 import { installPocketBase, POCKETBASE_VERSION } from '../../install-pocketbase.mjs';
 import { testAppleGrantMigration } from '../apple-grant-migration.mjs';
 
-export async function startAppleFixture() {
+export async function startAppleFixture({ enabled = true } = {}) {
   const root = process.cwd();
   mkdirSync('.tmp', { recursive: true });
   const runDir = mkdtempSync(path.join(root, '.tmp/native-apple-auth-'));
@@ -200,6 +200,7 @@ export async function startAppleFixture() {
         cwd: runDir,
         env: {
           ...process.env,
+          OG_APPLE_SIGN_IN: enabled ? 'enabled' : '',
           FEEDBACK_TO_EMAIL: '',
           POSTHOG_PROJECT_KEY: '',
           TEST_APPLE_OAUTH_URL: oauthUrl,

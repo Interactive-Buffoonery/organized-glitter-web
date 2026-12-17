@@ -1,3 +1,4 @@
+import { activityDateLabel } from '@/services/pocketbase/coloringActivity';
 import {
   COLORING_BOOK_FORMAT_OPTIONS,
   COLORING_BOOK_LANGUAGE_OPTIONS,
@@ -32,12 +33,5 @@ export const formatColoringBookDate = (value?: string) => {
   return formatDateOnlyForDisplay(value) || new Date(value).toLocaleDateString();
 };
 
-export const getColoringActivityLabel = (book: ColoringBookCardData): string => {
-  const value = book.lastActivityAt || book.updatedAt || book.createdAt;
-  if (!value) return 'No activity yet';
-  return new Date(value).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
+export const getColoringActivityLabel = (book: ColoringBookCardData): string =>
+  activityDateLabel(book.activity?.date);

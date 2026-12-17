@@ -1,3 +1,4 @@
+import { pageActivity, activityDateLabel } from './coloringActivity';
 import { createLogger } from '@/utils/logger';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
@@ -435,6 +436,7 @@ export class OverviewService {
       const pageItems: OverviewFeedItem[] = activePages.map(page => {
         const book = page.expand?.book;
         const latestNote = latestNotesByTarget[toNotesFeedTargetKey('coloring', page.id)];
+        const activity = pageActivity(page, latestNote?.date);
         return {
           id: page.id,
           key: `coloring-page-${page.id}`,
@@ -444,11 +446,11 @@ export class OverviewService {
           thumbnailUrl: getPageThumbnailUrl(page),
           statusLabel: 'In progress',
           statusTone: 'progress',
-          activityLabel: latestNote
-            ? `Last note · ${formatMonthDay(latestNote.date)}`
-            : 'No notes yet',
+          activityLabel: activity
+            ? `Last activity · ${activityDateLabel(activity.date)} · ${activity.kind}`
+            : 'No activity yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
-          sortAt: latestNote?.date || page.updated,
+          sortAt: activity?.date || page.updated,
           sortTitle: `${book?.title ?? 'Coloring'} ${page.page_number}`,
         };
       });

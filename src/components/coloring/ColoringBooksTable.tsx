@@ -24,6 +24,8 @@ import {
 
 interface ColoringBooksTableProps {
   books: ColoringBookCardData[];
+  hasPublisher?: boolean;
+  hasFormat?: boolean;
   sortField: ColoringSortField;
   sortDirection: ColoringSortDirection;
   onSort: (sortField: ColoringSortField, sortDirection: ColoringSortDirection) => void;
@@ -66,14 +68,16 @@ const SortIndicator = ({
 
 function ColoringBooksTableComponent({
   books,
+  hasPublisher,
+  hasFormat,
   sortField,
   sortDirection,
   onSort,
 }: ColoringBooksTableProps) {
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}`;
-  const showPublisher = books.some(book => getColoringPublisherLabel(book));
-  const showFormat = books.some(book => book.bookFormat);
+  const showPublisher = hasPublisher || books.some(book => getColoringPublisherLabel(book));
+  const showFormat = hasFormat || books.some(book => book.bookFormat);
   const columns = TABLE_COLUMNS.filter(
     column => (column.id !== 'publisher' || showPublisher) && (column.id !== 'format' || showFormat)
   );
@@ -237,6 +241,11 @@ function ColoringBooksTableComponent({
                   </TableCell>
                   <TableCell className="text-xs tabular-nums">
                     {getColoringActivityLabel(book)}
+                    {book.activity && (
+                      <div className="text-muted-foreground">
+                        Page {book.activity.pageNumber} · {book.activity.kind}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="bg-card sticky right-0 shadow-[-1px_0_var(--color-border)]">
                     <LibraryMenu item={{ kind: 'book', data: book }} />

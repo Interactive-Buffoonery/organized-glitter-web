@@ -9,9 +9,10 @@ import type { ColoringBookCardData } from '@/components/coloring/coloringBookCar
 
 interface UseColoringListOptions {
   userId: string | undefined;
+  table?: boolean;
 }
 
-export function useColoringList({ userId }: UseColoringListOptions) {
+export function useColoringList({ userId, table }: UseColoringListOptions) {
   const { filters, publishers, isNavigationContextReady = true } = useColoringFilters();
 
   const queryConfig = useMemo(() => {
@@ -32,12 +33,13 @@ export function useColoringList({ userId }: UseColoringListOptions) {
           sort: queryConfig.sort,
           expand: queryConfig.expand,
         }
-      : undefined
+      : undefined,
+    table
   );
   // Keep fallback scoped to the same user and filter/sort identity. Pagination
   // stays out of the signature so a failed next-page fetch can still show the
   // last loaded results instead of an empty error list.
-  const queryKeySignature = `${userId ?? ''}|${JSON.stringify(queryConfig)}`;
+  const queryKeySignature = `${userId ?? ''}|${table}|${JSON.stringify(queryConfig)}`;
   const lastSettledDataRef = useRef<{ signature: string; data: typeof booksQuery.data }>({
     signature: queryKeySignature,
     data: booksQuery.data,
@@ -72,6 +74,8 @@ export function useColoringList({ userId }: UseColoringListOptions) {
 
   return {
     books,
+    hasPublisher: listData && 'hasPublisher' in listData && !!listData.hasPublisher,
+    hasFormat: listData && 'hasFormat' in listData && !!listData.hasFormat,
     isLoading: booksQuery.isLoading || !isNavigationContextReady,
     isFetching: booksQuery.isFetching,
     isPlaceholderData: booksQuery.isPlaceholderData,

@@ -5,5 +5,5 @@ export interface ColoringBookCardData extends ColoringBookDTO {
   illustratorName?: string;
   completedPages?: number;
   completionPercentage?: number;
-  lastActivityAt?: string;
+  activity?: { date: string; kind: 'Note' | 'Progress'; pageNumber: number };
 }

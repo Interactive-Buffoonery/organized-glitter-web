@@ -59,7 +59,7 @@ describe('library presentation', () => {
   it('joins only available kit metadata', () => {
     expect(
       formatKitMetadata({ company: 'Company', width: 50, height: 70, drillShape: 'round' })
-    ).toBe('Company · 50x70 · Round');
+    ).toBe('Company · 50 × 70 cm · Round');
     expect(formatKitMetadata({ company: '', width: 50 })).toBe('');
     expect(formatKitMetadata({ drillShape: 'square' })).toBe('Square');
   });

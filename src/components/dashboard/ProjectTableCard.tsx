@@ -1,8 +1,8 @@
+import { formatCompanyAndArtist } from '@/components/shared/libraryPresentation';
 import { StatusPill } from '@/components/shared/StatusPill';
-import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
+import { PROJECT_FILTER_STATUS_LABEL, PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React, { useCallback, useId } from 'react';
 import { cn } from '@/lib/utils';
-import { useProjectStatus } from '@/hooks/useProjectStatus';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { ProjectType } from '@/types/project';
 import { getLifecycleDate } from './projectsTableUtils';
@@ -22,24 +22,16 @@ const ProjectTableCardComponent = ({
   onNavigate,
   isRecentlyEdited = false,
 }: ProjectTableCardProps) => {
-  const { getStatusLabel } = useProjectStatus();
   const detailsId = useId();
 
   const openProject = useCallback(() => {
     onNavigate(project.id);
   }, [onNavigate, project.id]);
 
-  const statusLabel =
-    project.status === 'purchased'
-      ? 'Purchased'
-      : project.status === 'kitted'
-        ? 'Kitted Up'
-        : getStatusLabel(project.status);
+  const statusLabel = PROJECT_FILTER_STATUS_LABEL[project.status];
 
   const lifecycleDate = getLifecycleDate(project, sortField);
-  const companyAndArtist = [project.company, project.artist]
-    .filter(value => value && value !== '-')
-    .join(' · ');
+  const companyAndArtist = formatCompanyAndArtist(project);
 
   return (
     <button

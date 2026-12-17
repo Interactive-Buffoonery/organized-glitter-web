@@ -118,7 +118,10 @@ changes still require the backend run and its report before a draft.
 Before merge, require `CI result` and `Complete PR validation` to succeed on the
 latest PR commit. Check the [CI profile](docs/agents/ci.md) for required phases.
 Ordinary dev app PRs run browser smoke. Sensitive PRs, releases and manual
-runs require the full suite. Require every planned phase to pass. Report
+runs require the full suite. For release PRs, verify the successful full
+`pull_request` CI run targeting `main` for the current head and base. A queue
+or dev push check on the same commit cannot establish release readiness.
+Require every planned phase to pass. Report
 skipped phases accurately. Keep local `pnpm test:pr` and `pnpm pr:create` strict.
 
 `pnpm test:pr:ci` and `pnpm test:pr:checks` together run every `pnpm test:pr`

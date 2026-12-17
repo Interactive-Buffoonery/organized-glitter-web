@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
+import { mobile as unpagedPreview } from '@/preview/mobile';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { LIBRARY_PAGE_SIZES } from '@/constants/pagination';
@@ -180,7 +181,7 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       return pages;
     }, [currentPage, totalPages, isMobile, controlsDisabled, getPageNavigationProps]);
 
-    if (totalItems <= LIBRARY_PAGE_SIZES[0] || totalPages < 1) return null;
+    if (unpagedPreview || totalItems <= LIBRARY_PAGE_SIZES[0] || totalPages < 1) return null;
     const pageSizeSelector = (
       <div className="flex items-center justify-center gap-x-2 sm:justify-start">
         <span className="text-muted-foreground text-sm whitespace-nowrap">

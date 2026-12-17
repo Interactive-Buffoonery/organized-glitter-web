@@ -744,6 +744,9 @@ button:focus-visible {
 .reader .provider-buttons button {
   flex: 1 1 7rem;
 }
+.reader .provider-buttons button[data-provider='apple'] {
+  flex-basis: 100%;
+}
 .reader .identity:has(label[hidden]) {
   grid-template-columns: 1fr;
 }

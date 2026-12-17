@@ -35,7 +35,7 @@ setup('authenticate via real login form', async ({ page }) => {
   // labels. Using getByLabel keeps this resilient to input-type changes.
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
   // Successful login redirects to /overview. That's the documented default
   // destination (see DEFAULT_AUTH_REDIRECT in src/utils/auth/redirects.ts).

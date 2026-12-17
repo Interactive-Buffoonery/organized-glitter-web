@@ -11,6 +11,9 @@ module.exports = {
     return provider;
   },
   getConfiguration(app) {
+    if ($os.getenv('OG_APPLE_SIGN_IN') !== 'enabled') {
+      throw new Error('Apple sign-in is temporarily unavailable.');
+    }
     const configReader = require(`${__hooks}/apple_config.js`);
     const config = configReader.read(app);
     const users = app.findCollectionByNameOrId('users');

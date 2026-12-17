@@ -137,7 +137,7 @@ describe('SymbolRequestDialog', () => {
     renderDialog();
     await fillAndSend(user, true);
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveFocus();
     expect(state.onSent).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: /^Description/ })).toHaveValue('Two w stacked');
     expect(screen.getByRole('img', { name: 'Chosen symbol' })).toBeInTheDocument();

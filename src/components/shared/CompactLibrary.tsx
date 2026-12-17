@@ -93,9 +93,11 @@ export function useLibraryPanel(type: 'filters' | 'sort') {
   const compact = useCompactLibrary();
   const direction = compact?.tablet ? 'right' : 'bottom';
   const className = cn(
-    type === 'sort' ? 'h-[85dvh] overflow-y-auto' : 'h-[70dvh]',
+    type === 'sort'
+      ? 'max-h-[90dvh] overflow-hidden pb-[env(safe-area-inset-bottom)]'
+      : 'h-[70dvh]',
     compact?.tablet &&
-      'inset-y-0 left-auto mt-0 h-dvh w-96 rounded-none pt-[env(safe-area-inset-top)]'
+      'inset-y-0 left-auto mt-0 h-dvh max-h-dvh w-96 rounded-none pt-[env(safe-area-inset-top)]'
   );
   return { direction, className } as const;
 }

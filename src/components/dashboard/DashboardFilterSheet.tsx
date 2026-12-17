@@ -63,12 +63,7 @@ const DashboardFilterSheet = ({
         aria-label={hasActiveFilters ? undefined : 'Open filters'}
         aria-describedby={hasActiveFilters ? triggerDescriptionId : undefined}
       >
-        Filters
-        {hasActiveFilters && (
-          <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
-            {filterPanelSummary.count}
-          </span>
-        )}
+        {filterPanelSummary.count > 0 ? `Filters (${filterPanelSummary.count})` : 'Filters'}
       </Button>
       {hasActiveFilters && (
         <span id={triggerDescriptionId} className="sr-only">

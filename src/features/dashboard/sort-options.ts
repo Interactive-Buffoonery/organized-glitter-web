@@ -138,6 +138,13 @@ export const SORT_OPTION_GROUPS: SortOptionGroup[] = [
         label: 'Artist (A → Z)',
         subtitle: 'Grouped by designer',
       },
+      {
+        id: 'artist_desc',
+        field: 'artist',
+        direction: 'desc',
+        label: 'Artist (Z → A)',
+        subtitle: 'Grouped by designer',
+      },
     ],
   },
   {

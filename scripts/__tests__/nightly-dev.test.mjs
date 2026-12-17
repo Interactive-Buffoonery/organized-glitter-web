@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempDisposableSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { parse } from 'yaml';
 import { expect, it } from 'vitest';
 
@@ -15,10 +17,17 @@ it('dispatches full dev CI only after changes since the last successful full run
     ['', 'true'],
     ['b'.repeat(40), 'true'],
   ]) {
-    const result = spawnSync('bash', ['-e', '-c', decide.run], {
-      env: { HEAD_SHA: head, PREVIOUS: previous, GITHUB_OUTPUT: '/dev/stdout' },
-      encoding: 'utf8',
-    });
-    expect(result.stdout.trim()).toBe('run=' + expected);
+    const directory = mkdtempDisposableSync(join(tmpdir(), 'nightly-output-'));
+    try {
+      const output = join(directory.path, 'output');
+      const result = spawnSync('bash', ['-e', '-c', decide.run], {
+        env: { HEAD_SHA: head, PREVIOUS: previous, GITHUB_OUTPUT: output },
+        encoding: 'utf8',
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(readFileSync(output, 'utf8').trim()).toBe('run=' + expected);
+    } finally {
+      directory.remove();
+    }
   }
 });

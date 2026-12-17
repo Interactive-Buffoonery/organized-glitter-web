@@ -12,6 +12,8 @@ import type {
 
 interface ColoringBookGridProps {
   books: ColoringBookCardData[];
+  hasPublisher?: boolean;
+  hasFormat?: boolean;
   isLoading: boolean;
   hasActiveFilters: boolean;
   onClearFilters?: () => void;
@@ -71,6 +73,8 @@ function RowSkeleton() {
 
 export function ColoringBookGrid({
   books,
+  hasPublisher,
+  hasFormat,
   isLoading,
   hasActiveFilters,
   onClearFilters,
@@ -96,6 +100,8 @@ export function ColoringBookGrid({
   if (viewType === 'table') {
     return (
       <ColoringBooksTable
+        hasPublisher={hasPublisher}
+        hasFormat={hasFormat}
         books={books}
         sortField={sortField}
         sortDirection={sortDirection}

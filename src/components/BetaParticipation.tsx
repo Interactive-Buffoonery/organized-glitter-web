@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Info } from 'lucide-react';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -46,8 +47,12 @@ export function BetaParticipation({ children }: { children: ReactNode }) {
   const choice = useBetaChoice();
   const [replay, setReplay] = useState(true);
   const { pathname } = useLocation();
-  const showEntry = !choice && !['/privacy', '/terms'].includes(pathname);
-  const { ready } = useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsPreference);
+  const { ready, accountId } = useSyncExternalStore(
+    subscribeAnalyticsPreference,
+    getAnalyticsPreference
+  );
+  // Existing sessions and account creation can bypass the login form.
+  const showEntry = !!accountId && !choice && !['/privacy', '/terms'].includes(pathname);
   useAppReady(ready && showEntry);
   if (!ready) return null;
   if (!showEntry) return <>{children}</>;
@@ -94,6 +99,37 @@ export function BetaParticipation({ children }: { children: ReactNode }) {
           </Button>
         </div>
       </main>
+    </div>
+  );
+}
+
+export function BetaLoginNotice() {
+  const replay = useBetaChoice() !== 'activity';
+  return (
+    <div className="bg-primary/10 flex gap-2 rounded-xl p-3 text-sm leading-snug">
+      <Info aria-hidden className="text-link mt-0.5 size-4 shrink-0" />
+      <div>
+        Beta collects more data than the main site to help us fix bugs. Session replays may include
+        your photos, notes and email.
+        <details className="mt-1 space-y-2">
+          <summary className="text-link cursor-pointer font-semibold">
+            Session Replay · {replay ? 'On' : 'Off'}
+          </summary>
+          <ReplaySwitch
+            checked={replay}
+            onChange={value => setBetaChoice(value ? 'replay' : 'activity')}
+          >
+            Turning this off stops new recordings in this browser. You can change it later in
+            Account settings under Privacy.
+          </ReplaySwitch>
+          <p>
+            PostHog links beta feature use, clicks, errors and any recordings to your account.{' '}
+            <a className="text-link underline" href="/privacy">
+              Privacy policy
+            </a>
+          </p>
+        </details>
+      </div>
     </div>
   );
 }

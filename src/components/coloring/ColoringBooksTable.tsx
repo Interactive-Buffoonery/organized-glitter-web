@@ -15,7 +15,7 @@ import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/st
 import type { ColoringSortDirection, ColoringSortField } from '@/contexts/ColoringFilterContext';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
-import ColoringBookListRow from './ColoringBookListRow';
+import ColoringBookListRow, { bookTableColumns } from './ColoringBookListRow';
 import {
   getColoringActivityLabel,
   getColoringBookFormatLabel,
@@ -39,12 +39,17 @@ interface ColoringTableColumn {
 
 const TABLE_COLUMNS: readonly ColoringTableColumn[] = [
   { id: 'cover', label: 'Cover', className: 'w-16' },
-  { id: 'title', label: 'Book', sortField: 'title', className: 'min-w-[14rem]' },
+  { id: 'title', label: 'Book', sortField: 'title', className: 'min-w-[12rem] xl:min-w-[16rem]' },
   { id: 'status', label: 'Status', className: 'w-28', headerClassName: 'text-center' },
-  { id: 'format', label: 'Format', className: 'w-24' },
-  { id: 'publisher', label: 'Publisher', sortField: 'publisher', className: 'w-36' },
-  { id: 'completion', label: 'Pages', sortField: 'completion', className: 'w-32' },
-  { id: 'activity', label: 'Latest', sortField: 'last_activity', className: 'w-24' },
+  { id: 'format', label: 'Format', className: 'hidden w-24 xl:table-cell' },
+  {
+    id: 'publisher',
+    label: 'Publisher',
+    sortField: 'publisher',
+    className: 'hidden w-36 xl:table-cell',
+  },
+  { id: 'completion', label: 'Pages', sortField: 'completion', className: 'w-24' },
+  { id: 'activity', label: 'Last activity', sortField: 'last_activity', className: 'w-32' },
 ];
 
 const SortIndicator = ({
@@ -67,6 +72,11 @@ function ColoringBooksTableComponent({
 }: ColoringBooksTableProps) {
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}`;
+  const showPublisher = books.some(book => getColoringPublisherLabel(book));
+  const showFormat = books.some(book => book.bookFormat);
+  const columns = TABLE_COLUMNS.filter(
+    column => (column.id !== 'publisher' || showPublisher) && (column.id !== 'format' || showFormat)
+  );
   const renderSortableHeader = (column: ColoringTableColumn) => {
     if (!column.sortField) return <span className="text-sm font-medium">{column.label}</span>;
 
@@ -94,19 +104,43 @@ function ColoringBooksTableComponent({
 
   return (
     <>
-      <div role="list" aria-label="Coloring books" className="space-y-3 lg:hidden">
-        {books.map(book => (
-          <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
-            <ColoringBookListRow book={book} table />
-          </LibraryRow>
-        ))}
+      <div className="bg-card overflow-hidden rounded-xl border lg:hidden">
+        <div
+          className={cn(
+            bookTableColumns,
+            'bg-muted/50 border-b pr-11 pl-[3.25rem] text-xs font-semibold'
+          )}
+        >
+          <button
+            type="button"
+            className="flex min-h-11 items-center gap-1"
+            onClick={() =>
+              onSort('title', sortField === 'title' && sortDirection === 'asc' ? 'desc' : 'asc')
+            }
+          >
+            Book <SortIndicator active={sortField === 'title'} direction={sortDirection} />
+          </button>
+          <span>Pages</span>
+          <span>Last activity</span>
+        </div>
+        <div
+          role="list"
+          aria-label="Coloring books"
+          className="divide-y [&>.library-hold]:rounded-none"
+        >
+          {books.map(book => (
+            <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
+              <ColoringBookListRow book={book} table />
+            </LibraryRow>
+          ))}
+        </div>
       </div>
 
       <div className="bg-card hidden overflow-x-auto rounded-xl border lg:block">
-        <table className="w-full min-w-[58rem] caption-bottom text-sm">
+        <table className="w-full table-auto caption-bottom text-sm">
           <TableHeader>
             <TableRow>
-              {TABLE_COLUMNS.map(column => (
+              {columns.map(column => (
                 <TableHead
                   key={column.id}
                   aria-sort={
@@ -158,7 +192,17 @@ function ColoringBooksTableComponent({
                       state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
                       className="focus-visible:ring-ring block focus-visible:ring-2 focus-visible:outline-none"
                     >
-                      <span className="line-clamp-1 font-medium">{book.title}</span>
+                      <span className="font-semibold wrap-anywhere">{book.title}</span>
+                      {(book.bookFormat || getColoringPublisherLabel(book)) && (
+                        <span className="text-muted-foreground mt-0.5 block text-xs xl:hidden">
+                          {[
+                            book.bookFormat && getColoringBookFormatLabel(book),
+                            getColoringPublisherLabel(book),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
                       {book.illustratorName && (
                         <span className="text-muted-foreground mt-0.5 line-clamp-1 block text-xs">
                           Illustrated by {book.illustratorName}
@@ -172,12 +216,24 @@ function ColoringBooksTableComponent({
                       dotClassName={COLORING_BOOK_STATUS_DOT[book.status]}
                     />
                   </TableCell>
-                  <TableCell>{getColoringBookFormatLabel(book)}</TableCell>
-                  <TableCell className="wrap-anywhere whitespace-normal">
-                    {getColoringPublisherLabel(book)}
-                  </TableCell>
+                  {showFormat && (
+                    <TableCell className="hidden xl:table-cell">
+                      {book.bookFormat ? (
+                        getColoringBookFormatLabel(book)
+                      ) : (
+                        <span className="text-muted-foreground">–</span>
+                      )}
+                    </TableCell>
+                  )}
+                  {showPublisher && (
+                    <TableCell className="hidden wrap-anywhere whitespace-normal xl:table-cell">
+                      {getColoringPublisherLabel(book) || (
+                        <span className="text-muted-foreground">–</span>
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell>
-                    <BookPages book={book} barClassName="h-1.5" />
+                    <BookPages book={book} compact barClassName="h-1.5" />
                   </TableCell>
                   <TableCell className="text-xs tabular-nums">
                     {getColoringActivityLabel(book)}

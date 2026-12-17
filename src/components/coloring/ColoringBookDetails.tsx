@@ -15,16 +15,23 @@ export function BookStatus({ status }: Pick<ColoringBookCardData, 'status'>) {
 
 export function BookPages({
   book,
+  compact = false,
   barClassName = 'h-1',
 }: {
   book: ColoringBookCardData;
+  compact?: boolean;
   barClassName?: string;
 }) {
   const completed = getColoringCompletedPages(book);
-  const total = `${book.totalPages} ${countUnit(book.totalPages, 'page')}`;
+  const total = compact
+    ? String(book.totalPages)
+    : `${book.totalPages} ${countUnit(book.totalPages, 'page')}`;
   return (
     <div className="text-muted-foreground space-y-1.5 text-xs tabular-nums">
-      <span className="block">{completed ? `${completed} of ${total}` : total}</span>
+      <span className="block">
+        {completed ? `${completed} of ${total}` : total}
+        {compact && <span className="sr-only"> pages</span>}
+      </span>
       {completed > 0 && (
         <Progress
           value={(completed / book.totalPages) * 100}

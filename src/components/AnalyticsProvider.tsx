@@ -124,7 +124,7 @@ function updateClient() {
   if (!posthogKey?.trim() || !posthogHost) return;
   const choice = betaSite && getAnalyticsEnabled() ? getBetaChoice() : null;
   if (!posthog.config.token) {
-    // The beta must not load remote recording configuration before Continue.
+    // The beta must not load remote recording configuration before participation and account verification.
     if (isDeletionAnalyticsBlocked() || (betaSite && !choice)) return;
     posthog.init(posthogKey, {
       ...posthogOptions,

@@ -10,7 +10,7 @@ export const getColoringCompletedPages = (book: ColoringBookCardData): number =>
   Math.max(0, Math.min(book.completedPages ?? 0, book.totalPages));
 
 export const getColoringPublisherLabel = (book: ColoringBookCardData): string =>
-  book.publisherName || book.series || 'No publisher';
+  book.publisherName?.trim() || book.series?.trim() || '';
 
 export const getColoringBookFormatLabel = (book: Pick<ColoringBookCardData, 'bookFormat'>) =>
   optionLabel(COLORING_BOOK_FORMAT_OPTIONS, book.bookFormat) || 'No format';
@@ -35,5 +35,9 @@ export const formatColoringBookDate = (value?: string) => {
 export const getColoringActivityLabel = (book: ColoringBookCardData): string => {
   const value = book.lastActivityAt || book.updatedAt || book.createdAt;
   if (!value) return 'No activity yet';
-  return new Date(value).toLocaleDateString();
+  return new Date(value).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 };

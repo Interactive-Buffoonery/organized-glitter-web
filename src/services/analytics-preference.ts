@@ -31,7 +31,7 @@ function applyBetaChoice(choice: BetaChoice) {
   const accountId = getCurrentUser()?.id ?? null;
   publish({
     accountId,
-    enabled: !!choice && accountId === verifiedBetaAccount,
+    enabled: !!choice && !!accountId && accountId === verifiedBetaAccount,
     ready: true,
     saving: false,
     loadFailed: false,

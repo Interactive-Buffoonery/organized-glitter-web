@@ -66,7 +66,7 @@ export function LibraryMenu({
   return (
     <div
       className={cn('relative min-w-0', grid && 'flex')}
-      onKeyDown={event => {
+      onKeyDownCapture={event => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
           event.preventDefault();
           setOpen(true);

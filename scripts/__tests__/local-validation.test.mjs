@@ -89,13 +89,21 @@ describe('local validation orchestrator', () => {
     expect(gate).toContain('REUSED_RUN: ${{ needs.scope.outputs.reused_run }}');
     const command = gate.split('        run: |\n')[1];
     const reuse = {
-      PROFILE: 'full',
+      PROFILE: 'reused',
       SCOPE_RESULT: 'success',
       BACKEND_RESULT: 'skipped',
       VALIDATION_RESULT: 'skipped',
       REUSED_RUN: '42',
     };
     expect(spawnSync('bash', ['-c', command], { env: reuse }).status).toBe(0);
+    for (const profile of ['full', 'checks', 'backend', 'smoke']) {
+      expect(
+        spawnSync('bash', ['-c', command], { env: { ...reuse, PROFILE: profile } }).status
+      ).not.toBe(0);
+    }
+    expect(scope).toContain(
+      "steps.reuse.outputs.reused_run && 'reused' || steps.scope.outputs.profile"
+    );
     for (const run of ['', 'true', '0', '-42', '042']) {
       expect(
         spawnSync('bash', ['-c', command], { env: { ...reuse, REUSED_RUN: run } }).status

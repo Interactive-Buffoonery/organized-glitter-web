@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       base_sha: ${{ steps.scope.outputs.base_sha }}
-      profile: ${{ steps.scope.outputs.profile }}
+      profile: ${{ steps.reuse.outputs.reused_run && 'reused' || steps.scope.outputs.profile }}
       reused_run: ${{ steps.reuse.outputs.reused_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -257,15 +257,16 @@ jobs:
         shell: bash
         run: |
           test "$SCOPE_RESULT" = success || exit 1
-          if [[ -n "$REUSED_RUN" ]]; then
+          if [[ "$PROFILE" == reused ]]; then
             [[ "$REUSED_RUN" =~ ^[1-9][0-9]*$ ]] || exit 1
-            PROFILE=checks
+          else
+            test -z "$REUSED_RUN" || exit 1
           fi
           case "$PROFILE" in
             full) expected=success:success ;;
             backend) expected=success:skipped ;;
             smoke) expected=skipped:success ;;
-            checks) expected=skipped:skipped ;;
+            checks|reused) expected=skipped:skipped ;;
             *) exit 1 ;;
           esac
           test "$BACKEND_RESULT:$VALIDATION_RESULT" = "$expected"

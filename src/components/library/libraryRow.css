@@ -21,10 +21,12 @@
   --text-shift: max(0px, -1 * var(--home-swipe) - var(--art-width));
   translate: var(--text-shift);
 }
-.library-face :is(a, button) > :nth-child(2) > :first-child {
+.library-face :is(a, button) > :nth-child(2):not(.book-table-data) > :first-child {
   /* The inline menu leaves 2.25rem free before the text needs to shrink. */
   max-width: calc(100% - max(0px, var(--text-shift) - 2.25rem));
 }
+/* Preserve the title column width as the swipe actions cover the numbers. */
+.library-face .book-table-data > :nth-child(2),
 .library-face :is(a, button) > :nth-child(2) > :last-child {
   opacity: calc(1 + var(--home-slots));
 }

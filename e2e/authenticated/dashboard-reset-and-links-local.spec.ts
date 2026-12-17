@@ -933,6 +933,15 @@ test('Library asks before reopening a kit with a completion date', async ({ page
 test.describe('Library touch menus', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
+  test('More opens on click without a preceding pointer event', async ({ page }) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library touch menus' });
+    await page.goto('/dashboard?search=Local+Active+Kit');
+    await page
+      .getByRole('button', { name: 'More actions for Local Active Kit' })
+      .evaluate(button => (button as HTMLButtonElement).click());
+    await expect(page.getByRole('menuitem', { name: 'Change status' })).toBeVisible();
+  });
+
   test('a tap outside the menu dismisses it without opening the kit underneath', async ({
     page,
   }) => {

@@ -57,8 +57,8 @@ export function CompactLibraryMenu({
         onPointerCancel={() => {
           touch.current = false;
         }}
-        onClick={() => {
-          if (!touch.current) return;
+        onClick={event => {
+          if (!touch.current && event.detail !== 0) return;
           touch.current = false;
           source.current = anchor.current;
           setPage('More');

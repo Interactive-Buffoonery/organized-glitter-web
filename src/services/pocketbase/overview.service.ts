@@ -436,7 +436,7 @@ export class OverviewService {
       const pageItems: OverviewFeedItem[] = activePages.map(page => {
         const book = page.expand?.book;
         const latestNote = latestNotesByTarget[toNotesFeedTargetKey('coloring', page.id)];
-        const activity = pageActivity(page, latestNote?.date);
+        const activity = pageActivity(page, latestNote?.date, timezone);
         return {
           id: page.id,
           key: `coloring-page-${page.id}`,

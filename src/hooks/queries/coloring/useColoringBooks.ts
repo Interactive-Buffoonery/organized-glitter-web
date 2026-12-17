@@ -1,3 +1,4 @@
+import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { libraryBooks, loadActivity } from '@/services/pocketbase/libraryBooks';
 import { mobile } from '@/preview/mobile';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,8 +11,9 @@ import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 
 export function useColoringBooks(filters: ColoringBookListOptions | undefined, table = false) {
   const client = useQueryClient();
+  const timezone = useUserTimezone();
   return useQuery({
-    queryKey: [...queryKeys.coloring.books.list(filters ?? { userId: '' }), table],
+    queryKey: [...queryKeys.coloring.books.list(filters ?? { userId: '' }), table, timezone],
     queryFn: async () => {
       if (!filters) throw Error('No account selected');
       if (table || filters.sort?.includes('last_activity_at'))
@@ -19,8 +21,12 @@ export function useColoringBooks(filters: ColoringBookListOptions | undefined, t
           filters,
           !!mobile,
           client.fetchQuery({
-            queryKey: [...queryKeys.coloring.books.list({ userId: filters.userId }), 'activity'],
-            queryFn: () => loadActivity(filters.userId),
+            queryKey: [
+              ...queryKeys.coloring.books.list({ userId: filters.userId }),
+              'activity',
+              timezone,
+            ],
+            queryFn: () => loadActivity(filters.userId, timezone),
             ...queryFreshness('activity'),
           })
         );

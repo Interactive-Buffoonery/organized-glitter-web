@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   suspend: vi.fn(),
   sync: vi.fn(),
   consent: vi.fn(),
-  discard: vi.fn(),
   cancel: vi.fn(),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -33,7 +32,6 @@ vi.mock('posthog-js', () => ({ default: { reset: mocks.reset } }));
 vi.mock('@/services/accountDeletion/analytics', () => ({
   isDeletionAnalyticsSuspended: () => true,
   suspendDeletionAnalytics: mocks.suspend,
-  discardDeletionAnalyticsQueues: mocks.discard,
   resumeDeletionAnalytics: mocks.resume,
 }));
 vi.mock('@/services/analytics-preference', () => ({
@@ -50,7 +48,7 @@ beforeEach(() => {
   mocks.cancel.mockResolvedValue(undefined);
 });
 describe('other-tab deletion completion', () => {
-  it('keeps transport suspended while deletion is unresolved', () => {
+  it('keeps capture suspended while deletion is unresolved', () => {
     render(
       <MemoryRouter initialEntries={['/delete-account']}>
         <DeletionRecoveryBoundary>Recovery</DeletionRecoveryBoundary>
@@ -84,7 +82,7 @@ describe('other-tab deletion completion', () => {
     expect(mocks.reset).not.toHaveBeenCalled();
     expect(mocks.resume).not.toHaveBeenCalled();
   });
-  it('resumes retained wire requests after a proven unsent cancellation in another tab', async () => {
+  it('resumes capture after a proven unsent cancellation in another tab', async () => {
     mocks.noIntent = true;
     mocks.user = { id: 'account-a' };
     render(

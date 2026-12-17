@@ -195,6 +195,10 @@
     try {
       var preferenceStorage = options.storage || global.localStorage;
       if (!preferenceStorage) return false;
+      for (var index = 0; index < preferenceStorage.length; index += 1) {
+        var key = preferenceStorage.key(index);
+        if (key && key.indexOf('og:account-deletion:analytics-fence:v1:') === 0) return false;
+      }
       if (global.location && global.location.hostname === 'beta.organizedglitter.app') {
         var betaChoice = preferenceStorage.getItem('og:beta:participation:v1');
         if (betaChoice !== 'activity' && betaChoice !== 'replay') return false;

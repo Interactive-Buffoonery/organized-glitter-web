@@ -48,10 +48,11 @@ properties. It strips `title` and `$title` from pageviews because document title
 user-entered project and book names. Navigating between different records still captures each pageview even when their
 route template is the same.
 
-The provider initializes the shared SDK before React effects run. Lifecycle captures wait for
-the initial auth check, establish the account identity, and then send session context and the
-initial pageview. Restoration is not a sign-out. Component error boundaries send fixed component
-labels instead of project IDs, image URLs, or image alt text.
+The provider waits for account deletion recovery before initializing the shared SDK.
+The beta site also waits for Continue. Lifecycle captures wait for the initial auth check
+and account identity before sending session context and the initial pageview. Restoration
+is not a sign-out. Component error boundaries send fixed component labels instead of project IDs,
+image URLs, or image alt text.
 
 ## Event naming
 
@@ -107,6 +108,7 @@ Do Not Track applies to both events. Signed-in startup capture requires a rememb
 opt-in for the same account ID in saved PocketBase auth (`record.id`, or legacy `model.id`).
 Missing, corrupt, mismatched, opted-out, or unreadable signed-in consent suppresses capture.
 Signed-out capture honors remembered account opt-out and the legacy browser opt-out.
+The startup failure reporter skips both events while any deletion marker is present.
 Rejected fallback requests are handled locally.
 
 Review these events alongside Error Tracking. They are custom events, not `$exception` issues.
@@ -531,11 +533,22 @@ opts out, signed-out capture in that browser resumes after a reload until a late
 After sign-out, a remembered `enabled: false` keeps anonymous capture off in that browser.
 If neither storage nor memory has a choice, anonymous capture is allowed; opted-in records allow it too. Signing into any account always
 uses that account's server preference and replaces the remembered record after confirmation.
-After the web client confirms that the signed-in account was deleted, including an already
-deleted response, it removes that account's remembered record from storage and memory once the
-sign-out attempt ends. Signed-out capture then falls back to the default above. A record for
-another account is left alone. If sign-out fails, a later realtime update for the deleted
+
+When deletion starts, the web client calls `opt_out_capturing()` and `stopSessionRecording()`.
+Every tab checks for localStorage keys starting with `og:account-deletion:analytics-fence:v1:`
+in `getAnalyticsEnabled()`, including in the SDK's `before_send` hook. A marker or unreadable
+storage blocks new captures. PostHog batching stays on, so a few events already queued may
+still arrive.
+
+After confirmed deletion, including an already deleted response, local cleanup resets the SDK
+identity and clears only the deleted account's remembered consent from storage and memory.
+Other tabs do the same through `DeletionRecoveryBoundary` once signed out. Signed-out capture
+then follows the default above. If sign-out fails, a later realtime update for the deleted
 session could write the record again until the session is cleared.
+
+Cancelling a request proven unsent keeps the same account identity. After cleanup or safe
+cancellation, `syncAnalyticsConsent()` restores capture according to the current preference.
+
 No local browser choice is copied to another account. Signing out resets an identified SDK
 identity before applying remembered opt-out. Signed-in opt-out alone does not reset identity.
 

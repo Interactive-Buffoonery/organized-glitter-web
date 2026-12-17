@@ -9,8 +9,6 @@ import {
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
-  record: vi.fn(),
-  discard: vi.fn(),
   release: vi.fn(),
   unowned: vi.fn(),
   finish: vi.fn(),
@@ -46,8 +44,6 @@ vi.mock('@/services/auth/sessionRecovery', () => ({
   retainSignedOutCreateTokens: vi.fn(),
 }));
 vi.mock('../analytics', () => ({
-  recordCompletedDeletionTransportFence: mocks.record,
-  discardDeletionAnalyticsQueues: mocks.discard,
   releaseDeletionTransportFence: mocks.release,
   inspectUnownedDeletionTransportFence: mocks.unowned,
 }));
@@ -60,7 +56,6 @@ describe('durable deletion recovery', () => {
     mocks.current = true;
     mocks.list.mockResolvedValue([]);
     mocks.get.mockResolvedValue(undefined);
-    mocks.record.mockReturnValue(true);
     mocks.unowned.mockReturnValue({ checking: false, orphan: false, waitMs: 0 });
     mocks.get.mockResolvedValue({
       kind: 'signed_out',
@@ -88,16 +83,22 @@ describe('durable deletion recovery', () => {
         localCleanupDone: true,
         transportFenceId: 'fence-a',
       },
+      {
+        backendUrl: 'http://localhost:8090',
+        accountId: 'account-b',
+        phase: 'deleted',
+        localCleanupDone: false,
+        transportFenceId: 'fence-b',
+      },
     ]);
     const { result } = renderHook(useDeletionRecovery);
     await act(refreshDeletionRecovery);
-    expect(mocks.record).toHaveBeenCalledWith('http://localhost:8090', 'account-a', 'fence-a');
-    expect(mocks.discard).toHaveBeenCalledOnce();
-    expect(mocks.release).toHaveBeenCalledWith('http://localhost:8090', 'account-a', 'fence-a');
+    expect(mocks.release).toHaveBeenCalledExactlyOnceWith(
+      'http://localhost:8090',
+      'account-a',
+      'fence-a'
+    );
     expect(result.current).toMatchObject({ ready: true, error: false });
-    mocks.record.mockReturnValue(false);
-    await act(refreshDeletionRecovery);
-    expect(mocks.discard).toHaveBeenCalledOnce();
   });
 
   it('finishes only the original interrupted session and retains the claim for sign-in', async () => {

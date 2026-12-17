@@ -27,7 +27,6 @@ export function DeletionBootstrap({ children }: { children: ReactNode }) {
       setFinishing(false);
     }
   };
-  // Stop SDK queues before auth/analytics providers mount on receipt recovery.
   if (!recovery.ready)
     return (
       <div role="status" className="p-6">
@@ -97,6 +96,7 @@ export function DeletionBootstrap({ children }: { children: ReactNode }) {
         </a>
       </div>
     );
+  // Keep analytics off before the providers mount, even for receipts without a marker.
   if (recovery.intents.some(intent => !intent.localCleanupDone)) suspendDeletionAnalytics();
   return <>{children}</>;
 }

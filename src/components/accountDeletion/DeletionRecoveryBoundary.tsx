@@ -5,7 +5,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { queryClient } from '@/lib/queryClient';
 import { useDeletionRecovery } from '@/services/accountDeletion/recovery';
 import {
-  discardDeletionAnalyticsQueues,
   suspendDeletionAnalytics,
   resumeDeletionAnalytics,
   isDeletionAnalyticsSuspended,
@@ -30,15 +29,11 @@ export function DeletionRecoveryBoundary({ children }: { children: ReactNode }) 
     const completed = recovery.intents.filter(
       intent => intent.phase === 'deleted' && intent.localCleanupDone
     );
-    if (!completed.length) {
-      resumeDeletionAnalytics();
-      syncAnalyticsConsent();
-      return;
+    if (completed.length) {
+      if (user) return;
+      posthog.reset();
+      completed.forEach(intent => clearRememberedAnalyticsConsent(intent.accountId));
     }
-    if (user) return;
-    discardDeletionAnalyticsQueues();
-    posthog.reset();
-    completed.forEach(intent => clearRememberedAnalyticsConsent(intent.accountId));
     resumeDeletionAnalytics();
     syncAnalyticsConsent();
   }, [user, pending, recovery]);

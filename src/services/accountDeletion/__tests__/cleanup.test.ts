@@ -14,9 +14,7 @@ const mocks = vi.hoisted(() => ({
   consent: vi.fn(),
   reset: vi.fn(),
   resume: vi.fn(),
-  discard: vi.fn(),
   release: vi.fn(),
-  completed: vi.fn(),
   sync: vi.fn(),
   update: vi.fn(),
 }));
@@ -57,9 +55,7 @@ vi.mock('posthog-js', () => ({ default: { reset: mocks.reset } }));
 vi.mock('../analytics', () => ({
   suspendDeletionAnalytics: vi.fn(),
   resumeDeletionAnalytics: mocks.resume,
-  discardDeletionAnalyticsQueues: mocks.discard,
   releaseDeletionTransportFence: mocks.release,
-  recordCompletedDeletionTransportFence: mocks.completed,
 }));
 vi.mock('../intentStore', () => ({ deletionIntents: { update: mocks.update } }));
 const intent = () => ({
@@ -87,6 +83,22 @@ describe('confirmed deletion local cleanup', () => {
       mocks.accountId = null;
       mocks.token = '';
     });
+  });
+  it('resets the deleted identity before releasing its marker and restoring consent', async () => {
+    const deleted = { ...intent(), transportFenceId: 'fence-a' };
+    await expect(finishDeletionCleanup(deleted)).resolves.toMatchObject({ localCleanupDone: true });
+    expect(mocks.clear).toHaveBeenCalledBefore(mocks.reset);
+    expect(mocks.reset).toHaveBeenCalledBefore(mocks.consent);
+    expect(mocks.consent).toHaveBeenCalledWith('account-a');
+    expect(mocks.update).toHaveBeenCalledBefore(mocks.release);
+    expect(mocks.release).toHaveBeenCalledExactlyOnceWith(
+      'http://localhost:8090',
+      'account-a',
+      'fence-a'
+    );
+    expect(mocks.release).toHaveBeenCalledBefore(mocks.resume);
+    expect(mocks.resume).toHaveBeenCalledBefore(mocks.sync);
+    expect(mocks.sync).toHaveBeenCalledOnce();
   });
   it('never clears drafts or identity for an unconfirmed deletion', async () => {
     await expect(finishDeletionCleanup({ ...intent(), phase: 'pending' })).rejects.toMatchObject({

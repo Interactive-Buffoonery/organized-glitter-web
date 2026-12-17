@@ -238,7 +238,7 @@ inspected revision, which may differ from the version running our project.
   PostHog's backups, which the guide says last about two weeks for events and about
   12 months for app data, or data already exported elsewhere.
 - A device that stays offline longer than seven days can still upload afterwards.
-  Clients must stop sending and clear their queues as described in
+  Events a client queued before deletion started can also arrive late. See
   [Policy](#policy).
 
 PostHog can also create a profile for an ID that has none and then delete it. Do
@@ -311,7 +311,7 @@ They do not prove vendor erasure, email delivery or a deployed revision. Remaini
 - Run the local backend validation and the strict combined `test:pr`. Cover client
   and native work, including malformed responses, uncertain requests,
   account/session fencing and local cleanup failures.
-- Verify offline queue erasure and suppression in every client SDK. A reset alone
+- Verify that every client stops new captures when deletion starts. A reset alone
   is insufficient proof.
 - Verify Google and Discord revocation applicability. Apple revocation and its
   encrypted grant queue still gate overall completion.

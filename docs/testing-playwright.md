@@ -132,15 +132,17 @@ Run the focused accessibility subset with:
 pnpm test:e2e:a11y:local
 ```
 
+## Shared dev account and fixtures
+
 Shared Playwright runs default to `https://ogdev.serabi.dev` and serve a fresh
 production build on loopback. Use a dedicated synthetic account. Store `E2E_TEST_EMAIL`,
 `E2E_TEST_PASSWORD`, `E2E_FIXTURE_PROJECT_ID`, `E2E_COLORING_BOOK_ID`,
 `E2E_COLORING_PAGE_ID`, `E2E_COLORING_MEDIUM_ID`, and `E2E_RANDOMIZER_PROJECT_IDS`
 in `~/.config/organized-glitter/e2e-web.env` (mode 600) or export them.
 Set `VITE_POCKETBASE_URL=https://ogdev.serabi.dev` in that file for the seeders.
-Use the [three seed scripts](../scripts/README.md#e2e-fixture-seeders) for the
-shared account. Use one randomizer kit ID as `E2E_FIXTURE_PROJECT_ID`.
-Keep the historical production login out of test environments.
+Verify the [target and authorization](agents/backend-environment-safety.md) before running
+[seed scripts](../scripts/README.md#e2e-fixture-seeders). They write records. Use one randomizer kit ID as `E2E_FIXTURE_PROJECT_ID`.
+Keep the [beta example account](#read-only-beta-reviews) out of Playwright, CI and seed scripts.
 
 For local-only work, explicitly export a loopback `VITE_POCKETBASE_URL`.
 Local credentials come from `.env.e2e.local` or the environment. Managed CI
@@ -208,29 +210,25 @@ the account menu. Opening that menu must preserve its accessible dialog name and
 description without Radix title warnings. Let the drawer primitives generate and
 connect their title and description IDs.
 
+## Read-only beta reviews
+
+Beta (`https://beta.organizedglitter.app`) uses production (`https://data.organizedglitter.app`).
+For reviews, including Cringe Bot, use only `example@organizedglitter.app`.
+
+1. Confirm the beta origin in an isolated session. Disable replay before continuing.
+2. Read only `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` from the primary web
+   checkout's `.env.e2e` for the sign-in form. Never source the file or log credentials.
+3. Verify the email before submitting and the signed-in identity before browsing.
+   Stop and report missing credentials, login failures or mismatches.
+4. Inspect views and menus only. Leave records, settings and existing sessions
+   untouched. Close the isolated session afterward.
+
 ## Hosted preview runs
 
-Keyboard tests must wait for `#root[data-app-ready="true"]` and for `#root`
-to lose `inert` before sending keys. Content can already be in the DOM while
-the startup splash is fading, but it cannot receive keyboard focus yet.
-
-Use the [Spacefast branch recipe](../e2e/RUNNING-AGAINST-PREVIEW.md).
-Keep automated tests off the production-backed pre-ship preview.
-
-### Local-safety guards on hosted runs
-
-Specs that mutate data call `assertLocalE2ETargets` from
-[`e2e/fixtures/local-safety.ts`](../e2e/fixtures/local-safety.ts). This helper
-**skips** (via `test.skip`) when the app or PocketBase URL is not localhost. It
-still refuses to mutate non-local targets; hosted preview runs just report those
-specs as skipped instead of failed. Specs such as `import-export-local` and
-`archive-recovery-local` also use describe-level `test.skip` for the same
-guard.
-
-When reading older hosted-run results from before this skip behavior, classify
-guard failures separately from real product bugs. The
-preview E2E verification report (historical reference outside this extraction)
-documents one full classification pass from that earlier state.
+Follow the [Spacefast branch guide](../e2e/RUNNING-AGAINST-PREVIEW.md)
+for preview targets and [skipped tests](../e2e/RUNNING-AGAINST-PREVIEW.md#local-safety-guard-behavior).
+Before sending keys, wait for `#root[data-app-ready="true"]` to lose `inert`
+so the page can receive focus.
 
 ## Coloring date editor navigation regression
 

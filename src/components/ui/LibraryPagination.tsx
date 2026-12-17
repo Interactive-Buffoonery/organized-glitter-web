@@ -180,7 +180,37 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       return pages;
     }, [currentPage, totalPages, isMobile, controlsDisabled, getPageNavigationProps]);
 
-    if (totalPages <= 1) return null;
+    if (totalItems <= LIBRARY_PAGE_SIZES[0] || totalPages < 1) return null;
+    const pageSizeSelector = (
+      <div className="flex items-center justify-center gap-x-2 sm:justify-start">
+        <span className="text-muted-foreground text-sm whitespace-nowrap">
+          <span className="sm:hidden">Per page</span>
+          <span className="hidden sm:inline">Items per page:</span>
+        </span>
+        <Select
+          value={pageSize.toString()}
+          onValueChange={value => onPageSizeChange(parseInt(value))}
+          disabled={disabled}
+        >
+          <SelectTrigger className="w-[4.5rem] sm:w-20" aria-label="Items per page">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LIBRARY_PAGE_SIZES.map(size => (
+              <SelectItem key={size} value={String(size)}>
+                {size}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
+    if (totalPages === 1)
+      return (
+        <div className={cn('flex justify-center sm:justify-end', className)}>
+          {pageSizeSelector}
+        </div>
+      );
 
     return (
       <div
@@ -203,29 +233,7 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
 
         {/* Controls container - stacked on mobile, row on desktop */}
         <div className="flex flex-col gap-y-3 sm:flex-row sm:items-center sm:gap-x-4 sm:gap-y-0">
-          {/* Page size selector */}
-          <div className="flex items-center justify-center gap-x-2 sm:justify-start">
-            <span className="text-muted-foreground text-sm whitespace-nowrap">
-              <span className="sm:hidden">Per page</span>
-              <span className="hidden sm:inline">Items per page:</span>
-            </span>
-            <Select
-              value={pageSize.toString()}
-              onValueChange={value => onPageSizeChange(parseInt(value))}
-              disabled={disabled}
-            >
-              <SelectTrigger className="w-[4.5rem] sm:w-20" aria-label="Items per page">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LIBRARY_PAGE_SIZES.map(size => (
-                  <SelectItem key={size} value={String(size)}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {pageSizeSelector}
 
           {/* Pagination controls */}
           <div className="flex justify-center sm:justify-end">

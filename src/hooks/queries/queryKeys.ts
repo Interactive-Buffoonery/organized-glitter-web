@@ -84,6 +84,7 @@ const createStableIdListKey = (ids: string[]): string => createStableKey(ids);
  * Used to create unique cache keys for different filter/sort combinations
  */
 export interface ProjectQueryParams {
+  checkTableColumns?: boolean;
   filters: ProjectFilterCriteria;
   sortField: DashboardValidSortField;
   sortDirection: 'asc' | 'desc';

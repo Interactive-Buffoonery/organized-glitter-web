@@ -11,14 +11,16 @@ import { ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { PROJECTS_TABLE_COLUMNS } from '@/features/dashboard/table-columns';
 import type { DividerPoint } from '@/hooks/useSortDividers';
-import { getLifecycleDate, getSizeAndShapeLabel } from './projectsTableUtils';
-import ProjectTableCard from './ProjectTableCard';
+import { formatKitMeasurements } from '@/components/shared/libraryPresentation';
+import { getLifecycleDate } from './projectsTableUtils';
+import ProjectTableCard, { kitTableColumns } from './ProjectTableCard';
 import ProjectThumbnail from './ProjectThumbnail';
 
 const EMPTY_DIVIDERS: DividerPoint[] = [];
 
 interface ProjectsTableProps {
   projects: ProjectType[];
+  tableColumns?: import('@/types/projectFilters').ProjectQueryResult['tableColumns'];
   sortField: DashboardValidSortField;
   /** Sort that produced the rows on screen; differs from sortField while new rows load. */
   rowsSortField?: DashboardValidSortField;
@@ -41,6 +43,7 @@ const SortIndicator = ({ active, direction }: { active: boolean; direction: 'asc
 
 const ProjectsTable = ({
   projects,
+  tableColumns,
   sortField,
   rowsSortField = sortField,
   sortDirection,
@@ -53,7 +56,16 @@ const ProjectsTable = ({
     () => new Map(dividers.map(d => [d.insertBeforeIndex, d])),
     [dividers]
   );
-  const columnCount = PROJECTS_TABLE_COLUMNS.length;
+  const showCompany = tableColumns?.company || projects.some(project => project.company?.trim());
+  const showSize = tableColumns?.size || projects.some(project => project.width && project.height);
+  const showShape = tableColumns?.shape || projects.some(project => project.drillShape?.trim());
+  const columns = PROJECTS_TABLE_COLUMNS.filter(
+    column =>
+      (column.id !== 'company' || showCompany) &&
+      (column.id !== 'size' || showSize) &&
+      (column.id !== 'shape' || showShape)
+  );
+  const columnCount = columns.length;
 
   const renderSortableHeader = (column: (typeof PROJECTS_TABLE_COLUMNS)[number]) => {
     if (!column.sortField) {
@@ -87,7 +99,28 @@ const ProjectsTable = ({
 
   return (
     <>
-      <div className="space-y-3 lg:hidden">
+      <div className="bg-card divide-y overflow-hidden rounded-xl border lg:hidden [&>.library-hold]:rounded-none">
+        <div
+          className={cn(
+            kitTableColumns,
+            'bg-muted/50 pr-11 pl-[3.25rem] text-xs font-semibold max-[360px]:pl-[2.75rem]'
+          )}
+        >
+          <button
+            type="button"
+            className="flex min-h-11 items-center gap-1"
+            onClick={() =>
+              onSort(
+                'kit_name',
+                sortField === 'kit_name' && sortDirection === 'asc' ? 'desc' : 'asc'
+              )
+            }
+          >
+            Kit <SortIndicator active={sortField === 'kit_name'} direction={sortDirection} />
+          </button>
+          <span>Size · Drill</span>
+          <span>Latest</span>
+        </div>
         {projects.map((project, index) => {
           const divider = dividerByIndex.get(index);
           return (
@@ -120,7 +153,7 @@ const ProjectsTable = ({
         <table className="w-full table-fixed caption-bottom text-sm">
           <TableHeader>
             <TableRow>
-              {PROJECTS_TABLE_COLUMNS.map(column => (
+              {columns.map(column => (
                 <TableHead
                   key={column.id}
                   aria-sort={
@@ -140,6 +173,7 @@ const ProjectsTable = ({
 
           <TableBody>
             {projects.map((project, index) => {
+              const { size, shape } = formatKitMeasurements(project);
               const statusLabel = PROJECT_FILTER_STATUS_LABEL[project.status];
               const lifecycleDate = getLifecycleDate(project, rowsSortField);
               const artistLabel = project.artist && project.artist !== '-' ? project.artist : null;
@@ -183,7 +217,10 @@ const ProjectsTable = ({
                         aria-label={`Open project ${project.title}`}
                       >
                         <div className="space-y-0.5">
-                          <p className="truncate font-medium" title={project.title}>
+                          <p
+                            className="font-medium wrap-anywhere whitespace-normal"
+                            title={project.title}
+                          >
                             {project.title}
                           </p>
                           {artistLabel && (
@@ -200,17 +237,26 @@ const ProjectsTable = ({
                       />
                     </TableCell>
 
-                    <TableCell className="wrap-anywhere whitespace-normal">
-                      {project.company?.trim() || (
-                        <span className="text-muted-foreground">
-                          <span aria-hidden="true">–</span>
-                          <span className="sr-only">No company</span>
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-xs whitespace-normal tabular-nums">
-                      {getSizeAndShapeLabel(project) || '-'}
-                    </TableCell>
+                    {showCompany && (
+                      <TableCell className="wrap-anywhere whitespace-normal">
+                        {project.company?.trim() || (
+                          <span className="text-muted-foreground">
+                            <span aria-hidden="true">–</span>
+                            <span className="sr-only">No company</span>
+                          </span>
+                        )}
+                      </TableCell>
+                    )}
+                    {showSize && (
+                      <TableCell className="text-xs whitespace-normal tabular-nums">
+                        {size || '–'}
+                      </TableCell>
+                    )}
+                    {showShape && (
+                      <TableCell className="text-xs wrap-anywhere whitespace-normal">
+                        {shape || '–'}
+                      </TableCell>
+                    )}
                     <TableCell className="text-xs whitespace-normal">
                       {lifecycleDate ? (
                         <div className="space-y-0.5">

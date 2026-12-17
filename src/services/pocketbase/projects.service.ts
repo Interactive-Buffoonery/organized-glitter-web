@@ -247,8 +247,35 @@ export class ProjectsService {
         }
       }
 
+      const tableColumns = {
+        company: projects.some(project => project.companyId),
+        size: projects.some(project => project.width && project.height),
+        shape: projects.some(project => project.drillShape?.trim()),
+      };
+      if (
+        options.checkTableColumns &&
+        projects.length &&
+        totalPages > 1 &&
+        !Object.values(tableColumns).every(Boolean)
+      ) {
+        const populated = async (condition: string) => {
+          const match = await pb.collection('projects').getList(1, 1, {
+            filter: `(${filter}) && (${condition})`,
+            fields: 'id',
+            skipTotal: true,
+            requestKey: null,
+          });
+          return match.items.length > 0;
+        };
+        [tableColumns.company, tableColumns.size, tableColumns.shape] = await Promise.all([
+          tableColumns.company || populated('company != ""'),
+          tableColumns.size || populated('width > 0 && height > 0'),
+          tableColumns.shape || populated('drill_shape != ""'),
+        ]);
+      }
       return {
         projects,
+        tableColumns,
         totalItems,
         totalItemsIsEstimate,
         totalPages,

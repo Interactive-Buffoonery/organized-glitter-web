@@ -10,6 +10,7 @@ export const useDashboardData = (userId: string | undefined, filters: FilterStat
   const projectsQuery = useProjects(
     {
       userId,
+      checkTableColumns: filters.viewType === 'table',
       filters: criteria,
       sortField: filters.sortField,
       sortDirection: filters.sortDirection,
@@ -21,6 +22,7 @@ export const useDashboardData = (userId: string | undefined, filters: FilterStat
   );
 
   return {
+    tableColumns: projectsQuery.data?.tableColumns,
     projects: projectsQuery.data?.projects || [],
     totalItems: projectsQuery.data?.totalItems || 0,
     totalItemsIsEstimate: projectsQuery.data?.totalItemsIsEstimate ?? false,

@@ -283,15 +283,15 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
   );
 
   return (
-    <div className="flex items-center gap-2 lg:flex-wrap lg:gap-3">
+    <div className="grid grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap lg:gap-3">
       <form
         onSubmit={handleSearchSubmit}
-        className="min-w-0 flex-1 lg:max-w-md lg:min-w-[14rem]"
+        className="col-span-2 min-w-0 flex-1 lg:max-w-md lg:min-w-[14rem]"
         role="search"
       >
         <div className="relative">
           <Search
-            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2 max-[360px]:hidden"
+            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
             aria-hidden
           />
           <Input
@@ -303,8 +303,8 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
               setLocalSearch(e.target.value);
             }}
             onBlur={() => commitSearch(localSearch)}
-            placeholder={showFilterTrigger ? 'Search titles' : 'Search title or author'}
-            className="pl-9 max-[360px]:pl-2 pointer-coarse:min-h-11"
+            placeholder="Search title or author"
+            className="max-lg:bg-background pl-9 max-lg:h-12 max-lg:border-2 max-lg:text-base pointer-coarse:min-h-11"
             aria-label="Search coloring books"
           />
         </div>
@@ -344,7 +344,7 @@ function ColoringFilterSheetTrigger() {
         type="button"
         variant="outline"
         className={cn(
-          'relative min-h-11 shrink-0 px-2 max-[360px]:text-xs',
+          'relative min-h-11 shrink-0 px-2',
           panelCount > 0 && 'border-primary text-primary'
         )}
         onClick={() => {

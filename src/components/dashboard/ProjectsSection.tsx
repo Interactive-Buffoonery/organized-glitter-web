@@ -85,6 +85,7 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
         totalItems={dashboardData.totalItems}
         totalItemsIsEstimate={dashboardData.totalItemsIsEstimate}
         isLoading={dashboardData.isLoadingProjects}
+        singlePage={dashboardData.totalPages === 1 && !statusCounts.error}
         showCount={!hasUnavailableResults}
         filters={projectFilters(context)}
         onClearAll={clearActiveFilters}

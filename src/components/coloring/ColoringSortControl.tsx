@@ -67,7 +67,7 @@ export function ColoringSortControl({
         type="button"
         variant="outline"
         size="sm"
-        className="min-h-11 max-[360px]:text-xs max-lg:px-2"
+        className="min-h-11 max-lg:px-2"
         onClick={() => setOpen(true)}
         aria-label={`${isMobile ? 'Sort & view' : 'Sort coloring books'}. Current sort: ${label}`}
       >

@@ -67,7 +67,7 @@ export function ColoringBookCard({
       <div
         className={cn(
           '@container flex w-full min-w-0 flex-1 flex-col',
-          compactColumns ? 'gap-1 px-1.5 py-2' : 'gap-2 p-3'
+          compactColumns ? 'gap-1 px-1.5 py-2 @max-[90px]:px-0.75' : 'gap-2 p-3'
         )}
       >
         <h3

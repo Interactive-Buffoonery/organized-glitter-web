@@ -26,7 +26,7 @@ function ColoringBookListRow({ book, table = false }: ColoringBookListRowProps) 
       role="listitem"
       className={cn(
         'text-card-foreground focus-visible:ring-ring group border-border bg-card hover:border-primary/20 flex w-full overflow-hidden rounded-xl border text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
-        !table && 'items-center gap-2 p-2 lg:gap-3.5 lg:p-[7px] lg:pr-12'
+        !table && 'items-center gap-2 p-2 [--art-width:72px] lg:gap-3.5 lg:p-[7px] lg:pr-12'
       )}
     >
       <div

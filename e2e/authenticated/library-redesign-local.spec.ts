@@ -107,3 +107,28 @@ for (const width of [1440, 390]) {
     });
   }
 }
+
+test('landscape phones can reach both ends of Sort by', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [route, first, last] of [
+    ['/dashboard', 'Last updated', 'Width'],
+    ['/coloring', 'Date added', 'Last activity'],
+  ] as const) {
+    await page.goto(route);
+    await page.getByRole('button', { name: /^Sort & view/ }).click();
+    for (const view of ['Grid', 'List']) {
+      await page.getByRole('button', { name: view, exact: true }).click();
+      const sort = page.getByRole('combobox', { name: 'Sort by' });
+      for (const name of [last, first]) {
+        await sort.click();
+        const option = page.getByRole('option', { name, exact: true });
+        await option.scrollIntoViewIfNeeded();
+        await expect
+          .soft(option, route + ' ' + view + ' ' + name)
+          .toBeInViewport({ ratio: 0.95, timeout: 1500 });
+        await page.keyboard.press('Escape');
+      }
+    }
+  }
+});

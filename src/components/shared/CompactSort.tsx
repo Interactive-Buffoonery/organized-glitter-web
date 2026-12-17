@@ -52,7 +52,7 @@ export function CompactSort<T extends string>({
         </SelectTrigger>
         <SelectContent
           collisionPadding={8}
-          className="max-h-[min(50dvh,var(--radix-select-content-available-height))]"
+          className="max-h-[min(50dvh,var(--radix-select-content-available-height))]!"
         >
           {options.map(option => (
             <SelectItem className="min-h-11" key={option.value} value={option.value}>

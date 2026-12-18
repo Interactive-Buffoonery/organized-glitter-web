@@ -453,8 +453,9 @@ After each production upgrade, verify the deployed traffic reports the new
 [PostHog SDK Health page](https://us.posthog.com/project/166350/health). The
 health check may remain active briefly while cached browser bundles age out.
 
-Dependabot groups these three packages into one weekly update so compatibility
-and source-map behavior are reviewed together. The repository's
+Dependabot checks these three packages on Mondays and Thursdays at 09:00 UTC
+and groups their updates so compatibility and source-map behavior are reviewed
+together. The repository's
 `minimumReleaseAge` policy still applies to automated updates.
 
 ## Analytics proxy deadlines

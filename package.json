@@ -119,6 +119,7 @@
     "test:ci:react": "node scripts/run-react-review.mjs",
     "qa:browser:full": "node scripts/run-local-release-qa.mjs --suite=full",
     "qa:blog": "node scripts/run-blog-qa.mjs",
+    "blog:preview": "pnpm --dir blog build && node scripts/preview-blog.mjs",
     "pb:test:account-deletion": "node scripts/test-account-deletion.mjs",
     "pb:test:restore-verified-rules": "node scripts/test-restore-verified-rules.mjs",
     "pb:test:legacy-migration-guard": "node scripts/test-legacy-migration-guard.mjs",

@@ -3,6 +3,7 @@
 @import '@fontsource/caveat/latin-700.css';
 
 @import '../../../src/styles/palettes.css';
+@import './blocks.css';
 
 :root,
 [data-theme='light'] {
@@ -799,28 +800,6 @@ button:focus-visible {
   margin: 0 0 1.4rem;
 }
 
-.post-content figure.aligncenter img {
-  margin-inline: auto;
-}
-
-.post-content .wp-block-gallery {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.post-content .wp-block-gallery > figure {
-  margin: 0;
-}
-
-.post-content .wp-block-gallery img {
-  width: 100%;
-}
-
-.post-content .wp-block-gallery > figcaption {
-  grid-column: 1 / -1;
-}
-
 .post-content ul,
 .post-content ol {
   padding-inline-start: 1.5em;
@@ -850,7 +829,7 @@ button:focus-visible {
   font-size: 1.06rem;
   line-height: 1.65;
 
-  & > p:first-child {
+  & > p:first-child:where(:not([class*='-font-size'])) {
     font-size: 1.18rem;
     line-height: 1.6;
   }

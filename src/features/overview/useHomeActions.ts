@@ -10,6 +10,7 @@ import { DashboardSettingsService } from '@/services/pocketbase/dashboardSetting
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import type { OverviewFeedItem } from '@/services/pocketbase/overview.service';
+import type { LogMode } from '@/components/overview/HomeRowActions';
 import { orderHomePins } from './homePins';
 
 export function useHomePins(userId: string) {
@@ -152,7 +153,12 @@ export function useHomeActions(userId: string) {
     },
   };
 }
-export const HomeActions = createContext<ReturnType<typeof useHomeActions> | null>(null);
+export const HomeActions = createContext<
+  | (ReturnType<typeof useHomeActions> & {
+      openLog: (item: OverviewFeedItem, mode: LogMode) => void;
+    })
+  | null
+>(null);
 export function useRowActions() {
   const actions = useContext(HomeActions);
   if (!actions) throw new Error('Missing Home actions');

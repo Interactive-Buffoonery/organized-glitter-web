@@ -88,6 +88,7 @@ export function renderHomeRowActions({
   const inlineButton = (
     <button
       type="button"
+      id={`home-more-${item.key}`}
       ref={inlineMore}
       aria-label={'More actions for ' + item.title}
       className="text-muted-foreground hover:bg-secondary flex size-11 items-center justify-center rounded-full"

@@ -115,6 +115,7 @@ export function OverviewActivityList({
           className="mt-2 w-full"
           variant="ghost"
           aria-expanded={expanded}
+          id="home-toggle-projects"
           onClick={toggleExpanded}
         >
           {expanded ? 'Show less' : `Show all (${items.length})`}

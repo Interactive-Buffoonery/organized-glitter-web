@@ -68,7 +68,7 @@
     </script>
     <link rel="stylesheet" href="/css/loading.css?v=9" />
     <link rel="stylesheet" href="/css/error.css?v=8" />
-    <link rel="stylesheet" href="/css/safe-area.css?v=6" />
+    <link rel="stylesheet" href="/css/safe-area.css?v=7" />
     <!-- og-public-analytics -->
 
     <!-- Open Graph / Facebook -->
@@ -199,12 +199,6 @@
   </head>
 
   <body>
-    <!-- Safari 26 ignores <meta name="theme-color"> and instead samples the
-         background-color of fixed elements near the viewport edges to colour
-         the iOS status bar and Safari's bottom URL bar. These two zero-content
-         tint strips give Safari a deterministic, solid-colour target at each
-         edge so the iOS chrome matches the app's theme. Theme-color metas
-         remain in <head> for Android Chrome and older iOS Safari. -->
     <div class="page-atmosphere" aria-hidden="true"></div>
     <div class="safari-edge-tint safari-edge-tint--top" aria-hidden="true"></div>
     <div class="safari-edge-tint safari-edge-tint--bottom" aria-hidden="true"></div>

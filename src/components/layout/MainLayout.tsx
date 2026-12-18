@@ -42,10 +42,9 @@ const MainLayout = memo(
     const rootLayoutClassName = cn(
       'aurora-bg flex flex-1 flex-col',
       hideNav && 'site-header-safe-area',
-      hideNav &&
-        !mobile &&
-        (currentPage === 'Library' || currentPage === 'Overview') &&
-        'compact-page-tint',
+      !mobile &&
+        (!hideNav || currentPage === 'Library' || currentPage === 'Overview') &&
+        'browser-page-tint',
       rootClassName
     );
     const skipLink = (

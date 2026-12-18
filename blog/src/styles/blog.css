@@ -3,6 +3,7 @@
 @import '@fontsource/caveat/latin-700.css';
 
 @import '../../../src/styles/palettes.css';
+@import './blocks.css';
 
 :root,
 [data-theme='light'] {
@@ -119,7 +120,7 @@ html[data-palette] .subscribe-form {
 }
 
 /* MailPoet draws dark confirmation text on a transparent background. */
-html.dark[data-palette] .subscribe-form:has(iframe) {
+html.dark[data-palette] .subscribe-form:has(iframe:not([data-themed])) {
   background: color-mix(in srgb, hsl(var(--primary)) 18%, white);
 }
 
@@ -820,6 +821,51 @@ button:focus-visible {
 .post-content h3,
 .post-content h4 {
   margin: 2rem 0 0.8rem;
+  scroll-margin-top: 6rem;
+}
+
+.post-paper:not(.support-paper) .post-content {
+  padding-top: clamp(1.5rem, 4vw, 2.25rem);
+  font-size: 1.06rem;
+  line-height: 1.65;
+
+  & > p:first-child:where(:not([class*='-font-size'])) {
+    font-size: 1.18rem;
+    line-height: 1.6;
+  }
+
+  & > :is(p, ul, ol, blockquote, figure) {
+    margin-bottom: 1.35rem;
+  }
+
+  & :is(h2, h3, h4) {
+    font-family: Caveat, cursive;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  & h2 {
+    margin: 2.4rem 0 0.7rem;
+    font-size: clamp(1.65rem, 3vw, 2rem);
+  }
+
+  & h3 {
+    font-size: 1.4em;
+  }
+
+  & h4 {
+    font-size: 1.15em;
+  }
+
+  & :is(ul, ol) {
+    padding-inline-start: 1.25rem;
+  }
+
+  & li + li {
+    margin-top: 0.4rem;
+  }
 }
 
 .post-content a {

@@ -722,7 +722,9 @@ export function createLocalBuildRequestHandler({
       .catch(() => ({}))
       .then(config => ({
         config,
-        live: config.api ? createLiveBlog(config) : null,
+        live: config.api
+          ? createLiveBlog(config, { 'Content-Security-Policy': buildContentSecurityPolicy() })
+          : null,
       })));
   const feedbackLimiterConfig = getFeedbackLimiterConfig();
   const feedbackRateLimiter = createFeedbackRateLimiter(feedbackLimiterConfig);

@@ -14,7 +14,7 @@ import { blogRequest } from './blog.js';
 const refreshMs = 30_000;
 const staleMs = 300_000;
 
-function renderPost(post, config) {
+export function renderPost(post, config) {
   const template = post.commentsOpen ? config.views.open : config.views.closed;
   const fields = {
     TITLE: escapeText(post.title),
@@ -144,7 +144,16 @@ export function createLiveBlog(config, securityHeaders = {}) {
         Location: (archive?.[1] === '1' ? '/updates/' : pathname + '/') + search,
       });
     }
-    if (post) return respond(renderPost(post, config), 200, articleHeaders);
+    if (post) {
+      const headers = { ...articleHeaders };
+      if (policy && post.html.includes('<iframe ')) {
+        headers['Content-Security-Policy'] = headers['Content-Security-Policy'].replace(
+          /(^|;\s*)frame-src /,
+          '$1frame-src https://www.youtube-nocookie.com/embed/ '
+        );
+      }
+      return respond(renderPost(post, config), 200, headers);
+    }
     const template = page === 1 ? config.views.index : config.views.archive;
     return respond(
       template

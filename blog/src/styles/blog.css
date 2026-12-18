@@ -580,10 +580,6 @@ button:focus-visible {
   background: hsl(240 42% 14% / 0.1);
 }
 
-.subscribe-form:has(iframe[data-themed]) {
-  background: hsl(var(--muted, var(--card)));
-}
-
 .subscribe-section iframe {
   display: block;
   width: 100%;

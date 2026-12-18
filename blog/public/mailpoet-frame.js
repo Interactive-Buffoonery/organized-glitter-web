@@ -5,11 +5,13 @@
   var expectedOrigin = new URL(iframe.src).origin;
   function sendColors() {
     if (!iframe.contentWindow || iframe.contentDocument) return;
-    var style = getComputedStyle(document.documentElement);
-    var colors = {};
-    ['card', 'foreground', 'primary', 'primary-foreground'].forEach(function (key) {
-      colors[key] = style.getPropertyValue('--' + key).trim();
-    });
+    var style = getComputedStyle(iframe);
+    var colors = {
+      card: style.getPropertyValue('--paper-bg').trim(),
+      foreground: style.getPropertyValue('--paper-fg').trim(),
+      primary: style.getPropertyValue('--primary').trim(),
+      'primary-foreground': style.getPropertyValue('--primary-foreground').trim(),
+    };
     iframe.contentWindow.postMessage({ glitterSignupColors: colors }, expectedOrigin);
   }
 

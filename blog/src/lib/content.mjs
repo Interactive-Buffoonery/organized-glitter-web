@@ -1,3 +1,4 @@
+import { blockClasses, blockStyles, expandYouTubeBlocks, youtubeFrame } from './blocks.mjs';
 import { decode } from 'html-entities';
 import sanitizeHtml from 'sanitize-html';
 import { isSafeSourceUrl, PUBLIC_PAGE_SLUGS, STATIC_BLOG_PATHS } from './wordpress.mjs';
@@ -10,6 +11,7 @@ const ALLOWED_TAGS = [
   'br',
   'cite',
   'code',
+  'details',
   'div',
   'em',
   'figcaption',
@@ -19,8 +21,10 @@ const ALLOWED_TAGS = [
   'h4',
   'hr',
   'i',
+  'iframe',
   'img',
   'li',
+  'mark',
   'ol',
   'p',
   'pre',
@@ -28,6 +32,7 @@ const ALLOWED_TAGS = [
   'span',
   'strong',
   'sub',
+  'summary',
   'sup',
   'table',
   'tbody',
@@ -80,31 +85,39 @@ function rewriteUrl(value, sourceOrigin, postLinks) {
 }
 
 export function sanitizePostHtml(html, { sourceOrigin, postLinks }) {
-  return sanitizeHtml(html, {
+  return sanitizeHtml(expandYouTubeBlocks(html), {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
-      a: ['href', 'title'],
+      '*': ['style'],
+      a: ['href', 'title', 'target', 'rel'],
+      details: ['open'],
+      iframe: ['src', 'title', 'loading', 'allowfullscreen', 'referrerpolicy'],
       h2: ['id'],
       h3: ['id'],
       h4: ['id'],
-      figure: ['class'],
       img: ['src', 'alt', 'width', 'height', 'loading'],
       th: ['scope', 'colspan', 'rowspan'],
       td: ['colspan', 'rowspan'],
       ol: ['start'],
     },
-    allowedClasses: {
-      figure: ['aligncenter', 'wp-block-gallery'],
-    },
+    allowedClasses: blockClasses,
+    allowedStyles: blockStyles,
+    allowedIframeHostnames: ['www.youtube-nocookie.com'],
+    exclusiveFilter: frame => frame.tag === 'iframe' && !frame.attribs.src,
     allowedSchemes: ['https', 'http', 'mailto', 'tel'],
     transformTags: {
-      a: (_tagName, attrs) => ({
-        tagName: 'a',
-        attribs: {
-          ...attrs,
-          href: attrs.href ? rewriteUrl(attrs.href, sourceOrigin, postLinks) : undefined,
-        },
-      }),
+      iframe: youtubeFrame,
+      a: (_tagName, { target, rel: _rel, href, ...attrs }) => {
+        const link = href && rewriteUrl(href, sourceOrigin, postLinks);
+        return {
+          tagName: 'a',
+          attribs: {
+            ...attrs,
+            ...(target === '_blank' && { target: '_blank', rel: 'noopener noreferrer' }),
+            ...(link && { href: link }),
+          },
+        };
+      },
       img: (_tagName, attrs) => ({
         tagName: 'img',
         attribs: {

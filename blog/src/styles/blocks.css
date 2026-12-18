@@ -1,0 +1,252 @@
+.post-content {
+  display: flow-root;
+
+  & :is(figure.aligncenter, figure.alignright) img {
+    margin-inline-start: auto;
+  }
+  & figure.aligncenter img {
+    margin-inline-end: auto;
+  }
+  @media (min-width: 600px) {
+    & > figure:is(.alignleft, .alignright) {
+      max-width: 50%;
+    }
+    & > figure.alignleft {
+      float: left;
+      margin-right: 1.35rem;
+    }
+    & > figure.alignright {
+      float: right;
+      margin-left: 1.35rem;
+    }
+  }
+  & .is-style-rounded img {
+    border-radius: 50%;
+  }
+  & .wp-block-gallery {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+    gap: 1rem;
+  }
+  & .wp-block-gallery > figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  & .wp-block-gallery img {
+    width: 100%;
+  }
+  & .wp-block-gallery.is-cropped > figure > :is(a, img) {
+    flex: 1;
+  }
+  & .wp-block-gallery.is-cropped img {
+    min-height: 0;
+    object-fit: cover;
+  }
+  & .wp-block-gallery.is-cropped a img {
+    height: 100%;
+  }
+  & .wp-block-gallery > figcaption {
+    grid-column: 1 / -1;
+  }
+  & .wp-block-gallery.columns-1 {
+    --columns: 1;
+  }
+  @media (min-width: 600px) {
+    & .wp-block-gallery:where(:has(> figure:nth-of-type(3))),
+    & .columns-3 {
+      --columns: 3;
+    }
+    & .wp-block-gallery.columns-2 {
+      --columns: 2;
+    }
+    & .wp-block-gallery.columns-4 {
+      --columns: 4;
+    }
+    & .wp-block-gallery.columns-5 {
+      --columns: 5;
+    }
+    & .wp-block-gallery.columns-6 {
+      --columns: 6;
+    }
+    & .wp-block-gallery.columns-7 {
+      --columns: 7;
+    }
+    & .wp-block-gallery.columns-8 {
+      --columns: 8;
+    }
+  }
+
+  & :is(.wp-block-columns, .wp-block-buttons) {
+    display: flex;
+    gap: 1rem;
+    margin-block: 1.35rem;
+  }
+  & .wp-block-column {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  & .wp-block-column[style*='flex-basis'] {
+    flex-grow: 0;
+  }
+  @media (max-width: 781px) {
+    & .wp-block-columns {
+      flex-direction: column;
+    }
+    & .wp-block-column {
+      flex-basis: auto !important;
+    }
+  }
+  & .wp-block-buttons {
+    flex-wrap: wrap;
+  }
+  & .is-content-justification-center {
+    justify-content: center;
+  }
+  & .is-content-justification-right {
+    justify-content: flex-end;
+  }
+  & .is-content-justification-space-between {
+    justify-content: space-between;
+  }
+  & .wp-block-button__link {
+    display: inline-block;
+    padding: 0.75rem 1.25rem;
+    border-radius: 10px;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-weight: 600;
+    text-decoration: none;
+  }
+  & .is-style-outline .wp-block-button__link {
+    background: transparent;
+    color: hsl(var(--paper-link));
+    border: 2px solid currentColor;
+  }
+  & .wp-block-group {
+    display: flow-root;
+  }
+  & .wp-block-spacer {
+    max-height: 50vh;
+  }
+  & details {
+    margin-block: 1.35rem;
+  }
+  & summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+  & hr {
+    border: 0;
+    border-top: 1px solid hsl(var(--paper-edge));
+    margin: 2rem auto;
+    width: 6rem;
+  }
+  & hr.is-style-wide {
+    width: 100%;
+  }
+  & hr.is-style-dots {
+    border-top: 4px dotted currentColor;
+    width: 2rem;
+  }
+  & iframe {
+    display: block;
+    border: 0;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  & .has-text-align-center {
+    text-align: center;
+  }
+  & .has-text-align-left {
+    text-align: left;
+  }
+  & .has-text-align-right {
+    text-align: right;
+  }
+  & .has-small-font-size {
+    font-size: 0.8125rem;
+  }
+  & .has-medium-font-size {
+    font-size: 1.25rem;
+  }
+  & .has-large-font-size {
+    font-size: 2.25rem;
+  }
+  & .has-x-large-font-size {
+    font-size: 2.625rem;
+  }
+  & .has-xx-large-font-size {
+    font-size: 3rem;
+  }
+  & .has-display-font-size {
+    font-size: clamp(2.75rem, 7vw, 5.5rem);
+  }
+  & .has-headline-font-size {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+  }
+  & .has-title-font-size {
+    font-size: 1.35rem;
+  }
+  & .has-body-font-size {
+    font-size: 1rem;
+  }
+  & .has-label-font-size {
+    font-size: 0.78rem;
+  }
+  & .has-primary-color {
+    color: hsl(var(--primary));
+  }
+  & .has-primary-background-color {
+    background-color: hsl(var(--primary));
+  }
+  & .has-accent-color {
+    color: hsl(var(--accent));
+  }
+  & .has-accent-background-color {
+    background-color: hsl(var(--accent));
+  }
+  & :where(.has-text-color) {
+    color: hsl(var(--paper-fg));
+  }
+  & .has-text-background-color {
+    background-color: hsl(var(--paper-fg));
+  }
+  & .has-background-color {
+    color: hsl(var(--background));
+  }
+  & .has-background-background-color {
+    background-color: hsl(var(--background));
+  }
+  & .has-white-color {
+    color: white;
+  }
+  & .has-white-background-color {
+    background-color: white;
+  }
+  & .has-black-color {
+    color: black;
+  }
+  & .has-black-background-color {
+    background-color: black;
+  }
+  & .has-paper-color {
+    color: hsl(var(--paper-bg));
+  }
+  & .has-paper-background-color {
+    background-color: hsl(var(--paper-bg));
+  }
+  & .has-link-color a {
+    color: hsl(var(--paper-link));
+  }
+  & .has-link-background-color {
+    background-color: hsl(var(--paper-link));
+  }
+  & .has-muted-text-color {
+    color: hsl(var(--paper-muted));
+  }
+  & .has-muted-text-background-color {
+    background-color: hsl(var(--paper-muted));
+  }
+}

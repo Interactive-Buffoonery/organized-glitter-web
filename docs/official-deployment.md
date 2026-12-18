@@ -103,3 +103,21 @@ use the web repository's default GitHub token to dispatch a private ops workflow
 Follow `Build labeled release preview` in ops Actions for build results and the
 immutable preview URL. The existing preview Space serves the accepted build at
 `https://organized-glitter-dev.view.fast`. Production promotion is separate.
+
+## Preview an unpublished post locally
+
+In the WordPress editor, choose **Copy all blocks** from the options menu. On a Mac with the project dependencies and Playwright Chromium installed, run this from the web checkout.
+
+```sh
+pbpaste | pnpm blog:preview "Post title"
+```
+
+Resize the Chromium window to check phone layouts. Close it to finish.
+For a saved image, add an output path after the title, such as
+`"$HOME/Desktop/post.png"`. Treat the image as an unpublished draft.
+
+The preview uses the article template and sanitizer from this checkout. It keeps
+the draft in memory. Images and YouTube players still load from their hosts.
+It shows today's date and skips live comments and signup. WordPress may change
+dynamic blocks when it publishes them. For an alternative WordPress source,
+set `WORDPRESS_API_URL` before running the command.

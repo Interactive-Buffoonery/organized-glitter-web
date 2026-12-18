@@ -91,7 +91,7 @@ export function renderHomeRowActions({
       id={`home-more-${item.key}`}
       ref={inlineMore}
       aria-label={'More actions for ' + item.title}
-      className="text-muted-foreground hover:bg-secondary flex size-11 items-center justify-center rounded-full"
+      className="text-muted-foreground hover:bg-secondary focus-visible:ring-ring/50 flex size-11 items-center justify-center rounded-full focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-inset"
     >
       <Ellipsis aria-hidden className="size-5" />
     </button>

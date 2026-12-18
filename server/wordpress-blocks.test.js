@@ -33,3 +33,10 @@ it('embeds YouTube players without accepting arbitrary frames or player attribut
   expect(html.match(/<iframe/g)).toHaveLength(1);
   expect(html).not.toMatch(/srcdoc|redirect|example.org/);
 });
+
+it('finds the video after other parameters in a WordPress YouTube block', () => {
+  const html = article(
+    '<div class="wp-block-embed__wrapper">https://www.youtube.com/watch?feature=oembed&amp;v=CRzIQbnZ9Ao</div>'
+  );
+  expect(html).toContain('src="https://www.youtube-nocookie.com/embed/CRzIQbnZ9Ao"');
+});

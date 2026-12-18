@@ -1,3 +1,5 @@
+import { decode } from 'html-entities';
+
 const color = [
   /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i,
   /^transparent$/,
@@ -75,7 +77,15 @@ export function youtubeFrame(_name, { src, title }) {
 // The editor saves a URL in the embed wrapper. Published posts usually contain an iframe.
 export function expandYouTubeBlocks(html) {
   return html.replace(
-    /(<div class="wp-block-embed__wrapper">)\s*https:\/\/(?:youtu\.be\/|(?:www\.)?youtube\.com\/(?:watch\?v=|shorts\/))([\w-]{11})(?:[?&][^\s<>]*)?\s*(<\/div>)/gi,
-    '$1<iframe src="https://www.youtube.com/embed/$2"></iframe>$3'
+    /(<div class="wp-block-embed__wrapper">)\s*(https:\/\/(?:youtu\.be\/|(?:www\.)?youtube\.com\/(?:watch\?|shorts\/))[^\s<>]+)\s*(<\/div>)/gi,
+    (block, open, source, close) => {
+      const url = new URL(decode(source));
+      const id =
+        url.pathname === '/watch'
+          ? url.searchParams.get('v')
+          : url.pathname.replace(/^\/(?:shorts\/)?/, '');
+      if (!id || !/^[\w-]{11}$/.test(id)) return block;
+      return open + '<iframe src="https://www.youtube.com/embed/' + id + '"></iframe>' + close;
+    }
   );
 }

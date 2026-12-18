@@ -150,3 +150,26 @@ test('changing the pin count keeps the progress dialog open', async ({ page }) =
     await expect(dialog).toBeVisible();
   }
 });
+
+test('rotating to portrait keeps the photo and caption when the fifth project collapses', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto('/e2e/fixtures/overview-layout/index.html?rotation');
+  await page.getByRole('button', { name: 'More actions for Blue Meadow' }).click();
+  await page.getByRole('menuitem', { name: 'Log progress' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('input[type=file]').setInputFiles('e2e/fixtures/portrait-cover.jpg');
+  await page.getByRole('button', { name: 'Skip crop' }).click();
+  const photo = dialog.getByAltText('Selected upload preview');
+  await expect(photo).toBeVisible();
+  const caption = dialog.getByRole('textbox', { name: 'Progress note content' });
+  await caption.fill('Finished the sky');
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(page.getByText('Show all (5)')).toBeVisible();
+  await expect(photo).toBeVisible();
+  await expect(caption).toHaveText('Finished the sky');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show all (5)' })).toBeFocused();
+});

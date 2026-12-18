@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '../../../src/contexts/AuthContext';
 import { queryClient } from '../../../src/lib/queryClient';
-import { HomeActions, useHomeActions } from '../../../src/features/overview/useHomeActions';
+import { HomeActionsProvider } from '../../../src/components/overview/HomeActionsProvider';
+import { useHomeActions } from '../../../src/features/overview/useHomeActions';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { PinnedProjects } from '../../../src/components/overview/PinnedProjects';
@@ -15,6 +16,7 @@ const items: OverviewFeedItem[] = [
   'Page 1 / NASA: The Universe in Color and Beyond',
   'Page 1 / Smithsonian: A Very Long Natural History Coloring Book',
   'Summer Garden Blooms',
+  ...(location.search === '?rotation' ? ['Winter Sky', 'Blue Meadow'] : []),
 ].map((title, index) => ({
   id: String(index),
   key: String(index),
@@ -35,7 +37,7 @@ export function Layout() {
   const actions = useHomeActions('');
   const [extraPin, setExtraPin] = useState(false);
   return (
-    <HomeActions.Provider value={actions}>
+    <HomeActionsProvider actions={actions}>
       <main className="container mx-auto px-4 py-8">
         <h1>Overview layout fixture</h1>
         {location.search === '?pinned' && (
@@ -75,7 +77,7 @@ export function Layout() {
           <aside>Overview sidebar</aside>
         </div>
       </main>
-    </HomeActions.Provider>
+    </HomeActionsProvider>
   );
 }
 

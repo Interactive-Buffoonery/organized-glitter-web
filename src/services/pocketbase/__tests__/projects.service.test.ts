@@ -199,6 +199,41 @@ describe('ProjectsService', () => {
   });
 
   describe('updateWithCurrent()', () => {
+    it('guards a date change with the revision read alongside the saved dates', async () => {
+      const current = { id: 'proj-1', user: 'user-123', date_started: '2026-03-01', revision: 7 };
+      pbMock.collectionMethods.getOne.mockResolvedValue(current);
+      pbMock.collectionMethods.update.mockResolvedValue({
+        ...current,
+        date_completed: '2026-03-05',
+        revision: 8,
+      });
+
+      const saved = await service.updateWithCurrent('proj-1', ['date_started'], async () => ({
+        date_completed: '2026-03-05',
+      }));
+
+      expect(pbMock.collectionMethods.getOne).toHaveBeenCalledWith('proj-1', {
+        fields: expect.stringMatching(/(?:^|,)revision(?:,|$)/),
+      });
+      expect(pbMock.collectionMethods.update).toHaveBeenCalledWith(
+        'proj-1',
+        { date_completed: '2026-03-05' },
+        { headers: { 'X-OG-Expected-Revision': '7' } }
+      );
+      expect(saved.revision).toBe(8);
+    });
+
+    it('refuses to save a date when the server omitted the revision', async () => {
+      pbMock.collectionMethods.getOne.mockResolvedValue({ id: 'proj-1', user: 'user-123' });
+
+      await expect(
+        service.updateWithCurrent('proj-1', ['date_started'], async () => ({
+          date_completed: '2026-03-05',
+        }))
+      ).rejects.toThrow(/revision/i);
+      expect(pbMock.collectionMethods.update).not.toHaveBeenCalled();
+    });
+
     it('does not build or write when the saved project has another owner', async () => {
       pbMock.collectionMethods.getOne.mockResolvedValue({ id: 'proj-1', user: 'other-user' });
       const buildData = vi.fn(async () => ({ status: 'completed' }));

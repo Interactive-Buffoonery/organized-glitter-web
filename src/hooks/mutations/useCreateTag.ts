@@ -41,7 +41,7 @@ export function useCreateTag() {
       requireAuthenticatedUser(user);
       return createTag(data);
     },
-    onSuccess: (tag, { craft = 'diamond' }) => {
+    onSuccess: async (tag, { craft = 'diamond' }) => {
       runPostWriteEffect(logger, 'Tag creation analytics failed', () => {
         if (getCurrentUserId() === tag.userId) {
           capture(AnalyticsEvent.TAG_CREATED, { craft });
@@ -49,6 +49,8 @@ export function useCreateTag() {
       });
 
       const keys = craft === 'coloring' ? queryKeys.coloring.tags : queryKeys.tags;
+      // A first load still in flight would be reused by the refetch and miss the new tag.
+      await queryClient.cancelQueries({ queryKey: keys.lists() });
       queryClient.invalidateQueries({ queryKey: keys.lists() });
       queryClient.invalidateQueries({ queryKey: keys.stats() });
 

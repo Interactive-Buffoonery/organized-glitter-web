@@ -1,3 +1,4 @@
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,6 +33,7 @@ export function RandomizerNoteDialog({
 }: RandomizerNoteDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [content, setContent] = useState(defaultContent);
+  useAutomaticReloadBlocker(isOpen || isSaving);
 
   useEffect(() => {
     if (isOpen) {

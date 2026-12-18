@@ -13,6 +13,7 @@ import {
   COLORING_PAGE_STATUS_LABEL,
   PROJECT_STATUS_DOT,
 } from '@/utils/statusColors';
+import { COLORING_THUMBNAIL } from './coloringThumbnails';
 import { ErrorHandler } from './base/ErrorHandler';
 import type { RandomizerEligibility, RandomizerMode, RandomizerTarget } from '@/types/randomizer';
 
@@ -115,7 +116,7 @@ function toBookTarget(record: ExpandedColoringBook): RandomizerTarget {
     .filter(Boolean)
     .join(' · ');
   const imageUrl = record.cover_image
-    ? resolveFileUrl(Collections.ColoringBooks, record.id, record.cover_image, '300x400')
+    ? resolveFileUrl(Collections.ColoringBooks, record.id, record.cover_image, COLORING_THUMBNAIL)
     : undefined;
 
   return {
@@ -141,9 +142,9 @@ function toPageTarget(record: ExpandedColoringPage): RandomizerTarget {
   const title = book ? `${book.title}, page ${record.page_number}` : `Page ${record.page_number}`;
   const [leadPhoto] = record.photos ?? [];
   const imageUrl = leadPhoto
-    ? resolveFileUrl(Collections.ColoringPages, record.id, leadPhoto, '300x300')
+    ? resolveFileUrl(Collections.ColoringPages, record.id, leadPhoto, COLORING_THUMBNAIL)
     : book?.cover_image
-      ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, '300x400')
+      ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, COLORING_THUMBNAIL)
       : undefined;
 
   return {

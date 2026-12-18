@@ -15,15 +15,18 @@ test('new accounts start in Raspberry Sunrise and can switch to Berry Cream', as
   const openSettings = async (width: number, theme: string) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/overview');
+    // Loading screens have their own header, so a menu opened too early closes.
+    await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible();
     await page
       .getByRole('button', { name: width === 320 ? 'Open account menu' : 'Toggle theme' })
       .click();
     const current = page.getByText(`Current theme: ${theme}`, { exact: true });
     await expect(current).toBeVisible();
     const link = page.getByText('Choose a theme in Settings', { exact: true });
-    await link.scrollIntoViewIfNeeded();
-    if (screenshots)
+    if (screenshots) {
+      await link.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${screenshots}/theme-${width}.png`, animations: 'disabled' });
+    }
     await link.click();
     await expect(page.getByRole('group', { name: 'Color palette' })).toBeInViewport();
   };

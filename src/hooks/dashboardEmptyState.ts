@@ -54,7 +54,9 @@ const buildReasonParts = (
 
   if (filters.searchTerm.trim()) {
     const quotedTerm = `“${filters.searchTerm.trim()}”`;
-    reasons.push(filters.searchAllFields ? `${quotedTerm} in all fields` : quotedTerm);
+    reasons.push(
+      filters.searchAllFields ? `${quotedTerm} in titles, notes and kit links` : quotedTerm
+    );
   }
 
   if (filters.selectedTags.length === 1) {
@@ -109,8 +111,7 @@ export const buildDashboardEmptyState = (
     filters.includeMiniKits &&
     !filters.includeDestashed &&
     !filters.includeArchived &&
-    !filters.searchTerm.trim() &&
-    !filters.searchAllFields;
+    !filters.searchTerm.trim();
 
   if (hasOnlyYearFinishedFilter) {
     return {

@@ -9,7 +9,9 @@ export function useCreateBookIllustrator() {
   return useMutation({
     meta: { label: 'book_illustrator_create' },
     mutationFn: (input: { name: string }) => BookIllustratorsService.createIfNotExists(input),
-    onSuccess: () => {
+    onSuccess: async () => {
+      // A first load still in flight would be reused by the refetch and miss the new illustrator.
+      await queryClient.cancelQueries({ queryKey: queryKeys.coloring.illustrators.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.coloring.illustrators.all });
       capture(AnalyticsEvent.BOOK_ILLUSTRATOR_CREATED, {
         craft: 'coloring',

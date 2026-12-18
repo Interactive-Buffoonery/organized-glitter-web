@@ -1,11 +1,10 @@
 import React from 'react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/variants';
-import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Scissors, X } from 'lucide-react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { AspectRatio } from '@/components/ui/aspect-ratio';
+import { formatFileSize } from '@/utils/image/imageCompression';
 
 interface CompressionProgress {
   percentage: number;
@@ -14,6 +13,7 @@ interface CompressionProgress {
 }
 
 interface ImageUploadProps {
+  openPhoto?: boolean;
   imageFile: File | null;
   statusText: string | null;
   isCompressing: boolean;
@@ -41,6 +41,7 @@ interface ImageUploadProps {
  * @returns {JSX.Element} The rendered ImageUpload component.
  */
 export const ImageUpload: React.FC<ImageUploadProps> = ({
+  openPhoto,
   imageFile,
   statusText,
   isCompressing,
@@ -51,8 +52,9 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   onCropImage,
   error,
 }) => {
-  // Generate a unique ID for the input to connect the label and input
-  const inputId = React.useId();
+  const labelId = React.useId();
+  const [openOnEntry, setOpenOnEntry] = React.useState(openPhoto);
+  const inputRef = React.useRef<HTMLInputElement>(null);
 
   // Object URL creation is a side effect, so it lives in an effect; cleanup revokes it
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
@@ -60,6 +62,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   React.useEffect(() => {
     if (!imageFile) return;
 
+    setOpenOnEntry(false);
     const url = URL.createObjectURL(imageFile);
     setPreviewUrl(url);
 
@@ -77,7 +80,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   return (
     <div>
       <Label
-        htmlFor={inputId}
+        id={labelId}
         className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
       >
         Photo (optional)
@@ -86,24 +89,25 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {/* Show upload button only when no image is selected */}
       {!imageFile && (
         <div className="mt-1.5">
-          <Label
-            htmlFor={inputId}
-            className={cn(
-              buttonVariants({ variant: 'default' }),
-              'cursor-pointer',
-              disabled && 'cursor-not-allowed opacity-50',
-              error &&
-                'border-destructive text-destructive-text hover:border-destructive/80 hover:text-destructive-text/80'
-            )}
-          >
-            Choose File
-          </Label>
-          <Input
-            id={inputId}
+          <PhotoSourceMenu initiallyOpen={openOnEntry} inputRef={inputRef} disabled={disabled}>
+            <Button
+              type="button"
+              disabled={disabled}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'image-error' : undefined}
+            >
+              Choose photo
+            </Button>
+          </PhotoSourceMenu>
+          <input
+            ref={inputRef}
+            tabIndex={-1}
+            aria-labelledby={labelId}
             type="file"
+            data-photo-source=""
             accept="image/*"
             onChange={onChange}
-            className="sr-only"
+            hidden
             disabled={disabled}
             aria-invalid={error ? 'true' : 'false'}
             aria-describedby={error ? 'image-error' : undefined}
@@ -182,7 +186,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {/* Image File Info */}
       {imageFile && !isCompressing && (
         <p className="text-muted-foreground mt-2 text-xs">
-          Selected: {imageFile.name} ({Math.round((imageFile.size / (1024 * 1024)) * 100) / 100}MB)
+          Selected: {imageFile.name} ({formatFileSize(imageFile.size)})
         </p>
       )}
 

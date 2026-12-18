@@ -79,9 +79,11 @@ export function useCreateArtist({ notifyOnSuccess = true }: { notifyOnSuccess?: 
       if (!isCurrentSessionIdentity(sessionIdentity)) throw new SessionChangedError();
       return ArtistsService.create(data, sessionIdentity);
     },
-    onSuccess: (created, { sessionIdentity }) => {
+    onSuccess: async (created, { sessionIdentity }) => {
       if (!isCurrentSessionIdentity(sessionIdentity)) return;
       capture(AnalyticsEvent.ARTIST_CREATED);
+      // A first load still in flight would be reused by the refetch and miss the new artist.
+      await queryClient.cancelQueries({ queryKey: queryKeys.artists.all });
       queryClient.setQueriesData({ queryKey: queryKeys.artists.all }, cached =>
         insertCreatedArtistIntoArtistQueriesCache(cached, {
           id: created.id,

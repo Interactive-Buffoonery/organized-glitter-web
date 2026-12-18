@@ -62,3 +62,25 @@ test('the worker activates when precaching fails', async ({ page, context }) => 
   await context.unroute('**/assets/**', failPrecache);
   await expectWorkerServes(context, '/overview');
 });
+
+test('the landing page checks the network online and still opens offline', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await waitForController(page);
+  const requests: string[] = [];
+  context.on('request', request => {
+    if (request.serviceWorker() && request.url() === baseURL + '/') requests.push(request.url());
+  });
+  await page.goto('/');
+  await expect(page.locator('h1').first()).toBeVisible();
+  expect(requests).toHaveLength(1);
+  const title = await page.title();
+
+  await context.setOffline(true);
+  await page.goto('/?source=offline');
+  await expect(page).toHaveTitle(title);
+  await expect(page.locator('h1').first()).toBeVisible();
+  await expectWorkerServes(context, '/overview');
+});

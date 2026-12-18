@@ -7,6 +7,8 @@ export type DraftKind =
   | 'project-edit'
   | 'coloring-book-new'
   | 'coloring-book-edit'
+  | 'kit-progress-new'
+  | 'coloring-progress-new'
   | 'kit-progress-edit'
   | 'coloring-progress-edit';
 

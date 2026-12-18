@@ -1,6 +1,7 @@
+import { useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { usePostHog } from '@posthog/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { ColoringSortControl } from './ColoringSortControl';
 import { Checkbox } from '@/components/ui/checkbox';
 import TagMultiSelectFilter from '@/components/dashboard/TagMultiSelectFilter';
-import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
 import { cn } from '@/lib/utils';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { getSearchAnalyticsProperties } from '@/services/coloring-analytics';
@@ -54,8 +54,7 @@ export function ColoringFilterPanel({
   hideResetButton = false,
 }: ColoringFilterPanelProps = {}) {
   const posthog = usePostHog();
-  const { filters, publishers, illustrators, tags, viewType, setViewType, activeFilterCount } =
-    useColoringFilters();
+  const { filters, publishers, illustrators, tags, activeFilterCount } = useColoringFilters();
   const {
     updatePublishers,
     updateIllustrators,
@@ -97,18 +96,6 @@ export function ColoringFilterPanel({
     });
     clearPanelFilters();
   }, [panelCount, clearPanelFilters, posthog]);
-  const handleViewChange = useCallback(
-    (nextView: typeof viewType) => {
-      setViewType(nextView);
-      posthog.capture(AnalyticsEvent.COLORING_BOOKS_VIEW_TOGGLED, {
-        craft: 'coloring',
-        surface: 'coloring_books',
-        to: nextView,
-      });
-    },
-    [posthog, setViewType]
-  );
-
   const content = (
     <>
       {!hideHeader && (
@@ -210,10 +197,6 @@ export function ColoringFilterPanel({
           </div>
         </FilterSection>
 
-        <FilterSection label="View">
-          <LibraryViewToggle activeView={viewType} onViewChange={handleViewChange} />
-        </FilterSection>
-
         {!hideResetButton && panelCount > 0 && (
           <Button
             type="button"
@@ -300,10 +283,10 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="grid grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap lg:gap-3">
       <form
         onSubmit={handleSearchSubmit}
-        className="min-w-[14rem] flex-1 sm:max-w-md"
+        className="col-span-2 min-w-0 flex-1 lg:max-w-md lg:min-w-[14rem]"
         role="search"
       >
         <div className="relative">
@@ -321,12 +304,13 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
             }}
             onBlur={() => commitSearch(localSearch)}
             placeholder="Search title or author"
-            className="pl-9 pointer-coarse:min-h-11"
+            className="max-lg:bg-background pl-9 max-lg:h-12 max-lg:border-2 max-lg:text-base pointer-coarse:min-h-11"
             aria-label="Search coloring books"
           />
         </div>
       </form>
 
+      {showFilterTrigger && <ColoringFilterSheetTrigger />}
       <ColoringSortControl
         field={filters.sortField}
         direction={filters.sortDirection}
@@ -340,7 +324,6 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
           });
         }}
       />
-      {showFilterTrigger && <ColoringFilterSheetTrigger />}
     </div>
   );
 }
@@ -350,6 +333,7 @@ function ColoringFilterSheetTrigger() {
   const { filters } = useColoringFilters();
   const panelCount = getColoringFilterPanelCount(filters);
   const { clearPanelFilters } = useColoringFilterHelpers();
+  const panel = useLibraryPanel('filters');
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -360,7 +344,7 @@ function ColoringFilterSheetTrigger() {
         type="button"
         variant="outline"
         className={cn(
-          'relative min-h-11 shrink-0',
+          'relative min-h-11 shrink-0 px-2',
           panelCount > 0 && 'border-primary text-primary'
         )}
         onClick={() => {
@@ -373,21 +357,12 @@ function ColoringFilterSheetTrigger() {
         }}
         aria-label={panelCount === 0 ? 'Open filters' : undefined}
       >
-        <SlidersHorizontal className="size-5" />
-        <span>Filters</span>
-        {panelCount > 0 && (
-          <>
-            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
-              {panelCount}
-            </span>
-            <span className="sr-only">active</span>
-          </>
-        )}
+        {panelCount > 0 ? `Filters (${panelCount})` : 'Filters'}
       </Button>
 
-      <Drawer open={open} onOpenChange={setOpen}>
+      <Drawer direction={panel.direction} open={open} onOpenChange={setOpen}>
         <DrawerContent
-          className="h-[70dvh]"
+          className={panel.className}
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
         >
@@ -395,7 +370,7 @@ function ColoringFilterSheetTrigger() {
           <DrawerDescription className="sr-only">
             Narrow your coloring books by publisher, illustrator, tags, and details.
           </DrawerDescription>
-          <div className="flex h-full flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
             <header className="flex items-start justify-between px-4 pt-2 pb-3">
               <div>
                 <h2 id={titleId} className="text-lg font-semibold">

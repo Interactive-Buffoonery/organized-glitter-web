@@ -1,4 +1,4 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect } from 'react';
 import { PostHogProvider } from '@posthog/react';
 import posthog, { type CaptureResult, type PostHogConfig } from 'posthog-js';
 import { useAnalytics } from '@/hooks/useAnalytics';
@@ -10,16 +10,10 @@ import {
   sanitizeAutocaptureEvent,
 } from '@/utils/analytics/sanitizeEvent';
 import { enrichWebAnalyticsEvent } from '@/utils/analytics/webContext';
-import {
-  disableDeletionAnalyticsForPage,
-  installDeletionAnalyticsFence,
-} from '@/services/accountDeletion/analytics';
-import { createLogger } from '@/utils/logger';
-
+import { FENCE_PREFIX, isDeletionAnalyticsBlocked } from '@/services/accountDeletion/analytics';
 import {
   getAnalyticsEnabled,
   getBetaChoice,
-  subscribeAnalyticsPreference,
   initializeAnalyticsPreference,
   syncAnalyticsConsent,
 } from '@/services/analytics-preference';
@@ -44,7 +38,6 @@ function replayUrl(value: string) {
 const betaOptions: Partial<PostHogConfig> = {
   // Replay waits for the project's remote config, which this flag would block.
   advanced_disable_flags: false,
-  disable_session_recording: false,
   enable_recording_console_log: false,
   // The project setting can turn on console log capture by itself; drop every record.
   logs: { beforeSend: () => null },
@@ -119,8 +112,6 @@ const posthogOptions: Partial<PostHogConfig> = {
   secure_cookie: true,
   disable_session_recording: true,
   disable_surveys: true,
-  // Batch events to reduce network requests
-  request_batching: true,
   // Minimal autocapture; we instrument explicitly
   autocapture: false,
   capture_exceptions: false,
@@ -129,36 +120,22 @@ const posthogOptions: Partial<PostHogConfig> = {
   mask_personal_data_properties: true,
 };
 
-function initializeClient() {
+function updateClient() {
   if (!posthogKey?.trim() || !posthogHost) return;
-  const client = posthog.init(posthogKey, {
-    ...posthogOptions,
-    ...(betaSite && { ...betaOptions, disable_session_recording: getBetaChoice() !== 'replay' }),
-  });
-  if (!client) return;
-  if (installDeletionAnalyticsFence()) {
-    syncAnalyticsConsent();
-    return client;
+  const choice = betaSite && getAnalyticsEnabled() ? getBetaChoice() : null;
+  if (!posthog.config.token) {
+    // The beta must not load remote recording configuration before participation and account verification.
+    if (isDeletionAnalyticsBlocked() || (betaSite && !choice)) return;
+    posthog.init(posthogKey, {
+      ...posthogOptions,
+      ...(betaSite && { ...betaOptions, disable_session_recording: choice !== 'replay' }),
+    });
+  } else if (betaSite) {
+    posthog.set_config({
+      autocapture: choice ? betaOptions.autocapture : false,
+      disable_session_recording: choice !== 'replay',
+    });
   }
-  disableDeletionAnalyticsForPage();
-  createLogger('AnalyticsProvider').error(
-    'Analytics disabled because deletion transport protection is unavailable'
-  );
-}
-
-// The beta must not even load remote recording configuration before Continue.
-let posthogClient = betaSite ? undefined : initializeClient();
-
-function updateBetaClient() {
-  const choice = getAnalyticsEnabled() ? getBetaChoice() : null;
-  if (!posthogClient) {
-    if (choice) posthogClient = initializeClient();
-    return;
-  }
-  posthogClient.set_config({
-    autocapture: choice ? betaOptions.autocapture : false,
-    disable_session_recording: choice !== 'replay',
-  });
 }
 
 /**
@@ -176,20 +153,26 @@ const AnalyticsEffects: React.FC = () => {
  */
 export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
-    const unsubscribe = betaSite ? subscribeAnalyticsPreference(updateBetaClient) : undefined;
-    const stop = initializeAnalyticsPreference();
+    const stop = initializeAnalyticsPreference(updateClient);
+    // A tab can release its marker without ever creating a durable intent.
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.newValue === null &&
+        event.key?.startsWith(FENCE_PREFIX) &&
+        !isDeletionAnalyticsBlocked()
+      )
+        syncAnalyticsConsent();
+    };
+    window.addEventListener('storage', onStorage);
     return () => {
+      window.removeEventListener('storage', onStorage);
       stop();
-      unsubscribe?.();
     };
   }, []);
 
-  useSyncExternalStore(subscribeAnalyticsPreference, getAnalyticsEnabled);
-  // Keep the app mounted when a session check completes or the account changes.
-  const client = betaSite ? posthog : posthogClient;
   const content = betaSite ? <BetaParticipation>{children}</BetaParticipation> : children;
 
-  if (!client) {
+  if (!posthogKey?.trim() || !posthogHost) {
     if (import.meta.env.DEV && !betaSite) {
       console.debug('[analytics] PostHog key or host missing, analytics disabled');
     }
@@ -197,8 +180,8 @@ export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }
 
   return (
-    <PostHogProvider client={client}>
-      {posthogClient && <AnalyticsEffects />}
+    <PostHogProvider client={posthog}>
+      <AnalyticsEffects />
       {content}
     </PostHogProvider>
   );

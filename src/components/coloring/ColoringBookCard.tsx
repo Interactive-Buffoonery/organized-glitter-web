@@ -1,31 +1,29 @@
+import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
-import { Progress } from '@/components/ui/progress';
+import { BookPages, BookStatus } from './ColoringBookDetails';
 import { cn } from '@/lib/utils';
-import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
-import { StatusPill } from '@/components/shared/StatusPill';
-import {
-  getColoringBookMetadataLabel,
-  getColoringCompletedPages,
-} from './coloringBookPresentation';
+import { getColoringBookMetadataLabel } from './coloringBookPresentation';
 
 export type { ColoringBookCardData } from './coloringBookCardTypes';
 
 interface ColoringBookCardProps {
   book: ColoringBookCardData;
+  compactColumns?: number;
   skipImageLoading?: boolean;
 }
 
-export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBookCardProps) {
+export function ColoringBookCard({
+  book,
+  compactColumns,
+  skipImageLoading = false,
+}: ColoringBookCardProps) {
   const location = useLocation();
-  const coverUrl = book.coverImage ? ColoringService.getCoverImageUrl(book) : '';
-  const pct = book.completionPercentage ?? 0;
-  const statusLabel = getColoringBookStatusLabel(book.status);
+  const coverUrl = ColoringService.getCoverImageUrl(book, '960x1200f');
   const returnTo = `${location.pathname}${location.search}`;
 
   return (
@@ -38,54 +36,58 @@ export function ColoringBookCard({ book, skipImageLoading = false }: ColoringBoo
       )}
     >
       <div className="relative w-full">
-        <AspectRatio ratio={4 / 3}>
+        <AspectRatio ratio={compactColumns ? 1 : 4 / 3}>
           {coverUrl ? (
             <PrivateFileImage
               src={coverUrl}
               alt={book.title}
               loading={skipImageLoading ? 'eager' : 'lazy'}
               decoding="async"
-              className="size-full object-cover"
+              className={
+                compactColumns ? 'bg-muted size-full object-contain' : 'size-full object-cover'
+              }
             />
           ) : (
-            <div className="feat-paper flex size-full items-center justify-center">
-              <BookOpen className="text-muted-foreground/60 size-10" aria-hidden />
-            </div>
+            <LibraryArtworkPlaceholder kind="book" />
           )}
         </AspectRatio>
 
         {book.isMystery && (
-          <span className="bg-secondary text-secondary-foreground absolute top-2 left-2 inline-flex items-center rounded-full px-2 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm">
+          <span
+            className={cn(
+              'bg-secondary text-secondary-foreground absolute top-2 left-2 inline-flex items-center rounded-full px-2 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm',
+              compactColumns && compactColumns > 2 && 'sr-only'
+            )}
+          >
             Mystery
           </span>
         )}
       </div>
 
-      <div className="w-full min-w-0 p-3">
-        <div className="space-y-2">
-          <div className="flex min-h-9 items-start">
-            <h3 className="group-hover:text-link text-sm leading-tight font-semibold wrap-anywhere transition-colors duration-200">
-              {book.title}
-            </h3>
-          </div>
-
-          <p className="text-muted-foreground h-5 truncate text-xs leading-5">
-            {getColoringBookMetadataLabel(book) || ' '}
+      <div
+        className={cn(
+          '@container flex w-full min-w-0 flex-1 flex-col',
+          compactColumns ? 'gap-1 px-1.5 py-2 @max-[90px]:px-0.75' : 'gap-2 p-3'
+        )}
+      >
+        <h3
+          className={cn(
+            'group-hover:text-link leading-tight font-semibold wrap-anywhere transition-colors duration-200',
+            compactColumns
+              ? 'line-clamp-2 min-h-[2lh] text-[13px] @max-[90px]:text-xs'
+              : 'text-[15px]'
+          )}
+        >
+          {book.title}
+        </h3>
+        {(!compactColumns || compactColumns <= 2) && (
+          <p className="text-muted-foreground truncate text-xs">
+            {getColoringBookMetadataLabel(book)}
           </p>
-
-          <div className="flex items-center gap-2">
-            <Progress
-              value={pct}
-              className="h-1 flex-1"
-              aria-label={`Completion for ${book.title}`}
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <StatusPill label={statusLabel} dotClassName={COLORING_BOOK_STATUS_DOT[book.status]} />
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {getColoringCompletedPages(book)} of {book.totalPages}
-            </span>
-          </div>
+        )}
+        <div className="mt-auto flex min-h-[46px] flex-col gap-1 text-xs wrap-anywhere @max-[90px]:text-[11px]">
+          <BookStatus status={book.status} />
+          <BookPages book={book} />
         </div>
       </div>
     </Link>

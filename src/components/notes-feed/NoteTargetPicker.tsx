@@ -1,3 +1,4 @@
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useMemo, useState } from 'react';
 import { ChevronRight, Gem, Image as ImageIcon, Palette, Search } from 'lucide-react';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBookNoteTargets } from '@/hooks/queries/useBookNoteTargets';
 import { useNoteTargets } from '@/hooks/queries/useNoteTargets';
+import useDebounce from '@/hooks/useDebounce';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAddNoteFlow, type AddNoteData } from '@/hooks/useAddNoteFlow';
 import { cn } from '@/lib/utils';
@@ -174,6 +176,7 @@ export function NoteTargetPicker({
   verticals,
   initialDate,
 }: NoteTargetPickerProps) {
+  useAutomaticReloadBlocker(open);
   const isMobile = useIsMobile();
   const [selectedTarget, setSelectedTarget] = useState<NoteTarget | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -182,9 +185,12 @@ export function NoteTargetPicker({
   const isBookMode = mode.kind === 'book';
   const trimmedSearchTerm = searchTerm.trim();
   const activeSearchTerm = trimmedSearchTerm.length >= MIN_SEARCH_LENGTH ? trimmedSearchTerm : '';
+  const librarySearch = open && !isBookMode ? activeSearchTerm : '';
+  const debouncedSearch = useDebounce(librarySearch, 220);
+  const waitingForSearch = librarySearch !== '' && librarySearch !== debouncedSearch;
   const noteTargetsQuery = useNoteTargets({
-    enabled: open && !isBookMode,
-    searchTerm: activeSearchTerm,
+    enabled: open && !isBookMode && !waitingForSearch,
+    searchTerm: waitingForSearch ? '' : librarySearch,
     verticals,
   });
   const bookQuery = useBookNoteTargets(isBookMode ? mode.bookId : undefined, {
@@ -227,7 +233,7 @@ export function NoteTargetPicker({
   const list = (
     <TargetList
       targets={visibleTargets}
-      isLoading={activeQuery.isLoading}
+      isLoading={waitingForSearch || activeQuery.isLoading}
       error={!!activeQuery.error}
       emptyMessage={emptyMessage}
       onSelect={setSelectedTarget}

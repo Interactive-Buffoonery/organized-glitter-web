@@ -1,3 +1,5 @@
+import { CompactSort, type FieldOption } from '@/components/shared/CompactSort';
+import { GridPicker, useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useState } from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,12 +8,12 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { ColoringSortField, ColoringSortDirection } from '@/contexts/ColoringFilterContext';
 
-const options: Array<{ value: ColoringSortField; label: string }> = [
-  { value: 'date_added', label: 'Date added' },
-  { value: 'title', label: 'Title' },
-  { value: 'publisher', label: 'Publisher' },
-  { value: 'completion', label: 'Progress' },
-  { value: 'last_activity', label: 'Last activity' },
+const options: FieldOption<ColoringSortField>[] = [
+  { value: 'date_added', label: 'Date added', order: 'date' },
+  { value: 'title', label: 'Title', order: 'text' },
+  { value: 'publisher', label: 'Publisher', order: 'text' },
+  { value: 'completion', label: 'Progress', order: 'progress' },
+  { value: 'last_activity', label: 'Last activity', order: 'date' },
 ];
 export function ColoringSortControl({
   field,
@@ -22,6 +24,7 @@ export function ColoringSortControl({
   direction: ColoringSortDirection;
   onChange: (field: ColoringSortField, direction: ColoringSortDirection) => void;
 }) {
+  const panel = useLibraryPanel('sort');
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const label = `${options.find(option => option.value === field)?.label} (${direction === 'asc' ? 'ascending' : 'descending'})`;
@@ -29,7 +32,7 @@ export function ColoringSortControl({
     <div
       role="group"
       aria-label="Sort coloring books"
-      className="min-h-0 flex-1 overflow-y-auto p-4"
+      className="p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
     >
       {options.map(option => (
         <section key={option.value} className="mb-4">
@@ -64,22 +67,45 @@ export function ColoringSortControl({
         type="button"
         variant="outline"
         size="sm"
-        className="min-h-11"
+        className="min-h-11 max-lg:px-2"
         onClick={() => setOpen(true)}
-        aria-label={`Sort coloring books. Current sort: ${label}`}
+        aria-label={`${isMobile ? 'Sort & view' : 'Sort coloring books'}. Current sort: ${label}`}
       >
-        <ArrowUpDown className="size-4" aria-hidden="true" />
-        <span className="text-muted-foreground">
-          Sort<span className="hidden sm:inline">:</span>
-        </span>
-        <span className="hidden sm:inline">{label}</span>
+        {isMobile ? (
+          'Sort & view'
+        ) : (
+          <>
+            <ArrowUpDown className="size-4" aria-hidden="true" />
+            <span className="text-muted-foreground">
+              Sort<span className="hidden sm:inline">:</span>
+            </span>
+            <span className="hidden sm:inline">{label}</span>
+          </>
+        )}
       </Button>
       {isMobile ? (
-        <Drawer open={open} onOpenChange={setOpen}>
-          <DrawerContent className="h-[70dvh]">
-            <DrawerTitle className="px-4 pt-4">Sort books</DrawerTitle>
-            <DrawerDescription className="px-4">Choose how books are ordered</DrawerDescription>
-            {choices}
+        <Drawer direction={panel.direction} open={open} onOpenChange={setOpen}>
+          <DrawerContent className={panel.className}>
+            <div className="flex items-center justify-between px-4">
+              <DrawerTitle>Sort &amp; view</DrawerTitle>
+              <button
+                type="button"
+                className="min-h-11 px-2 font-semibold"
+                onClick={() => setOpen(false)}
+              >
+                Done
+              </button>
+            </div>
+            <DrawerDescription className="sr-only">Choose how books are ordered</DrawerDescription>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <GridPicker />
+              <CompactSort
+                options={options}
+                field={field}
+                direction={direction}
+                onChange={onChange}
+              />
+            </div>
           </DrawerContent>
         </Drawer>
       ) : (

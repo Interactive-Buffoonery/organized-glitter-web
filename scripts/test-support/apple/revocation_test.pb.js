@@ -1,6 +1,8 @@
 onBootstrap(e => {
   e.next();
   cronRemove('apple_grant_revocation');
+  cronRemove('account_deletion_reminder');
+  cronRemove('completed_account_deletion_retention');
 });
 
 routerAdd(
@@ -54,10 +56,34 @@ routerAdd(
 
 routerAdd(
   'POST',
-  '/api/test/apple/deletion-retention',
+  '/api/test/apple/deletion-cron',
   e => {
-    require(`${__hooks}/account_deletion.js`).maintainRetention(e.app);
+    const deletion = require(`${__hooks}/account_deletion.js`);
+    if (e.requestInfo().body.reminder) {
+      e.app.store().set('mail', '[]');
+      deletion.remindPending(e.app);
+      return e.json(200, JSON.parse(e.app.store().get('mail')));
+    }
+    deletion.maintainRetention(e.app);
     return e.noContent(200);
   },
   $apis.requireSuperuserAuth()
 );
+
+// Stop before SMTP or sendmail, including when the test simulates a delivery failure.
+onMailerSend(e => {
+  const to = e.message.to[0].address;
+  if (to === 'fail@example.test') throw new Error('Controlled delivery failure');
+  if (to === 'concurrent@example.test') {
+    require(`${__hooks}/account_deletion.js`).ensureJob(e.app, 'duringdelivery1');
+    e.app
+      .db()
+      .newQuery(
+        "UPDATE account_deletion_jobs SET last_error = 'edited' WHERE posthog_status = 'blocked'"
+      )
+      .execute();
+  }
+  const mail = JSON.parse(e.app.store().get('mail') || '[]');
+  mail.push({ to, subject: e.message.subject, html: e.message.html, text: e.message.text });
+  e.app.store().set('mail', JSON.stringify(mail));
+});

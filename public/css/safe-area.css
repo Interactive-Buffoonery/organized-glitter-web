@@ -32,17 +32,7 @@ body:not(.has-bottom-nav) .mobile-app-container {
   padding-left: var(--safe-left);
 }
 
-/* iOS Safari 26 toolbar tint strips.
-   Safari 26 stopped reading <meta name="theme-color"> and now samples the
-   background-color of fixed elements near the viewport edges. The previous
-   behaviour where Safari used the meta tag is gone, so without these strips
-   Safari falls back to body bg or #app-loading bg and ends up painting a
-   bright white bar behind the iPhone notch when the OS is in light mode
-   but the app is rendering dark. Each strip is 6px tall (Safari's minimum
-   accepted height) and full-width, with a solid bg that flips with the
-   .dark class on <html>. Pointer-events are disabled so they never
-   intercept touches, and the strips sit inside the safe-area zones where
-   they are visually invisible against the page background. */
+/* Fallback edge colors for browsers without live page tinting. */
 .safari-edge-tint {
   position: fixed;
   left: 0;
@@ -64,4 +54,14 @@ body:not(.has-bottom-nav) .mobile-app-container {
 
 html.dark .safari-edge-tint {
   background-color: #151533;
+}
+
+/* Fixed strips can leave Safari showing the previous theme after a switch.
+   Hide them before the app loads so both edges track the page background. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: browser) and (pointer: coarse) {
+    .safari-edge-tint {
+      display: none;
+    }
+  }
 }

@@ -7,6 +7,13 @@ newsletter templates, and PocketBase backend for self-hosting or local developme
 The site is deployed at [organizedglitter.app](https://organizedglitter.app).
 That hosted service is operated separately from this source tree.
 
+## Mobile and desktop apps
+
+The [apps repository](https://github.com/Interactive-Buffoonery/organized-glitter-app/tree/dev)
+owns the Capacitor and Electron shells. The web checkout supplies the React
+screens, account services and PocketBase backend. Use matching `dev` checkouts.
+See the [mobile build guide](docs/capacitor.md) for the boundary between them.
+
 ## What it does
 
 - Tracks diamond art projects from wishlist through completed and archived states.
@@ -30,7 +37,7 @@ See [`PRODUCT.md`](PRODUCT.md), [`DESIGN.md`](DESIGN.md), and [`docs/README.md`]
 
 - Node.js 24.x
 - pnpm 11.1.2 or newer
-- PocketBase 0.43.0 for local database work
+- PocketBase 0.43.1 for local database work
 
 The repo includes an `.nvmrc` set to Node 24.
 

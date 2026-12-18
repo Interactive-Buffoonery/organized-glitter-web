@@ -1,12 +1,16 @@
+import { LibraryStatusPosition } from '@/components/shared/CompactLibrary';
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import ProjectsGrid from '@/components/dashboard/ProjectsGrid';
 import DashboardStatusSegments from '@/components/dashboard/DashboardStatusSegments';
-import ResultsSummaryBar from '@/components/dashboard/ResultsSummaryBar';
+import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
+import { usePostHog } from '@posthog/react';
+import { AnalyticsEvent } from '@/services/analytics-events';
+import ResultsSummaryBar from '@/components/shared/ResultsSummaryBar';
 import { useDashboardStatusCounts } from '@/hooks/queries/useDashboardStatusCounts';
 import { useAuth } from '@/hooks/useAuth';
 import { useFilterHelpers, useFilters } from '@/contexts/FilterContext';
-import { getDashboardFilterSummary } from '@/contexts/FilterContext/types';
+import { projectFilters } from '@/components/shared/libraryFilters';
 import { useDashboardPerformance } from '@/hooks/useDashboardPerformance';
 import { useAppReady } from '@/hooks/useAppReady';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
@@ -28,9 +32,10 @@ interface ProjectsSectionProps {
 
 const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsSectionProps) => {
   const { user } = useAuth();
-  const { filters } = useFilters();
-  const { updateStatus, clearActiveFilters } = useFilterHelpers();
-  const filterSummary = getDashboardFilterSummary(filters, true);
+  const posthog = usePostHog();
+  const context = useFilters();
+  const { filters } = context;
+  const { updateStatus, clearActiveFilters, updateViewType } = useFilterHelpers();
 
   const statusCounts = useDashboardStatusCounts(user?.id, filters);
 
@@ -57,21 +62,32 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
     <div className="space-y-3 lg:col-span-3 lg:space-y-6">
       {errorNotice}
 
-      <DashboardStatusSegments
-        activeStatus={filters.activeStatus}
-        displayedCounts={statusCounts.displayedCounts}
-        isLoadingCounts={statusCounts.isLoading}
-        hasCountError={!!statusCounts.error}
-        onStatusChange={updateStatus}
-      />
+      <LibraryStatusPosition>
+        <DashboardStatusSegments
+          activeStatus={filters.activeStatus}
+          displayedCounts={statusCounts.displayedCounts}
+          isLoadingCounts={statusCounts.isLoading}
+          hasCountError={!!statusCounts.error}
+          onStatusChange={updateStatus}
+        />
+      </LibraryStatusPosition>
 
       <ResultsSummaryBar
+        viewToggle={
+          <LibraryViewToggle
+            activeView={filters.viewType}
+            onViewChange={nextView => {
+              updateViewType(nextView);
+              posthog.capture(AnalyticsEvent.DASHBOARD_VIEW_TOGGLED, { to: nextView });
+            }}
+          />
+        }
         totalItems={dashboardData.totalItems}
         totalItemsIsEstimate={dashboardData.totalItemsIsEstimate}
         isLoading={dashboardData.isLoadingProjects}
+        singlePage={dashboardData.totalPages === 1 && !statusCounts.error}
         showCount={!hasUnavailableResults}
-        activeFilterCount={filterSummary.count}
-        activeFilterLabel={filterSummary.count > 0 ? filterSummary.activeText : null}
+        filters={projectFilters(context)}
         onClearAll={clearActiveFilters}
       />
 

@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { X } from 'lucide-react';
 
 import {
@@ -186,18 +187,17 @@ export function ProgressNoteEditDrawer({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium">Photo</span>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={disabled}
-                onClick={() => fileInput.current?.click()}
-              >
-                {imageFile || note.imageUrl ? 'Change photo' : 'Add photo'}
-              </Button>
+              <PhotoSourceMenu inputRef={fileInput} disabled={disabled}>
+                <Button type="button" variant="ghost" disabled={disabled}>
+                  {imageFile || note.imageUrl ? 'Change photo' : 'Add photo'}
+                </Button>
+              </PhotoSourceMenu>
             </div>
+
             <input
               ref={fileInput}
               type="file"
+              data-photo-source=""
               accept="image/*"
               hidden
               disabled={disabled}

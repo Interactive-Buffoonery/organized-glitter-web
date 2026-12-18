@@ -1,3 +1,4 @@
+import { mobile, usePreviewRefresh } from '@/preview/mobile';
 import React, { memo } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
@@ -17,6 +18,11 @@ interface MainLayoutProps {
   rootClassName?: string;
 }
 
+function PreviewRefresh() {
+  usePreviewRefresh();
+  return null;
+}
+
 const MainLayout = memo(
   ({
     children,
@@ -28,14 +34,17 @@ const MainLayout = memo(
     rootClassName,
   }: MainLayoutProps) => {
     const { user, isLoading } = useAuth();
-    const { isMobile, isTablet } = useMobileDevice();
+    const { isMobile } = useMobileDevice();
 
     const isLoggedIn = !!user;
-    const showBottomNav = !authPending && isLoggedIn && (isMobile || isTablet);
-    const reserveBottomNavSpace = (isLoggedIn || authPending) && (isMobile || isTablet);
+    const showBottomNav = !authPending && isLoggedIn && (mobile || isMobile);
+    const reserveBottomNavSpace = (isLoggedIn || authPending) && (mobile || isMobile);
     const rootLayoutClassName = cn(
       'aurora-bg flex flex-1 flex-col',
       hideNav && 'site-header-safe-area',
+      !mobile &&
+        (!hideNav || currentPage === 'Library' || currentPage === 'Overview') &&
+        'browser-page-tint',
       rootClassName
     );
     const skipLink = (
@@ -62,6 +71,7 @@ const MainLayout = memo(
     return (
       <div className={rootLayoutClassName}>
         {skipLink}
+        {mobile && <PreviewRefresh />}
         {!hideNav && <SiteHeader currentPage={currentPage} authPending={authPending} />}
         <main
           id="main-content"

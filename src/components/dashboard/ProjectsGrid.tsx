@@ -1,3 +1,5 @@
+import { LibraryRow } from '@/components/library/LibraryRow';
+import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
 import { usePostHog } from '@posthog/react';
@@ -27,6 +29,7 @@ interface ProjectsGridProps {
   isCorrectingPage?: boolean;
   dashboardData: {
     projects: ProjectType[];
+    tableColumns?: import('@/types/projectFilters').ProjectQueryResult['tableColumns'];
     totalItems: number;
     totalPages: number;
     isLoadingProjects: boolean;
@@ -42,12 +45,14 @@ interface ProjectsWithDividersProps {
   dividers: ReturnType<typeof useSortDividers>['dividers'];
   renderProject: (project: ProjectType) => React.ReactElement;
   fullWidthClassName: string;
+  uppercase: boolean;
 }
 
 function ProjectsWithDividers({
   projects,
   dividers,
   renderProject,
+  uppercase,
   fullWidthClassName,
 }: ProjectsWithDividersProps) {
   const elements: React.ReactElement[] = [];
@@ -61,7 +66,8 @@ function ProjectsWithDividers({
           key={`divider-${divider.label}`}
           className={cn(
             fullWidthClassName,
-            'bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-sm font-semibold tracking-wide uppercase'
+            'bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-sm font-semibold tracking-wide',
+            uppercase && 'uppercase'
           )}
         >
           {divider.label}
@@ -95,7 +101,9 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     totalItems,
     totalPages,
   } = dashboardData;
-  const { viewType, sortField, currentPage, pageSize, sortDirection } = filters;
+  const compact = useCompactLibrary();
+  const viewType = compact?.layout ?? filters.viewType;
+  const { sortField, currentPage, pageSize, sortDirection } = filters;
   const [rowsSortField, setRowsSortField] = React.useState(sortField);
   if (!isPlaceholderProjects && rowsSortField !== sortField) setRowsSortField(sortField);
   const getPageHref = React.useCallback(
@@ -206,6 +214,9 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
                       <div className="bg-muted h-4 w-20 animate-pulse rounded" />
                     </TableCell>
                     <TableCell>
+                      <div className="bg-muted h-4 w-16 max-w-full animate-pulse rounded" />
+                    </TableCell>
+                    <TableCell>
                       <div className="space-y-1">
                         <div className="bg-muted h-3 w-16 animate-pulse rounded" />
                         <div className="bg-muted h-3 w-20 animate-pulse rounded" />
@@ -248,7 +259,12 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     }
 
     return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      <div
+        className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+        style={
+          compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+        }
+      >
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
@@ -319,46 +335,74 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   }
 
   const renderGridBranch = () => (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+    <div
+      className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+      style={
+        compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+      }
+    >
       <ProjectsWithDividers
         projects={projects}
         dividers={dividerConfig.dividers}
-        fullWidthClassName="col-span-full my-4"
+        uppercase={rowsSortField !== 'status'}
+        fullWidthClassName={compact ? 'col-span-full' : 'col-span-full my-4'}
         renderProject={project => (
-          <ProjectGridCard
-            key={project.id}
-            project={project}
-            onNavigate={handleProjectNavigate}
-            isRecentlyEdited={project.id === recentlyEditedProjectId}
-          />
+          <LibraryRow grid key={project.id} item={{ kind: 'kit', data: project }}>
+            <ProjectGridCard
+              compactColumns={compact?.columns}
+              sortField={rowsSortField}
+              project={project}
+              onNavigate={handleProjectNavigate}
+              isRecentlyEdited={project.id === recentlyEditedProjectId}
+            />
+          </LibraryRow>
         )}
       />
     </div>
   );
 
   const renderListBranch = () => (
-    <div role="list" aria-label="Projects" className="space-y-4">
-      <ProjectsWithDividers
-        projects={projects}
-        dividers={dividerConfig.dividers}
-        fullWidthClassName="my-4"
-        renderProject={project => (
-          <ProjectListRow
-            key={project.id}
-            project={project}
-            sortField={rowsSortField}
-            onNavigate={handleProjectNavigate}
-            isRecentlyEdited={project.id === recentlyEditedProjectId}
-          />
-        )}
-      />
-    </div>
+    <>
+      {!compact && (
+        <div
+          aria-hidden="true"
+          className="text-muted-foreground mb-2 flex items-center gap-3.5 border border-transparent pr-12 pl-[7px] text-xs font-semibold"
+        >
+          <span className="w-[92px]" />
+          <span className="min-w-0 flex-1">Project</span>
+          <span className="grid w-64 grid-cols-2 gap-x-2">
+            <span>Size</span>
+            <span>Drill shape</span>
+          </span>
+          <span className="w-28">Status</span>
+        </div>
+      )}
+      <div role="list" aria-label="Projects" className="space-y-4 lg:space-y-2.5">
+        <ProjectsWithDividers
+          projects={projects}
+          dividers={dividerConfig.dividers}
+          uppercase={rowsSortField !== 'status'}
+          fullWidthClassName="my-4"
+          renderProject={project => (
+            <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+              <ProjectListRow
+                project={project}
+                sortField={rowsSortField}
+                onNavigate={handleProjectNavigate}
+                isRecentlyEdited={project.id === recentlyEditedProjectId}
+              />
+            </LibraryRow>
+          )}
+        />
+      </div>
+    </>
   );
 
   return (
     <div className="space-y-6">
       {viewType === 'table' ? (
         <ProjectsTable
+          tableColumns={dashboardData.tableColumns}
           projects={projects}
           sortField={sortField}
           rowsSortField={rowsSortField}
@@ -383,9 +427,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           onPageChange={updatePage}
           onPageSizeChange={updatePageSize}
           getPageHref={getPageHref}
-          itemLabel="project"
           itemsLabel="projects"
-          disabled={totalPages <= 1}
           isLoading={isFetchingProjects}
         />
       )}

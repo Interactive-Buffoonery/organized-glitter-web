@@ -1,23 +1,28 @@
-import { StatusPill } from '@/components/shared/StatusPill';
+import { cn } from '@/lib/utils';
+import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
+import { BookPages, BookStatus } from './ColoringBookDetails';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
-import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
 import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
-import { getColoringBookMetadataLabel, getColoringProgressLabel } from './coloringBookPresentation';
+import {
+  getColoringBookMetadataLabel,
+  getColoringActivityLabel,
+  getColoringBookFormatLabel,
+} from './coloringBookPresentation';
+
+export const bookTableColumns =
+  'grid grid-cols-[minmax(0,1fr)_2.75rem_5.25rem] items-center text-center max-[360px]:grid-cols-[minmax(0,1fr)_2.5rem_4rem] sm:grid-cols-[minmax(0,1fr)_6rem_8rem]';
 
 interface ColoringBookListRowProps {
   book: ColoringBookCardData;
+  table?: boolean;
 }
 
-function ColoringBookListRow({ book }: ColoringBookListRowProps) {
+function ColoringBookListRow({ book, table = false }: ColoringBookListRowProps) {
   const location = useLocation();
-  const coverUrl = book.coverImage ? ColoringService.getCoverImageUrl(book, '160x220') : '';
-  const completionPercentage = book.completionPercentage ?? 0;
-  const statusLabel = getColoringBookStatusLabel(book.status);
+  const coverUrl = ColoringService.getCoverThumbnailUrl(book);
   const returnTo = `${location.pathname}${location.search}`;
 
   return (
@@ -26,51 +31,69 @@ function ColoringBookListRow({ book }: ColoringBookListRowProps) {
       to={getColoringBookDetailPath(book.id, returnTo)}
       state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}
       role="listitem"
-      className="glow-hover text-card-foreground focus-visible:ring-ring group border-border bg-card hover:border-primary/20 flex w-full overflow-hidden rounded-xl border text-left shadow-sm transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:outline-none"
+      className={cn(
+        'text-card-foreground focus-visible:ring-ring group bg-card flex w-full overflow-hidden text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
+        table
+          ? 'items-center gap-2 py-3 pr-11! pl-2 [--art-width:36px]'
+          : 'border-border hover:border-primary/20 items-center gap-2 rounded-xl border p-2 [--art-width:72px] lg:gap-3.5 lg:p-[7px] lg:pr-12'
+      )}
     >
-      <div className="bg-muted relative h-28 w-20 shrink-0 sm:h-32 sm:w-24">
+      <div
+        className={cn(
+          'bg-muted relative shrink-0 overflow-hidden',
+          table ? 'h-12 w-9 rounded' : 'h-[72px] w-[72px] rounded-lg lg:h-[69px] lg:w-[92px]'
+        )}
+      >
         {coverUrl ? (
           <PrivateFileImage
             src={coverUrl}
             alt=""
             loading="lazy"
             decoding="async"
-            className="size-full object-cover"
+            className="absolute inset-0 size-full object-cover"
           />
         ) : (
-          <div className="feat-paper flex size-full items-center justify-center">
-            <BookOpen className="text-muted-foreground/60 size-8" aria-hidden />
-          </div>
+          <LibraryArtworkPlaceholder kind="book" />
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-3 sm:p-4">
-        <div className="min-w-0">
-          <h3 className="group-hover:text-link line-clamp-1 text-sm leading-tight font-semibold transition-colors duration-200">
-            {book.title}
-          </h3>
-          <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
-            {getColoringBookMetadataLabel(book) || 'No publisher'}
+      {table ? (
+        <div className={cn(bookTableColumns, 'library-table-data min-w-0 flex-1 text-xs')}>
+          <div className="min-w-0 space-y-1 pr-1 text-left wrap-anywhere">
+            <h3 className="group-hover:text-link text-sm leading-tight font-semibold max-[360px]:text-[13px]">
+              {book.title}
+            </h3>
+            <p>
+              <BookStatus status={book.status} />
+              {book.bookFormat && (
+                <span className="text-muted-foreground"> · {getColoringBookFormatLabel(book)}</span>
+              )}
+            </p>
+          </div>
+          <BookPages book={book} compact />
+          <p className="text-muted-foreground tabular-nums">
+            <span className="sr-only">Last activity: </span>
+            {getColoringActivityLabel(book)}
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Progress
-            value={completionPercentage}
-            className="h-1.5 flex-1"
-            aria-label={`Completion for ${book.title}`}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-muted-foreground line-clamp-1 text-xs">
-            {getColoringProgressLabel(book)}
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
-            <StatusPill label={statusLabel} dotClassName={COLORING_BOOK_STATUS_DOT[book.status]} />
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-xs lg:flex-row lg:items-center lg:gap-3.5 lg:text-sm">
+          <div className="min-w-0 space-y-1 sm:flex-1">
+            <h3 className="group-hover:text-link line-clamp-2 text-sm leading-tight font-semibold wrap-anywhere transition-colors duration-200 lg:line-clamp-1 lg:text-[15px]">
+              {book.title}
+            </h3>
+            <p className="text-muted-foreground truncate lg:text-[13px]">
+              {getColoringBookMetadataLabel(book) || 'No publisher'}
+            </p>
+          </div>
+          <div className="lg:w-40">
+            <BookPages book={book} />
+          </div>
+          <div className="lg:w-28">
+            <BookStatus status={book.status} />
           </div>
         </div>
-      </div>
+      )}
     </Link>
   );
 }

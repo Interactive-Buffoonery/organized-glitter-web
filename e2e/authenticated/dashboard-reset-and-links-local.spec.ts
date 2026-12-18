@@ -13,7 +13,7 @@ test('clears diamond filters from the empty state while keeping the search and s
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(
-    '/dashboard?search=No+matching+project&sort=kit_name&dir=asc&searchAllFields=true'
+    '/dashboard?search=No+matching+project&sort=kit_name&dir=asc&searchAllFields=true&includeArchived=true'
   );
 
   const emptyState = page.locator('section').filter({
@@ -22,13 +22,16 @@ test('clears diamond filters from the empty state while keeping the search and s
   const clear = emptyState.getByRole('button', { name: 'Clear filters' });
   await clear.click();
   await expect(clear).toBeHidden();
-  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toHaveValue(
+  await expect(page.getByRole('textbox', { name: 'Search projects' })).toHaveValue(
     'No matching project'
   );
   await expect(page).toHaveURL(/[?&]sort=kit_name/);
   await expect(page).toHaveURL(/[?&]dir=asc/);
-  await expect(page).not.toHaveURL(/[?&]searchAllFields=/);
-  await expect(page.getByText('No projects match “No matching project”.')).toBeVisible();
+  await expect(page).toHaveURL(/[?&]searchAllFields=true/);
+  await expect(page).not.toHaveURL(/[?&]includeArchived=/);
+  await expect(
+    page.getByText('No projects match “No matching project” in titles, notes and kit links.')
+  ).toBeVisible();
 });
 
 for (const craft of ['diamond', 'coloring'] as const) {
@@ -49,18 +52,32 @@ for (const craft of ['diamond', 'coloring'] as const) {
       const mobile = width === 390;
       const search = coloring
         ? page.getByRole('searchbox', { name: 'Search coloring books' })
-        : page.getByRole('textbox', { name: 'Search project titles' });
+        : page.getByRole('textbox', { name: 'Search projects' });
       const term = coloring ? 'Local Garden' : 'Local Active Kit';
-      const filterName = coloring ? 'Archived books' : 'Search notes and kit links (slower)';
-      const filterParam = coloring ? 'includeArchived' : 'searchAllFields';
+      const filterName = coloring ? 'Archived books' : 'Archived kits';
       const sortField = coloring ? 'title' : 'kit_name';
       await page.goto(`/dashboard?${coloring ? 'craft=coloring&' : ''}sort=${sortField}&dir=asc`);
       await expect(search).toBeVisible();
       checkingInteractions = true;
+      if (!coloring && mobile) {
+        await search.fill('L');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await expect(search).toHaveValue('L');
+        await page.setViewportSize({ width, height: 900 });
+      }
       await search.fill(term);
       await expect(page).toHaveURL(new RegExp(`[?&]${coloring ? 'q' : 'search'}=`));
       await expect(page.getByRole('button', { name: /^Clear filters$/i })).toHaveCount(0);
 
+      if (!coloring) {
+        await search.fill('Fake local progress project');
+        await expect(page.getByRole('heading', { name: 'No matching projects' })).toBeVisible();
+        await page.getByRole('combobox', { name: 'Search in: Titles only' }).click();
+        await page.getByRole('option', { name: 'Titles, notes and kit links' }).click();
+        await expect(page).toHaveURL(/[?&]searchAllFields=true/);
+        await expect(search).toHaveValue('Fake local progress project');
+        await expect(page.getByRole('heading', { name: term, exact: true })).toBeVisible();
+      }
       if (mobile) {
         await page.getByRole('button', { name: /^Open filters(?:\. 0 filters active)?$/i }).click();
       }
@@ -73,16 +90,23 @@ for (const craft of ['diamond', 'coloring'] as const) {
       if (mobile) await expect(reset).toBeDisabled();
       else await expect(reset).toBeHidden();
       await checkbox.check();
-      await expect(page).toHaveURL(new RegExp(`[?&]${filterParam}=true`));
+      await expect(page).toHaveURL(/[?&]includeArchived=true/);
       await reset.click();
       await expect(checkbox).not.toBeChecked();
-      await expect(page).not.toHaveURL(new RegExp(`[?&]${filterParam}=`));
+      await expect(page).not.toHaveURL(/[?&]includeArchived=/);
 
       if (mobile) {
         await expect(reset).toBeDisabled();
         await controls.getByRole('button', { name: 'Close filters', exact: true }).last().click();
       } else {
         await expect(reset).toBeHidden();
+      }
+      if (!coloring) {
+        await page.getByRole('combobox', { name: 'Search in: Titles + more' }).click();
+        await page.getByRole('option', { name: 'Titles only' }).click();
+        await expect(page).not.toHaveURL(/[?&]searchAllFields=/);
+        await expect(page.getByRole('heading', { name: 'No matching projects' })).toBeVisible();
+        await search.fill(term);
       }
       await expect(search).toHaveValue(term);
       await expect(page).toHaveURL(new RegExp(`[?&]sort=${sortField}`));
@@ -204,8 +228,9 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
         const table = page.getByRole('table');
         const row = table.getByRole('row').filter({ has: projectButton });
         await expect(row.getByText('Local Sparkle Studio')).toBeInViewport();
-        await expect(row.getByText('In Stash')).toBeInViewport();
-        await expect(row.getByText(/30.*40.*Square/i)).toBeInViewport();
+        await expect(row.getByText('In stash')).toBeInViewport();
+        await expect(row.getByRole('cell', { name: '30 × 40 cm', exact: true })).toBeInViewport();
+        await expect(row.getByRole('cell', { name: 'Square', exact: true })).toBeInViewport();
         expect(
           await table.evaluate(element => {
             const container = element.parentElement!;
@@ -214,8 +239,9 @@ test('keeps table metadata visible with a 240-character kit title', async ({ pag
         ).toBe(true);
       } else {
         await expect(projectButton.getByText('Local Sparkle Studio')).toBeInViewport();
-        await expect(projectButton.getByText('In Stash')).toBeInViewport();
-        await expect(projectButton.getByText(/30.*40.*Square/i)).toBeInViewport();
+        await expect(projectButton.getByText('In stash')).toBeInViewport();
+        await expect(projectButton.getByText('30 × 40 cm')).toBeInViewport();
+        await expect(projectButton.getByText('Square')).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           width
         );
@@ -247,7 +273,7 @@ test('opens Library at the top and restores history across reload', async ({ pag
     .getByRole('navigation', { name: 'Primary navigation' })
     .getByRole('link', { name: 'Library' })
     .click();
-  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search projects' })).toBeVisible();
   await expect.poll(scrollY).toBe(0);
   await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
   await expect.poll(scrollY).toBeGreaterThan(100);
@@ -266,7 +292,7 @@ test('opens Library at the top and restores history across reload', async ({ pag
   } finally {
     settings.resolve();
   }
-  await expect(page.getByRole('textbox', { name: 'Search project titles' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search projects' })).toBeVisible();
   await expect.poll(async () => Math.abs((await scrollY()) - libraryY)).toBeLessThanOrEqual(2);
   const stats = Promise.withResolvers<void>();
   const chartRequest = page.waitForRequest('**/api/stats/completions?*');
@@ -298,10 +324,13 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 568 });
       await page.goto('/overview');
-      const craft = page
-        .getByRole('group', { name: 'Filter active projects' })
-        .getByRole('button', { name: 'Diamond paintings' });
+      const crafts = page.getByRole('group', { name: 'Filter active projects' });
+      const craft = crafts.getByRole('button', { name: 'Diamond paintings' });
+      const featured = page.locator('[id^="overview-item-"]').first();
+      await crafts.getByRole('button', { name: 'Coloring pages' }).click();
+      await expect(featured).toHaveAttribute('id', /^overview-item-coloring-page-/);
       await craft.click();
+      await expect(featured).toHaveAttribute('id', /^overview-item-diamond-project-/);
       const sort = page.getByRole('button', { name: /^Sort activity by/ });
       await sort.click();
       await page.getByRole('radio', { name: /Name A to Z/ }).click();
@@ -310,7 +339,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
       const kit = page.getByRole('link', { name: /^Local Active Kit\b/ });
       await kit.focus();
       await kit.evaluate(element =>
-        element.scrollIntoView({ block: 'center', behavior: 'instant' })
+        element.scrollIntoView({ block: 'start', behavior: 'instant' })
       );
       const scrollY = () => page.evaluate(() => window.scrollY);
       const previousY = await scrollY();
@@ -318,7 +347,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
 
       await kit.press('Enter');
       await expect(page).toHaveURL(/\/projects\/localproject003$/);
-      const back = page.getByRole('button', { name: /^Back to (Overview|Library)$/ });
+      const back = page.getByRole('button', { name: /^Back to (Home|Library)$/ });
       await expect(back).toBeVisible();
       if (screenshots) await page.screenshot({ path: `${screenshots}/kit-detail-${width}.png` });
       await back.press('Enter');
@@ -332,7 +361,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
         await page.screenshot({ path: `${screenshots}/overview-return-${width}.png` });
 
       await page.goForward();
-      await expect(back).toHaveAccessibleName('Back to Overview');
+      await expect(back).toHaveAccessibleName('Back to Home');
       await page.goBack();
       await expect(kit).toBeFocused();
       await expect.poll(async () => Math.abs((await scrollY()) - previousY)).toBeLessThanOrEqual(2);
@@ -365,6 +394,10 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'grid'));
     const library = '/dashboard?status=completed&sort=kit_name&dir=asc';
     await page.goto(library);
+    await page.getByRole('button', { name: /^Sort & view/ }).click();
+    await page.getByRole('button', { name: '1 across', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
     const card = page.getByRole('button', { name: /Open project History kit D/ });
     await card.evaluate(element =>
       element.scrollIntoView({ block: 'center', behavior: 'instant' })
@@ -473,7 +506,7 @@ test('returns from nested coloring pages to the original Library entry', async (
   await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ }).click();
   await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
   await backToBook.click();
-  await page.getByRole('main').getByRole('link', { name: 'Overview', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page).toHaveURL(/\/overview$/);
 });
 
@@ -543,6 +576,54 @@ test('keeps a pending company edit open and allows retry after failure', async (
     await pb.collection('companies').delete(company.id);
   }
 });
+
+for (const { item, path, collection } of [
+  { item: 'company', path: 'companies', collection: 'companies' },
+  { item: 'artist', path: 'artists', collection: 'artists' },
+  { item: 'publisher', path: 'publishers', collection: 'book_publishers' },
+  { item: 'illustrator', path: 'illustrators', collection: 'book_illustrators' },
+]) {
+  test(`shows a new ${item} added before its list finishes loading`, async ({ page }) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Add before list loads' });
+    const email = process.env.E2E_TEST_EMAIL;
+    const password = process.env.E2E_TEST_PASSWORD;
+    if (!email || !password) throw new Error('Missing local E2E credentials.');
+    const pb = new PocketBase(pocketBaseUrl);
+    await pb.collection('users').authWithPassword(email, password);
+    const name = `Early ${item}`;
+    let releaseFirstList!: () => void;
+    const firstListReleased = new Promise<void>(resolve => {
+      releaseFirstList = resolve;
+    });
+    let heldFirstList = false;
+
+    try {
+      await page.route(
+        url => url.pathname === `/api/collections/${collection}/records`,
+        async route => {
+          if (heldFirstList || route.request().method() !== 'GET') return route.continue();
+          heldFirstList = true;
+          const response = await route.fetch();
+          await firstListReleased;
+          await route.fulfill({ response });
+        }
+      );
+      await page.goto(`/options/${path}`);
+      await page.getByRole('button', { name: `Add ${item}`, exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('textbox').first().fill(name);
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
+      expect(heldFirstList).toBe(true);
+    } finally {
+      releaseFirstList();
+      await page.unrouteAll({ behavior: 'wait' });
+      const added = await pb.collection(collection).getFullList({ filter: `name = "${name}"` });
+      for (const { id } of added) await pb.collection(collection).delete(id);
+    }
+  });
+}
 
 const managedLists = [
   {
@@ -753,4 +834,177 @@ test('focuses status filters without changing the single project on the wheel', 
   await expect(
     page.getByRole('button', { name: /Spin the wheel to randomly select from 1 item/ })
   ).toBeEnabled();
+});
+
+test('keeps phone overlays below the status bar', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Phone overlays' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const inset = 62;
+  const setInset = () =>
+    page.evaluate(
+      top => document.documentElement.style.setProperty('--safe-top', top + 'px'),
+      inset
+    );
+  await page.goto(`/projects/${process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003'}`);
+  await setInset();
+  await page.getByRole('button', { name: 'Edit project' }).click();
+  const dialog = page.getByRole('dialog');
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  await cancel.click({ trial: true });
+  expect.soft((await dialog.boundingBox())!.y, 'Edit drawer').toBeGreaterThanOrEqual(inset);
+  await cancel.click();
+
+  await page.goto('/overview');
+  await setInset();
+  await page.getByRole('button', { name: 'Add new item' }).click();
+  await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
+  await dialog
+    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
+    .click();
+  await dialog.getByRole('textbox', { name: 'Progress note content' }).fill('Finished the petals');
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await expect(close).toBeVisible();
+  expect.soft((await close.boundingBox())!.y, 'Note close button').toBeGreaterThanOrEqual(inset);
+  await dialog.getByRole('button', { name: 'Add Note', exact: true }).click();
+  const toast = page.locator('[data-sonner-toast][data-type="success"]').first();
+  await expect(toast).toBeVisible();
+  await expect
+    .poll(async () => (await toast.boundingBox())?.y, { timeout: 2000 })
+    .toBeGreaterThanOrEqual(inset);
+});
+
+test('Library shortcuts keep a kit in place and offer book actions separately', async ({
+  page,
+}) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library shortcuts' });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/dashboard?search=Local+Active+Kit');
+  await page.getByRole('button', { name: /^Sort & view/ }).click();
+  await button('List').click();
+  await expect(page.getByRole('group', { name: 'Grid size' })).toBeHidden();
+  await button('Done').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const kit = page.getByRole('link', { name: /Open project Local Active Kit/ });
+  await expect(kit).toBeVisible();
+  await kit.click({ trial: true });
+  const bounds = await kit.boundingBox();
+  if (!bounds) throw Error('Missing kit');
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + 225, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 80, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(button('Log')).toBeVisible();
+  await expect(button('Photo')).toBeVisible();
+  const title = await kit.getByRole('heading').boundingBox();
+  const log = await button('Log').boundingBox();
+  if (!title || !log) throw Error('Missing shortcut or title');
+  expect(title.x + title.width).toBeLessThanOrEqual(log.x);
+  await button('More').click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByText('Log progress', { exact: true })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Change status' }).click();
+  await expect(menu.getByText('Local Active Kit', { exact: true })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Back' }).click();
+  await menu.getByRole('menuitem', { name: 'Change status' }).click();
+  await menu.getByRole('menuitem', { name: 'On hold', exact: true }).click();
+  await expect(kit).toHaveAccessibleName(/On hold/);
+  await button('Undo').click();
+  await expect(kit).toHaveAccessibleName(/In progress/);
+  await page.reload();
+  await expect(kit).toHaveAccessibleName(/In progress/);
+  await page.goto('/dashboard?craft=coloring');
+  const book = page.getByRole('link', { name: /Local Garden Coloring Book/ }).first();
+  await book.press('Shift+F10');
+  await expect(menu.getByText('View pages', { exact: true })).toBeVisible();
+  await expect(menu.getByText('Log progress', { exact: true })).toHaveCount(0);
+});
+
+test('Library action menus open without navigating away from a desktop row', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library action menus' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/dashboard?search=Local+Active+Kit');
+  const views = page.getByRole('group', { name: 'Library view' });
+  for (const layout of ['Table', 'List', 'Grid']) {
+    await views.getByRole('button', { name: layout, exact: true }).click();
+    const more = page.getByRole('button', { name: 'More actions for Local Active Kit' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await expect(page.getByRole('menuitem', { name: /In progress/ })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+  }
+});
+
+test('Library asks before reopening a kit with a completion date', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library completed kit' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const project = await pb.collection('projects').create({
+    user: user.id,
+    title: 'Dated finished kit',
+    status: 'completed',
+    company: 'localcompany001',
+    kit_category: 'full',
+    drill_shape: 'square',
+    date_completed: '2024-12-12',
+  });
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/dashboard?search=Dated+finished+kit');
+    const more = page.getByRole('button', { name: 'More actions for Dated finished kit' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await page.getByRole('menuitem', { name: 'In progress' }).click();
+    await page.getByRole('button', { name: 'Keep Completed' }).click({ timeout: 5000 });
+    await expect(more).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /^Sort & view/ }).click();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    const row = page.getByRole('link', { name: /Open project Dated finished kit/ });
+    await row.press('Shift+F10');
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await page.getByRole('menuitem', { name: 'In progress', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep Completed' }).click();
+    await expect(row).toBeFocused();
+    expect((await pb.collection('projects').getOne(project.id)).status).toBe('completed');
+  } finally {
+    await pb.collection('projects').delete(project.id);
+  }
+});
+
+test.describe('Library touch menus', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('More opens on click without a preceding pointer event', async ({ page }) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library touch menus' });
+    await page.goto('/dashboard?search=Local+Active+Kit');
+    await page
+      .getByRole('button', { name: 'More actions for Local Active Kit' })
+      .evaluate(button => (button as HTMLButtonElement).click());
+    await expect(page.getByRole('menuitem', { name: 'Change status' })).toBeVisible();
+  });
+
+  test('a tap outside the menu dismisses it without opening the kit underneath', async ({
+    page,
+  }) => {
+    assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library touch menus' });
+    await page.goto('/dashboard?search=Local+Active+Kit');
+    const kit = page.getByRole('button', { name: /Open project.*Local Active Kit/ });
+    const bounds = await kit.boundingBox();
+    if (!bounds) throw Error('Missing kit');
+    await page.getByRole('button', { name: 'More actions for Local Active Kit' }).tap();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.touchscreen.tap(bounds.x + 30, bounds.y + 20);
+    await expect(page.getByRole('menu')).toBeHidden();
+    await expect(kit).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
 });

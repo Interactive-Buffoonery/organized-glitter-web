@@ -1,3 +1,4 @@
+import { ProgressPhotoImport } from '@/features/progress-photos/ProgressPhotoImport';
 import React, { useState } from 'react';
 import { SectionHeading } from '@/components/shared/Section';
 import { createLogger } from '@/utils/logger';
@@ -101,13 +102,19 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
 
   return (
     <section>
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3">
         <SectionHeading>
           Progress
           <span className="sr-only">
             , {progressNotes.length} {progressNotes.length === 1 ? 'entry' : 'entries'}
           </span>
         </SectionHeading>
+        <ProgressPhotoImport
+          disabled={isLoading || !!error}
+          kind="kit"
+          parentId={project.id}
+          notes={progressNotes}
+        />
       </div>
 
       {isLoading ? (
@@ -131,6 +138,7 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
         <div>
           {showComposer ? (
             <ProgressNoteForm
+              target={{ kind: 'diamond-project', id: project.id }}
               onSubmit={handleAddNote}
               disabled={addProgressNoteMutation.isPending}
               variant="composer"
@@ -196,6 +204,7 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
           </div>
         </div>
         <ProgressNoteForm
+          target={{ kind: 'diamond-project', id: project.id }}
           onSubmit={handleAddNote}
           disabled={addProgressNoteMutation.isPending}
           variant="composer"

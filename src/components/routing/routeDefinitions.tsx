@@ -25,6 +25,7 @@ const Terms = lazy(() => import('@/pages/Terms'));
 const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'));
 
 const Overview = lazy(() => import('@/pages/Overview'));
+const SearchLibrary = lazy(() => import('@/preview/SearchLibrary'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const NewProject = lazy(() => import('@/pages/NewProjectRouter'));
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
@@ -153,7 +154,15 @@ export const APP_ROUTES: RouteDef[] = [
     path: '/overview',
     element: Overview,
     verticalAccess: 'shared',
-    metadata: { title: 'Overview | Organized Glitter' },
+    metadata: { title: 'Home | Organized Glitter' },
+    protected: true,
+    suspense: 'layout',
+  },
+  {
+    path: '/search',
+    element: SearchLibrary,
+    verticalAccess: 'shared',
+    metadata: { title: 'Search | Organized Glitter' },
     protected: true,
     suspense: 'layout',
   },

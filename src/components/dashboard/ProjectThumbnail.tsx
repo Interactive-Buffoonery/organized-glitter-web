@@ -1,3 +1,4 @@
+import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
 import React, { useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -11,7 +12,9 @@ interface ProjectThumbnailProps {
 }
 
 const ProjectThumbnail = ({ imageUrl, title, skipImageLoading = false }: ProjectThumbnailProps) => {
-  if (skipImageLoading || !imageUrl) {
+  if (!imageUrl) return <LibraryArtworkPlaceholder kind="kit" />;
+
+  if (skipImageLoading) {
     return (
       <div className="bg-muted flex size-full items-center justify-center">
         <ImageIcon className="text-muted-foreground size-12" />

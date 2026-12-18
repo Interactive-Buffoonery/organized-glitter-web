@@ -1,3 +1,4 @@
+import { pageActivity, activityDateLabel } from './coloringActivity';
 import { createLogger } from '@/utils/logger';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
@@ -8,6 +9,7 @@ import {
   type ProjectsResponse,
   ProjectsStatusOptions,
 } from '@/types/pocketbase.types';
+import { COLORING_THUMBNAIL } from './coloringThumbnails';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import {
   NotesFeedService,
@@ -16,7 +18,12 @@ import {
 } from '@/services/pocketbase/notesFeed.service';
 import type { VerticalToggles } from '@/services/pocketbase/dashboardSettings.service';
 import { toExpandedProject } from '@/services/pocketbase/projectMappers';
-import { detectUserTimezone, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
+import {
+  detectUserTimezone,
+  getCurrentDateInUserTimezone,
+  toUserDateString,
+  normalizeDateOnlyValue,
+} from '@/utils/date/timezoneUtils';
 
 export type OverviewCraftFilter = 'all' | 'diamond' | 'coloring';
 
@@ -55,6 +62,7 @@ export interface OverviewData {
 }
 
 export interface NoteTarget {
+  href?: string;
   id: string;
   kind: OverviewItemKind;
   craft: Exclude<OverviewCraftFilter, 'all'>;
@@ -119,13 +127,13 @@ const getProjectSubtitle = (company?: string, artist?: string) => {
 
 const getBookCoverUrl = (book: Pick<ColoringBooksResponse, 'id' | 'cover_image'>): string | null =>
   book.cover_image
-    ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, '160x220')
+    ? resolveFileUrl(Collections.ColoringBooks, book.id, book.cover_image, COLORING_THUMBNAIL)
     : null;
 
 const getPageThumbnailUrl = (page: ExpandedColoringPageRecord): string | null => {
   const firstPhoto = page.photos?.[0];
   if (firstPhoto) {
-    return resolveFileUrl(Collections.ColoringPages, page.id, firstPhoto, '160x160');
+    return resolveFileUrl(Collections.ColoringPages, page.id, firstPhoto, COLORING_THUMBNAIL);
   }
   return page.expand?.book ? getBookCoverUrl(page.expand.book) : null;
 };
@@ -198,6 +206,7 @@ const mapProjectToNoteTarget = (record: ProjectsResponse): NoteTarget => {
   const project = toExpandedProject(record);
   return {
     id: project.id,
+    href: `/projects/${project.id}`,
     kind: 'diamond-project',
     craft: 'diamond',
     title: project.title,
@@ -224,6 +233,7 @@ function mapPageToNoteTarget(
 ): NoteTarget {
   return {
     id: page.id,
+    href: `/coloring/${page.book}/pages/${page.id}`,
     kind: 'coloring-page',
     craft: 'coloring',
     ...pageLabels(page, scope),
@@ -266,7 +276,7 @@ export class OverviewService {
 
   static async getNoteTargets(
     userId: string,
-    options: { searchTerm?: string; verticals?: VerticalToggles } = {}
+    options: { searchTerm?: string; verticals?: VerticalToggles; signal?: AbortSignal } = {}
   ): Promise<NoteTarget[]> {
     if (!userId) {
       return [];
@@ -285,6 +295,7 @@ export class OverviewService {
               sort: '-updated',
               expand: 'company,artist',
               requestKey: null,
+              signal: options.signal,
             })
           : Promise.resolve([] as ProjectsResponse[]),
         canUseColoring
@@ -293,6 +304,7 @@ export class OverviewService {
               sort: '-updated',
               expand: PAGE_NOTE_TARGET_EXPAND,
               requestKey: null,
+              signal: options.signal,
             })
           : Promise.resolve([] as ExpandedColoringPageRecord[]),
       ]);
@@ -418,10 +430,13 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: latestNote
-            ? `Last progress note ${formatMonthDay(latestNote.date)}`
-            : 'No progress notes yet',
+            ? `Last note · ${formatMonthDay(latestNote.date)}`
+            : 'No notes yet',
           href: `/projects/${project.id}`,
-          sortAt: latestNote?.date || project.updatedAt,
+          sortAt:
+            normalizeDateOnlyValue(latestNote?.date) ||
+            toUserDateString(project.updatedAt, timezone) ||
+            project.updatedAt,
           sortTitle: project.title,
         };
       });
@@ -429,6 +444,7 @@ export class OverviewService {
       const pageItems: OverviewFeedItem[] = activePages.map(page => {
         const book = page.expand?.book;
         const latestNote = latestNotesByTarget[toNotesFeedTargetKey('coloring', page.id)];
+        const activity = pageActivity(page, latestNote?.date, timezone);
         return {
           id: page.id,
           key: `coloring-page-${page.id}`,
@@ -438,11 +454,11 @@ export class OverviewService {
           thumbnailUrl: getPageThumbnailUrl(page),
           statusLabel: 'In progress',
           statusTone: 'progress',
-          activityLabel: latestNote
-            ? `Last progress note ${formatMonthDay(latestNote.date)}`
-            : 'No progress notes yet',
+          activityLabel: activity
+            ? `Last activity · ${activityDateLabel(activity.date)} · ${activity.kind}`
+            : 'No activity yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
-          sortAt: latestNote?.date || page.updated,
+          sortAt: activity?.date || toUserDateString(page.updated, timezone) || page.updated,
           sortTitle: `${book?.title ?? 'Coloring'} ${page.page_number}`,
         };
       });

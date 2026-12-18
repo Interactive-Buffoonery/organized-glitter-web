@@ -1,12 +1,65 @@
 # Continuous integration
 
-GitHub Actions retains scope, static, unit/server, React, build/budget and
-publication gates and adds `Complete PR validation` on GitHub-hosted
-`ubuntu-24.04`. It runs `pnpm test:pr:ci`, the `pnpm test:pr` phase plan
-minus the static, unit, React, build and publication phases that sibling jobs
-already run. Its report marks each of those phases `delegated-to-<job>`.
-`CI result` fails closed unless every expected job succeeds, including complete
-PR validation.
+Every PR and merge group runs static checks, all unit and server tests in two
+parallel shards, the production build, bundle budget and publication security.
+React Doctor findings are advisory. The scope job chooses additional checks.
+
+| Change                             | Dev PR        | Dev merge queue |
+| ---------------------------------- | ------------- | --------------- |
+| Documentation or unit tests only   | Base checks   | Base checks     |
+| Managed smoke specs or inventory   | Browser smoke | Browser smoke   |
+| App shell or service worker        | Full suite    | Full suite      |
+| Ordinary web app                   | Browser smoke | Base checks     |
+| Backend or sensitive app paths     | Full suite    | Backend         |
+| Blog and shared blog entry points  | Full suite    | Full suite      |
+| CI, tooling, unknown or empty diff | Full suite    | Full suite      |
+
+Markdown at the root or under `docs/` and `e2e/` uses base checks, including
+PocketBase documentation. Colocated TypeScript unit tests under `src/` run
+in the unit shards. Other changed files still determine the extra checks.
+
+Changes to specs in `browserSpecInventory.pr` or to the managed test ID list
+require browser smoke on both commits. If the queue also needs backend
+validation, it runs the full suite. Fixtures, discovery rules and unlisted
+specs keep full validation. The full suite runs the managed smoke inventory.
+Run affected specs outside that inventory separately.
+
+The full suite includes backend validation, built app, browser smoke, protected
+files and blog browsers. Release PRs, main, manual runs and dev pushes without
+a matching queue receipt always run the full suite. `Complete PR validation`
+requires exactly the planned phase outcomes. `CI result` requires all expected
+jobs. A scoped green check only proves that profile.
+
+## Nightly dev checks
+
+At 08:17 UTC the default branch checks the current dev SHA against the most
+recent successful CI dispatch on dev. All dispatches run the full suite. When
+the SHA differs, the scheduler dispatches CI on dev using that previous SHA
+as the comparison base, or the default branch SHA on the first run. Failed
+runs leave the previous success in place so the next night retries. The
+scheduler needs Actions write access only to dispatch CI. It checks out no
+code. Dispatches have separate concurrency from pushes and cannot request
+a beta deployment. Check the dispatched CI run for the regression result.
+
+## Draft PRs against dev
+
+Use the [local checks and exceptions](../../AGENTS.md#draft-prs-against-dev)
+before pushing. Open an ordinary change as a draft once those checks pass.
+Batch related fixes because every push replaces the previous PR run.
+
+1. Check that the CI run started for the draft head. The pull request workflow
+   runs on opening and new commits. Only pushes to dev can reuse queue results.
+2. While CI runs, exercise changed UI flows locally on a production build with
+   disposable data. Check mobile WebKit where relevant. For uploads, choose a
+   real fixture file and verify the saved image after reload. Record the result
+   and any gaps. Smoke tests cover only selected journeys.
+3. Check the latest commit for successful `Complete PR validation` and
+   `CI result`. Keep the draft open if either is missing or if any required
+   phase failed, was skipped or was cancelled. Investigate failures locally.
+   A new push needs fresh results. Mark ready only after CI and focused QA pass.
+
+Hosted results cover the selected profile for drafts. Report them separately
+from local checks. The merge queue still validates the combined change.
 
 ## Cloud drafts and complete validation
 
@@ -27,6 +80,12 @@ the evidence and mark it blocked; the draft may obtain hosted proof. Backend
 source changes still require running and reporting the local backend profile
 before a draft. `pnpm test:pr` and `pnpm pr:create` remain strict.
 
+`pnpm test:pr:checks` runs the static, unit, React, build and publication
+phases that `pnpm test:pr:ci` leaves out. The two commands together equal
+`pnpm test:pr` when both pass on the same commit and base, so the browser-free
+half can run on a second computer. Its report marks the other phases
+`delegated-to-ci-profile`.
+
 Hosted jobs install Node from `.nvmrc` (24.x), pnpm from `packageManager`
 (11.1.3), and frozen lockfile dependencies with the existing setup action and
 provenance policy. Browser jobs use the official Playwright image resolved by
@@ -46,19 +105,16 @@ rerun affected checks; report genuine application failures separately. The
 historical PR 91 startup `page.unrouteAll` timeout is not assumed fixed: compare
 any recurrence on head and the exact `origin/dev` baseline.
 
-The proposed required check names are **`Complete PR validation`** and the
-existing aggregate **`CI result`**. Sarah can require them after observing the
-workflow. Before merge, both must pass for the latest PR commit, with complete
-backend/browser coverage. The complete job checks out the exact event PR head
-SHA and uses the event base SHA for comparisons. Record both SHAs in the PR.
-No branch protection or repository permissions are changed by this work.
+Require `Complete PR validation` and `CI result` before merge. Hosted jobs
+check out the PR head and use the event base SHA for comparisons.
 
 The `dev` merge queue runs the same workflow on `merge_group` events. Each queue
 run compares the queued commit with the queue base SHA, so it checks a PR
 together with `dev` and every PR ahead of it. A normal `dev` push can reuse a
 successful run of this workflow for the same head and comparison base. CI runs
 every check when the receipt is missing, expired, or differs from the push.
-Publication security always runs because it also scans fetched Git history.
+For a matching receipt, the publication job reports the verified queue run
+instead of rebuilding and rescanning the identical head and base.
 The push still reports its own `Complete PR validation`, `CI result`, and
 `Publication security`. The Spacefast preview gate verifies the last two
 checks on the exact current `dev` commit.
@@ -106,7 +162,7 @@ Gitleaks 8.30.1 from its
 and verifies the platform archive checksum. A missing or unverifiable scanner
 blocks publication validation.
 
-The CI job builds the website, enforces the bundle budget, then checks all
+Unless reusing queue evidence, the CI job builds the website, enforces the bundle budget, then checks all
 available Git history, the clean tracked tree, and the generated website.
 Gitleaks 8.30.1 is pinned and its download checksum is verified. A missing
 scanner, unavailable clean tracked-tree archive, missing build output, or

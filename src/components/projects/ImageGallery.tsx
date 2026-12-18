@@ -1,3 +1,5 @@
+import { mobile } from '@/preview/mobile';
+import { PhotoViewer, type Album } from '@/preview/PhotoViewer';
 import { useState, type ReactNode } from 'react';
 import {
   Dialog,
@@ -26,6 +28,7 @@ type ImageLoadStatus = 'fallback' | 'error' | 'loading' | 'loaded';
 type RenderedImageLoadStatus = Exclude<ImageLoadStatus, 'fallback'>;
 
 interface ImageGalleryProps {
+  album?: Album;
   dialog?: { open: boolean; onOpenChange: (open: boolean) => void };
   imageUrl: string;
   alt: string;
@@ -44,6 +47,7 @@ interface ImageGalleryProps {
 
 const ImageGallery = ({
   dialog,
+  album,
   imageUrl,
   alt,
   instagramStyle = false,
@@ -65,6 +69,7 @@ const ImageGallery = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ImageGalleryBody
+        open={open}
         key={`${imageUrl}:${retryNonce}`}
         imageUrl={imageUrl}
         canOpenInNewTab={privateImageUrl === imageUrl}
@@ -75,6 +80,7 @@ const ImageGallery = ({
         previewFit={previewFit}
         size={size}
         overlay={overlay}
+        album={album}
         retryNonce={retryNonce}
         onRetry={retry}
         onClose={() => onOpenChange(false)}
@@ -83,10 +89,11 @@ const ImageGallery = ({
   );
 };
 
-type ImageGalleryBodyProps = Required<
+type ImageGalleryBodyProps = { open: boolean } & Required<
   Pick<ImageGalleryProps, 'instagramStyle' | 'naturalPreview' | 'previewFit' | 'size'>
 > &
   Pick<ImageGalleryProps, 'imageUrl' | 'alt' | 'overlay' | 'previewClassName'> & {
+    album?: Album;
     canOpenInNewTab: boolean;
     retryNonce: number;
     onRetry: () => void;
@@ -94,7 +101,9 @@ type ImageGalleryBodyProps = Required<
   };
 
 const ImageGalleryBody = ({
+  open,
   imageUrl,
+  album,
   canOpenInNewTab,
   alt,
   instagramStyle,
@@ -189,80 +198,86 @@ const ImageGalleryBody = ({
         )}
       </div>
 
-      <DialogContent
-        showCloseButton={false}
-        className="image-gallery-dialog max-w-4xl border-0 bg-transparent p-0 shadow-none"
-      >
-        <VisuallyHidden>
-          <DialogHeader>
-            <DialogTitle>Image Gallery</DialogTitle>
-            <DialogDescription>
-              View a larger version of the image. Use Close, press Escape, or click outside to
-              dismiss.
-            </DialogDescription>
-          </DialogHeader>
-        </VisuallyHidden>
-        <div className="w-full rounded-lg bg-black/90 p-2">
-          <ImageErrorBoundary alt={alt} originalUrl={imageUrl}>
-            <div className="relative">
-              {shouldUseFallback ? (
-                <FallbackImage alt={alt} originalUrl={imageUrl} className="max-h-[80vh]" />
-              ) : (
-                <ImageContent
-                  imageUrl={imageUrl}
-                  alt={alt}
-                  previewFit={previewFit}
-                  retryNonce={retryNonce}
-                  mode="modal"
-                  status={modalImageLoadStatus}
-                  onRetry={onRetry}
-                  onLoad={() => setModalStatus('loaded')}
-                  onError={() => handleImageError('modal')}
-                />
-              )}
-              <div className="absolute top-2 right-2 z-10 flex gap-2">
-                {!shouldUseFallback && modalImageLoadStatus === 'error' && (
+      {mobile && !shouldUseFallback ? (
+        open && (
+          <PhotoViewer album={album ?? { urls: [imageUrl], index: 0 }} alt={alt} close={onClose} />
+        )
+      ) : (
+        <DialogContent
+          showCloseButton={false}
+          className="image-gallery-dialog max-w-4xl border-0 bg-transparent p-0 shadow-none"
+        >
+          <VisuallyHidden>
+            <DialogHeader>
+              <DialogTitle>Image Gallery</DialogTitle>
+              <DialogDescription>
+                View a larger version of the image. Use Close, press Escape, or click outside to
+                dismiss.
+              </DialogDescription>
+            </DialogHeader>
+          </VisuallyHidden>
+          <div className="w-full rounded-lg bg-black/90 p-2">
+            <ImageErrorBoundary alt={alt} originalUrl={imageUrl}>
+              <div className="relative">
+                {shouldUseFallback ? (
+                  <FallbackImage alt={alt} originalUrl={imageUrl} className="max-h-[80vh]" />
+                ) : (
+                  <ImageContent
+                    imageUrl={imageUrl}
+                    alt={alt}
+                    previewFit={previewFit}
+                    retryNonce={retryNonce}
+                    mode="modal"
+                    status={modalImageLoadStatus}
+                    onRetry={onRetry}
+                    onLoad={() => setModalStatus('loaded')}
+                    onError={() => handleImageError('modal')}
+                  />
+                )}
+                <div className="absolute top-2 right-2 z-10 flex gap-2">
+                  {!shouldUseFallback && modalImageLoadStatus === 'error' && (
+                    <Button
+                      type="button"
+                      onClick={onRetry}
+                      size="icon"
+                      variant="secondary"
+                      className="bg-background/80 hover:bg-background/90 size-9 rounded-full pointer-coarse:size-11 [&_svg]:size-5"
+                      aria-label="Retry loading image"
+                    >
+                      <RefreshCw aria-hidden="true" />
+                    </Button>
+                  )}
+                  {!shouldUseFallback && modalImageLoadStatus !== 'error' && canOpenInNewTab && (
+                    <a
+                      href={imageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Open image in new tab"
+                      className={cn(
+                        buttonVariants({ variant: 'secondary', size: 'icon' }),
+                        'bg-background/80 hover:bg-background/90 size-9 rounded-full pointer-coarse:size-11 [&_svg]:size-5'
+                      )}
+                    >
+                      <ExternalLink aria-hidden="true" />
+                    </a>
+                  )}
                   <Button
                     type="button"
-                    onClick={onRetry}
-                    size="icon"
-                    variant="secondary"
-                    className="bg-background/80 hover:bg-background/90 size-9 rounded-full pointer-coarse:size-11 [&_svg]:size-5"
-                    aria-label="Retry loading image"
+                    variant="glass"
+                    size="icon-sm"
+                    className="pointer-coarse:size-11"
+                    aria-label="Close"
+                    onClick={onClose}
                   >
-                    <RefreshCw aria-hidden="true" />
+                    <X aria-hidden="true" />
+                    <span className="sr-only">Close</span>
                   </Button>
-                )}
-                {!shouldUseFallback && modalImageLoadStatus !== 'error' && canOpenInNewTab && (
-                  <a
-                    href={imageUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Open image in new tab"
-                    className={cn(
-                      buttonVariants({ variant: 'secondary', size: 'icon' }),
-                      'bg-background/80 hover:bg-background/90 size-9 rounded-full pointer-coarse:size-11 [&_svg]:size-5'
-                    )}
-                  >
-                    <ExternalLink aria-hidden="true" />
-                  </a>
-                )}
-                <Button
-                  type="button"
-                  variant="glass"
-                  size="icon-sm"
-                  className="pointer-coarse:size-11"
-                  aria-label="Close"
-                  onClick={onClose}
-                >
-                  <X aria-hidden="true" />
-                  <span className="sr-only">Close</span>
-                </Button>
+                </div>
               </div>
-            </div>
-          </ImageErrorBoundary>
-        </div>
-      </DialogContent>
+            </ImageErrorBoundary>
+          </div>
+        </DialogContent>
+      )}
     </>
   );
 };

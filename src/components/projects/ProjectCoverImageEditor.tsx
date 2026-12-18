@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { ImagePlus, Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
@@ -41,11 +42,6 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
     : hasImage
       ? 'Replace cover image'
       : 'Add cover photo';
-
-  const handleSelectFile = useCallback(() => {
-    if (isSubmitting) return;
-    fileInputRef.current?.click();
-  }, [isSubmitting]);
 
   const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
@@ -114,43 +110,43 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
 
   return (
     <>
-      {isAlbum ? (
-        <button
-          type="button"
-          className="text-primary focus-visible:ring-ring flex min-h-11 items-center gap-1 text-sm font-medium focus-visible:ring-2 disabled:opacity-50"
-          aria-label={buttonLabel}
-          title={buttonLabel}
-          disabled={isSubmitting}
-          onClick={handleSelectFile}
-        >
-          {isSubmitting ? (
-            <Loader2 className="size-5 animate-spin" />
-          ) : (
-            <ImagePlus className="size-5" />
-          )}
-          Add photo
-        </button>
-      ) : (
-        <Button
-          type="button"
-          variant={hasImage ? 'glass' : 'default'}
-          size={hasImage ? 'icon-sm' : 'default'}
-          className={hasImage ? undefined : 'min-h-11'}
-          aria-label={hasImage ? buttonLabel : undefined}
-          title={hasImage ? buttonLabel : undefined}
-          disabled={isSubmitting}
-          onClick={handleSelectFile}
-        >
-          {isSubmitting && <Loader2 className="animate-spin" />}
-          {hasImage ? !isSubmitting && <Upload /> : buttonLabel}
-        </Button>
-      )}
-
+      <PhotoSourceMenu inputRef={fileInputRef} disabled={isSubmitting}>
+        {isAlbum ? (
+          <button
+            type="button"
+            className="text-primary focus-visible:ring-ring flex min-h-11 items-center gap-1 text-sm font-medium focus-visible:ring-2 disabled:opacity-50"
+            aria-label={buttonLabel}
+            title={buttonLabel}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : (
+              <ImagePlus className="size-5" />
+            )}
+            Add photo
+          </button>
+        ) : (
+          <Button
+            type="button"
+            variant={hasImage ? 'glass' : 'default'}
+            size={hasImage ? 'icon-sm' : 'default'}
+            className={hasImage ? undefined : 'min-h-11'}
+            aria-label={hasImage ? buttonLabel : undefined}
+            title={hasImage ? buttonLabel : undefined}
+            disabled={isSubmitting}
+          >
+            {isSubmitting && <Loader2 className="animate-spin" />}
+            {hasImage ? !isSubmitting && <Upload /> : buttonLabel}
+          </Button>
+        )}
+      </PhotoSourceMenu>
       <input
         ref={fileInputRef}
         type="file"
+        data-photo-source=""
         accept={IMAGE_ACCEPT_ATTRIBUTE}
-        className="sr-only"
+        hidden
         onChange={handleFileChange}
         disabled={isSubmitting}
         aria-hidden="true"

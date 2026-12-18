@@ -1,3 +1,4 @@
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import MarkdownContent from '@/components/notes/MarkdownContent';
@@ -56,6 +57,7 @@ export function EditableProgressNoteBody({
   const [editableContent, setEditableContent] = useState(note.content);
   const [isSaving, setIsSaving] = useState(false);
 
+  useAutomaticReloadBlocker(isEditing || isSaving);
   const imageUrl = note.imageUrl;
 
   const handleEdit = () => {

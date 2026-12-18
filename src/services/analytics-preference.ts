@@ -1,8 +1,5 @@
 import posthog from 'posthog-js';
-import {
-  isDeletionAnalyticsCapabilityDisabled,
-  isDeletionAnalyticsSuspended,
-} from '@/services/accountDeletion/analytics';
+import { isDeletionAnalyticsBlocked } from '@/services/accountDeletion/analytics';
 import { getCurrentUser, onAuthChange } from '@/services/auth';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { createLogger } from '@/utils/logger';
@@ -34,7 +31,7 @@ function applyBetaChoice(choice: BetaChoice) {
   const accountId = getCurrentUser()?.id ?? null;
   publish({
     accountId,
-    enabled: !!choice && accountId === verifiedBetaAccount,
+    enabled: !!choice && !!accountId && accountId === verifiedBetaAccount,
     ready: true,
     saving: false,
     loadFailed: false,
@@ -75,26 +72,22 @@ export function getAnalyticsPreference() {
 
 export function getAnalyticsEnabled(): boolean {
   return (
-    !isDeletionAnalyticsCapabilityDisabled() &&
-    !isDeletionAnalyticsSuspended() &&
+    !isDeletionAnalyticsBlocked() &&
     state.ready &&
     state.enabled &&
     (getCurrentUser()?.id ?? null) === state.accountId
   );
 }
 
-function optOutCapturing(): void {
-  posthog.opt_out_capturing();
-  // Opting out blocks sends but leaves a running replay recorder going until told to stop.
-  posthog.sessionRecording?.startIfEnabledOrStop();
-}
+let configureClient: (() => void) | undefined;
 
 export function syncAnalyticsConsent(): void {
-  if (!posthog.config.token) return;
-  if (isDeletionAnalyticsCapabilityDisabled()) {
-    optOutCapturing();
-    return;
-  }
+  configureClient?.();
+  if (posthog.config.token) applyAnalyticsConsent();
+  listeners.forEach(listener => listener());
+}
+
+function applyAnalyticsConsent(): void {
   if (getAnalyticsEnabled()) {
     const user = getCurrentUser();
     const existingAccount = posthog.get_property('$user_id');
@@ -105,7 +98,8 @@ export function syncAnalyticsConsent(): void {
     }
   } else {
     if (!getCurrentUser() && posthog.get_property('$user_id')) posthog.reset();
-    optOutCapturing();
+    posthog.opt_out_capturing();
+    posthog.stopSessionRecording();
   }
 }
 
@@ -129,7 +123,6 @@ function publish(next: typeof state): void {
     rememberConsent(next.accountId, next.enabled);
   }
   syncAnalyticsConsent();
-  listeners.forEach(listener => listener());
 }
 
 export function subscribeAnalyticsPreference(listener: () => void): () => void {
@@ -165,7 +158,8 @@ export function clearRememberedAnalyticsConsent(accountId: string): void {
   }
 }
 
-export function initializeAnalyticsPreference(): () => void {
+export function initializeAnalyticsPreference(updateClient?: () => void): () => void {
+  configureClient = updateClient;
   if (isBetaSite()) {
     betaChoice = readBetaChoice();
     let verifiedToken: string | undefined;
@@ -205,6 +199,7 @@ export function initializeAnalyticsPreference(): () => void {
     };
     window.addEventListener('storage', onStorage);
     return () => {
+      configureClient = undefined;
       stop();
       generation++;
       betaVerificationPending = false;
@@ -326,6 +321,7 @@ export function initializeAnalyticsPreference(): () => void {
     }
   }, PREFERENCE_RETRY_TICK_MS);
   return () => {
+    configureClient = undefined;
     active = false;
     saveSettledListeners.delete(refreshAfterSave);
     generation += 1;

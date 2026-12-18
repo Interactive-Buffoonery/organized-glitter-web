@@ -1,3 +1,5 @@
+import { CompactSort, type FieldOption } from '@/components/shared/CompactSort';
+import { GridPicker, useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useEffect, useId } from 'react';
 import { usePostHog } from '@posthog/react';
 import { cn } from '@/lib/utils';
@@ -7,6 +9,19 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { SORT_OPTION_GROUPS, type SortOption } from '@/features/dashboard/sort-options';
+
+const fields: FieldOption<SortOption['field']>[] = [
+  { value: 'last_updated', label: 'Last updated', order: 'date' },
+  { value: 'date_purchased', label: 'Date purchased', order: 'date' },
+  { value: 'date_started', label: 'Date started', order: 'date' },
+  { value: 'date_finished', label: 'Date finished', order: 'date' },
+  { value: 'date_received', label: 'Date received', order: 'date' },
+  { value: 'kit_name', label: 'Kit name', order: 'text' },
+  { value: 'company', label: 'Company', order: 'text' },
+  { value: 'artist', label: 'Artist', order: 'text' },
+  { value: 'status', label: 'Status', order: 'status' },
+  { value: 'width', label: 'Width', order: 'width' },
+];
 
 interface SortSheetProps {
   open: boolean;
@@ -29,7 +44,7 @@ const SortList = ({ selectedId, onSelect, titleId, descriptionId, resultCount }:
       : 'Choose how projects are ordered';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex flex-col lg:min-h-0 lg:flex-1">
       <header className="px-4 pt-2 pb-3 md:px-6 md:pt-0">
         <h2 id={titleId} className="text-lg font-semibold">
           Sort Projects
@@ -101,6 +116,7 @@ const SortList = ({ selectedId, onSelect, titleId, descriptionId, resultCount }:
 };
 
 const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
+  const panel = useLibraryPanel('sort');
   const isMobile = useIsMobile();
   const posthog = usePostHog();
   const { filters } = useFilters();
@@ -115,29 +131,42 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
 
   const selectedId = `${filters.sortField}_${filters.sortDirection}`;
 
-  const handleSelect = (option: SortOption) => {
+  const handleSelect = (option: Pick<SortOption, 'field' | 'direction'>) => {
     updateSort(option.field, option.direction);
     posthog.capture(AnalyticsEvent.DASHBOARD_SORT_CHANGED, {
       field: option.field,
       direction: option.direction,
       surface: 'header',
     });
-    onOpenChange(false);
+    if (!isMobile) onOpenChange(false);
   };
 
   if (isMobile) {
     return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className="h-[85dvh]" aria-describedby={descriptionId}>
-          <DrawerTitle className="sr-only">Sort Projects</DrawerTitle>
-          <DrawerDescription className="sr-only">Choose how projects are ordered</DrawerDescription>
-          <SortList
-            selectedId={selectedId}
-            onSelect={handleSelect}
-            titleId={titleId}
-            descriptionId={descriptionId}
-            resultCount={resultCount}
-          />
+      <Drawer direction={panel.direction} open={open} onOpenChange={onOpenChange}>
+        <DrawerContent className={panel.className}>
+          <div className="flex items-center justify-between px-4">
+            <DrawerTitle>Sort &amp; view</DrawerTitle>
+            <button
+              type="button"
+              className="min-h-11 px-2 font-semibold"
+              onClick={() => onOpenChange(false)}
+            >
+              Done
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <GridPicker />
+            <DrawerDescription className="sr-only">
+              Choose how projects are ordered
+            </DrawerDescription>
+            <CompactSort
+              options={fields}
+              field={filters.sortField}
+              direction={filters.sortDirection}
+              onChange={(field, direction) => handleSelect({ field, direction })}
+            />
+          </div>
         </DrawerContent>
       </Drawer>
     );

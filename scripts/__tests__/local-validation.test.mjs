@@ -35,7 +35,7 @@ describe('local validation orchestrator', () => {
     const browser = workflow.split('  validation-phase:')[1]?.split('  complete-pr:')[0];
     expect(backend).toContain('run: pnpm test:pr:ci --phase=backend');
     expect(backend).not.toContain('container:');
-    for (const [phase] of buildPhasePlan('ci').slice(1)) expect(browser).toContain(`- ${phase}`);
+    for (const [phase] of buildPhasePlan('ci').slice(1)) expect(browser).toContain(`"${phase}"`);
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
     expect(browser).toContain('image: ${{ needs.browser-image.outputs.image }}');
@@ -59,6 +59,7 @@ describe('local validation orchestrator', () => {
     const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
     const command = gate.split('        run: |\n')[1];
     const success = {
+      PROFILE: 'full',
       SCOPE_RESULT: 'success',
       BACKEND_RESULT: 'success',
       VALIDATION_RESULT: 'success',
@@ -88,12 +89,21 @@ describe('local validation orchestrator', () => {
     expect(gate).toContain('REUSED_RUN: ${{ needs.scope.outputs.reused_run }}');
     const command = gate.split('        run: |\n')[1];
     const reuse = {
+      PROFILE: 'reused',
       SCOPE_RESULT: 'success',
       BACKEND_RESULT: 'skipped',
       VALIDATION_RESULT: 'skipped',
       REUSED_RUN: '42',
     };
     expect(spawnSync('bash', ['-c', command], { env: reuse }).status).toBe(0);
+    for (const profile of ['full', 'checks', 'backend', 'smoke']) {
+      expect(
+        spawnSync('bash', ['-c', command], { env: { ...reuse, PROFILE: profile } }).status
+      ).not.toBe(0);
+    }
+    expect(scope).toContain(
+      "steps.reuse.outputs.reused_run && 'reused' || steps.scope.outputs.profile"
+    );
     for (const run of ['', 'true', '0', '-42', '042']) {
       expect(
         spawnSync('bash', ['-c', command], { env: { ...reuse, REUSED_RUN: run } }).status
@@ -109,13 +119,13 @@ describe('local validation orchestrator', () => {
     }
   });
 
-  it('runs publication security even when other checks qualify for reuse', () => {
+  it('keeps publication security required even when other checks qualify for reuse', () => {
     const workflow = readFileSync(
       new URL('../../.github/workflows/ci.yml', import.meta.url),
       'utf8'
     );
     const publication = workflow.split('  publication-security:')[1].split('  browser-image:')[0];
-    expect(publication).not.toContain('reused_run');
+    expect(publication).not.toMatch(/^    if:/m);
     expect(publication).toContain('run: pnpm test:ci:build');
     expect(publication).toContain('run: pnpm test:publication');
   });
@@ -197,6 +207,34 @@ describe('local validation orchestrator', () => {
     expect(report).toContain('Failure: browser-smoke exited 1.');
     expect(report).toContain(
       'Static, unit, React, build, and publication: run by sibling CI jobs.'
+    );
+  });
+
+  it('checks profile runs exactly the PR phases the ci profile leaves out', () => {
+    const pr = buildPhasePlan('pr');
+    const checks = buildPhasePlan('checks');
+    expect(checks.map(([name]) => name)).toEqual([
+      'static',
+      'unit',
+      'react',
+      'build',
+      'publication',
+    ]);
+    expect([...checks, ...buildPhasePlan('ci')].sort()).toEqual([...pr].sort());
+    expect(parseArgs(['--profile=checks', '--base=origin/dev']).profile).toBe('checks');
+    expect(() => parseArgs(['--profile=checks', '--base=origin/dev', '--phase=unit'])).toThrow();
+    const report = formatValidationReport({
+      profile: 'checks',
+      outcome: 'passed',
+      platform: { operatingSystem: 'darwin', architecture: 'arm64' },
+      repository: { base: { sha: 'abc' }, head: { commit: 'def' } },
+      phases: pr.map(([name]) => ({ name, outcome: phaseOutcome(name, 'checks') })),
+    });
+    expect(report).toContain('| backend | delegated-to-ci-profile |');
+    expect(report).toContain('| browser-smoke | delegated-to-ci-profile |');
+    expect(report).toContain('| unit | not-run |');
+    expect(report).toContain(
+      'Backend and browser phases: run by pnpm test:pr:ci on the same commit.'
     );
   });
 

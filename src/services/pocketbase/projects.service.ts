@@ -71,6 +71,7 @@ function verifyOwnership(record: { user: string }, action: string): void {
 }
 
 const DASHBOARD_PROJECT_FIELDS = [
+  'revision',
   'id',
   'user',
   'title',
@@ -246,8 +247,35 @@ export class ProjectsService {
         }
       }
 
+      const tableColumns = {
+        company: projects.some(project => project.companyId),
+        size: projects.some(project => project.width && project.height),
+        shape: projects.some(project => project.drillShape?.trim()),
+      };
+      if (
+        options.checkTableColumns &&
+        projects.length &&
+        totalPages > 1 &&
+        !Object.values(tableColumns).every(Boolean)
+      ) {
+        const populated = async (condition: string) => {
+          const match = await pb.collection('projects').getList(1, 1, {
+            filter: `(${filter}) && (${condition})`,
+            fields: 'id',
+            skipTotal: true,
+            requestKey: null,
+          });
+          return match.items.length > 0;
+        };
+        [tableColumns.company, tableColumns.size, tableColumns.shape] = await Promise.all([
+          tableColumns.company || populated('company != ""'),
+          tableColumns.size || populated('width > 0 && height > 0'),
+          tableColumns.shape || populated('drill_shape != ""'),
+        ]);
+      }
       return {
         projects,
+        tableColumns,
         totalItems,
         totalItemsIsEstimate,
         totalPages,
@@ -475,14 +503,16 @@ export class ProjectsService {
     const existing = await ErrorHandler.handleAsync(
       () =>
         pb.collection('projects').getOne(projectId, {
-          fields: ['id', 'user', ...fields].join(','),
+          fields: ['id', 'user', 'revision', ...fields].join(','),
         }),
       'Projects.updateWithCurrent'
     );
     verifyOwnership(existing, 'update');
+    const options = expectedRevisionOptions(existing.revision);
+    if (!options) throw new Error('Missing project revision. Refresh the project and try again.');
     const data = await buildData(toProjectDTO(existing));
     const record = await ErrorHandler.handleAsync(
-      () => pb.collection('projects').update(projectId, withStatusOrder(data)),
+      () => pb.collection('projects').update(projectId, withStatusOrder(data), options),
       'Projects.updateWithCurrent'
     );
     return toProjectDTO(record);
@@ -689,13 +719,17 @@ export class ProjectsService {
     }, 'Projects.getInProgress');
   }
 
-  /** Get all projects for a user (for export), with all relationships resolved */
-  async getAllForUser(userId: string): Promise<Project[]> {
+  async getAllForUser(
+    userId: string,
+    purpose: 'export' | 'photo-import' = 'export'
+  ): Promise<Project[]> {
     return ErrorHandler.handleAsync(async () => {
       const records = await pb.collection('projects').getFullList<ProjectsResponse>({
         filter: pb.filter('user = {:userId}', { userId }),
         sort: '-updated',
-        expand: 'company,artist,project_tags_via_project.tag',
+        ...(purpose === 'photo-import'
+          ? { fields: 'id,user,title,status,image,created,updated' }
+          : { expand: 'company,artist,project_tags_via_project.tag' }),
       });
       return records.map(r => toExpandedProject(r));
     }, 'Projects.getAllForUser');

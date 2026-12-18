@@ -1,13 +1,14 @@
-import { StatusPill } from '@/components/shared/StatusPill';
-import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
+import { formatCompanyAndArtist } from '@/components/shared/libraryPresentation';
 import React, { useCallback, useId } from 'react';
 import { cn } from '@/lib/utils';
-import { useProjectStatus } from '@/hooks/useProjectStatus';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { ProjectType } from '@/types/project';
-import { getLifecycleDate, getSizeAndShapeLabel } from './projectsTableUtils';
+import { getLifecycleDate } from './projectsTableUtils';
+import { KitMeasurements, KitStatus } from './KitDetails';
 import ProjectThumbnail from './ProjectThumbnail';
 
+export const kitTableColumns =
+  'grid grid-cols-[minmax(0,1fr)_5rem_4.5rem] items-center max-[360px]:grid-cols-[minmax(0,1fr)_4rem_4.25rem] sm:grid-cols-[minmax(0,1fr)_9rem_8rem]';
 interface ProjectTableCardProps {
   project: ProjectType;
   sortField?: DashboardValidSortField;
@@ -21,24 +22,14 @@ const ProjectTableCardComponent = ({
   onNavigate,
   isRecentlyEdited = false,
 }: ProjectTableCardProps) => {
-  const { getStatusLabel } = useProjectStatus();
-  const lifecycleDateId = useId();
+  const detailsId = useId();
 
   const openProject = useCallback(() => {
     onNavigate(project.id);
   }, [onNavigate, project.id]);
 
-  const statusLabel =
-    project.status === 'purchased'
-      ? 'Purchased'
-      : project.status === 'kitted'
-        ? 'Kitted Up'
-        : getStatusLabel(project.status);
-
   const lifecycleDate = getLifecycleDate(project, sortField);
-  const sizeAndShape = getSizeAndShapeLabel(project);
-  const artistLabel = project.artist && project.artist !== '-' ? project.artist : null;
-  const companyAndArtist = [project.company, artistLabel].filter(Boolean).join(' · ') || '-';
+  const companyAndArtist = formatCompanyAndArtist(project);
 
   return (
     <button
@@ -46,42 +37,40 @@ const ProjectTableCardComponent = ({
       type="button"
       onClick={openProject}
       className={cn(
-        'glow-hover text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer overflow-hidden rounded-xl border text-left shadow-sm transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:outline-none',
-        isRecentlyEdited
-          ? 'border-accent bg-accent/10 ring-accent ring-opacity-50 ring-2'
-          : 'border-border bg-card hover:border-primary/20'
+        'text-card-foreground focus-visible:ring-ring group flex w-full items-center gap-2 overflow-hidden py-3 pr-11! pl-2 text-left [--art-width:36px] focus-visible:ring-2 focus-visible:outline-none max-[360px]:[--art-width:28px]',
+        isRecentlyEdited ? 'bg-accent/10' : 'bg-card hover:bg-muted/50'
       )}
       aria-label={`Open project ${project.title}`}
-      aria-describedby={lifecycleDate ? lifecycleDateId : undefined}
+      aria-describedby={detailsId}
     >
-      <div className="bg-muted relative size-24 flex-shrink-0">
+      <div className="bg-muted relative size-9 shrink-0 overflow-hidden rounded max-[360px]:size-7">
         <ProjectThumbnail imageUrl={project.imageUrl} title={project.title} />
       </div>
-
-      <div className="flex min-w-0 flex-1 items-center gap-3 p-3">
-        <div className="min-w-0 flex-1 space-y-1">
+      <div
+        id={detailsId}
+        className={cn(kitTableColumns, 'library-table-data min-w-0 flex-1 text-xs wrap-anywhere')}
+      >
+        <div className="min-w-0 space-y-1 pr-1">
           <h3
-            className="group-hover:text-link line-clamp-2 text-sm leading-tight font-semibold wrap-anywhere transition-colors duration-200"
             title={project.title}
+            className="group-hover:text-link text-sm leading-tight font-semibold max-[360px]:text-[13px]"
           >
             {project.title}
           </h3>
-          <p className="text-muted-foreground line-clamp-1 text-xs">{companyAndArtist}</p>
-          <p className="text-muted-foreground line-clamp-1 text-xs">
-            <span className="tabular-nums">{sizeAndShape}</span>
-            {lifecycleDate && (
-              <>
-                <span className="mx-1.5">·</span>
-                <span id={lifecycleDateId}>
-                  {lifecycleDate.label} <span className="tabular-nums">{lifecycleDate.value}</span>
-                </span>
-              </>
-            )}
-          </p>
+          {companyAndArtist && <p className="text-muted-foreground">{companyAndArtist}</p>}
+          <KitStatus status={project.status} />
         </div>
-
-        <div className="flex-shrink-0">
-          <StatusPill label={statusLabel} dotClassName={PROJECT_STATUS_DOT[project.status]} />
+        <div className="text-muted-foreground pr-1 max-[360px]:text-[11px] [&>span]:flex-col [&>span]:items-start">
+          <KitMeasurements project={project} showLabel />
+        </div>
+        <div className="text-muted-foreground tabular-nums max-[360px]:text-[11px]">
+          {lifecycleDate ? (
+            <>
+              <span className="block">{lifecycleDate.label}</span> {lifecycleDate.value}
+            </>
+          ) : (
+            '–'
+          )}
         </div>
       </div>
     </button>

@@ -1,0 +1,122 @@
+import { useRef, useState, type ClipboardEvent, type ReactElement, type RefObject } from 'react';
+import { Slot } from '@radix-ui/react-slot';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { notifyError } from '@/lib/notifications/notify';
+import { clipboardPhotos, readClipboardPhotos } from '@/utils/image/clipboardPhotos';
+
+type Props = {
+  initiallyOpen?: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+  children: ReactElement;
+  disabled?: boolean;
+  multiple?: boolean;
+};
+
+export function PhotoSourceMenu({
+  initiallyOpen = false,
+  inputRef,
+  children,
+  disabled,
+  multiple,
+}: Props) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const [reading, setReading] = useState(false);
+  const pending = useRef(false);
+  const desktop = window.organizedGlitter?.desktop;
+  const nativeMenu = desktop && (!multiple || window.organizedGlitter?.multiplePhotos);
+
+  function chooseFile() {
+    const input = inputRef.current;
+    if (!input || input.disabled || disabled || pending.current) return;
+    input.value = '';
+    input.click();
+  }
+
+  function deliver(input: HTMLInputElement, files: File[]) {
+    if (
+      !input.isConnected ||
+      input !== inputRef.current ||
+      input.disabled ||
+      input.matches(':disabled')
+    )
+      return;
+    try {
+      const images = clipboardPhotos(files, input.accept, input.multiple);
+      if (!images.length) {
+        notifyError('No image on the clipboard', 'Copy a photo and try again.');
+        return;
+      }
+      const transfer = new DataTransfer();
+      for (const file of images) transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } catch {
+      notifyError('Unsupported image format', 'Choose a different photo.');
+    }
+  }
+
+  function paste(event: ClipboardEvent) {
+    const input = inputRef.current;
+    if (!input || input.disabled || disabled || pending.current || event.defaultPrevented) return;
+    const files = Array.from(event.clipboardData.files);
+    if (!files.some(file => file.type.startsWith('image/'))) return;
+    event.preventDefault();
+    setOpen(false);
+    deliver(input, files);
+  }
+
+  async function read() {
+    const input = inputRef.current;
+    if (!input || input.disabled || disabled || pending.current) return;
+    pending.current = true;
+    setOpen(false);
+    setReading(true);
+    try {
+      deliver(input, await readClipboardPhotos(input.multiple));
+    } catch (error) {
+      if (!input.isConnected || inputRef.current !== input || input.disabled) return;
+      notifyError(
+        error instanceof DOMException && error.name === 'NotAllowedError'
+          ? 'Clipboard access denied'
+          : 'Couldn’t read the clipboard',
+        'Paste with ⌘V or Ctrl+V on the photo button, or choose a file.'
+      );
+    } finally {
+      pending.current = false;
+      setReading(false);
+    }
+  }
+
+  if (nativeMenu)
+    return (
+      <Slot onClick={chooseFile} onPaste={paste}>
+        {children}
+      </Slot>
+    );
+
+  return (
+    <DropdownMenu
+      open={open && !disabled && !reading}
+      onOpenChange={next => setOpen(next && !pending.current)}
+    >
+      <DropdownMenuTrigger asChild disabled={disabled || reading} onPaste={paste}>
+        {children}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent collisionPadding={8} onPaste={paste}>
+        <DropdownMenuItem className="min-h-11" onSelect={chooseFile}>
+          Choose File
+        </DropdownMenuItem>
+        {typeof navigator.clipboard?.read === 'function' && (
+          <DropdownMenuItem className="min-h-11" onSelect={() => void read()}>
+            Paste from Clipboard
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

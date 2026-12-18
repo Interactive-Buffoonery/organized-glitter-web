@@ -25,6 +25,8 @@
     <!-- Favicon -->
     <!-- og-app-icons -->
 
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Organized Glitter" />
 
     <!-- Apply the saved theme before first paint; unset/invalid preference follows System.
@@ -66,7 +68,7 @@
     </script>
     <link rel="stylesheet" href="/css/loading.css?v=9" />
     <link rel="stylesheet" href="/css/error.css?v=8" />
-    <link rel="stylesheet" href="/css/safe-area.css?v=6" />
+    <link rel="stylesheet" href="/css/safe-area.css?v=7" />
     <!-- og-public-analytics -->
 
     <!-- Open Graph / Facebook -->
@@ -79,12 +81,12 @@
       content="Track coloring books, coloring pages, diamond art projects, stash status, progress photos, palettes, and mystery reveals in one craft tracker."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://app.invalid/images/social-preview-2026-09-27.jpg" />
+    <meta property="og:image" content="https://app.invalid/images/social-preview-2026-12-16.jpg" />
     <meta property="og:image:width" content="2400" />
     <meta property="og:image:height" content="1260" />
     <meta
       property="og:image:alt"
-      content="Organized Glitter: track your coloring books and diamond art, with taped-in photos of a coloring page and a finished diamond painting"
+      content="Track your coloring books and diamond art with Organized Glitter. The diamond art library on desktop and a coloring book on a phone."
     />
     <meta property="og:url" content="https://app.invalid/" />
     <meta property="og:site_name" content="Organized Glitter" />
@@ -98,10 +100,10 @@
       name="twitter:description"
       content="Track coloring books, coloring pages, diamond art projects, stash status, progress photos, palettes, and mystery reveals in one craft tracker."
     />
-    <meta name="twitter:image" content="https://app.invalid/images/social-preview-2026-09-27.jpg" />
+    <meta name="twitter:image" content="https://app.invalid/images/social-preview-2026-12-16.jpg" />
     <meta
       name="twitter:image:alt"
-      content="Organized Glitter: track your coloring books and diamond art, with taped-in photos of a coloring page and a finished diamond painting"
+      content="Track your coloring books and diamond art with Organized Glitter. The diamond art library on desktop and a coloring book on a phone."
     />
 
     <!-- Structured Data -->
@@ -133,7 +135,7 @@
         ],
         "screenshot": {
           "@type": "ImageObject",
-          "url": "https://app.invalid/images/social-preview-2026-09-27.jpg",
+          "url": "https://app.invalid/images/social-preview-2026-12-16.jpg",
           "width": "2400",
           "height": "1260"
         },
@@ -197,12 +199,6 @@
   </head>
 
   <body>
-    <!-- Safari 26 ignores <meta name="theme-color"> and instead samples the
-         background-color of fixed elements near the viewport edges to colour
-         the iOS status bar and Safari's bottom URL bar. These two zero-content
-         tint strips give Safari a deterministic, solid-colour target at each
-         edge so the iOS chrome matches the app's theme. Theme-color metas
-         remain in <head> for Android Chrome and older iOS Safari. -->
     <div class="page-atmosphere" aria-hidden="true"></div>
     <div class="safari-edge-tint safari-edge-tint--top" aria-hidden="true"></div>
     <div class="safari-edge-tint safari-edge-tint--bottom" aria-hidden="true"></div>

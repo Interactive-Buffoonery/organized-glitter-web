@@ -1,3 +1,5 @@
+import { mobile, hapticsKey, hapticsEnabled, feedback } from '@/preview/mobile';
+import { Switch } from '@/components/ui/switch';
 import { notify } from '@/lib/notifications';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, Navigate, useLocation } from 'react-router-dom';
@@ -69,6 +71,7 @@ const Profile = () => {
   } = useUserProfileQuery(user?.id);
 
   // Local form state derived from profile data
+  const [haptics, setHaptics] = useState(hapticsEnabled);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -262,6 +265,31 @@ const Profile = () => {
                           current={profileData.palette}
                           focusKey={location.hash === '#color-palette' ? location.key : undefined}
                         />
+                      )}
+                      {mobile && (
+                        <label
+                          htmlFor="haptic-feedback"
+                          className="flex min-h-11 items-center justify-between gap-3 font-semibold"
+                        >
+                          Haptic feedback
+                          <Switch
+                            id="haptic-feedback"
+                            checked={haptics}
+                            onCheckedChange={checked => {
+                              try {
+                                localStorage.setItem(hapticsKey, checked ? 'on' : 'off');
+                                setHaptics(checked);
+                              } catch {
+                                notify({
+                                  kind: 'error',
+                                  title: 'Could not save haptic feedback settings',
+                                });
+                                return;
+                              }
+                              if (checked) feedback('selection');
+                            }}
+                          />
+                        </label>
                       )}
                       <TimezonePreferences onTimezoneUpdate={handleTimezoneUpdate} />
                     </div>

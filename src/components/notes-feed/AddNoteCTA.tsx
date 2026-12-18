@@ -42,6 +42,7 @@ export function AddNoteCTA({ selected, verticals }: AddNoteCTAProps) {
           }}
           disabled={isSubmitting}
           target={{
+            id: scope.projectId,
             kind: 'diamond-project',
             title: selected.source.title,
             subtitle: 'Diamond painting',

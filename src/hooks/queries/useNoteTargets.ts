@@ -28,8 +28,8 @@ export function useNoteTargets(options: UseNoteTargetsOptions = {}) {
       diamondEnabled: verticals?.diamond_painting,
       coloringEnabled: verticals?.coloring_books,
     }),
-    queryFn: () =>
-      OverviewService.getNoteTargets(userId!, { searchTerm: activeSearchTerm, verticals }),
+    queryFn: ({ signal }) =>
+      OverviewService.getNoteTargets(userId!, { searchTerm: activeSearchTerm, verticals, signal }),
     enabled: enabled && !!userId,
     ...queryFreshness('interactive'),
   });

@@ -135,9 +135,14 @@ describe('SymbolRequestDialog', () => {
     const user = userEvent.setup();
     state.send.mockRejectedValueOnce(new ClientResponseError({ status }));
     renderDialog();
+    let alertAtFocus: string | null | undefined;
+    screen.getByRole('button', { name: 'Send' }).addEventListener('focus', () => {
+      alertAtFocus = screen.queryByRole('alert')?.textContent;
+    });
     await fillAndSend(user, true);
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveFocus();
+    expect(alertAtFocus).toBe(message);
     expect(state.onSent).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: /^Description/ })).toHaveValue('Two w stacked');
     expect(screen.getByRole('img', { name: 'Chosen symbol' })).toBeInTheDocument();

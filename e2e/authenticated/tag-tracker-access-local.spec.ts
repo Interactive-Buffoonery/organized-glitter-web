@@ -77,10 +77,29 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
     await admin.collection('user_dashboard_settings').update(settings.id, {
       vertical_enabled: { diamond_painting: true, coloring_books: false },
     });
+    // Hold the first list until the new tag shows, so the refresh cannot reuse it.
+    let releaseFirstList = () => {};
+    const firstListReleased = new Promise<void>(resolve => {
+      releaseFirstList = resolve;
+    });
+    let heldFirstList = false;
+    await page.route(
+      url => url.pathname === '/api/collections/tags/records',
+      async route => {
+        if (heldFirstList || route.request().method() !== 'GET') return route.continue();
+        heldFirstList = true;
+        const response = await route.fetch();
+        await firstListReleased;
+        await route.fulfill({ response });
+      }
+    );
     await page.goto('/tags');
     await expect(page).toHaveURL(/\/options\/tags$/);
     await expect(page.getByText('Coloring fixture tag', { exact: true })).toHaveCount(0);
     await addTag('Diamond fixture tag');
+    expect(heldFirstList).toBe(true);
+    releaseFirstList();
+    await page.unrouteAll({ behavior: 'wait' });
 
     await admin.collection('user_dashboard_settings').update(settings.id, {
       vertical_enabled: { diamond_painting: true, coloring_books: true },

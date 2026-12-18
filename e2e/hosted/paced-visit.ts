@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { guardPreview } from '../../scripts/e2e-targets.mjs';
+
 const PACE_MS = 15_000;
 const NAVIGATION_BUDGET_MS = 15_000;
 const ROUTE_LOAD_BUDGET_MS = 15_000;
@@ -23,6 +25,7 @@ export const createPacedVisit = (page: Page, { initialPause = false } = {}) => {
   });
 
   return async (path: string, ready: Locator) => {
+    if (!hasVisited) await guardPreview(page.context(), new URL(process.env.E2E_APP_URL!).origin);
     if (hasVisited || initialPause) await page.waitForTimeout(PACE_MS);
     hasVisited = true;
 

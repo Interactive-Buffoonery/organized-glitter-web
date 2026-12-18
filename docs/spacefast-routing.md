@@ -53,8 +53,9 @@ The build writes two HTML documents for the root app:
 
 Every host must follow that split. The local build server serves `app.html`
 for app routes. The Spacefast Function embeds both documents and answers `/`
-with the landing. The service worker falls back to `app.html` and leaves `/`
-to the precached landing. Returning members use Login, which forwards an
+with the landing. The service worker serves app routes from the cached shell.
+It requests the landing page from the network first and uses the cached
+landing page when offline. Returning members use Login, which forwards an
 existing session to `/overview`. `pnpm dev` still serves the SPA at `/`,
 `/privacy`, and `/terms`.
 
@@ -115,6 +116,15 @@ https://linear.app/interactive-buffoonery/issue/INT-1135/match-frontend-routing-
 https://linear.app/interactive-buffoonery/issue/INT-1136/keep-feedback-working-without-railway
 
 https://linear.app/interactive-buffoonery/issue/INT-1137/preserve-the-posthog-proxy-on-spacefast
+
+## Branch previews
+
+Set `VITE_APP_URL` to the new Space’s HTTPS origin before building. Vite pins
+branch builds on `*.view.fast` to `https://ogdev.serabi.dev` and marks them as
+previews. Build a fresh bundle for the branch. Never reuse the official bundle.
+Reserve `organized-glitter-dev.view.fast` for manual pre-ship testing against
+production PocketBase. The production Space and its version URLs also retain
+their configured database.
 
 ## Automatic dev preview
 

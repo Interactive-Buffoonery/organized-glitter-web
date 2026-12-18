@@ -1,20 +1,17 @@
+import { activityDateLabel } from '@/services/pocketbase/coloringActivity';
 import {
   COLORING_BOOK_FORMAT_OPTIONS,
   COLORING_BOOK_LANGUAGE_OPTIONS,
   optionLabel,
 } from '@/constants/coloringBookMetadata';
 import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
-import { countUnit } from '@/utils/countUnit';
 import type { ColoringBookCardData } from './coloringBookCardTypes';
 
 export const getColoringCompletedPages = (book: ColoringBookCardData): number =>
   Math.max(0, Math.min(book.completedPages ?? 0, book.totalPages));
 
-export const getColoringProgressLabel = (book: ColoringBookCardData): string =>
-  `${getColoringCompletedPages(book)} of ${book.totalPages} ${countUnit(book.totalPages, 'page')}`;
-
 export const getColoringPublisherLabel = (book: ColoringBookCardData): string =>
-  book.publisherName || book.series || 'No publisher';
+  book.publisherName?.trim() || book.series?.trim() || '';
 
 export const getColoringBookFormatLabel = (book: Pick<ColoringBookCardData, 'bookFormat'>) =>
   optionLabel(COLORING_BOOK_FORMAT_OPTIONS, book.bookFormat) || 'No format';
@@ -36,8 +33,5 @@ export const formatColoringBookDate = (value?: string) => {
   return formatDateOnlyForDisplay(value) || new Date(value).toLocaleDateString();
 };
 
-export const getColoringActivityLabel = (book: ColoringBookCardData): string => {
-  const value = book.lastActivityAt || book.updatedAt || book.createdAt;
-  if (!value) return 'No activity yet';
-  return new Date(value).toLocaleDateString();
-};
+export const getColoringActivityLabel = (book: ColoringBookCardData): string =>
+  activityDateLabel(book.activity?.date);

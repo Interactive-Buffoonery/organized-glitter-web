@@ -11,13 +11,15 @@ critical journeys on 2026-10-23.
 ## Context
 
 A solo-maintained app cannot rely on reviewer count to catch regressions; the
-pre-PR gate has to do that work. Accessibility in particular tends to decay
+validation gate has to do that work. Accessibility in particular tends to decay
 silently, and building accessibly is a personal commitment for this project,
 independent of audience analysis or compliance pressure.
 
 ## Decision
 
-The required pre-PR gate is `pnpm test:pr`. It runs local PocketBase first, then static checks,
+Ordinary changes can open as [drafts](../agents/ci.md#draft-prs-against-dev)
+after focused local checks. Full validation must pass before review.
+The full local gate, `pnpm test:pr`, runs local PocketBase first, then static checks,
 React Doctor, PocketBase schema and upgrade validation, the full Vitest suite,
 the production build and bundle budget, publication security, and production
 browser smoke with blocking public and authenticated accessibility checks.
@@ -62,8 +64,8 @@ fixture.
 
 - Every PR pays the gate cost (minutes), which buys regression and a11y
   coverage no reviewer headcount provides.
-- Ordinary documentation PRs avoid disposable backend and browser setup while
-  retaining static, unit, React, build, budget, and publication checks.
+- Ordinary drafts can use hosted backend and browser checks without repeating
+  the full suite locally.
 - Axe-based checks catch mechanical issues (labels, contrast, roles); they do
   not replace manual checks for flow-level accessibility, which stay part of UI
   review (`AGENTS.md` checklist).

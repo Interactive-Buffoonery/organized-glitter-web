@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { useAuth } from '@/hooks/useAuth';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import { notify } from '@/lib/notifications';
@@ -65,6 +66,7 @@ export function useRecoverableDraft<T>({
     values: T;
     baselineUpdatedAt?: string;
     dirty: boolean;
+    checkpointed?: boolean;
   } | null>(null);
   const retired = useRef(false);
   const ownsDraft = useRef(false);
@@ -81,7 +83,9 @@ export function useRecoverableDraft<T>({
   const flush = useCallback(() => {
     cancelTimer();
     const pending = latest.current;
-    if (!pending || retired.current) return;
+    // A second composer can restore, change or save this draft before pagehide.
+    // Only write an edit once, so closing the first composer cannot undo that work.
+    if (!pending || retired.current || pending.checkpointed) return;
     if (!pending.dirty && !ownsDraft.current) return;
     const ok = pending.dirty
       ? writeFormDraft(
@@ -91,7 +95,10 @@ export function useRecoverableDraft<T>({
           pending.baselineUpdatedAt
         )
       : removeFormDraft(pending.identity);
-    if (ok) ownsDraft.current = pending.dirty;
+    if (ok) {
+      ownsDraft.current = pending.dirty;
+      pending.checkpointed = true;
+    }
     if (!ok) setStorageFailed(true);
   }, [cancelTimer]);
 
@@ -135,6 +142,8 @@ export function useRecoverableDraft<T>({
   );
   const dirty = Boolean(values && baseline && JSON.stringify(values) !== JSON.stringify(baseline));
 
+  useAutomaticReloadBlocker(dirty);
+
   useEffect(() => {
     if (!identity) flush();
     if (!identity || !decision?.ready || decision.key !== key || !decision.generation || !values) {
@@ -150,9 +159,17 @@ export function useRecoverableDraft<T>({
       baselineUpdatedAt,
       dirty,
     };
-    cancelTimer();
-    timer.current = setTimeout(flush, checkpointDelay);
-    return cancelTimer;
+    if (!dirty && !ownsDraft.current) return;
+    if (identity.kind === 'kit-progress-new' || identity.kind === 'coloring-progress-new') {
+      flush();
+      return;
+    }
+    const timeout = setTimeout(flush, checkpointDelay);
+    timer.current = timeout;
+    return () => {
+      clearTimeout(timeout);
+      timer.current = null;
+    };
   }, [identity, key, decision, values, baselineUpdatedAt, dirty, flush, cancelTimer]);
 
   useEffect(() => {
@@ -160,7 +177,11 @@ export function useRecoverableDraft<T>({
       if (document.visibilityState === 'hidden') flush();
     };
     document.addEventListener('visibilitychange', onHidden);
-    return () => document.removeEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', flush);
+    };
   }, [flush]);
 
   useEffect(() => () => flush(), [flush]);

@@ -2,23 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const required = [
-  'E2E_APP_URL',
-  'E2E_TEST_EMAIL',
-  'E2E_TEST_PASSWORD',
-  'VITE_POCKETBASE_URL',
-  'E2E_COLORING_BOOK_ID',
-  'E2E_COLORING_PAGE_ID',
-];
-const missing = required.filter(key => !process.env[key]);
+import { checkApp, devBackend, testBackend } from './e2e-targets.mjs';
 
-if (missing.length) {
-  throw new Error(`Missing hosted QA environment keys: ${missing.join(', ')}`);
-}
-
-const target = new URL(process.env.E2E_APP_URL);
-if (target.protocol !== 'https:' || target.search || target.hash) {
-  throw new Error('E2E_APP_URL must be a clean HTTPS URL without access tokens');
+const target = new URL(checkApp(process.env.E2E_APP_URL, true));
+if (testBackend(process.env.VITE_POCKETBASE_URL) !== devBackend) {
+  throw new Error('Spacefast tests require Pangolin');
 }
 
 const accessState = process.env.E2E_ACCESS_STORAGE_STATE;

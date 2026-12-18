@@ -8,6 +8,7 @@ import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { writeFileSync, readFileSync } from 'node:fs';
+import { previewOverrides } from './scripts/e2e-targets.mjs';
 import { buildContentSecurityPolicy, configuredOrigin } from './server/deployment-config.js';
 import { injectAppIconLinks } from './scripts/app-icon-links.mjs';
 import { ensureStartupScriptsBeforeAppModules } from './scripts/ensure-startup-script-order.mjs';
@@ -113,6 +114,8 @@ export default defineConfig(({ mode }) => {
   const dependencyRoot =
     path.basename(worktreeParent) === '.worktrees' ? path.dirname(worktreeParent) : projectRoot;
   const env = { ...loadEnv(mode, projectRoot, ''), ...process.env } as Record<string, string>;
+  const branchBuild = isProduction ? previewOverrides(env.VITE_APP_URL) : undefined;
+  Object.assign(env, branchBuild);
   const betaSite = isBetaSite(env.VITE_DEPLOYMENT_ENVIRONMENT, env.VITE_APP_URL);
   if (isProduction && !env.VITE_POCKETBASE_URL)
     throw new Error('VITE_POCKETBASE_URL is required for production builds');
@@ -136,6 +139,12 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/', // Ensure all assets load from root path
     define: {
+      ...(branchBuild && {
+        'import.meta.env.VITE_POCKETBASE_URL': JSON.stringify(branchBuild.VITE_POCKETBASE_URL),
+        'import.meta.env.VITE_DEPLOYMENT_ENVIRONMENT': JSON.stringify(
+          branchBuild.VITE_DEPLOYMENT_ENVIRONMENT
+        ),
+      }),
       'import.meta.env.OG_BLOG_ENABLED': JSON.stringify(String(env.BLOG_ENABLED === 'true')),
       'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),
       __APP_BUILD_ID__: JSON.stringify(buildId),
@@ -175,6 +184,8 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'images/chibi-wave.webp'],
           // The manifest uses images/logo.png and the site-* icons. Keep legacy URLs online.
           globIgnores: [
+            // Load the landing page screenshot on demand like the other marketing photos.
+            'images/marketing/randomizer-screenshot.png',
             'android-chrome-512x512.png',
             'apple-touch-icon.png',
             'favicon.ico',
@@ -319,7 +330,6 @@ export default defineConfig(({ mode }) => {
             }
             if (
               inPkg('lucide-react') ||
-              inPkg('cmdk') ||
               inPkg('sonner') ||
               inPkg('vaul') ||
               inPkg('next-themes') ||

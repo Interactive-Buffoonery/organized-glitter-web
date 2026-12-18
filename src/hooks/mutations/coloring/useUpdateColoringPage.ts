@@ -38,6 +38,7 @@ const logger = createLogger('useUpdateColoringPage');
 export type { ColoringPageCommand };
 
 interface UpdateColoringPageVariables {
+  expectedUpdatedAt?: string;
   pageId: string;
   command: ColoringPageCommand;
 }
@@ -51,7 +52,7 @@ export function useUpdateColoringPage(
   const userTimezone = useUserTimezone();
   return useMutation<ColoringPageDTO, Error, UpdateColoringPageVariables, Context>({
     meta: { label: 'coloring_page_update', surface },
-    mutationFn: ({ pageId, command }) => {
+    mutationFn: ({ pageId, command, expectedUpdatedAt }) => {
       const currentPage = getCachedColoringPage(queryClient, pageId);
       assertColoringPageLifecycleDateRange(
         command,
@@ -65,6 +66,8 @@ export function useUpdateColoringPage(
       if (command.type === 'set-status' && command.undoOf !== undefined) {
         return ColoringService.updatePage(pageId, patch, command.undoOf);
       }
+      if (expectedUpdatedAt !== undefined)
+        return ColoringService.updatePage(pageId, patch, expectedUpdatedAt);
       return ColoringService.updatePage(pageId, patch);
     },
     onMutate: async ({ pageId, command }) => {

@@ -12,12 +12,8 @@
  *   pnpm exec playwright test --ui      # interactive debugger
  *   pnpm exec playwright test --headed  # see the browser window
  *
- * The `webServer` block below boots `pnpm dev` before the test suite and
- * shuts it down after. CI passes VITE_POCKETBASE_URL, E2E_TEST_EMAIL, and
- * E2E_TEST_PASSWORD as repository secrets. Local runs may export the same
- * variables or keep the login credentials in `.env.e2e` / `.env.e2e.local`.
- * Interactive local runs may reuse an existing server. Accessibility runs
- * set APP_TEST_ENV=test and require a fresh server without developer overlays.
+ * Shared runs use the dedicated Pangolin account. Managed and explicitly
+ * local runs keep their isolated backend and credentials.
  */
 
 import { defineConfig, devices } from '@playwright/test';
@@ -25,42 +21,39 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
 import { parseEnv } from 'node:util';
+import { homedir } from 'node:os';
+import { checkApp, devBackend, testBackend } from './scripts/e2e-targets.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const STORAGE_STATE = process.env.E2E_STORAGE_STATE
   ? path.resolve(rootDir, process.env.E2E_STORAGE_STATE)
   : path.join(rootDir, 'e2e', '.auth', 'user.json');
-const envFile = path.join(rootDir, '.env.e2e');
-const localEnvFile = path.join(rootDir, '.env.e2e.local');
-const appUrl = process.env.E2E_APP_URL || 'http://localhost:3000';
-const webServerCommand = process.env.E2E_WEB_SERVER_COMMAND || 'pnpm dev';
+const hosted = process.env.SPACEFAST_QA_RUN === '1';
+const appUrl = checkApp(process.env.E2E_APP_URL || 'http://localhost:3000', hosted);
+const backend = testBackend(process.env.VITE_POCKETBASE_URL, !!process.env.E2E_QA_SUITE);
+if (hosted && backend !== devBackend) throw new Error('Spacefast tests require Pangolin');
+process.env.VITE_POCKETBASE_URL = backend;
 const playwrightOutputDir = process.env.PLAYWRIGHT_OUTPUT_DIR || 'test-results';
 const playwrightReportDir = process.env.PLAYWRIGHT_HTML_REPORT || 'playwright-report';
 
 const readEnvFile = (filePath: string) =>
   fs.existsSync(filePath) ? parseEnv(fs.readFileSync(filePath, 'utf8')) : {};
 
-const fileEnv = {
-  ...readEnvFile(envFile),
-  ...readEnvFile(localEnvFile),
-};
+const fileEnv =
+  backend === devBackend
+    ? readEnvFile(path.join(homedir(), '.config', 'organized-glitter', 'e2e-web.env'))
+    : readEnvFile(path.join(rootDir, '.env.e2e.local'));
 
 for (const [key, value] of Object.entries(fileEnv)) {
-  if (process.env[key] === undefined) {
+  if (
+    /^E2E_(TEST_EMAIL|TEST_PASSWORD|FIXTURE_PROJECT_ID|COLORING_(BOOK|PAGE|MEDIUM)_ID|RANDOMIZER_PROJECT_IDS)$/.test(
+      key
+    ) &&
+    process.env[key] === undefined
+  ) {
     process.env[key] = value;
   }
 }
-
-const E2E_ENV_KEYS = [
-  'VITE_POCKETBASE_URL',
-  'E2E_TEST_EMAIL',
-  'E2E_TEST_PASSWORD',
-  'E2E_FIXTURE_PROJECT_ID',
-] as const;
-
-const e2eEnv = Object.fromEntries(
-  E2E_ENV_KEYS.flatMap(key => (process.env[key] ? [[key, process.env[key]!]] : []))
-);
 
 export default defineConfig({
   testDir: './e2e',
@@ -143,22 +136,23 @@ export default defineConfig({
     process.env.E2E_QA_SUITE === 'legacy'
       ? undefined
       : {
-          command: webServerCommand,
-          url: appUrl,
-          reuseExistingServer: !process.env.CI && process.env.APP_TEST_ENV !== 'test',
-          timeout: 120_000,
+          command: 'node scripts/serve-e2e.mjs',
+          url: `${appUrl}/login`,
+          reuseExistingServer: false,
+          timeout: 180_000,
           env: {
-            // Dev server expects a build identifier even in dev mode when browser
-            // tests run outside a deployment environment.
+            NODE_ENV: 'production',
+            VITE_APP_URL: appUrl,
             VITE_APP_VERSION: 'playwright-local',
-            // Keep dev-only overlays out of browser tests; they can intercept mobile
-            // taps and are not part of the production accessibility surface.
-            VERCEL_ENV: 'test',
-            ...e2eEnv,
+            VITE_DEPLOYMENT_ENVIRONMENT: 'preview',
+            VITE_PUBLIC_POSTHOG_KEY: '',
+            VITE_PUBLIC_POSTHOG_HOST: '',
+            BLOG_ENABLED: 'false',
+            VITE_POCKETBASE_URL: backend,
+            E2E_TEST_EMAIL: '',
+            E2E_TEST_PASSWORD: '',
             APP_TEST_ENV: 'test',
           },
-          // Let the dev server inherit the parent env so CI secrets and Vite's
-          // local env-file auto-loader both work.
           cwd: rootDir,
         },
 });

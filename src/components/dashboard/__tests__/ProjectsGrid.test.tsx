@@ -86,7 +86,7 @@ describe('ProjectsGrid lifecycle labels', () => {
 
   it('shows the purchase date in list rows under purchase sort', () => {
     renderGrid('list', 'date_purchased');
-    expect(screen.getByRole('link', { name: /Purchased 10\/26\/2025/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Purchased Oct 26, 2025/ })).toBeInTheDocument();
   });
 
   it('keeps labels for the sort that produced placeholder rows', () => {

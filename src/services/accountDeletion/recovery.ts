@@ -7,12 +7,7 @@ import {
   retainSignedOutCreateTokens,
 } from '@/services/auth/sessionRecovery';
 import { deletionIntents } from './intentStore';
-import {
-  discardDeletionAnalyticsQueues,
-  inspectUnownedDeletionTransportFence,
-  recordCompletedDeletionTransportFence,
-  releaseDeletionTransportFence,
-} from './analytics';
+import { inspectUnownedDeletionTransportFence, releaseDeletionTransportFence } from './analytics';
 import type { DeletionIntent } from './types';
 import { AccountDeletionError } from './types';
 
@@ -84,14 +79,6 @@ export async function refreshDeletionRecovery(): Promise<void> {
     for (const intent of intents) {
       if (intent.phase !== 'deleted' || !intent.localCleanupDone || !intent.transportFenceId)
         continue;
-      if (
-        recordCompletedDeletionTransportFence(
-          intent.backendUrl,
-          intent.accountId,
-          intent.transportFenceId
-        )
-      )
-        discardDeletionAnalyticsQueues();
       releaseDeletionTransportFence(intent.backendUrl, intent.accountId, intent.transportFenceId);
     }
     const fence = inspectUnownedDeletionTransportFence(POCKETBASE_URL, intents);

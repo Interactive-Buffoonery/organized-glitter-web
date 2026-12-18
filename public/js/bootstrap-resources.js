@@ -232,6 +232,19 @@
     return startup;
   };
 
+  // Expand only the failed chunk, keeping shared imports and cycles bounded.
+  const recoveryResources = url => {
+    const resources = new Set();
+    const visit = path => {
+      if (resources.has(path)) return;
+      if (resources.size >= 256) throw { retryable: false };
+      resources.add(path);
+      for (const dependency of chunkGraphs.get(path) ?? []) visit(dependency);
+    };
+    visit(url);
+    return resources;
+  };
+
   const recoverChunk = error => {
     const message = typeof error === 'string' ? error : error?.message;
     if (typeof message !== 'string') return Promise.resolve(false);
@@ -244,9 +257,9 @@
     const chunkRecovery = (async () => {
       try {
         const deadline = Date.now() + recoveryWindowMs;
-        const graph = chunkGraphs.get(url);
-        if (graph) {
-          for (const dependency of graph) await warmResource(dependency, deadline, false);
+        if (chunkGraphs.has(url)) {
+          for (const dependency of recoveryResources(url))
+            await warmResource(dependency, deadline, false);
         } else {
           const observedTransientFailure = await warmResource(url, deadline, false);
           // Chromium can name a healthy entry when a dependency failed. With

@@ -48,10 +48,11 @@ properties. It strips `title` and `$title` from pageviews because document title
 user-entered project and book names. Navigating between different records still captures each pageview even when their
 route template is the same.
 
-The provider initializes the shared SDK before React effects run. Lifecycle captures wait for
-the initial auth check, establish the account identity, and then send session context and the
-initial pageview. Restoration is not a sign-out. Component error boundaries send fixed component
-labels instead of project IDs, image URLs, or image alt text.
+The provider waits for account deletion recovery before initializing the shared SDK.
+The beta site also waits for Continue. Lifecycle captures wait for the initial auth check
+and account identity before sending session context and the initial pageview. Restoration
+is not a sign-out. Component error boundaries send fixed component labels instead of project IDs,
+image URLs, or image alt text.
 
 ## Event naming
 
@@ -107,6 +108,7 @@ Do Not Track applies to both events. Signed-in startup capture requires a rememb
 opt-in for the same account ID in saved PocketBase auth (`record.id`, or legacy `model.id`).
 Missing, corrupt, mismatched, opted-out, or unreadable signed-in consent suppresses capture.
 Signed-out capture honors remembered account opt-out and the legacy browser opt-out.
+The startup failure reporter skips both events while any deletion marker is present.
 Rejected fallback requests are handled locally.
 
 Review these events alongside Error Tracking. They are custom events, not `$exception` issues.
@@ -124,16 +126,15 @@ only; the recovery UI must not render `#error-details` or raw exception text.
 PocketBase hooks report failures that never reach the browser's error handlers. Code:
 `pb_hooks/posthog_reporter.js`, `pb_hooks/record_request_observer.js`.
 
-| Event                         | Sent when                                                                                                                             | Properties                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `server_request_failed`       | A record API request ends with a 5xx, or with a hook crash that PocketBase returns as a 400 (for example "Failed to create record."). | `route`, `collection`, `status`, `error_class` |
-| `server_cron_failed`          | `account_deletion_posthog`, `apple_grant_revocation` or `completed_account_deletion_retention` throws.                                | `job`, `error_class`                           |
-| `account_deletion_unresolved` | The account deletion worker raises its daily unresolved-cleanup alert. One event per alert.                                           | `count`, `categories`                          |
+| Event                   | Sent when                                                                                                                             | Properties                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `server_request_failed` | A record API request ends with a 5xx, or with a hook crash that PocketBase returns as a 400 (for example "Failed to create record."). | `route`, `collection`, `status`, `error_class` |
+| `server_cron_failed`    | `account_deletion_reminder`, `apple_grant_revocation` or `completed_account_deletion_retention` throws.                               | `job`, `error_class`                           |
 
 Every event also carries `environment` (`production`, `preview`, `local` or `other`). `route` is
 the matched pattern, such as `POST /api/collections/{collection}/records`, never the request
 path. `collection` is the resolved collection name. `error_class` is a standard script error
-class (`TypeError`, `GoError` and so on) or `Error`; messages are never sent. `categories` is a JSON object of counts keyed by the worker's fixed reason list. Events use `distinct_id: "server"`
+class (`TypeError`, `GoError` and so on) or `Error`; messages are never sent. Events use `distinct_id: "server"`
 with `$process_person_profile: false` and GeoIP disabled, so they carry no user, record,
 email or request data and are not linked to any person.
 
@@ -179,7 +180,7 @@ Settings, read from the PocketBase environment or `hook-settings-private/config.
 | Profile/settings   | vertical preference updates                                                                       | Theme and account changes are pageview-only unless a product question justifies more.                                                                                                                                                                                                                                                                                                              |
 | Public/legal pages | pageviews only                                                                                    | No explicit action events.                                                                                                                                                                                                                                                                                                                                                                         |
 | Support page       | `tip_link_clicked`, `support_alternative_clicked`, pageviews of `/support` and `/support/success` | `amount` is the preset (2, 3, 5, 10) or `custom`; `action` is `feedback` or `app_store_review`. Sent by beacon because each link leaves the page. Stripe owns payment amounts and receipts, so no payment details, emails, or Stripe IDs.                                                                                                                                                          |
-| Server health      | `server_request_failed`, `server_cron_failed`, `account_deletion_unresolved`                      | Sent by PocketBase hooks with fixed labels only. See [Server failure signals](#server-failure-signals).                                                                                                                                                                                                                                                                                            |
+| Server health      | `server_request_failed`, `server_cron_failed`                                                     | Sent by PocketBase hooks with fixed labels only. See [Server failure signals](#server-failure-signals).                                                                                                                                                                                                                                                                                            |
 | Errors             | `$exception` via app and route error handlers                                                     | Manual exceptions carry platform, environment, and validated release for deploy filtering. Do not include user-entered content in error properties.                                                                                                                                                                                                                                                |
 
 ## Release monitoring
@@ -452,8 +453,9 @@ After each production upgrade, verify the deployed traffic reports the new
 [PostHog SDK Health page](https://us.posthog.com/project/166350/health). The
 health check may remain active briefly while cached browser bundles age out.
 
-Dependabot groups these three packages into one weekly update so compatibility
-and source-map behavior are reviewed together. The repository's
+Dependabot checks these three packages on Mondays and Thursdays at 09:00 UTC
+and groups their updates so compatibility and source-map behavior are reviewed
+together. The repository's
 `minimumReleaseAge` policy still applies to automated updates.
 
 ## Analytics proxy deadlines
@@ -496,11 +498,22 @@ opts out, signed-out capture in that browser resumes after a reload until a late
 After sign-out, a remembered `enabled: false` keeps anonymous capture off in that browser.
 If neither storage nor memory has a choice, anonymous capture is allowed; opted-in records allow it too. Signing into any account always
 uses that account's server preference and replaces the remembered record after confirmation.
-After the web client confirms that the signed-in account was deleted, including an already
-deleted response, it removes that account's remembered record from storage and memory once the
-sign-out attempt ends. Signed-out capture then falls back to the default above. A record for
-another account is left alone. If sign-out fails, a later realtime update for the deleted
+
+When deletion starts, the web client calls `opt_out_capturing()` and `stopSessionRecording()`.
+Every tab checks for localStorage keys starting with `og:account-deletion:analytics-fence:v1:`
+in `getAnalyticsEnabled()`, including in the SDK's `before_send` hook. A marker or unreadable
+storage blocks new captures. PostHog batching stays on, so a few events already queued may
+still arrive.
+
+After confirmed deletion, including an already deleted response, local cleanup resets the SDK
+identity and clears only the deleted account's remembered consent from storage and memory.
+Other tabs do the same through `DeletionRecoveryBoundary` once signed out. Signed-out capture
+then follows the default above. If sign-out fails, a later realtime update for the deleted
 session could write the record again until the session is cleared.
+
+Cancelling a request proven unsent keeps the same account identity. After cleanup or safe
+cancellation, `syncAnalyticsConsent()` restores capture according to the current preference.
+
 No local browser choice is copied to another account. Signing out resets an identified SDK
 identity before applying remembered opt-out. Signed-in opt-out alone does not reset identity.
 

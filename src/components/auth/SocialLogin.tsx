@@ -1,3 +1,5 @@
+import { appleSignInMessage, appleSignInPaused } from '@/services/auth/appleSignIn';
+import { mobile } from '@/preview/mobile';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -88,14 +90,14 @@ const SocialLogin = ({
     };
   }, [forComments]);
 
-  if (!providersLoading && providers.length === 0 && !providerError)
+  if (!appleSignInPaused && !providersLoading && providers.length === 0 && !providerError)
     return forComments ? (
       <p role="status">No sign-in methods available. You can still comment as a guest.</p>
     ) : null;
 
   return (
     <div className={forComments ? 'comment-providers' : 'mx-auto w-full max-w-md space-y-4'}>
-      {!forComments && (
+      {!forComments && !mobile && (
         <div className="relative py-4">
           <div className="absolute inset-0 flex items-center" aria-hidden="true">
             <div className="border-border w-full border-t" />
@@ -121,7 +123,7 @@ const SocialLogin = ({
           <div
             className={forComments ? 'provider-buttons' : 'grid grid-cols-1 gap-3 sm:grid-cols-4'}
           >
-            {providers.map(provider => (
+            {providers.map((provider, index) => (
               <Button
                 key={provider}
                 type="button"
@@ -131,13 +133,26 @@ const SocialLogin = ({
                 className={
                   forComments
                     ? 'min-h-11'
-                    : 'w-full sm:col-span-2 sm:last:odd:col-start-2 pointer-coarse:min-h-11'
+                    : `w-full sm:col-span-2 pointer-coarse:min-h-11 ${index === providers.length - 1 && index % 2 === 0 ? 'sm:col-start-2' : ''}`
                 }
               >
                 <ProviderIcon provider={provider} />
+                {mobile && 'Continue with '}
                 {OAUTH_PROVIDER_LABELS[provider]}
               </Button>
             ))}
+            {appleSignInPaused && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled
+                data-provider="apple"
+                className="text-muted-foreground h-auto min-h-11 w-full border-dashed bg-transparent text-balance whitespace-normal shadow-none disabled:opacity-100 sm:col-span-4"
+              >
+                <ProviderIcon provider="apple" />
+                {appleSignInMessage}
+              </Button>
+            )}
           </div>
         </>
       )}

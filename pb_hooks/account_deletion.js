@@ -11,15 +11,60 @@ module.exports = {
     job.set('source_kind', proofHash ? 'guarded' : 'legacy');
     job.set('proof_hash', proofHash);
     job.set('posthog_status', 'pending');
-    // Allow in-flight client batches to settle; this is not a guarantee about
-    // offline devices, which must independently stop sending this identity.
-    job.set('next_attempt', new DateTime(new Date(Date.now() + 60 * 60 * 1000).toISOString()));
-    job.set(
-      'next_alert',
-      new DateTime(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString())
-    );
+    job.set('next_alert', new DateTime());
     app.save(job);
     return job;
+  },
+  remindPending(app) {
+    const now = new DateTime();
+    const rows = arrayOf(new DynamicModel({ ids: '', total: 0, fresh: 0 }));
+    // One due request brings the entire open queue onto the same weekly schedule.
+    app
+      .db()
+      .newQuery(
+        `
+      SELECT json_group_array(id) AS ids, count(*) AS total,
+             count(*) FILTER (WHERE alerted_at = '') AS fresh
+      FROM account_deletion_jobs
+      WHERE posthog_status != 'completed' OR posthog_verified_at = ''
+      HAVING min(next_alert) <= {:now}
+    `
+      )
+      .bind({ now: now.string() })
+      .all(rows);
+    if (!rows.length) return;
+    const { ids, total, fresh } = rows[0];
+    const recipient = require(`${__hooks}/hook_settings.js`).get(app, 'FEEDBACK_TO_EMAIL');
+    if (!recipient) throw new Error('Deletion reminder recipient is missing.');
+    const meta = app.settings().meta;
+    const server = meta.appURL
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+    app.newMailClient().send(
+      new MailerMessage({
+        from: { address: meta.senderAddress, name: meta.senderName },
+        to: [{ address: recipient }],
+        subject: 'PostHog deletion requests',
+        html: `<p>${total} open request${total === 1 ? '' : 's'} (${fresh} new) on ${server}.</p>
+        <p><a href="https://data.organizedglitter.app/_/">Production admin</a> ·
+        <a href="https://github.com/Interactive-Buffoonery/organized-glitter-web/blob/main/docs/pocketbase/account-deletion.md">Steps</a></p>`,
+      })
+    );
+
+    // Acknowledge only the snapshot we sent, preserving any dashboard edits.
+    app
+      .db()
+      .newQuery(
+        `
+      UPDATE account_deletion_jobs SET alerted_at = {:now}, next_alert = {:next}
+      WHERE id IN (SELECT value FROM json_each({:ids}))
+    `
+      )
+      .bind({ ids, now: now.string(), next: now.addDate(0, 0, 7).string() })
+      .execute();
   },
   cleanupStatus(app, job) {
     const grants = app.countRecords(

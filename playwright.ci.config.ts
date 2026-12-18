@@ -2,11 +2,17 @@ import { defineConfig, devices, type Project } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkApp, testBackend } from './scripts/e2e-targets.mjs';
+
+process.env.VITE_POCKETBASE_URL = testBackend(
+  process.env.VITE_POCKETBASE_URL ?? 'http://127.0.0.1:8090',
+  true
+);
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const storageState = process.env.E2E_STORAGE_STATE
   ? path.resolve(rootDir, process.env.E2E_STORAGE_STATE)
   : path.join(rootDir, 'e2e', '.auth', 'ci-user.json');
-const appUrl = process.env.E2E_APP_URL || 'http://127.0.0.1:3000';
+const appUrl = checkApp(process.env.E2E_APP_URL || 'http://127.0.0.1:3000', false);
 const legacyFull = process.env.E2E_QA_SUITE === 'full';
 const projectSuffix = legacyFull ? 'full' : 'smoke';
 if (!process.env.E2E_STORAGE_STATE) process.env.E2E_STORAGE_STATE = storageState;
@@ -24,7 +30,7 @@ export const webkitFlowInventory = [
 ];
 
 const mobileWebkitFlows =
-  /opens Library at the top|returns from nested coloring pages|keeps a pending company edit|opens the compact row actions|restores scroll after account menu|opens the bottom add menu|keeps primary touch targets|opens coloring filters accessibly|shows whole diamond status rows|creates a book and edits|reverifies the same proof|explains a disabled coloring tracker at \/projects\/new/i;
+  /keeps phone overlays below the status bar|opens Library at the top|returns from nested coloring pages|keeps a pending company edit|opens the compact row actions|restores scroll after account menu|opens the Home add menu|keeps primary touch targets|opens coloring filters accessibly|shows whole diamond status rows|creates a book and edits|reverifies the same proof|explains a disabled coloring tracker at \/projects\/new/i;
 
 const setupProject: Project = {
   name: 'setup',

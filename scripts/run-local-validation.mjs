@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const summaryRoot = path.join(rootDir, '.tmp', 'local-validation');
-const profiles = new Set(['pr', 'release', 'backend', 'cloud', 'ci']);
+const profiles = new Set(['pr', 'release', 'backend', 'cloud', 'ci', 'checks']);
 
 const sharedPhases = [
   ['backend', 'test:ci:backend'],
@@ -56,11 +56,14 @@ export function buildPhasePlan(profile, phase) {
   if (profile === 'backend') return [['backend', 'test:ci:backend']];
   if (profile === 'cloud') return sharedPhases.slice(0, 6);
   if (profile === 'ci') return buildPhasePlan('pr').filter(([name]) => !ciJobForPhase(name));
+  // The ci profile's other half, so one PR gate can run on two computers.
+  if (profile === 'checks') return buildPhasePlan('pr').filter(([name]) => ciJobForPhase(name));
   return [...sharedPhases, ['browser-smoke', 'qa:browser'], ...trailingBrowserPhases];
 }
 
 export function phaseOutcome(name, profile, phase) {
   if (buildPhasePlan(profile, phase).some(([candidate]) => candidate === name)) return 'not-run';
+  if (profile === 'checks') return 'delegated-to-ci-profile';
   if (profile !== 'ci') return 'delegated-to-ci';
   return ciJobForPhase(name)
     ? `delegated-to-${ciJobForPhase(name)}`
@@ -262,6 +265,9 @@ export function formatValidationReport(summary) {
           'Complete PR validation: not established by this cloud profile.',
         ]
       : []),
+    ...(summary.profile === 'checks'
+      ? ['Backend and browser phases: run by pnpm test:pr:ci on the same commit.']
+      : []),
     ...(summary.profile === 'ci'
       ? ['Static, unit, React, build, and publication: run by sibling CI jobs.']
       : []),
@@ -359,7 +365,7 @@ export function runLocalValidation(argv = process.argv.slice(2)) {
     tools: null,
     inputs: null,
     nativeSync: { outcome: 'not-run', reason: 'PocketBase validation must pass first.' },
-    phases: buildPhasePlan(['cloud', 'ci'].includes(profile) ? 'pr' : profile).map(
+    phases: buildPhasePlan(['cloud', 'ci', 'checks'].includes(profile) ? 'pr' : profile).map(
       ([name, script]) => ({
         name,
         script,

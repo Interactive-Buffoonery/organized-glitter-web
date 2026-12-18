@@ -558,3 +558,20 @@
     }
   }
 }
+
+.home-marketing-bg > .site-header-safe-area:not([data-scrolled='true']) {
+  background-color: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+
+.home-marketing-bg > .site-header-safe-area > .container {
+  max-width: 76rem;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .home-marketing-bg > .site-header-safe-area > .container {
+    padding-inline: 2rem;
+  }
+}

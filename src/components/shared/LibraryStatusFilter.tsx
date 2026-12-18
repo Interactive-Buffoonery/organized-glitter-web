@@ -21,7 +21,7 @@ import {
 } from './StatusChips';
 
 const triggerClassName =
-  'border-input bg-background flex h-11 w-full items-center justify-between gap-2 rounded-md border px-3 text-sm';
+  'ml-auto flex h-11 w-fit max-w-full items-center justify-end gap-1 rounded-md border-0 bg-transparent px-1 text-sm font-semibold shadow-none max-[360px]:gap-0.5 max-[360px]:px-0 max-[360px]:text-xs';
 const optionClassName =
   'min-h-11 data-[state=checked]:bg-secondary dark:data-[state=checked]:bg-accent/20 dark:focus:bg-accent/25 dark:focus:text-foreground';
 
@@ -45,11 +45,16 @@ export function LibraryStatusFilter<T extends string>({
   const selectedOptions = visibleOptions.filter(option => selectedValues.includes(option.value));
   const summary = (
     <span className="min-w-0 truncate whitespace-nowrap">
-      <span className="text-muted-foreground mr-2">Status:</span>{' '}
+      <span className="sr-only">Status:</span>{' '}
       {selectedOptions.map((option, index) => (
-        <span key={option.value} className="font-semibold [&>span]:font-normal">
+        <span key={option.value}>
           {index > 0 && ', '}
-          <StatusOptionLabel {...option} />
+          {option.value === 'everything'
+            ? 'All projects'
+            : option.value === 'all'
+              ? 'All books'
+              : option.label}
+          {option.count !== undefined && ` (${option.count})`}
         </span>
       ))}
     </span>
@@ -68,8 +73,8 @@ export function LibraryStatusFilter<T extends string>({
               <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
-              align="start"
+              className="max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-52 overflow-y-auto"
+              align="end"
             >
               {visibleOptions.map(option => (
                 <DropdownMenuCheckboxItem
@@ -99,7 +104,7 @@ export function LibraryStatusFilter<T extends string>({
             </SelectTrigger>
             <SelectContent
               collisionPadding={4}
-              className="library-status-options w-[var(--radix-select-trigger-width)]"
+              className="library-status-options min-w-52"
               style={{ '--status-rows': visibleOptions.length } as CSSProperties}
             >
               {visibleOptions.map(option => (

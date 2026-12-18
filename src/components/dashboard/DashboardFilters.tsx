@@ -1,8 +1,6 @@
 import React from 'react';
-import { usePostHog } from '@posthog/react';
 import FilterDropdown from '@/components/dashboard/FilterDropdown';
 import TagMultiSelectFilter from '@/components/dashboard/TagMultiSelectFilter';
-import LibraryViewToggle from '@/components/shared/LibraryViewToggle';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -12,7 +10,6 @@ import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
 import { getDashboardFilterSummary } from '@/contexts/FilterContext/types';
 import { useAvailableYears } from '@/hooks/queries/useAvailableYears';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { AnalyticsEvent } from '@/services/analytics-events';
 import { SectionHeading } from '@/components/shared/Section';
 
 interface DashboardFiltersProps {
@@ -23,13 +20,6 @@ interface DashboardFiltersProps {
    */
   hideHeader?: boolean;
   /**
-   * Skip the View toggle section. Used on mobile where the view toggle
-   * lives on the canvas for immediate visual feedback, inside the filter
-   * sheet a user can't see the grid change, so putting it there was a UX
-   * trap.
-   */
-  hideViewToggle?: boolean;
-  /**
    * Skip the in-panel "Reset all filters" button. Used when the surrounding
    * container provides its own reset control (e.g. the mobile drawer footer).
    */
@@ -37,20 +27,17 @@ interface DashboardFiltersProps {
 }
 
 const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
-  ({ hideHeader = false, hideViewToggle = false, hideResetButton = false }) => {
+  ({ hideHeader = false, hideResetButton = false }) => {
     const isMobile = useIsMobile();
     const { filters, companies, artists, tags: allTags, setFilters } = useFilters();
     const {
-      updateSearchAllFields,
       updateCompany,
       updateArtist,
       updateDrillShape,
       updateYearFinished,
       clearPanelFilters,
-      updateViewType,
       updateTags,
     } = useFilterHelpers();
-    const posthog = usePostHog();
 
     const companiesOptions = companies.map(company => ({
       label: company.name,
@@ -86,7 +73,6 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
     const includeMiniKits = filters.includeMiniKits;
     const includeDestashed = filters.includeDestashed;
     const includeArchived = filters.includeArchived;
-    const viewType = filters.viewType;
     const filterPanelSummary = getDashboardFilterSummary(filters);
 
     const content = (
@@ -104,17 +90,6 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
         )}
 
         <div className="space-y-4 md:space-y-5">
-          <div className="flex items-start gap-3">
-            <Checkbox
-              id="search-all-fields"
-              className="mt-0.5"
-              checked={filters.searchAllFields}
-              onCheckedChange={value => updateSearchAllFields(Boolean(value))}
-            />
-            <Label htmlFor="search-all-fields" className="text-sm font-normal">
-              Search notes and kit links (slower)
-            </Label>
-          </div>
           <FilterDropdown
             label="Company"
             options={companiesOptions}
@@ -202,19 +177,6 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
               )}
             </div>
           </div>
-
-          {!hideViewToggle && (
-            <div className="space-y-2 md:space-y-3">
-              <h3 className="text-sm font-semibold">View</h3>
-              <LibraryViewToggle
-                activeView={viewType}
-                onViewChange={nextView => {
-                  updateViewType(nextView);
-                  posthog.capture(AnalyticsEvent.DASHBOARD_VIEW_TOGGLED, { to: nextView });
-                }}
-              />
-            </div>
-          )}
 
           {!hideResetButton && filterPanelSummary.count > 0 && (
             <Button

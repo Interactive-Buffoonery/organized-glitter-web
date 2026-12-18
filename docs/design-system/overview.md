@@ -47,6 +47,38 @@ Avoid hardcoded gray/white surface classes unless an explicit implementation exc
 - The home page and the Astro blog at `/updates/` can use paper and handwritten labels. Only the blog uses decorative washi tape. Keep those styles in `src/components/marketing/`, `src/styles/scrapbook.css` and `blog/src/`. Use Karla for articles. Keep the signed-out header and footer consistent.
 - Use `html.utility-register` on `/links` to cover the whole viewport, including safe areas, with a solid background. Use plain links and Karla.
 
+## Home and Library shortcuts
+
+Use the same [tap, hold and swipe gestures](../../DESIGN.md#home-and-library-shortcuts) on mobile web and in the app. Swipe left to reveal the actions below, in order from left to right. More opens the same menu as a long press. Swiping alone never changes a record.
+
+| Item                                            | Visible shortcuts   |
+| ----------------------------------------------- | ------------------- |
+| Home, including pinned items and coloring pages | Log, Photo, More    |
+| Library kit in progress                         | Log, Photo, More    |
+| On hold                                         | Resume, Log, More   |
+| In stash                                        | Kit up, Start, More |
+| Kitted                                          | Start, Edit         |
+| Wishlist                                        | Purchased, Edit     |
+| Purchased                                       | Received, Edit      |
+| Completed                                       | Photo, Edit         |
+| Archived or destashed                           | Edit                |
+| Coloring book                                   | Pages, Status, More |
+
+Show More on swipe only when the menu has actions beyond the first two. Keep Pause and Complete in More for active kits. A coloring book opens its pages. Log progress against a page.
+
+- Keep one row open at a time. Close it on a short swipe right, a tap outside, scrolling or Escape. Keep the title readable and the row height steady as actions appear.
+- Cancel a hold when the finger starts scrolling or swiping. Keep screen edges available for browser navigation in Library. Respect Reduce Motion.
+- Give full-width rows and every Library Grid card a visible More button with the item name in its accessible label. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
+- Keep reordering on the Home grip separate from swiping. Show a grip only when two or more pins can be reordered. Keep an open progress form intact when other pins change.
+
+When Library artwork is missing, center Sparkles for a kit or BookOpen for a coloring book. Use the foreground color on a mix of 14% palette primary and 86% card.
+
+In kit Grid, keep colored status text on the left and dimensions and drill shape on the right. Wrap measurements below the status on narrow cards. On the smallest cards, keep measurements available to screen readers and shrink the visible More icon while preserving its 44px target.
+
+In compact kit List, use a 72px square inset cover. Show dimensions and drill shape above the status. On desktop, use a 92×69px inset cover and align dimensions, drill shape, status and More in columns. Keep company and artist under the title when available. In both Grid and List, show the corresponding date when sorting by purchase, receipt, start or finish.
+
+On desktop, show an × on each selected Library status except All. On compact screens, keep the status picker beside Library and show removable status chips above the results. Show other applied filters by name beside the result count. Removing a chip keeps the search and all other selections. Offer Clear filters for multiple selections.
+
 ## Feedback notifications
 
 The app uses Sonner through a small local notification layer:

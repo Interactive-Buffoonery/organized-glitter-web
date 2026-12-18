@@ -29,8 +29,8 @@ const getFirstHrefMatching = async (page: Page, pattern: RegExp) =>
 // Seeded fixtures (scripts/seed-e2e-coloring-fixture.mjs and the prod demo
 // project). Resolving by id avoids the dashboard href-discovery race that made
 // these screens skip intermittently even when the fixture data existed.
-const FIXTURE_PROJECT_ID = process.env.E2E_FIXTURE_PROJECT_ID?.trim() || 'i8cbw6fl6vfv3dt';
-const FIXTURE_COLORING_BOOK_ID = process.env.E2E_COLORING_BOOK_ID?.trim() || 'tb26zj75f5e5alt';
+const FIXTURE_PROJECT_ID = process.env.E2E_FIXTURE_PROJECT_ID?.trim();
+const FIXTURE_COLORING_BOOK_ID = process.env.E2E_COLORING_BOOK_ID?.trim();
 
 const isReachable = async (page: Page, path: string, ready: Locator) => {
   await page.goto(path);
@@ -42,7 +42,10 @@ const isReachable = async (page: Page, path: string, ready: Locator) => {
 
 const getDiamondProjectPath = async (page: Page) => {
   const fixturePath = `/projects/${FIXTURE_PROJECT_ID}`;
-  if (await isReachable(page, fixturePath, page.getByRole('heading', { name: 'About this kit' }))) {
+  if (
+    FIXTURE_PROJECT_ID &&
+    (await isReachable(page, fixturePath, page.getByRole('heading', { name: 'About this kit' })))
+  ) {
     return fixturePath;
   }
 
@@ -74,7 +77,10 @@ const getDiamondProjectEditPath = async (page: Page) => {
 
 const getColoringBookPath = async (page: Page) => {
   const fixturePath = `/coloring/${FIXTURE_COLORING_BOOK_ID}`;
-  if (await isReachable(page, fixturePath, page.getByRole('heading', { name: 'Pages' }))) {
+  if (
+    FIXTURE_COLORING_BOOK_ID &&
+    (await isReachable(page, fixturePath, page.getByRole('heading', { name: 'Pages' })))
+  ) {
     return fixturePath;
   }
 

@@ -20,10 +20,8 @@ const request = async (url, options = {}) => {
   };
 };
 
-const fixture = await startAppleFixture();
-const { root, runDir, dataDir, baseUrl, oauthUrl, adminEmail, adminPassword } = fixture;
-let grantDb;
-try {
+async function configure(fixture) {
+  const { root, baseUrl, oauthUrl, adminEmail, adminPassword } = fixture;
   let result = await request(`${baseUrl}/api/auth/apple/native/readiness`);
   assert.equal(result.status, 200);
   assert.deepEqual(result.body, { available: false });
@@ -105,7 +103,41 @@ try {
   });
   assert.equal(result.status, 200);
 
-  result = await request(`${baseUrl}/api/auth/apple/native/readiness`);
+  return { adminHeaders, settingsForTest };
+}
+
+const paused = await startAppleFixture({ enabled: false });
+try {
+  await configure(paused);
+  const { baseUrl } = paused;
+  const readiness = await request(`${baseUrl}/api/auth/apple/native/readiness`);
+  const native = await request(`${baseUrl}/api/auth/apple/native`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: 'first', nonce: 'disposable_test_nonce_1234567890' }),
+  });
+  // The fixture routes disposable Discord tokens through the Apple grant hook.
+  const web = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      provider: 'discord',
+      code: 'success',
+      codeVerifier: 'disposable-verifier',
+      redirectURL: baseUrl + '/api/oauth2-redirect',
+    }),
+  });
+  assert.deepEqual([readiness.body, native.status, web.status], [{ available: false }, 503, 503]);
+} finally {
+  await paused.close();
+}
+
+const fixture = await startAppleFixture();
+const { root, runDir, dataDir, baseUrl } = fixture;
+let grantDb;
+try {
+  const { adminHeaders, settingsForTest } = await configure(fixture);
+  let result = await request(`${baseUrl}/api/auth/apple/native/readiness`);
   assert.equal(result.status, 200);
   assert.deepEqual(result.body, { available: true });
 

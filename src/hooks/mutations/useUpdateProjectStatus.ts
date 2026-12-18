@@ -25,9 +25,12 @@ export const useUpdateProjectStatus = () => {
     mutationFn: async ({
       projectId,
       nextStatus,
+      expectedRevision,
     }: ChangeProjectStatusInput): Promise<ProjectDTO> => {
       logger.debug('Updating project status', { projectId, nextStatus });
-      return projectsService.update(projectId, { status: nextStatus });
+      return expectedRevision === undefined
+        ? projectsService.update(projectId, { status: nextStatus })
+        : projectsService.update(projectId, { status: nextStatus }, expectedRevision);
     },
     onMutate: async ({ projectId, nextStatus }) => {
       if (!user?.id) {

@@ -17,6 +17,18 @@ export const PROJECT_FILTER_STATUS_LABEL: Record<ProjectFilterStatus, string> = 
   destashed: 'Destashed',
 };
 
+export const PROJECT_STATUS_TEXT: Record<ProjectStatus, string> = {
+  wishlist: 'text-rose-800 dark:text-rose-300',
+  purchased: 'text-sky-800 dark:text-sky-300',
+  stash: 'text-orange-800 dark:text-orange-300',
+  kitted: 'text-teal-800 dark:text-teal-300',
+  progress: 'text-diamond-800 dark:text-diamond-300',
+  onhold: 'text-amber-800 dark:text-amber-300',
+  completed: 'text-emerald-800 dark:text-emerald-300',
+  archived: 'text-muted-foreground',
+  destashed: 'text-rose-800 dark:text-rose-300',
+};
+
 export const PROJECT_STATUS_DOT: Record<ProjectStatus, string> = {
   wishlist: 'bg-rose-500',
   purchased: 'bg-sky-500',

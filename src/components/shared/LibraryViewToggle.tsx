@@ -22,12 +22,14 @@ function LibraryViewToggleComponent<T extends LibraryViewType>({
   return (
     <SegmentedControl
       variant="glass"
+      ariaLabel="Library view"
+      className="ml-auto w-auto shrink-0"
+      buttonClassName="flex-none"
       value={activeView}
       options={viewOptions.map(option => ({
         value: option.value as T,
         label: option.label,
         icon: option.icon,
-        srOnlyLabel: true,
       }))}
       onValueChange={onViewChange}
     />

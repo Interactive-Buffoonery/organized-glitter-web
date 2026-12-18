@@ -1,3 +1,5 @@
+import { LibraryRow } from '@/components/library/LibraryRow';
+import { useCompactLibrary } from '@/components/shared/CompactLibrary';
 import { ColoringBookCard, type ColoringBookCardData } from './ColoringBookCard';
 import { ColoringEmptyState } from './ColoringEmptyState';
 import ColoringBookListRow from './ColoringBookListRow';
@@ -10,6 +12,8 @@ import type {
 
 interface ColoringBookGridProps {
   books: ColoringBookCardData[];
+  hasPublisher?: boolean;
+  hasFormat?: boolean;
   isLoading: boolean;
   hasActiveFilters: boolean;
   onClearFilters?: () => void;
@@ -69,6 +73,8 @@ function RowSkeleton() {
 
 export function ColoringBookGrid({
   books,
+  hasPublisher,
+  hasFormat,
   isLoading,
   hasActiveFilters,
   onClearFilters,
@@ -77,6 +83,7 @@ export function ColoringBookGrid({
   sortDirection = 'desc',
   onSort,
 }: ColoringBookGridProps) {
+  const compact = useCompactLibrary();
   if (isLoading) {
     return (
       <div role="status" aria-busy="true" aria-live="polite">
@@ -93,6 +100,8 @@ export function ColoringBookGrid({
   if (viewType === 'table') {
     return (
       <ColoringBooksTable
+        hasPublisher={hasPublisher}
+        hasFormat={hasFormat}
         books={books}
         sortField={sortField}
         sortDirection={sortDirection}
@@ -105,16 +114,25 @@ export function ColoringBookGrid({
     return (
       <div role="list" aria-label="Coloring books" className="space-y-4">
         {books.map(book => (
-          <ColoringBookListRow key={book.id} book={book} />
+          <LibraryRow key={book.id} item={{ kind: 'book', data: book }}>
+            <ColoringBookListRow book={book} />
+          </LibraryRow>
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+    <div
+      className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+      style={
+        compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+      }
+    >
       {books.map(book => (
-        <ColoringBookCard key={book.id} book={book} />
+        <LibraryRow grid key={book.id} item={{ kind: 'book', data: book }}>
+          <ColoringBookCard compactColumns={compact?.columns} book={book} />
+        </LibraryRow>
       ))}
     </div>
   );

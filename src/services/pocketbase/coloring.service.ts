@@ -14,6 +14,7 @@ import {
   ColoringPagesResponse,
   ColoringPagesStatusOptions,
 } from '@/types/pocketbase.types';
+import { COLORING_THUMBNAIL } from './coloringThumbnails';
 import { ErrorHandler } from './base/ErrorHandler';
 import { requireUserId } from './base/requireUserId';
 import type { Tag } from '@/types/tag';
@@ -725,7 +726,7 @@ export class ColoringService {
           startedOn: normalizeDateOnlyValue(page.started_at) || null,
           completedOn: normalizeDateOnlyValue(page.completed_at),
           imageUrl: photo
-            ? resolveFileUrl(Collections.ColoringPages, page.id, photo, '480x600f') || null
+            ? resolveFileUrl(Collections.ColoringPages, page.id, photo, COLORING_THUMBNAIL) || null
             : null,
         };
       });
@@ -754,6 +755,10 @@ export class ColoringService {
         method: 'GET',
       });
     }, 'Coloring.getCollectionStats');
+  }
+
+  static getCoverThumbnailUrl(book: Pick<ColoringBookDTO, 'id' | 'coverImage'>): string {
+    return ColoringService.getCoverImageUrl(book, COLORING_THUMBNAIL);
   }
 
   static getCoverImageUrl(

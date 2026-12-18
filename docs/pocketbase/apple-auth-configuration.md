@@ -8,6 +8,38 @@ No custom environment variables are required. The native bundle ID remains
 `com.interactivebuffoonery.organizedglitter` in `native_apple.js`. The web
 Services ID and web OAuth client secret remain in PocketBase's provider settings.
 
+## Temporary sign-in pause
+
+The web app and Capacitor bundle use `appleSignInPaused` in
+`src/services/auth/appleSignIn.ts`. PocketBase blocks Apple authentication by
+default unless `OG_APPLE_SIGN_IN` is exactly `enabled`. Native readiness returns
+`available: false`. Web OAuth reaches the grant hook **after** code exchange.
+The hook rejects sign-in, registration and linking before issuing a session
+or storing a link. Existing sessions, links and the revocation worker stay intact.
+Account deletion requires a working password or another connected provider.
+
+1. Before an approved rollout, audit a fresh backup using the
+   [grant audit](hooks.md#apple-grant-operations). Confirm every affected user
+   can sign in to the same account without Apple in a separate session. Keep
+   existing sessions open. Stop if counts change or access is unverified.
+2. Preserve the provider configuration and private signing and encryption
+   material securely. Publish the paused clients, then activate the paused
+   hooks. Recheck links for changes during the transition.
+3. To stop discovery and code exchange by older clients, disable only Apple
+   in the users collection OAuth settings. Keep Google, Discord and password
+   settings intact. If the dashboard requires removing credentials, leave the
+   hook block in place until a secure restore path is verified. Never delete
+   external auth records, grants, Apple identifiers or keys for this pause.
+4. Verify provider discovery, negative native readiness, rejection of Apple
+   auth, session refresh and alternate sign-in. Check the revocation worker
+   independently of sign-in readiness.
+
+To resume, restore the Apple provider configuration and verify credentials
+and grant coverage first. Enable the backend with `OG_APPLE_SIGN_IN=enabled`
+and restart, or restore the previous reviewed hooks if environment settings
+are unavailable. Verify readiness and web and native sign-in with a test
+account before setting `appleSignInPaused` to false and publishing both clients.
+
 ## Provisioning
 
 Use [the placeholder template](apple-auth-config.example.json) as the shape,
@@ -69,6 +101,6 @@ PocketBase process or sufficient host/SFTP privileges can read the file. Grant
 encryption protects a database-only leak, not a full server compromise.
 
 The runtime test `node scripts/test-native-apple-auth.mjs` uses disposable keys
-and a real PocketBase 0.43.0 server. It checks invalid configuration, permissions,
+and a real PocketBase 0.43.1 server. It checks invalid configuration, permissions,
 symlinks, HTTP exposure, backup exclusion, restore preservation, and the existing
 authentication and grant flows. Its output directory contains `result.json`.

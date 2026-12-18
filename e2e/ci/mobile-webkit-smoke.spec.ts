@@ -27,12 +27,18 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect.poll(scrollY).toBe(460);
   });
 
-  test('opens the bottom add menu accessibly', async ({ page }) => {
+  test('opens the Home add menu accessibly', async ({ page }) => {
     await page.goto('/overview');
     await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible({
       timeout: 15_000,
     });
 
+    const more = page.getByRole('button', { name: /^More actions for / }).first();
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Log progress' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await pressEscape(page);
+    await expect(more).toBeFocused();
     await page.getByRole('button', { name: 'Add new item' }).click();
     await expect(page.getByRole('menuitem', { name: /new/i }).first()).toBeVisible();
     await expectNoStructuralAxeViolations(page, { include: '[role="menu"]' });
@@ -96,7 +102,7 @@ test.describe('mobile WebKit critical interactions', () => {
       .getByRole('button', { name: 'Close filters', exact: true })
       .last()
       .click();
-    const status = page.getByRole('button', { name: /^Status: All \d+$/ });
+    const status = page.getByRole('button', { name: /^Status: All books \(\d+\)$/ });
     await status.click();
     const menu = page.getByRole('menu', { name: /^Status:/ });
     await expect(
@@ -106,7 +112,7 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect(status).toBeFocused();
     await status.click();
     await menu.getByRole('menuitemcheckbox', { name: /^In progress \d+$/ }).click();
-    await expect(page.getByRole('button', { name: /^Status: In progress \d+$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Status: In progress \(\d+\)$/ })).toBeVisible();
     await expect(page).toHaveURL(/status=in_progress/);
     await page.getByRole('button', { name: 'Open filters', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Filters' });
@@ -132,7 +138,7 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await page.goto('/dashboard?craft=diamond');
     const diamondStatus = page.getByRole('combobox', { name: /^Status:/ });
-    await expect(diamondStatus).toHaveAccessibleName(/^Status: All \d+$/);
+    await expect(diamondStatus).toHaveAccessibleName(/^Status: All projects \(\d+\)$/);
     // The status list opens upward on short screens and must never cut a row in half.
     const options = page.getByRole('option');
     const visibleRows = async () => {
@@ -174,7 +180,7 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await diamondStatus.click();
     await page.getByRole('option', { name: /^In progress \d+$/ }).click();
-    await expect(diamondStatus).toHaveAccessibleName(/^Status: In progress \d+$/);
+    await expect(diamondStatus).toHaveAccessibleName(/^Status: In progress \(\d+\)$/);
     await expect(page).toHaveURL(/status=progress/);
     await expectNoStructuralAxeViolations(page);
   });

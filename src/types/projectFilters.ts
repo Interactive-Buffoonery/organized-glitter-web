@@ -58,6 +58,7 @@ export interface ProjectSort {
  * Project query options for service layer
  */
 export interface ProjectQueryOptions {
+  checkTableColumns?: boolean;
   /** Filter criteria */
   filters: ProjectFilters;
   /** Sort configuration */
@@ -88,6 +89,7 @@ export interface ProjectExpandOptions {
  * Project query result with metadata
  */
 export interface ProjectQueryResult {
+  tableColumns?: { company: boolean; size: boolean; shape: boolean };
   /** Project records */
   projects: Project[];
   /** Total number of items. When totalItemsIsEstimate is true this is a lower bound (items.length) because PocketBase's skipTotal optimization suppressed the count query. */

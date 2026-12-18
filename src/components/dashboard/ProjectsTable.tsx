@@ -1,23 +1,26 @@
+import { LibraryMenu } from '@/components/library/LibraryMenu';
+import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
-import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
+import { PROJECT_FILTER_STATUS_LABEL, PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { useProjectStatus } from '@/hooks/useProjectStatus';
 import { ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { PROJECTS_TABLE_COLUMNS } from '@/features/dashboard/table-columns';
 import type { DividerPoint } from '@/hooks/useSortDividers';
-import { getLifecycleDate, getSizeAndShapeLabel } from './projectsTableUtils';
-import ProjectTableCard from './ProjectTableCard';
+import { formatKitMeasurements } from '@/components/shared/libraryPresentation';
+import { getLifecycleDate } from './projectsTableUtils';
+import ProjectTableCard, { kitTableColumns } from './ProjectTableCard';
 import ProjectThumbnail from './ProjectThumbnail';
 
 const EMPTY_DIVIDERS: DividerPoint[] = [];
 
 interface ProjectsTableProps {
   projects: ProjectType[];
+  tableColumns?: import('@/types/projectFilters').ProjectQueryResult['tableColumns'];
   sortField: DashboardValidSortField;
   /** Sort that produced the rows on screen; differs from sortField while new rows load. */
   rowsSortField?: DashboardValidSortField;
@@ -40,6 +43,7 @@ const SortIndicator = ({ active, direction }: { active: boolean; direction: 'asc
 
 const ProjectsTable = ({
   projects,
+  tableColumns,
   sortField,
   rowsSortField = sortField,
   sortDirection,
@@ -48,12 +52,20 @@ const ProjectsTable = ({
   recentlyEditedProjectId,
   dividers = EMPTY_DIVIDERS,
 }: ProjectsTableProps) => {
-  const { getStatusLabel } = useProjectStatus();
   const dividerByIndex = React.useMemo(
     () => new Map(dividers.map(d => [d.insertBeforeIndex, d])),
     [dividers]
   );
-  const columnCount = PROJECTS_TABLE_COLUMNS.length;
+  const showCompany = tableColumns?.company || projects.some(project => project.company?.trim());
+  const showSize = tableColumns?.size || projects.some(project => project.width && project.height);
+  const showShape = tableColumns?.shape || projects.some(project => project.drillShape?.trim());
+  const columns = PROJECTS_TABLE_COLUMNS.filter(
+    column =>
+      (column.id !== 'company' || showCompany) &&
+      (column.id !== 'size' || showSize) &&
+      (column.id !== 'shape' || showShape)
+  );
+  const columnCount = columns.length;
 
   const renderSortableHeader = (column: (typeof PROJECTS_TABLE_COLUMNS)[number]) => {
     if (!column.sortField) {
@@ -87,7 +99,28 @@ const ProjectsTable = ({
 
   return (
     <>
-      <div className="space-y-3 lg:hidden">
+      <div className="bg-card divide-y overflow-hidden rounded-xl border lg:hidden [&>.library-hold]:rounded-none">
+        <div
+          className={cn(
+            kitTableColumns,
+            'bg-muted/50 pr-11 pl-[3.25rem] text-xs font-semibold max-[360px]:pl-[2.75rem]'
+          )}
+        >
+          <button
+            type="button"
+            className="flex min-h-11 items-center gap-1"
+            onClick={() =>
+              onSort(
+                'kit_name',
+                sortField === 'kit_name' && sortDirection === 'asc' ? 'desc' : 'asc'
+              )
+            }
+          >
+            Kit <SortIndicator active={sortField === 'kit_name'} direction={sortDirection} />
+          </button>
+          <span>Size · Drill</span>
+          <span>Latest</span>
+        </div>
         {projects.map((project, index) => {
           const divider = dividerByIndex.get(index);
           return (
@@ -95,17 +128,22 @@ const ProjectsTable = ({
               {divider && (
                 <div
                   key={`divider-${divider.label}`}
-                  className="bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold tracking-wide uppercase"
+                  className={cn(
+                    'bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold tracking-wide',
+                    rowsSortField !== 'status' && 'uppercase'
+                  )}
                 >
                   {divider.label}
                 </div>
               )}
-              <ProjectTableCard
-                project={project}
-                sortField={rowsSortField}
-                onNavigate={onNavigate}
-                isRecentlyEdited={project.id === recentlyEditedProjectId}
-              />
+              <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+                <ProjectTableCard
+                  project={project}
+                  sortField={rowsSortField}
+                  onNavigate={onNavigate}
+                  isRecentlyEdited={project.id === recentlyEditedProjectId}
+                />
+              </LibraryRow>
             </React.Fragment>
           );
         })}
@@ -115,7 +153,7 @@ const ProjectsTable = ({
         <table className="w-full table-fixed caption-bottom text-sm">
           <TableHeader>
             <TableRow>
-              {PROJECTS_TABLE_COLUMNS.map(column => (
+              {columns.map(column => (
                 <TableHead
                   key={column.id}
                   aria-sort={
@@ -135,12 +173,8 @@ const ProjectsTable = ({
 
           <TableBody>
             {projects.map((project, index) => {
-              const statusLabel =
-                project.status === 'purchased'
-                  ? 'Purchased'
-                  : project.status === 'kitted'
-                    ? 'Kitted Up'
-                    : getStatusLabel(project.status);
+              const { size, shape } = formatKitMeasurements(project);
+              const statusLabel = PROJECT_FILTER_STATUS_LABEL[project.status];
               const lifecycleDate = getLifecycleDate(project, rowsSortField);
               const artistLabel = project.artist && project.artist !== '-' ? project.artist : null;
               const divider = dividerByIndex.get(index);
@@ -183,7 +217,10 @@ const ProjectsTable = ({
                         aria-label={`Open project ${project.title}`}
                       >
                         <div className="space-y-0.5">
-                          <p className="truncate font-medium" title={project.title}>
+                          <p
+                            className="font-medium wrap-anywhere whitespace-normal"
+                            title={project.title}
+                          >
                             {project.title}
                           </p>
                           {artistLabel && (
@@ -200,14 +237,26 @@ const ProjectsTable = ({
                       />
                     </TableCell>
 
-                    <TableCell className="wrap-anywhere whitespace-normal">
-                      {project.company || (
-                        <span className="text-muted-foreground">Not specified</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-xs whitespace-normal tabular-nums">
-                      {getSizeAndShapeLabel(project)}
-                    </TableCell>
+                    {showCompany && (
+                      <TableCell className="wrap-anywhere whitespace-normal">
+                        {project.company?.trim() || (
+                          <span className="text-muted-foreground">
+                            <span aria-hidden="true">–</span>
+                            <span className="sr-only">No company</span>
+                          </span>
+                        )}
+                      </TableCell>
+                    )}
+                    {showSize && (
+                      <TableCell className="text-xs whitespace-normal tabular-nums">
+                        {size || '–'}
+                      </TableCell>
+                    )}
+                    {showShape && (
+                      <TableCell className="text-xs wrap-anywhere whitespace-normal">
+                        {shape || '–'}
+                      </TableCell>
+                    )}
                     <TableCell className="text-xs whitespace-normal">
                       {lifecycleDate ? (
                         <div className="space-y-0.5">
@@ -219,9 +268,7 @@ const ProjectsTable = ({
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="text-muted-foreground flex justify-end">
-                        <MoreHorizontal className="size-4" aria-hidden="true" />
-                      </div>
+                      <LibraryMenu item={{ kind: 'kit', data: project }} />
                     </TableCell>
                   </TableRow>
                 </React.Fragment>

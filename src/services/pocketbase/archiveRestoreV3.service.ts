@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { pb } from '@/lib/pocketbase';
 
 import {
@@ -28,15 +30,34 @@ export interface RestoreArchiveItemRequest {
   item: ArchiveItemV3;
 }
 
-export interface RestoreArchiveItemResponse {
-  outcome: 'created' | 'already_applied';
-  itemId: string;
-  targetRecordId: string;
-  scaffoldedParentCount: number;
-  assetOutcomes: Array<{
-    assetId: string;
-    outcome: 'created' | 'already_applied';
-  }>;
+const restoreOutcome = z.enum(['created', 'already_applied']);
+const restoreReceipt = z.object({
+  outcome: restoreOutcome,
+  itemId: z.string(),
+  targetRecordId: z.string().trim().min(1),
+  scaffoldedParentCount: z.int().min(0).max(2),
+  assetOutcomes: z.array(z.object({ assetId: z.string(), outcome: restoreOutcome })),
+});
+
+export type RestoreArchiveItemResponse = z.infer<typeof restoreReceipt>;
+
+export function parseRestoreItemResponse(
+  item: ArchiveItemV3,
+  value: unknown
+): RestoreArchiveItemResponse {
+  const receipt = restoreReceipt.safeParse(value);
+  if (
+    !receipt.success ||
+    receipt.data.itemId !== item.itemId ||
+    receipt.data.assetOutcomes.length !== item.assets.length ||
+    receipt.data.assetOutcomes.some((asset, index) => asset.assetId !== item.assets[index].assetId)
+  ) {
+    // As with a lost response, a TypeError stops the importer before the next write.
+    throw new TypeError(
+      'Restore stopped because the server did not confirm this item. Retry the same backup.'
+    );
+  }
+  return receipt.data;
 }
 
 export interface RestoreArchiveItemInput {
@@ -108,7 +129,7 @@ export const ArchiveRestoreV3Service = {
     }
   },
 
-  restoreItem(input: RestoreArchiveItemInput): Promise<RestoreArchiveItemResponse> {
+  async restoreItem(input: RestoreArchiveItemInput): Promise<RestoreArchiveItemResponse> {
     const formData = new FormData();
     formData.append('request', JSON.stringify(input.request));
     for (const descriptor of input.request.item.assets) {
@@ -120,11 +141,12 @@ export const ArchiveRestoreV3Service = {
         descriptor.originalFilename ?? descriptor.path.split('/').at(-1) ?? descriptor.assetId
       );
     }
-    return pb.send<RestoreArchiveItemResponse>('/api/archive/v3/restore-item', {
+    const response = await pb.send<unknown>('/api/archive/v3/restore-item', {
       method: 'POST',
       body: formData,
       signal: input.signal,
       requestKey: null,
     });
+    return parseRestoreItemResponse(input.request.item, response);
   },
 };

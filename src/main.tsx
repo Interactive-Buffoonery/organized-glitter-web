@@ -16,6 +16,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { requestAutomaticReload } from '@/utils/pwa/automaticReload';
 import { createRoot } from 'react-dom/client';
 import { StrictMode, lazy, Suspense, type ComponentType } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -34,7 +35,6 @@ import { initializeResourceErrorTracking } from './utils/error/resourceErrorTrac
 import App from './App';
 import './index.css';
 // Self-hosted fonts to avoid third-party font blockers
-import '@fontsource-variable/karla/index.css';
 import '@fontsource-variable/caveat/index.css';
 
 /**
@@ -138,7 +138,7 @@ if ('serviceWorker' in navigator) {
   let hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) {
-      window.location.reload();
+      requestAutomaticReload();
     }
     hadController = true;
   });

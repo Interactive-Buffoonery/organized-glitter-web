@@ -7,6 +7,7 @@ export interface ProgressNoteFormProps {
   composerInputRef?: Ref<HTMLTextAreaElement>;
   disabled?: boolean;
   /** Day the form starts on and resets to. Defaults to today in the user's timezone. */
+  openPhoto?: boolean;
   initialDate?: string;
   initialContent?: MarkdownString;
   editing?: boolean;

@@ -9,7 +9,7 @@ export interface ProjectsTableColumn {
 }
 
 export const PROJECTS_TABLE_COLUMNS: readonly ProjectsTableColumn[] = [
-  { id: 'thumbnail', label: 'Thumbnail', className: 'w-24' },
+  { id: 'thumbnail', label: 'Kit art', className: 'w-16' },
   { id: 'title', label: 'Kit', sortField: 'kit_name' },
   {
     id: 'status',
@@ -18,8 +18,9 @@ export const PROJECTS_TABLE_COLUMNS: readonly ProjectsTableColumn[] = [
     className: 'w-28',
     headerClassName: 'text-center',
   },
-  { id: 'company', label: 'Company', sortField: 'company', className: 'w-[19%]' },
-  { id: 'size-shape', label: 'Size · Shape', sortField: 'width', className: 'w-[16%]' },
-  { id: 'date', label: 'Latest', className: 'w-[16%]' },
-  { id: 'actions', label: '', className: 'w-8' },
+  { id: 'company', label: 'Company', sortField: 'company', className: 'w-[100px] xl:w-[15%]' },
+  { id: 'size', label: 'Size', sortField: 'width', className: 'w-[82px] xl:w-[12%]' },
+  { id: 'shape', label: 'Drill shape', className: 'w-[68px] whitespace-normal xl:w-[11%]' },
+  { id: 'date', label: 'Latest', className: 'w-24 xl:w-[14%]' },
+  { id: 'actions', label: '', className: 'w-14' },
 ] as const;

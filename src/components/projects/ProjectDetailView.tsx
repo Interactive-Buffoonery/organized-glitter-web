@@ -207,8 +207,15 @@ const ProjectDetailView = ({
     navigationState?.from === 'randomizer' && Boolean(navigationState?.randomizerState);
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
   const fromOverview = navigationState?.from === 'overview';
-  const hasReturnEntry = fromOverview || navigationState?.from === 'library';
-  const destination = isFromRandomizer ? 'Randomizer' : fromOverview ? 'Overview' : 'Library';
+  const fromSearch = navigationState?.from === 'search';
+  const hasReturnEntry = fromSearch || fromOverview || navigationState?.from === 'library';
+  const destination = isFromRandomizer
+    ? 'Randomizer'
+    : fromSearch
+      ? 'Search'
+      : fromOverview
+        ? 'Home'
+        : 'Library';
   const backLabel = (
     <span className="truncate max-[360px]:sr-only">
       <span className="max-[460px]:sr-only">Back to </span>
@@ -239,7 +246,7 @@ const ProjectDetailView = ({
   return (
     <div className="text-foreground">
       {/* Top bar: back link + edit + overflow */}
-      <div className="palette-sticky-row bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
+      <div className="palette-sticky-row detail-toolbar bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
         <div
           className={cn(
             'mx-auto flex items-center justify-between gap-4 py-3 max-[360px]:gap-1',

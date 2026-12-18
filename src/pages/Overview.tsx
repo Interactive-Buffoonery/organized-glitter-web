@@ -4,7 +4,8 @@ import { notify } from '@/lib/notifications';
 import { useMemo, useEffect, useState, useCallback, memo } from 'react';
 
 import { PinnedProjects } from '@/components/overview/PinnedProjects';
-import { HomeActions, useHomeActions } from '@/features/overview/useHomeActions';
+import { HomeActionsProvider } from '@/components/overview/HomeActionsProvider';
+import { useHomeActions } from '@/features/overview/useHomeActions';
 import { splitHomeItems } from '@/features/overview/homePins';
 import { OverviewActivityList } from '@/components/overview/OverviewActivityList';
 import { OverviewCraftTabs } from '@/components/overview/OverviewCraftTabs';
@@ -227,7 +228,7 @@ const Overview = () => {
 
           <div className="mt-5 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
             <div className="min-w-0">
-              <HomeActions.Provider value={actions}>
+              <HomeActionsProvider key={user?.id} actions={actions}>
                 {actions.failed && (
                   <button
                     type="button"
@@ -299,7 +300,7 @@ const Overview = () => {
                     />
                   )}
                 </section>
-              </HomeActions.Provider>
+              </HomeActionsProvider>
             </div>
 
             <OverviewRightRail

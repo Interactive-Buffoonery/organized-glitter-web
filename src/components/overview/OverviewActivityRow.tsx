@@ -1,6 +1,5 @@
 import './homeSwipe.css';
 import { cn } from '@/lib/utils';
-import { QuickLog } from '@/preview/QuickLog';
 import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { renderHomeRowActions, type LogMode } from './HomeRowActions';
 import { HomeActions } from '@/features/overview/useHomeActions';
@@ -37,7 +36,6 @@ export function OverviewActivityRow({
   const actions = useContext(HomeActions);
   const reveal = actions?.reveal;
   const revealed = reveal === item.key;
-  const [mode, setMode] = useState<LogMode | null>(null);
 
   const swipe = useHomeSwipe(
     !!actions && !order,
@@ -67,7 +65,7 @@ export function OverviewActivityRow({
 
   const openLog = (next: LogMode) => {
     actions?.setReveal(null);
-    setMode(next);
+    actions?.openLog(item, next);
   };
   const controls =
     actions &&
@@ -175,14 +173,6 @@ export function OverviewActivityRow({
         >
           {controls?.inline}
         </div>
-        {mode && (
-          <QuickLog
-            item={item}
-            openPhoto={mode === 'photo'}
-            close={() => setMode(null)}
-            restore={() => inlineMore.current?.focus({ preventScroll: true })}
-          />
-        )}
       </div>
     </li>
   );

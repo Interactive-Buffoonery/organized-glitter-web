@@ -21,7 +21,7 @@ export const blockStyles = {
     width: length,
     height: length,
     'object-fit': [/^(cover|contain)$/],
-    'aspect-ratio': [/^\d+\s*\/\s*\d+$/],
+    'aspect-ratio': [/^\d+(?:\s*\/\s*\d+)?$/],
   },
   div: { height: length, 'flex-basis': length },
 };

@@ -237,7 +237,7 @@
   & .has-paper-background-color {
     background-color: hsl(var(--paper-bg));
   }
-  & .has-link-color {
+  & .has-link-color a {
     color: hsl(var(--paper-link));
   }
   & .has-link-background-color {

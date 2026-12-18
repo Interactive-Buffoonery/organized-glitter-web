@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { browserSpecInventory } from '../e2e/ci/browser-inventory.mjs';
 
 const zeroSha = /^0+$/;
 
@@ -54,8 +55,26 @@ export function resolveComparison({
   throw new Error(`Unsupported CI event: ${eventName || '(missing)'}.`);
 }
 
-const isOrdinaryDocumentation = filePath =>
-  filePath.endsWith('.md') && (!filePath.includes('/') || filePath.startsWith('docs/'));
+const isBaseOnly = path =>
+  (path.endsWith('.md') &&
+    (!path.includes('/') || path.startsWith('docs/') || path.startsWith('e2e/'))) ||
+  (path.startsWith('src/') && !path.startsWith('src/e2e/') && /\.(test|spec)\.tsx?$/.test(path));
+
+const smokePaths = new Set([
+  ...browserSpecInventory.pr.map(file => `e2e/${file}`),
+  'scripts/managed-browser-inventory.json',
+]);
+
+const isAppShell = path =>
+  path === 'src/sw.ts' ||
+  path.startsWith('src/utils/pwa/') ||
+  path === 'src/hooks/usePWAInstall.ts' ||
+  path === 'src/content/not-found.json' ||
+  path === 'index.html' ||
+  path === 'public/_headers' ||
+  path === 'public/_redirects' ||
+  path === 'public/404.html' ||
+  path.startsWith('public/js/');
 
 const isSharedOrSensitive = filePath => {
   const lowerPath = filePath.toLowerCase();
@@ -104,7 +123,6 @@ const isBlogPath = path =>
 const isBrowserPath = filePath =>
   filePath.startsWith('src/') ||
   filePath.startsWith('public/') ||
-  filePath === 'index.html' ||
   /\.(css|html|svg|png|jpe?g|webp|woff2?)$/i.test(filePath);
 
 const readChangedPaths = (comparison, gitFn) =>
@@ -115,17 +133,22 @@ const readChangedPaths = (comparison, gitFn) =>
 export function devProfile(event, target, paths) {
   if (target !== 'dev' || !['pull_request', 'merge_group'].includes(event) || !paths.length)
     return 'full';
-  if (paths.some(isBlogPath)) return 'full';
   const queue = event === 'merge_group';
-  if (
-    paths.some(
-      path => !isBrowserPath(path) && !isOrdinaryDocumentation(path) && !isBackendPath(path)
-    )
-  )
-    return 'full';
-  if (paths.some(path => isBackendPath(path) || isSharedOrSensitive(path)))
-    return queue ? 'backend' : 'full';
-  return queue || paths.every(isOrdinaryDocumentation) ? 'checks' : 'smoke';
+  let smoke = false;
+  let backend = false;
+  for (const path of paths) {
+    if (isBlogPath(path) || isAppShell(path)) return 'full';
+    if (isBaseOnly(path)) continue;
+    if (smokePaths.has(path)) {
+      smoke = true;
+      continue;
+    }
+    if (!isBrowserPath(path) && !isBackendPath(path)) return 'full';
+    if (isBackendPath(path) || isSharedOrSensitive(path)) backend = true;
+    else if (!queue) smoke = true;
+  }
+  if (backend) return queue && !smoke ? 'backend' : 'full';
+  return smoke ? 'smoke' : 'checks';
 }
 
 export const resolveGitCommit = (ref, { fetchMissing = false, gitFn = git } = {}) => {

@@ -6,11 +6,23 @@ React Doctor findings are advisory. The scope job chooses additional checks.
 
 | Change                             | Dev PR        | Dev merge queue |
 | ---------------------------------- | ------------- | --------------- |
-| Ordinary documentation             | Base checks   | Base checks     |
+| Documentation or unit tests only   | Base checks   | Base checks     |
+| Managed smoke specs or inventory   | Browser smoke | Browser smoke   |
+| App shell or service worker        | Full suite    | Full suite      |
 | Ordinary web app                   | Browser smoke | Base checks     |
 | Backend or sensitive app paths     | Full suite    | Backend         |
 | Blog and shared blog entry points  | Full suite    | Full suite      |
 | CI, tooling, unknown or empty diff | Full suite    | Full suite      |
+
+Markdown at the root or under `docs/` and `e2e/` uses base checks, including
+PocketBase documentation. Colocated TypeScript unit tests under `src/` run
+in the unit shards. Other changed files still determine the extra checks.
+
+Changes to specs in `browserSpecInventory.pr` or to the managed test ID list
+require browser smoke on both commits. If the queue also needs backend
+validation, it runs the full suite. Fixtures, discovery rules and unlisted
+specs keep full validation. The full suite runs the managed smoke inventory.
+Run affected specs outside that inventory separately.
 
 The full suite includes backend validation, built app, browser smoke, protected
 files and blog browsers. Release PRs, main, manual runs and dev pushes without

@@ -12,15 +12,23 @@ export interface CraftVisibility {
   coloring: boolean;
 }
 
-export function readableCounts(counts: CraftCounts, show: CraftVisibility): string {
+export function readableCounts(
+  counts: CraftCounts,
+  show: CraftVisibility,
+  compact = false
+): string {
   const parts: string[] = [];
   if (show.diamond) {
-    parts.push(`${formatStatsNumber(counts.diamond)} ${countUnit(counts.diamond, 'painting')}`);
+    parts.push(
+      `${formatStatsNumber(counts.diamond)} ${countUnit(counts.diamond, compact ? 'painting' : 'diamond painting')}`
+    );
   }
   if (show.coloring) {
-    parts.push(`${formatStatsNumber(counts.coloring)} ${countUnit(counts.coloring, 'page')}`);
+    parts.push(
+      `${formatStatsNumber(counts.coloring)} ${countUnit(counts.coloring, compact ? 'page' : 'coloring page')}`
+    );
   }
-  return parts.join(' · ');
+  return parts.join(compact ? ' · ' : ', ');
 }
 
 export function completionAxisMax(values: readonly number[]): number {

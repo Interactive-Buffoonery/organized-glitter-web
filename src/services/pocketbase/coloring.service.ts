@@ -722,7 +722,7 @@ export class ColoringService {
             (page.expand?.mediums ?? []).map(medium => medium.name).join(', '),
           ]
             .filter(Boolean)
-            .join(' · '),
+            .join(', '),
           startedOn: normalizeDateOnlyValue(page.started_at) || null,
           completedOn: normalizeDateOnlyValue(page.completed_at),
           imageUrl: photo

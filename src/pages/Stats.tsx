@@ -271,7 +271,15 @@ function ByCraft({
   );
 }
 
-function LibraryDetails({ show, currentYear }: { show: CraftVisibility; currentYear: number }) {
+function LibraryDetails({
+  show,
+  currentYear,
+  collection,
+}: {
+  show: CraftVisibility;
+  currentYear: number;
+  collection: boolean;
+}) {
   const [diamondGroupKey, setDiamondGroupKey] = useState<DiamondGroupKey>('companies');
   const [coloringGroupKey, setColoringGroupKey] = useState<ColoringGroupKey>('mediums');
   const diamondSummary = useStatsSummary(currentYear, { enabled: show.diamond });
@@ -283,164 +291,188 @@ function LibraryDetails({ show, currentYear }: { show: CraftVisibility; currentY
   const kits = diamondSummary.data;
   const books = coloringSummary.data;
 
+  const library = (
+    <ByCraft
+      show={show}
+      diamond={
+        <>
+          <h3 className={SUBHEADING}>Diamond paintings</h3>
+          <QueryRegion query={diamondSummary} errorTitle="Diamond library did not load">
+            <StatsDatumList
+              rows={[
+                countRow('total', 'Total kits', kits?.metrics.totalKits),
+                countRow('stash', 'In stash', kits?.statusBreakdown.stash),
+                countRow(
+                  'kitted',
+                  <DefinitionTerm definition="Drills sorted and ready to start.">
+                    Kitted up
+                  </DefinitionTerm>,
+                  kits?.statusBreakdown.kitted
+                ),
+                countRow('progress', 'In progress', kits?.statusBreakdown.progress),
+                countRow('onhold', 'On hold', kits?.statusBreakdown.onhold),
+                countRow('completed', 'Completed', kits?.statusBreakdown.completed),
+                countRow('purchased', 'Purchased', kits?.statusBreakdown.purchased),
+                countRow('wishlist', 'Wishlist', kits?.statusBreakdown.wishlist),
+                countRow('archived', 'Archived', kits?.statusBreakdown.archived),
+                countRow('destashed', 'Destashed', kits?.statusBreakdown.destashed),
+              ]}
+            />
+          </QueryRegion>
+        </>
+      }
+      coloring={
+        <>
+          <h3 className={SUBHEADING}>Coloring</h3>
+          <QueryRegion query={coloringSummary} errorTitle="Coloring library did not load">
+            <StatsDatumList
+              rows={[
+                countRow('total', 'Total books', books?.metrics.totalBooks),
+                countRow('stash', 'In library', books?.bookStatusBreakdown.in_stash),
+                countRow('progress', 'In progress', books?.bookStatusBreakdown.in_progress),
+                countRow('completed', 'Completed', books?.bookStatusBreakdown.completed),
+                countRow('purchased', 'Purchased', books?.bookStatusBreakdown.purchased),
+                countRow('wishlist', 'Wishlist', books?.bookStatusBreakdown.wishlist),
+                countRow('archived', 'Archived', books?.bookStatusBreakdown.archived),
+                countRow('destashed', 'Destashed', books?.bookStatusBreakdown.destashed),
+                countRow('pages', 'Active pages', books?.metrics.activePages),
+              ]}
+            />
+          </QueryRegion>
+        </>
+      }
+    />
+  );
+  const averages = (
+    <ByCraft
+      show={show}
+      diamond={
+        <>
+          <h3 className={SUBHEADING}>Diamond paintings</h3>
+          <QueryRegion query={diamondTimes} errorTitle="Diamond averages did not load">
+            <StatsDatumList
+              rows={[
+                {
+                  key: 'stash',
+                  term: 'Time in stash',
+                  value: formatStatsDays(diamondTimes.data?.averageStashDwellDays),
+                },
+                {
+                  key: 'start',
+                  term: 'Purchase to start',
+                  value: formatStatsDays(diamondTimes.data?.averageTimeToStartDays),
+                },
+                {
+                  key: 'finish',
+                  term: 'Start to finish',
+                  value: formatStatsDays(diamondTimes.data?.averageCompletionDays),
+                },
+              ]}
+            />
+          </QueryRegion>
+        </>
+      }
+      coloring={
+        <>
+          <h3 className={SUBHEADING}>Coloring</h3>
+          <QueryRegion query={coloringTimes} errorTitle="Coloring averages did not load">
+            <StatsDatumList
+              rows={[
+                {
+                  key: 'dwell',
+                  term: 'Time before the first page',
+                  value: formatStatsDays(coloringTimes.data?.averageBookDwellDays),
+                },
+                {
+                  key: 'page',
+                  term: 'Time to finish a page',
+                  value: formatStatsDays(coloringTimes.data?.averagePageCompletionDays),
+                },
+              ]}
+            />
+          </QueryRegion>
+        </>
+      }
+    />
+  );
+  const breakdown = (
+    <ByCraft
+      show={show}
+      diamond={
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className={SUBHEADING}>Diamond paintings</h3>
+            <StatsSelect
+              label="Group Diamond paintings by"
+              value={diamondGroupKey}
+              options={DIAMOND_GROUP_OPTIONS}
+              onValueChange={setDiamondGroupKey}
+              className={GROUP_SELECT}
+            />
+          </div>
+          <QueryRegion
+            query={diamondCollection}
+            errorTitle="Diamond collection breakdown did not load"
+          >
+            <StatsRankList
+              craft="diamond"
+              group={diamondGroup(diamondCollection.data, diamondGroupKey)}
+            />
+          </QueryRegion>
+        </>
+      }
+      coloring={
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className={SUBHEADING}>Coloring</h3>
+            <StatsSelect
+              label="Group Coloring by"
+              value={coloringGroupKey}
+              options={COLORING_GROUP_OPTIONS}
+              onValueChange={setColoringGroupKey}
+              className={GROUP_SELECT}
+            />
+          </div>
+          <QueryRegion
+            query={coloringCollection}
+            errorTitle="Coloring collection breakdown did not load"
+          >
+            <StatsRankList
+              craft="coloring"
+              group={coloringGroup(coloringCollection.data, coloringGroupKey)}
+            />
+          </QueryRegion>
+        </>
+      }
+    />
+  );
+  if (collection)
+    return (
+      <>
+        {breakdown}
+        <div className={cn(SECTION_RULE, 'mt-6')}>{library}</div>
+        <div className={cn(SECTION_RULE, 'mt-6')}>
+          <h2 className={cn(HEADING, 'mb-4')}>All-time averages</h2>
+          {averages}
+        </div>
+        <CollectionYears show={show} year={currentYear} />
+      </>
+    );
   return (
     <div className="mt-6">
-      <StatsDisclosure title="Library now">
-        <ByCraft
-          show={show}
-          diamond={
-            <>
-              <h3 className={SUBHEADING}>Diamond paintings</h3>
-              <QueryRegion query={diamondSummary} errorTitle="Diamond library did not load">
-                <StatsDatumList
-                  rows={[
-                    countRow('total', 'Total kits', kits?.metrics.totalKits),
-                    countRow('stash', 'In stash', kits?.statusBreakdown.stash),
-                    countRow(
-                      'kitted',
-                      <DefinitionTerm definition="Drills sorted and ready to start.">
-                        Kitted up
-                      </DefinitionTerm>,
-                      kits?.statusBreakdown.kitted
-                    ),
-                    countRow('progress', 'In progress', kits?.statusBreakdown.progress),
-                    countRow('onhold', 'On hold', kits?.statusBreakdown.onhold),
-                    countRow('completed', 'Completed', kits?.statusBreakdown.completed),
-                    countRow('purchased', 'Purchased', kits?.statusBreakdown.purchased),
-                    countRow('wishlist', 'Wishlist', kits?.statusBreakdown.wishlist),
-                    countRow('archived', 'Archived', kits?.statusBreakdown.archived),
-                    countRow('destashed', 'Destashed', kits?.statusBreakdown.destashed),
-                  ]}
-                />
-              </QueryRegion>
-            </>
-          }
-          coloring={
-            <>
-              <h3 className={SUBHEADING}>Coloring</h3>
-              <QueryRegion query={coloringSummary} errorTitle="Coloring library did not load">
-                <StatsDatumList
-                  rows={[
-                    countRow('total', 'Total books', books?.metrics.totalBooks),
-                    countRow('stash', 'In library', books?.bookStatusBreakdown.in_stash),
-                    countRow('progress', 'In progress', books?.bookStatusBreakdown.in_progress),
-                    countRow('completed', 'Completed', books?.bookStatusBreakdown.completed),
-                    countRow('purchased', 'Purchased', books?.bookStatusBreakdown.purchased),
-                    countRow('wishlist', 'Wishlist', books?.bookStatusBreakdown.wishlist),
-                    countRow('archived', 'Archived', books?.bookStatusBreakdown.archived),
-                    countRow('destashed', 'Destashed', books?.bookStatusBreakdown.destashed),
-                    countRow('pages', 'Active pages', books?.metrics.activePages),
-                  ]}
-                />
-              </QueryRegion>
-            </>
-          }
-        />
-      </StatsDisclosure>
-      <StatsDisclosure title="All-time averages">
-        <ByCraft
-          show={show}
-          diamond={
-            <>
-              <h3 className={SUBHEADING}>Diamond paintings</h3>
-              <QueryRegion query={diamondTimes} errorTitle="Diamond averages did not load">
-                <StatsDatumList
-                  rows={[
-                    {
-                      key: 'stash',
-                      term: 'Received to start',
-                      value: formatStatsDays(diamondTimes.data?.averageStashDwellDays),
-                    },
-                    {
-                      key: 'start',
-                      term: 'Purchase to start',
-                      value: formatStatsDays(diamondTimes.data?.averageTimeToStartDays),
-                    },
-                    {
-                      key: 'finish',
-                      term: 'Start to finish',
-                      value: formatStatsDays(diamondTimes.data?.averageCompletionDays),
-                    },
-                  ]}
-                />
-              </QueryRegion>
-            </>
-          }
-          coloring={
-            <>
-              <h3 className={SUBHEADING}>Coloring</h3>
-              <QueryRegion query={coloringTimes} errorTitle="Coloring averages did not load">
-                <StatsDatumList
-                  rows={[
-                    {
-                      key: 'dwell',
-                      term: 'Book acquired to first page',
-                      value: formatStatsDays(coloringTimes.data?.averageBookDwellDays),
-                    },
-                    {
-                      key: 'page',
-                      term: 'Start to finish a page',
-                      value: formatStatsDays(coloringTimes.data?.averagePageCompletionDays),
-                    },
-                  ]}
-                />
-              </QueryRegion>
-            </>
-          }
-        />
-      </StatsDisclosure>
-      <StatsDisclosure title="Collection breakdown">
-        <ByCraft
-          show={show}
-          diamond={
-            <>
-              <div className="flex items-center justify-between gap-3">
-                <h3 className={SUBHEADING}>Diamond paintings</h3>
-                <StatsSelect
-                  label="Group Diamond paintings by"
-                  value={diamondGroupKey}
-                  options={DIAMOND_GROUP_OPTIONS}
-                  onValueChange={setDiamondGroupKey}
-                  className={GROUP_SELECT}
-                />
-              </div>
-              <QueryRegion
-                query={diamondCollection}
-                errorTitle="Diamond collection breakdown did not load"
-              >
-                <StatsRankList
-                  craft="diamond"
-                  group={diamondGroup(diamondCollection.data, diamondGroupKey)}
-                />
-              </QueryRegion>
-            </>
-          }
-          coloring={
-            <>
-              <div className="flex items-center justify-between gap-3">
-                <h3 className={SUBHEADING}>Coloring</h3>
-                <StatsSelect
-                  label="Group Coloring by"
-                  value={coloringGroupKey}
-                  options={COLORING_GROUP_OPTIONS}
-                  onValueChange={setColoringGroupKey}
-                  className={GROUP_SELECT}
-                />
-              </div>
-              <QueryRegion
-                query={coloringCollection}
-                errorTitle="Coloring collection breakdown did not load"
-              >
-                <StatsRankList
-                  craft="coloring"
-                  group={coloringGroup(coloringCollection.data, coloringGroupKey)}
-                />
-              </QueryRegion>
-            </>
-          }
-        />
-      </StatsDisclosure>
+      <StatsDisclosure title="Library now">{library}</StatsDisclosure>
+      <StatsDisclosure title="All-time averages">{averages}</StatsDisclosure>
+      <StatsDisclosure title="Collection breakdown">{breakdown}</StatsDisclosure>
     </div>
+  );
+}
+
+function CollectionYears({ show, year }: { show: CraftVisibility; year: number }) {
+  const yearly = useYearlyHistory(show, year, year);
+  return (
+    <section className={cn(SECTION_RULE, 'mt-6')}>
+      <YearlyTotals yearly={yearly} show={show} />
+    </section>
   );
 }
 
@@ -787,6 +819,7 @@ export default function Stats() {
   } = useEnabledVerticals(user?.id);
   const today = new Date();
   const currentYear = today.getFullYear();
+  const [view, setView] = useState<'Year' | 'Collection'>('Year');
   const [scope, setScope] = useState<CraftScope>('all');
   const visibleScope = getFallbackScope(scope, canUseDiamond, canUseColoring);
 
@@ -807,10 +840,25 @@ export default function Stats() {
   return (
     <MainLayout currentPage="Stats">
       <div className="container mx-auto max-w-[1040px] px-4 py-6 md:px-8">
-        <header className="mb-[26px] flex items-center justify-between gap-4 max-[760px]:mb-[18px] max-[575px]:flex-wrap max-[575px]:gap-3 min-[576px]:max-[640px]:gap-2">
-          <h1 className="text-foreground font-handwritten text-3xl leading-tight tracking-tight md:text-4xl">
-            Stats
-          </h1>
+        <header className="mb-[26px] flex flex-wrap items-center justify-between gap-4 max-[760px]:mb-[18px] max-[575px]:gap-3 min-[576px]:max-[640px]:gap-2">
+          <div className="flex items-center gap-6 max-[800px]:w-full max-[800px]:justify-between">
+            <h1 className="text-foreground font-handwritten text-3xl leading-tight tracking-tight md:text-4xl">
+              Stats
+            </h1>
+            <div role="group" aria-label="Stats view" className="flex gap-[18px]">
+              {(['Year', 'Collection'] as const).map(label => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={view === label}
+                  onClick={() => setView(label)}
+                  className="text-muted-foreground aria-pressed:text-link aria-pressed:border-primary min-h-11 border-b-2 border-transparent font-semibold"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           {verticalsLoading ? (
             <Skeleton className="h-11 w-full min-[576px]:w-[360px]" />
           ) : canUseDiamond || canUseColoring ? (
@@ -832,8 +880,12 @@ export default function Stats() {
           />
         ) : (
           <>
-            <CompletionHistory show={show} today={today} />
-            <LibraryDetails show={show} currentYear={currentYear} />
+            {view === 'Year' && <CompletionHistory show={show} today={today} />}
+            <LibraryDetails
+              collection={view === 'Collection'}
+              show={show}
+              currentYear={currentYear}
+            />
           </>
         )}
       </div>

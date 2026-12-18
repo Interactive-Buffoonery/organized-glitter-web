@@ -1,0 +1,25 @@
+html[data-glitter-signup] #mailpoet_form_1 .mailpoet_form_iframe {
+  color: var(--og-foreground) !important;
+}
+html[data-glitter-signup] #mailpoet_form_1 .mailpoet_form_iframe .mailpoet_text {
+  background: var(--og-card) !important;
+  color: var(--og-foreground) !important;
+  border-color: var(--og-foreground) !important;
+}
+html[data-glitter-signup] #mailpoet_form_1 .mailpoet_text::placeholder,
+html[data-glitter-signup] #mailpoet_form_1 .mailpoet_message *,
+html[data-glitter-signup] #mailpoet_form_1 .parsley-errors-list,
+html[data-glitter-signup] #mailpoet_form_1 .parsley-errors-list li {
+  color: var(--og-foreground) !important;
+}
+html[data-glitter-signup] #mailpoet_form_1 .mailpoet_form_iframe .mailpoet_submit {
+  background: var(--og-primary) !important;
+  border-color: var(--og-primary) !important;
+  color: var(--og-primary-foreground) !important;
+}
+html[data-glitter-signup] #mailpoet_form_1 .mailpoet_divider {
+  border-color: var(--og-foreground) !important;
+}
+html[data-glitter-signup] #mailpoet_form_1 .mailpoet_form_iframe :focus-visible {
+  outline-color: var(--og-primary) !important;
+}

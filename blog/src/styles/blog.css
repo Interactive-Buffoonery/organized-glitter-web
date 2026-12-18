@@ -120,7 +120,7 @@ html[data-palette] .subscribe-form {
 }
 
 /* MailPoet draws dark confirmation text on a transparent background. */
-html.dark[data-palette] .subscribe-form:has(iframe) {
+html.dark[data-palette] .subscribe-form:has(iframe:not([data-themed])) {
   background: color-mix(in srgb, hsl(var(--primary)) 18%, white);
 }
 
@@ -578,6 +578,10 @@ button:focus-visible {
   padding: 1.5rem;
   border-radius: 10px;
   background: hsl(240 42% 14% / 0.1);
+}
+
+.subscribe-form:has(iframe[data-themed]) {
+  background: hsl(var(--muted, var(--card)));
 }
 
 .subscribe-section iframe {

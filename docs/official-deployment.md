@@ -63,6 +63,15 @@ Analytics sanitizes URL and path properties at the SDK emission boundary,
 including session-entry and initial person properties. Authentication tokens,
 query strings, and fragments must not be sent to analytics.
 
+## Signup form colors
+
+For the official site, zip the [organized-glitter-signup](./snippets/organized-glitter-signup/)
+directory with its folder intact and activate it as a WordPress plugin.
+It adds a stylesheet and a listener to MailPoet iframe form 1. The listener
+accepts four color values from its parent at `https://organizedglitter.app`.
+MailPoet handles the email address and subscription as before. Deactivating the
+plugin restores the original form colors after a reload.
+
 ## Cutover gates
 
 A passing source PR does not prove a deployed site. Before switching the official

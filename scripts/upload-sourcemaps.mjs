@@ -14,16 +14,16 @@
  *    sensitive ships.
  *
  * Sourcemap upload is a diagnostics nice-to-have, NOT a release gate: if the
- * PostHog CLI fails (e.g. a missing POSTHOG_CLI_PROJECT_ID, network blip), this
+ * PostHog CLI fails (e.g. a missing HOG_PROJECT_ID, network blip), this
  * script logs the failure loudly, deletes the local maps anyway, and exits 0 so
  * the app still deploys. A failed upload must never take down the deploy.
  *
  * Required CI build secrets when uploads ARE wanted (the first two are
  * required TOGETHER; the token alone is not enough for the CLI to upload):
- *  - POSTHOG_CLI_TOKEN (or POSTHOG_CLI_API_KEY): a PostHog personal API key with
+ *  - HOG_PERSONAL_API_KEY: a PostHog personal API key with
  *    the `error_tracking:write` scope.
- *  - POSTHOG_CLI_PROJECT_ID (or POSTHOG_CLI_ENV_ID): the PostHog project/env id.
- *  - POSTHOG_CLI_HOST (optional): defaults to https://us.posthog.com.
+ *  - HOG_PROJECT_ID: the PostHog project/env id.
+ *  - HOG_HOST (optional): defaults to https://us.posthog.com.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -77,8 +77,8 @@ export const runSourcemapUpload = ({
     return 1;
   }
 
-  const hasToken = Boolean(env.POSTHOG_CLI_TOKEN || env.POSTHOG_CLI_API_KEY);
-  const hasProject = Boolean(env.POSTHOG_CLI_PROJECT_ID || env.POSTHOG_CLI_ENV_ID);
+  const hasToken = Boolean(env.HOG_PERSONAL_API_KEY);
+  const hasProject = Boolean(env.HOG_PROJECT_ID);
 
   if (!hasToken || !hasProject) {
     const deleted = deleteSourcemaps(distDir, fsApi);
@@ -88,22 +88,7 @@ export const runSourcemapUpload = ({
     return 0;
   }
 
-  const cliBin = path.join(projectRoot, 'node_modules', '.bin', 'posthog-cli');
-
-  /** Run a posthog-cli subcommand, throwing on non-zero exit. */
-  const run = args => {
-    logger.log(`[sourcemaps] posthog-cli ${args.join(' ')}`);
-    const result = spawnSyncFn(cliBin, args, {
-      stdio: 'inherit',
-      cwd: projectRoot,
-      timeout: 120_000,
-      killSignal: 'SIGKILL',
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) {
-      throw new Error(`posthog-cli ${args[0]} exited ${result.status}`);
-    }
-  };
+  const cliBin = path.join(projectRoot, 'node_modules', '.bin', 'hog');
 
   try {
     const releaseVersion = resolveReleaseVersion(env);
@@ -115,24 +100,33 @@ export const runSourcemapUpload = ({
     }
 
     // Preserve release-bound symbol sets instead of the CLI's event-mode default.
-    const releaseArgs = [
+    const args = [
+      'error-tracking',
+      'process',
+      distDir,
+      '--kind',
+      'js',
       '--release-mode',
       'symbol-set',
       '--release-name',
       releaseName,
       '--release-version',
       releaseVersion,
-    ];
-    run(['sourcemap', 'inject', '--directory', distDir, ...releaseArgs]);
-    run([
-      'sourcemap',
-      'upload',
-      '--directory',
-      distDir,
-      ...releaseArgs,
-      // Remove .map files after a successful upload so they never ship in dist.
       '--delete-after',
-    ]);
+      '--no-telemetry',
+    ];
+    logger.log(`[sourcemaps] hog ${args.join(' ')}`);
+    const result = spawnSyncFn(cliBin, args, {
+      env,
+      stdio: 'inherit',
+      cwd: projectRoot,
+      timeout: 120_000,
+      killSignal: 'SIGKILL',
+    });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      throw new Error(`hog error-tracking process exited ${result.status}`);
+    }
     logger.log(`[sourcemaps] Uploaded sourcemaps for release ${releaseName}@${releaseVersion}.`);
   } catch (err) {
     // Sourcemap upload is a diagnostics nice-to-have, not a release gate. Log

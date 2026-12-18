@@ -66,8 +66,7 @@ export const qaEnvironment = env => {
   delete environment.E2E_DELETION_ADMIN_PASSWORD;
   return {
     ...environment,
-    POSTHOG_CLI_TOKEN: '',
-    POSTHOG_CLI_API_KEY: '',
+    HOG_PERSONAL_API_KEY: '',
     RESEND_API_KEY: '',
   };
 };

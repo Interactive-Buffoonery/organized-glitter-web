@@ -455,15 +455,16 @@ The uploader:
   ship from `dist`
 - treats upload failure as non-fatal diagnostics and allows the app deploy to continue
 
-Required optional secrets for uploads:
+Set these variables on the build host before deploying the [hog migration](https://posthog.com/docs/cli/migrating).
+Reuse the existing key and project ID under the new names. A local login alone never enables uploads.
 
-- `POSTHOG_CLI_TOKEN` or `POSTHOG_CLI_API_KEY`
-- `POSTHOG_CLI_PROJECT_ID` or `POSTHOG_CLI_ENV_ID`
-- `POSTHOG_CLI_HOST`, optional, defaults to the PostHog CLI host
+- `HOG_PERSONAL_API_KEY` with `error_tracking:write` for the target project
+- `HOG_PROJECT_ID`
+- `HOG_HOST` (optional, defaults to `https://us.posthog.com`)
 
 ## SDK maintenance
 
-Keep `posthog-js`, `@posthog/react`, and `@posthog/cli` current together. The
+Keep `posthog-js`, `@posthog/react`, and `hog` current together. The
 first two are the browser runtime and React integration; the CLI is used only
 for production source-map uploads. Routine upgrades must preserve the privacy
 configuration above and the existing first-party `/glimmer` proxy.
@@ -474,19 +475,17 @@ performance, rageclick, product tours, conversations, and web experiments. Reche
 options against the upgraded browser SDK defaults so new automatic collection
 does not bypass the app's explicit instrumentation and consent behavior.
 
-Before deploying a CLI upgrade, run the installed binary's help commands and
-confirm the uploader's contract is still supported:
+Before deploying a CLI upgrade, check the JavaScript symbol sets on a fresh Vite
+build. Run this in a disposable checkout because the dry run leaves maps in
+`dist`. The last command strips them without uploading.
 
 ```bash
-pnpm exec posthog-cli sourcemap inject --help
-pnpm exec posthog-cli sourcemap upload --help
+VITE_POCKETBASE_URL=http://127.0.0.1:8090 VITE_APP_VERSION=local-build pnpm exec vite build
+pnpm exec hog error-tracking process dist --kind js --release-mode symbol-set --release-name organized-glitter --release-version local-build --delete-after --dry-run
+HOG_PERSONAL_API_KEY='' node scripts/upload-sourcemaps.mjs
 ```
 
-The test suite executes the installed CLI's help commands and asserts the
-required flags, so incompatible CLI upgrades fail CI. The uploader requires
-`sourcemap inject --directory` and `sourcemap upload --directory --release-name
---release-version --delete-after`. After a
-credentials-present production build, confirm the matching symbol set appears
+After a credentials-present production build, confirm the matching symbol set appears
 in PostHog and inspect a deployed JavaScript bundle for its injected
 `//# chunkId=...` marker. The upload remains non-fatal so diagnostics cannot
 block an application deployment.

@@ -1,9 +1,10 @@
 import React from 'react';
+import { Scissors, X } from 'lucide-react';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
-import { Scissors, X } from 'lucide-react';
+import { formatFileSize } from '@/utils/image/imageCompression';
 
 interface CompressionProgress {
   percentage: number;
@@ -185,7 +186,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {/* Image File Info */}
       {imageFile && !isCompressing && (
         <p className="text-muted-foreground mt-2 text-xs">
-          Selected: {imageFile.name} ({Math.round((imageFile.size / (1024 * 1024)) * 100) / 100}MB)
+          Selected: {imageFile.name} ({formatFileSize(imageFile.size)})
         </p>
       )}
 

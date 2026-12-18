@@ -152,6 +152,23 @@ describe('Stats year view', () => {
     expect(rows[1].textContent).toMatch(/Iris.*Botanicum · Colored pencil.*Oct 22.*Same day/);
   });
 
+  it('keeps each craft grouping when returning to Collection', async () => {
+    const user = userEvent.setup();
+    renderStats();
+    const collection = screen.getByRole('button', { name: 'Collection' });
+    const diamond = () => screen.getByLabelText('Group Diamond paintings by');
+    const coloring = () => screen.getByLabelText('Group Coloring by');
+
+    await user.click(collection);
+    await user.selectOptions(diamond(), 'tags');
+    await user.selectOptions(coloring(), 'illustrators');
+    await user.click(screen.getByRole('button', { name: 'Year' }));
+    await user.click(collection);
+
+    expect(diamond()).toHaveValue('tags');
+    expect(coloring()).toHaveValue('illustrators');
+  });
+
   it('shows the finishes for a month chosen in the chart', async () => {
     const user = userEvent.setup();
     renderStats();

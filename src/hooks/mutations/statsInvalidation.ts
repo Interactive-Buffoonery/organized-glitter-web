@@ -10,6 +10,7 @@ const diamondProjections = new Set([
   'summary',
   'completionsByMonth',
   'completedKitsInMonth',
+  'kitReport',
   'completionsYearly',
   'completionTimes',
   'collection',

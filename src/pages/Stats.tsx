@@ -1,3 +1,6 @@
+import { KitReportView } from '@/components/stats/KitReportView';
+import { betaFeature } from '@/lib/releaseFeatures';
+import type { KitReport } from '@/utils/kitReports';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import {
@@ -271,17 +274,24 @@ function ByCraft({
   );
 }
 
+function useLibraryGroups() {
+  const [diamondGroupKey, setDiamondGroupKey] = useState<DiamondGroupKey>('companies');
+  const [coloringGroupKey, setColoringGroupKey] = useState<ColoringGroupKey>('mediums');
+  return { diamondGroupKey, setDiamondGroupKey, coloringGroupKey, setColoringGroupKey };
+}
+
 function LibraryDetails({
   show,
   currentYear,
   collection,
+  groups,
 }: {
   show: CraftVisibility;
   currentYear: number;
   collection: boolean;
+  groups: ReturnType<typeof useLibraryGroups>;
 }) {
-  const [diamondGroupKey, setDiamondGroupKey] = useState<DiamondGroupKey>('companies');
-  const [coloringGroupKey, setColoringGroupKey] = useState<ColoringGroupKey>('mediums');
+  const { diamondGroupKey, setDiamondGroupKey, coloringGroupKey, setColoringGroupKey } = groups;
   const diamondSummary = useStatsSummary(currentYear, { enabled: show.diamond });
   const coloringSummary = useColoringStatsSummary(currentYear, { enabled: show.coloring });
   const diamondTimes = useCompletionTimeStats({ enabled: show.diamond });
@@ -726,7 +736,15 @@ function MonthDetails({
   );
 }
 
-function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date }) {
+function CompletionHistory({
+  show,
+  today,
+  children,
+}: {
+  show: CraftVisibility;
+  today: Date;
+  children: ReactNode;
+}) {
   const currentYear = today.getFullYear();
   const [period, setPeriod] = useState<Period>(currentYear);
   const [chosenMonth, setChosenMonth] = useState<number | null>(null);
@@ -752,24 +770,57 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
 
   const byYear = <YearlyTotals yearly={yearly} show={show} />;
 
-  return (
-    <>
-      <div className="mb-[18px] flex items-center justify-between gap-3 max-[575px]:mb-2.5">
+  const reports: ('Completed' | KitReport)[] = ['Completed'];
+  if (show.diamond && betaFeature('og-kit-details')) reports.push('Spending');
+  if (show.diamond && betaFeature('og-kit-time')) reports.push('Time logged');
+  const [selected, setReport] = useState<KitReport | 'Completed'>('Completed');
+  const report = reports.includes(selected) ? selected : 'Completed';
+  if (report !== selected) setReport(report);
+  const restoreFocus = useRef(false);
+  const header = (extraYears: number[]) => (
+    <div className="mb-[18px] flex items-center justify-between gap-3 max-[575px]:mb-2.5">
+      {reports.length === 1 ? (
         <h2 className={HEADING}>Completed</h2>
+      ) : (
         <StatsSelect
-          ref={periodSelect}
-          label="Completion period"
-          value={String(period)}
-          options={[
-            ...yearly.periodYears.map(entryYear => ({
+          label="Stats report"
+          className={cn(HEADING, 'pl-0 text-left')}
+          value={report}
+          options={reports.map(value => ({ label: value, value }))}
+          ref={element => {
+            if (element && restoreFocus.current) {
+              element.focus({ preventScroll: true });
+              restoreFocus.current = false;
+            }
+          }}
+          onValueChange={value => {
+            restoreFocus.current = true;
+            setReport(value);
+          }}
+        />
+      )}
+      <StatsSelect
+        ref={periodSelect}
+        label={report === 'Completed' ? 'Completion period' : 'Report period'}
+        value={String(period)}
+        options={[
+          ...Array.from(new Set([...yearly.periodYears, ...extraYears]))
+            .sort((a, b) => b - a)
+            .map(entryYear => ({
               value: String(entryYear),
               label: String(entryYear),
             })),
-            { value: 'all', label: 'All time' },
-          ]}
-          onValueChange={value => changePeriod(value === 'all' ? 'all' : Number(value))}
-        />
-      </div>
+          { value: 'all', label: 'All time' },
+        ]}
+        onValueChange={value => changePeriod(value === 'all' ? 'all' : Number(value))}
+      />
+    </div>
+  );
+  if (report !== 'Completed')
+    return <KitReportView key={report} report={report} period={period} header={header} />;
+  return (
+    <>
+      {header([])}
       {!chart.isError && (
         <StatsLegend counts={chart.totals} show={show} isLoading={chart.isLoading} />
       )}
@@ -805,6 +856,7 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
       ) : (
         <section className={SECTION_RULE}>{byYear}</section>
       )}
+      {children}
     </>
   );
 }
@@ -819,6 +871,7 @@ export default function Stats() {
   } = useEnabledVerticals(user?.id);
   const today = new Date();
   const currentYear = today.getFullYear();
+  const groups = useLibraryGroups();
   const [view, setView] = useState<'Year' | 'Collection'>('Year');
   const [scope, setScope] = useState<CraftScope>('all');
   const visibleScope = getFallbackScope(scope, canUseDiamond, canUseColoring);
@@ -837,6 +890,14 @@ export default function Stats() {
       canUseColoring &&
       (visibleScope === 'all' || visibleScope === 'coloring'),
   };
+  const library = (
+    <LibraryDetails
+      groups={groups}
+      collection={view === 'Collection'}
+      show={show}
+      currentYear={currentYear}
+    />
+  );
   return (
     <MainLayout currentPage="Stats">
       <div className="container mx-auto max-w-[1040px] px-4 py-6 md:px-8">
@@ -878,15 +939,12 @@ export default function Stats() {
             title="No craft verticals are enabled"
             description="Enable diamond painting or coloring in settings to see stats here."
           />
+        ) : view === 'Year' ? (
+          <CompletionHistory show={show} today={today}>
+            {library}
+          </CompletionHistory>
         ) : (
-          <>
-            {view === 'Year' && <CompletionHistory show={show} today={today} />}
-            <LibraryDetails
-              collection={view === 'Collection'}
-              show={show}
-              currentYear={currentYear}
-            />
-          </>
+          library
         )}
       </div>
     </MainLayout>

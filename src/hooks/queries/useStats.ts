@@ -1,3 +1,6 @@
+import { useUserTimezone } from '@/hooks/useUserTimezone';
+import { loadKitReport } from '@/services/pocketbase/kitReports.service';
+import type { KitReport } from '@/utils/kitReports';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { projectsService } from '@/services/pocketbase/projects.service';
@@ -161,5 +164,21 @@ export function useCompletedPagesInMonth(
     queryFn: () => ColoringService.getCompletedPagesInMonth(userId!, year, month),
     enabled: !!userId && (options.enabled ?? true),
     ...queryFreshness('interactive'),
+  });
+}
+
+export function useKitReport(report: KitReport) {
+  const { user } = useAuth();
+  const zone = useUserTimezone();
+  const userId = user?.id;
+  return useQuery({
+    queryKey: queryKeys.stats.kitReport(userId || 'anonymous', report, zone),
+    queryFn: ({ signal }) => {
+      if (!userId) throw new Error('No report selected');
+      return loadKitReport(report, userId, zone, signal);
+    },
+    enabled: !!userId,
+    ...queryFreshness('activity'),
+    refetchOnMount: 'always',
   });
 }

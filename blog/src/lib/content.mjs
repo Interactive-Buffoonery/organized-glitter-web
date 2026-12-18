@@ -84,10 +84,17 @@ export function sanitizePostHtml(html, { sourceOrigin, postLinks }) {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
       a: ['href', 'title'],
+      h2: ['id'],
+      h3: ['id'],
+      h4: ['id'],
+      figure: ['class'],
       img: ['src', 'alt', 'width', 'height', 'loading'],
       th: ['scope', 'colspan', 'rowspan'],
       td: ['colspan', 'rowspan'],
       ol: ['start'],
+    },
+    allowedClasses: {
+      figure: ['aligncenter', 'wp-block-gallery'],
     },
     allowedSchemes: ['https', 'http', 'mailto', 'tel'],
     transformTags: {

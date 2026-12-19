@@ -1,4 +1,5 @@
 import type PocketBase from 'pocketbase';
+import { withSignInTimeout } from './signInTimeout';
 import type { OAuthProvider } from './types';
 
 const origin = 'https://data.organizedglitter.app';
@@ -47,8 +48,15 @@ export async function signInOnIPhone(
   sheet: AuthenticationSheet
 ) {
   const users = client.collection('users');
-  const methods = await users.listAuthMethods();
-  const info = methods.oauth2.providers.find(entry => entry.name === provider);
+  const methods = await withSignInTimeout(signal =>
+    users.listAuthMethods({ signal, requestKey: null })
+  );
+  const providers = methods.oauth2?.providers;
+  const info = Array.isArray(providers)
+    ? providers.find(
+        entry => typeof entry?.name === 'string' && entry.name.toLowerCase() === provider
+      )
+    : undefined;
   if (
     (provider !== 'discord' && provider !== 'google') ||
     !info?.state ||
@@ -61,7 +69,11 @@ export async function signInOnIPhone(
   const url = new URL(info.authURL);
   url.searchParams.set('state', info.state);
   url.searchParams.set('redirect_uri', redirect);
-  const callback = await sheet.postMessage(url.href);
+  const callback = await withSignInTimeout(
+    () => sheet.postMessage(url.href),
+    5 * 60_000,
+    'Sign-in timed out'
+  );
   if (!callback) throw new Error('Sign-in cancelled');
   return users.authWithOAuth2Code(
     provider,

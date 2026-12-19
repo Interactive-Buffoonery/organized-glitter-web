@@ -2,6 +2,7 @@ import PocketBase, { BaseAuthStore, ClientResponseError } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
 import type { PocketBaseUser } from '@/contexts/AuthContext';
 import type { AuthResult, OAuthProvider } from './types';
+import { withSignInTimeout } from './signInTimeout';
 import { iphoneSheet, signInOnIPhone } from './iphoneOAuth';
 import { appleSignInMessage, appleSignInPaused } from './appleSignIn';
 import { authLogger } from './shared';
@@ -10,11 +11,9 @@ import { captureSessionIdentity, isCurrentSessionIdentity } from './sessionIdent
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 
-const OAUTH_PROVIDERS: readonly OAuthProvider[] = iphoneSheet()
-  ? ['discord', 'google']
-  : appleSignInPaused
-    ? ['google', 'discord', 'apple']
-    : ['apple', 'google', 'discord'];
+const OAUTH_PROVIDERS: readonly OAuthProvider[] = appleSignInPaused
+  ? ['google', 'discord', 'apple']
+  : ['apple', 'google', 'discord'];
 
 export const OAUTH_PROVIDER_LABELS: Record<OAuthProvider, string> = {
   apple: 'Apple',
@@ -95,33 +94,20 @@ function accountStillMatches(proof: FreshSignInMethodProof): boolean {
   return pb.authStore.record?.id === proof.userId && pb.authStore.token === proof.authToken;
 }
 
-async function withSignInMethodLookupTimeout<T>(
-  lookup: (signal: AbortSignal) => Promise<T>
-): Promise<T> {
-  const controller = new AbortController();
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    lookup(controller.signal),
-    new Promise<never>((_resolve, reject) => {
-      timeout = setTimeout(() => {
-        controller.abort();
-        reject(new Error('Sign-in method lookup timed out'));
-      }, 15_000);
-    }),
-  ]).finally(() => clearTimeout(timeout));
-}
-
 async function fetchConfiguredOAuthProviders(signal: AbortSignal): Promise<OAuthProvider[]> {
   const methods = await pb.collection('users').listAuthMethods({ signal, requestKey: null });
   return normalizeOAuthProviders(methods);
 }
 
 export function listConfiguredOAuthProviders(): Promise<OAuthProvider[]> {
-  return withSignInMethodLookupTimeout(fetchConfiguredOAuthProviders);
+  return withSignInTimeout(fetchConfiguredOAuthProviders).then(providers => {
+    if (!iphoneSheet()) return providers;
+    return (['discord', 'google'] as const).filter(provider => providers.includes(provider));
+  });
 }
 
 export async function listAccountSignInMethods(userId: string): Promise<AccountSignInMethod[]> {
-  const [configuredProviders, externalAuths] = await withSignInMethodLookupTimeout(signal =>
+  const [configuredProviders, externalAuths] = await withSignInTimeout(signal =>
     Promise.all([
       fetchConfiguredOAuthProviders(signal),
       pb.collection('users').listExternalAuths(userId, { signal, requestKey: null }),
@@ -220,7 +206,7 @@ export async function authenticateWithOAuth2(
 
     // Keep this call before the first await. PocketBase opens its popup synchronously,
     // which preserves Safari's click gesture.
-    const sheet = action === 'sign in' && iphoneSheet();
+    const sheet = action === 'sign in' && !proof && provider !== 'apple' && iphoneSheet();
     const authPromise = sheet
       ? signInOnIPhone(client, provider, sheet)
       : client.collection('users').authWithOAuth2({

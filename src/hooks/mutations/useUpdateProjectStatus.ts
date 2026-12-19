@@ -52,10 +52,7 @@ export const useUpdateProjectStatus = () => {
 
       return { previousProject };
     },
-    onSuccess: data => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(data.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
-
+    onSuccess: () => {
       invalidateStatsQueries(queryClient, 'diamond');
     },
     onError: (error, variables, context) => {
@@ -73,11 +70,9 @@ export const useUpdateProjectStatus = () => {
       });
     },
     onSettled: (_data, _error, variables) => {
-      queryClient.invalidateQueries({
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
+      return queryClient.invalidateQueries({
         queryKey: queryKeys.projects.detail(variables.projectId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.projects.lists(),
       });
     },
     retry: false,

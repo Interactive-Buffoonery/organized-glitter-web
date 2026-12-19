@@ -314,10 +314,7 @@ export const useArchiveProjectMutation = () => {
           oldData => patchProjectInLists(oldData, projectId, { status: PROJECT_STATUS.ARCHIVED })
         );
 
-        queryClient.setQueryData(queryKeys.projects.detail(projectId), (oldData: unknown) => {
-          if (!oldData || typeof oldData !== 'object') return oldData;
-          return { ...(oldData as Record<string, unknown>), status: PROJECT_STATUS.ARCHIVED };
-        });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(projectId) });
 
         // Optimistic patch above keeps the UI snappy, but dashboard lists
         // scoped by status (e.g. ?status=progress) would otherwise hold a

@@ -269,9 +269,15 @@ export function useBulkPhotoImport() {
     try {
       const result = await importBulkPhotos(rows, library);
       transition({ type: 'result', id: readyAnalysisId, result });
+      const coverProjectIds = new Set<string>();
+      for (const row of rows) {
+        if (row.targetType === 'project-cover' && row.targetId && isImportableBulkRow(row)) {
+          coverProjectIds.add(row.targetId);
+        }
+      }
       await refreshImportExportQueriesBestEffort(
         () =>
-          invalidateImportExportQueries(queryClient, [], {
+          invalidateImportExportQueries(queryClient, [...coverProjectIds], {
             exceptionSource: 'bulk_photo_import',
           }),
         'bulk_photo_import'

@@ -31,6 +31,7 @@
  */
 
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
+import { getErrorMessage } from '@/services/errors';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useState } from 'react';
 import { usePostHog } from '@posthog/react';
@@ -144,6 +145,7 @@ const ProjectDetail = () => {
           projectId,
           nextStatus: newStatus,
           currentStatus: project.status,
+          expectedRevision: project.revision ?? 0,
         });
         runPostWriteEffect(logger, 'Project status analytics failed after save', () => {
           posthog.capture(AnalyticsEvent.PROJECT_STATUS_CHANGED, {
@@ -161,7 +163,7 @@ const ProjectDetail = () => {
         notify({
           kind: 'error',
           title: 'Failed to update project status',
-          description: error instanceof Error ? error.message : 'Please try again.',
+          description: getErrorMessage(error),
         });
         return false;
       }

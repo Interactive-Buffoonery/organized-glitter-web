@@ -939,8 +939,8 @@ test('Library action menus open without navigating away from a desktop row', asy
   }
 });
 
-test('kit detail preserves a completion saved in another session', async ({ page }) => {
-  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Kit status conflict' });
+async function createStatusKit(title: string) {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Kit status' });
   const email = process.env.E2E_TEST_EMAIL;
   const password = process.env.E2E_TEST_PASSWORD;
   if (!email || !password) throw new Error('Missing local E2E credentials.');
@@ -949,11 +949,16 @@ test('kit detail preserves a completion saved in another session', async ({ page
   const projects = pb.collection('projects');
   const project = await projects.create({
     user: user.id,
-    title: 'Concurrent completion',
+    title,
     status: 'stash',
     kit_category: 'full',
     drill_shape: 'square',
   });
+  return { projects, project };
+}
+
+test('kit detail preserves a completion saved in another session', async ({ page }) => {
+  const { projects, project } = await createStatusKit('Concurrent completion');
   try {
     await page.goto(`/projects/${project.id}`);
     const status = page.getByRole('button', { name: 'Kit status: In Stash' });
@@ -965,6 +970,26 @@ test('kit detail preserves a completion saved in another session', async ({ page
     await expect(page.getByText('This project changed elsewhere.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Kit status: Completed' })).toBeVisible();
     expect((await projects.getOne(project.id)).status).toBe('completed');
+  } finally {
+    await projects.delete(project.id);
+  }
+});
+
+test('kit detail allows a status change after archiving and reopening', async ({ page }) => {
+  const { projects, project } = await createStatusKit('Reopened status kit');
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('dashboard-view-type', 'grid'));
+    await page.goto(`/projects/${project.id}`);
+    await page.getByRole('button', { name: 'More project actions' }).click();
+    await page.getByRole('menuitem', { name: 'Archive project' }).click();
+    await page.getByRole('checkbox', { name: 'Archived kits' }).check();
+    await page.getByRole('textbox', { name: 'Search projects' }).fill('Reopened status kit');
+    await page.getByRole('button', { name: /Open project Reopened status kit/ }).click();
+    await page.getByRole('button', { name: 'Kit status: Archived' }).click();
+    await page.getByRole('button', { name: 'On Hold', exact: true }).click();
+    await expect(page.getByText('Kit status changed to On Hold')).toBeVisible();
+    expect((await projects.getOne(project.id)).status).toBe('onhold');
   } finally {
     await projects.delete(project.id);
   }

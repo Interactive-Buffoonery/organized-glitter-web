@@ -27,15 +27,17 @@ export async function refreshImportExportQueriesBestEffort(
 
 export async function invalidateImportExportQueries(
   queryClient: QueryClient,
-  createdProjectIds: string[] = [],
+  affectedProjectIds: string[] = [],
   options: ImportExportInvalidationOptions = {}
 ): Promise<void> {
   const results = await Promise.allSettled([
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.colorReferences.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() }),
-    ...createdProjectIds.map(projectId =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(projectId) })
-    ),
+    ...affectedProjectIds.map(projectId => {
+      const queryKey = queryKeys.projects.detail(projectId);
+      queryClient.removeQueries({ queryKey, exact: true, type: 'inactive' });
+      return queryClient.invalidateQueries({ queryKey });
+    }),
     queryClient.invalidateQueries({ queryKey: queryKeys.progressNotes.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.tags.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.tags.stats() }),

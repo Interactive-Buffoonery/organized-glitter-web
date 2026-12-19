@@ -2,6 +2,7 @@ import PocketBase, { BaseAuthStore, ClientResponseError } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
 import type { PocketBaseUser } from '@/contexts/AuthContext';
 import type { AuthResult, OAuthProvider } from './types';
+import { iphoneSheet, signInOnIPhone } from './iphoneOAuth';
 import { appleSignInMessage, appleSignInPaused } from './appleSignIn';
 import { authLogger } from './shared';
 import { getStructuredErrorReason } from '@/utils/error/structuredErrorReason';
@@ -9,9 +10,11 @@ import { captureSessionIdentity, isCurrentSessionIdentity } from './sessionIdent
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 
-const OAUTH_PROVIDERS: readonly OAuthProvider[] = appleSignInPaused
-  ? ['google', 'discord', 'apple']
-  : ['apple', 'google', 'discord'];
+const OAUTH_PROVIDERS: readonly OAuthProvider[] = iphoneSheet()
+  ? ['discord', 'google']
+  : appleSignInPaused
+    ? ['google', 'discord', 'apple']
+    : ['apple', 'google', 'discord'];
 
 export const OAUTH_PROVIDER_LABELS: Record<OAuthProvider, string> = {
   apple: 'Apple',
@@ -217,10 +220,13 @@ export async function authenticateWithOAuth2(
 
     // Keep this call before the first await. PocketBase opens its popup synchronously,
     // which preserves Safari's click gesture.
-    const authPromise = client.collection('users').authWithOAuth2({
-      provider,
-      ...(proof ? { createData: { og_step_up_proof: proof.value } } : {}),
-    });
+    const sheet = action === 'sign in' && iphoneSheet();
+    const authPromise = sheet
+      ? signInOnIPhone(client, provider, sheet)
+      : client.collection('users').authWithOAuth2({
+          provider,
+          ...(proof ? { createData: { og_step_up_proof: proof.value } } : {}),
+        });
     const authData = await authPromise;
 
     if (expectedUserId && authData.record.id !== expectedUserId) {

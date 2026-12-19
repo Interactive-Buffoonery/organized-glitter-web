@@ -3,8 +3,9 @@ import { ChevronLeft, Mail } from 'lucide-react';
 import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { extractAuthRedirectState } from '@/utils/auth/redirects';
 
-// The private development server only accepts provisioned email accounts.
+import { iphoneSheet } from '@/services/auth/iphoneOAuth';
 const inviteOnly = import.meta.env.VITE_APP_VERSION === 'capacitor-dev';
+const emailOnly = inviteOnly && !iphoneSheet();
 
 export function EntryShell({
   back,
@@ -54,7 +55,11 @@ export function AccountEntry({
         <h1 className="sr-only">Organized Glitter</h1>
         <div className="entry-actions">
           {inviteOnly ? (
-            <button type="button" className="entry-primary" onClick={() => go('/login', 'email')}>
+            <button
+              type="button"
+              className="entry-primary"
+              onClick={() => go('/login', emailOnly ? 'email' : 'methods')}
+            >
               Sign in
             </button>
           ) : (
@@ -74,9 +79,9 @@ export function AccountEntry({
         </div>
       </main>
     );
-  if (inviteOnly || step === 'email')
+  if (emailOnly || step === 'email')
     return (
-      <EntryShell back={() => go(location.pathname, inviteOnly ? 'welcome' : 'methods')}>
+      <EntryShell back={() => go(location.pathname, emailOnly ? 'welcome' : 'methods')}>
         <h1>{register ? 'Create account with email' : 'Sign in with email'}</h1>
         {!register && state?.sessionExpired && (
           <p role="status">Your session expired. Sign in again to continue.</p>
@@ -102,16 +107,18 @@ export function AccountEntry({
       >
         <Mail size={21} /> Continue with email
       </button>
-      <p>
-        {register ? 'Already have an account?' : 'New to Organized Glitter?'}{' '}
-        <Link
-          replace
-          to={register ? '/login' : '/register'}
-          state={{ ...state, entryStep: 'methods' }}
-        >
-          {register ? 'Sign in' : 'Create account'}
-        </Link>
-      </p>
+      {!inviteOnly && (
+        <p>
+          {register ? 'Already have an account?' : 'New to Organized Glitter?'}{' '}
+          <Link
+            replace
+            to={register ? '/login' : '/register'}
+            state={{ ...state, entryStep: 'methods' }}
+          >
+            {register ? 'Sign in' : 'Create account'}
+          </Link>
+        </p>
+      )}
     </EntryShell>
   );
 }

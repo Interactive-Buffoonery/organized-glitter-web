@@ -939,6 +939,37 @@ test('Library action menus open without navigating away from a desktop row', asy
   }
 });
 
+test('kit detail preserves a completion saved in another session', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Kit status conflict' });
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const projects = pb.collection('projects');
+  const project = await projects.create({
+    user: user.id,
+    title: 'Concurrent completion',
+    status: 'stash',
+    kit_category: 'full',
+    drill_shape: 'square',
+  });
+  try {
+    await page.goto(`/projects/${project.id}`);
+    const status = page.getByRole('button', { name: 'Kit status: In Stash' });
+    await expect(status).toBeVisible();
+    await projects.update(project.id, { status: 'completed', date_completed: '2024-12-12' });
+
+    await status.click();
+    await page.getByRole('button', { name: 'On Hold', exact: true }).click();
+    await expect(page.getByText('This project changed elsewhere.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kit status: Completed' })).toBeVisible();
+    expect((await projects.getOne(project.id)).status).toBe('completed');
+  } finally {
+    await projects.delete(project.id);
+  }
+});
+
 test('Library asks before reopening a kit with a completion date', async ({ page }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library completed kit' });
   const email = process.env.E2E_TEST_EMAIL;

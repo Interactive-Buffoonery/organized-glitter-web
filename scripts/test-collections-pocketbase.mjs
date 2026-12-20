@@ -19,7 +19,7 @@ const migrationsDir = path.join(directory, 'migrations');
 mkdirSync(migrationsDir);
 const schema = JSON.parse(readFileSync('docs/pocketbase/collections.schema.json', 'utf8'));
 const binary = await installPocketBase({
-  destination: path.join(root, '.tmp/test-tools/pocketbase'),
+  destination: path.join(directory, 'pocketbase'),
 });
 const password = randomUUID();
 const adminEmail = 'collections-admin@example.test';

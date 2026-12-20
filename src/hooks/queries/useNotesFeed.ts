@@ -218,8 +218,12 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
     archive: feed.hasNextPage && loadFullArchive ? archive : undefined,
     loadArchive:
       feed.hasNextPage && !loadFullArchive
-        ? async () => {
-            if (!validateScope || (await validateScope())) setRequestedArchive(scope);
+        ? () => {
+            if (!validateScope) setRequestedArchive(scope);
+            else
+              void validateScope().then(valid => {
+                if (valid) setRequestedArchive(scope);
+              });
           }
         : undefined,
   };

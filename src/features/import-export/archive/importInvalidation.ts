@@ -39,6 +39,11 @@ export async function invalidateImportExportQueries(
       return queryClient.invalidateQueries({ queryKey });
     }),
     queryClient.invalidateQueries({ queryKey: queryKeys.progressNotes.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all }),
+    queryClient.invalidateQueries({ queryKey: ['collections'] }),
+    queryClient.invalidateQueries({ queryKey: ['libraryCollections'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.randomizerTargets.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.tags.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.tags.stats() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.books.all }),

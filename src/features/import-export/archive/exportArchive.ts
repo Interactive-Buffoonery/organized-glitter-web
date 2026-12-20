@@ -9,6 +9,10 @@ import {
   type ColorReferenceKind,
 } from '@/services/pocketbase/colorReferences.service';
 import JSZip from 'jszip';
+import { collectionsEnabled } from '@/features/collections/flags';
+import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
+import { validateArchiveManifest } from './archiveManifest';
+import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from './archiveManifestJson';
 import {
   assertArchiveManifestRecordLimits,
   MAX_ARCHIVE_ENTRIES,
@@ -18,7 +22,7 @@ import { MAX_ARCHIVE_MANIFEST_BYTES } from '@/features/import-export/archive/arc
 
 import { Collections } from '@/types/pocketbase.types';
 import type { Project } from '@/types/project';
-import { getCurrentUser, isAuthenticated } from '@/services/auth';
+import { getCurrentUser, isAuthenticated, onAuthChange } from '@/services/auth';
 import { ArchiveFilesService } from '@/services/pocketbase/archiveFiles.service';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import {
@@ -47,6 +51,7 @@ import type {
   ArchiveColoringBook,
   ArchiveColoringMedium,
   ArchiveColoringPage,
+  ArchiveCollection,
   ArchiveDiamondProject,
   ArchiveFileEntry,
   ArchiveWarning,
@@ -73,6 +78,7 @@ function addRestorableEntry(zip: JSZip, path: string, content: string | Blob): v
 }
 
 export interface ArchiveExportSourceData {
+  collections?: Array<ArchiveCollection & { id: string; user: string; updated?: string }>;
   colorReferences?: ColorReference[];
   colorKeys?: ArchiveColorKeyRecord[];
   projects: Project[];
@@ -402,12 +408,24 @@ function createArchiveManifestFromData(
     };
   });
 
+  const collections = data.collections?.map(
+    ({ restore_key, name, description, start_day, end_day, memberRefs }) => ({
+      restore_key,
+      name,
+      description,
+      start_day,
+      end_day,
+      memberRefs,
+    })
+  );
+  const schemaVersion = diamondProjects.some(project => project.albumPhotoPaths)
+    ? 5
+    : coloringBooks.some(book => book.pages.some(page => page.colorKeys?.length))
+      ? 4
+      : 2;
   return {
-    schemaVersion: diamondProjects.some(project => project.albumPhotoPaths)
-      ? 5
-      : coloringBooks.some(book => book.pages.some(page => page.colorKeys?.length))
-        ? 4
-        : 2,
+    schemaVersion: collections?.length ? COLLECTION_ARCHIVE_SCHEMA_VERSION : schemaVersion,
+    ...(collections?.length ? { collections } : {}),
     exportedAt,
     appVersion,
     source: 'organized-glitter',
@@ -429,7 +447,8 @@ export async function createArchiveZipFromData(
 }> {
   const exportedAt = options.exportedAt ?? new Date().toISOString();
   const manifest = createArchiveManifestFromData(data, exportedAt, options.appVersion);
-  assertArchiveManifestRecordLimits(manifest);
+  if (manifest.collections) validateArchiveManifest(manifest);
+  else assertArchiveManifestRecordLimits(manifest);
   if (manifest.files.length + 4 > MAX_ARCHIVE_ENTRIES) {
     throw new Error('Archive contains too many entries to restore');
   }
@@ -585,6 +604,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     coloringPageProgressNotes,
     colorReferences,
     colorKeys,
+    collections,
   ] = await Promise.all([
     projectsService.getAllForUser(user.id),
     ProgressNotesService.listAllForUser({ userId: user.id }),
@@ -596,6 +616,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     ColoringPageProgressNotesService.listAllForUser({ userId: user.id }),
     ColorReferencesService.list(user.id),
     ArchiveColorKeysService.list(user.id),
+    collectionsEnabled() ? ArchiveCollectionsService.listForExport(user.id) : undefined,
   ]);
 
   const coloringPagesByBookId = await ColoringService.listAllPagesByBook(
@@ -612,6 +633,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     coloringPageProgressNotes,
     colorReferences,
     colorKeys,
+    collections,
   };
 }
 
@@ -654,8 +676,28 @@ export async function exportArchiveZip(options: CreateArchiveZipOptions = {}): P
   warnings: ArchiveWarning[];
   archiveSchemaVersion: OrganizedGlitterArchiveManifestV1['schemaVersion'];
 }> {
-  let data: ArchiveExportSourceData;
   const sourceUserId = getCurrentUser()?.id;
+  let switched = false;
+  const unsubscribe = collectionsEnabled()
+    ? onAuthChange((_token, user) => {
+        if (user?.id !== sourceUserId) switched = true;
+      })
+    : undefined;
+  try {
+    return await exportStableArchive(
+      options,
+      () => switched || getCurrentUser()?.id !== sourceUserId
+    );
+  } finally {
+    unsubscribe?.();
+  }
+}
+
+async function exportStableArchive(
+  options: CreateArchiveZipOptions,
+  accountChanged: () => boolean
+) {
+  let data: ArchiveExportSourceData;
   try {
     data = await loadArchiveExportSourceData();
   } catch (error) {
@@ -666,6 +708,7 @@ export async function exportArchiveZip(options: CreateArchiveZipOptions = {}): P
     });
     throw error;
   }
+  if (accountChanged()) throw new Error('The signed-in account changed during archive export.');
 
   const { blob, manifest, warnings } = await createArchiveZipFromData(data, {
     appVersion: import.meta.env.VITE_APP_VERSION,
@@ -674,10 +717,7 @@ export async function exportArchiveZip(options: CreateArchiveZipOptions = {}): P
   });
 
   const currentData = await loadArchiveExportSourceData();
-  if (
-    getCurrentUser()?.id !== sourceUserId ||
-    stableSourceSnapshot(data) !== stableSourceSnapshot(currentData)
-  ) {
+  if (accountChanged() || stableSourceSnapshot(data) !== stableSourceSnapshot(currentData)) {
     throw new Error('Archive source records changed during export. Retry after edits stop.');
   }
   options.onProgress?.(100);

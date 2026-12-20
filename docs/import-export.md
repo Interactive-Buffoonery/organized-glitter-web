@@ -165,6 +165,7 @@ The archive includes:
 - `coloring-pages.csv`
 - Diamond projects, tags, cover photos, and progress notes
 - Coloring mediums, coloring books, tags, cover photos, generated coloring pages, page photos, page status, page medium references, and page progress notes
+- When Collections is available, private collections and their project and coloring page memberships, including empty collections
 
 Photo files are stored under:
 
@@ -189,7 +190,7 @@ The archive does not include auth tokens, passwords, email, profile data, or pri
 
 Diamond project metadata includes color count.
 Export reads the source records again after building the ZIP. If a project,
-book, page, medium, reference, color key, or progress note changed during export, the
+book, page, medium, reference, color key, progress note, collection, or membership changed during export, the
 download fails and asks you to retry after edits stop. This is a best-effort
 check across separate PocketBase reads, not a database transaction: an edit
 after the final read cannot be detected.
@@ -289,6 +290,34 @@ route, v5 needs the album-aware project restore route, and a v3 restore requires
 the v3 capability response.
 Network and authorization errors stop the restore rather than suggesting that
 the server is outdated.
+
+### Version 6 single-ZIP backups with Collections
+
+A full backup with collections uses version 6. Accounts with no collections
+keep using the existing single-ZIP formats. CSV and multipart version 3 have
+no collection data. Only offer a multipart account export after checking the
+source collection count. Use the single ZIP when the account has collections.
+
+Version 6 requires an updated app with Collections available and a backend
+with the collection tables. Older clients cannot open this ZIP and their
+exporters can omit collections. Update web, iOS and any supported desktop
+readers before enabling version 6 exports. Restore using the current web app
+if an installed app is older. Keep an older backup until the new one has been
+verified.
+
+Restore matches collections by the signed-in owner and the exact lowercase
+UUID restore key. The key stays the same when you rename a collection or make
+another backup of it. Names may match across different collections. A backup
+stores the name, description, optional paired calendar days, and typed project
+and page references. Memberships attach to confirmed restore targets. A
+missing or ambiguous target is reported separately and the other memberships
+can still be restored.
+
+Retry the same ZIP after an interruption. A completed retry keeps later
+changes. When an existing collection has missing links from a different backup
+or a backup without a matching checkpoint, review the saved collection and the
+proposed additions before applying them. The restore keeps local metadata and
+existing links. ZIPs without collections leave saved collections alone.
 
 ### Legacy v1/v2/v4/v5 restore
 

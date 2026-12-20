@@ -20,6 +20,15 @@ import {
 } from '@/services/pocketbase/colorReferences.service';
 import { normalizeImageFile } from '@/utils/image/imagePolicy';
 import JSZip from 'jszip';
+import { collectionsEnabled } from '@/features/collections/flags';
+import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
+import {
+  emptyCollectionImportCounts,
+  restoreArchiveCollections,
+  type ConfirmCollectionMemberships,
+  type RestoreArchiveCollectionsOptions,
+} from './restoreArchiveCollections';
+import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from './archiveManifestJson';
 
 import type { MarkdownString } from '@/types/markdown';
 import { getCurrentUser, isAuthenticated } from '@/services/auth';
@@ -55,6 +64,7 @@ import type {
   ArchiveColoringBook,
   ArchiveColoringMedium,
   ArchiveColoringPage,
+  ArchiveCollectionMemberRef,
   ArchiveDiamondProject,
   ProgressNoteRestoreRef,
   ArchiveImportResult,
@@ -70,8 +80,7 @@ import {
 } from '@/features/import-export/archive/archiveImportLimits';
 import {
   readBoundedBlob,
-  readBoundedText,
-  MAX_ARCHIVE_MANIFEST_BYTES,
+  readArchiveManifestJson,
 } from '@/features/import-export/archive/archiveZipRead';
 import {
   coloringPageMetadataMatches,
@@ -826,13 +835,8 @@ export async function readOrganizedGlitterArchive(file: File): Promise<ArchiveBu
     await assertArchiveCentralDirectoryLimits(file);
     const zip = await JSZip.loadAsync(file);
     assertArchiveZipMetadataLimits(zip);
-    const manifestEntry = zip.file('manifest.json');
-    if (!manifestEntry) {
-      throw new Error('Archive is missing manifest.json');
-    }
-
-    const manifestJson = await readBoundedText(manifestEntry, MAX_ARCHIVE_MANIFEST_BYTES);
-    const manifest = validateArchiveManifest(JSON.parse(manifestJson));
+    const { text: manifestJson, manifest: parsed } = await readArchiveManifestJson(zip);
+    const manifest = validateArchiveManifest(parsed);
     const availablePaths = new Set(Object.keys(zip.files).filter(path => !zip.files[path].dir));
     const warnings = findMissingOptionalPhotoWarnings(manifest, availablePaths);
 
@@ -855,8 +859,17 @@ export async function readOrganizedGlitterArchive(file: File): Promise<ArchiveBu
 export async function importArchiveBundle(
   bundle: ArchiveBundle,
   adapter: ArchiveImportAdapter,
-  recoveryStore?: ArchiveImportRecoveryStore
+  recoveryStore?: ArchiveImportRecoveryStore,
+  collectionRestore?: RestoreArchiveCollectionsOptions
 ): Promise<ArchiveImportResult> {
+  if (bundle.manifest.schemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION) {
+    validateArchiveManifest(bundle.manifest);
+    if (!collectionRestore || !recoveryStore) {
+      throw new Error('Version 6 backups require collection restore support.');
+    }
+  }
+  const collectionRefs = new Set(bundle.manifest.collections?.flatMap(item => item.memberRefs));
+  const confirmedMembers = new Set<ArchiveCollectionMemberRef>();
   const extractionBudget = { expandedBytes: 0 };
   const warnings = [...bundle.warnings];
   const journal = {
@@ -1038,6 +1051,7 @@ export async function importArchiveBundle(
       }
 
       result.refMap[project.ref] = created.id;
+      if (collectionRefs.has(project.ref)) confirmedMembers.add(project.ref);
       if (wasCreated) {
         result.createdProjectCount += 1;
         result.importedPhotoCount += createdPhotoCount;
@@ -1166,6 +1180,14 @@ export async function importArchiveBundle(
 
       const pages = archiveRestore?.pages ?? (await adapter.listColoringPages(createdBook.id));
       const pagesByNumber = new Map(pages.map(page => [page.pageNumber, page]));
+      const ambiguousPageNumbers = new Set<number>();
+      if (collectionRefs.size && pagesByNumber.size !== pages.length) {
+        const seen = new Set<number>();
+        for (const page of pages) {
+          if (seen.has(page.pageNumber)) ambiguousPageNumbers.add(page.pageNumber);
+          seen.add(page.pageNumber);
+        }
+      }
       const intendedMetadataByPageRef = new Map(
         book.pages.map(page => [
           page.ref,
@@ -1285,6 +1307,23 @@ export async function importArchiveBundle(
           result.skippedRecordCount += 1;
         }
         if (metadataRestoreFailed) continue;
+        if (
+          collectionRefs.has(page.ref) &&
+          !ambiguousPageNumbers.has(page.pageNumber) &&
+          (naturalKeyMatches.length <= 1 ||
+            (archiveRestore && archiveRestore.bookId === archiveBookId))
+        ) {
+          const confirmedId = recoveryStore?.getConfirmedPage(page.ref);
+          if (
+            confirmedId === createdPage.id ||
+            (!confirmedId &&
+              !metadataConflict &&
+              (!pageCheckpoint || pageCheckpoint.pageId === createdPage.id))
+          ) {
+            confirmedMembers.add(page.ref);
+            recoveryStore?.confirmPage(page.ref, createdPage.id);
+          }
+        }
 
         const presentPhotoPaths = page.photoPaths.filter(path => {
           if (bundle.zip.file(path)) return true;
@@ -1496,13 +1535,40 @@ export async function importArchiveBundle(
     }
   }
 
-  result.success = result.errors.length === 0;
+  if (collectionRestore && recoveryStore && bundle.manifest.collections?.length) {
+    if (restoreStopped) {
+      result.collections = {
+        ...emptyCollectionImportCounts(),
+        incomplete: bundle.manifest.collections.length,
+        skippedMemberships: bundle.manifest.collections.reduce(
+          (count, collection) => count + collection.memberRefs.length,
+          0
+        ),
+      };
+    } else {
+      try {
+        await restoreArchiveCollections(
+          bundle.manifest,
+          result,
+          confirmedMembers,
+          recoveryStore,
+          collectionRestore
+        );
+      } catch (error) {
+        result.errors.push(
+          error instanceof Error ? error.message : 'Collection restore was interrupted.'
+        );
+      }
+    }
+  }
+  result.success = result.errors.length === 0 && !result.collections?.incomplete;
   return result;
 }
 
 export async function importOrganizedGlitterArchive(
   file: File,
-  session?: ArchiveV3ImportSession
+  session?: ArchiveV3ImportSession,
+  confirmCollectionMemberships?: ConfirmCollectionMemberships
 ): Promise<ArchiveImportResult> {
   if (!isAuthenticated()) {
     throw new Error('You must be logged in to import an archive');
@@ -1526,8 +1592,24 @@ export async function importOrganizedGlitterArchive(
   const { userId } = importSession;
   return withArchiveImportLock(`organized-glitter:archive-import:${userId}`, async () => {
     assertSession();
+    let collectionRestore: RestoreArchiveCollectionsOptions | undefined;
+    if (bundle.manifest.schemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION) {
+      if (!collectionsEnabled()) {
+        throw new Error(
+          'This backup contains collections and requires a version 6 reader. Restore it on the current web app with Collections available.'
+        );
+      }
+      await ArchiveCollectionsService.assertRestoreAvailable(userId, importSession.signal);
+      assertSession();
+      collectionRestore = { userId, assertSession, confirm: confirmCollectionMemberships };
+    }
     const adapter = createDefaultArchiveImportAdapter(userId, archiveFingerprint, assertSession);
     const recoveryStore = createArchiveImportRecoveryStore(userId, archiveFingerprint);
-    return importArchiveBundle({ ...bundle, archiveFingerprint }, adapter, recoveryStore);
+    return importArchiveBundle(
+      { ...bundle, archiveFingerprint },
+      adapter,
+      recoveryStore,
+      collectionRestore
+    );
   });
 }

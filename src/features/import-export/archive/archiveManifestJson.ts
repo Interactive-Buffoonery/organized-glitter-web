@@ -13,12 +13,14 @@ export function parseArchiveManifestJson(text: string): Record<string, unknown> 
   return manifest as Record<string, unknown>;
 }
 
-const LEGACY_ARCHIVE_SCHEMA_VERSIONS = [1, 2, 4, 5] as const;
+export const COLLECTION_ARCHIVE_SCHEMA_VERSION = 6;
 
-export type LegacyArchiveSchemaVersion = (typeof LEGACY_ARCHIVE_SCHEMA_VERSIONS)[number];
+const SINGLE_ZIP_ARCHIVE_SCHEMA_VERSIONS = [1, 2, 4, 5, COLLECTION_ARCHIVE_SCHEMA_VERSION] as const;
+
+export type LegacyArchiveSchemaVersion = (typeof SINGLE_ZIP_ARCHIVE_SCHEMA_VERSIONS)[number];
 
 export function isLegacyArchiveSchemaVersion(value: unknown): value is LegacyArchiveSchemaVersion {
-  return LEGACY_ARCHIVE_SCHEMA_VERSIONS.some(version => version === value);
+  return SINGLE_ZIP_ARCHIVE_SCHEMA_VERSIONS.some(version => version === value);
 }
 
 export function getArchiveSchemaVersion(value: unknown): LegacyArchiveSchemaVersion | 3 {

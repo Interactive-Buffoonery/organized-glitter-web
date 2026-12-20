@@ -170,6 +170,17 @@ export interface ArchiveColoringBook {
   pages: ArchiveColoringPage[];
 }
 
+export type ArchiveCollectionMemberRef = ArchiveDiamondProject['ref'] | ArchiveColoringPage['ref'];
+
+export interface ArchiveCollection {
+  restore_key: string;
+  name: string;
+  description: string;
+  start_day: string;
+  end_day: string;
+  memberRefs: ArchiveCollectionMemberRef[];
+}
+
 export interface OrganizedGlitterArchiveManifestV1 {
   schemaVersion: LegacyArchiveSchemaVersion;
   exportedAt: string;
@@ -179,6 +190,7 @@ export interface OrganizedGlitterArchiveManifestV1 {
   diamondProjects: ArchiveDiamondProject[];
   coloringMediums: ArchiveColoringMedium[];
   coloringBooks: ArchiveColoringBook[];
+  collections?: ArchiveCollection[];
   warnings: ArchiveWarning[];
 }
 
@@ -201,6 +213,13 @@ export interface ArchiveImportResult {
   skippedPagePhotoCount: number;
   deferredPagePhotoCount: number;
   matchedExistingRecordCount: number;
+  collections?: {
+    created: number;
+    skipped: number;
+    incomplete: number;
+    addedMemberships: number;
+    skippedMemberships: number;
+  };
   archiveSchemaVersion: OrganizedGlitterArchiveManifestV1['schemaVersion'];
   refMap: Partial<Record<ArchiveRef, string>>;
   warnings: ArchiveWarning[];

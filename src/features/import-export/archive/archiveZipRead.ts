@@ -1,6 +1,14 @@
 import type JSZip from 'jszip';
+import { parseArchiveManifestJson } from './archiveManifestJson';
 
 export const MAX_ARCHIVE_MANIFEST_BYTES = 64 * 1024 * 1024;
+
+export async function readArchiveManifestJson(zip: JSZip) {
+  const entry = zip.file('manifest.json');
+  if (!entry) throw new Error('Archive is missing manifest.json');
+  const text = await readBoundedText(entry, MAX_ARCHIVE_MANIFEST_BYTES);
+  return { text, manifest: parseArchiveManifestJson(text) };
+}
 
 type EntryStream = {
   on(event: 'data', callback: (chunk: Uint8Array) => void): void;

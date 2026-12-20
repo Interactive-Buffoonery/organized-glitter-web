@@ -68,6 +68,8 @@ interface PackingAtom {
 
 export interface ArchivePackOptions {
   backupId: string;
+  /** Account exporters must supply the source collection count before packing. */
+  sourceCollectionCount?: number;
   exportedAt: string;
   appVersion?: string;
   warnings?: ArchiveWarning[];
@@ -551,6 +553,9 @@ export async function prepareArchivePlan(
   items: readonly ArchiveSourceItemV3[],
   options: ArchivePackOptions
 ): Promise<ArchivePlanV3> {
+  if ((options.sourceCollectionCount ?? 0) > 0) {
+    throw new Error('Multipart backups cannot include collections. Export a full archive ZIP.');
+  }
   if ((options.warnings?.length ?? 0) > MAX_ARCHIVE_TOP_LEVEL_RECORDS)
     throw new Error('Archive manifest contains too many warnings');
   validateLimits(

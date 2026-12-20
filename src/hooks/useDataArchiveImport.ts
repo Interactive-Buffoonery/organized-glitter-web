@@ -20,6 +20,7 @@ import type {
   ArchiveV3ImportResult,
 } from '@/features/import-export/archive/v3/import';
 import type { ArchiveImportResult } from '@/features/import-export/archive/types';
+import type { CollectionMembershipReview } from '@/features/import-export/archive/restoreArchiveCollections';
 import {
   invalidateImportExportQueries,
   refreshImportExportQueriesBestEffort,
@@ -30,20 +31,25 @@ const logger = createLogger('useDataArchiveImport');
 
 function legacyProperties(result: ArchiveImportResult) {
   const successful =
-    result.createdProjectCount + result.createdColoringBookCount + result.createdProgressNoteCount;
+    result.createdProjectCount +
+    result.createdColoringBookCount +
+    result.createdProgressNoteCount +
+    (result.collections?.created ?? 0) +
+    (result.collections?.addedMemberships ?? 0);
+  const existing = result.matchedExistingRecordCount + (result.collections?.skipped ?? 0);
   return {
     source: 'archive' as const,
     status: getImportExportStatus({
       success: result.success,
-      records: successful + result.matchedExistingRecordCount,
+      records: successful + existing,
       errors: result.errors.length,
       warnings: result.warnings.length,
     }),
     records: successful,
-    existing_records: result.matchedExistingRecordCount,
+    existing_records: existing,
     created_library_items: result.createdProjectCount + result.createdColoringBookCount,
     errors: result.errors.length,
-    skipped: result.skippedRecordCount,
+    skipped: result.skippedRecordCount + (result.collections?.skippedMemberships ?? 0),
     warnings: result.warnings.length,
     imported_photos: result.importedPhotoCount,
     archive_schema_version: result.archiveSchemaVersion,
@@ -51,7 +57,10 @@ function legacyProperties(result: ArchiveImportResult) {
 }
 
 function legacyDescription(result: ArchiveImportResult): string {
-  const base = `${result.createdProjectCount} diamond project${result.createdProjectCount === 1 ? '' : 's'} and ${result.createdColoringBookCount} coloring book${result.createdColoringBookCount === 1 ? '' : 's'} imported.`;
+  const collections = result.collections;
+  const base = collections
+    ? `${collections.created} collections created, ${collections.skipped} skipped, and ${collections.incomplete} incomplete. ${collections.addedMemberships} memberships added. See the import summary for library items.`
+    : `${result.createdProjectCount} diamond project${result.createdProjectCount === 1 ? '' : 's'} and ${result.createdColoringBookCount} coloring book${result.createdColoringBookCount === 1 ? '' : 's'} imported.`;
   if (result.skippedPagePhotoCount === 0) return base;
   return `${base} ${result.skippedPagePhotoCount} archived page photo${result.skippedPagePhotoCount === 1 ? '' : 's'} skipped; see warning details for pages.`;
 }
@@ -78,31 +87,39 @@ function v3Description(result: ArchiveV3ImportResult): string {
 export function useDataArchiveImport() {
   const queryClient = useQueryClient();
   const mounted = useRef(true);
-  const active = useRef<{
-    controller: AbortController;
-    accountId: string;
-  } | null>(null);
+  const active = useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastResult, setLastResult] = useState<ArchiveImportResult | null>(null);
   const [v3Result, setV3Result] = useState<ArchiveV3ImportResult | null>(null);
   const [progress, setProgress] = useState<ArchiveV3ImportProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [collectionReview, setCollectionReview] = useState<{
+    review: CollectionMembershipReview;
+    decide: (approved: boolean) => void;
+  } | null>(null);
 
   useEffect(() => {
     mounted.current = true;
+    let currentAccountId = getCurrentUserId();
     const unsubscribe = onAuthChange((_token, user) => {
-      if (active.current && user?.id !== active.current.accountId) {
-        active.current.controller.abort();
-      }
+      const nextAccountId = user?.id ?? null;
+      if (nextAccountId === currentAccountId) return;
+      currentAccountId = nextAccountId;
+      active.current?.abort();
+      setLastResult(null);
+      setV3Result(null);
+      setProgress(null);
+      setError(null);
+      setCollectionReview(null);
     });
     return () => {
       mounted.current = false;
-      active.current?.controller.abort();
+      active.current?.abort();
       unsubscribe();
     };
   }, []);
 
-  const cancelImport = useCallback(() => active.current?.controller.abort(), []);
+  const cancelImport = useCallback(() => active.current?.abort(), []);
 
   const clearResult = useCallback(() => {
     setLastResult(null);
@@ -129,7 +146,7 @@ export function useDataArchiveImport() {
         return null;
       }
       const controller = new AbortController();
-      active.current = { controller, accountId };
+      active.current = controller;
       setLoading(true);
       setError(null);
       setProgress(null);
@@ -143,8 +160,27 @@ export function useDataArchiveImport() {
       try {
         const dispatched = await importOrganizedGlitterArchives(files, {
           signal: controller.signal,
+          confirmCollectionMemberships: review =>
+            new Promise<boolean>(resolve => {
+              if (
+                controller.signal.aborted ||
+                !mounted.current ||
+                getCurrentUserId() !== accountId
+              ) {
+                resolve(false);
+                return;
+              }
+              const abort = () => decide(false);
+              const decide = (approved: boolean) => {
+                controller.signal.removeEventListener('abort', abort);
+                if (mounted.current) setCollectionReview(null);
+                resolve(approved);
+              };
+              controller.signal.addEventListener('abort', abort, { once: true });
+              setCollectionReview({ review, decide });
+            }),
           onV3Progress: next => {
-            if (mounted.current && active.current?.controller === controller) setProgress(next);
+            if (mounted.current && active.current === controller) setProgress(next);
           },
         });
         const sameAccount = getCurrentUserId() === accountId;
@@ -192,7 +228,7 @@ export function useDataArchiveImport() {
             );
           }
         }
-        if (mounted.current && sameAccount) {
+        if (mounted.current && getCurrentUserId() === accountId) {
           const success = legacy?.success ?? v3!.success;
           notify({
             kind: success ? 'success' : 'warning',
@@ -227,7 +263,7 @@ export function useDataArchiveImport() {
         }
         return null;
       } finally {
-        if (active.current?.controller === controller) active.current = null;
+        if (active.current === controller) active.current = null;
         if (mounted.current) setLoading(false);
       }
     },
@@ -243,5 +279,6 @@ export function useDataArchiveImport() {
     v3Result,
     progress,
     error,
+    collectionReview,
   };
 }

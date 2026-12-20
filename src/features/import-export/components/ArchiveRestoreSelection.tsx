@@ -185,7 +185,7 @@ export function MultipartRestorePanel({
           Choose archive ZIP files
         </Button>
         <span className="text-muted-foreground text-sm">
-          Select one older archive ZIP, one v3 part for an independent restore, or all v3 parts for
+          Select one single-file backup, one v3 part for an independent restore, or all v3 parts for
           the complete backup.
         </span>
       </div>

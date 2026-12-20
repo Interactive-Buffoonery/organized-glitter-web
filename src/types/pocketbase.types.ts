@@ -30,6 +30,9 @@ export const Collections = {
 	ColoringSymbolRequests: "coloring_symbol_requests",
 	ColoringTags: "coloring_tags",
 	Companies: "companies",
+	CraftCollectionPages: "craft_collection_pages",
+	CraftCollectionProjects: "craft_collection_projects",
+	CraftCollections: "craft_collections",
 	CraftingActivity: "crafting_activity",
 	CraftingDayMarks: "crafting_day_marks",
 	CustomColors: "custom_colors",
@@ -451,6 +454,34 @@ export type ColoringTagsRecord = {
 	user: RecordIdString
 }
 
+export type CraftCollectionPagesRecord = {
+	created: IsoAutoDateString
+	id: string
+	page: RecordIdString
+	parent: RecordIdString
+	updated: IsoAutoDateString
+}
+
+export type CraftCollectionProjectsRecord = {
+	created: IsoAutoDateString
+	id: string
+	parent: RecordIdString
+	project: RecordIdString
+	updated: IsoAutoDateString
+}
+
+export type CraftCollectionsRecord = {
+	created: IsoAutoDateString
+	description?: string
+	end_day?: string
+	id: string
+	name: string
+	restore_key: string
+	start_day?: string
+	updated: IsoAutoDateString
+	user: RecordIdString
+}
+
 export type CraftingActivityRecord = {
 	created: IsoAutoDateString
 	id: string
@@ -801,6 +832,9 @@ export type ColoringPagesResponse<Texpand = unknown> = Required<ColoringPagesRec
 export type ColoringSymbolRequestsResponse<Texpand = unknown> = Required<ColoringSymbolRequestsRecord> & BaseSystemFields<Texpand>
 export type ColoringTagsResponse<Texpand = unknown> = Required<ColoringTagsRecord> & BaseSystemFields<Texpand>
 export type CompaniesResponse<Texpand = unknown> = Required<CompaniesRecord> & BaseSystemFields<Texpand>
+export type CraftCollectionPagesResponse<Texpand = unknown> = Required<CraftCollectionPagesRecord> & BaseSystemFields<Texpand>
+export type CraftCollectionProjectsResponse<Texpand = unknown> = Required<CraftCollectionProjectsRecord> & BaseSystemFields<Texpand>
+export type CraftCollectionsResponse<Texpand = unknown> = Required<CraftCollectionsRecord> & BaseSystemFields<Texpand>
 export type CraftingActivityResponse<Texpand = unknown> = Required<CraftingActivityRecord> & BaseSystemFields<Texpand>
 export type CraftingDayMarksResponse<Texpand = unknown> = Required<CraftingDayMarksRecord> & BaseSystemFields<Texpand>
 export type CustomColorsResponse<Texpand = unknown> = Required<CustomColorsRecord> & BaseSystemFields<Texpand>
@@ -882,6 +916,9 @@ export type CollectionRecords = {
 	coloring_symbol_requests: ColoringSymbolRequestsRecord
 	coloring_tags: ColoringTagsRecord
 	companies: CompaniesRecord
+	craft_collection_pages: CraftCollectionPagesRecord
+	craft_collection_projects: CraftCollectionProjectsRecord
+	craft_collections: CraftCollectionsRecord
 	crafting_activity: CraftingActivityRecord
 	crafting_day_marks: CraftingDayMarksRecord
 	custom_colors: CustomColorsRecord
@@ -926,6 +963,9 @@ export type CollectionResponses = {
 	coloring_symbol_requests: ColoringSymbolRequestsResponse
 	coloring_tags: ColoringTagsResponse
 	companies: CompaniesResponse
+	craft_collection_pages: CraftCollectionPagesResponse
+	craft_collection_projects: CraftCollectionProjectsResponse
+	craft_collections: CraftCollectionsResponse
 	crafting_activity: CraftingActivityResponse
 	crafting_day_marks: CraftingDayMarksResponse
 	custom_colors: CustomColorsResponse

@@ -15,6 +15,7 @@ import type { MarkdownString } from '@/types/markdown';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 import { mapWithConcurrency } from './base/mapWithConcurrency';
 import { fetchLatestNotes } from './base/latestNotes';
+import { noteFeedFilters, type NoteFeedScope } from './base/noteFeedScope';
 import type { NoteListCursor } from './base/noteListCursor';
 
 const logger = createLogger('ProgressNotesService');
@@ -44,6 +45,7 @@ interface ExpandedEntityRecord {
 interface ExpandedProjectRecord {
   id: string;
   title?: string;
+  status?: string;
   image?: string;
   expand?: {
     company?: ExpandedEntityRecord;
@@ -60,13 +62,14 @@ export interface ProgressNoteListItem extends ProgressNote {
   project?: {
     id: string;
     title?: string;
+    status?: string;
     company?: string;
     artist?: string;
     imageFilename?: string;
   };
 }
 
-export interface ProgressNotesListOptions {
+export interface ProgressNotesListOptions extends NoteFeedScope {
   userId: string;
   page: number;
   perPage: number;
@@ -74,6 +77,7 @@ export interface ProgressNotesListOptions {
   year?: number;
   hasImage?: boolean;
   cursor?: NoteListCursor;
+  signal?: AbortSignal;
 }
 
 export interface ProgressNotesListResult {
@@ -126,6 +130,7 @@ function toProgressNoteListItem(record: ProgressNoteRecordWithExpand): ProgressN
       ? {
           id: expandedProject.id,
           title: expandedProject.title,
+          status: expandedProject.status,
           company: expandedProject.expand?.company?.name,
           artist: expandedProject.expand?.artist?.name,
           imageFilename: expandedProject.image || undefined,
@@ -250,13 +255,7 @@ export class ProgressNotesService {
         filters.push(pb.filter('project = {:projectId}', { projectId: options.projectId }));
       }
 
-      if (typeof options.year === 'number' && !isNaN(options.year)) {
-        filters.push(createFilter().dateRange('date', { year: options.year }).build());
-      }
-
-      if (options.hasImage) {
-        filters.push(createFilter().notEquals('image', '').build());
-      }
+      filters.push(...noteFeedFilters('project', options));
 
       if (options.cursor) {
         filters.push(
@@ -274,7 +273,9 @@ export class ProgressNotesService {
       const result = await pb
         .collection(Collections.ProgressNotes)
         .getList<ProgressNoteRecordWithExpand>(options.page, options.perPage, {
-          filter: filters.filter(Boolean).join(' && '),
+          filter: filters.join(' && '),
+          requestKey: null,
+          signal: options.signal,
           sort: '-date,-created,-id',
           expand: 'project,project.company,project.artist',
           skipTotal: Boolean(options.cursor),
@@ -304,23 +305,19 @@ export class ProgressNotesService {
         filters.push(pb.filter('project = {:projectId}', { projectId: options.projectId }));
       }
 
-      if (typeof options.year === 'number' && !isNaN(options.year)) {
-        filters.push(createFilter().dateRange('date', { year: options.year }).build());
-      }
-
-      if (options.hasImage) {
-        filters.push(createFilter().notEquals('image', '').build());
-      }
+      filters.push(...noteFeedFilters('project', options));
 
       const notes = await pb
         .collection(Collections.ProgressNotes)
         .getFullList<ProgressNoteRecordWithExpand>({
-          filter: filters.filter(Boolean).join(' && '),
+          filter: filters.join(' && '),
+          requestKey: null,
+          signal: options.signal,
           sort: '-date,-created',
           ...(options.feedOnly
             ? {
                 fields:
-                  'id,date,created,updated,content,image,project,expand.project.id,expand.project.title,expand.project.image',
+                  'id,date,created,updated,content,image,project,expand.project.id,expand.project.title,expand.project.status,expand.project.image',
               }
             : {}),
           expand: options.feedOnly ? 'project' : 'project,project.company,project.artist',

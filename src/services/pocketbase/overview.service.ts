@@ -10,6 +10,7 @@ import {
   ProjectsStatusOptions,
 } from '@/types/pocketbase.types';
 import { COLORING_THUMBNAIL } from './coloringThumbnails';
+import { collectionMembershipFilter } from '@/services/pocketbase/base/noteFeedScope';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import {
   NotesFeedService,
@@ -314,6 +315,92 @@ export class OverviewService {
         ...pageRecords.map(page => mapPageToNoteTarget(page, 'library')),
       ].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
     }, 'Overview.getNoteTargets');
+  }
+
+  static async getCollectionNoteTargets(
+    userId: string,
+    options: {
+      collectionIds: string[];
+      page: number;
+      searchTerm?: string;
+      verticals?: VerticalToggles;
+      bookId?: string;
+      target?: Pick<NoteTarget, 'kind' | 'id'>;
+      signal?: AbortSignal;
+    }
+  ) {
+    if (!userId || !options.collectionIds.length) return { items: [], hasMore: false };
+
+    const { collectionIds, page, verticals, bookId, target, signal } = options;
+    const search = normalizeNoteTargetSearchTerm(options.searchTerm);
+    const perPage = 24;
+    const query = { requestKey: null, signal, sort: '-updated,-id' };
+    const allowedBook = pb.filter('book.status != {:archived} && book.status != {:destashed}', {
+      archived: 'archived',
+      destashed: 'destashed',
+    });
+    const ownership = pb.filter('book.user = {:userId}', { userId });
+    const pageFilter = [
+      search ? buildPageNoteTargetFilter(userId, search) : ownership,
+      allowedBook,
+      collectionMembershipFilter('page', collectionIds),
+      bookId ? pb.filter('book = {:bookId}', { bookId }) : '',
+      target ? pb.filter('id = {:id}', { id: target.id }) : '',
+    ]
+      .filter(Boolean)
+      .join(' && ');
+    const projectFilter = [
+      search
+        ? buildProjectNoteTargetFilter(userId, search)
+        : pb.filter('user = {:userId} && status != {:archived} && status != {:destashed}', {
+            userId,
+            archived: 'archived',
+            destashed: 'destashed',
+          }),
+      collectionMembershipFilter('project', collectionIds),
+      target ? pb.filter('id = {:id}', { id: target.id }) : '',
+    ]
+      .filter(Boolean)
+      .join(' && ');
+
+    return ErrorHandler.handleAsync(async () => {
+      const [kits, pages] = await Promise.all([
+        !bookId &&
+        verticals?.diamond_painting !== false &&
+        (!target || target.kind === 'diamond-project')
+          ? pb.collection(Collections.Projects).getList<ProjectsResponse>(page, perPage, {
+              ...query,
+              filter: projectFilter,
+              fields: PROJECT_NOTE_TARGET_FIELDS,
+              expand: 'company,artist',
+            })
+          : undefined,
+        verticals?.coloring_books !== false && (!target || target.kind === 'coloring-page')
+          ? pb
+              .collection(Collections.ColoringPages)
+              .getList<ExpandedColoringPageRecord>(page, perPage, {
+                ...query,
+                filter: pageFilter,
+                expand: PAGE_NOTE_TARGET_EXPAND,
+              })
+          : undefined,
+      ]);
+      const items = [
+        ...(kits?.items.map(mapProjectToNoteTarget) ?? []),
+        ...(pages?.items.map(record => ({
+          ...mapPageToNoteTarget(record, bookId ? 'book' : 'library'),
+          ...(record.expand?.book?.is_mystery && !record.revealed_subject?.trim()
+            ? { thumbnailUrl: record.expand.book ? getBookCoverUrl(record.expand.book) : null }
+            : {}),
+        })) ?? []),
+      ];
+      return {
+        items: items.sort((left, right) =>
+          (right.updatedAt ?? '').localeCompare(left.updatedAt ?? '')
+        ),
+        hasMore: page < Math.max(kits?.totalPages ?? 0, pages?.totalPages ?? 0),
+      };
+    }, 'Overview.getCollectionNoteTargets');
   }
 
   static async getPagesForBook(userId: string, bookId: string): Promise<NoteTarget[]> {

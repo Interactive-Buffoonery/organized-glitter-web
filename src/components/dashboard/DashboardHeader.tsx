@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePostHog } from '@posthog/react';
 import { Link } from 'react-router-dom';
+import { CollectionEntry } from '@/features/collections/CollectionControls';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { Button } from '@/components/ui/button';
 import { ArrowUpDown, PlusCircle } from 'lucide-react';
 import SearchProjects from '@/components/dashboard/SearchProjects';
@@ -86,7 +88,13 @@ const DashboardHeader = ({
             isPending={isSearchPending}
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 lg:hidden">
+        <div
+          className={
+            collectionsEnabled()
+              ? 'grid grid-cols-3 gap-2 lg:hidden'
+              : 'grid grid-cols-2 gap-2 lg:hidden'
+          }
+        >
           <DashboardFilterSheet
             totalItems={totalItems}
             totalItemsIsEstimate={totalItemsIsEstimate}
@@ -101,6 +109,7 @@ const DashboardHeader = ({
           >
             Sort &amp; view
           </Button>
+          <CollectionEntry entryId="library-item-collections-mobile" />
         </div>
         <div className="hidden lg:contents">
           <Button
@@ -115,6 +124,7 @@ const DashboardHeader = ({
             <span className="text-muted-foreground">Sort:</span>
             <span className="ml-1 font-medium">{currentSortOption.label}</span>
           </Button>
+          <CollectionEntry entryId="library-item-collections-desktop" />
           <DashboardQuickViews />
           {showCreateButton && (
             <Button asChild variant="default" size="sm" className="pointer-coarse:min-h-11">

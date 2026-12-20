@@ -159,6 +159,14 @@ record ID.
 `GET /api/stats/coloring-tag-book-counts` return the same shape for diamond
 project tags and coloring book tags. They omit tags with no relationships.
 
+## Private collections
+
+A verified user owns each `craft_collections` row. Use the standard record API for the parent and the two membership tables, `craft_collection_projects` and `craft_collection_pages`. Each membership pairs `parent` with one `project` or `page`. Both endpoints must belong to the caller. Remove a membership by deleting its row. Deleting an endpoint also removes the join. The owner's UUID `restore_key` uniquely identifies a collection across backups.
+
+`GET /api/og/collections?page=1&perPage=30&q=` returns a page of the caller's collections sorted by name and ID. Each row includes `projectCount`, `pageCount`, and up to four candidate IDs per craft in `projectIds` and `pageIds`. Request files through the ordinary protected file flow. Filter hidden items and apply mystery rules before displaying covers. The endpoint accepts at most 30 rows per page.
+
+`start_day` and `end_day` are both empty or both valid `YYYY-MM-DD` days in ascending order. The last day is included. Use the recorded day on the note without a timezone conversion.
+
 ## Notes Routes
 
 `POST /api/notes/latest` accepts `{ craft, userId, targetIds }` and returns the

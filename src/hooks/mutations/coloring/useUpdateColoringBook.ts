@@ -10,6 +10,8 @@ import {
   getCachedColoringBook,
   refreshFailedColoringBookUpdate,
 } from '@/hooks/mutations/coloring/coloringMutationCache';
+import { invalidateNotesFeedQueries } from '@/hooks/queries/notesFeedCache';
+import { queryKeys } from '@/hooks/queries/queryKeys';
 import { capture } from '@/services/analytics-escape-hatch';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { getColoringBookAnalyticsProperties } from '@/services/coloring-analytics';
@@ -55,11 +57,17 @@ export function useUpdateColoringBook(
       const previousBook = getCachedColoringBook(queryClient, bookId);
       return { previousBook };
     },
-    onSuccess: ({ book }) => {
+    onSuccess: async ({ book }, { patch }) => {
       runPostWriteEffect(logger, 'Coloring book Stats refresh failed after update', () => {
         invalidateStatsQueries(queryClient, 'coloring');
       });
       cacheUpdatedColoringBook(queryClient, book);
+      if (patch.status !== undefined || patch.is_mystery !== undefined) {
+        await Promise.allSettled([
+          invalidateNotesFeedQueries(queryClient),
+          queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all }),
+        ]);
+      }
     },
     onError: (_error, { bookId }) => {
       refreshFailedColoringBookUpdate(queryClient, bookId);

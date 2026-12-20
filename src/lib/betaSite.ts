@@ -8,7 +8,10 @@ export function isBetaOrigin(url: string | undefined) {
   );
 }
 
+export const collectionKeys = ['og-collections', 'og-collection-randomizer'] as const;
+
 export const betaKeys = [
+  ...collectionKeys,
   'og-kit-details',
   'og-kit-time',
   'og-gemsflow-import',

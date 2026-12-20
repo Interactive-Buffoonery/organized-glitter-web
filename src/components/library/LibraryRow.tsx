@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Camera,
+  Layers,
   Check,
   Ellipsis,
   Pause,
@@ -24,6 +25,7 @@ import './libraryRow.css';
 
 const icons = {
   Photo: Camera,
+  Collection: Layers,
   Log: PencilLine,
   Pause,
   Complete: Check,

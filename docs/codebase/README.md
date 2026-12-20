@@ -121,6 +121,12 @@ Root [`src/`](../../src/) is the current Vite web app and is web-only. The
 native SwiftUI app lives in `Interactive-Buffoonery/organized-glitter-app`;
 backend sharing is contract-first and app-to-app source imports are not allowed.
 
+## Collections preview
+
+The protected routes `/collections` and `/collections/:id` live under Library. [CollectionsPage](../../src/pages/CollectionsPage.tsx) uses [Library collection services](../../src/services/pocketbase/libraryCollections.service.ts). The [shared picker](../../src/features/collections/CollectionFilter.tsx) resolves up to 30 selected IDs for the signed-in account. In Notes and Randomizer, repeat `collection` in the URL for multiple selections. An empty value means nothing selected. Omitting the parameter means Entire Library. If a selected collection is unavailable, resolve the error before reading or spinning.
+
+For the dev build set `OG_BETA_FEATURES=og-collections,og-collection-randomizer` and use a loopback database or a dedicated branch preview with the dev database. For the packaged dev client use `OG_CAPACITOR_KIT_FEATURES` with the same keys and the dev database. Omit the second key to check Library and Notes alone. Keep production and the production-backed preview off. Apply the additive migration and matching hooks before enabling the preview. To withdraw it, disable the flags and retain existing data and backup support.
+
 ## Library pagination
 
 [`LibraryPagination`](../../src/components/ui/LibraryPagination.tsx) is the

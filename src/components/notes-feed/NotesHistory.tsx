@@ -1,4 +1,4 @@
-import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
+import type { NotesFeedItem as Note, NotesFeedFilters } from '@/hooks/queries/useNotesFeed';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { textLinkActionClass } from '@/components/ui/variants';
@@ -22,7 +22,17 @@ export function ArchivePrompt({ feed }: { feed: ReturnType<typeof useNoteArchive
   );
 }
 
-export function NotesHistory({ history, onClose }: { history: Note | null; onClose: () => void }) {
+export function NotesHistory({
+  history,
+  onClose,
+  scope,
+  validateScope,
+}: {
+  history: Note | null;
+  onClose: () => void;
+  scope?: NotesFeedFilters;
+  validateScope?: () => Promise<boolean>;
+}) {
   return (
     <Dialog
       open={!!history}
@@ -37,7 +47,7 @@ export function NotesHistory({ history, onClose }: { history: Note | null; onClo
         >
           <DialogTitle className="pr-5 wrap-anywhere">{history.source.title}</DialogTitle>
           <div className="overflow-y-auto">
-            <ProjectHistory note={history} />
+            <ProjectHistory note={history} scope={scope} validateScope={validateScope} />
           </div>
         </DialogContent>
       )}
@@ -45,8 +55,19 @@ export function NotesHistory({ history, onClose }: { history: Note | null; onClo
   );
 }
 
-function ProjectHistory({ note }: { note: Note }) {
-  const query = useNoteArchive(noteScope(note));
+function ProjectHistory({
+  note,
+  scope,
+  validateScope,
+}: {
+  note: Note;
+  scope?: NotesFeedFilters;
+  validateScope?: () => Promise<boolean>;
+}) {
+  const query = useNoteArchive(
+    { ...scope, ...noteScope(note) },
+    validateScope ? { validateScope } : undefined
+  );
   return (
     <>
       <ArchivePrompt feed={query} />

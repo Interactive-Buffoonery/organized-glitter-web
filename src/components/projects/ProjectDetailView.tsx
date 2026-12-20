@@ -1,3 +1,6 @@
+import { ItemCollectionsSection } from '@/features/collections/ItemCollectionsSection';
+import { useCollectionReturn } from '@/features/collections/useCollectionReturn';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { betaFeature } from '@/lib/releaseFeatures';
 import { KitTime } from '@/features/kit-time/KitTime';
 import { useMetadata } from '@/contexts/MetadataContext';
@@ -211,6 +214,12 @@ const ProjectDetailView = ({
   const isFromRandomizer =
     navigationState?.from === 'randomizer' && Boolean(navigationState?.randomizerState);
   const randomizerHref = navigationState?.randomizerState?.shareUrl ?? '/randomizer';
+  const fromNotes = collectionsEnabled() && navigationState?.from === 'notes';
+  const collectionReturn = useCollectionReturn(
+    fromNotes ? '/notes' : '/collections',
+    fromNotes ? 'notes' : 'collection'
+  );
+  const fromCollection = collectionsEnabled() && navigationState?.from === 'collection';
   const fromOverview = navigationState?.from === 'overview';
   const fromSearch = navigationState?.from === 'search';
   const hasReturnEntry = fromSearch || fromOverview || navigationState?.from === 'library';
@@ -220,7 +229,11 @@ const ProjectDetailView = ({
       ? 'Search'
       : fromOverview
         ? 'Home'
-        : 'Library';
+        : fromNotes
+          ? 'Notes'
+          : fromCollection
+            ? 'Collections'
+            : 'Library';
   const backLabel = (
     <span className="truncate max-[360px]:sr-only">
       <span className="max-[460px]:sr-only">Back to </span>
@@ -228,10 +241,11 @@ const ProjectDetailView = ({
     </span>
   );
 
-  const handleBack = useCallback(() => {
-    if (hasReturnEntry) navigate(-1);
-    else navigate('/dashboard');
-  }, [hasReturnEntry, navigate]);
+  function handleBack() {
+    if (fromCollection || fromNotes) collectionReturn.back();
+    else if (hasReturnEntry) void navigate(-1);
+    else void navigate('/dashboard');
+  }
 
   const note = (
     <section className="group/notes min-w-0">
@@ -346,6 +360,12 @@ const ProjectDetailView = ({
           )}
           {note}
           <ProjectKitTags project={project} />
+          {user && collectionsEnabled() && (
+            <ItemCollectionsSection
+              user={user.id}
+              item={{ kind: 'project', id: project.id, title: project.title }}
+            />
+          )}
           <ProjectKitAbout compact={isMobile} project={project} onEdit={navigateToEdit} />
         </aside>
         <div className="min-w-0" ref={progressRegionRef}>

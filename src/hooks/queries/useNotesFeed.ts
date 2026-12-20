@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { focusManager, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getFileUrl } from '@/lib/pocketbase';
 import {
   NotesFeedService,
   type NotesFeedItemDTO,
+  type NotesFeedTargetKey,
   type NotesFeedMergedContinuation,
   type NotesFeedPageResultDTO,
 } from '@/services/pocketbase/notesFeed.service';
@@ -17,6 +18,7 @@ type NotesFeedItemKind = 'diamond' | 'coloring';
 export interface NotesFeedItem {
   id: string;
   kind: NotesFeedItemKind;
+  membershipKey?: NotesFeedTargetKey;
   content: MarkdownString;
   date: string;
   createdAt: string;
@@ -26,6 +28,8 @@ export interface NotesFeedItem {
     title: string;
     subtitle?: string;
     pageNumber?: number;
+    pageId?: string;
+    status?: string;
     coverUrl?: string;
     detailUrl: string;
   };
@@ -49,6 +53,7 @@ interface NotesFeedPageParam {
 
 interface UseNotesFeedOptions {
   enabled?: boolean;
+  validateScope?: () => Promise<boolean>;
 }
 
 /** PocketBase's built-in 100x100 thumb keeps 28px feed covers tiny on both collections. */
@@ -57,7 +62,10 @@ export const NOTES_FEED_COVER_THUMB = '100x100';
 const getCraftBadgeLabel = (craft: NotesFeedItemKind) =>
   craft === 'diamond' ? 'Diamond Painting' : 'Coloring Book';
 
-export function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
+export function toFeedItem(item: NotesFeedItemDTO, journal = false): NotesFeedItem {
+  const targetId = item.craft === 'diamond' ? item.source.id : item.source.pageId;
+  const membershipKey: NotesFeedTargetKey | undefined =
+    journal && targetId ? `${item.craft}:${targetId}` : undefined;
   const imageUrl = item.imageFile
     ? getFileUrl(
         { id: item.imageFile.recordId, collectionName: item.imageFile.collectionName },
@@ -79,6 +87,7 @@ export function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
   return {
     id: item.id,
     kind: item.craft,
+    ...(membershipKey ? { membershipKey } : {}),
     content: item.content,
     date: item.date,
     createdAt: item.createdAt,
@@ -88,6 +97,8 @@ export function toFeedItem(item: NotesFeedItemDTO): NotesFeedItem {
       title: item.source.title,
       subtitle: item.source.subtitle,
       pageNumber: item.source.pageNumber,
+      pageId: item.source.pageId,
+      status: item.source.status,
       coverUrl,
       detailUrl:
         item.craft === 'diamond'
@@ -102,19 +113,18 @@ async function fetchNotesFeedPage({
   userId,
   pageParam,
   filters,
+  signal,
 }: {
   userId: string;
   pageParam: NotesFeedPageParam;
   filters: NotesFeedFilters;
+  signal: AbortSignal;
 }): Promise<NotesFeedPageResult> {
   const result: NotesFeedPageResultDTO = await NotesFeedService.listForUser({
     userId,
     page: pageParam.page,
-    craft: filters.craft,
-    sourceId: filters.sourceId,
-    projectId: filters.projectId,
-    year: filters.year,
-    hasImage: filters.hasImage,
+    ...filters,
+    signal,
     ...(pageParam.continuation ? { continuation: pageParam.continuation } : {}),
   });
 
@@ -124,7 +134,7 @@ async function fetchNotesFeedPage({
     totalItems: result.totalItems,
     totalPages: result.totalPages,
     totalsAreSnapshot: result.totalsAreSnapshot,
-    items: result.items.map(toFeedItem),
+    items: result.items.map(item => toFeedItem(item, filters.collectionIds !== undefined)),
     nextContinuation: result.nextContinuation,
   };
 }
@@ -133,8 +143,10 @@ const AUTO_ARCHIVE_LIMIT = 300;
 
 export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFeedOptions = {}) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const userId = user?.id;
-  const { enabled = true } = options;
+  const { enabled = true, validateScope } = options;
+  const scoped = Boolean(filters.collectionIds?.length);
   const isHistory = !!(filters.projectId || filters.sourceId);
   const isMergedFeed = !filters.craft || filters.craft === 'all';
 
@@ -143,9 +155,15 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
   const feed = useInfiniteQuery<NotesFeedPageResult>({
     queryKey,
     meta: { notesSurface: isHistory ? 'history' : 'feed' },
-    queryFn: ({ pageParam }) =>
-      fetchNotesFeedPage({ userId: userId!, pageParam: pageParam as NotesFeedPageParam, filters }),
+    queryFn: ({ pageParam, signal }) =>
+      fetchNotesFeedPage({
+        userId: userId!,
+        pageParam: pageParam as NotesFeedPageParam,
+        filters,
+        signal,
+      }),
     enabled: !!userId && enabled,
+    refetchOnWindowFocus: !scoped,
     initialPageParam: { page: 1 },
     getNextPageParam: lastPage => {
       if (isMergedFeed) {
@@ -164,14 +182,45 @@ export function useNotesFeed(filters: NotesFeedFilters = {}, options: UseNotesFe
   const archive = useQuery({
     queryKey: [...queryKey, 'archive'],
     meta: { notesSurface: isHistory ? 'history_archive' : 'archive' },
-    queryFn: async () =>
-      (await NotesFeedService.archive({ userId: userId!, ...filters })).map(toFeedItem),
+    queryFn: async ({ signal }) =>
+      (await NotesFeedService.archive({ userId: userId!, ...filters, signal })).map(item =>
+        toFeedItem(item, filters.collectionIds !== undefined)
+      ),
     enabled: !!userId && enabled && feed.hasNextPage && loadFullArchive,
+    refetchOnWindowFocus: !scoped,
   });
+
+  const refreshFromStart = useEffectEvent(async (stillCurrent: () => boolean) => {
+    if (validateScope && !(await validateScope())) return;
+    if (stillCurrent()) await queryClient.resetQueries({ queryKey });
+  });
+  useEffect(() => {
+    if (!scoped || !enabled || !userId) return;
+    let current = true;
+    const unsubscribe = focusManager.subscribe(focused => {
+      if (focused) void refreshFromStart(() => current);
+    });
+    return () => {
+      current = false;
+      unsubscribe();
+    };
+  }, [scoped, enabled, userId, scope]);
   return {
     ...feed,
+    fetchNextPage: async () => {
+      const state = queryClient.getQueryState(queryKey);
+      if (scoped && state && (state.isInvalidated || Date.now() - state.dataUpdatedAt > 15_000)) {
+        if (!validateScope || (await validateScope())) await queryClient.resetQueries({ queryKey });
+        return;
+      }
+      if (!validateScope || (await validateScope())) await feed.fetchNextPage();
+    },
     archive: feed.hasNextPage && loadFullArchive ? archive : undefined,
     loadArchive:
-      feed.hasNextPage && !loadFullArchive ? () => setRequestedArchive(scope) : undefined,
+      feed.hasNextPage && !loadFullArchive
+        ? async () => {
+            if (!validateScope || (await validateScope())) setRequestedArchive(scope);
+          }
+        : undefined,
   };
 }

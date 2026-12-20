@@ -1,3 +1,4 @@
+import type { NoteFeedScope } from '@/services/pocketbase/base/noteFeedScope';
 import {
   ProgressNotesService,
   type ProgressNoteListItem,
@@ -16,7 +17,7 @@ export type NotesFeedCraft = 'diamond' | 'coloring';
 type NotesFeedCraftFilter = 'all' | NotesFeedCraft;
 export type NotesFeedTargetKey = `${NotesFeedCraft}:${string}`;
 
-export interface NotesFeedListOptions {
+export interface NotesFeedListOptions extends NoteFeedScope {
   userId: string;
   page: number;
   perPage?: number;
@@ -26,6 +27,7 @@ export interface NotesFeedListOptions {
   year?: number;
   hasImage?: boolean;
   continuation?: NotesFeedMergedContinuation;
+  signal?: AbortSignal;
 }
 
 interface NotesFeedLatestTarget {
@@ -47,6 +49,7 @@ interface NotesFeedCoverFileDTO {
 interface NotesFeedSourceSummaryDTO {
   id: string;
   title: string;
+  status?: string;
   subtitle?: string;
   pageId?: string;
   pageNumber?: number;
@@ -148,6 +151,7 @@ const toDiamondFeedItem = (note: ProgressNoteListItem): NotesFeedItemDTO => {
     source: {
       id: sourceId,
       title: note.project?.title || 'Untitled diamond painting',
+      status: note.project?.status,
       subtitle: subtitle || undefined,
       coverFile: note.project?.imageFilename
         ? {
@@ -160,7 +164,11 @@ const toDiamondFeedItem = (note: ProgressNoteListItem): NotesFeedItemDTO => {
   };
 };
 
-const toColoringFeedItem = (note: ColoringPageProgressNoteListItem): NotesFeedItemDTO => {
+const toColoringFeedItem = (
+  note: ColoringPageProgressNoteListItem,
+  maskMystery: boolean
+): NotesFeedItemDTO => {
+  const hidden = maskMystery && note.page?.mysteryUnrevealed;
   const bookId = note.page?.bookId ?? note.pageId;
   const pageLabel = note.page?.pageNumber ? `Page ${note.page.pageNumber}` : undefined;
   const subtitle = [note.page?.publisher, note.page?.illustrator, pageLabel]
@@ -170,19 +178,21 @@ const toColoringFeedItem = (note: ColoringPageProgressNoteListItem): NotesFeedIt
   return {
     id: `coloring:${note.id}`,
     craft: 'coloring',
-    content: note.content,
+    content: hidden ? ('' as MarkdownString) : note.content,
     date: note.date,
     createdAt: note.createdAt,
-    imageFile: note.imageFilename
-      ? {
-          collectionName: Collections.ColoringPageProgressNotes,
-          recordId: note.id,
-          filename: note.imageFilename,
-        }
-      : undefined,
+    imageFile:
+      !hidden && note.imageFilename
+        ? {
+            collectionName: Collections.ColoringPageProgressNotes,
+            recordId: note.id,
+            filename: note.imageFilename,
+          }
+        : undefined,
     source: {
       id: bookId,
       title: note.page?.bookTitle || 'Untitled coloring book',
+      status: note.page?.bookStatus,
       subtitle: subtitle || undefined,
       pageId: note.pageId,
       pageNumber: note.page?.pageNumber,
@@ -201,13 +211,9 @@ const diamondNotesFeedAdapter: NotesFeedSourceAdapter = {
   craft: 'diamond',
   async listForUser(options) {
     const result = await ProgressNotesService.listForUser({
-      userId: options.userId,
-      page: options.page,
+      ...options,
       perPage: options.perPage ?? NOTES_FEED_PER_PAGE,
       projectId: options.projectId ?? options.sourceId,
-      year: options.year,
-      hasImage: options.hasImage,
-      ...(options.cursor ? { cursor: options.cursor } : {}),
     });
 
     return {
@@ -244,13 +250,8 @@ const coloringNotesFeedAdapter: NotesFeedSourceAdapter = {
   craft: 'coloring',
   async listForUser(options) {
     const result = await ColoringPageProgressNotesService.listForUser({
-      userId: options.userId,
-      page: options.page,
+      ...options,
       perPage: options.perPage ?? NOTES_FEED_PER_PAGE,
-      sourceId: options.sourceId,
-      year: options.year,
-      hasImage: options.hasImage,
-      ...(options.cursor ? { cursor: options.cursor } : {}),
     });
 
     return {
@@ -258,7 +259,9 @@ const coloringNotesFeedAdapter: NotesFeedSourceAdapter = {
       perPage: result.perPage,
       totalItems: result.totalItems,
       totalPages: result.totalPages,
-      items: result.items.map(toColoringFeedItem),
+      items: result.items.map(note =>
+        toColoringFeedItem(note, options.collectionIds !== undefined)
+      ),
       sourceCursor: result.nextCursor,
     };
   },
@@ -386,10 +389,9 @@ export class NotesFeedService {
     craft,
     sourceId,
     projectId,
-    year,
-    hasImage,
+    ...options
   }: Omit<NotesFeedListOptions, 'page'>) {
-    const common = { userId, year, hasImage, feedOnly: true };
+    const common = { ...options, userId, feedOnly: true };
     const [paintings, pages] = await Promise.all([
       craft === 'coloring'
         ? []
@@ -398,7 +400,10 @@ export class NotesFeedService {
         ? []
         : ColoringPageProgressNotesService.listAllForUser({ ...common, sourceId }),
     ]);
-    return sortFeedItems([...paintings.map(toDiamondFeedItem), ...pages.map(toColoringFeedItem)]);
+    return sortFeedItems([
+      ...paintings.map(toDiamondFeedItem),
+      ...pages.map(note => toColoringFeedItem(note, options.collectionIds !== undefined)),
+    ]);
   }
 
   static async listForUser(options: NotesFeedListOptions): Promise<NotesFeedPageResultDTO> {

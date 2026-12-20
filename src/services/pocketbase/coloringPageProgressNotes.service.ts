@@ -12,9 +12,9 @@ import { createLogger } from '@/utils/logger';
 import { deleteBatch } from './base/batchDelete';
 import type { MarkdownString } from '@/types/markdown';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
-import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import { mapWithConcurrency } from './base/mapWithConcurrency';
 import { fetchLatestNotes } from './base/latestNotes';
+import { noteFeedFilters, type NoteFeedScope } from './base/noteFeedScope';
 import type { NoteListCursor } from './base/noteListCursor';
 
 const logger = createLogger('ColoringPageProgressNotesService');
@@ -39,6 +39,8 @@ interface ExpandedEntityRecord {
 interface ExpandedColoringBookRecord {
   id: string;
   title?: string;
+  status?: string;
+  is_mystery?: boolean;
   cover_image?: string;
   expand?: {
     publisher?: ExpandedEntityRecord;
@@ -49,6 +51,7 @@ interface ExpandedColoringBookRecord {
 interface ExpandedColoringPageRecord {
   id: string;
   page_number?: number;
+  revealed_subject?: string;
   book?: string;
   expand?: {
     book?: ExpandedColoringBookRecord;
@@ -65,13 +68,15 @@ export interface ColoringPageProgressNoteListItem extends ColoringPageProgressNo
     pageNumber?: number;
     bookId?: string;
     bookTitle?: string;
+    bookStatus?: string;
+    mysteryUnrevealed?: boolean;
     bookCoverFilename?: string;
     publisher?: string;
     illustrator?: string;
   };
 }
 
-export interface ColoringPageProgressNotesListOptions {
+export interface ColoringPageProgressNotesListOptions extends NoteFeedScope {
   userId: string;
   page: number;
   perPage: number;
@@ -79,6 +84,7 @@ export interface ColoringPageProgressNotesListOptions {
   year?: number;
   hasImage?: boolean;
   cursor?: NoteListCursor;
+  signal?: AbortSignal;
 }
 
 export interface ColoringPageProgressNotesListResult {
@@ -149,6 +155,10 @@ function toColoringPageProgressNoteListItem(
           pageNumber: expandedPage.page_number,
           bookId: expandedBook?.id ?? expandedPage.book,
           bookTitle: expandedBook?.title,
+          bookStatus: expandedBook?.status,
+          mysteryUnrevealed: Boolean(
+            expandedBook?.is_mystery && !expandedPage.revealed_subject?.trim()
+          ),
           bookCoverFilename: expandedBook?.cover_image || undefined,
           publisher: expandedBook?.expand?.publisher?.name,
           illustrator: expandedBook?.expand?.illustrator?.name,
@@ -162,18 +172,17 @@ export class ColoringPageProgressNotesService {
     options: ColoringPageProgressNotesListOptions
   ): Promise<ColoringPageProgressNotesListResult> {
     return ErrorHandler.handleAsync(async () => {
-      const filters = [pb.filter('user = {:userId}', { userId: options.userId })];
+      const filters = [
+        pb.filter('user = {:userId} && page.book.user = {:userId}', { userId: options.userId }),
+      ];
 
       if (options.sourceId) {
         filters.push(pb.filter('page.book = {:sourceId}', { sourceId: options.sourceId }));
       }
 
-      if (typeof options.year === 'number' && !isNaN(options.year)) {
-        filters.push(createFilter().dateRange('date', { year: options.year }).build());
-      }
-
-      if (options.hasImage) {
-        filters.push(createFilter().notEquals('image', '').build());
+      filters.push(...noteFeedFilters('page', options));
+      if (options.collectionIds !== undefined && options.hasImage) {
+        filters.push('(page.book.is_mystery = false || page.revealed_subject != "")');
       }
 
       if (options.cursor) {
@@ -192,7 +201,9 @@ export class ColoringPageProgressNotesService {
       const result = await pb
         .collection(Collections.ColoringPageProgressNotes)
         .getList<ColoringPageProgressNoteRecord>(options.page, options.perPage, {
-          filter: filters.filter(Boolean).join(' && '),
+          filter: filters.join(' && '),
+          requestKey: null,
+          signal: options.signal,
           sort: '-date,-created,-id',
           expand: 'page,page.book,page.book.publisher,page.book.illustrator',
           skipTotal: Boolean(options.cursor),
@@ -216,29 +227,30 @@ export class ColoringPageProgressNotesService {
     options: Omit<ColoringPageProgressNotesListOptions, 'page' | 'perPage'> & { feedOnly?: boolean }
   ): Promise<ColoringPageProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
-      const filters = [pb.filter('user = {:userId}', { userId: options.userId })];
+      const filters = [
+        pb.filter('user = {:userId} && page.book.user = {:userId}', { userId: options.userId }),
+      ];
 
       if (options.sourceId) {
         filters.push(pb.filter('page.book = {:sourceId}', { sourceId: options.sourceId }));
       }
 
-      if (typeof options.year === 'number' && !isNaN(options.year)) {
-        filters.push(createFilter().dateRange('date', { year: options.year }).build());
-      }
-
-      if (options.hasImage) {
-        filters.push(createFilter().notEquals('image', '').build());
+      filters.push(...noteFeedFilters('page', options));
+      if (options.collectionIds !== undefined && options.hasImage) {
+        filters.push('(page.book.is_mystery = false || page.revealed_subject != "")');
       }
 
       const notes = await pb
         .collection(Collections.ColoringPageProgressNotes)
         .getFullList<ColoringPageProgressNoteRecord>({
-          filter: filters.filter(Boolean).join(' && '),
+          filter: filters.join(' && '),
+          requestKey: null,
+          signal: options.signal,
           sort: '-date,-created',
           ...(options.feedOnly
             ? {
                 fields:
-                  'id,date,created,updated,content,image,page,expand.page.id,expand.page.book,expand.page.page_number,expand.page.expand.book.id,expand.page.expand.book.title,expand.page.expand.book.cover_image',
+                  'id,date,created,updated,content,image,page,expand.page.id,expand.page.book,expand.page.page_number,expand.page.revealed_subject,expand.page.expand.book.id,expand.page.expand.book.title,expand.page.expand.book.status,expand.page.expand.book.is_mystery,expand.page.expand.book.cover_image',
               }
             : {}),
           expand: options.feedOnly

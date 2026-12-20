@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Grid2X2, List, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Grid2X2, List, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
@@ -14,6 +14,7 @@ import {
 import { textLinkActionClass } from '@/components/ui/variants';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import type { useNotesJournalUrl } from './useNotesJournalUrl';
 import { MonthIndex, NotesSearch, type ArchiveControls } from './NotesArchiveNav';
 
 export type NotesFeedTab = 'all' | 'diamond' | 'coloring';
@@ -25,6 +26,7 @@ export interface NotesFeedFilterState extends ArchiveControls {
   canUseDiamond: boolean;
   canUseColoring: boolean;
   year: string;
+  journal: ReturnType<typeof useNotesJournalUrl>;
   sourceKey: string;
   photosOnly: boolean;
   sources: Array<{ key: string; title: string }>;
@@ -52,6 +54,7 @@ const CRAFT_OPTIONS: ReadonlyArray<{
 
 function NotesFeedFilterFields({
   year,
+  journal,
   sourceKey,
   photosOnly,
   sources,
@@ -64,6 +67,7 @@ function NotesFeedFilterFields({
 }: Pick<
   NotesFeedFilterState,
   | 'year'
+  | 'journal'
   | 'sourceKey'
   | 'photosOnly'
   | 'sources'
@@ -74,36 +78,45 @@ function NotesFeedFilterFields({
   | 'onClearFilters'
 > & { idPrefix: string }) {
   const photosCheckboxId = `${idPrefix}-photos-only`;
+  const years = year !== 'all' && !YEARS.includes(year) ? [year, ...YEARS] : YEARS;
 
   return (
     <div className="space-y-3">
-      <Select value={year} onValueChange={onYearChange}>
-        <SelectTrigger aria-label="Filter notes by year">
-          <SelectValue placeholder="Year" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All years</SelectItem>
-          {YEARS.map(option => (
-            <SelectItem key={option} value={option}>
-              {option}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={sourceKey} onValueChange={onSourceChange}>
-        <SelectTrigger aria-label="Filter notes by project or book">
-          <SelectValue placeholder="Project or book" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All projects and books</SelectItem>
-          {sources.map(source => (
-            <SelectItem key={source.key} value={source.key}>
-              {source.title}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div
+        className={cn(
+          'grid gap-2',
+          journal.enabled && !journal.dates && 'grid-cols-[minmax(0,1fr)_7rem]'
+        )}
+      >
+        <Select value={sourceKey} onValueChange={onSourceChange}>
+          <SelectTrigger aria-label="Filter notes by project or book" className="w-full min-w-0">
+            <SelectValue placeholder="Project or book" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All projects and books</SelectItem>
+            {sources.map(source => (
+              <SelectItem key={source.key} value={source.key}>
+                {source.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {!journal.dates && (
+          <Select value={year} onValueChange={onYearChange}>
+            <SelectTrigger aria-label="Filter notes by year" className="w-full">
+              <SelectValue placeholder="Year" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All years</SelectItem>
+              {years.map(option => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
 
       <label
         htmlFor={photosCheckboxId}
@@ -118,9 +131,28 @@ function NotesFeedFilterFields({
         <span>With photos only</span>
       </label>
 
+      {journal.enabled && (
+        <div className="flex flex-wrap gap-x-4">
+          {(
+            [
+              ['includeArchived', 'Include archived'],
+              ['includeDestashed', 'Include destashed'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+              <Checkbox
+                checked={journal[key]}
+                onCheckedChange={checked => journal.set({ [key]: checked === true })}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
+
       {hasActiveFilters ? (
         <button type="button" onClick={onClearFilters} className={textLinkActionClass}>
-          Clear filters
+          {journal.enabled ? 'Clear all' : 'Clear filters'}
         </button>
       ) : null}
     </div>
@@ -198,69 +230,72 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
       )}
 
       <div className="notes-actions flex items-center gap-2">
-        {isMobile ? (
-          <>
-            {filterTrigger}
-            <Drawer open={open} onOpenChange={setOpen}>
-              <DrawerContent className="h-[70dvh]">
-                <DrawerTitle className="sr-only">Filter notes</DrawerTitle>
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <header className="border-border/60 border-b px-4 pt-2 pb-3">
-                    <h2 className="text-foreground text-base font-semibold">Filter notes</h2>
-                  </header>
-                  <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                    <div className="mb-4">
-                      <NotesSearch {...filters} />
+        {!filters.journal.enabled &&
+          (isMobile ? (
+            <>
+              {filterTrigger}
+              <Drawer open={open} onOpenChange={setOpen}>
+                <DrawerContent className="h-[70dvh]">
+                  <DrawerTitle className="sr-only">Filter notes</DrawerTitle>
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    <header className="border-border/60 border-b px-4 pt-2 pb-3">
+                      <h2 className="text-foreground text-base font-semibold">Filter notes</h2>
+                    </header>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                      <div className="mb-4">
+                        <NotesSearch {...filters} />
+                      </div>
+                      <NotesFeedFilterFields
+                        journal={filters.journal}
+                        year={filters.year}
+                        sourceKey={filters.sourceKey}
+                        photosOnly={filters.photosOnly}
+                        sources={filters.sources}
+                        hasActiveFilters={filters.hasActiveFilters}
+                        onYearChange={filters.onYearChange}
+                        onSourceChange={filters.onSourceChange}
+                        onPhotosOnlyChange={filters.onPhotosOnlyChange}
+                        onClearFilters={() => {
+                          filters.onClearFilters();
+                          setOpen(false);
+                        }}
+                        idPrefix="mobile-notes"
+                      />
+                      <MonthIndex
+                        groups={filters.groups}
+                        onJump={key => {
+                          setOpen(false);
+                          filters.onJump(key);
+                        }}
+                      />
                     </div>
-                    <NotesFeedFilterFields
-                      year={filters.year}
-                      sourceKey={filters.sourceKey}
-                      photosOnly={filters.photosOnly}
-                      sources={filters.sources}
-                      hasActiveFilters={filters.hasActiveFilters}
-                      onYearChange={filters.onYearChange}
-                      onSourceChange={filters.onSourceChange}
-                      onPhotosOnlyChange={filters.onPhotosOnlyChange}
-                      onClearFilters={() => {
-                        filters.onClearFilters();
-                        setOpen(false);
-                      }}
-                      idPrefix="mobile-notes"
-                    />
-                    <MonthIndex
-                      groups={filters.groups}
-                      onJump={key => {
-                        setOpen(false);
-                        filters.onJump(key);
-                      }}
-                    />
                   </div>
-                </div>
-              </DrawerContent>
-            </Drawer>
-          </>
-        ) : (
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>{filterTrigger}</PopoverTrigger>
-            <PopoverContent align="end" className="max-h-[75dvh] w-72 overflow-y-auto">
-              <NotesFeedFilterFields
-                year={filters.year}
-                sourceKey={filters.sourceKey}
-                photosOnly={filters.photosOnly}
-                sources={filters.sources}
-                hasActiveFilters={filters.hasActiveFilters}
-                onYearChange={filters.onYearChange}
-                onSourceChange={filters.onSourceChange}
-                onPhotosOnlyChange={filters.onPhotosOnlyChange}
-                onClearFilters={() => {
-                  filters.onClearFilters();
-                  setOpen(false);
-                }}
-                idPrefix="desktop-notes"
-              />
-            </PopoverContent>
-          </Popover>
-        )}
+                </DrawerContent>
+              </Drawer>
+            </>
+          ) : (
+            <Popover open={open} onOpenChange={setOpen}>
+              <PopoverTrigger asChild>{filterTrigger}</PopoverTrigger>
+              <PopoverContent align="end" className="max-h-[75dvh] w-72 overflow-y-auto">
+                <NotesFeedFilterFields
+                  journal={filters.journal}
+                  year={filters.year}
+                  sourceKey={filters.sourceKey}
+                  photosOnly={filters.photosOnly}
+                  sources={filters.sources}
+                  hasActiveFilters={filters.hasActiveFilters}
+                  onYearChange={filters.onYearChange}
+                  onSourceChange={filters.onSourceChange}
+                  onPhotosOnlyChange={filters.onPhotosOnlyChange}
+                  onClearFilters={() => {
+                    filters.onClearFilters();
+                    setOpen(false);
+                  }}
+                  idPrefix="desktop-notes"
+                />
+              </PopoverContent>
+            </Popover>
+          ))}
         <button
           type="button"
           className="text-muted-foreground hover:text-link flex min-h-11 min-w-11 items-center justify-center gap-1 text-sm font-medium"
@@ -280,5 +315,28 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
         </button>
       </div>
     </div>
+  );
+}
+
+export function NotesJournalFilters({ filters }: { filters: NotesFeedFilterState }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className="border-border border-t">
+      <Button
+        type="button"
+        variant="ghost"
+        aria-expanded={open}
+        aria-controls="notes-journal-filters"
+        className="min-h-11 w-full justify-start px-0 font-semibold"
+        onClick={() => setOpen(!open)}
+      >
+        <SlidersHorizontal aria-hidden />
+        Filters{filters.activePopoverFilterCount ? ` (${filters.activePopoverFilterCount})` : ''}
+        <ChevronDown aria-hidden className={cn('ml-auto', open && 'rotate-180')} />
+      </Button>
+      <div id="notes-journal-filters" hidden={!open}>
+        {open && <NotesFeedFilterFields {...filters} idPrefix="notes-journal" />}
+      </div>
+    </section>
   );
 }

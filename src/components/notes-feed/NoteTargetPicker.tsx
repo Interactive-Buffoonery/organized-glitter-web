@@ -1,11 +1,14 @@
 import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRight, Gem, Image as ImageIcon, Palette, Search } from 'lucide-react';
 
 import { ProgressNoteDialog } from '@/components/projects/ProgressNoteDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
+import { Button } from '@/components/ui/button';
+import { useCollectionNoteTargets } from '@/hooks/queries/useCollectionNoteTargets';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBookNoteTargets } from '@/hooks/queries/useBookNoteTargets';
@@ -26,6 +29,9 @@ interface NoteTargetPickerProps {
   mode?: PickerMode;
   verticals?: VerticalToggles;
   initialDate?: string;
+  collectionIds?: string[] | null;
+  validateScope?: () => Promise<boolean>;
+  onSaved?: (date: string) => void;
 }
 
 const TARGETS_MODE: PickerMode = { kind: 'targets' };
@@ -175,6 +181,9 @@ export function NoteTargetPicker({
   mode = TARGETS_MODE,
   verticals,
   initialDate,
+  collectionIds = null,
+  validateScope,
+  onSaved,
 }: NoteTargetPickerProps) {
   useAutomaticReloadBlocker(open);
   const isMobile = useIsMobile();
@@ -183,37 +192,70 @@ export function NoteTargetPicker({
   const { submitNote, isSubmitting } = useAddNoteFlow();
 
   const isBookMode = mode.kind === 'book';
+  const scoped = collectionIds !== null;
   const trimmedSearchTerm = searchTerm.trim();
   const activeSearchTerm = trimmedSearchTerm.length >= MIN_SEARCH_LENGTH ? trimmedSearchTerm : '';
-  const librarySearch = open && !isBookMode ? activeSearchTerm : '';
+  const librarySearch = open && (!isBookMode || scoped) ? activeSearchTerm : '';
   const debouncedSearch = useDebounce(librarySearch, 220);
   const waitingForSearch = librarySearch !== '' && librarySearch !== debouncedSearch;
   const noteTargetsQuery = useNoteTargets({
-    enabled: open && !isBookMode && !waitingForSearch,
+    enabled: open && !scoped && !isBookMode && !waitingForSearch,
     searchTerm: waitingForSearch ? '' : librarySearch,
     verticals,
   });
   const bookQuery = useBookNoteTargets(isBookMode ? mode.bookId : undefined, {
-    enabled: open && isBookMode,
+    enabled: open && !scoped && isBookMode,
+  });
+  const scopedQuery = useCollectionNoteTargets({
+    enabled: open && scoped && !waitingForSearch,
+    collectionIds,
+    bookId: isBookMode ? mode.bookId : undefined,
+    searchTerm: debouncedSearch,
+    verticals,
   });
   const activeQuery = isBookMode ? bookQuery : noteTargetsQuery;
   const visibleTargets = useMemo(
     () =>
-      isBookMode
-        ? filterBookTargets(activeQuery.data ?? [], trimmedSearchTerm)
-        : (activeQuery.data ?? []),
-    [activeQuery.data, isBookMode, trimmedSearchTerm]
+      scoped
+        ? [
+            ...new Map(
+              scopedQuery.data?.pages.flatMap(page =>
+                page.items.map(target => [`${target.kind}:${target.id}`, target] as const)
+              )
+            ).values(),
+          ]
+        : isBookMode
+          ? filterBookTargets(activeQuery.data ?? [], trimmedSearchTerm)
+          : (activeQuery.data ?? []),
+    [activeQuery.data, isBookMode, scoped, scopedQuery.data, trimmedSearchTerm]
   );
+  const automaticTarget =
+    open &&
+    scoped &&
+    !searchTerm &&
+    !scopedQuery.isError &&
+    !scopedQuery.isFetching &&
+    !scopedQuery.hasNextPage &&
+    visibleTargets.length === 1
+      ? visibleTargets[0]
+      : null;
+  if (!selectedTarget && automaticTarget) setSelectedTarget(automaticTarget);
+  const target = selectedTarget ?? automaticTarget;
 
-  const copy = MODE_COPY[mode.kind];
+  const copy =
+    scoped && !isBookMode
+      ? { ...MODE_COPY.targets, heading: 'Kits and pages in these collections' }
+      : MODE_COPY[mode.kind];
   const isSearching = trimmedSearchTerm.length >= MIN_SEARCH_LENGTH;
   const emptyMessage = isSearching
     ? isBookMode
       ? 'No pages in this book match your search.'
       : 'No kits or pages match your search.'
-    : isBookMode
-      ? 'This book has no pages yet. Add a page first.'
-      : 'Nothing is in progress right now. Search for another kit or coloring page, or create one first.';
+    : scoped
+      ? 'No eligible kits or pages in these collections.'
+      : isBookMode
+        ? 'This book has no pages yet. Add a page first.'
+        : 'Nothing is in progress right now. Search for another kit or coloring page, or create one first.';
 
   const closeAll = () => {
     setSelectedTarget(null);
@@ -222,22 +264,56 @@ export function NoteTargetPicker({
   };
 
   const handleSubmit = async (noteData: AddNoteData) => {
-    if (!selectedTarget) return false;
-    await submitNote(selectedTarget, noteData);
+    if (!target) return false;
+    const saved = await submitNote(
+      target,
+      noteData,
+      collectionIds ? { collectionIds, verticals, validateScope } : undefined
+    );
+    if (!saved) return false;
     closeAll();
+    onSaved?.(noteData.date);
     return true;
   };
 
-  const listOpen = open && selectedTarget === null;
-  const onListCloseAutoFocus = selectedTarget ? undefined : onCloseAutoFocus;
+  const listOpen = open && target === null;
+  const onListCloseAutoFocus = target ? undefined : onCloseAutoFocus;
+  const query = scoped ? scopedQuery : activeQuery;
   const list = (
-    <TargetList
-      targets={visibleTargets}
-      isLoading={waitingForSearch || activeQuery.isLoading}
-      error={!!activeQuery.error}
-      emptyMessage={emptyMessage}
-      onSelect={setSelectedTarget}
-    />
+    <>
+      <TargetList
+        targets={visibleTargets}
+        isLoading={waitingForSearch || query.isLoading}
+        error={!!query.error}
+        emptyMessage={emptyMessage}
+        onSelect={setSelectedTarget}
+      />
+      {query.isError && (
+        <Button type="button" variant="link" onClick={() => void query.refetch()}>
+          Retry
+        </Button>
+      )}
+      {scoped && !waitingForSearch && !query.isError && scopedQuery.hasNextPage && (
+        <Button
+          type="button"
+          variant="link"
+          disabled={scopedQuery.isFetchingNextPage}
+          onClick={async () => {
+            if (await validateScope?.()) await scopedQuery.fetchNextPage();
+          }}
+        >
+          Show more
+        </Button>
+      )}
+      {scoped && !searchTerm && query.isSuccess && !visibleTargets.length && (
+        <Link
+          className="text-link block min-h-11 text-center underline"
+          to={collectionIds?.length === 1 ? `/collections/${collectionIds[0]}` : '/collections'}
+        >
+          Add items to a collection
+        </Link>
+      )}
+    </>
   );
 
   return (
@@ -299,12 +375,12 @@ export function NoteTargetPicker({
       )}
 
       <ProgressNoteDialog
-        open={selectedTarget !== null}
+        open={open && target !== null}
         onOpenChange={value => !value && closeAll()}
         onCloseAutoFocus={onCloseAutoFocus}
         onSubmit={handleSubmit}
         disabled={isSubmitting}
-        target={selectedTarget ?? undefined}
+        target={target ?? undefined}
         initialDate={initialDate}
       />
     </>

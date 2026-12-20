@@ -2,7 +2,13 @@ import { defineConfig, loadEnv, type Plugin, type UserConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { searchForWorkspaceRoot } from 'vite';
-import { betaKeys, betaFeatureKeys, googlePhotosClientId, isBetaSite } from './src/lib/betaSite';
+import {
+  collectionKeys,
+  betaKeys,
+  betaFeatureKeys,
+  googlePhotosClientId,
+  isBetaSite,
+} from './src/lib/betaSite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_ROUTE_PATHS, PUBLIC_PAGE_PATHS } from './server/app-route-policy.js';
 import path from 'node:path';
@@ -153,11 +159,18 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
 
   const privateApp = mode === 'capacitor' && env.VITE_APP_VERSION === 'capacitor-dev';
   const requested = (env.OG_CAPACITOR_KIT_FEATURES ?? '').split(',');
+  const previewFeatures = (env.OG_BETA_FEATURES ?? '').split(',');
+  const collectionsPreview =
+    !!branchBuild && env.VITE_POCKETBASE_URL === 'https://ogdev.serabi.dev';
   const features = privateApp
-    ? ['og-kit-details', 'og-kit-time'].filter(key => requested.includes(key))
-    : betaSite && command === 'build'
-      ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY)
-      : [];
+    ? ['og-kit-details', 'og-kit-time', ...collectionKeys].filter(key => requested.includes(key))
+    : collectionsPreview ||
+        !isProduction ||
+        /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(env.VITE_APP_URL ?? '')
+      ? collectionKeys.filter(key => previewFeatures.includes(key))
+      : betaSite && command === 'build'
+        ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY)
+        : [];
   if (betaSite && command === 'build') console.info('Enabled beta features', features);
 
   const resolvedBuildIdFromEnv =
@@ -187,6 +200,7 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
       }),
       'import.meta.env.OG_BLOG_ENABLED': JSON.stringify(String(env.BLOG_ENABLED === 'true')),
       'import.meta.env.OG_BETA_FEATURES': JSON.stringify(features.join(',')),
+      'import.meta.env.OG_COLLECTIONS_PREVIEW': JSON.stringify(String(collectionsPreview)),
       'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),
       __APP_BUILD_ID__: JSON.stringify(buildId),
       __APP_TEST_ENV__: JSON.stringify(process.env.APP_TEST_ENV || ''),

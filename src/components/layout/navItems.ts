@@ -9,6 +9,7 @@ export const APP_NAV_ITEMS = [
 ] as const;
 
 export function isNavigationItemActive(path: string, pathname: string): boolean {
-  const roots = path === '/dashboard' ? ['/dashboard', '/projects', '/coloring'] : [path];
+  const roots =
+    path === '/dashboard' ? ['/dashboard', '/projects', '/coloring', '/collections'] : [path];
   return roots.some(root => pathname === root || pathname.startsWith(`${root}/`));
 }

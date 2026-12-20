@@ -12,6 +12,7 @@ export function ColoringPageNavigation({
   previousPage,
   nextPage,
   returnTo,
+  onBackToCollection,
   onEdit,
   onLogProgress,
 }: {
@@ -19,29 +20,48 @@ export function ColoringPageNavigation({
   previousPage: ColoringPageDTO | null;
   nextPage: ColoringPageDTO | null;
   returnTo: string;
+  onBackToCollection?: () => void;
   onEdit: () => void;
   onLogProgress: () => void;
 }) {
   const { state } = useLocation();
+  const adjacentState = onBackToCollection
+    ? { ...state, collectionHistory: false }
+    : { bookGrid: state?.bookGrid };
   return (
     <nav
       aria-label="Coloring page"
       className="mx-auto flex max-w-[1200px] items-center justify-between gap-1 px-4 py-3 lg:px-7"
     >
-      <Button
-        asChild
-        variant="ghost"
-        size="sm"
-        className="min-h-11 min-w-11 shrink max-[480px]:size-11 max-[480px]:p-0"
-      >
-        <Link
-          to={getColoringBookDetailPath(book.id, returnTo)}
-          state={{ bookGrid: state?.bookGrid }}
+      {onBackToCollection ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 min-w-11 shrink max-[480px]:size-11 max-[480px]:p-0"
+          onClick={onBackToCollection}
         >
-          <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate max-[480px]:sr-only">Back to {book.title}</span>
-        </Link>
-      </Button>
+          <ArrowLeft className="size-4 shrink-0" aria-hidden />
+          <span className="truncate max-[480px]:sr-only">
+            {state?.from === 'notes' ? 'Back to Notes' : 'Back to collections'}
+          </span>
+        </Button>
+      ) : (
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="min-h-11 min-w-11 shrink max-[480px]:size-11 max-[480px]:p-0"
+        >
+          <Link
+            to={getColoringBookDetailPath(book.id, returnTo)}
+            state={{ bookGrid: state?.bookGrid }}
+          >
+            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate max-[480px]:sr-only">Back to {book.title}</span>
+          </Link>
+        </Button>
+      )}
       <div className="flex shrink-0 items-center">
         {(
           [
@@ -53,7 +73,7 @@ export function ColoringPageNavigation({
             <Button key={label} asChild variant="ghost" size="icon-touch">
               <Link
                 to={getColoringPageDetailPath(book.id, page.id, returnTo)}
-                state={{ bookGrid: state?.bookGrid }}
+                state={adjacentState}
                 aria-label={`${label} coloring page, page ${page.pageNumber}`}
               >
                 <Icon className="size-4" aria-hidden="true" />

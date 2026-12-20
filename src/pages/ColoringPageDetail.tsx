@@ -1,3 +1,5 @@
+import { collectionsEnabled } from '@/features/collections/flags';
+import { useCollectionReturn } from '@/features/collections/useCollectionReturn';
 import type { PhotoRequest } from '@/components/shared/ArtworkActions';
 import { useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
@@ -35,6 +37,12 @@ const COLORING_DASHBOARD_PATH = '/dashboard?craft=coloring';
 const ColoringPageDetail = () => {
   const { bookId, pageId } = useParams<{ bookId: string; pageId: string }>();
   const location = useLocation();
+  const fromNotes = location.state?.from === 'notes';
+  const collectionReturn = useCollectionReturn(
+    fromNotes ? '/notes' : '/collections',
+    fromNotes ? 'notes' : 'collection'
+  );
+  const fromCollection = collectionsEnabled() && collectionReturn.path;
   const dashboardPath = getColoringDashboardReturnPath(
     new URLSearchParams(location.search).get('returnTo')
   );
@@ -156,6 +164,7 @@ const ColoringPageDetail = () => {
           previousPage={previousPage}
           nextPage={nextPage}
           returnTo={dashboardPath}
+          onBackToCollection={fromCollection ? collectionReturn.back : undefined}
           onEdit={() => setEditOpen(true)}
           onLogProgress={focusProgressComposer}
         />
@@ -211,6 +220,7 @@ const ColoringPageDetail = () => {
             key={page.id}
             page={page}
             book={book}
+            userId={user?.id}
             mediums={mediums}
             isMediumsLoading={isMediumsLoading}
             userTimezone={userTimezone}

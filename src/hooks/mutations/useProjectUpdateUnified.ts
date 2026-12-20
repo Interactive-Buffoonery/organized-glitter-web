@@ -4,6 +4,7 @@ import { normalizeError } from '@/services/errors';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import { ProjectDTO } from '@/services/types';
 import { useAuth } from '@/hooks/useAuth';
+import { invalidateNotesFeedQueries } from '@/hooks/queries/notesFeedCache';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { createLogger } from '@/utils/logger';
@@ -127,7 +128,7 @@ export const useProjectUpdateUnified = () => {
         projectId: input.projectId,
       };
     },
-    onSuccess: data => {
+    onSuccess: async (data, input) => {
       try {
         capture(AnalyticsEvent.PROJECT_UPDATED, {
           surface: 'edit_project',
@@ -144,6 +145,12 @@ export const useProjectUpdateUnified = () => {
       try {
         queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
         invalidateStatsQueries(queryClient, 'diamond');
+        if (input.status !== undefined) {
+          await Promise.allSettled([
+            invalidateNotesFeedQueries(queryClient, { userId: user?.id }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all }),
+          ]);
+        }
       } catch (error) {
         logger.error('Project cache refresh failed after save', error);
       }

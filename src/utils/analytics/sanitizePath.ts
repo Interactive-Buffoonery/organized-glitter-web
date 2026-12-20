@@ -6,6 +6,13 @@ export function sanitizeAnalyticsPath(pathname: string): string {
   if (/^\/api\/files\//i.test(path)) return '/api/files/[redacted]';
   if (/^\/(projects|coloring)\/new\/?$/i.test(path)) return path.replace(/\/$/, '');
 
+  const record = path.match(
+    /^([/]api[/]collections[/]craft_collection(?:s|_projects|_pages)[/]records)[/][^/]+[/]?$/i
+  );
+  if (record) return record[1] + '/:id';
+  if (/^[/]collections[/]new[/]?$/i.test(path)) return '/collections/new';
+  if (/^[/]collections[/][^/]+[/]?$/i.test(path)) return '/collections/:id';
+
   const page = path.match(/^\/coloring\/[^/]+\/pages\/[^/]+(\/colors)?\/?$/i);
   if (page) return `/coloring/:bookId/pages/:pageId${page[1] ? '/colors' : ''}`;
 

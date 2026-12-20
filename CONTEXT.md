@@ -10,6 +10,10 @@ coloring books. Diamond art uses project records for kits and canvases. Coloring
 uses book records plus page records so users can track both ownership and
 page-level progress.
 
+## Craft collection
+
+A private group of projects and individual coloring pages. A collection has a name, optional description and optional pair of inclusive calendar dates. Membership is current, so adding a page also makes its previous notes available. Dates can filter Notes but never affect Randomizer eligibility. A collection's immutable restore key follows it between full backups. Two collections can share a name.
+
 ## Project
 
 A crafter's diamond art kit, tracked through statuses (`wishlist`, `purchased`,

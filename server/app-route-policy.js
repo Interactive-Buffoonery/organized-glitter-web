@@ -13,6 +13,8 @@ export const APP_ROUTE_PATHS = [
   '/email-confirmation',
   '/overview',
   '/dashboard',
+  '/collections',
+  '/collections/:id',
   '/projects/new',
   '/coloring',
   '/coloring/new',

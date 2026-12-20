@@ -44,7 +44,9 @@ export function RouteScrollRestoration({
           ? 'library-item-'
           : leaving.pathname === '/overview'
             ? 'overview-item-'
-            : undefined;
+            : leaving.pathname.startsWith('/collections')
+              ? 'collection-item-'
+              : undefined;
       if (focusPrefix && focused?.id.startsWith(focusPrefix)) {
         returnFocus.current.set(leaving.key, focused.id);
       }

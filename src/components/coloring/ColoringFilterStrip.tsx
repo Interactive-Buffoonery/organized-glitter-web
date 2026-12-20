@@ -1,3 +1,5 @@
+import { CollectionEntry } from '@/features/collections/CollectionControls';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { useLibraryPanel } from '@/components/shared/CompactLibrary';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -283,10 +285,15 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
   );
 
   return (
-    <div className="grid grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap lg:gap-3">
+    <div
+      className={cn(
+        'grid items-center gap-2 lg:flex lg:flex-wrap lg:gap-3',
+        collectionsEnabled() ? 'grid-cols-3' : 'grid-cols-2'
+      )}
+    >
       <form
         onSubmit={handleSearchSubmit}
-        className="col-span-2 min-w-0 flex-1 lg:max-w-md lg:min-w-[14rem]"
+        className="col-span-full min-w-0 flex-1 lg:max-w-md lg:min-w-[14rem]"
         role="search"
       >
         <div className="relative">
@@ -324,6 +331,7 @@ export function ColoringControlsRow({ showFilterTrigger = false }: ColoringContr
           });
         }}
       />
+      <CollectionEntry entryId="library-item-collections-coloring" />
     </div>
   );
 }

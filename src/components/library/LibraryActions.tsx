@@ -13,8 +13,15 @@ import { getColoringBookDetailPath } from '@/pages/coloringBookNavigation';
 import { COLORING_BOOK_STATUS_LABEL, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import type { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { feedback } from '@/preview/mobile';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { QuickLog } from '@/preview/QuickLog';
 import { transitions, type LibraryItem, type Shortcut } from './shortcuts';
+const ItemCollectionEditor = lazy(() => import('@/features/collections/ItemCollectionEditor'));
+const BookCollectionEditor = lazy(() =>
+  import('@/features/collections/ItemCollectionEditor').then(module => ({
+    default: module.BookCollectionEditor,
+  }))
+);
 const ProjectEditDrawer = lazy(() => import('@/components/projects/ProjectEditDrawer'));
 const ColoringBookEditDrawer = lazy(() => import('@/components/coloring/ColoringBookEditDrawer'));
 
@@ -37,6 +44,10 @@ export function LibraryActions({ userId, children }: { userId: string; children:
   const close = () => {
     setSelection(null);
     restore();
+  };
+  const closeCollection = () => {
+    setSelection(null);
+    requestAnimationFrame(restore);
   };
   const status = useMutation({
     retry: false,
@@ -105,6 +116,11 @@ export function LibraryActions({ userId, children }: { userId: string; children:
     );
   }
   function select(item: LibraryItem, action: Shortcut, trigger: HTMLElement) {
+    if (
+      action === 'Collection' &&
+      (!collectionsEnabled() || captureSessionIdentity().accountId !== userId)
+    )
+      return;
     source.current = trigger;
     setReveal(null);
     if (action === 'Pages') {
@@ -181,6 +197,23 @@ export function LibraryActions({ userId, children }: { userId: string; children:
             <ProjectEditDrawer projectId={item.data.id} isOpen onOpenChange={onOpenChange} />
           ) : (
             <ColoringBookEditDrawer bookId={item.data.id} isOpen onOpenChange={onOpenChange} />
+          )}
+        </Suspense>
+      )}
+      {item && action === 'Collection' && (
+        <Suspense fallback={<div role="status">Loading collections…</div>}>
+          {item.kind === 'kit' ? (
+            <ItemCollectionEditor
+              user={userId}
+              item={{ kind: 'project', id: item.data.id, title: item.data.title }}
+              onClose={closeCollection}
+            />
+          ) : (
+            <BookCollectionEditor
+              user={userId}
+              book={{ id: item.data.id, title: item.data.title }}
+              onClose={closeCollection}
+            />
           )}
         </Suspense>
       )}

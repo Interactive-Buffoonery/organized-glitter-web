@@ -15,7 +15,7 @@ import {
 } from '@/utils/statusColors';
 import { COLORING_THUMBNAIL } from './coloringThumbnails';
 import { ErrorHandler } from './base/ErrorHandler';
-import { maxCollectionSelection } from './collectionScope.service';
+import { maxCollectionSelection } from '@/features/collections/libraryCollectionModel';
 import type { RandomizerEligibility, RandomizerMode, RandomizerTarget } from '@/types/randomizer';
 
 type ExpandedName = { name?: string };

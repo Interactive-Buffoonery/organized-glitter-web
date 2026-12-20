@@ -1,5 +1,6 @@
 import type { CollectionMember } from './types';
 
+export const maxCollectionSelection = 30;
 export const COLLECTION_NAME_LIMIT = 80;
 export const COLLECTION_DESCRIPTION_LIMIT = 2000;
 export const COLLECTION_EDIT_LIMIT = 100;

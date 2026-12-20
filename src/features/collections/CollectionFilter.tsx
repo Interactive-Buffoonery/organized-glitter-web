@@ -9,7 +9,7 @@ import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { listCollectionShelf } from '@/services/pocketbase/libraryCollections.service';
 import { useAuth } from '@/hooks/useAuth';
 import useDebounce from '@/hooks/useDebounce';
-import { maxCollectionSelection } from '@/services/pocketbase/collectionScope.service';
+import { maxCollectionSelection } from './libraryCollectionModel';
 import { useCollectionScope } from '@/hooks/queries/useCollectionScope';
 import { collectionsEnabled } from './flags';
 

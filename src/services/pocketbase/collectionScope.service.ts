@@ -2,8 +2,7 @@ import { pb } from '@/lib/pocketbase';
 import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import { requireUserId } from './base/requireUserId';
 import type { CraftCollection } from '@/features/collections/types';
-
-export const maxCollectionSelection = 30;
+import { maxCollectionSelection } from '@/features/collections/libraryCollectionModel';
 
 export async function resolveCollections(user: string, ids: string[], signal: AbortSignal) {
   requireUserId(user);

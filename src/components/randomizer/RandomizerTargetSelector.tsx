@@ -17,6 +17,7 @@ interface RandomizerTargetSelectorProps {
   onSelectNone: () => void;
   isLoading?: boolean;
   disableScrollArea?: boolean;
+  compact?: boolean;
 }
 
 export function RandomizerTargetSelector({
@@ -28,6 +29,7 @@ export function RandomizerTargetSelector({
   onSelectNone,
   isLoading = false,
   disableScrollArea = false,
+  compact = false,
 }: RandomizerTargetSelectorProps) {
   const searchId = useId();
   const [search, setSearch] = useState('');
@@ -178,7 +180,14 @@ export function RandomizerTargetSelector({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className={cn(
+          'flex gap-3',
+          compact
+            ? 'flex-wrap items-center justify-between'
+            : 'flex-col sm:flex-row sm:items-center sm:justify-between'
+        )}
+      >
         <div>
           <h3 className="text-base font-semibold">{title}</h3>
           <p className="text-muted-foreground text-sm">
@@ -186,29 +195,43 @@ export function RandomizerTargetSelector({
           </p>
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="link" size="sm" onClick={onSelectAll}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className={compact ? 'px-0' : undefined}
+            onClick={onSelectAll}
+          >
             Select all
           </Button>
-          <Button type="button" variant="link" size="sm" onClick={onSelectNone}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className={compact ? 'px-0' : undefined}
+            onClick={onSelectNone}
+          >
             Deselect all
           </Button>
         </div>
       </div>
 
       <div className="space-y-2">
-        <label htmlFor={searchId} className="text-muted-foreground text-sm">
+        <label htmlFor={searchId} className={compact ? 'sr-only' : 'text-muted-foreground text-sm'}>
           Search {title.toLowerCase()}
         </label>
         <Input
           id={searchId}
           type="search"
-          placeholder="Search by title or details"
+          placeholder={compact ? `Search ${title.toLowerCase()}` : 'Search by title or details'}
           value={search}
           onChange={event => setSearch(event.target.value)}
         />
-        <p className="text-muted-foreground text-xs">
-          Search only changes the list. All selected items stay on the wheel.
-        </p>
+        {!compact && (
+          <p className="text-muted-foreground text-xs">
+            Search only changes the list. All selected items stay on the wheel.
+          </p>
+        )}
       </div>
       {visibleTargets.length === 0 && (
         <p role="status" className="text-muted-foreground py-6 text-sm">

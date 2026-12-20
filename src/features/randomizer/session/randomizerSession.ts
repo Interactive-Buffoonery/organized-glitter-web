@@ -22,10 +22,14 @@ function readListParam(params: URLSearchParams, key: string, fallback: string[])
 export function parseRandomizerSearch(search: string): {
   mode: RandomizerMode;
   eligibility: RandomizerEligibility;
+  collectionIds: string[] | null;
 } {
   const params = new URLSearchParams(search);
   const modeParam = params.get('mode');
   return {
+    collectionIds: params.has('collection')
+      ? normalizeCollectionIds(params.getAll('collection'))
+      : null,
     mode: VALID_MODES.includes(modeParam as RandomizerMode)
       ? (modeParam as RandomizerMode)
       : 'diamond',
@@ -50,6 +54,23 @@ export function parseRandomizerSearch(search: string): {
   };
 }
 
+export function normalizeCollectionIds(ids: readonly string[]): string[] {
+  return [...new Set(ids.filter(Boolean))].sort();
+}
+
+export function normalizeRandomizerMode(
+  mode: RandomizerMode,
+  collectionIds: string[] | null,
+  canUseDiamond: boolean,
+  canUseColoring: boolean
+): RandomizerMode {
+  if (!canUseColoring) return 'diamond';
+  if (collectionIds !== null && (mode === 'coloring-book' || !canUseDiamond))
+    return 'coloring-page';
+  if (!canUseDiamond && mode === 'diamond') return 'coloring-book';
+  return mode;
+}
+
 export function resolveTargetSelection(
   search: string,
   mode: RandomizerMode,
@@ -59,6 +80,9 @@ export function resolveTargetSelection(
   const itemParam = params.get('items');
   const selectedParam = itemParam ?? (mode === 'diamond' ? params.get('projects') : null);
   const selectionParamKey = itemParam !== null ? 'items' : mode === 'diamond' ? 'projects' : null;
+  if (params.has('collection') && !params.getAll('collection').some(Boolean)) {
+    return { ids: new Set(), omitSelection: selectedParam === null };
+  }
   if (selectedParam === EMPTY_SELECTION_PARAM) {
     return { ids: new Set(), omitSelection: false };
   }
@@ -67,7 +91,7 @@ export function resolveTargetSelection(
     selectedParam && selectionParamKey ? readListParam(params, selectionParamKey, []) : [];
   const availableIds = new Set(targets.map(target => target.id));
   const validIds = requestedIds.filter(id => availableIds.has(id));
-  if (validIds.length > 0) {
+  if (validIds.length > 0 || (params.has('collection') && selectedParam !== null)) {
     return { ids: new Set(validIds), omitSelection: false };
   }
   return { ids: availableIds, omitSelection: true };
@@ -78,25 +102,35 @@ export function buildRandomizerUrl(
   input: {
     mode: RandomizerMode;
     eligibility: RandomizerEligibility;
+    collectionIds?: string[] | null;
     selectedTargetIds: ReadonlySet<string>;
-    selection: 'default' | 'explicit' | 'none';
+    selection: 'default' | 'explicit' | 'none' | 'preserve';
   }
 ): string {
   const url = new URL(currentHref);
   if (input.mode === 'diamond') url.searchParams.delete('mode');
   else url.searchParams.set('mode', input.mode);
 
-  url.searchParams.delete('projects');
-  if (input.selection === 'default') url.searchParams.delete('items');
-  else if (input.selection === 'none') url.searchParams.set('items', EMPTY_SELECTION_PARAM);
-  else if (input.selectedTargetIds.size > 0)
-    url.searchParams.set('items', [...input.selectedTargetIds].join(','));
-  else url.searchParams.delete('items');
+  if (input.selection !== 'preserve') {
+    url.searchParams.delete('projects');
+    if (input.selection === 'default') url.searchParams.delete('items');
+    else if (input.selection === 'none') url.searchParams.set('items', EMPTY_SELECTION_PARAM);
+    else
+      url.searchParams.set(
+        'items',
+        [...input.selectedTargetIds].join(',') || EMPTY_SELECTION_PARAM
+      );
+  }
 
   url.searchParams.set('diamondStatus', input.eligibility.diamondStatuses.join(','));
   url.searchParams.set('bookStatus', input.eligibility.bookStatuses.join(','));
   url.searchParams.set('pageStatus', input.eligibility.pageStatuses.join(','));
   url.searchParams.delete('ownership');
+  url.searchParams.delete('collection');
+  if (input.collectionIds != null) {
+    const ids = normalizeCollectionIds(input.collectionIds);
+    for (const id of ids.length > 0 ? ids : ['']) url.searchParams.append('collection', id);
+  }
   return url.toString();
 }
 

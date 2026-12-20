@@ -81,7 +81,8 @@ function ResultHeader({
 }
 
 function ResultActions({ target, nextUp }: { target: RandomizerTarget; nextUp?: NextUpAction }) {
-  const isSavedNextUp = nextUp?.target?.id === target.id;
+  const isSavedNextUp =
+    nextUp?.target?.id === target.id && nextUp.target.targetType === target.targetType;
   const viewLabel =
     target.targetType === 'diamond_project'
       ? 'View project'

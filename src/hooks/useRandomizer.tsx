@@ -121,7 +121,22 @@ export const useRandomizer = () => {
   );
 
   const canSaveRandomizerNote = lastSpinResult?.targetType === 'coloring_page';
-  const canPickRandomPageFromBook = lastSpinResult?.targetType === 'coloring_book';
+  const canPickRandomPageFromBook =
+    session.collectionIds === null && lastSpinResult?.targetType === 'coloring_book';
+  const savedNextUp = randomizerNextUp.targets[normalizedMode];
+  const activeNextUpTarget =
+    savedNextUp &&
+    session.selectedTargets.some(
+      target => target.id === savedNextUp.id && target.targetType === savedNextUp.targetType
+    )
+      ? savedNextUp
+      : null;
+  const canSaveNextUp =
+    session.collectionIds === null ||
+    (lastSpinResult !== null &&
+      session.selectedTargets.some(
+        target => target.id === lastSpinResult.id && target.targetType === lastSpinResult.targetType
+      ));
 
   const saveNextUpPreferences = useCallback(
     async (preferences: RandomizerNextUpPreferences) => {
@@ -179,8 +194,10 @@ export const useRandomizer = () => {
     ...session,
     canUseDiamond,
     canUseColoring,
-    randomizerNextUp,
-    activeNextUpTarget: randomizerNextUp.targets[normalizedMode] ?? null,
+    randomizerNextUp: activeNextUpTarget
+      ? { version: 1 as const, targets: { [normalizedMode]: activeNextUpTarget } }
+      : DEFAULT_RANDOMIZER_NEXT_UP,
+    activeNextUpTarget,
     stats: { ...session.stats, recentSpins: totalSpinCount },
     isLoading: session.isLoadingTargets,
     isLoadingProjects: session.isLoadingTargets,
@@ -195,6 +212,7 @@ export const useRandomizer = () => {
     saveDiamondProgressNote,
     saveRandomizerNote,
     canSaveRandomizerNote,
+    canSaveNextUp,
     canPickRandomPageFromBook,
     getDefaultRandomizerNote,
     getDefaultDiamondProgressNote,

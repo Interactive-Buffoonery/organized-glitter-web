@@ -121,7 +121,9 @@ https://linear.app/interactive-buffoonery/issue/INT-1137/preserve-the-posthog-pr
 
 Set `VITE_APP_URL` to the new Space’s HTTPS origin before building. Vite pins
 branch builds on `*.view.fast` to `https://ogdev.serabi.dev` and marks them as
-previews. Build a fresh bundle for the branch. Never reuse the official bundle.
+previews. The private Collections preview uses the same dev database at
+`https://organized-glitter-collections.space.fast`. Only that exact origin is
+enabled on the new domain. Build a fresh bundle for the branch. Never reuse the official bundle.
 Reserve `organized-glitter-dev.view.fast` for manual pre-ship testing against
 production PocketBase. The production Space and its version URLs also retain
 their configured database.

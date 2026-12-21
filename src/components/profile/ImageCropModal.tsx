@@ -53,7 +53,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
         notify({
           kind: 'error',
 
-          title: 'Invalid File',
+          title: 'Invalid file',
           description: validation.error,
         });
         return;
@@ -112,7 +112,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
         });
       },
       onCropComplete,
-      'Cropping Error',
+      'Cropping error',
       'Failed to crop image'
     );
   }, [file, cropData, imageSrc, onCropComplete, processImage]);
@@ -147,7 +147,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
     >
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Crop Your Photo</DialogTitle>
+          <DialogTitle>Crop your photo</DialogTitle>
           <DialogDescription>
             Upload an image and adjust the crop area to create your avatar. You can drag to
             reposition and use the zoom slider to resize.
@@ -166,7 +166,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
                   onDrop={handleDrop}
                 >
                   <Upload className="text-muted-foreground mx-auto mb-4 size-12" />
-                  <h3 className="mb-2 text-lg font-medium">Upload Your Photo</h3>
+                  <h3 className="mb-2 text-lg font-medium">Upload your photo</h3>
                   <p className="text-muted-foreground mb-4 text-sm">
                     Drag and drop an image, or click to browse
                   </p>
@@ -189,7 +189,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
             // Crop interface
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="text-lg font-medium">Adjust Crop</div>
+                <div className="text-lg font-medium">Adjust crop</div>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -244,7 +244,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
             Cancel
           </Button>
           <Button onClick={handleCropConfirm} disabled={!cropData || isProcessing || !imageSrc}>
-            {isProcessing ? 'Processing...' : 'Crop & Save'}
+            {isProcessing ? 'Processing...' : 'Crop & save'}
           </Button>
         </DialogFooter>
       </DialogContent>

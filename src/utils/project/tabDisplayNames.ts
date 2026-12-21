@@ -15,13 +15,13 @@
 import { ProjectFilterStatus } from '@/types/project';
 
 const TAB_DISPLAY_NAMES: Record<ProjectFilterStatus, string> = {
-  everything: 'All Projects',
+  everything: 'All projects',
   wishlist: 'Wishlist',
   purchased: 'Purchased',
-  stash: 'In Stash',
-  kitted: 'Kitted Up',
-  progress: 'In Progress',
-  onhold: 'On Hold',
+  stash: 'In stash',
+  kitted: 'Kitted up',
+  progress: 'In progress',
+  onhold: 'On hold',
   completed: 'Completed',
   destashed: 'Destashed',
   archived: 'Archived',

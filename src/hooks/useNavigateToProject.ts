@@ -239,7 +239,7 @@ export const useNavigateToProject = () => {
         // Show error toast for navigation failures
         notify({
           kind: 'error',
-          title: 'Navigation Error',
+          title: 'Navigation error',
           description: 'Unable to navigate to project. Please try again.',
         });
 

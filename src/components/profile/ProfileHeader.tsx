@@ -5,7 +5,7 @@ const ProfileHeader: React.FC = () => {
     <div className="mb-8">
       <div className="flex w-full flex-col">
         <h1 className="font-handwritten text-3xl leading-tight tracking-tight md:text-4xl">
-          Profile & Settings
+          Profile & settings
         </h1>
       </div>
     </div>

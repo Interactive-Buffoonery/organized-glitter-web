@@ -236,7 +236,7 @@ const createErrorTitle = (customTitle?: string): HTMLHeadingElement => {
     font-size: 24px;
     font-weight: 600;
   `;
-  title.textContent = customTitle || 'Unable to Load Application';
+  title.textContent = customTitle || 'Unable to load application';
   return title;
 };
 
@@ -273,7 +273,7 @@ const createReloadButton = (): HTMLButtonElement => {
     font-weight: 500;
     transition: all 0.2s;
   `;
-  button.textContent = 'Reload Page';
+  button.textContent = 'Reload page';
   button.onclick = () => window.location.reload();
   button.onmouseover = () => (button.style.background = '#6d28d9');
   button.onmouseout = () => (button.style.background = '#7c3aed');
@@ -293,7 +293,7 @@ const createContactButton = (): HTMLButtonElement => {
     font-weight: 500;
     transition: all 0.2s;
   `;
-  button.textContent = 'Contact Support';
+  button.textContent = 'Contact support';
   button.onclick = () => {
     const mailto = getSupportMailto('App Loading Error');
     if (mailto) window.open(mailto, '_blank');
@@ -314,7 +314,7 @@ const createTechnicalDetails = (error: Error, context: string): HTMLDetailsEleme
     font-size: 14px;
     padding: 8px 0;
   `;
-  summary.textContent = 'Show Technical Details';
+  summary.textContent = 'Show technical details';
 
   const techDetails = document.createElement('div');
   techDetails.style.cssText = `

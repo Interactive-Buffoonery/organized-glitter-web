@@ -209,7 +209,7 @@ const ImageGalleryBody = ({
         >
           <VisuallyHidden>
             <DialogHeader>
-              <DialogTitle>Image Gallery</DialogTitle>
+              <DialogTitle>Image gallery</DialogTitle>
               <DialogDescription>
                 View a larger version of the image. Use Close, press Escape, or click outside to
                 dismiss.

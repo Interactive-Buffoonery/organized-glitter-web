@@ -47,7 +47,7 @@ const SortList = ({ selectedId, onSelect, titleId, descriptionId, resultCount }:
     <div className="flex flex-col lg:min-h-0 lg:flex-1">
       <header className="px-4 pt-2 pb-3 md:px-6 md:pt-0">
         <h2 id={titleId} className="text-lg font-semibold">
-          Sort Projects
+          Sort projects
         </h2>
         <p id={descriptionId} className="text-muted-foreground mt-1 text-sm">
           {description}
@@ -175,7 +175,7 @@ const SortSheet = ({ open, onOpenChange, resultCount }: SortSheetProps) => {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full p-0 sm:max-w-md">
-        <SheetTitle className="sr-only">Sort Projects</SheetTitle>
+        <SheetTitle className="sr-only">Sort projects</SheetTitle>
         <SheetDescription className="sr-only">Choose how projects are ordered</SheetDescription>
         <div className="flex h-full flex-col pt-6">
           <SortList

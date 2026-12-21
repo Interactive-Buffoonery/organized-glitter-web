@@ -33,7 +33,7 @@ const tag: Tag = {
 const renameTo = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Edit cozy' }));
   fireEvent.change(screen.getByLabelText(/Tag Name/), { target: { value: name } });
-  fireEvent.click(screen.getByRole('button', { name: 'Update Tag' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Update tag' }));
 };
 
 describe('EditTagDialog vocabulary routing', () => {
@@ -60,7 +60,7 @@ describe('EditTagDialog vocabulary routing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit 花' }));
     rerender(<EditTagDialog tag={{ ...restoredTag, name: 'Flowers' }} vocabulary="coloring" />);
     fireEvent.click(screen.getByRole('button', { name: 'Select color #EF4444' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Update Tag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update tag' }));
 
     expect(updateColoringTagMock).toHaveBeenCalledWith(
       { id: 'tag-1', updates: { color: '#EF4444' } },

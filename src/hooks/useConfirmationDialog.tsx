@@ -65,7 +65,7 @@ export const useConfirmationDialog = () => {
       const description =
         message ||
         `Are you sure you want to archive "${title}"? This will move it to your archived projects.`;
-      return showDialog('Archive Project', description, false);
+      return showDialog('Archive project', description, false);
     },
     [showDialog]
   );

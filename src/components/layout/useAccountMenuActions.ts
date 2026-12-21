@@ -43,7 +43,7 @@ export function useAccountMenuActions(currentPage = 'Page'): AccountMenuActions 
 
   const handleFeedback = useCallback(() => {
     showUserReportDialog({
-      title: 'Share Your Feedback',
+      title: 'Share your feedback',
       subtitle: "We'd love to hear what you think about Organized Glitter!",
       currentPage,
     });
@@ -87,14 +87,14 @@ export function useAccountMenuActions(currentPage = 'Page'): AccountMenuActions 
         } else {
           notify({
             kind: 'error',
-            title: 'Logout Failed',
+            title: 'Logout failed',
             description: result.error?.message || 'An unexpected error occurred during logout.',
           });
         }
       } else {
         notify({
           kind: 'error',
-          title: 'Logout Failed',
+          title: 'Logout failed',
           description: 'Logout function is not available. Please try again later.',
         });
       }
@@ -102,7 +102,7 @@ export function useAccountMenuActions(currentPage = 'Page'): AccountMenuActions 
       logger.error('Logout error:', error);
       notify({
         kind: 'error',
-        title: 'Logout Failed',
+        title: 'Logout failed',
         description: 'An unexpected error occurred. Please try again.',
       });
     } finally {

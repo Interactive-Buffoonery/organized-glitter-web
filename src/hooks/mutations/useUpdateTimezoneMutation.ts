@@ -78,7 +78,7 @@ export const useUpdateTimezoneMutation = () => {
 
       notify({
         kind: 'error',
-        title: 'Timezone Update Failed',
+        title: 'Timezone update failed',
         description: 'Failed to update your timezone. Please try again.',
       });
     },

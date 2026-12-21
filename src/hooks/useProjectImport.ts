@@ -174,7 +174,7 @@ export const useProjectImport = () => {
         });
         notify({
           kind: 'error',
-          title: 'CSV Validation Failed',
+          title: 'CSV validation failed',
           description: validationMessage.message,
         });
         setLoading(false);
@@ -185,13 +185,13 @@ export const useProjectImport = () => {
       if (validationMessage.severity === 'warning') {
         notify({
           kind: 'info',
-          title: 'Column Mapping Notice',
+          title: 'Column mapping notice',
           description: validationMessage.message,
         });
       } else if (validationMessage.severity === 'success') {
         notify({
           kind: 'info',
-          title: 'Column Analysis Complete',
+          title: 'Column analysis complete',
           description: validationMessage.message,
         });
       }

@@ -398,16 +398,16 @@ export default async function handler(req, res) {
       </div>
       
       <div class="content">
-        <h2 class="title">New App Feedback</h2>
+        <h2 class="title">New app feedback</h2>
 
         <p class="subtitle">
           You have received new feedback through the Organized Glitter application.
         </p>
 
         <div class="info-box">
-          <h3>Feedback Details</h3>
+          <h3>Feedback details</h3>
           <p><strong>Type:</strong> <span style="text-transform: capitalize;">${escapeHtml(type)}</span></p>
-          <p><strong>Reply Email:</strong> ${escapeHtml(email || 'Not provided')}</p>
+          <p><strong>Reply email:</strong> ${escapeHtml(email || 'Not provided')}</p>
           ${
             unverifiedAccountEmail
               ? `<p><strong>Unverified Account Email (client supplied):</strong> ${escapeHtml(unverifiedAccountEmail)}</p>`

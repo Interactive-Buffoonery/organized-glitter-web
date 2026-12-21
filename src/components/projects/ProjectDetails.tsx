@@ -36,8 +36,8 @@ const formatDimensions = (project: ProjectType): string => {
 };
 
 const formatKitCategory = (kitCategory: string | undefined | null): string => {
-  if (kitCategory === 'full') return 'Full Sized Kit';
-  if (kitCategory === 'mini') return 'Mini Kit';
+  if (kitCategory === 'full') return 'Full sized kit';
+  if (kitCategory === 'mini') return 'Mini kit';
   return NOT_SPECIFIED;
 };
 

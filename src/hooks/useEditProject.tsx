@@ -559,7 +559,7 @@ export const useEditProject = (
     if (!project) return;
 
     const confirmed = await confirmArchive(
-      'Archive Project',
+      'Archive project',
       'Are you sure you want to archive this project?'
     );
 

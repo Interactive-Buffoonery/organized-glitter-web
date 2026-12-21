@@ -31,7 +31,7 @@ const ConfirmPasswordReset = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Reset Your Password');
+  useNoIndexPage('Reset your password');
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -168,7 +168,7 @@ const ConfirmPasswordReset = () => {
       <div className="diamond-pattern flex min-h-[80vh] items-center justify-center px-4 py-12">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center">
-            <h1 className="text-3xl font-semibold">Reset Your Password</h1>
+            <h1 className="text-3xl font-semibold">Reset your password</h1>
             <p className="text-muted-foreground mt-2">
               {!success ? 'Create a new password for your account' : 'Your password has been reset'}
             </p>
@@ -177,7 +177,7 @@ const ConfirmPasswordReset = () => {
           <Card className="glass-card mx-auto w-full max-w-md">
             <CardHeader>
               <CardTitle className="text-2xl font-bold">
-                {!success ? 'Create New Password' : 'Password Reset Complete'}
+                {!success ? 'Create new password' : 'Password reset complete'}
               </CardTitle>
               <CardDescription>
                 {!success
@@ -190,7 +190,7 @@ const ConfirmPasswordReset = () => {
               {!success ? (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="password">New Password</Label>
+                    <Label htmlFor="password">New password</Label>
                     <div className="relative">
                       <Lock className="text-muted-foreground absolute top-3 left-3 size-4" />
                       <Input
@@ -210,7 +210,7 @@ const ConfirmPasswordReset = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="confirm-password">Confirm New Password</Label>
+                    <Label htmlFor="confirm-password">Confirm new password</Label>
                     <div className="relative">
                       <Lock className="text-muted-foreground absolute top-3 left-3 size-4" />
                       <Input
@@ -240,7 +240,7 @@ const ConfirmPasswordReset = () => {
                   )}
 
                   <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? 'Resetting...' : 'Reset Password'}
+                    {loading ? 'Resetting...' : 'Reset password'}
                   </Button>
                 </form>
               ) : (
@@ -263,7 +263,7 @@ const ConfirmPasswordReset = () => {
                   className="text-accent hover:underline"
                 >
                   <ArrowLeft className="mr-2 size-4" />
-                  {hasInvalidResetLink ? 'Request New Reset Link' : 'Back to Login'}
+                  {hasInvalidResetLink ? 'Request new reset link' : 'Back to login'}
                 </Button>
               </div>
             </CardFooter>

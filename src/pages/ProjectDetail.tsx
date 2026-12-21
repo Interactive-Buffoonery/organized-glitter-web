@@ -155,7 +155,7 @@ const ProjectDetail = () => {
         });
         notify({
           kind: 'info',
-          title: 'Status Updated',
+          title: 'Status updated',
           description: `Kit status changed to ${PROJECT_STATUS_LABEL[newStatus]}`,
         });
         return true;
@@ -183,7 +183,7 @@ const ProjectDetail = () => {
       posthog.capture(AnalyticsEvent.PROJECT_ARCHIVED);
       notify({
         kind: 'info',
-        title: 'Project Archived',
+        title: 'Project archived',
       });
       navigate('/dashboard', { replace: true });
       return true;
@@ -205,7 +205,7 @@ const ProjectDetail = () => {
       posthog.capture(AnalyticsEvent.PROJECT_DELETED);
       notify({
         kind: 'info',
-        title: 'Project Deleted',
+        title: 'Project deleted',
       });
       navigate('/dashboard', { replace: true });
       return true;

@@ -218,7 +218,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
       <div className="space-y-4">
         {!hideHeader && (
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Spin History</h3>
+            <h3 className="text-lg font-semibold">Spin history</h3>
           </div>
         )}
         <div className="space-y-2">
@@ -314,7 +314,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
     <div className="flex h-full min-h-0 flex-col gap-4">
       {(!hideHeader || (history.length > 0 && onClearHistory)) && (
         <div className="flex items-center justify-between">
-          {!hideHeader && <h3 className="text-lg font-semibold">Spin History</h3>}
+          {!hideHeader && <h3 className="text-lg font-semibold">Spin history</h3>}
           {history.length > 0 && onClearHistory && (
             <Button
               type="button"
@@ -383,7 +383,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
             className="text-sm"
           >
             <ChevronDown className="mr-1 size-4" />
-            {isLoading ? 'Loading…' : 'Show More History'}
+            {isLoading ? 'Loading…' : 'Show more history'}
           </Button>
         </div>
       )}

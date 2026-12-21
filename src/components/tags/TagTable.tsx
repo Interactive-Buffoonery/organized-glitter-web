@@ -210,11 +210,11 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tag Name</TableHead>
+              <TableHead>Tag name</TableHead>
               <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
               <TableHead className="hidden sm:table-cell">Color</TableHead>
               <TableHead className="hidden sm:table-cell">Usage</TableHead>
-              <TableHead className="hidden sm:table-cell">Created Date</TableHead>
+              <TableHead className="hidden sm:table-cell">Created date</TableHead>
               <TableHead className="w-16 sm:w-24">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -256,11 +256,11 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Tag Name</TableHead>
+            <TableHead>Tag name</TableHead>
             <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
             <TableHead className="hidden sm:table-cell">Color</TableHead>
             <TableHead className="hidden sm:table-cell">Usage</TableHead>
-            <TableHead className="hidden sm:table-cell">Created Date</TableHead>
+            <TableHead className="hidden sm:table-cell">Created date</TableHead>
             <TableHead className="w-16 sm:w-24">Actions</TableHead>
           </TableRow>
         </TableHeader>

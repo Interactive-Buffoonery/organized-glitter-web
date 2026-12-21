@@ -323,7 +323,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
               className="text-base"
               onClick={clearActiveFilters}
             >
-              Clear Filters
+              Clear filters
             </Button>
           ) : null}
         </div>

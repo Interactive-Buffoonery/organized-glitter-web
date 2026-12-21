@@ -311,7 +311,7 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
                 variant="glass"
                 className="px-6 py-2"
               >
-                Try Again
+                Try again
               </Button>
               {onCacheRefresh && (
                 <Button
@@ -323,7 +323,7 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
                   }}
                   className="px-6 py-2"
                 >
-                  Clear Cache & Retry
+                  Clear cache & retry
                 </Button>
               )}
               <Button

@@ -104,7 +104,7 @@ const ArtistPageHeader = ({ artists }: ArtistPageHeaderProps) => {
             <form onSubmit={handleAddArtist}>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="artist-name">Artist Name</Label>
+                  <Label htmlFor="artist-name">Artist name</Label>
                   <Input
                     id="artist-name"
                     placeholder="Enter artist name"

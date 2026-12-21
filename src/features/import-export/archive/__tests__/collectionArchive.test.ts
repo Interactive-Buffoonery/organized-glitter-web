@@ -37,6 +37,7 @@ describe('collection archive ZIP', () => {
           id: 'kit',
           title: 'Cozy Cottage',
           status: 'stash',
+          sourceUrl: 'example.com/kit',
           userId: 'old-owner',
           createdAt: '',
           updatedAt: '',
@@ -54,7 +55,7 @@ describe('collection archive ZIP', () => {
           isbn: '',
           edition: '',
           language: '',
-          sourceUrl: '',
+          sourceUrl: 'Etsy, not a web address',
           datePurchased: '',
           dateReceived: '',
           dateStarted: '',
@@ -98,6 +99,9 @@ describe('collection archive ZIP', () => {
       { ...collection, memberRefs: ['project:kit', 'coloring-page:page'] },
       { ...collection, restore_key: secondKey },
     ]);
+    // Links are free text for books, so a malformed one must not block the backup.
+    expect(manifest.diamondProjects[0].sourceUrl).toBe('example.com/kit');
+    expect(manifest.coloringBooks[0].sourceUrl).toBe('Etsy, not a web address');
   });
 
   it('blocks multipart packing when the source account has even an empty collection', async () => {

@@ -10,7 +10,6 @@ import {
   COLLECTION_DESCRIPTION_LIMIT,
   COLLECTION_NAME_LIMIT,
 } from '@/features/collections/libraryCollectionModel';
-import { getSafeHref } from '@/utils/ui/urlSanitizer';
 import type {
   ArchiveWarning,
   OrganizedGlitterArchiveManifestV1,
@@ -65,17 +64,6 @@ function validateArchiveCollections(
 
   assertArray(manifest.collections, 'collections');
   if (manifest.collections.length === 0) throw new Error('Archive version 6 requires collections');
-  for (const item of [...manifest.diamondProjects, ...manifest.coloringBooks]) {
-    if (
-      item.sourceUrl != null &&
-      item.sourceUrl !== '' &&
-      (typeof item.sourceUrl !== 'string' ||
-        item.sourceUrl.length > 2048 ||
-        !getSafeHref(item.sourceUrl))
-    ) {
-      throw new Error('Archive contains an invalid source URL');
-    }
-  }
   const keys = new Set<string>();
   for (const collection of manifest.collections) {
     if (

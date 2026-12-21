@@ -512,7 +512,7 @@ export const useProjectImport = () => {
       let successMessage =
         projectsToImport.length === 0
           ? skippedMessage
-          : `Successfully imported ${successCount} out of ${projectsToImport.length} projects. View them in your library.`;
+          : `Imported ${successCount} of ${projectsToImport.length} projects. View them in your library.`;
       if (skipped > 0 && projectsToImport.length > 0) {
         successMessage += ` ${skippedMessage}`;
       }
@@ -525,7 +525,7 @@ export const useProjectImport = () => {
       // Add column mapping summary to success message
       const mappedColumns = importStats.columnAnalysis?.detectedColumns.length || 0;
       if (mappedColumns > 0 && projectsToImport.length > 0) {
-        successMessage += ` Mapped ${mappedColumns} CSV columns successfully.`;
+        successMessage += ` Mapped ${mappedColumns} CSV columns.`;
       }
 
       captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {

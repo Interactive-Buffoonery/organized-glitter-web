@@ -70,8 +70,8 @@ const ConfirmEmailChange = () => {
         setSuccess(true);
         notify({
           kind: 'info',
-          title: 'Email changed successfully',
-          description: 'Your email has been updated. Please log in again.',
+          title: 'Email changed',
+          description: 'Please log in again.',
         });
 
         // Clear form
@@ -118,7 +118,7 @@ const ConfirmEmailChange = () => {
             <p className="text-muted-foreground mt-2">
               {!success
                 ? 'Enter your password to confirm the change'
-                : 'Your email has been successfully updated'}
+                : 'Your email has been updated'}
             </p>
           </div>
 
@@ -192,7 +192,7 @@ const ConfirmEmailChange = () => {
               ) : (
                 <div className="py-4 text-center">
                   <CheckCircle className="text-primary mx-auto mb-4 size-12" />
-                  <p className="mb-4">Your email address has been successfully updated</p>
+                  <p className="mb-4">Your email address has been updated</p>
                   <p className="text-muted-foreground text-sm">
                     You will be logged out and redirected to the login page in a few seconds…
                   </p>

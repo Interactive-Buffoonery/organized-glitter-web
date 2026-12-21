@@ -50,8 +50,8 @@ const VerifyEmail = () => {
           setSuccess(true);
           notify({
             kind: 'info',
-            title: 'Email verified successfully',
-            description: 'Your email has been verified. You can now log in to your account.',
+            title: 'Email verified',
+            description: 'You can now log in to your account.',
           });
 
           // Redirect to login after 3 seconds
@@ -100,7 +100,7 @@ const VerifyEmail = () => {
             <h1 className="text-3xl font-semibold">Email Verification</h1>
             <p className="text-muted-foreground mt-2">
               {loading && 'Verifying your email address…'}
-              {success && 'Your email has been successfully verified'}
+              {success && 'Your email has been verified'}
               {error && 'There was a problem verifying your email'}
             </p>
           </div>
@@ -112,7 +112,7 @@ const VerifyEmail = () => {
                 {success && <CheckCircle className="size-6 text-green-600" />}
                 {error && <XCircle className="size-6 text-red-600" />}
                 {loading && 'Verifying Email…'}
-                {success && 'Email Verified!'}
+                {success && 'Email Verified'}
                 {error && 'Verification Failed'}
               </CardTitle>
               <CardDescription>
@@ -135,7 +135,7 @@ const VerifyEmail = () => {
                   <div className="space-y-4">
                     <CheckCircle className="mx-auto size-12 text-green-600" />
                     <div>
-                      <p className="mb-2">Your email has been successfully verified!</p>
+                      <p className="mb-2">Your email has been verified.</p>
                       <p className="text-muted-foreground text-sm">
                         You can now log in to your account and start using Organized Glitter.
                       </p>

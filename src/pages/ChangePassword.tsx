@@ -150,8 +150,8 @@ const ChangePassword = () => {
       setSuccess(true);
       notify({
         kind: 'info',
-        title: 'Password changed successfully',
-        description: 'Your password has been updated. Please log in again for security.',
+        title: 'Password changed',
+        description: 'Please log in again.',
       });
 
       // Clear form for security
@@ -220,7 +220,7 @@ const ChangePassword = () => {
           <div className="text-center">
             <h1 className="text-3xl font-semibold">Change Password</h1>
             <p className="text-muted-foreground mt-2">
-              {!success ? 'Update your account password' : 'Password changed successfully'}
+              {!success ? 'Update your account password' : 'Your password has been changed'}
             </p>
           </div>
 
@@ -380,7 +380,7 @@ const ChangePassword = () => {
               ) : (
                 <div className="py-4 text-center">
                   <CheckCircle className="text-primary mx-auto mb-4 size-12" />
-                  <p className="mb-4">Your password has been successfully changed</p>
+                  <p className="mb-4">Your password has been changed</p>
                   <div className="text-muted-foreground space-y-2 text-sm">
                     <p>For security purposes, you will be automatically logged out.</p>
                     <p>Please log in again with your new password.</p>

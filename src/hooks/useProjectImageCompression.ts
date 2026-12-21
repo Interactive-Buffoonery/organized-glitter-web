@@ -99,7 +99,6 @@ export const useProjectImageCompression = () => {
         notify({
           kind: 'info',
           title: 'Image Uploaded',
-          description: 'Image is successfully uploaded!',
         });
       }
 

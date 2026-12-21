@@ -184,7 +184,6 @@ const ProjectDetail = () => {
       notify({
         kind: 'info',
         title: 'Project Archived',
-        description: 'Your project has been archived successfully',
       });
       navigate('/dashboard', { replace: true });
       return true;
@@ -207,7 +206,6 @@ const ProjectDetail = () => {
       notify({
         kind: 'info',
         title: 'Project Deleted',
-        description: 'Your project has been permanently deleted',
       });
       navigate('/dashboard', { replace: true });
       return true;

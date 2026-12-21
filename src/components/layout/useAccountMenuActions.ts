@@ -81,7 +81,6 @@ export function useAccountMenuActions(currentPage = 'Page'): AccountMenuActions 
           notify({
             kind: 'info',
             title: 'Logged out',
-            description: 'You have been successfully logged out.',
           });
 
           navigate('/login', { replace: true });

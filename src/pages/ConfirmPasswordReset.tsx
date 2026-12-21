@@ -108,7 +108,6 @@ const ConfirmPasswordReset = () => {
       notify({
         kind: 'info',
         title: 'Password updated',
-        description: 'Your password has been successfully reset',
       });
 
       // Clear form
@@ -171,9 +170,7 @@ const ConfirmPasswordReset = () => {
           <div className="text-center">
             <h1 className="text-3xl font-semibold">Reset Your Password</h1>
             <p className="text-muted-foreground mt-2">
-              {!success
-                ? 'Create a new password for your account'
-                : 'Your password has been successfully reset'}
+              {!success ? 'Create a new password for your account' : 'Your password has been reset'}
             </p>
           </div>
 
@@ -249,7 +246,7 @@ const ConfirmPasswordReset = () => {
               ) : (
                 <div className="py-4 text-center">
                   <CheckCircle className="text-primary mx-auto mb-4 size-12" />
-                  <p className="mb-4">Your password has been successfully reset</p>
+                  <p className="mb-4">Your password has been reset</p>
                   <p className="text-muted-foreground text-sm">
                     You will be redirected to the login page in a few seconds…
                   </p>

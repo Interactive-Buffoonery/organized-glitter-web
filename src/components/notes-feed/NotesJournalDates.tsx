@@ -40,7 +40,7 @@ export function NotesJournalDates({ journal }: { journal: ReturnType<typeof useN
             <Button type="button" variant="outline">
               <CalendarDays aria-hidden />
               {journal.dates
-                ? `${formatDateOnlyForDisplay(journal.dates.from, 'MMM d, yyyy')} – ${formatDateOnlyForDisplay(journal.dates.to, 'MMM d, yyyy')}`
+                ? `${formatDateOnlyForDisplay(journal.dates.from, 'MMM d, yyyy')} to ${formatDateOnlyForDisplay(journal.dates.to, 'MMM d, yyyy')}`
                 : 'Dates'}
             </Button>
           </DialogTrigger>

@@ -178,7 +178,7 @@ describe('Coloring page detail redesign', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A sleeping owl');
     expect(screen.getByRole('link', { name: 'Mystery Patterns' })).toBeInTheDocument();
-    expect(screen.getByText('An illustrator')).toBeInTheDocument();
+    expect(screen.getByText('Illustrated by An illustrator')).toBeInTheDocument();
     expect(screen.getByText('7 of 30')).toBeInTheDocument();
   });
 

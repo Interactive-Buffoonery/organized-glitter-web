@@ -32,7 +32,7 @@ const tag: Tag = {
 
 const renameTo = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Edit cozy' }));
-  fireEvent.change(screen.getByLabelText(/Tag Name/), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText(/Tag name/), { target: { value: name } });
   fireEvent.click(screen.getByRole('button', { name: 'Update tag' }));
 };
 

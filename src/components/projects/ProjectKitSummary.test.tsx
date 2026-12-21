@@ -23,7 +23,7 @@ describe('About this kit', () => {
     render(<ProjectKitAbout project={project} onEdit={onEdit} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit kit details' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add artist' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Artist' }));
 
     expect(onEdit).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();

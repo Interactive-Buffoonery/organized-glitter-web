@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { collectionDateRange } from '@/features/collections/libraryCollectionModel';
 import type { CollectionMembershipReview } from '@/features/import-export/archive/restoreArchiveCollections';
 import { pluralize } from './importDisplay';
 
@@ -53,9 +54,7 @@ export function ArchiveCollectionReview({
                 <p>{collection.name}</p>
                 {collection.description && <p>{collection.description}</p>}
                 <p className="text-muted-foreground">
-                  {collection.start_day
-                    ? `${collection.start_day} to ${collection.end_day}`
-                    : 'No dates'}
+                  {collectionDateRange(collection) || 'No dates'}
                 </p>
               </div>
             ))}
@@ -63,7 +62,7 @@ export function ArchiveCollectionReview({
           <ul className="list-disc space-y-1 pl-5 break-words">
             {additions.slice(0, visible).map(({ kind, label }, index) => (
               <li key={`${kind}:${index}`}>
-                {kind === 'project' ? 'Diamond project' : 'Coloring page'} · {label}
+                {label} ({kind === 'project' ? 'diamond project' : 'coloring page'})
               </li>
             ))}
           </ul>

@@ -93,8 +93,8 @@ export function NotesFeedItem({
             <time dateTime={item.date.slice(0, 10)}>{dateLabel}</time>{' '}
             <span className="sr-only">{diamond ? 'Diamond painting' : 'Coloring book'}</span>
             <span aria-hidden> · {diamond ? 'Diamond painting' : 'Coloring'}</span>
-            {item.membershipKey && source.status === 'archived' && <span> · Archived</span>}
-            {item.membershipKey && source.status === 'destashed' && <span> · Destashed</span>}
+            {item.membershipKey && source.status === 'archived' && <span>, Archived</span>}
+            {item.membershipKey && source.status === 'destashed' && <span>, Destashed</span>}
             {!diamond && source.pageNumber ? (
               <>
                 {' '}

@@ -1,4 +1,5 @@
-import type { CollectionMember } from './types';
+import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
+import type { CollectionMember, CraftCollection } from './types';
 
 export const maxCollectionSelection = 30;
 export const COLLECTION_NAME_LIMIT = 80;
@@ -25,6 +26,16 @@ export function updateMembershipDraft(
     entry => entry.parent !== change.parent || memberKey(entry.item) !== memberKey(change.item)
   );
   return change.present === wasPresent ? otherChanges : [...otherChanges, change];
+}
+
+export function collectionDateRange({
+  start_day,
+  end_day,
+}: Pick<CraftCollection, 'start_day' | 'end_day'>) {
+  if (!start_day) return '';
+  const start = formatDateOnlyForDisplay(start_day, 'MMM d, yyyy') || start_day;
+  if (start_day === end_day) return start;
+  return `${start} to ${formatDateOnlyForDisplay(end_day, 'MMM d, yyyy') || end_day}`;
 }
 
 function isCivilDay(value: string) {

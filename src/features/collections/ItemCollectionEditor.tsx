@@ -20,7 +20,12 @@ import {
 import { CollectionDialog, CollectionLoadError, CollectionPager } from './CollectionControls';
 import { CollectionArtwork } from './CollectionArtwork';
 import { CollectionTargetLabel, MembershipSaveActions } from './CollectionPicker';
-import { COLLECTION_EDIT_LIMIT, COLLECTION_NAME_LIMIT, memberKey } from './libraryCollectionModel';
+import {
+  COLLECTION_EDIT_LIMIT,
+  COLLECTION_NAME_LIMIT,
+  collectionDateRange,
+  memberKey,
+} from './libraryCollectionModel';
 import { useMembershipDraft } from './useMembershipDraft';
 
 export type ItemCollectionTarget = Pick<CollectionTarget, 'kind' | 'id' | 'title' | 'subtitle'>;
@@ -122,7 +127,7 @@ export default function ItemCollectionEditor({
     <CollectionDialog
       title={draft.discard ? 'Discard changes?' : inline ? 'New collection' : 'Add to collection'}
       description={
-        draft.discard ? undefined : [item.title, item.subtitle].filter(Boolean).join(' · ')
+        draft.discard ? undefined : [item.title, item.subtitle].filter(Boolean).join(', ')
       }
       onClose={close}
       onCloseAutoFocus={onCloseAutoFocus}
@@ -196,11 +201,14 @@ export default function ItemCollectionEditor({
                             </span>
                             <span className="min-w-0 flex-1 wrap-anywhere">
                               <span className="block font-semibold">{collection.name}</span>
-                              <span className="text-muted-foreground">
+                              <span className="text-muted-foreground block">
                                 {total} {total === 1 ? 'item' : 'items'}
-                                {collection.start_day &&
-                                  ` · ${collection.start_day} to ${collection.end_day}`}
                               </span>
+                              {collection.start_day && (
+                                <span className="text-muted-foreground block">
+                                  {collectionDateRange(collection)}
+                                </span>
+                              )}
                             </span>
                             <Checkbox
                               checked={checked}

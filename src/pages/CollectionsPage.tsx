@@ -32,11 +32,9 @@ import { useCollectionReturn } from '@/features/collections/useCollectionReturn'
 import { CollectionEditor } from '@/features/collections/CollectionEditor';
 import { CollectionPicker, CollectionTargetLabel } from '@/features/collections/CollectionPicker';
 import { collectionSpinsEnabled, collectionsEnabled } from '@/features/collections/flags';
-import { memberKey } from '@/features/collections/libraryCollectionModel';
+import { collectionDateRange, memberKey } from '@/features/collections/libraryCollectionModel';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
 import type { CollectionTarget } from '@/services/pocketbase/libraryCollections.service';
-import type { CraftCollection } from '@/features/collections/types';
-import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
 
 function readPage(value: string | null) {
   const page = Number(value);
@@ -45,15 +43,6 @@ function readPage(value: string | null) {
 
 function itemCount(total: number) {
   return `${total} ${total === 1 ? 'item' : 'items'}`;
-}
-
-function dateRange(collection: CraftCollection) {
-  if (!collection.start_day) return '';
-  const start =
-    formatDateOnlyForDisplay(collection.start_day, 'MMM d, yyyy') || collection.start_day;
-  if (collection.start_day === collection.end_day) return start;
-  const end = formatDateOnlyForDisplay(collection.end_day, 'MMM d, yyyy') || collection.end_day;
-  return `${start} to ${end}`;
 }
 
 function Mosaic({ items }: { items: CollectionTarget[] }) {
@@ -153,8 +142,12 @@ function CollectionShelf({ user }: { user: string }) {
                   <strong className="block wrap-anywhere">{collection.name}</strong>
                   <span className="text-muted-foreground block text-sm">
                     {itemCount(collection.projectCount + collection.pageCount)}
-                    {collection.start_day && ` · ${dateRange(collection)}`}
                   </span>
+                  {collection.start_day && (
+                    <span className="text-muted-foreground block text-sm">
+                      {collectionDateRange(collection)}
+                    </span>
+                  )}
                 </span>
               </Link>
             </li>
@@ -317,7 +310,8 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             {collection.data.start_day && (
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="size-4" aria-hidden /> {dateRange(collection.data)}
+                <CalendarDays className="size-4" aria-hidden />{' '}
+                {collectionDateRange(collection.data)}
               </span>
             )}
             <span className="inline-flex items-center gap-1.5">

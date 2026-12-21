@@ -74,7 +74,7 @@ function pageTarget(record: PageRecord): CollectionTarget {
     bookId: record.book,
     title: subject || `Page ${record.page_number}`,
     subtitle: subject
-      ? `${book?.title ?? 'Coloring book'} · Page ${record.page_number}`
+      ? `${book?.title ?? 'Coloring book'}, Page ${record.page_number}`
       : book?.title,
     image:
       book && (!book.is_mystery || subject)

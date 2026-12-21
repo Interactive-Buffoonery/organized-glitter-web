@@ -6,7 +6,7 @@ describe('collection membership draft', () => {
     const project = { kind: 'project', id: 'shared' } as const;
     const page = { kind: 'page', id: 'shared' } as const;
     const removedKit = { parent: 'set', item: project, label: 'Kit', present: false };
-    const addedPage = { parent: 'set', item: page, label: 'Book · Page 19', present: true };
+    const addedPage = { parent: 'set', item: page, label: 'Book, Page 19', present: true };
     const first = updateMembershipDraft([], removedKit, true);
     const second = updateMembershipDraft(first, addedPage, false);
     expect(updateMembershipDraft(second, { ...removedKit, present: true }, true)).toStrictEqual([

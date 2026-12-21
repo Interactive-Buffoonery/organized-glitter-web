@@ -9,7 +9,7 @@ import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import { listCollectionShelf } from '@/services/pocketbase/libraryCollections.service';
 import { useAuth } from '@/hooks/useAuth';
 import useDebounce from '@/hooks/useDebounce';
-import { maxCollectionSelection } from './libraryCollectionModel';
+import { collectionDateRange, maxCollectionSelection } from './libraryCollectionModel';
 import { useCollectionScope } from '@/hooks/queries/useCollectionScope';
 import { collectionsEnabled } from './flags';
 
@@ -140,7 +140,7 @@ export function CollectionFilter({ value, onChange, summary }: FilterProps) {
                   row.pageCount && row.pageCount + (row.pageCount === 1 ? ' page' : ' pages'),
                 ]
                   .filter(Boolean)
-                  .join(' · ') || 'Empty';
+                  .join(', ') || 'Empty';
               return (
                 <button
                   key={row.id}
@@ -171,10 +171,12 @@ export function CollectionFilter({ value, onChange, summary }: FilterProps) {
                   )}
                   <span className="min-w-0 grow">
                     <span className="block truncate font-medium">{row.name}</span>
-                    <span className="text-muted-foreground block text-xs">
-                      {counts}
-                      {row.start_day && ' · ' + row.start_day + ' – ' + row.end_day}
-                    </span>
+                    <span className="text-muted-foreground block text-xs">{counts}</span>
+                    {row.start_day && (
+                      <span className="text-muted-foreground block text-xs">
+                        {collectionDateRange(row)}
+                      </span>
+                    )}
                   </span>
                   <span
                     className={

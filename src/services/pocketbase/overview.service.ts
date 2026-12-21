@@ -430,7 +430,7 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: latestNote
-            ? `Last note ${formatMonthDay(latestNote.date)}`
+            ? `Last note: ${formatMonthDay(latestNote.date)}`
             : 'No notes yet',
           href: `/projects/${project.id}`,
           sortAt:
@@ -455,7 +455,7 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: activity
-            ? `Last activity ${activityDateLabel(activity.date)}, ${activity.kind}`
+            ? `Last activity: ${activityDateLabel(activity.date)}, ${activity.kind}`
             : 'No activity yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
           sortAt: activity?.date || toUserDateString(page.updated, timezone) || page.updated,

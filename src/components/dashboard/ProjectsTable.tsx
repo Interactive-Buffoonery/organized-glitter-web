@@ -128,10 +128,7 @@ const ProjectsTable = ({
               {divider && (
                 <div
                   key={`divider-${divider.label}`}
-                  className={cn(
-                    'bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold tracking-wide',
-                    rowsSortField !== 'status' && 'uppercase'
-                  )}
+                  className="bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold"
                 >
                   {divider.label}
                 </div>

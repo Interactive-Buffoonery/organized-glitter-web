@@ -306,12 +306,6 @@ export default async function handler(req, res) {
       letter-spacing: -0.5px;
     }
     
-    .sparkle {
-      display: inline-block;
-      margin-left: 8px;
-      font-size: 24px;
-    }
-    
     .content {
       padding: 40px;
       text-align: center;
@@ -400,7 +394,6 @@ export default async function handler(req, res) {
       <div class="header">
         <h1 class="logo">
           Organized Glitter
-          <span class="sparkle">✨</span>
         </h1>
       </div>
       

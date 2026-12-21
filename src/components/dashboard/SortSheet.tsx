@@ -61,7 +61,7 @@ const SortList = ({ selectedId, onSelect, titleId, descriptionId, resultCount }:
       >
         {SORT_OPTION_GROUPS.map(group => (
           <section key={group.id} className="mt-5 first:mt-0">
-            <h3 className="text-muted-foreground px-1 pb-2 text-xs font-semibold tracking-wide uppercase">
+            <h3 className="text-muted-foreground px-1 pb-2 text-xs font-semibold">
               {group.heading}
             </h3>
             <ul className="bg-card overflow-hidden rounded-lg border">

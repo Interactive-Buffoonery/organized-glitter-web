@@ -135,9 +135,7 @@ const ProjectDetails = ({ project, layout = 'dl', onStatusChange }: ProjectDetai
       >
         {statusDropdown && (
           <div className="contents">
-            <dt className="text-muted-foreground self-center text-[11px] font-semibold tracking-[0.1em] uppercase">
-              Status
-            </dt>
+            <dt className="text-muted-foreground self-center text-xs font-semibold">Status</dt>
             <dd className="m-0 self-center justify-self-start">{statusDropdown}</dd>
           </div>
         )}

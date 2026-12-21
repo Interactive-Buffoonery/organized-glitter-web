@@ -294,6 +294,13 @@ try {
       totalPages: 2,
       items: [],
     });
+    const accented = await createParent(owner, 'Noël à Paris');
+    const accentedMatch = await summary(owner.client, { q: 'NOËL À' });
+    assert.equal(accentedMatch.totalItems, 1);
+    assert.deepEqual(
+      accentedMatch.items.map(item => item.id),
+      [accented.id]
+    );
     for (const query of [{ page: 0 }, { perPage: 31 }, { q: 'x'.repeat(121) }]) {
       await reject(summary(owner.client, query), 400);
     }

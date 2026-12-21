@@ -88,7 +88,6 @@ routerAdd(
 
     const params = {
       user: e.auth.id,
-      search,
       limit: perPage,
       offset: (page - 1) * perPage,
     };
@@ -109,7 +108,20 @@ routerAdd(
       pageIds: '',
     });
     const rows = arrayOf(model);
-    const searchFilter = search ? 'AND instr(lower(name), lower({:search})) > 0' : '';
+    if (search) {
+      // SQLite only folds ASCII case, so match names here to cover accented letters.
+      const named = arrayOf(new DynamicModel({ id: '', name: '' }));
+      e.app
+        .db()
+        .newQuery('SELECT id, name FROM craft_collections WHERE user = {:user}')
+        .bind({ user: e.auth.id })
+        .all(named);
+      const wanted = search.toLowerCase();
+      params.matches = JSON.stringify(
+        named.filter(row => row.name.toLowerCase().includes(wanted)).map(row => row.id)
+      );
+    }
+    const searchFilter = search ? 'AND id IN (SELECT value FROM json_each({:matches}))' : '';
     e.app
       .db()
       .newQuery(

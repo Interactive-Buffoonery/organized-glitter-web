@@ -4,6 +4,7 @@ import { getErrorMessage } from '@/services/errors';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import { ProjectDTO } from '@/services/types';
 import { useAuth } from '@/hooks/useAuth';
+import { invalidateNotesFeedQueries } from '@/hooks/queries/notesFeedCache';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { createLogger } from '@/utils/logger';
 
@@ -54,6 +55,8 @@ export const useUpdateProjectStatus = () => {
     },
     onSuccess: () => {
       invalidateStatsQueries(queryClient, 'diamond');
+      void invalidateNotesFeedQueries(queryClient, { userId: user?.id });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all });
     },
     onError: (error, variables, context) => {
       if (context?.previousProject) {

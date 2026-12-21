@@ -15,7 +15,7 @@ test.use({
   screenshot: 'off',
 });
 
-test('manages each enabled tag vocabulary through Manage Lists and the old URL', async ({
+test('manages each enabled tag vocabulary through Manage lists and the old URL', async ({
   page,
 }) => {
   test.setTimeout(60_000);

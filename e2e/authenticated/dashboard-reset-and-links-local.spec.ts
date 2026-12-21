@@ -548,7 +548,7 @@ test('keeps a pending company edit open and allows retry after failure', async (
     await page.getByRole('button', { name: `Actions for ${company.name}` }).click();
     await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Edit company' });
-    const name = editor.getByRole('textbox', { name: /Company Name/ });
+    const name = editor.getByRole('textbox', { name: /Company name/ });
     const save = editor.getByRole('button', { name: 'Update company' });
     const draft = 'Company after retry';
     await name.fill(draft);

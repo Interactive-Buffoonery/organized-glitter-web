@@ -1,3 +1,4 @@
+import { videoHeaders } from './video-headers.js';
 import { normalizePosts } from '../blog/src/lib/content.mjs';
 import { formatEditorialDate } from '../blog/src/lib/dates.mjs';
 import { feed } from '../blog/src/lib/feed.mjs';
@@ -10,9 +11,8 @@ import {
 } from '../blog/src/lib/publication.mjs';
 import { fetchPublishedPosts, STATIC_BLOG_PATHS } from '../blog/src/lib/wordpress.mjs';
 import { blogRequest } from './blog.js';
-
-const refreshMs = 30_000;
-const staleMs = 300_000;
+import { publication } from './publication-cache.js';
+import { createLiveEvents } from './live-events.js';
 
 export function renderPost(post, config) {
   const template = post.commentsOpen ? config.views.open : config.views.closed;
@@ -34,41 +34,13 @@ export function renderPost(post, config) {
   return template.replace(/__OG_([A-Z]+)__/g, (_, key) => fields[key]);
 }
 
-function publication(api) {
-  let current, pending;
-  let retryAt = 0;
-  let failed = false;
-
-  async function refresh(now) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    try {
-      const revision = Math.floor(now / refreshMs);
-      const raw = await fetchPublishedPosts({ apiUrl: api, revision, signal: controller.signal });
-      const posts = normalizePosts(raw, new URL(api).origin);
-      current = { posts, at: now };
-      failed = false;
-      retryAt = (revision + 1) * refreshMs;
-    } catch {
-      failed = true;
-      retryAt = Date.now() + 5000;
-    } finally {
-      clearTimeout(timer);
-      pending = undefined;
-    }
-  }
-
-  return async allowStale => {
-    const now = Date.now();
-    if (now >= retryAt) await (pending ??= refresh(now));
-    if (!current || (failed && !allowStale) || Date.now() - current.at >= staleMs) return null;
-    return current.posts;
-  };
-}
-
 /** @returns {(request: Request) => Promise<Response | null>} */
 export function createLiveBlog(config, securityHeaders = {}) {
-  const read = publication(config.api);
+  const read = publication(async (revision, signal) => {
+    const raw = await fetchPublishedPosts({ apiUrl: config.api, revision, signal });
+    return normalizePosts(raw, new URL(config.api).origin);
+  });
+  const events = config.eventsParent ? createLiveEvents(config, securityHeaders) : null;
   const policy = securityHeaders['Content-Security-Policy'];
   const uploads = `https://i0.wp.com/${new URL(config.api).hostname}/wp-content/uploads/`;
   const articleHeaders = policy
@@ -76,6 +48,8 @@ export function createLiveBlog(config, securityHeaders = {}) {
     : {};
   return async request => {
     const { pathname, search } = new URL(request.url);
+    if (events && (pathname === '/events' || pathname.startsWith('/events/')))
+      return events.handle(request);
     if (
       pathname !== '/api/blog/comments' &&
       pathname !== '/sitemap.xml' &&
@@ -101,7 +75,7 @@ export function createLiveBlog(config, securityHeaders = {}) {
       });
     if (!comments && !['GET', 'HEAD'].includes(request.method))
       return respond(null, 405, { Allow: 'GET, HEAD' });
-    const posts = await read(!comments);
+    const posts = (await read(!comments))?.value;
     if (!posts) {
       if (comments)
         return Response.json(
@@ -124,7 +98,9 @@ export function createLiveBlog(config, securityHeaders = {}) {
         ? await (await feed(posts, config.site)).text()
         : sitemap(
             posts,
-            config.pages,
+            events && pathname === '/sitemap.xml'
+              ? [...config.pages, ...(await events.sitemapPaths())]
+              : config.pages,
             config.site,
             pathname === '/sitemap.xml' ? config.appSitemap : undefined
           );
@@ -145,13 +121,9 @@ export function createLiveBlog(config, securityHeaders = {}) {
       });
     }
     if (post) {
-      const headers = { ...articleHeaders };
-      if (policy && post.html.includes('<iframe ')) {
-        headers['Content-Security-Policy'] = headers['Content-Security-Policy'].replace(
-          /(^|;\s*)frame-src /,
-          '$1frame-src https://www.youtube-nocookie.com/embed/ '
-        );
-      }
+      const headers = post.html.includes('<iframe ')
+        ? videoHeaders(articleHeaders)
+        : articleHeaders;
       return respond(renderPost(post, config), 200, headers);
     }
     const template = page === 1 ? config.views.index : config.views.archive;

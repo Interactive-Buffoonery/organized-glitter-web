@@ -58,26 +58,63 @@ async function fetchPage(url, fetchImpl, timeoutMs, signal) {
   return { posts, total, pages };
 }
 
-export async function fetchPublishedPosts({
-  apiUrl = DEFAULT_WORDPRESS_API_URL,
-  fetchImpl = fetch,
-  timeoutMs = DEFAULT_TIMEOUT_MS,
-  maxPages = DEFAULT_MAX_PAGES,
-  // Builds get a fresh key. Live reads share one key per refresh interval.
-  revision = Date.now(),
-  signal,
-} = {}) {
+export function fetchPublishedPosts(options) {
+  return fetchCollection('posts', { _embed: '1' }, options);
+}
+
+export async function fetchEventPages(apiUrl, parent, revision, signal) {
+  const options = { apiUrl, revision, signal };
+  const fields = 'id,type,status,slug,parent,content';
+  const [root] = await fetchCollection(
+    'pages',
+    { include: String(parent), _fields: fields },
+    options
+  );
+  if (
+    root?.id !== parent ||
+    root.type !== 'page' ||
+    root.status !== 'publish' ||
+    root.slug !== 'events' ||
+    root.parent !== 0 ||
+    root.content?.protected !== false
+  )
+    return [];
+  return fetchCollection(
+    'pages',
+    {
+      parent: String(parent),
+      orderby: 'id',
+      order: 'asc',
+      _fields: fields + ',title',
+    },
+    options
+  );
+}
+
+async function fetchCollection(
+  resource,
+  params,
+  {
+    apiUrl = DEFAULT_WORDPRESS_API_URL,
+    fetchImpl = fetch,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    maxPages = DEFAULT_MAX_PAGES,
+    // Builds get a fresh key. Live reads share one key per refresh interval.
+    revision = Date.now(),
+    signal,
+  } = {}
+) {
   const api = wordpressApiUrl(apiUrl);
   const posts = [];
   let expectedTotal;
   let expectedPages;
 
   for (let page = 1; page <= (expectedPages ?? 1); page += 1) {
-    const url = new URL('posts', api);
+    const url = new URL(resource, api);
     url.searchParams.set('status', 'publish');
     url.searchParams.set('per_page', '100');
     url.searchParams.set('page', String(page));
-    url.searchParams.set('_embed', '1');
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     url.searchParams.set('og_refresh', String(revision));
     const result = await fetchPage(url, fetchImpl, timeoutMs, signal);
     if (page === 1) {

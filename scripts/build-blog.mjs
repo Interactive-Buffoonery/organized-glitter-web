@@ -13,6 +13,13 @@ const env = { ...loadEnv('production', root, ''), ...process.env };
 
 if (env.BLOG_ENABLED === 'true') {
   Object.assign(env, previewOverrides(env.VITE_APP_URL));
+  const eventsParent = Number(env.WORDPRESS_EVENTS_PARENT_ID);
+  if (
+    env.WORDPRESS_EVENTS_PARENT_ID &&
+    (!Number.isSafeInteger(eventsParent) || eventsParent <= 0 || !env.WORDPRESS_API_URL)
+  ) {
+    throw new Error('Events require a positive WordPress parent page ID and API URL');
+  }
   const result = spawnSync('pnpm', ['--dir', 'blog', 'build'], {
     cwd: root,
     env: {
@@ -37,10 +44,21 @@ if (env.BLOG_ENABLED === 'true') {
     config.pages = pages
       .filter(page => page.slug !== 'subscription-confirmed')
       .map(page => page.url);
+    if (eventsParent) {
+      config.eventsParent = eventsParent;
+      config.eventSuggestions = Boolean(config.contact && env.EVENT_SUGGESTIONS_ENABLED === 'true');
+    }
     config.views = {};
     const blogRoot = path.join(root, 'blog/dist/updates');
     config.notFound = await readFile(path.join(blogRoot, '404.html'), 'utf8');
-    for (const view of ['index', 'archive', 'open', 'closed']) {
+    for (const view of [
+      'index',
+      'archive',
+      'open',
+      'closed',
+      ...(eventsParent ? ['events'] : []),
+      ...(config.eventSuggestions ? ['event'] : []),
+    ]) {
       config.views[view] = await readFile(
         path.join(blogRoot, 'runtime', view, 'index.html'),
         'utf8'

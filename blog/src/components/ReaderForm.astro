@@ -1,12 +1,18 @@
 ---
+import EventFields from './EventFields.astro';
+
 interface Props {
+  eventSubmission?: boolean;
+  eventUpdate?: boolean;
   post?: { id: number; commentsOpen: boolean };
   contactUrl?: string;
 }
-const { post, contactUrl } = Astro.props;
+const { post, contactUrl, eventSubmission, eventUpdate } = Astro.props;
 const open = !post || post.commentsOpen;
+const titleId = eventUpdate ? 'update-title' : eventSubmission ? 'event-form-title' : 'reader-title';
+const sectionId = post ? 'comments' : eventSubmission ? 'submit-event' : eventUpdate ? 'update-event' : 'contact';
 ---
-<section class="reader" id={post ? 'comments' : 'contact'} aria-labelledby="reader-title" data-post={post?.id}>
+<section class="reader" id={sectionId} aria-labelledby={titleId} data-post={post?.id} data-event-key={eventUpdate ? '__OG_KEY__' : undefined}>
   {post ? (
     <>
       <h2 id="reader-title">Comments</h2>
@@ -14,9 +20,16 @@ const open = !post || post.commentsOpen;
       <p data-load-status role="status"></p>
       <button class="text-action" type="button" data-more hidden>Show more comments</button>
     </>
+  ) : eventUpdate ? (
+    <p>Submit changes to this event. I'll review and then update the calendar!</p>
+  ) : eventSubmission ? (
+    <>
+      <h1 id={titleId}>Submit an event</h1>
+      <p>Thank you so much for sharing your event here! I review each submission before it appears on the calendar. If you have any questions, please <a href="#contact">contact me</a>.</p>
+    </>
   ) : (
     <>
-      <h1 id="reader-title">Contact</h1>
+      <h1 id={titleId}>Contact</h1>
       <p>Have a question or feedback about Organized Glitter? Send me a message and I’ll get back to you by email.</p>
     </>
   )}
@@ -29,15 +42,24 @@ const open = !post || post.commentsOpen;
           <div id="comment-login-root"></div>
         </div>
       )}
+      {eventSubmission && <EventFields />}
+      {eventUpdate && (
+        <>
+          <label>What changed?<textarea name="changes" required rows="4" maxlength="2500"></textarea></label>
+          <label>Link to the update (optional)<input type="url" name="source" maxlength="1800" /></label>
+        </>
+      )}
       <div class="identity">
         <label>{post ? 'Public name' : 'Name'}<input type="text" name="name" autocomplete={post ? 'nickname' : 'name'} required maxlength="100" /></label>
         <label>Email<input type="email" name="email" autocomplete="email" required maxlength="100" /></label>
       </div>
-      <label>{post ? 'Comment' : 'Message'}<textarea name="message" required rows="5" maxlength="5000"></textarea></label>
+      {!eventSubmission && !eventUpdate && <label>{post ? 'Comment' : 'Message'}<textarea name="message" required rows="5" maxlength="5000"></textarea></label>}
       <label hidden>Website<input name="website" tabindex="-1" autocomplete="off" /></label>
-      <p class="notice">{post ? 'Your name and comment will be public. Your email stays private.' : 'Your message goes straight to my inbox.'} <a href="/updates/privacy-policy/">Privacy policy</a></p>
+      {!eventUpdate && (
+        <p class="notice">{post ? 'Your name and comment will be public. Your email stays private.' : eventSubmission ? '' : 'Your message goes straight to my inbox.'} <a href="/updates/privacy-policy/">Privacy policy</a></p>
+      )}
       {post && <p class="comment-preview" data-preview hidden></p>}
-      <button class="button-primary" type="submit" disabled>{post ? 'Post comment' : 'Send message'}</button>
+      <button class="button-primary" type="submit" disabled>{post ? 'Post comment' : eventSubmission || eventUpdate ? 'Submit for review' : 'Send message'}</button>
     </form>
   ) : <p>Comments are closed.</p>}
   <p role="status" data-result tabindex="-1"></p>

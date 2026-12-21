@@ -132,6 +132,7 @@ const year = new Date().getFullYear();
           <a href="/about">About</a>
           <a href="/links">Links</a>
           <a href="/contact">Contact</a>
+          {process.env.WORDPRESS_EVENTS_PARENT_ID && <a href="/events/">Events</a>}
           <a href="/updates/">Updates</a>
           <a href="/updates/rss.xml">RSS</a>
           <a href={process.env.VITE_SOURCE_URL || "https://github.com/Interactive-Buffoonery/organized-glitter-web"}>Source</a>

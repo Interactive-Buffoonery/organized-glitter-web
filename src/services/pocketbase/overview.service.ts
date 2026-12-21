@@ -1,4 +1,4 @@
-import { pageActivity, activityDateLabel } from './coloringActivity';
+import { pageActivity } from './coloringActivity';
 import { createLogger } from '@/utils/logger';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
@@ -455,7 +455,7 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: activity
-            ? `Last activity: ${activityDateLabel(activity.date)}, ${activity.kind}`
+            ? `Last activity: ${formatMonthDay(activity.date)}, ${activity.kind}`
             : 'No activity yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
           sortAt: activity?.date || toUserDateString(page.updated, timezone) || page.updated,

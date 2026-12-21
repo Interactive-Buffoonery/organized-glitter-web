@@ -314,7 +314,10 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
                   className="border-border mt-2 flex flex-wrap items-center gap-2 border-t pt-2"
                 >
                   <span className="mr-auto text-sm">
-                    {new Date(row.created.replace(' ', 'T')).toLocaleString()}
+                    {new Date(row.created.replace(' ', 'T')).toLocaleString(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
                     <span className="text-muted-foreground block">
                       {[
                         row.kits > 0 && `${row.kits} ${row.kits === 1 ? 'kit' : 'kits'}`,

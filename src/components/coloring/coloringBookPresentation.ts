@@ -30,7 +30,14 @@ export const getColoringBookLanguageLabel = (value?: string) =>
 
 export const formatColoringBookDate = (value?: string) => {
   if (!value) return '';
-  return formatDateOnlyForDisplay(value) || new Date(value).toLocaleDateString();
+  return (
+    formatDateOnlyForDisplay(value) ||
+    new Date(value).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  );
 };
 
 export const getColoringActivityLabel = (book: ColoringBookCardData): string =>

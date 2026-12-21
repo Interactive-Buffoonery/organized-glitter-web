@@ -205,7 +205,11 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         const diffInDays = Math.floor(diffInHours / 24);
         return `${diffInDays}d ago`;
       } else {
-        return date.toLocaleDateString();
+        return date.toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
       }
     } catch (error) {
       logger.error('Error formatting date', { dateString, error });

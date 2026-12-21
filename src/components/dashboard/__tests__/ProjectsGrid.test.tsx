@@ -76,11 +76,11 @@ describe('ProjectsGrid lifecycle labels', () => {
 
     renderGrid('table', 'date_purchased');
     const [tableCell, card] = lifecycleTexts();
-    expect(tableCell).toBe('Purchased10/26/2025');
-    expect(card).toContain('Purchased 10/26/2025');
+    expect(tableCell).toBe('PurchasedOct 26, 2025');
+    expect(card).toContain('Purchased Oct 26, 2025');
     screen.getAllByRole('button', { name: 'Open project Wishlist kit' }).forEach(button => {
       if (button.textContent?.includes('Purchased'))
-        expect(button).toHaveAccessibleDescription(/Purchased 10\/26\/2025/);
+        expect(button).toHaveAccessibleDescription(/Purchased Oct 26, 2025/);
     });
   });
 

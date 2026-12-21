@@ -316,7 +316,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                   </div>
                   <div className="text-muted-foreground mt-1 space-y-1 text-sm font-normal sm:hidden">
                     <div>
-                      {vocabularyLabel} · <span className="font-mono">{color}</span>
+                      {vocabularyLabel}, <span className="font-mono">{color}</span>
                     </div>
                     <div>{usage}</div>
                     <div>Created {created}</div>

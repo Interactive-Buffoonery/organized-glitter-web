@@ -182,10 +182,10 @@ function Inventory({ account, collection, title }: Props & { account: string }) 
                   <span className="block font-medium">
                     {'catalog' in row && row.catalog + ' '}
                     {row.code}
-                    {row.name && ' · ' + row.name}
+                    {row.name && ', ' + row.name}
                   </span>
                   <span className="text-muted-foreground text-sm">
-                    {'hex' in row ? row.hex : quantities.join(' · ') || '0 bags'}
+                    {'hex' in row ? row.hex : quantities.join(', ') || '0 bags'}
                   </span>
                 </span>
                 <ChevronRight className="size-4 shrink-0" />

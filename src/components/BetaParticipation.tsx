@@ -113,7 +113,7 @@ export function BetaLoginNotice() {
         your photos, notes and email.
         <details className="mt-1 space-y-2">
           <summary className="text-link cursor-pointer font-semibold">
-            Session Replay · {replay ? 'On' : 'Off'}
+            Session replay is {replay ? 'on' : 'off'}
           </summary>
           <ReplaySwitch
             checked={replay}

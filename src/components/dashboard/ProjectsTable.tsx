@@ -118,7 +118,7 @@ const ProjectsTable = ({
           >
             Kit <SortIndicator active={sortField === 'kit_name'} direction={sortDirection} />
           </button>
-          <span>Size · Drill</span>
+          <span>Size and drill</span>
           <span>Latest</span>
         </div>
         {projects.map((project, index) => {

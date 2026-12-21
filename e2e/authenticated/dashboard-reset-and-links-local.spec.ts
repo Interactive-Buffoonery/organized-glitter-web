@@ -503,7 +503,7 @@ test('returns from nested coloring pages to the original Library entry', async (
 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/overview');
-  await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ }).click();
+  await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1, Coloring/ }).click();
   await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
   await backToBook.click();
   await page.getByRole('main').getByRole('link', { name: 'Home', exact: true }).click();
@@ -777,7 +777,7 @@ test('opens the progress picker from desktop Overview and identifies the book be
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/overview');
-  const bookPage = /Local Garden Coloring Book\s*Page 1 · Coloring/;
+  const bookPage = /Local Garden Coloring Book\s*Page 1, Coloring/;
   await expect(page.getByRole('link', { name: bookPage })).toBeVisible();
   const add = page.getByRole('button', { name: 'Add new item' });
   const target = page.getByRole('dialog').getByRole('button', { name: bookPage });
@@ -803,7 +803,7 @@ test('keeps a progress note draft when Overview switches to bottom navigation', 
   await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
   const dialog = page.getByRole('dialog');
   await dialog
-    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
+    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1, Coloring/ })
     .click();
   const caption = dialog.getByRole('textbox', { name: 'Progress note content' });
   await caption.fill('Finished the garden path');
@@ -859,7 +859,7 @@ test('keeps phone overlays below the status bar', async ({ page }) => {
   await page.getByRole('button', { name: 'Add new item' }).click();
   await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
   await dialog
-    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
+    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1, Coloring/ })
     .click();
   await dialog.getByRole('textbox', { name: 'Progress note content' }).fill('Finished the petals');
   const close = dialog.getByRole('button', { name: 'Close', exact: true });

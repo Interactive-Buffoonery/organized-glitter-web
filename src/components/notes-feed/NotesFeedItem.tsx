@@ -59,7 +59,7 @@ export function NotesFeedItem({
   const photo = imageUrl && (
     <ImageGallery
       imageUrl={imageUrl}
-      alt={source.title + ' · ' + formatNoteDate(item.date, 'MMMM d, yyyy')}
+      alt={source.title + ', ' + formatNoteDate(item.date, 'MMMM d, yyyy')}
       naturalPreview
       previewFit="cover"
       size="full"
@@ -81,13 +81,14 @@ export function NotesFeedItem({
             {source.title}
           </Link>
           <div className="text-muted-foreground mt-0.5 text-[13px] sm:text-sm">
-            <time dateTime={item.date.slice(0, 10)}>{dateLabel}</time>{' '}
+            <time dateTime={item.date.slice(0, 10)} className="mr-3">
+              {dateLabel}
+            </time>{' '}
             <span className="sr-only">{diamond ? 'Diamond painting' : 'Coloring book'}</span>
-            <span aria-hidden> · {diamond ? 'Diamond painting' : 'Coloring'}</span>
+            <span aria-hidden>{diamond ? 'Diamond painting' : 'Coloring'}</span>
             {!diamond && source.pageNumber ? (
               <>
-                {' '}
-                · <span>Page {source.pageNumber}</span>
+                , <span>Page {source.pageNumber}</span>
               </>
             ) : null}
           </div>
@@ -132,7 +133,7 @@ export function NoteGridPhoto({ item }: { item: Note }) {
   const { imageUrl, source } = item;
   if (!imageUrl) return null;
   const date = formatNoteDate(item.date, 'MMMM d, yyyy');
-  const label = source.title + ' · ' + date;
+  const label = source.title + ', ' + date;
   return (
     <Dialog
       onOpenChange={open => {
@@ -142,7 +143,7 @@ export function NoteGridPhoto({ item }: { item: Note }) {
       <DialogTrigger asChild>
         <button
           type="button"
-          aria-label={'Open note · ' + label}
+          aria-label={'Open note for ' + label}
           className="bg-muted block aspect-square w-full overflow-hidden"
         >
           <PrivateFileImage
@@ -171,7 +172,9 @@ export function NoteGridPhoto({ item }: { item: Note }) {
           </DialogTitle>
           <div className="text-muted-foreground mt-1 text-sm">
             <time dateTime={item.date.slice(0, 10)}>{date}</time>
-            {item.kind === 'coloring' && source.pageNumber ? ' · Page ' + source.pageNumber : null}
+            {item.kind === 'coloring' && source.pageNumber ? (
+              <span className="ml-3">Page {source.pageNumber}</span>
+            ) : null}
           </div>
         </div>
         <div className="min-w-0 space-y-3 overflow-y-auto overscroll-contain">

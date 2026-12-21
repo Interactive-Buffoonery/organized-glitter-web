@@ -23,7 +23,7 @@ export const getColoringBookMetadataLabel = (book: ColoringBookCardData): string
     book.illustratorName,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
 export const getColoringBookLanguageLabel = (value?: string) =>
   optionLabel(COLORING_BOOK_LANGUAGE_OPTIONS, value);

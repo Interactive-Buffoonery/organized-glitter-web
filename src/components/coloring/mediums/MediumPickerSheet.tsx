@@ -80,7 +80,7 @@ export function MediumPickerSheet({
               <section key={section.id} aria-label={sectionTitle(section.id)}>
                 <h3 className="text-muted-foreground text-xs font-medium">
                   {sectionTitle(section.id)}
-                  {section.id !== 'selected' && ` · ${section.items.length}`}
+                  {section.id !== 'selected' && ` (${section.items.length})`}
                 </h3>
                 {section.items.map(medium => (
                   <MediumOption

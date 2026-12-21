@@ -179,7 +179,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         setResult(
           [
             plan.create.length + plan.fill.length > 0 &&
-              `${r.created} new · ${r.filled} updated · ${r.uploaded} photos added`,
+              `${r.created} new, ${r.filled} updated, ${r.uploaded} photos added.`,
             r.stock && `Spare drill entries added: ${r.stock}.`,
             r.colors && `Custom colors added: ${r.colors}.`,
             r.listFailed && `List entries that couldn’t be imported: ${r.listFailed}.`,
@@ -219,7 +219,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
       async () => {
         const r = await undoGemsFlow(service, batch);
         setResult(
-          `${r.removed} removed · ${r.restored} restored · ${r.kept} kept` +
+          `${r.removed} removed, ${r.restored} restored, ${r.kept} kept.` +
             (r.failed ? ` Couldn’t undo changes to ${r.failed} items.` : '')
         );
         captureImportExportEvent(AnalyticsEvent.GEMSFLOW_UNDONE, {
@@ -315,9 +315,15 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
                 >
                   <span className="mr-auto text-sm">
                     {new Date(row.created.replace(' ', 'T')).toLocaleString()}
-                    {row.kits > 0 && ` · ${row.kits} ${row.kits === 1 ? 'kit' : 'kits'}`}
-                    {row.stock && ` · Spare drills: ${row.stock}`}
-                    {row.colors && ` · Custom colors: ${row.colors}`}
+                    <span className="text-muted-foreground block">
+                      {[
+                        row.kits > 0 && `${row.kits} ${row.kits === 1 ? 'kit' : 'kits'}`,
+                        row.stock && `Spare drills: ${row.stock}`,
+                        row.colors && `Custom colors: ${row.colors}`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </span>
                   </span>
                   {row.pending > 0 && (
                     <Button

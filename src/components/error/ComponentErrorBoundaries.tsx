@@ -300,7 +300,7 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
               <h2 className="text-foreground text-2xl font-semibold">Something went wrong</h2>
               <p className="text-muted-foreground mx-auto max-w-md">
                 {hasInfrastructureError
-                  ? "We're experiencing server issues. Your data is safe and we're working to restore normal service."
+                  ? "The server isn't responding. Please try again in a few minutes."
                   : 'There was an unexpected error loading your overview. Please try again.'}
               </p>
             </div>
@@ -358,12 +358,9 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
             </div>
             {hasInfrastructureError && (
               <div className="mx-auto max-w-md rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/20">
-                <p className="text-sm text-amber-800 dark:text-amber-200">
-                  <strong>Server Status:</strong> We're aware of the issue and working to resolve
-                  it. You can check status updates at our support channels.
-                </p>
-                <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-                  Error ID: {errorId} • Time: {formatErrorTime(errorTime)}
+                <p className="text-xs text-amber-700 dark:text-amber-300">Error ID: {errorId}</p>
+                <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                  Time: {formatErrorTime(errorTime)}
                 </p>
               </div>
             )}

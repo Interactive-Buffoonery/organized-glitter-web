@@ -245,8 +245,9 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         const spinMode = getSpinMode(metadata);
         const targetTitle = metadataTarget?.title || spin.project_title;
         const targetSubtitle =
-          metadataTarget?.subtitle ||
-          [spin.project_company, spin.project_artist].filter(Boolean).join(' • ');
+          // Older spins saved their subtitle with dots.
+          metadataTarget?.subtitle?.replace(/ [·•] /g, ', ') ||
+          [spin.project_company, spin.project_artist].filter(Boolean).join(', ');
         const targetHref =
           metadataTarget?.href || (spin.project ? `/projects/${spin.project}` : '');
         const typeLabel = metadataTarget?.targetType
@@ -279,11 +280,9 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
                 {targetSubtitle && (
                   <p className="text-muted-foreground mb-1 truncate text-sm">{targetSubtitle}</p>
                 )}
-                <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                  <span>{formatDate(spin.spun_at)}</span>
-                  <span>•</span>
-                  <span>{optionCount} options</span>
-                </div>
+                <p className="text-muted-foreground text-sm">
+                  {formatDate(spin.spun_at)}, {optionCount} options
+                </p>
               </div>
 
               {targetHref && (

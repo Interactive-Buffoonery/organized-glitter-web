@@ -171,7 +171,7 @@ const ImageCropModal: React.FC<CropModalProps> = ({
                     Drag and drop an image, or click to browse
                   </p>
                   <p className="text-muted-foreground text-xs">
-                    Supports JPEG, PNG, WebP, HEIC • Max 5MB
+                    JPEG, PNG, WebP or HEIC, up to 5 MB
                   </p>
                 </button>
               </PhotoSourceMenu>

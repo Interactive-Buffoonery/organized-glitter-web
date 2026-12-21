@@ -245,7 +245,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
 
         {mobile && type === 'register' && (
           <p className="text-sm">
-            Use at least 8 characters for your password. Usernames can contain 3–20 letters,
+            Use at least 8 characters for your password. Usernames can contain 3 to 20 letters,
             numbers, hyphens, or underscores.
           </p>
         )}

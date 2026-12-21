@@ -142,9 +142,9 @@ export function GemsFlowReview({
     <section className="space-y-4">
       {data.kits.length > 0 && (
         <p>
-          {data.kits.length} {data.kits.length === 1 ? 'kit' : 'kits'} · {data.photos.length}{' '}
+          {data.kits.length} {data.kits.length === 1 ? 'kit' : 'kits'}, {data.photos.length}{' '}
           {data.photos.length === 1 ? 'photo' : 'photos'}
-          {tagged > 0 && ' · ' + tagged + (tagged === 1 ? ' tagged kit' : ' tagged kits')}
+          {tagged > 0 && ', ' + tagged + (tagged === 1 ? ' tagged kit' : ' tagged kits')}
         </p>
       )}
       {data.drillStock.length > 0 && (
@@ -184,9 +184,8 @@ export function GemsFlowReview({
               .filter(w => w.code !== 'zero_minutes')
               .map((w, i) => (
                 <li key={i}>
-                  {w.file}
-                  {w.row ? ' · Row ' + w.row : ''}
-                  {w.column ? ' · ' + w.column : ''} · {warningLabels[w.code]}
+                  {[w.file, w.row && 'Row ' + w.row, w.column].filter(Boolean).join(', ')}:{' '}
+                  {warningLabels[w.code]}
                 </li>
               ))}
           </ul>
@@ -255,7 +254,7 @@ export function GemsFlowReview({
                         <summary className="min-h-11 cursor-pointer">
                           <strong>{kit.title}</strong>
                           <span className="text-muted-foreground block text-sm group-open:hidden">
-                            {details.map(([label]) => label).join(' · ')}
+                            {details.map(([label]) => label).join(', ')}
                           </span>
                         </summary>
                         <dl className="mt-2 space-y-1 text-sm">
@@ -331,7 +330,7 @@ export function GemsFlowReview({
       <div className="bg-background sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t py-3">
         {data.kits.length > 0 && (
           <span aria-live="polite" className="text-sm">
-            {plan.create.length} new · {plan.fill.length}{' '}
+            {plan.create.length} new, {plan.fill.length}{' '}
             {plan.fill.length === 1 ? 'update' : 'updates'}
           </span>
         )}

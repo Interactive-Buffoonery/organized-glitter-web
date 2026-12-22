@@ -171,7 +171,7 @@ export function NoteGridPhoto({ item }: { item: Note }) {
             </Link>
           </DialogTitle>
           <div className="text-muted-foreground mt-1 text-sm">
-            <time dateTime={item.date.slice(0, 10)}>{date}</time>
+            <time dateTime={item.date.slice(0, 10)}>{date}</time>{' '}
             {item.kind === 'coloring' && source.pageNumber ? (
               <span className="ml-3">Page {source.pageNumber}</span>
             ) : null}

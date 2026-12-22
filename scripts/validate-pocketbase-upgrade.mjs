@@ -568,6 +568,41 @@ const inspectDataDir = async ({ binary, dataDir, logPrefix, expectSentinel = fal
   }
 };
 
+export async function upgradeDataDir({
+  baselineBinary,
+  currentBinary,
+  dataDir,
+  schema,
+  migrationDir,
+  logsDir,
+}) {
+  await prepareDataDir({
+    sourceBinary: baselineBinary,
+    dataDir,
+    schema,
+    logPrefix: path.join(logsDir, 'base-import'),
+    seedSentinel: true,
+  });
+
+  // Run the current binary from its own path. macOS can kill an executable whose
+  // file was overwritten after it ran, leaving a null status and an empty log.
+  const migrationResult = spawnSync(
+    currentBinary,
+    ['migrate', 'up', '--dir', path.join(dataDir, 'pb_data'), '--migrationsDir', migrationDir],
+    { cwd: dataDir, encoding: 'utf8' }
+  );
+  writeFileSync(
+    path.join(logsDir, 'migrate-up.log'),
+    `${migrationResult.stdout || ''}\n${migrationResult.stderr || ''}`
+  );
+  if (migrationResult.error) throw migrationResult.error;
+  if (migrationResult.status !== 0) {
+    throw new Error(
+      `PocketBase migration upgrade failed with status ${migrationResult.status}. See ${path.join(logsDir, 'migrate-up.log')}.`
+    );
+  }
+}
+
 export async function validatePocketBaseUpgrade(argv = process.argv.slice(2)) {
   const baseRef = resolveBaseRef(argv);
   const baseCommit = git(['rev-parse', '--verify', `${baseRef}^{commit}`]).trim();
@@ -650,38 +685,14 @@ export async function validatePocketBaseUpgrade(argv = process.argv.slice(2)) {
   });
   const previousSchema = applyIndexInventory(baseSchema, inventory, { replayedIndexes });
 
-  const upgradedBinary = await prepareDataDir({
-    sourceBinary: cachedBaselineBinary,
+  await upgradeDataDir({
+    baselineBinary: cachedBaselineBinary,
+    currentBinary: cachedCurrentBinary,
     dataDir: upgradedDataDir,
     schema: previousSchema,
-    logPrefix: path.join(logsDir, 'base-import'),
-    seedSentinel: true,
+    migrationDir,
+    logsDir,
   });
-  copyFileSync(cachedCurrentBinary, upgradedBinary);
-  chmodSync(upgradedBinary, 0o755);
-
-  const migrationResult = spawnSync(
-    upgradedBinary,
-    [
-      'migrate',
-      'up',
-      '--dir',
-      path.join(upgradedDataDir, 'pb_data'),
-      '--migrationsDir',
-      migrationDir,
-    ],
-    { cwd: upgradedDataDir, encoding: 'utf8' }
-  );
-  writeFileSync(
-    path.join(logsDir, 'migrate-up.log'),
-    `${migrationResult.stdout || ''}\n${migrationResult.stderr || ''}`
-  );
-  if (migrationResult.error) throw migrationResult.error;
-  if (migrationResult.status !== 0) {
-    throw new Error(
-      `PocketBase migration upgrade failed with status ${migrationResult.status}. See ${path.join(logsDir, 'migrate-up.log')}.`
-    );
-  }
 
   const expectedBinary = await prepareDataDir({
     sourceBinary: cachedCurrentBinary,
@@ -692,7 +703,7 @@ export async function validatePocketBaseUpgrade(argv = process.argv.slice(2)) {
 
   const [upgraded, expected] = await Promise.all([
     inspectDataDir({
-      binary: upgradedBinary,
+      binary: cachedCurrentBinary,
       dataDir: upgradedDataDir,
       expectSentinel: true,
       logPrefix: path.join(logsDir, 'upgraded-inspect'),

@@ -202,7 +202,7 @@ export const useImageUpload = (
             processedFile: null,
           }));
 
-          notify({ kind: 'error', title: 'Invalid File Type', description: errorMsg });
+          notify({ kind: 'error', title: 'Invalid file type', description: errorMsg });
 
           // Reset input so the same file can be selected again
           scheduleInputReset(input);
@@ -250,7 +250,7 @@ export const useImageUpload = (
             processedFile: null,
           }));
 
-          notify({ kind: 'error', title: 'File Too Large', description: errorMsg });
+          notify({ kind: 'error', title: 'File too large', description: errorMsg });
 
           // Reset input so the same file can be selected again
           scheduleInputReset(input);
@@ -317,7 +317,7 @@ export const useImageUpload = (
 
               notify({
                 kind: 'error',
-                title: 'Processed Image Too Large',
+                title: 'Processed image too large',
                 description: `After processing, the image is still ${processedSizeMB}MB, which exceeds the ${maxProcessedSizeMB}MB limit for avatars. Please try a different image.`,
               });
 
@@ -361,7 +361,7 @@ export const useImageUpload = (
 
             notify({
               kind: 'error',
-              title: 'Image Processing Failed',
+              title: 'Image processing failed',
               description: 'Unable to process avatar image. Please try a different file.',
             });
 
@@ -424,7 +424,7 @@ export const useImageUpload = (
 
               notify({
                 kind: 'error',
-                title: 'Image Compression Failed',
+                title: 'Image compression failed',
                 description: 'Unable to optimize image. Please try a smaller file.',
               });
 

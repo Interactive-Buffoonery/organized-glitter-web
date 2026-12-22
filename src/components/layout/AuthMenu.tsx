@@ -87,13 +87,13 @@ export function AuthMenu({
           )}
           <DropdownMenuItem onClick={handleFeedback}>
             <Mail className="mr-2 size-4" />
-            Send Feedback
+            Send feedback
           </DropdownMenuItem>
           {SUBSCRIBE_TO_UPDATES_URL && (
             <DropdownMenuItem asChild>
               <a href={SUBSCRIBE_TO_UPDATES_URL} target="_blank" rel="noopener noreferrer">
                 <Bell className="mr-2 size-4" aria-hidden />
-                Subscribe to Updates
+                Subscribe to updates
               </a>
             </DropdownMenuItem>
           )}
@@ -108,7 +108,7 @@ export function AuthMenu({
           {showInstallOption && (
             <DropdownMenuItem onClick={handleInstallClick}>
               <Download className="mr-2 size-4" />
-              Install Web App
+              Install web app
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />

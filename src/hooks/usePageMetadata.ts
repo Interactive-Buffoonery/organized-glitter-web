@@ -164,7 +164,7 @@ export function usePageMetadata({
       updateStructuredData(structuredData),
     ];
 
-    document.title = betaSite ? `Beta · ${title}` : title;
+    document.title = betaSite ? `Beta: ${title}` : title;
 
     if (description) {
       if (existingDescription) {

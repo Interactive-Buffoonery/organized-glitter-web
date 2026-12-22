@@ -96,7 +96,7 @@ export function useCompletionStatusConfirmation<TTrigger extends HTMLElement = H
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel type="button" onClick={() => finish(false)}>
-            Keep Completed
+            Keep completed
           </AlertDialogCancel>
           <AlertDialogAction type="button" onClick={() => finish(true)}>
             Change status

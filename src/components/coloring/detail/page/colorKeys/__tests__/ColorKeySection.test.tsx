@@ -67,7 +67,7 @@ function SortPanelStandIn({
   onDone: () => void;
 }) {
   return order ? (
-    <div role="dialog" aria-label="Sort Color Order">
+    <div role="dialog" aria-label="Sort color order">
       <span>{order.map(row => row.id).join(',')}</span>
       <button type="button" onClick={() => onOrderChange([...order].reverse())}>
         Reverse
@@ -195,7 +195,7 @@ describe('Color key sort', () => {
   const three = () => [key('a', 0, 'u:0031'), key('b', 1, 'u:0032'), key('c', 2, 'u:0033')];
   const openSort = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: 'Sort' }));
-    return screen.findByRole('dialog', { name: 'Sort Color Order' });
+    return screen.findByRole('dialog', { name: 'Sort color order' });
   };
 
   it('offers Sort only once there are two colors', () => {
@@ -226,7 +226,7 @@ describe('Color key sort', () => {
     render(<ColorKeySection pageId="page-1" />);
     await user.click(screen.getByRole('button', { name: 'Sort' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Couldn’t open Sort Color Order. Please try again.'
+      'Couldn’t open Sort color order. Please try again.'
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add symbol' })).toBeEnabled();

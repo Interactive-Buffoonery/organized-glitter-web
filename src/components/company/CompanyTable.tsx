@@ -131,7 +131,7 @@ const CompanyTable = ({ companies, loading }: CompanyTableProps) => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Company Name</TableHead>
+            <TableHead>Company name</TableHead>
             <TableHead className="hidden sm:table-cell">Website</TableHead>
             <TableHead className="hidden sm:table-cell">Projects</TableHead>
             <TableHead className="w-16 sm:w-24">Actions</TableHead>

@@ -76,7 +76,7 @@ const ProgressNoteItem = React.memo(
               <div className="font-handwritten text-foreground/90 text-[40px] leading-none font-bold">
                 {dateParts.day}
               </div>
-              <div className="text-muted-foreground mt-1.5 text-xs font-semibold tracking-[0.08em] uppercase">
+              <div className="text-muted-foreground mt-1.5 text-xs font-semibold">
                 {dateParts.month}
               </div>
               <div className="text-muted-foreground/60 mt-0.5 text-xs">{dateParts.year}</div>

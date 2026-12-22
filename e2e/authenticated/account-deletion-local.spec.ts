@@ -64,7 +64,7 @@ test.afterEach(async () => {
 async function signIn(page: Page) {
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(fixturePassword);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/overview(\?|$)/);
   await expect(
     page.getByRole('heading', { name: /^Welcome back,/, includeHidden: true })

@@ -259,7 +259,7 @@ function ChartSheet({
                           <span className="text-muted-foreground block text-sm">
                             {[row.name || swatch?.name, shapeName(row.drill_type)]
                               .filter(Boolean)
-                              .join(' · ')}
+                              .join(', ')}
                           </span>
                         </span>
                         <span className="max-w-[40%] text-right text-sm tabular-nums">
@@ -385,7 +385,7 @@ function Editor({
             {[...palette].map(([id, item]) => (
               <option key={id} value={id}>
                 {item.catalog} {item.code}
-                {item.name ? ' · ' + item.name : ''}
+                {item.name ? ', ' + item.name : ''}
               </option>
             ))}
           </select>

@@ -49,7 +49,7 @@ const ProjectNotes = ({
   onSave,
   readOnly = false,
   variant = 'default',
-  formLabel = 'Notes About This Project',
+  formLabel = 'Notes about this project',
   placeholder = 'Add any additional notes about this project...',
   ariaLabel = 'Project notes',
   emptyPlaceholder,

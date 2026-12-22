@@ -53,7 +53,6 @@ export function useUpdateColoringTag() {
       notify({
         kind: 'success',
         title: 'Coloring tag updated',
-        description: 'Coloring tag has been updated successfully',
       });
     },
     onError: (error: unknown) => {

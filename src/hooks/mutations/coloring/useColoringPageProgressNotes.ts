@@ -83,7 +83,6 @@ export const useAddColoringPageProgressNoteMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note added',
-        description: 'Progress note added successfully',
       });
     },
     onError: error => {
@@ -112,7 +111,6 @@ export const useUpdateColoringPageProgressNoteMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note updated',
-        description: 'Progress note updated successfully',
       });
     },
     onError: error => {
@@ -136,7 +134,6 @@ export const useDeleteColoringPageProgressNoteMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note deleted',
-        description: 'Progress note deleted successfully',
       });
     },
     onError: error => {
@@ -159,7 +156,6 @@ export const useDeleteColoringPageProgressNoteImageMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note image removed',
-        description: 'Progress note image removed successfully',
       });
     },
     onError: error => {

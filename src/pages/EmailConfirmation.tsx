@@ -41,7 +41,7 @@ const EmailConfirmation = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Check Your Email');
+  useNoIndexPage('Check your email');
 
   const [resending, setResending] = useState(false);
   const routeLocation = useLocation();
@@ -151,7 +151,7 @@ const EmailConfirmation = () => {
                 <MailCheck className="text-primary size-8" />
               </div>
             </div>
-            <CardTitle>Check Your Email</CardTitle>
+            <CardTitle>Check your email</CardTitle>
             <CardDescription>
               Check <span className="text-foreground font-medium">{displayEmail}</span> for a
               confirmation link. If it is missing or expired, request a new one below.
@@ -175,10 +175,10 @@ const EmailConfirmation = () => {
               disabled={resending || !canResendEmail}
               className="w-full"
             >
-              {resending ? 'Sending…' : 'Resend Confirmation Email'}
+              {resending ? 'Sending…' : 'Resend confirmation email'}
             </Button>
             <Button type="button" variant="outline" onClick={handleBackToLogin} className="w-full">
-              Back to Login
+              Back to login
             </Button>
           </CardFooter>
         </Card>

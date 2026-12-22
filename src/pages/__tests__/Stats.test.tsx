@@ -78,7 +78,7 @@ const finishesByMonth: Record<number, StatsMonthFinish[]> = {
       id: 'kit-winter',
       craft: 'diamond',
       title: 'Winter Light',
-      detail: '40 × 50 cm · Round drills',
+      detail: '40 × 50 cm, Round drills',
       startedOn: '2026-02-20',
       completedOn: '2026-03-17',
       imageUrl: null,
@@ -89,7 +89,7 @@ const finishesByMonth: Record<number, StatsMonthFinish[]> = {
       id: 'page-iris',
       craft: 'coloring',
       title: 'Iris',
-      detail: 'Botanicum · Colored pencil',
+      detail: 'Botanicum, Colored pencil',
       startedOn: '2026-10-22',
       completedOn: '2026-10-22',
       imageUrl: null,
@@ -98,7 +98,7 @@ const finishesByMonth: Record<number, StatsMonthFinish[]> = {
       id: 'kit-harbor',
       craft: 'diamond',
       title: 'Harbor at Dusk',
-      detail: '30 × 40 cm · Square drills',
+      detail: '30 × 40 cm, Square drills',
       startedOn: '2026-10-03',
       completedOn: '2026-10-26',
       imageUrl: null,
@@ -141,15 +141,15 @@ describe('Stats year view', () => {
 
     expect(
       screen
-        .getByRole('button', { name: 'October · 2 paintings · 3 pages' })
+        .getByRole('button', { name: 'October: 2 paintings, 3 pages' })
         .getAttribute('aria-pressed')
     ).toBe('true');
     const rows = finishRows('October 2026');
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toMatch(
-      /Harbor at Dusk.*30 × 40 cm · Square drills.*Oct 26.*23 days/
+      /Harbor at Dusk.*30 × 40 cm, Square drills.*Oct 26.*23 days/
     );
-    expect(rows[1].textContent).toMatch(/Iris.*Botanicum · Colored pencil.*Oct 22.*Same day/);
+    expect(rows[1].textContent).toMatch(/Iris.*Botanicum, Colored pencil.*Oct 22.*Same day/);
   });
 
   it('keeps each craft grouping when returning to Collection', async () => {
@@ -173,11 +173,11 @@ describe('Stats year view', () => {
     const user = userEvent.setup();
     renderStats();
 
-    await user.click(screen.getByRole('button', { name: 'March · 1 painting · 0 pages' }));
+    await user.click(screen.getByRole('button', { name: 'March: 1 painting, 0 pages' }));
 
     expect(
       screen
-        .getByRole('button', { name: 'March · 1 painting · 0 pages' })
+        .getByRole('button', { name: 'March: 1 painting, 0 pages' })
         .getAttribute('aria-pressed')
     ).toBe('true');
     const table = screen.getByRole('table', { name: 'Monthly finishes in 2026' });
@@ -194,7 +194,7 @@ describe('Stats year view', () => {
     await user.click(screen.getByRole('button', { name: 'Diamond paintings' }));
 
     expect(
-      screen.getByRole('button', { name: 'October · 2 paintings' }).getAttribute('aria-pressed')
+      screen.getByRole('button', { name: 'October: 2 paintings' }).getAttribute('aria-pressed')
     ).toBe('true');
     const rows = finishRows('October 2026');
     expect(rows).toHaveLength(1);

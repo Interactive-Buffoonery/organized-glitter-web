@@ -466,8 +466,6 @@ button:focus-visible {
   color: hsl(var(--paper-muted));
   font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
 }
 
 .post-summary h2 {
@@ -614,8 +612,6 @@ button:focus-visible {
   color: hsl(var(--paper-muted));
   font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .post-paper :is(h1, h2, h3, h4, h5, h6),

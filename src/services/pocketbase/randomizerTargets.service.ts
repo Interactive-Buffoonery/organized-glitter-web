@@ -65,20 +65,20 @@ const buildStatusFilter = (field: string, statuses: string[]): string => {
 };
 
 function projectSubtitle(record: ExpandedProject): string {
-  return [record.expand?.company?.name, record.expand?.artist?.name].filter(Boolean).join(' · ');
+  return [record.expand?.company?.name, record.expand?.artist?.name].filter(Boolean).join(', ');
 }
 
 function bookSubtitle(record: ExpandedColoringBook): string {
   return [record.expand?.publisher?.name, record.expand?.illustrator?.name]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 function pageSubtitle(record: ExpandedColoringPage): string {
   const book = record.expand?.book;
   const bookContext = book ? bookSubtitle(book) : '';
   const pieces = [book?.title, bookContext].filter(Boolean);
-  return pieces.join(' · ');
+  return pieces.join(', ');
 }
 
 function toDiamondTarget(record: ExpandedProject): RandomizerTarget {
@@ -114,7 +114,7 @@ function toBookTarget(record: ExpandedColoringBook): RandomizerTarget {
     bookSubtitle(record),
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const imageUrl = record.cover_image
     ? resolveFileUrl(Collections.ColoringBooks, record.id, record.cover_image, COLORING_THUMBNAIL)
     : undefined;

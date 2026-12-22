@@ -219,7 +219,7 @@ const NoteEditor = ({
       disabled={isFormDisabled}
       className={isDialogSheet ? 'w-full' : undefined}
     >
-      {isCompressing ? 'Compressing Image...' : isSubmitting ? 'Adding...' : 'Add Note'}
+      {isCompressing ? 'Compressing image...' : isSubmitting ? 'Adding...' : 'Add note'}
     </Button>
   );
 

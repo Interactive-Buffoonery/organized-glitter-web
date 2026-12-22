@@ -78,7 +78,7 @@ export function ManageListsLayout({ children }: { children?: ReactNode }) {
         )}
 
         <h1 className="font-handwritten mb-6 text-3xl leading-tight tracking-tight md:text-4xl">
-          Manage Lists
+          Manage lists
         </h1>
 
         <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">

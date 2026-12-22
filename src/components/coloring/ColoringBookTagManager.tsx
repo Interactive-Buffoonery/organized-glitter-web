@@ -176,7 +176,7 @@ export function ColoringBookTagManager({
             />
             <CommandList>
               {suggestions.length > 0 ? (
-                <CommandGroup heading="Existing Tags">
+                <CommandGroup heading="Existing tags">
                   {suggestions.map(tag => (
                     <CommandItem
                       key={tag.id}
@@ -197,7 +197,7 @@ export function ColoringBookTagManager({
               ) : null}
 
               {searchQuery.trim() && !findTagByName(suggestions, searchQuery) ? (
-                <CommandGroup heading="Create New">
+                <CommandGroup heading="Create new">
                   <CommandItem
                     key="create-new-coloring-tag-command-item"
                     onSelect={() => void handleCreateAndAddTag()}

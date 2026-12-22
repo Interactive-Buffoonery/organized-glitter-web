@@ -204,7 +204,7 @@ function ColoringBooksTableComponent({
                             getColoringPublisherLabel(book),
                           ]
                             .filter(Boolean)
-                            .join(' · ')}
+                            .join(', ')}
                         </span>
                       )}
                       {book.illustratorName && (
@@ -243,7 +243,7 @@ function ColoringBooksTableComponent({
                     {getColoringActivityLabel(book)}
                     {book.activity && (
                       <div className="text-muted-foreground">
-                        Page {book.activity.pageNumber} · {book.activity.kind}
+                        Page {book.activity.pageNumber}, {book.activity.kind}
                       </div>
                     )}
                   </TableCell>

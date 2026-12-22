@@ -15,7 +15,7 @@ const VerifyEmail = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Verify Email');
+  useNoIndexPage('Verify email');
 
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState(false);
@@ -50,8 +50,8 @@ const VerifyEmail = () => {
           setSuccess(true);
           notify({
             kind: 'info',
-            title: 'Email verified successfully',
-            description: 'Your email has been verified. You can now log in to your account.',
+            title: 'Email verified',
+            description: 'You can now log in to your account.',
           });
 
           // Redirect to login after 3 seconds
@@ -97,10 +97,10 @@ const VerifyEmail = () => {
       <div className="diamond-pattern flex min-h-[80vh] items-center justify-center px-4 py-12">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center">
-            <h1 className="text-3xl font-semibold">Email Verification</h1>
+            <h1 className="text-3xl font-semibold">Email verification</h1>
             <p className="text-muted-foreground mt-2">
               {loading && 'Verifying your email address…'}
-              {success && 'Your email has been successfully verified'}
+              {success && 'Your email has been verified'}
               {error && 'There was a problem verifying your email'}
             </p>
           </div>
@@ -111,9 +111,9 @@ const VerifyEmail = () => {
                 {loading && <Mail className="size-6" />}
                 {success && <CheckCircle className="size-6 text-green-600" />}
                 {error && <XCircle className="size-6 text-red-600" />}
-                {loading && 'Verifying Email…'}
-                {success && 'Email Verified!'}
-                {error && 'Verification Failed'}
+                {loading && 'Verifying email…'}
+                {success && 'Email verified'}
+                {error && 'Verification failed'}
               </CardTitle>
               <CardDescription>
                 {loading && 'Please wait while we verify your email address'}
@@ -135,7 +135,7 @@ const VerifyEmail = () => {
                   <div className="space-y-4">
                     <CheckCircle className="mx-auto size-12 text-green-600" />
                     <div>
-                      <p className="mb-2">Your email has been successfully verified!</p>
+                      <p className="mb-2">Your email has been verified.</p>
                       <p className="text-muted-foreground text-sm">
                         You can now log in to your account and start using Organized Glitter.
                       </p>
@@ -150,7 +150,7 @@ const VerifyEmail = () => {
                   <div className="space-y-4">
                     <XCircle className="mx-auto size-12 text-red-600" />
                     <div>
-                      <p className="mb-2 font-medium text-red-600">Verification Failed</p>
+                      <p className="mb-2 font-medium text-red-600">Verification failed</p>
                       <p className="text-muted-foreground mb-4 text-sm">{error}</p>
                       <div className="space-y-2">
                         <Button
@@ -158,14 +158,14 @@ const VerifyEmail = () => {
                           className="w-full"
                           variant="default"
                         >
-                          Request New Verification Email
+                          Request new verification email
                         </Button>
                         <Button
                           onClick={() => navigate('/login')}
                           className="w-full"
                           variant="outline"
                         >
-                          Back to Login
+                          Back to login
                         </Button>
                       </div>
                     </div>
@@ -183,7 +183,7 @@ const VerifyEmail = () => {
                     className="text-accent hover:underline"
                   >
                     <ArrowLeft className="mr-2 size-4" />
-                    Back to Login
+                    Back to login
                   </Button>
                 </div>
               </div>

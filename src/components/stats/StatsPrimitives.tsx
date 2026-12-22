@@ -329,7 +329,7 @@ export function CompletionChart({
             style={{ gridTemplateColumns: `repeat(${scale.length}, minmax(0, 1fr))` }}
           >
             {scale.map(column => {
-              const description = `${column.name} · ${readableCounts(column.counts, show, true)}`;
+              const description = `${column.name}: ${readableCounts(column.counts, show, true)}`;
               return (
                 <button
                   key={column.key}

@@ -1,3 +1,7 @@
+:root {
+  --accent-ink: color-mix(in srgb, hsl(var(--primary)) 68%, hsl(var(--foreground)));
+}
+
 .aurora-bg:has(> .preview-sidebar) {
   --bottom-nav-total-height: env(safe-area-inset-bottom);
   padding-inline-start: calc(190px + env(safe-area-inset-left));
@@ -33,7 +37,7 @@
     sans-serif;
 }
 
-.preview-sidebar a[aria-current],
+:is(.preview-sidebar, .web-tabs, .preview-tabs) :is(a[aria-current], [data-active='true']),
 .preview-project-list a[aria-current] {
   color: var(--accent-ink);
   background: hsl(var(--primary) / 0.12);
@@ -52,33 +56,58 @@
   margin-inline-start: 280px;
 }
 
-.web-tabs {
+.web-tabs,
+.preview-tabs {
   position: fixed;
   z-index: 45;
-  inset-inline: 8px;
-  bottom: max(6px, env(safe-area-inset-bottom));
   display: flex;
   max-width: 480px;
   margin-inline: auto;
+}
+.web-tabs {
+  inset-inline: 8px;
+  bottom: max(6px, env(safe-area-inset-bottom));
   padding: 4px;
   background: hsl(var(--card) / 0.94);
   backdrop-filter: blur(20px);
   border: 1px solid hsl(var(--foreground) / 0.14);
   border-radius: 32px;
 }
-.web-tabs :is(a, button) {
+.preview-tabs {
+  inset-inline: 12px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  padding: 5px;
+  background: hsl(var(--card) / 0.82);
+  backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid hsl(var(--foreground) / 0.12);
+  border-radius: 40px;
+  box-shadow:
+    0 5px 22px #26052622,
+    inset 0 1px #ffffff55;
+}
+
+:is(.web-tabs, .preview-tabs) :is(a, button) {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+.web-tabs :is(a, button) {
   gap: 2px;
   min-height: 50px;
   border-radius: 26px;
   font-size: 0.75rem;
   font-weight: 600;
 }
-.web-tabs :is(a[aria-current], [data-active='true']) {
-  background: hsl(var(--primary) / 0.14);
-  color: var(--accent-ink);
+.preview-tabs :is(a, button) {
+  gap: 3px;
+  height: 52px;
+  border-radius: 30px;
+  font:
+    600 11px/1.1 -apple-system,
+    sans-serif;
+}
+.preview-tabs :is(a, button):active {
+  opacity: 0.6;
 }

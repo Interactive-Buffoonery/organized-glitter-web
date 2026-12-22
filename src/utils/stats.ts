@@ -28,7 +28,7 @@ export function readableCounts(
       `${formatStatsNumber(counts.coloring)} ${countUnit(counts.coloring, compact ? 'page' : 'coloring page')}`
     );
   }
-  return parts.join(compact ? ' · ' : ', ');
+  return parts.join(', ');
 }
 
 export function completionAxisMax(values: readonly number[]): number {

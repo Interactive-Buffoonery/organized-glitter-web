@@ -135,9 +135,6 @@ const NewColoringBook = () => {
                 Back
               </Button>
             </div>
-            <p className="font-handwritten text-primary m-0 block w-fit rotate-[-2deg] text-2xl leading-tight font-semibold tracking-tight">
-              Adding
-            </p>
             <h1 className="text-foreground mt-3 truncate text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
               New coloring book
             </h1>

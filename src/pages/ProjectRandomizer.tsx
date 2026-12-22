@@ -499,7 +499,7 @@ function ProjectRandomizerSession({
             <Accordion type="single" collapsible className="mt-4">
               <AccordionItem value="history">
                 <AccordionTrigger className="font-sans text-base hover:no-underline">
-                  Spin History
+                  Spin history
                 </AccordionTrigger>
                 <AccordionContent>
                   <SpinHistory

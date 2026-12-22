@@ -12,7 +12,7 @@ const ResetPassword = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Reset Password');
+  useNoIndexPage('Reset password');
 
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -39,7 +39,7 @@ const ResetPassword = () => {
       <div className="diamond-pattern flex min-h-[80vh] items-center justify-center px-4 py-12">
         <Card className="glass-card mx-auto w-full max-w-md">
           <CardHeader>
-            <CardTitle>Redirecting to Password Reset</CardTitle>
+            <CardTitle>Redirecting to password reset</CardTitle>
             <CardDescription>
               We&apos;re sending you to the current password reset flow.
             </CardDescription>

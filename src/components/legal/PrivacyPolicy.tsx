@@ -135,7 +135,7 @@ export function PrivacyPolicy() {
               titles, notes, and photos.
             </p>
             <p>
-              You can turn off <strong>Allow Session Replay</strong> before entering the beta or
+              You can turn off <strong>Allow session replay</strong> before entering the beta or
               later under <strong>Account settings → Privacy</strong>.
             </p>
             <p>

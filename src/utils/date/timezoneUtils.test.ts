@@ -16,11 +16,11 @@ describe('date-only formatting', () => {
         timeZone: 'America/New_York',
       }).format(utcParsed)
     ).toBe('5/7/2026');
-    expect(formatDateOnlyForDisplay('2026-05-08', 'M/d/yyyy')).toBe('5/8/2026');
+    expect(formatDateOnlyForDisplay('2026-05-08')).toBe('May 8, 2026');
   });
 
   it('rejects invalid date-only calendar values', () => {
-    expect(formatDateOnlyForDisplay('2026-02-31', 'M/d/yyyy')).toBe('');
+    expect(formatDateOnlyForDisplay('2026-02-31')).toBe('');
   });
 });
 

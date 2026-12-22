@@ -129,7 +129,7 @@ export function ColoringPageDetailHeader({
       <h1 className="font-handwritten text-foreground m-0 text-3xl leading-[1.05] tracking-tight break-words md:text-4xl">
         {page.revealedSubject.trim() || `Page ${page.pageNumber}`}
       </h1>
-      <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-sm [overflow-wrap:anywhere]">
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 text-sm [overflow-wrap:anywhere]">
         <Link
           to={getColoringBookDetailPath(book.id, returnTo)}
           state={{ bookGrid: state?.bookGrid }}
@@ -137,13 +137,7 @@ export function ColoringPageDetailHeader({
         >
           {book.title}
         </Link>
-        {book.illustratorName && (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>{book.illustratorName}</span>
-          </>
-        )}
-        <span aria-hidden="true">·</span>
+        {book.illustratorName && <span>Illustrated by {book.illustratorName}</span>}
         <span>
           {page.pageNumber} of {book.totalPages}
         </span>

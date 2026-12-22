@@ -117,11 +117,11 @@ export function PhotoSourceMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent collisionPadding={8} onPaste={paste}>
           <DropdownMenuItem className="min-h-11" onSelect={chooseFile}>
-            Choose File
+            Choose file
           </DropdownMenuItem>
           {typeof navigator.clipboard?.read === 'function' && (
             <DropdownMenuItem className="min-h-11" onSelect={() => void read()}>
-              Paste from Clipboard
+              Paste from clipboard
             </DropdownMenuItem>
           )}
           {google && (

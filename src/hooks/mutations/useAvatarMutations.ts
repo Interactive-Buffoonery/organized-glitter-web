@@ -59,7 +59,7 @@ export const useUploadAvatarMutation = () => {
       logger.error('Error uploading avatar:', error);
       notify({
         kind: 'error',
-        title: 'Avatar Upload Failed',
+        title: 'Avatar upload failed',
         description: 'Failed to upload avatar. Please try again.',
       });
     },
@@ -120,7 +120,7 @@ export const useRemoveAvatarMutation = () => {
       logger.error('Error removing avatar:', error);
       notify({
         kind: 'error',
-        title: 'Failed to Remove Avatar',
+        title: 'Failed to remove avatar',
         description: 'Could not remove your avatar. Please try again.',
       });
     },

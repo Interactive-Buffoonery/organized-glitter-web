@@ -93,7 +93,6 @@ export function useUpdateTag() {
       notify({
         kind: 'success',
         title: 'Tag updated',
-        description: `Tag has been updated successfully`,
       });
     },
     onError: (error: unknown) => {

@@ -25,7 +25,7 @@ const NotFound = () => {
   }, [routeLocation.pathname, routeLocation.search, routeLocation.hash, routeLocation.state]);
 
   return (
-    <MainLayout currentPage="Not Found">
+    <MainLayout currentPage="Not found">
       <div className="container mx-auto flex min-h-[60svh] items-center justify-center px-6 py-12">
         <div className="w-full max-w-md text-center">
           <h1 className="font-handwritten text-4xl leading-tight font-semibold sm:text-5xl">

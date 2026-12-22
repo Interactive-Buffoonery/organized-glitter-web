@@ -68,9 +68,7 @@ export function useDeleteTag() {
       notify({
         kind: 'success',
         title: 'Tag deleted',
-        description: variables.name
-          ? `Tag "${variables.name}" has been deleted`
-          : 'Tag has been deleted successfully',
+        description: variables.name ? `Tag "${variables.name}" has been deleted` : undefined,
       });
     },
     onError: (error: unknown) => {

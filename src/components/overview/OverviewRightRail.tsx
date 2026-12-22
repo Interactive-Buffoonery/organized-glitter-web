@@ -99,7 +99,7 @@ export function OverviewRightRail({
                 type="button"
                 onClick={() =>
                   showUserReportDialog({
-                    title: 'Share Your Feedback',
+                    title: 'Share your feedback',
                     subtitle: "We'd love to hear your thoughts about Organized Glitter!",
                     currentPage: 'Overview - Right Rail',
                   })

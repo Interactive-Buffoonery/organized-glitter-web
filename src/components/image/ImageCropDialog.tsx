@@ -192,7 +192,7 @@ export function ImageCropDialog({
         onCropComplete(processedFile);
         handleOpenChange(false);
       },
-      'Image Processing Error',
+      'Image processing error',
       'Failed to process image.'
     );
   }, [

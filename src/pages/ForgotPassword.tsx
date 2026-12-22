@@ -27,7 +27,7 @@ const ForgotPassword = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Forgot Password | Organized Glitter');
+  useNoIndexPage('Forgot password | Organized Glitter');
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -52,7 +52,7 @@ const ForgotPassword = () => {
     if (!emailRegex.test(email)) {
       notify({
         kind: 'error',
-        title: 'Invalid Email',
+        title: 'Invalid email',
         description: 'Please enter a valid email address',
       });
       return;
@@ -124,7 +124,7 @@ const ForgotPassword = () => {
       <div className="flex min-h-[80vh] items-center justify-center px-4 py-12">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center">
-            <h1 className="text-3xl font-semibold">Reset Password</h1>
+            <h1 className="text-3xl font-semibold">Reset password</h1>
             <p className="text-muted-foreground mt-2">
               {!submitted
                 ? 'Enter your email to receive a password reset link'
@@ -134,7 +134,7 @@ const ForgotPassword = () => {
 
           <Card className="glass-card mx-auto w-full max-w-md">
             <CardHeader>
-              <CardTitle className="text-2xl font-bold">Forgot Password</CardTitle>
+              <CardTitle className="text-2xl font-bold">Forgot password</CardTitle>
               <CardDescription>
                 {!submitted
                   ? "We'll send you an email with a link to reset your password"
@@ -163,7 +163,7 @@ const ForgotPassword = () => {
                   </div>
 
                   <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? 'Sending...' : 'Send Reset Link'}
+                    {loading ? 'Sending...' : 'Send reset link'}
                   </Button>
                 </form>
               ) : (
@@ -187,7 +187,7 @@ const ForgotPassword = () => {
                   className="text-accent hover:underline"
                 >
                   <ArrowLeft className="mr-2 size-4" />
-                  Back to Login
+                  Back to login
                 </Button>
               </div>
             </CardFooter>

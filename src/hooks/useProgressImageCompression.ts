@@ -42,7 +42,7 @@ export const useProgressImageCompression = () => {
       const fileSizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100;
       notify({
         kind: 'error',
-        title: 'File Too Large',
+        title: 'File too large',
         description: `Image is ${fileSizeMB}MB, which exceeds the 50MB limit for progress note images. Please use a smaller image.`,
       });
       throw new Error(`File too large: ${fileSizeMB}MB exceeds 50MB limit`);
@@ -76,7 +76,7 @@ export const useProgressImageCompression = () => {
 
       notify({
         kind: 'error',
-        title: 'Compression Failed',
+        title: 'Compression failed',
         description: 'Unable to compress image. Using original file.',
       });
 

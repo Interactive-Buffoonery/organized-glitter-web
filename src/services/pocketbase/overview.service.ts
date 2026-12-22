@@ -1,4 +1,4 @@
-import { pageActivity, activityDateLabel } from './coloringActivity';
+import { pageActivity } from './coloringActivity';
 import { createLogger } from '@/utils/logger';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
@@ -122,8 +122,8 @@ const getCurrentMonthRange = (timezone: string) => {
 };
 
 const getProjectSubtitle = (company?: string, artist?: string) => {
-  const detail = [company, artist].filter(Boolean).join(' · ');
-  return detail ? `Diamond painting · ${detail}` : 'Diamond painting';
+  const detail = [company, artist].filter(Boolean).join(', ');
+  return detail ? `Diamond painting, ${detail}` : 'Diamond painting';
 };
 
 const getBookCoverUrl = (book: Pick<ColoringBooksResponse, 'id' | 'cover_image'>): string | null =>
@@ -224,8 +224,8 @@ function pageLabels(page: ExpandedColoringPageRecord, scope: 'library' | 'book' 
   const pageLabel = `Page ${page.page_number}`;
   if (!bookTitle) return { title: pageLabel, subtitle: 'Coloring' };
   return scope === 'book'
-    ? { title: pageLabel, subtitle: `Coloring · ${bookTitle}` }
-    : { title: bookTitle, subtitle: `${pageLabel} · Coloring` };
+    ? { title: pageLabel, subtitle: `Coloring, ${bookTitle}` }
+    : { title: bookTitle, subtitle: `${pageLabel}, Coloring` };
 }
 
 function mapPageToNoteTarget(
@@ -517,7 +517,7 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: latestNote
-            ? `Last note · ${formatMonthDay(latestNote.date)}`
+            ? `Last note: ${formatMonthDay(latestNote.date)}`
             : 'No notes yet',
           href: `/projects/${project.id}`,
           sortAt:
@@ -542,7 +542,7 @@ export class OverviewService {
           statusLabel: 'In progress',
           statusTone: 'progress',
           activityLabel: activity
-            ? `Last activity · ${activityDateLabel(activity.date)} · ${activity.kind}`
+            ? `Last activity: ${formatMonthDay(activity.date)}, ${activity.kind}`
             : 'No activity yet',
           href: `/coloring/${page.book}/pages/${page.id}`,
           sortAt: activity?.date || toUserDateString(page.updated, timezone) || page.updated,

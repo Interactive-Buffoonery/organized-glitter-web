@@ -24,7 +24,7 @@ function ReplaySwitch({
   return (
     <div className="border-border space-y-2 border-t pt-4">
       <div className="flex items-center justify-between gap-3">
-        <Label htmlFor="beta-replay">Allow Session Replay</Label>
+        <Label htmlFor="beta-replay">Allow session replay</Label>
         <Switch
           id="beta-replay"
           checked={checked}
@@ -113,7 +113,7 @@ export function BetaLoginNotice() {
         your photos, notes and email.
         <details className="mt-1 space-y-2">
           <summary className="text-link cursor-pointer font-semibold">
-            Session Replay · {replay ? 'On' : 'Off'}
+            Session replay is {replay ? 'on' : 'off'}
           </summary>
           <ReplaySwitch
             checked={replay}

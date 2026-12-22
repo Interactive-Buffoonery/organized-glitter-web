@@ -219,7 +219,7 @@ export function MobileAccountMenu({
                 )}
                 <MenuLink to="/options" onSelect={closeDrawer}>
                   <SlidersHorizontal className="text-primary size-4" aria-hidden />
-                  Manage Lists
+                  Manage lists
                 </MenuLink>
                 <MenuLink to="/stats" onSelect={closeDrawer}>
                   <ChartColumn className="text-primary size-4" aria-hidden />
@@ -261,7 +261,7 @@ export function MobileAccountMenu({
                     className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring flex min-h-11 items-center gap-3 px-4 py-3 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
                   >
                     <Bell className="text-primary size-4" aria-hidden />
-                    Subscribe to Updates
+                    Subscribe to updates
                   </a>
                 )}
                 <button
@@ -285,7 +285,7 @@ export function MobileAccountMenu({
                     className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring flex min-h-11 w-full items-center gap-3 border-t px-4 py-3 text-left text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
                   >
                     <Download className="text-primary size-4" aria-hidden />
-                    Install Web App
+                    Install web app
                   </button>
                 )}
               </MenuSection>

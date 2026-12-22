@@ -51,7 +51,7 @@ export function ImportStepRail({
               </span>
               <span
                 className={cn(
-                  'font-medium tracking-wide uppercase transition-colors',
+                  'font-medium transition-colors',
                   'text-[10px] sm:text-xs',
                   isComplete && 'text-primary',
                   isCurrent && 'text-foreground',

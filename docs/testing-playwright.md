@@ -205,7 +205,7 @@ Markdown run report under `.tmp/pocketbase-release-qa/ci/` for smoke or
 WebKit and does not use a shared cloud backend or stored credentials.
 
 When running authenticated specs with an iPhone WebKit device profile, assert the
-mobile presentation: photo-import review uses cards, and Manage Lists is inside
+mobile presentation: photo-import review uses cards, and Manage lists is inside
 the account menu. Opening that menu must preserve its accessible dialog name and
 description without Radix title warnings. Let the drawer primitives generate and
 connect their title and description IDs.

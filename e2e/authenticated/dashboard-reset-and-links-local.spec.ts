@@ -503,7 +503,7 @@ test('returns from nested coloring pages to the original Library entry', async (
 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/overview');
-  await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ }).click();
+  await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1, Coloring/ }).click();
   await expect(page.getByRole('heading', { name: 'Local flower page' })).toBeVisible();
   await backToBook.click();
   await page.getByRole('main').getByRole('link', { name: 'Home', exact: true }).click();
@@ -547,9 +547,9 @@ test('keeps a pending company edit open and allows retry after failure', async (
     await page.goto('/options/companies');
     await page.getByRole('button', { name: `Actions for ${company.name}` }).click();
     await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-    const editor = page.getByRole('dialog', { name: 'Edit Company' });
-    const name = editor.getByRole('textbox', { name: /Company Name/ });
-    const save = editor.getByRole('button', { name: 'Update Company' });
+    const editor = page.getByRole('dialog', { name: 'Edit company' });
+    const name = editor.getByRole('textbox', { name: /Company name/ });
+    const save = editor.getByRole('button', { name: 'Update company' });
     const draft = 'Company after retry';
     await name.fill(draft);
     await save.click();
@@ -629,16 +629,16 @@ const managedLists = [
   {
     path: 'tags',
     collection: 'tags',
-    edit: 'Edit Tag',
+    edit: 'Edit tag',
     fields: { color: '#417596', slug: 'compact-row-tag' },
   },
   {
     path: 'tags',
     collection: 'coloring_tags',
-    edit: 'Edit Tag',
+    edit: 'Edit tag',
     fields: { color: '#6A548A', slug: 'compact-row-coloring-tag' },
   },
-  { path: 'artists', collection: 'artists', edit: 'Edit Artist', fields: {} },
+  { path: 'artists', collection: 'artists', edit: 'Edit artist', fields: {} },
   {
     path: 'coloring-mediums',
     collection: 'coloring_mediums',
@@ -719,7 +719,7 @@ for (const entry of managedLists) {
       await trigger.click();
       await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
       await editor.getByRole('textbox').first().fill(updatedName);
-      await editor.getByRole('button', { name: /^(Update Tag|Update Artist|Save)$/ }).click();
+      await editor.getByRole('button', { name: /^(Update tag|Update artist|Save)$/ }).click();
       await expect(editor).toBeHidden();
       const updatedTrigger = rowTrigger(updatedName);
       await expect(updatedTrigger).toBeFocused();
@@ -777,7 +777,7 @@ test('opens the progress picker from desktop Overview and identifies the book be
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/overview');
-  const bookPage = /Local Garden Coloring Book\s*Page 1 · Coloring/;
+  const bookPage = /Local Garden Coloring Book\s*Page 1, Coloring/;
   await expect(page.getByRole('link', { name: bookPage })).toBeVisible();
   const add = page.getByRole('button', { name: 'Add new item' });
   const target = page.getByRole('dialog').getByRole('button', { name: bookPage });
@@ -803,7 +803,7 @@ test('keeps a progress note draft when Overview switches to bottom navigation', 
   await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
   const dialog = page.getByRole('dialog');
   await dialog
-    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
+    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1, Coloring/ })
     .click();
   const caption = dialog.getByRole('textbox', { name: 'Progress note content' });
   await caption.fill('Finished the garden path');
@@ -859,13 +859,13 @@ test('keeps phone overlays below the status bar', async ({ page }) => {
   await page.getByRole('button', { name: 'Add new item' }).click();
   await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
   await dialog
-    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
+    .getByRole('button', { name: /Local Garden Coloring Book\s*Page 1, Coloring/ })
     .click();
   await dialog.getByRole('textbox', { name: 'Progress note content' }).fill('Finished the petals');
   const close = dialog.getByRole('button', { name: 'Close', exact: true });
   await expect(close).toBeVisible();
   expect.soft((await close.boundingBox())!.y, 'Note close button').toBeGreaterThanOrEqual(inset);
-  await dialog.getByRole('button', { name: 'Add Note', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add note', exact: true }).click();
   const toast = page.locator('[data-sonner-toast][data-type="success"]').first();
   await expect(toast).toBeVisible();
   await expect
@@ -961,12 +961,12 @@ test('kit detail preserves a completion saved in another session', async ({ page
   const { projects, project } = await createStatusKit('Concurrent completion');
   try {
     await page.goto(`/projects/${project.id}`);
-    const status = page.getByRole('button', { name: 'Kit status: In Stash' });
+    const status = page.getByRole('button', { name: 'Kit status: In stash' });
     await expect(status).toBeVisible();
     await projects.update(project.id, { status: 'completed', date_completed: '2024-12-12' });
 
     await status.click();
-    await page.getByRole('button', { name: 'On Hold', exact: true }).click();
+    await page.getByRole('button', { name: 'On hold', exact: true }).click();
     await expect(page.getByText('This project changed elsewhere.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Kit status: Completed' })).toBeVisible();
     expect((await projects.getOne(project.id)).status).toBe('completed');
@@ -987,8 +987,8 @@ test('kit detail allows a status change after archiving and reopening', async ({
     await page.getByRole('textbox', { name: 'Search projects' }).fill('Reopened status kit');
     await page.getByRole('button', { name: /Open project Reopened status kit/ }).click();
     await page.getByRole('button', { name: 'Kit status: Archived' }).click();
-    await page.getByRole('button', { name: 'On Hold', exact: true }).click();
-    await expect(page.getByText('Kit status changed to On Hold')).toBeVisible();
+    await page.getByRole('button', { name: 'On hold', exact: true }).click();
+    await expect(page.getByText('Kit status changed to On hold')).toBeVisible();
     expect((await projects.getOne(project.id)).status).toBe('onhold');
   } finally {
     await projects.delete(project.id);
@@ -1018,7 +1018,7 @@ test('Library asks before reopening a kit with a completion date', async ({ page
     await more.click();
     await page.getByRole('menuitem', { name: 'Change status' }).click();
     await page.getByRole('menuitem', { name: 'In progress' }).click();
-    await page.getByRole('button', { name: 'Keep Completed' }).click({ timeout: 5000 });
+    await page.getByRole('button', { name: 'Keep completed' }).click({ timeout: 5000 });
     await expect(more).toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: /^Sort & view/ }).click();
@@ -1028,7 +1028,7 @@ test('Library asks before reopening a kit with a completion date', async ({ page
     await row.press('Shift+F10');
     await page.getByRole('menuitem', { name: 'Change status' }).click();
     await page.getByRole('menuitem', { name: 'In progress', exact: true }).click();
-    await page.getByRole('button', { name: 'Keep Completed' }).click();
+    await page.getByRole('button', { name: 'Keep completed' }).click();
     await expect(row).toBeFocused();
     expect((await pb.collection('projects').getOne(project.id)).status).toBe('completed');
   } finally {

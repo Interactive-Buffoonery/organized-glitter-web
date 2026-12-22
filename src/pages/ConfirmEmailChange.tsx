@@ -25,7 +25,7 @@ const ConfirmEmailChange = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Confirm Email Change');
+  useNoIndexPage('Confirm email change');
 
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -70,8 +70,8 @@ const ConfirmEmailChange = () => {
         setSuccess(true);
         notify({
           kind: 'info',
-          title: 'Email changed successfully',
-          description: 'Your email has been updated. Please log in again.',
+          title: 'Email changed',
+          description: 'Please log in again.',
         });
 
         // Clear form
@@ -114,18 +114,18 @@ const ConfirmEmailChange = () => {
       <div className="diamond-pattern flex min-h-[80vh] items-center justify-center px-4 py-12">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center">
-            <h1 className="text-3xl font-semibold">Confirm Email Change</h1>
+            <h1 className="text-3xl font-semibold">Confirm email change</h1>
             <p className="text-muted-foreground mt-2">
               {!success
                 ? 'Enter your password to confirm the change'
-                : 'Your email has been successfully updated'}
+                : 'Your email has been updated'}
             </p>
           </div>
 
           <Card className="glass-card mx-auto w-full max-w-md">
             <CardHeader>
               <CardTitle className="text-2xl font-bold">
-                {!success ? 'Confirm Email Change' : 'Email Change Complete'}
+                {!success ? 'Confirm email change' : 'Email change complete'}
               </CardTitle>
               <CardDescription>
                 {!success
@@ -153,7 +153,7 @@ const ConfirmEmailChange = () => {
 
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="password">Current Password</Label>
+                      <Label htmlFor="password">Current password</Label>
                       <div className="relative">
                         <Lock className="text-muted-foreground absolute top-3 left-3 size-4" />
                         <Input
@@ -185,14 +185,14 @@ const ConfirmEmailChange = () => {
                     </div>
 
                     <Button type="submit" className="w-full" disabled={loading}>
-                      {loading ? 'Confirming…' : 'Confirm Email Change'}
+                      {loading ? 'Confirming…' : 'Confirm email change'}
                     </Button>
                   </form>
                 </>
               ) : (
                 <div className="py-4 text-center">
                   <CheckCircle className="text-primary mx-auto mb-4 size-12" />
-                  <p className="mb-4">Your email address has been successfully updated</p>
+                  <p className="mb-4">Your email address has been updated</p>
                   <p className="text-muted-foreground text-sm">
                     You will be logged out and redirected to the login page in a few seconds…
                   </p>
@@ -209,7 +209,7 @@ const ConfirmEmailChange = () => {
                   disabled={success}
                 >
                   <ArrowLeft className="mr-2 size-4" />
-                  Back to Login
+                  Back to login
                 </Button>
               </div>
             </CardFooter>

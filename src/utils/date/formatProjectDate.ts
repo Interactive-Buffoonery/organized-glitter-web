@@ -5,7 +5,7 @@ export const formatProjectDate = (dateString: string | null | undefined): string
 
   try {
     const userTimezone = detectUserTimezone();
-    return formatDateInUserTimezone(dateString, userTimezone, 'M/d/yyyy');
+    return formatDateInUserTimezone(dateString, userTimezone, 'MMM d, yyyy');
   } catch {
     return 'Invalid date';
   }

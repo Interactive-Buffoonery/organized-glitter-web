@@ -108,12 +108,12 @@ describe('ProjectDetail behavior', () => {
   it('identifies a saved kit status without sending project details', async () => {
     const user = userEvent.setup();
     renderDetail();
-    await user.click(await screen.findByRole('button', { name: 'Kit status: In Progress' }));
-    await user.click(screen.getByRole('button', { name: 'On Hold' }));
+    await user.click(await screen.findByRole('button', { name: 'Kit status: In progress' }));
+    await user.click(screen.getByRole('button', { name: 'On hold' }));
     expect(notifyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Status Updated',
-        description: 'Kit status changed to On Hold',
+        title: 'Status updated',
+        description: 'Kit status changed to On hold',
       })
     );
     expect(captureMock).toHaveBeenCalledWith('project_status_changed', {
@@ -161,7 +161,7 @@ describe('ProjectDetail behavior', () => {
       projectId: project.id,
       projectData: { ...project, userId: 'another-account', title: 'Private old project' },
     });
-    expect(await screen.findByRole('heading', { name: 'Project Not Found' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Project not found' })).toBeVisible();
     expect(screen.queryByText('Private old project')).not.toBeInTheDocument();
   });
 });

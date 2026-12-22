@@ -215,7 +215,7 @@ describe('AnalyticsProvider on the beta site', () => {
     await renderProvider(false);
     expect(posthog.capture('$autocapture', autocaptureProperties)).toBeUndefined();
     expect(posthog.sessionRecordingStarted()).toBe(false);
-    const replay = () => screen.getByRole('switch', { name: 'Allow Session Replay' });
+    const replay = () => screen.getByRole('switch', { name: 'Allow session replay' });
     expect(replay()).toBeChecked();
     fireEvent.click(replay());
     fireEvent.click(screen.getByRole('button', { name: 'Continue to beta' }));

@@ -66,7 +66,7 @@ function ColoringBookListRow({ book, table = false }: ColoringBookListRowProps) 
             <p>
               <BookStatus status={book.status} />
               {book.bookFormat && (
-                <span className="text-muted-foreground"> · {getColoringBookFormatLabel(book)}</span>
+                <span className="text-muted-foreground">, {getColoringBookFormatLabel(book)}</span>
               )}
             </p>
           </div>

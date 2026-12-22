@@ -180,7 +180,7 @@ test('color key: sort by dragging and by keyboard, and keep the order after relo
     await expect(list.getByRole('button')).toHaveCount(3);
 
     await page.getByRole('button', { name: 'Sort', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Sort Color Order' });
+    const panel = page.getByRole('dialog', { name: 'Sort color order' });
     const handle = (name: string) => panel.getByRole('button', { name: new RegExp(`^${name},`) });
     await expect(handle('Black heart suit')).toBeVisible();
     await expect(

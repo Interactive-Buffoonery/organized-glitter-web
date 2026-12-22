@@ -16,7 +16,7 @@ export function ProjectByline({
 }) {
   const href = safeKitUrl(companyWebsite);
   return (
-    <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-1.5 text-sm">
+    <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-4 text-sm">
       {project.company &&
         (href ? (
           <a
@@ -31,7 +31,6 @@ export function ProjectByline({
         ) : (
           <span className="text-foreground font-semibold">{project.company}</span>
         ))}
-      {project.company && project.artist && <span aria-hidden="true">·</span>}
       {project.artist && <span>art by {project.artist}</span>}
     </div>
   );

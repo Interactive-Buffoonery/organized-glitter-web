@@ -629,7 +629,7 @@ routerAdd(
         `
       SELECT c.id AS id, c.name AS label, COUNT(*) AS total
       FROM projects p
-      JOIN companies c ON c.id = p.company
+      JOIN companies c ON c.id = p.company AND c.user = {:userId}
       WHERE p.user = {:userId}
         AND p.company IS NOT NULL
         AND p.company != ''
@@ -661,7 +661,7 @@ routerAdd(
         `
       SELECT a.id AS id, a.name AS label, COUNT(*) AS total
       FROM projects p
-      JOIN artists a ON a.id = p.artist
+      JOIN artists a ON a.id = p.artist AND a.user = {:userId}
       WHERE p.user = {:userId}
         AND p.artist IS NOT NULL
         AND p.artist != ''
@@ -694,7 +694,7 @@ routerAdd(
       SELECT t.id AS id, t.name AS label, COUNT(*) AS total
       FROM projects p
       JOIN project_tags pt ON pt.project = p.id
-      JOIN tags t ON t.id = pt.tag
+      JOIN tags t ON t.id = pt.tag AND t.user = {:userId}
       WHERE p.user = {:userId}
       GROUP BY t.id, t.name
       ORDER BY total DESC, t.name ASC
@@ -892,8 +892,8 @@ routerAdd(
         COALESCE(c.name, '') AS company,
         COALESCE(a.name, '') AS artist
       FROM projects p
-      LEFT JOIN companies c ON c.id = p.company
-      LEFT JOIN artists a ON a.id = p.artist
+      LEFT JOIN companies c ON c.id = p.company AND c.user = {:userId}
+      LEFT JOIN artists a ON a.id = p.artist AND a.user = {:userId}
       WHERE p.user = {:userId}
         AND p.date_completed IS NOT NULL
         AND p.date_completed != ''
@@ -940,8 +940,8 @@ routerAdd(
         COALESCE(c.name, '') AS company,
         COALESCE(a.name, '') AS artist
       FROM projects p
-      LEFT JOIN companies c ON c.id = p.company
-      LEFT JOIN artists a ON a.id = p.artist
+      LEFT JOIN companies c ON c.id = p.company AND c.user = {:userId}
+      LEFT JOIN artists a ON a.id = p.artist AND a.user = {:userId}
       WHERE p.user = {:userId}
         AND p.created >= {:start}
         AND p.created < {:end}
@@ -1482,7 +1482,7 @@ routerAdd(
         `
       SELECT p.id AS id, p.name AS label, COUNT(*) AS total
       FROM coloring_books cb
-      JOIN book_publishers p ON p.id = cb.publisher
+      JOIN book_publishers p ON p.id = cb.publisher AND p.user = {:userId}
       WHERE cb.user = {:userId}
         AND cb.publisher IS NOT NULL
         AND cb.publisher != ''
@@ -1514,7 +1514,7 @@ routerAdd(
         `
       SELECT i.id AS id, i.name AS label, COUNT(*) AS total
       FROM coloring_books cb
-      JOIN book_illustrators i ON i.id = cb.illustrator
+      JOIN book_illustrators i ON i.id = cb.illustrator AND i.user = {:userId}
       WHERE cb.user = {:userId}
         AND cb.illustrator IS NOT NULL
         AND cb.illustrator != ''
@@ -1547,7 +1547,7 @@ routerAdd(
       SELECT t.id AS id, t.name AS label, COUNT(*) AS total
       FROM coloring_books cb
       JOIN coloring_book_tags cbt ON cbt.book = cb.id
-      JOIN coloring_tags t ON t.id = cbt.tag
+      JOIN coloring_tags t ON t.id = cbt.tag AND t.user = {:userId}
       WHERE cb.user = {:userId}
       GROUP BY t.id, t.name
       ORDER BY total DESC, t.name ASC

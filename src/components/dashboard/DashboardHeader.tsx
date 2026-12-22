@@ -69,7 +69,7 @@ const DashboardHeader = ({
   }, [filters.searchTerm, hasNonSearchFilters, posthog]);
 
   return (
-    <div data-library-controls="" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {showPageTitle && (
         <h1 className="font-handwritten hidden text-4xl leading-tight tracking-tight lg:block">
           Dashboard

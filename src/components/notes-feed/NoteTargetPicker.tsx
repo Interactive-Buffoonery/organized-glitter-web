@@ -233,6 +233,7 @@ export function NoteTargetPicker({
     open &&
     scoped &&
     !searchTerm &&
+    !debouncedSearch &&
     !scopedQuery.isError &&
     !scopedQuery.isFetching &&
     !scopedQuery.hasNextPage &&

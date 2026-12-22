@@ -63,6 +63,10 @@ import { notify } from '@/lib/notifications';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { runPostWriteEffect } from '@/hooks/mutations/runPostWriteEffect';
 import { createLogger } from '@/utils/logger';
+import {
+  getProjectSaveErrorMessage,
+  isUncertainProjectSaveError,
+} from '@/utils/project/projectSaveError';
 import { PROJECT_STATUS_LABEL } from '@/utils/statusColors';
 
 const logger = createLogger('ProjectDetail');
@@ -160,10 +164,11 @@ const ProjectDetail = () => {
         });
         return true;
       } catch (error) {
+        const uncertain = isUncertainProjectSaveError(error);
         notify({
-          kind: 'error',
-          title: 'Failed to update project status',
-          description: getErrorMessage(error),
+          kind: uncertain ? 'warning' : 'error',
+          title: uncertain ? 'Save not confirmed' : 'Failed to update project status',
+          description: uncertain ? getProjectSaveErrorMessage(error) : getErrorMessage(error),
         });
         return false;
       }

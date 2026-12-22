@@ -16,7 +16,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import JSZip from 'jszip';
 
-export const POCKETBASE_VERSION = '0.43.1';
+export const POCKETBASE_VERSION = '0.43.3';
 export const POCKETBASE_BASELINE_VERSION = '0.40.1';
 
 const BASELINE_ARCHIVES = {
@@ -44,24 +44,24 @@ const BASELINE_ARCHIVES = {
 
 export const POCKETBASE_ARCHIVES = {
   'darwin-arm64': {
-    archive: 'pocketbase_0.43.1_darwin_arm64.zip',
-    sha256: '4b6da7b3a030d21e730654c57acf3eae40111ebccd86f16472b8b6d4fbc660d0',
-    binarySha256: 'bf2db639248c2d1bf7b67e917409dfb781662ec8ae05c8a66e50222639855da9',
+    archive: 'pocketbase_0.43.3_darwin_arm64.zip',
+    sha256: 'e8adbd86a6cbd5893dab691979d7dd1884746b25a12666c90703f9fc3398271d',
+    binarySha256: '1cec0ec6f878d2160bc93db060baae9e579c5de7342dd224f968b29c4035c21a',
   },
   'darwin-x64': {
-    archive: 'pocketbase_0.43.1_darwin_amd64.zip',
-    sha256: '6b918e5beedde27153be01a2682b5a1c945cdf9a4c2e8cbe06e0bf6b97c77126',
-    binarySha256: '18dabc280c9aaa25e899e0b16721da34edd6736f4e74ead16fa5586260a1a760',
+    archive: 'pocketbase_0.43.3_darwin_amd64.zip',
+    sha256: 'e18ed6c8e8335feb5a0808fb0624e3e31cf7f11300832247f68247dd4c3ee9c8',
+    binarySha256: 'f2ea5bef7af8c605df1bad62e403dd5e7edb3798f408380b72fc496c3db48977',
   },
   'linux-arm64': {
-    archive: 'pocketbase_0.43.1_linux_arm64.zip',
-    sha256: '40ca5775a17bd2d8d92e5caac839e8e3a7e560043648dcb00f00bf6dc3ae80a0',
-    binarySha256: 'bb61b2d5ac70d622879734835b04b9c8bc0afbb469f6f93a7d578271023f21d5',
+    archive: 'pocketbase_0.43.3_linux_arm64.zip',
+    sha256: '003b7f6a7046bd6643df71cb9f467e452b64c0a57294ba84f71966e409a7e366',
+    binarySha256: '96319b863b12a16181266f2a73665992cbc57e19ee006d0cfa72845e9bff8d7b',
   },
   'linux-x64': {
-    archive: 'pocketbase_0.43.1_linux_amd64.zip',
-    sha256: '1e36956cd0bffa047fc62974cb42d190964eb33658952c9dbf9bd3aa3d5b3d2f',
-    binarySha256: '5e8f374ac9128c6f48db7ab47401817a7689589e16fcce4eaa1eac897be3e509',
+    archive: 'pocketbase_0.43.3_linux_amd64.zip',
+    sha256: '9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607',
+    binarySha256: '494d72c289b71fa83df41508bc46fdda64a2a743bb7d97011fbd2e4757986dc0',
   },
 };
 
@@ -91,7 +91,7 @@ const LEGACY_ARCHIVES = {
 const RELEASES = {
   '0.40.1': BASELINE_ARCHIVES,
   '0.40.5': LEGACY_ARCHIVES,
-  '0.43.1': POCKETBASE_ARCHIVES,
+  '0.43.3': POCKETBASE_ARCHIVES,
 };
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

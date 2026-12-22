@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { invalidateNotesFeedQueries } from '@/hooks/queries/notesFeedCache';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { createLogger } from '@/utils/logger';
+import { isUncertainProjectSaveError } from '@/utils/project/projectSaveError';
 
 import type { ChangeProjectStatusInput } from './projectCommands';
 import { invalidateStatsQueries } from './statsInvalidation';
@@ -29,9 +30,18 @@ export const useUpdateProjectStatus = () => {
       expectedRevision,
     }: ChangeProjectStatusInput): Promise<ProjectDTO> => {
       logger.debug('Updating project status', { projectId, nextStatus });
-      return expectedRevision === undefined
-        ? projectsService.update(projectId, { status: nextStatus })
-        : projectsService.update(projectId, { status: nextStatus }, expectedRevision);
+      if (expectedRevision === undefined) {
+        return projectsService.update(projectId, { status: nextStatus });
+      }
+      try {
+        return await projectsService.update(projectId, { status: nextStatus }, expectedRevision);
+      } catch (error) {
+        if (!isUncertainProjectSaveError(error)) throw error;
+        // The reply can be lost after the save commits. Each save adds one revision.
+        const saved = await projectsService.getOne(projectId).catch(() => null);
+        if (saved?.status === nextStatus && saved.revision === expectedRevision + 1) return saved;
+        throw error;
+      }
     },
     onMutate: async ({ projectId, nextStatus }) => {
       if (!user?.id) {
@@ -53,11 +63,6 @@ export const useUpdateProjectStatus = () => {
 
       return { previousProject };
     },
-    onSuccess: () => {
-      invalidateStatsQueries(queryClient, 'diamond');
-      void invalidateNotesFeedQueries(queryClient, { userId: user?.id });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all });
-    },
     onError: (error, variables, context) => {
       if (context?.previousProject) {
         queryClient.setQueryData(
@@ -73,6 +78,9 @@ export const useUpdateProjectStatus = () => {
       });
     },
     onSettled: (_data, _error, variables) => {
+      invalidateStatsQueries(queryClient, 'diamond');
+      void invalidateNotesFeedQueries(queryClient, { userId: user?.id });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       return queryClient.invalidateQueries({
         queryKey: queryKeys.projects.detail(variables.projectId),

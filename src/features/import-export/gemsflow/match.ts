@@ -132,6 +132,16 @@ export function matchGemsFlowKits(
   return results;
 }
 
+/** The most one kit can bring in. Keep in sync with pb_hooks/gemsflow.js. */
+const KIT_LIMITS = { kitColors: 1000, timeEntries: 1000, photos: 100, tags: 100 };
+
+function isTooLarge(fields: GemsFlowFill, related?: Related) {
+  const rows = { tags: fields.tags, ...related };
+  return (Object.keys(KIT_LIMITS) as (keyof typeof KIT_LIMITS)[]).some(
+    key => (rows[key]?.length ?? 0) > KIT_LIMITS[key]
+  );
+}
+
 /** `fill` is only for matches. An imported kit is always skipped. */
 export type GemsFlowChoice = 'fill' | 'skip' | 'new';
 
@@ -170,6 +180,8 @@ export interface GemsFlowImportPlan {
   /** Matches with fields or related records to add. */
   fill: { kit: GemsFlowKit; libraryId: string; patch: GemsFlowFill }[];
   lists?: (GemsFlowDrillStock | GemsFlowCustomColor)[];
+  /** Chosen kits left out because they are over a limit. Set only when there are some. */
+  tooLarge?: GemsFlowKit[];
   canImport: boolean;
 }
 
@@ -199,6 +211,10 @@ export function planGemsFlowImport(
     if (choice === 'skip') continue;
     const group = groups?.get(kit.itemId);
     if (kind === 'new' || choice === 'new') {
+      if (isTooLarge(kit, group)) {
+        (plan.tooLarge ??= []).push(kit);
+        continue;
+      }
       plan.create.push(kit);
       if (group) plan.related.set(kit.itemId, group);
       continue;
@@ -206,11 +222,13 @@ export function planGemsFlowImport(
     const target = libraryId && byId.get(libraryId);
     if (!target) continue;
     const patch = blanksToFill(kit, target);
-    if (group) {
-      const additions = relatedForMatch(group, target);
-      if (additions.photos.length || additions.timeEntries.length || additions.kitColors.length)
-        plan.related.set(kit.itemId, additions);
+    const additions = group && relatedForMatch(group, target);
+    if (isTooLarge(patch, additions)) {
+      (plan.tooLarge ??= []).push(kit);
+      continue;
     }
+    if (additions?.photos.length || additions?.timeEntries.length || additions?.kitColors.length)
+      plan.related.set(kit.itemId, additions);
     if (Object.keys(patch).length || plan.related.has(kit.itemId))
       plan.fill.push({ kit, libraryId: target.id, patch });
   }

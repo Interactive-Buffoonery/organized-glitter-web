@@ -1,7 +1,15 @@
-import type { GemsFlowService } from '@/services/pocketbase/gemsFlow.service';
+import { GemsFlowBusyError, type GemsFlowService } from '@/services/pocketbase/gemsFlow.service';
 import type { GemsFlowImportPlan } from './match';
 import { openGemsFlowPhotos, type GemsFlowPhotos } from './photos';
 import type { GemsFlowPhoto } from './reader';
+
+/** The server doesn't use these ids, and they are most of a color row's size. */
+const withoutIds = <T extends object>({
+  itemId: _itemId,
+  kitItemId: _kitItemId,
+  sourceId: _sourceId,
+  ...row
+}: T & { itemId?: string; kitItemId?: string; sourceId?: string }) => row;
 
 async function uploadPhotos(
   service: GemsFlowService,
@@ -13,19 +21,21 @@ async function uploadPhotos(
   let uploaded = 0;
   for (const photo of photos) {
     service.checkAccount();
+    const { itemId, kind, title, date } = photo;
     try {
       const outcome = await service.upload(
-        { source, batch, digest: archive.sha256, photo },
+        { source, batch, digest: archive.sha256, photo: { itemId, kind, title, date } },
         await archive.read(photo)
       );
       if (outcome === 'kept' || outcome === 'absent') break;
       if (outcome === 'uploaded') uploaded++;
-    } catch {
+    } catch (error) {
       // The receipt retains this photo for another attempt.
       service.checkAccount();
+      if (error instanceof GemsFlowBusyError) return { uploaded, busy: true };
     }
   }
-  return uploaded;
+  return { uploaded, busy: false };
 }
 
 async function pendingPhotos(service: GemsFlowService, batch: string) {
@@ -52,6 +62,8 @@ export async function importGemsFlow(
     failed: 0,
     uploaded: 0,
     pending: 0,
+    notImported: 0,
+    busy: false,
   };
   let checkPending = false;
   const items = [
@@ -71,42 +83,51 @@ export async function importGemsFlow(
         batch,
         digest: archive.sha256,
         project: libraryId,
-        fields: patch,
-        timeEntries,
-        kitColors,
+        fields: withoutIds(patch),
+        timeEntries: timeEntries?.map(withoutIds),
+        kitColors: kitColors?.map(withoutIds),
         pending: photos.map(p => p.itemId),
       });
       counts[outcome]++;
       if (outcome !== 'already_imported') {
-        const uploaded = await uploadPhotos(service, archive, batch, source, photos);
-        counts.uploaded += uploaded;
-        if (uploaded < photos.length) checkPending = true;
+        const result = await uploadPhotos(service, archive, batch, source, photos);
+        counts.busy = result.busy;
+        counts.uploaded += result.uploaded;
+        if (result.uploaded < photos.length) checkPending = true;
       }
-    } catch {
+    } catch (error) {
       service.checkAccount();
+      counts.busy = error instanceof GemsFlowBusyError;
+      if (counts.busy) break;
       counts.failed++;
       if (photos.length) checkPending = true;
     }
-    onProgress?.(++completed, total);
+    completed++;
+    onProgress?.(completed, total);
+    if (counts.busy) break;
   }
-  for (const fields of lists) {
+  for (const fields of counts.busy ? [] : lists) {
     service.checkAccount();
     try {
       const outcome = await service.applyList({
         source: fields.itemId,
-        fields,
+        fields: withoutIds(fields),
         batch,
         digest: archive.sha256,
       });
       if (outcome === 'already_imported') counts.already_imported++;
       else if ('catalog' in fields) counts.stock++;
       else counts.colors++;
-    } catch {
+    } catch (error) {
       service.checkAccount();
+      counts.busy = error instanceof GemsFlowBusyError;
+      if (counts.busy) break;
       counts.listFailed++;
     }
-    onProgress?.(++completed, total);
+    completed++;
+    onProgress?.(completed, total);
   }
+  counts.notImported = total - completed;
   if (checkPending) counts.pending = await pendingPhotos(service, batch);
   return counts;
 }
@@ -118,7 +139,7 @@ export async function retryGemsFlowPhotos(
   photos: readonly GemsFlowPhoto[]
 ) {
   const receipts = await service.history(batch);
-  const counts = { uploaded: 0, pending: 0 };
+  const counts = { uploaded: 0, pending: 0, busy: false };
   if (!receipts.length) return counts;
   const archive = await openGemsFlowPhotos(file, receipts[0].digest);
   let checkPending = false;
@@ -128,21 +149,31 @@ export async function retryGemsFlowPhotos(
     const selected = ids
       .map(id => byId.get(id))
       .filter((p): p is GemsFlowPhoto => p?.kitItemId === receipt.source);
-    const uploaded = await uploadPhotos(service, archive, batch, receipt.source, selected);
+    const { uploaded, busy } = await uploadPhotos(
+      service,
+      archive,
+      batch,
+      receipt.source,
+      selected
+    );
     counts.uploaded += uploaded;
     if (uploaded < ids.length) checkPending = true;
+    counts.busy = busy;
+    if (busy) break;
   }
   if (checkPending) counts.pending = await pendingPhotos(service, batch);
   return counts;
 }
 
 export async function undoGemsFlow(service: GemsFlowService, batch: string) {
-  const counts = { removed: 0, restored: 0, kept: 0, absent: 0, failed: 0 };
+  const counts = { removed: 0, restored: 0, kept: 0, absent: 0, failed: 0, busy: false };
   for (const receipt of await service.history(batch)) {
     try {
       counts[await service.undo(receipt)]++;
-    } catch {
+    } catch (error) {
       service.checkAccount();
+      counts.busy = error instanceof GemsFlowBusyError;
+      if (counts.busy) break;
       counts.failed++;
     }
   }

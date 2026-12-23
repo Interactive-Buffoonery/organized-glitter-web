@@ -94,3 +94,75 @@ it('imports just the selected list even when all kits have been skipped', async 
   await user.click(screen.getByRole('button', { name: 'Import 1 list entry' }));
   expect(submitted[0].lists).toEqual(data.customColors);
 });
+
+it('names a kit that is too large and offers only the others', () => {
+  const kit = (title: string, tags: string[] = []): GemsFlowKit => ({
+    title,
+    itemId: title,
+    sourceId: title,
+    status: 'stash',
+    notes: '',
+    tags,
+  });
+  const tooMany = Array.from({ length: 101 }, (_, i) => `tag-${i}`);
+  const kits = [kit('Fox'), kit('Enormous', tooMany)];
+  render(
+    <GemsFlowReview
+      data={{
+        kits,
+        photos: [],
+        kitColors: [],
+        timeEntries: [],
+        warnings: [],
+        drillStock: [],
+        customColors: [],
+        tags: [],
+      }}
+      library={[]}
+      accountId="account"
+      onImport={() => {}}
+      onBack={() => {}}
+    />
+  );
+  expect(screen.getByRole('status')).toHaveTextContent('Enormous');
+  expect(screen.getByText('1 of 1 selected')).toBeVisible();
+  expect(screen.getAllByRole('checkbox', { name: /^Select / })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Import 1 kit' })).toBeEnabled();
+});
+
+it('says when a match is too large to import as a separate kit', async () => {
+  const user = userEvent.setup();
+  const kit: GemsFlowKit = {
+    title: 'Fox',
+    itemId: 'Fox',
+    sourceId: 'Fox',
+    status: 'stash',
+    notes: 'Blue wax',
+    tags: Array.from({ length: 101 }, (_, i) => `tag-${i}`),
+  };
+  render(
+    <GemsFlowReview
+      data={{
+        kits: [kit],
+        photos: [],
+        kitColors: [],
+        timeEntries: [],
+        warnings: [],
+        drillStock: [],
+        customColors: [],
+        tags: [],
+      }}
+      library={[{ ...kit, id: 'saved', notes: '', tags: ['Animals'], hasTimeEntries: false }]}
+      accountId="account"
+      onImport={() => {}}
+      onBack={() => {}}
+    />
+  );
+  const action = screen.getByLabelText('Action for Fox');
+  expect(screen.getByText('Blue wax')).toBeInTheDocument();
+  await user.selectOptions(action, 'Import as a separate kit');
+  expect(screen.getByText('Too large to import')).toBeVisible();
+  expect(screen.queryByText('Blue wax')).not.toBeInTheDocument();
+  await user.selectOptions(action, 'Add missing details');
+  expect(screen.getByRole('button', { name: 'Import 1 kit' })).toBeEnabled();
+});

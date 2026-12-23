@@ -131,7 +131,7 @@ function addChildren(app, user, id, data, state) {
     state.added[name].push(record.id);
   }
   const tags = data.fields.tags || [];
-  if (!Array.isArray(tags) || tags.length > 500) throw new BadRequestError('Invalid tag list.');
+  if (!Array.isArray(tags)) throw new BadRequestError('Invalid tag list.');
   if (tags.length && !hasRows(app, 'project_tags', id)) {
     const seen = new Set();
     const known = names(app, user, 'tags');
@@ -303,6 +303,14 @@ function run(app, user, action, data, files) {
       typeof data.fields !== 'object'
     )
       throw new BadRequestError('Invalid kit.');
+    // Keep in sync with KIT_LIMITS in src/features/import-export/gemsflow/match.ts.
+    if (
+      (data.kitColors ?? []).length > 1000 ||
+      (data.timeEntries ?? []).length > 1000 ||
+      pending.length > 100 ||
+      (data.fields.tags ?? []).length > 100
+    )
+      throw new BadRequestError('This kit is too large to import.');
     if (create)
       kit.set(
         'id',

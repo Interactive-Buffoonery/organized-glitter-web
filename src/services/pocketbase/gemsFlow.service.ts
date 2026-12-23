@@ -1,4 +1,5 @@
 import type PocketBase from 'pocketbase';
+import { ClientResponseError } from 'pocketbase';
 import type { GemsflowImportItemsResponse, ProjectsResponse } from '@/types/pocketbase.types';
 import type { GemsFlowLibraryKit, GemsFlowFill } from '@/features/import-export/gemsflow/match';
 import type {
@@ -15,8 +16,8 @@ type Apply = Identity & {
   project?: string;
   fields: GemsFlowFill;
   pending: string[];
-  timeEntries?: GemsFlowTimeEntry[];
-  kitColors?: GemsFlowKitColor[];
+  timeEntries?: Omit<GemsFlowTimeEntry, 'itemId' | 'kitItemId'>[];
+  kitColors?: Omit<GemsFlowKitColor, 'itemId' | 'kitItemId'>[];
 };
 type Kit = ProjectsResponse<{
   company?: { name: string };
@@ -29,26 +30,38 @@ type Receipt = Pick<
 >;
 export type GemsFlowService = ReturnType<typeof gemsFlowService>;
 
-export function gemsFlowService(client: PocketBase, accountId: string) {
+/** The account's other import was still running after every retry. */
+export class GemsFlowBusyError extends Error {}
+
+export function gemsFlowService(client: PocketBase, accountId: string, patienceMs = 120_000) {
   function checkAccount() {
     if (!accountId || !client.authStore.isValid || client.authStore.record?.id !== accountId)
       throw new Error('Import account changed.');
   }
   async function send<T extends string>(action: string, data: Identity, file?: File) {
-    checkAccount();
     const request = JSON.stringify({ ...data, accountId });
     const form = new FormData();
     if (file) {
       form.set('request', request);
       form.set('photo', file);
     }
-    const response = await client.send<{ outcome: T }>('/api/gemsflow/' + action, {
-      method: 'POST',
-      body: file ? form : { request },
-      requestKey: null,
-    });
-    checkAccount();
-    return response.outcome;
+    const giveUpAt = Date.now() + patienceMs;
+    for (let wait = 250; ; wait = Math.min(wait * 2, 8000)) {
+      checkAccount();
+      try {
+        const response = await client.send<{ outcome: T }>('/api/gemsflow/' + action, {
+          method: 'POST',
+          body: file ? form : { request },
+          requestKey: null,
+        });
+        checkAccount();
+        return response.outcome;
+      } catch (error) {
+        if (!(error instanceof ClientResponseError) || error.status !== 409) throw error;
+        if (Date.now() + wait > giveUpAt) throw new GemsFlowBusyError();
+      }
+      await new Promise(resolve => setTimeout(resolve, wait));
+    }
   }
   async function history(batch?: string) {
     checkAccount();
@@ -130,11 +143,16 @@ export function gemsFlowService(client: PocketBase, accountId: string) {
     history,
     library,
     applyList: (
-      data: Identity & { digest: string; fields: GemsFlowCustomColor | GemsFlowDrillStock }
+      data: Identity & {
+        digest: string;
+        fields: Omit<GemsFlowCustomColor, 'itemId'> | Omit<GemsFlowDrillStock, 'itemId'>;
+      }
     ) => send<'created' | 'already_imported'>('apply', data),
     apply: (data: Apply) => send<'created' | 'filled' | 'already_imported'>('apply', data),
-    upload: (data: Identity & { digest: string; photo: GemsFlowPhoto }, file: File) =>
-      send<'uploaded' | 'already_uploaded' | 'kept' | 'absent'>('photo', data, file),
+    upload: (
+      data: Identity & { digest: string; photo: Omit<GemsFlowPhoto, 'kitItemId' | 'path'> },
+      file: File
+    ) => send<'uploaded' | 'already_uploaded' | 'kept' | 'absent'>('photo', data, file),
     undo: ({ batch, source }: Identity) =>
       send<'removed' | 'restored' | 'kept' | 'absent'>('undo', { batch, source }),
   };

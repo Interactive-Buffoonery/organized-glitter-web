@@ -114,7 +114,11 @@ export function GemsFlowReview({
     [matches, library, choices, data]
   );
   const rows = matches.filter(row => row.kind === tab);
-  const selected = rows.filter(({ kit }) => choices.get(kit.itemId) !== 'skip').length;
+  const blocked = new Set(initial.tooLarge?.map(kit => kit.itemId));
+  const selectable = rows.filter(({ kit }) => !blocked.has(kit.itemId));
+  // A match can fit as added details but not as a separate kit, so follow the current choice.
+  const tooLarge = new Set(plan.tooLarge?.map(kit => kit.itemId));
+  const selected = selectable.filter(({ kit }) => choices.get(kit.itemId) !== 'skip').length;
   const count = plan.create.length + plan.fill.length;
   const [includeStock, setStock] = useState(true);
   const [includeColors, setColors] = useState(true);
@@ -166,6 +170,15 @@ export function GemsFlowReview({
           />
           Custom colors ({data.customColors.length})
         </label>
+      )}
+      {plan.tooLarge && (
+        <p role="status" className="ph-mask wrap-anywhere">
+          {plan.tooLarge.length === 1
+            ? 'One kit is too large to import. It will be skipped: '
+            : plan.tooLarge.length + ' kits are too large to import. They will be skipped: '}
+          {plan.tooLarge.map(kit => kit.title).join(', ')}. Each kit can have up to 1,000 colors,
+          1,000 sessions, 100 photos, and 100 tags.
+        </p>
       )}
       {zero > 0 && (
         <p role="status">
@@ -220,10 +233,10 @@ export function GemsFlowReview({
           {tab === 'imported' && (
             <p className="text-sm">Kits you’ve already imported will be skipped.</p>
           )}
-          {tab === 'new' && rows.length > 0 && (
+          {tab === 'new' && selectable.length > 0 && (
             <div className="flex items-center justify-between">
               <strong>
-                {selected} of {rows.length} selected
+                {selected} of {selectable.length} selected
               </strong>
               <Button
                 type="button"
@@ -231,12 +244,12 @@ export function GemsFlowReview({
                 disabled={busy}
                 onClick={() =>
                   choose(
-                    rows.map(({ kit }) => kit.itemId),
-                    selected === rows.length ? 'skip' : 'new'
+                    selectable.map(({ kit }) => kit.itemId),
+                    selected === selectable.length ? 'skip' : 'new'
                   )
                 }
               >
-                {selected === rows.length ? 'Clear all' : 'Select all'}
+                {selected === selectable.length ? 'Clear all' : 'Select all'}
               </Button>
             </div>
           )}
@@ -249,7 +262,7 @@ export function GemsFlowReview({
               return (
                 <li key={id} className="flex flex-wrap items-start justify-between gap-2 py-3">
                   <div className="min-w-0 flex-[1_1_8rem] wrap-anywhere">
-                    {details ? (
+                    {details && !tooLarge.has(id) ? (
                       <details className="group">
                         <summary className="min-h-11 cursor-pointer">
                           <strong>{kit.title}</strong>
@@ -282,16 +295,18 @@ export function GemsFlowReview({
                       </a>
                     )}
                     <div className="text-muted-foreground text-sm">
-                      {tab === 'match'
-                        ? details
-                          ? null
-                          : 'No missing details to add'
-                        : tab === 'imported'
-                          ? 'Already imported'
-                          : kit.company}
+                      {tooLarge.has(id)
+                        ? 'Too large to import'
+                        : tab === 'match'
+                          ? details
+                            ? null
+                            : 'No missing details to add'
+                          : tab === 'imported'
+                            ? 'Already imported'
+                            : kit.company}
                     </div>
                   </div>
-                  {tab === 'match' && (
+                  {tab === 'match' && !blocked.has(id) && (
                     <div className="relative w-full min-w-0 sm:w-56">
                       <select
                         className="bg-background border-input h-11 w-full cursor-pointer appearance-none rounded-lg border pr-6 pl-2 text-sm"
@@ -310,7 +325,7 @@ export function GemsFlowReview({
                       />
                     </div>
                   )}
-                  {tab === 'new' && (
+                  {tab === 'new' && !blocked.has(id) && (
                     <div className="flex size-11 items-center justify-center">
                       <Checkbox
                         className="relative size-5 cursor-pointer after:absolute after:-inset-3"

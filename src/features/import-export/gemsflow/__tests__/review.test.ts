@@ -165,6 +165,33 @@ describe('reviewing related records', () => {
     expect(planGemsFlowImport(matches, [saved], undefined, related).canImport).toBe(false);
   });
 
+  const many = <T extends object>(row: T, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...row, itemId: `row-${i}` }));
+  it.each([
+    ['colors', { kitColors: many(kitColors[0], 1001) }],
+    ['sessions', { timeEntries: many(timeEntries[0], 1001) }],
+    ['photos', { photos: many(photos[1], 101) }],
+    ['tags', {}, { tags: many({}, 101).map(row => row.itemId) }],
+  ])('leaves out a kit with too many %s and imports the rest', (_, records, fields = {}) => {
+    const large = gemsflow(fields);
+    const other = gemsflow({ itemId: 'other' });
+    const matches = [large, other].map(kit => ({ kit, kind: 'new' as const }));
+    const plan = planGemsFlowImport(matches, [], undefined, { ...related, ...records });
+    expect(plan).toMatchObject({ create: [other], tooLarge: [large], canImport: true });
+    expect(plan.related.size).toBe(0);
+  });
+
+  it('ignores a large chart the matched kit would not receive', () => {
+    const populated = { ...target, hasKitColors: true };
+    const matches = matchGemsFlowKits([kit], 'account', [populated]);
+    const plan = planGemsFlowImport(matches, [populated], undefined, {
+      ...related,
+      kitColors: many(kitColors[0], 1001),
+    });
+    expect(plan.fill).toHaveLength(1);
+    expect(plan.tooLarge).toBeUndefined();
+  });
+
   it('never turns a disappeared fill target into a new kit', () => {
     const matches = matchGemsFlowKits([kit], 'account', [target]);
     expect(planGemsFlowImport(matches, [], undefined, related).canImport).toBe(false);

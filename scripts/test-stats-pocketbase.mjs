@@ -453,12 +453,12 @@ try {
       .update(book.id, { publisher: labels.publisher.id, illustrator: labels.illustrator.id });
     await admin.collection('project_tags').create({ project: kit.id, tag: labels.kitTag.id });
     await admin.collection('coloring_book_tags').create({ book: book.id, tag: labels.bookTag.id });
-    return { kit, book };
+    return kit;
   };
   const foreignLabels = await createLabels(firstUser, 'Foreign');
   const ownLabels = await createLabels(legacyUser, 'Own');
-  const foreignLinks = await linkLabels('Foreign links', foreignLabels);
-  await linkLabels('Own links', ownLabels);
+  const foreignKit = await linkLabels('Foreign links', foreignLabels);
+  const ownKit = await linkLabels('Own links', ownLabels);
 
   const legacyClient = new PocketBase(url);
   await legacyClient.collection('users').authWithPassword(legacyUser.email, password);
@@ -493,13 +493,18 @@ try {
     '?year=2026&month=5'
   );
   assert.deepEqual(legacyLabelsByTitle(completedReview.completedKits), expectedLabels);
-  const createdDate = new Date(foreignLinks.kit.created);
-  const createdReview = await getStats(
-    legacyClient,
-    '/api/stats/month-in-review',
-    `?year=${createdDate.getUTCFullYear()}&month=${createdDate.getUTCMonth() + 1}`
-  );
-  assert.deepEqual(legacyLabelsByTitle(createdReview.newAdditions), expectedLabels);
+  // The two kits can land in different months if the test runs across midnight.
+  const additionLabels = {};
+  for (const kit of [foreignKit, ownKit]) {
+    const created = new Date(kit.created);
+    const review = await getStats(
+      legacyClient,
+      '/api/stats/month-in-review',
+      `?year=${created.getUTCFullYear()}&month=${created.getUTCMonth() + 1}`
+    );
+    Object.assign(additionLabels, legacyLabelsByTitle(review.newAdditions));
+  }
+  assert.deepEqual(additionLabels, expectedLabels);
 
   console.log(
     'PocketBase stats routes: aliases, stash and artist counts, user isolation and label ownership passed'

@@ -72,6 +72,10 @@ mail delivery, newsletter confirmation/manage/unsubscribe behavior, and rollback
 Keep the existing domain and data. Production changes require a separate explicit
 instruction. This PR performs no deployment or production migration.
 
+After every production PocketBase rollout, complete the
+[post-rollout checklist](pocketbase/hooks.md#after-every-production-rollout).
+Compare production with development before refreshing the drift baseline.
+
 A first public bootstrap has an empty root commit and no earlier deployed schema.
 The upgrade validator recognizes only that empty root as a bootstrap baseline;
 normal public commits retain the prior-schema and immutable migration checks.

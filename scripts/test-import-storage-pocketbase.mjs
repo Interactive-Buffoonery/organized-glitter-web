@@ -25,7 +25,7 @@ const reject = (promise, status) =>
   assert.rejects(promise, error => error.status === status, `expected ${status}`);
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-/** An import can be asked to wait after a slow one. Bounded, so a stuck account still fails. */
+/** An import can be asked to wait after a big one. Bounded, so a stuck account still fails. */
 const patiently = async request => {
   for (let tries = 0; ; tries++) {
     try {
@@ -410,10 +410,25 @@ try {
   assert.equal((await imports.getFullList()).length, 0);
   const big = await send(collector, 'apply', largest);
   assert.equal(big.outcome, 'created');
-  // A slow kit pauses its own account and nobody else.
+  // A big kit pauses its own account and nobody else.
   await reject(sendOnce(collector, 'apply', { ...payload, source: 'kit-' + '3'.repeat(64) }), 409);
   const bystander = await account('kit-bystander');
   assert.equal((await sendOnce(bystander, 'apply', payload)).outcome, 'created');
+  // The pause counts colors, sessions, photos and tags together: none after 300, one after 301.
+  const steady = await account('kit-pause');
+  const mixed = {
+    fields: { ...largest.fields, tags: largest.fields.tags.slice(0, 75) },
+    kitColors: largest.kitColors.slice(0, 75),
+    timeEntries: largest.timeEntries.slice(0, 75),
+    pending: largest.pending.slice(0, 75),
+  };
+  const oneMore = { ...mixed, timeEntries: largest.timeEntries.slice(0, 76) };
+  for (const kit of [
+    { ...mixed, source: 'kit-' + '1'.repeat(64) },
+    { ...oneMore, source: 'kit-' + '2'.repeat(64) },
+  ])
+    assert.equal((await sendOnce(steady, 'apply', kit)).outcome, 'created');
+  await reject(sendOnce(steady, 'apply', { ...payload, source: 'kit-' + '3'.repeat(64) }), 409);
   // Kits imported before the limits existed are still recognized.
   assert.equal(
     (await send(collector, 'apply', { ...largest, ...tooLarge })).outcome,
@@ -521,8 +536,6 @@ try {
     const writer = step => admin.send('/test/writer/' + step, { method: 'POST' });
     // Two requests at once: one is told to wait, the other stays in progress until release.
     const occupy = async who => {
-      // Wait out any pause left from this account's last request.
-      await send(who, 'undo', kitFrom('0'));
       const held = writer('hold');
       held.catch(() => {});
       for (let i = 0; !(await writer('check')).held; i++) {

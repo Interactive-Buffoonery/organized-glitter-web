@@ -473,6 +473,10 @@ try {
     'created'
   );
   assert.equal((await collector.client.collection('tags').getFullList()).length, 101);
+  // Undo follows the same rule, counting the rows it removes: none after a small kit, one after a big one.
+  for (const source of ['kit-' + '4'.repeat(64), largest.source])
+    assert.equal((await sendOnce(collector, 'undo', { source })).outcome, 'removed');
+  await reject(sendOnce(collector, 'apply', { ...payload, source: 'kit-' + '5'.repeat(64) }), 409);
   console.log('Kit limits, earlier imports, tag reuse and the pause passed.');
 
   // Another session undoes the batch after retry reads history but before upload.

@@ -284,7 +284,11 @@ function run(app, user, action, data, files) {
         photos: [],
       };
   if (existing && state.fingerprint !== fingerprint(app, kit.id)) return { outcome: 'kept' };
-  if (action === 'undo') return undo(app, kit, receipt, state);
+  if (action === 'undo') {
+    // For the pause in gemsflow.pb.js: an Undo request doesn't list the rows it removes.
+    data.removed = children.flatMap(name => state.added[name]);
+    return undo(app, kit, receipt, state);
+  }
   if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))
     throw new BadRequestError('Invalid ZIP identity.');
   if (action === 'apply') {

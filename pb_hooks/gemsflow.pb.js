@@ -55,7 +55,13 @@ routerAdd(
     } finally {
       // After a big kit the account waits three times as long as the work took, so others get a
       // turn. Rows are counted, not timed, so a slow server never pauses normal kits.
-      const rows = [data.kitColors, data.timeEntries, data.pending, data.fields?.tags];
+      const rows = [
+        data.kitColors,
+        data.timeEntries,
+        data.pending,
+        data.fields?.tags,
+        data.removed,
+      ];
       const size = rows.reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
       const next = size > 300 ? Date.now() + worked * 3 : 0;
       e.app.store().setFunc(slot, until => (Number(until) === mine ? next : until));

@@ -321,7 +321,7 @@
     },
     "verificationTemplate": {
       "subject": "Verify your {APP_NAME} email",
-      "body": "<p>Hello,</p>\n<p>Thank you for registering on {APP_NAME}!</p>\n<p>Click on the button below to verify your email address.</p>\n<p>\n  <a class=\"btn\" href=\"{APP_URL}/auth/verify-email/{TOKEN}\" target=\"_blank\" rel=\"noopener\">Verify your email</a>\n</p>\n<p>\n  Thanks,<br/>\n  Sarah from {APP_NAME}\n  {APP_URL}\n</p>"
+      "body": "<p>Hello,</p>\n<p>Thank you for registering on {APP_NAME}!</p>\n<p>Click on the button below to verify your email address.</p>\n<p>\n  <a class=\"btn\" href=\"{APP_URL}/auth/verify-email/{TOKEN}\" target=\"_blank\" rel=\"noopener\">Verify your email</a>\n</p>\n<p><i>If you didn't sign up, you can ignore this email.</i></p>\n<p>\n  Thanks,<br/>\n  Sarah from {APP_NAME}\n  {APP_URL}\n</p>"
     },
     "resetPasswordTemplate": {
       "subject": "Reset your {APP_NAME} password",

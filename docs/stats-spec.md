@@ -343,6 +343,7 @@ SELECT c.id, c.name AS label, COUNT(*) AS count
 FROM projects p
 JOIN companies c ON c.id = p.company
 WHERE p.user = :authUserId
+  AND c.user = :authUserId
 GROUP BY c.id, c.name
 ORDER BY count DESC, c.name ASC
 LIMIT 10;

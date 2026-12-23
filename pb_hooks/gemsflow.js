@@ -1,23 +1,44 @@
 const history = 'gemsflow_import_items';
 const children = ['project_tags', 'progress_notes', 'time_entries', 'kit_colors'];
-const rows = (app, name, project) =>
-  app.findRecordsByFilter(name, 'project = {:project}', 'id', 0, 0, { project });
+const hasRows = (app, name, project) =>
+  app.findRecordsByFilter(name, 'project = {:project}', '', 1, 0, { project }).length > 0;
+// SQLite builds the lists, so a long history stays quick. Saved receipts depend on this exact text.
 function fingerprint(app, id) {
   const kit = app.findRecordById('projects', id);
-  const related = children
-    .concat(['randomizer_spins'])
-    .map(name => rows(app, name, id).map(r => [r.id, r.getString('updated')]));
+  const related = children.concat(['randomizer_spins']).map(name => {
+    const row = new DynamicModel({ list: '' });
+    app
+      .db()
+      .newQuery(
+        `SELECT json_group_array(json_array(id, updated)) AS list
+        FROM (SELECT id, updated FROM ${name} WHERE project = {:id} ORDER BY id)`
+      )
+      .bind({ id })
+      .one(row);
+    return row.list;
+  });
   return $security.sha256(
-    JSON.stringify([kit.getInt('revision'), kit.getString('updated'), related])
+    `[${kit.getInt('revision')},${JSON.stringify(kit.getString('updated'))},[${related.join()}]]`
   );
 }
-function named(app, user, collection, value) {
+function names(app, user, collection) {
+  const known = new Map();
+  const rows = arrayOf(new DynamicModel({ id: '', name: '' }));
+  app
+    .db()
+    .newQuery(`SELECT id, name FROM ${collection} WHERE user = {:user} ORDER BY id`)
+    .bind({ user })
+    .all(rows);
+  for (const row of rows) {
+    const key = row.name.normalize('NFC').trim().toLowerCase();
+    if (!known.has(key)) known.set(key, row.id);
+  }
+  return known;
+}
+function named(app, user, collection, value, known = names(app, user, collection)) {
   const name = value.trim();
   const key = name.normalize('NFC').toLowerCase();
-  const found = app
-    .findRecordsByFilter(collection, 'user = {:user}', 'id', 0, 0, { user })
-    .find(r => r.getString('name').normalize('NFC').trim().toLowerCase() === key);
-  if (found) return found.id;
+  if (known.has(key)) return known.get(key);
   const record = new Record(app.findCollectionByNameOrId(collection));
   record.set('user', user);
   record.set('name', name);
@@ -111,17 +132,18 @@ function addChildren(app, user, id, data, state) {
   }
   const tags = data.fields.tags || [];
   if (!Array.isArray(tags) || tags.length > 500) throw new BadRequestError('Invalid tag list.');
-  if (tags.length && !rows(app, 'project_tags', id).length) {
+  if (tags.length && !hasRows(app, 'project_tags', id)) {
     const seen = new Set();
+    const known = names(app, user, 'tags');
     for (const name of tags) {
       if (typeof name !== 'string' || !name.trim()) continue;
       const key = name.normalize('NFC').trim().toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      add('project_tags', { tag: named(app, user, 'tags', name) });
+      add('project_tags', { tag: named(app, user, 'tags', name, known) });
     }
   }
-  if (!rows(app, 'time_entries', id).length) {
+  if (!hasRows(app, 'time_entries', id)) {
     for (const entry of data.timeEntries || []) {
       if (!Number.isSafeInteger(entry.minutes) || entry.minutes <= 0)
         throw new BadRequestError('Invalid session.');
@@ -132,7 +154,7 @@ function addChildren(app, user, id, data, state) {
       });
     }
   }
-  if (!rows(app, 'kit_colors', id).length) {
+  if (!hasRows(app, 'kit_colors', id)) {
     for (const c of data.kitColors || [])
       add('kit_colors', {
         code: c.code,

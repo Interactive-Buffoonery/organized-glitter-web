@@ -10,11 +10,11 @@ export const invalidateNotesFeedQueries = (
   queryClient: QueryClient,
   options: NotesFeedInvalidationOptions = {}
 ) => {
-  const { userId, ...params } = options;
+  const { userId } = options;
 
   if (userId) {
     return Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.list(userId, params) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.forUser(userId) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.streak(userId) }),
     ]);
   }

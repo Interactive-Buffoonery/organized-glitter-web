@@ -15,6 +15,7 @@
  * @since 2025-07-02
  */
 
+import type { NoteFeedScope } from '@/services/pocketbase/base/noteFeedScope';
 import type { ColoringPageColorReferencesKindOptions } from '@/types/pocketbase.types';
 import type { ProjectFilterCriteria } from '@/types/projectFilters';
 import type { RandomizerEligibility, RandomizerMode } from '@/types/randomizer';
@@ -116,7 +117,7 @@ export interface ProjectUndatedCountParams {
 
 export type NotesFeedCraftFilter = 'all' | 'diamond' | 'coloring';
 
-export interface NotesFeedQueryParams {
+export interface NotesFeedQueryParams extends NoteFeedScope {
   craft?: NotesFeedCraftFilter;
   sourceId?: string;
   projectId?: string;
@@ -259,16 +260,22 @@ export const queryKeys = {
     streak: (userId: string) =>
       [...queryKeys.notesFeed.all, 'streak', createUserKeyHash(userId)] as const,
     lists: () => [...queryKeys.notesFeed.all, 'list'] as const,
+    forUser: (userId: string) =>
+      [...queryKeys.notesFeed.lists(), createUserKeyHash(userId)] as const,
     list: (userId: string, params: NotesFeedQueryParams = {}) =>
       [
-        ...queryKeys.notesFeed.lists(),
-        createUserKeyHash(userId),
+        ...queryKeys.notesFeed.forUser(userId),
         createStableKey({
           craft: params.craft ?? 'all',
           sourceId: params.sourceId ?? null,
           projectId: params.projectId ?? null,
-          year: params.year ?? null,
+          dates: params.dates ?? null,
+          year: params.dates ? null : (params.year ?? null),
           hasImage: params.hasImage ?? null,
+          journal: params.collectionIds !== undefined,
+          collectionIds: params.collectionIds ? [...new Set(params.collectionIds)].sort() : null,
+          includeArchived: params.includeArchived ?? true,
+          includeDestashed: params.includeDestashed ?? true,
         }),
       ] as const,
   },
@@ -287,6 +294,13 @@ export const queryKeys = {
           coloringEnabled: params.coloringEnabled ?? true,
         }),
       ] as const,
+    collectionTargets: (
+      userId: string,
+      ids: string[],
+      bookId: string | undefined,
+      params: NoteTargetsQueryParams
+    ) =>
+      [...queryKeys.noteTargets.list(userId, params), 'collections', ids, bookId ?? null] as const,
     pagesForBook: (userId: string, bookId: string) =>
       [...queryKeys.noteTargets.all, 'pages-for-book', createUserKeyHash(userId), bookId] as const,
   },

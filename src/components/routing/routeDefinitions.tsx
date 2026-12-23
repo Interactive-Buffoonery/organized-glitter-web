@@ -7,6 +7,7 @@ import {
   LegacyNewColoringBookRedirect,
   ProfileListRedirect,
 } from '@/components/routing/routeRedirects';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { drillLists } from '@/lib/drillLists';
 import NotFound from '@/pages/NotFound';
 
@@ -27,6 +28,9 @@ const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'));
 
 const Overview = lazy(() => import('@/pages/Overview'));
 const SearchLibrary = lazy(() => import('@/preview/SearchLibrary'));
+const CollectionsPage = collectionsEnabled()
+  ? lazy(() => import('@/pages/CollectionsPage'))
+  : NotFound;
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const NewProject = lazy(() => import('@/pages/NewProjectRouter'));
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
@@ -412,6 +416,22 @@ export const APP_ROUTES: RouteDef[] = [
     element: SupportSuccess,
     verticalAccess: 'public',
     metadata: { title: 'Thank you | Organized Glitter' },
+    suspense: 'layout',
+  },
+  {
+    path: '/collections',
+    element: CollectionsPage,
+    verticalAccess: 'shared',
+    metadata: { title: 'Collections | Organized Glitter' },
+    protected: true,
+    suspense: 'layout',
+  },
+  {
+    path: '/collections/:id',
+    element: CollectionsPage,
+    verticalAccess: 'shared',
+    metadata: { title: 'Collection | Organized Glitter' },
+    protected: true,
     suspense: 'layout',
   },
   {

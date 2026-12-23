@@ -322,6 +322,10 @@ export const useArchiveProjectMutation = () => {
         });
       }
       invalidateStatsQueries(queryClient, 'diamond');
+      await Promise.allSettled([
+        invalidateNotesFeedQueries(queryClient, { userId: user?.id }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all }),
+      ]);
     },
     onError: error => {
       handleMutationError(error, 'archive project');

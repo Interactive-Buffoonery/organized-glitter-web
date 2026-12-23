@@ -59,6 +59,10 @@ describe('E2E database boundary', () => {
     expect(branchPreview('https://organized-glitter-dev--v3.view.fast')).toBe(false);
     expect(branchPreview('https://organizedglitter.app')).toBe(false);
     expect(branchPreview('https://organized-glitter-kits.view.fast')).toBe(true);
+    expect(previewOverrides('https://organized-glitter-collections.space.fast')).toEqual({
+      VITE_POCKETBASE_URL: devBackend,
+      VITE_DEPLOYMENT_ENVIRONMENT: 'preview',
+    });
     const production = { VITE_POCKETBASE_URL: 'https://data.organizedglitter.app' };
     expect({
       ...production,
@@ -70,6 +74,8 @@ describe('E2E database boundary', () => {
     for (const site of [
       'https://beta.organizedglitter.app',
       'https://organized-glitter-dev.view.fast',
+      'https://organized-glitter-dev.space.fast',
+      'https://organized-glitter-web.space.fast',
       'https://organizedglitter.app',
     ]) {
       expect({ ...production, ...previewOverrides(site) }).toEqual(production);

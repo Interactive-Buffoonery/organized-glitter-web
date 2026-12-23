@@ -10,6 +10,7 @@ const LEGACY_RECOVERY_STORAGE_PREFIX = 'og:archive-import-recovery:v1';
 const RECOVERY_STORAGE_PREFIX = 'og:archive-import-recovery:v2';
 const PROJECT_RECOVERY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const inMemoryRecovery = new Map<string, ArchiveImportRecoveryState>();
+const inMemoryCollectionRecovery = new Map<string, string>();
 const activeRecoveryHandles = new Map<string, Set<{ revoked: boolean }>>();
 
 export interface ColoringPageMetadataSnapshot {
@@ -41,6 +42,12 @@ export interface DiamondProjectRecoveryCheckpoint {
   expiresAt?: number;
 }
 
+export interface CollectionRecoveryCheckpoint {
+  collectionId: string;
+  completed: boolean;
+  approvedMembers?: string[];
+}
+
 interface ArchiveImportRecoveryState {
   hasFailedCleanup?: boolean;
   books: Partial<Record<ArchiveColoringBook['ref'], ColoringBookRecoveryCheckpoint>>;
@@ -53,6 +60,10 @@ interface PartitionedRecoveryData {
 }
 
 export interface ArchiveImportRecoveryStore {
+  getCollection(restoreKey: string): CollectionRecoveryCheckpoint | undefined;
+  saveCollection(restoreKey: string, checkpoint: CollectionRecoveryCheckpoint): void;
+  getConfirmedPage(pageRef: ArchiveColoringPage['ref']): string | undefined;
+  confirmPage(pageRef: ArchiveColoringPage['ref'], pageId: string): void;
   getProject(
     projectRef: ArchiveDiamondProject['ref']
   ): DiamondProjectRecoveryCheckpoint | undefined;
@@ -489,7 +500,66 @@ export function createArchiveImportRecoveryStore(
 
   let canPersistProjects = Boolean(storage);
 
+  function readCollectionRecovery(key: string): string | undefined {
+    if (handle.revoked) return undefined;
+    try {
+      return inMemoryCollectionRecovery.get(key) ?? storage?.getItem(key) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function writeCollectionRecovery(key: string, value: string) {
+    if (handle.revoked) return;
+    try {
+      if (storage) {
+        storage.setItem(key, value);
+        inMemoryCollectionRecovery.delete(key);
+        return;
+      }
+    } catch {
+      // Retain retry state in memory when local storage is unavailable or full.
+    }
+    inMemoryCollectionRecovery.set(key, value);
+  }
+
   return {
+    getCollection(restoreKey) {
+      const value = readCollectionRecovery(`${storageNamespace}:collection:${restoreKey}`);
+      if (!value) return undefined;
+      try {
+        const checkpoint = JSON.parse(value) as Partial<CollectionRecoveryCheckpoint> | null;
+        if (
+          typeof checkpoint?.collectionId === 'string' &&
+          typeof checkpoint.completed === 'boolean' &&
+          (checkpoint.approvedMembers === undefined ||
+            (Array.isArray(checkpoint.approvedMembers) &&
+              checkpoint.approvedMembers.every(member => typeof member === 'string')))
+        ) {
+          return checkpoint as CollectionRecoveryCheckpoint;
+        }
+      } catch {
+        // Unreadable recovery data requires a fresh membership review.
+      }
+      return undefined;
+    },
+    saveCollection(restoreKey, checkpoint) {
+      writeCollectionRecovery(
+        `${storageNamespace}:collection:${restoreKey}`,
+        JSON.stringify(checkpoint)
+      );
+    },
+    getConfirmedPage(pageRef) {
+      return readCollectionRecovery(
+        `${storageNamespace}:confirmed-page:${encodeURIComponent(pageRef)}`
+      );
+    },
+    confirmPage(pageRef, pageId) {
+      writeCollectionRecovery(
+        `${storageNamespace}:confirmed-page:${encodeURIComponent(pageRef)}`,
+        pageId
+      );
+    },
     getProject(projectRef) {
       if (handle.revoked) return undefined;
       state = inMemoryRecovery.get(storageNamespace) ?? state;
@@ -618,6 +688,9 @@ export function clearArchiveImportRecoveryForAccount(
   ];
   for (const key of inMemoryRecovery.keys()) {
     if (key.startsWith(prefixes[1])) inMemoryRecovery.delete(key);
+  }
+  for (const key of inMemoryCollectionRecovery.keys()) {
+    if (key.startsWith(prefixes[1])) inMemoryCollectionRecovery.delete(key);
   }
   if (!storage) return false;
   try {

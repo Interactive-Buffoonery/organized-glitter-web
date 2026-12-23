@@ -8,6 +8,7 @@ import {
   waitFor,
 } from '@/test-utils';
 import { createTestQueryClient } from '@/test-utils';
+import { queryKeys } from '@/hooks/queries/queryKeys';
 import { vi } from 'vitest';
 
 const { mockUpdate, mockUseAuth } = vi.hoisted(() => ({
@@ -68,5 +69,24 @@ describe('useUpdateProjectStatus', () => {
     });
 
     expect(mockUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes Notes after a status change and keeps the pages already loaded', async () => {
+    const queryClient = createTestQueryClient();
+    const feedKey = queryKeys.notesFeed.list('user-123', {});
+    const targetsKey = [...queryKeys.noteTargets.lists(), 'user-123'];
+    const loaded = { pages: [{ page: 1 }, { page: 2 }], pageParams: [{ page: 1 }, { page: 2 }] };
+    queryClient.setQueryData(feedKey, loaded);
+    queryClient.setQueryData(targetsKey, []);
+    mockUpdate.mockResolvedValue({ id: 'project-123', status: 'archived' });
+
+    const { result } = renderHookWithProviders(() => useUpdateProjectStatus(), { queryClient });
+    await act(() =>
+      result.current.mutateAsync({ projectId: 'project-123', nextStatus: 'archived' })
+    );
+
+    expect(queryClient.getQueryState(feedKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(targetsKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryData(feedKey)).toStrictEqual(loaded);
   });
 });

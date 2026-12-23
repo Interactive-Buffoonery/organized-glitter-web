@@ -1,3 +1,5 @@
+import { ItemCollectionsSection } from '@/features/collections/ItemCollectionsSection';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { useState } from 'react';
 import { ColorsSummary } from './ColorsSummary';
 import { DetailFields } from '@/components/shared/DetailFields';
@@ -21,6 +23,7 @@ import { ColoringPageStatusSection } from './ColoringPageStatusSection';
 
 interface ColoringPageCommandPanelProps {
   page: ColoringPageDTO;
+  userId?: string;
   book: ColoringBookDTO;
   mediums: ColoringMediumRecord[];
   isMediumsLoading: boolean;
@@ -37,6 +40,7 @@ interface ColoringPageCommandPanelProps {
 export function ColoringPageCommandPanel({
   page,
   book,
+  userId,
   mediums,
   isMediumsLoading,
   userTimezone,
@@ -121,6 +125,17 @@ export function ColoringPageCommandPanel({
             onEdit={editPage}
           />
         </section>
+        {userId && collectionsEnabled() && (
+          <ItemCollectionsSection
+            user={userId}
+            item={{
+              kind: 'page',
+              id: page.id,
+              title: page.revealedSubject.trim() || `Page ${page.pageNumber}`,
+              subtitle: book.title,
+            }}
+          />
+        )}
         <div id="page-colors" className="scroll-mt-[calc(var(--site-header-total-height)+5.5rem)]">
           <ColorsSummary
             bookLabel={`${book.title}, page ${page.pageNumber}`}

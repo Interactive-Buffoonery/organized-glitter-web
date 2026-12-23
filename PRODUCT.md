@@ -22,6 +22,12 @@ Diamond paintings also store kit details and progress notes. Coloring books also
 
 People should be able to see what they own, log progress on what they're working on, and stop digging through their camera roll to figure out where things stand. If they open it most days and log progress, it's doing its job.
 
+## Private Collections preview
+
+In Library, group kits and individual coloring pages into named collections. A kit can belong to several collections. Removing it from one keeps its notes and other memberships. Deleting a collection keeps the items.
+
+View notes starts with the collection's optional dates. All dates brings back earlier and later entries. Notes includes archived and destashed projects by default. Uncheck either group in Filters to hide it. Pick several collections to read one journal or spin from a combined list. A shared item appears once on the wheel.
+
 ## Brand Personality
 
 Friendly and organized, like a friend who also crafts and is a little more on top of things than you are. Not salesy or cutesy.

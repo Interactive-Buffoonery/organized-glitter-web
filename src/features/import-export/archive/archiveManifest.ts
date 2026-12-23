@@ -2,7 +2,14 @@ import { archiveColorKeySchema } from './colorKeySchema';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 import { ALBUM_LIMIT } from '@/features/project-cover-album/coverAlbumCommands';
 import { assertArchiveManifestRecordLimits } from '@/features/import-export/archive/archiveImportLimits';
-import { isLegacyArchiveSchemaVersion } from '@/features/import-export/archive/archiveManifestJson';
+import {
+  COLLECTION_ARCHIVE_SCHEMA_VERSION,
+  isLegacyArchiveSchemaVersion,
+} from '@/features/import-export/archive/archiveManifestJson';
+import {
+  COLLECTION_DESCRIPTION_LIMIT,
+  COLLECTION_NAME_LIMIT,
+} from '@/features/collections/libraryCollectionModel';
 import type {
   ArchiveWarning,
   OrganizedGlitterArchiveManifestV1,
@@ -32,6 +39,76 @@ function assertSafeArchivePath(path: unknown): void {
 function assertArray(value: unknown, name: string): asserts value is unknown[] {
   if (!Array.isArray(value)) {
     throw new Error(`Archive manifest is missing required ${name} array`);
+  }
+}
+
+const RESTORE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function isCivilDay(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validateArchiveCollections(
+  manifest: OrganizedGlitterArchiveManifestV1,
+  projects: Set<string>,
+  pages: Set<string>
+) {
+  if (manifest.schemaVersion !== COLLECTION_ARCHIVE_SCHEMA_VERSION) {
+    if (manifest.collections !== undefined) {
+      throw new Error('Archive collections require archive version 6');
+    }
+    return;
+  }
+
+  assertArray(manifest.collections, 'collections');
+  if (manifest.collections.length === 0) throw new Error('Archive version 6 requires collections');
+  const keys = new Set<string>();
+  for (const collection of manifest.collections) {
+    if (
+      !collection ||
+      typeof collection !== 'object' ||
+      typeof collection.restore_key !== 'string' ||
+      !RESTORE_KEY_PATTERN.test(collection.restore_key) ||
+      typeof collection.name !== 'string' ||
+      !collection.name ||
+      collection.name !== collection.name.trim() ||
+      collection.name.length > COLLECTION_NAME_LIMIT ||
+      typeof collection.description !== 'string' ||
+      collection.description.length > COLLECTION_DESCRIPTION_LIMIT
+    ) {
+      throw new Error('Archive contains invalid collection metadata');
+    }
+    if (keys.has(collection.restore_key)) {
+      throw new Error('Archive contains a duplicate collection restore key');
+    }
+    keys.add(collection.restore_key);
+    if (
+      typeof collection.start_day !== 'string' ||
+      typeof collection.end_day !== 'string' ||
+      ((collection.start_day !== '' || collection.end_day !== '') &&
+        (!isCivilDay(collection.start_day) ||
+          !isCivilDay(collection.end_day) ||
+          collection.start_day > collection.end_day))
+    ) {
+      throw new Error('Archive contains an invalid collection date range');
+    }
+    assertArray(collection.memberRefs, 'collection memberRefs');
+    const seenMembers = new Set<string>();
+    for (const ref of collection.memberRefs) {
+      if (
+        typeof ref !== 'string' ||
+        !(ref.startsWith('project:')
+          ? projects.has(ref)
+          : ref.startsWith('coloring-page:') && pages.has(ref))
+      ) {
+        throw new Error('Archive contains an invalid collection member reference');
+      }
+      if (seenMembers.has(ref))
+        throw new Error('Archive contains a duplicate collection member reference');
+      seenMembers.add(ref);
+    }
   }
 }
 
@@ -201,6 +278,11 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
     });
   }
 
+  validateArchiveCollections(
+    manifest as OrganizedGlitterArchiveManifestV1,
+    diamondProjectRefs,
+    coloringPageRefs
+  );
   return manifest as OrganizedGlitterArchiveManifestV1;
 }
 

@@ -13,7 +13,7 @@ export const transitions = {
   Complete: 'completed',
 } as const satisfies Record<string, ProjectStatus>;
 export type Shortcut =
-  keyof typeof transitions | 'Pages' | 'Status' | 'Log' | 'Photo' | 'Edit' | 'More';
+  keyof typeof transitions | 'Pages' | 'Status' | 'Log' | 'Photo' | 'Edit' | 'More' | 'Collection';
 // The first two menu actions are also available directly on the row.
 const kits: Record<ProjectStatus, Shortcut[]> = {
   wishlist: ['Purchased', 'Edit'],

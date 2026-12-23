@@ -21,6 +21,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useMetadata } from '@/contexts/MetadataContext';
+import { collectionsEnabled } from '@/features/collections/flags';
+import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from '@/features/import-export/archive/archiveManifestJson';
 import type {
   ArchiveWarning,
   ArchiveImportResult,
@@ -42,6 +44,7 @@ import {
 import { downloadCSVTemplate } from '@/utils/csv/csvTemplateGenerator';
 
 import { CountGrid } from './CountGrid';
+import { ArchiveCollectionReview } from './ArchiveCollectionReview';
 import { pluralize, touchActionClass } from './importDisplay';
 import { PhotoImportTask } from './PhotoImportTask';
 
@@ -123,6 +126,12 @@ function ArchiveResultAlert({ result }: { result: ArchiveExportResult }) {
       <AlertTitle>{hasWarnings ? 'Archive exported with warnings' : 'Archive exported'}</AlertTitle>
       <AlertDescription className="space-y-3">
         {result.filename && <p>{result.filename}</p>}
+        {result.archiveSchemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION && (
+          <p>
+            This is a version 6 backup with collections. Restore it in an updated app or on the
+            current web app. Keep an older backup until you verify this one.
+          </p>
+        )}
         {hasWarnings && (
           <p>{pluralize(result.warningCount, 'warning')} occurred. Review the details below.</p>
         )}
@@ -161,7 +170,11 @@ function ArchiveImportResultContent({ result }: { result: ArchiveImportResult })
     >
       {result.success ? <Check className="size-4" /> : <AlertCircle className="size-4" />}
       <AlertTitle>
-        {result.success ? 'Archive import summary' : 'Archive import completed with errors'}
+        {result.success
+          ? 'Archive import summary'
+          : result.errors.length
+            ? 'Archive import completed with errors'
+            : 'Archive import completed with issues'}
       </AlertTitle>
       <AlertDescription className="space-y-4">
         <p>
@@ -199,6 +212,17 @@ function ArchiveImportResultContent({ result }: { result: ArchiveImportResult })
             { label: 'Errors', value: result.errors.length },
           ]}
         />
+        {result.collections && (
+          <CountGrid
+            items={[
+              { label: 'Collection records created', value: result.collections.created },
+              { label: 'Collections skipped', value: result.collections.skipped },
+              { label: 'Incomplete collections', value: result.collections.incomplete },
+              { label: 'Memberships added', value: result.collections.addedMemberships },
+              { label: 'Memberships skipped', value: result.collections.skippedMemberships },
+            ]}
+          />
+        )}
         {!result.success && result.errors.length > 0 && (
           <div>
             <p className="font-medium">{result.errors.length > 4 ? 'First errors' : 'Errors'}</p>
@@ -474,6 +498,12 @@ function ExportTask({
             </span>
           </div>
         </div>
+        {collectionsEnabled() && (
+          <p className="text-muted-foreground text-sm">
+            Full backups include your collections and their memberships. Backups with collections
+            require an updated app or the current web app to restore.
+          </p>
+        )}
 
         <div className="border-border/50 space-y-3 border-t pt-4">
           <p className="text-muted-foreground text-xs font-semibold">
@@ -776,6 +806,7 @@ export function DataImportExportSections({
     v3Result: archiveV3Result,
     progress: archiveImportProgress,
     error: archiveImportError,
+    collectionReview,
     cancelImport: cancelArchiveImport,
     clearResult: clearArchiveImportResult,
   } = useDataArchiveImport();
@@ -1065,6 +1096,12 @@ export function DataImportExportSections({
           }}
           onCancel={cancelArchiveImport}
         />
+        {collectionReview && (
+          <ArchiveCollectionReview
+            review={collectionReview.review}
+            decide={collectionReview.decide}
+          />
+        )}
         {archiveImportResult && <ArchiveImportResultAlert result={archiveImportResult} />}
       </DataRegionPanel>
 

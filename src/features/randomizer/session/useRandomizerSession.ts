@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -11,6 +12,8 @@ import {
   useRandomizerHasTargets,
   useRandomizerTargets,
 } from '@/hooks/queries/useRandomizerTargets';
+import { useCollectionScope } from '@/hooks/queries/useCollectionScope';
+import { collectionsEnabled, collectionSpinsEnabled } from '@/features/collections/flags';
 import { createLogger } from '@/utils/logger';
 import { getStructuredErrorReason } from '@/utils/error/structuredErrorReason';
 import type {
@@ -24,6 +27,8 @@ import { DEFAULT_RANDOMIZER_ELIGIBILITY } from '@/types/randomizer';
 import {
   buildRandomizerUrl,
   buildSpinMetadata,
+  normalizeCollectionIds,
+  normalizeRandomizerMode,
   parseRandomizerSearch,
   reconcileTargetPool,
   resolveTargetSelection,
@@ -110,14 +115,35 @@ export const useRandomizerSession = ({
   updateSpinMetadata,
   listColoringPageTargets,
 }: UseRandomizerSessionParams) => {
-  const [mode, setModeState] = useState<RandomizerMode>(
-    () => parseRandomizerSearch(typeof window === 'undefined' ? '' : window.location.search).mode
+  const [search, setSearch] = useState(() =>
+    typeof window === 'undefined' ? '' : window.location.search
   );
-  const [eligibility, setEligibility] = useState<RandomizerEligibility>(
-    () =>
-      parseRandomizerSearch(typeof window === 'undefined' ? '' : window.location.search).eligibility
+  const { mode, eligibility, collectionIds } = useMemo(
+    () => parseRandomizerSearch(search),
+    [search]
   );
-  const [selectedTargetIds, setSelectedTargetIds] = useState<Set<string>>(new Set());
+  const canUseCollectionSpins = collectionsEnabled() && collectionSpinsEnabled();
+  const isScoped = collectionIds !== null;
+  const hasCollectionSelection = isScoped && collectionIds.length > 0;
+  const {
+    collections,
+    isPending: isScopePending,
+    isFetching: isScopeFetching,
+    isError: isScopeError,
+    refetch: refetchCollectionScope,
+  } = useCollectionScope(canUseCollectionSpins ? collectionIds : null);
+  const isScopeUnavailable =
+    isScoped &&
+    (!canUseCollectionSpins ||
+      (hasCollectionSelection &&
+        (isScopeError || (!isScopePending && collections.length !== collectionIds.length))));
+  const isScopeLoading = hasCollectionSelection && isScopePending && !isScopeUnavailable;
+  const canLoadTargets =
+    !isLoadingVerticals &&
+    Boolean(userId) &&
+    !isScopeUnavailable &&
+    !isScopeLoading &&
+    (!isScoped || hasCollectionSelection);
   const [resultState, updateResult] = useReducer(updateResultState, EMPTY_RESULT);
   const {
     lastSpinResult: storedSpinResult,
@@ -134,60 +160,74 @@ export const useRandomizerSession = ({
     targets: [],
   });
   const [spinRevision, setSpinRevision] = useState(0);
-  const initializedSelectionKey = useRef<string | null>(null);
   const resultOperationGeneration = useRef(0);
   const sectionDraftRef = useRef<RandomizerSection | null>(null);
   const [sectionPersistenceQueues] = useState(() => new Map<string, Promise<void>>());
 
-  const normalizedMode = (() => {
-    if (isLoadingVerticals) return mode;
-    if (!canUseDiamond && canUseColoring && mode === 'diamond') return 'coloring-book';
-    if (!canUseColoring && mode !== 'diamond') return 'diamond';
-    return mode;
-  })();
-
+  const normalizedMode = isLoadingVerticals
+    ? mode
+    : normalizeRandomizerMode(mode, collectionIds, canUseDiamond, canUseColoring);
   const targetsQuery = useRandomizerTargets({
-    userId: userId,
-    mode: normalizedMode,
-    eligibility,
-    enabled: !isLoadingVerticals && Boolean(userId),
-  });
-
-  const poolKey = JSON.stringify([userId, normalizedMode, eligibility]);
-  const settledTargets = settledPool.key === poolKey ? settledPool.targets : [];
-
-  useEffect(() => {
-    const nextTargets = targetsQuery.data;
-    if (nextTargets) {
-      setSettledPool(current => {
-        if (current.key !== poolKey) return { key: poolKey, targets: nextTargets };
-        const targets = reconcileTargetPool(current.targets, nextTargets);
-        return targets === current.targets ? current : { key: poolKey, targets };
-      });
-    } else if (!targetsQuery.isLoading && !targetsQuery.error) {
-      setSettledPool(current =>
-        current.key === poolKey && current.targets.length === 0
-          ? current
-          : { key: poolKey, targets: [] }
-      );
-    }
-  }, [poolKey, targetsQuery.data, targetsQuery.error, targetsQuery.isLoading]);
-
-  const availableTargets =
-    settledTargets.length > 0 ? settledTargets : (targetsQuery.data ?? EMPTY_TARGETS);
-  const hasExplicitEmptySelection =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('items') === 'none';
-  const libraryPresence = useRandomizerHasTargets({
     userId,
     mode: normalizedMode,
+    eligibility,
+    collectionIds,
+    enabled: canLoadTargets,
+  });
+  const { refetch: refetchTargets } = targetsQuery;
+
+  const poolKey = JSON.stringify([userId, normalizedMode, eligibility, collectionIds]);
+  const settledTargets = settledPool.key === poolKey ? settledPool.targets : EMPTY_TARGETS;
+  const availableTargets = useMemo(() => {
+    if (!canLoadTargets) return EMPTY_TARGETS;
+    return targetsQuery.data
+      ? reconcileTargetPool(settledTargets, targetsQuery.data)
+      : settledTargets;
+  }, [canLoadTargets, settledTargets, targetsQuery.data]);
+
+  useEffect(() => {
+    if (!canLoadTargets || !targetsQuery.data) return;
+    setSettledPool(current =>
+      current.key === poolKey && current.targets === availableTargets
+        ? current
+        : { key: poolKey, targets: availableTargets }
+    );
+  }, [availableTargets, canLoadTargets, poolKey, targetsQuery.data]);
+
+  const isLoadingTargets =
+    isScopeLoading || isLoadingVerticals || (canLoadTargets && targetsQuery.isLoading);
+  const isCheckingScope =
+    hasCollectionSelection && (isScopeFetching || targetsQuery.isFetching || targetsQuery.isPaused);
+  const error = canLoadTargets ? targetsQuery.error : null;
+  const selection = useMemo(
+    () => resolveTargetSelection(search, normalizedMode, availableTargets),
+    [search, normalizedMode, availableTargets]
+  );
+  const selectedTargets = useMemo(
+    () => availableTargets.filter(target => selection.ids.has(target.id)),
+    [availableTargets, selection]
+  );
+  const selectedTargetIds = selection.ids;
+  const hasExplicitEmptySelection = new URLSearchParams(search).get('items') === 'none';
+  const canCheckPresence =
+    canLoadTargets && !isLoadingTargets && !error && availableTargets.length === 0;
+  const scopedPresence = useRandomizerHasTargets({
+    userId,
+    mode: normalizedMode,
+    collectionIds,
+    enabled: canCheckPresence && (isScoped || hasExplicitEmptySelection),
+  });
+  const otherMode: RandomizerMode = normalizedMode === 'diamond' ? 'coloring-page' : 'diamond';
+  const canUseOtherMode = otherMode === 'diamond' ? canUseDiamond : canUseColoring;
+  const otherCraftPresence = useRandomizerHasTargets({
+    userId,
+    mode: otherMode,
+    collectionIds,
     enabled:
-      hasExplicitEmptySelection &&
-      availableTargets.length === 0 &&
-      !targetsQuery.isLoading &&
-      !targetsQuery.error &&
-      Boolean(targetsQuery.data) &&
-      !isLoadingVerticals,
+      canCheckPresence &&
+      hasCollectionSelection &&
+      canUseOtherMode &&
+      scopedPresence.data === false,
   });
   const lastSpinResult = storedSpinResult
     ? (availableTargets.find(
@@ -195,148 +235,183 @@ export const useRandomizerSession = ({
           target.id === storedSpinResult.id && target.targetType === storedSpinResult.targetType
       ) ?? storedSpinResult)
     : null;
-  const latestTargets = useRef(availableTargets);
-  useEffect(() => {
-    latestTargets.current = availableTargets;
-  }, [availableTargets]);
+
   const resultSessionKey = JSON.stringify([poolKey, spinRevision]);
   const spinSessionKey = JSON.stringify([
     resultSessionKey,
     [...selectedTargetIds].sort(),
-    Boolean(targetsQuery.error),
-    targetsQuery.isLoading,
-    isLoadingVerticals,
+    Boolean(error),
+    isLoadingTargets,
+    isScopeUnavailable,
   ]);
   const spinSession = useMemo(() => ({ key: spinSessionKey }), [spinSessionKey]);
-  const activeSpinSession = useRef(spinSession);
-  useEffect(() => {
-    activeSpinSession.current = spinSession;
-  }, [spinSession]);
+  const activeSpinSession = useRef<{
+    session: typeof spinSession;
+    poolKey: string;
+    targets: RandomizerTarget[];
+    isCheckingScope: boolean;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    activeSpinSession.current = {
+      session: spinSession,
+      poolKey,
+      targets: selectedTargets,
+      isCheckingScope,
+    };
+    return () => {
+      activeSpinSession.current = null;
+    };
+  }, [isCheckingScope, poolKey, selectedTargets, spinSession]);
+
+  useLayoutEffect(() => {
+    return () => {
+      resultOperationGeneration.current += 1;
+    };
+  }, []);
+
   useEffect(() => {
     resultOperationGeneration.current += 1;
     sectionDraftRef.current = null;
     updateResult(EMPTY_RESULT);
   }, [resultSessionKey]);
-  const selectedTargets = useMemo(
-    () => availableTargets.filter(target => selectedTargetIds.has(target.id)),
-    [availableTargets, selectedTargetIds]
-  );
 
   const updateUrlParams = useCallback(
     (
       nextMode: RandomizerMode,
       nextEligibility: RandomizerEligibility,
-      ids: Set<string>,
-      options: { persistEmptySelection?: boolean; omitSelection?: boolean } = {}
+      ids: ReadonlySet<string>,
+      options: {
+        collectionIds?: string[] | null;
+        omitSelection?: boolean;
+        preserveSelection?: boolean;
+      } = {}
     ) => {
       if (typeof window === 'undefined') return;
       const nextUrl = buildRandomizerUrl(window.location.href, {
         mode: nextMode,
         eligibility: nextEligibility,
+        collectionIds: options.collectionIds === undefined ? collectionIds : options.collectionIds,
         selectedTargetIds: ids,
-        selection: options.omitSelection
-          ? 'default'
-          : options.persistEmptySelection
-            ? 'none'
+        selection: options.preserveSelection
+          ? 'preserve'
+          : options.omitSelection
+            ? 'default'
             : 'explicit',
       });
-      window.history.replaceState({}, '', nextUrl);
+      if (nextUrl !== window.location.href) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+        setSearch(new URL(nextUrl).search);
+      }
     },
-    []
+    [collectionIds]
   );
 
   useEffect(() => {
     if (isLoadingVerticals) return;
-    if (mode !== normalizedMode) {
-      resultOperationGeneration.current += 1;
-      sectionDraftRef.current = null;
-      updateResult(EMPTY_RESULT);
-      setModeState(normalizedMode);
-    }
-  }, [isLoadingVerticals, mode, normalizedMode]);
-
-  useEffect(() => {
-    if (targetsQuery.isLoading) return;
-
-    if (availableTargets.length === 0) {
-      setSelectedTargetIds(new Set());
-      initializedSelectionKey.current = null;
-      if (userId && !isLoadingVerticals && !targetsQuery.error && targetsQuery.data) {
-        const params = new URLSearchParams(window.location.search);
-        const canClearSelection =
-          params.get('items') !== 'none' ||
-          (libraryPresence.data === false && !libraryPresence.isFetching && !libraryPresence.error);
-        if (canClearSelection && (params.has('items') || params.has('projects'))) {
-          updateUrlParams(normalizedMode, eligibility, new Set(), { omitSelection: true });
-        }
+    if (!canLoadTargets || !targetsQuery.data || isCheckingScope || error) {
+      if (isScoped) {
+        updateUrlParams(normalizedMode, eligibility, selection.ids, { preserveSelection: true });
       }
       return;
     }
+    const clearLegacyEmptySelection =
+      !isScoped &&
+      hasExplicitEmptySelection &&
+      availableTargets.length === 0 &&
+      scopedPresence.data === false &&
+      !scopedPresence.isFetching &&
+      !scopedPresence.error;
+    const params = new URLSearchParams(search);
+    if (
+      !isScoped &&
+      mode === normalizedMode &&
+      availableTargets.length === 0 &&
+      !params.has('items') &&
+      !params.has('projects')
+    )
+      return;
 
-    const availableSignature = availableTargets.map(target => target.id).join(',');
-    const selectionKey = `${poolKey}:${availableSignature}`;
-    if (initializedSelectionKey.current === selectionKey) return;
-    initializedSelectionKey.current = selectionKey;
-
-    const { ids: nextIds, omitSelection } = resolveTargetSelection(
-      window.location.search,
-      normalizedMode,
-      availableTargets
-    );
-    setSelectedTargetIds(nextIds);
-    updateUrlParams(normalizedMode, eligibility, nextIds, {
-      omitSelection,
-      persistEmptySelection: hasExplicitEmptySelection,
+    updateUrlParams(normalizedMode, eligibility, selection.ids, {
+      omitSelection: selection.omitSelection || clearLegacyEmptySelection,
     });
   }, [
-    availableTargets,
+    availableTargets.length,
+    canLoadTargets,
     eligibility,
-    normalizedMode,
-    poolKey,
-    targetsQuery.isLoading,
-    targetsQuery.error,
-    targetsQuery.data,
+    error,
     hasExplicitEmptySelection,
-    libraryPresence.data,
-    libraryPresence.isFetching,
-    libraryPresence.error,
+    isCheckingScope,
     isLoadingVerticals,
-    userId,
+    isScoped,
+    mode,
+    normalizedMode,
+    scopedPresence.data,
+    scopedPresence.error,
+    scopedPresence.isFetching,
+    search,
+    selection,
+    targetsQuery.data,
     updateUrlParams,
   ]);
 
+  const resetResult = useCallback(() => {
+    resultOperationGeneration.current += 1;
+    sectionDraftRef.current = null;
+    updateResult(EMPTY_RESULT);
+  }, []);
+
   const setMode = useCallback(
     (nextMode: RandomizerMode) => {
-      const safeMode = (() => {
-        if (!canUseDiamond && canUseColoring && nextMode === 'diamond') return 'coloring-book';
-        if (!canUseColoring && nextMode !== 'diamond') return 'diamond';
-        return nextMode;
-      })();
-      resultOperationGeneration.current += 1;
-      sectionDraftRef.current = null;
-      updateResult(EMPTY_RESULT);
-      setModeState(safeMode);
-      initializedSelectionKey.current = null;
-      const emptySelection = new Set<string>();
-      updateUrlParams(safeMode, eligibility, emptySelection);
+      const safeMode = normalizeRandomizerMode(
+        nextMode,
+        collectionIds,
+        canUseDiamond,
+        canUseColoring
+      );
+      resetResult();
+      updateUrlParams(safeMode, eligibility, new Set(), { omitSelection: true });
     },
-    [canUseColoring, canUseDiamond, eligibility, updateUrlParams]
+    [canUseColoring, canUseDiamond, collectionIds, eligibility, resetResult, updateUrlParams]
+  );
+
+  const setCollectionIds = useCallback(
+    (ids: string[] | null) => {
+      const nextIds = ids === null ? null : normalizeCollectionIds(ids);
+      if (JSON.stringify(nextIds) === JSON.stringify(collectionIds)) return;
+      const safeMode = normalizeRandomizerMode(
+        normalizedMode,
+        nextIds,
+        canUseDiamond,
+        canUseColoring
+      );
+      resetResult();
+      updateUrlParams(safeMode, eligibility, new Set(), {
+        collectionIds: nextIds,
+        omitSelection: true,
+      });
+    },
+    [
+      canUseColoring,
+      canUseDiamond,
+      collectionIds,
+      eligibility,
+      normalizedMode,
+      resetResult,
+      updateUrlParams,
+    ]
   );
 
   const updateEligibility = useCallback(
     (patch: Partial<RandomizerEligibility>) => {
       const nextEligibility = { ...eligibility, ...patch };
-      resultOperationGeneration.current += 1;
-      sectionDraftRef.current = null;
-      updateResult(EMPTY_RESULT);
-      setEligibility(nextEligibility);
-      initializedSelectionKey.current = null;
-      const emptySelection = new Set<string>();
-      updateUrlParams(normalizedMode, nextEligibility, emptySelection, {
-        persistEmptySelection: new URLSearchParams(window.location.search).get('items') === 'none',
+      resetResult();
+      updateUrlParams(normalizedMode, nextEligibility, new Set(), {
+        preserveSelection: isScoped,
+        omitSelection: !hasExplicitEmptySelection,
       });
     },
-    [eligibility, normalizedMode, updateUrlParams]
+    [eligibility, hasExplicitEmptySelection, isScoped, normalizedMode, resetResult, updateUrlParams]
   );
 
   const resetEligibility = useCallback(() => {
@@ -346,33 +421,48 @@ export const useRandomizerSession = ({
   const toggleTarget = useCallback(
     (targetId: string) => {
       setSpinRevision(value => value + 1);
-      setSelectedTargetIds(prev => {
-        const next = new Set(prev);
-        if (next.has(targetId)) {
-          next.delete(targetId);
-        } else {
-          next.add(targetId);
-        }
-        updateUrlParams(normalizedMode, eligibility, next);
-        return next;
-      });
+      const next = new Set(selectedTargetIds);
+      if (next.has(targetId)) next.delete(targetId);
+      else next.add(targetId);
+      updateUrlParams(normalizedMode, eligibility, next);
     },
-    [eligibility, normalizedMode, updateUrlParams]
+    [eligibility, normalizedMode, selectedTargetIds, updateUrlParams]
   );
 
   const selectAllTargets = useCallback(() => {
     setSpinRevision(value => value + 1);
-    const next = new Set(availableTargets.map(target => target.id));
-    setSelectedTargetIds(next);
-    updateUrlParams(normalizedMode, eligibility, next, { omitSelection: true });
-  }, [availableTargets, eligibility, normalizedMode, updateUrlParams]);
+    updateUrlParams(normalizedMode, eligibility, new Set(), { omitSelection: true });
+  }, [eligibility, normalizedMode, updateUrlParams]);
 
   const selectNoTargets = useCallback(() => {
     setSpinRevision(value => value + 1);
-    const next = new Set<string>();
-    setSelectedTargetIds(next);
-    updateUrlParams(normalizedMode, eligibility, next, { persistEmptySelection: true });
+    updateUrlParams(normalizedMode, eligibility, new Set());
   }, [eligibility, normalizedMode, updateUrlParams]);
+
+  const revalidateSpin = useCallback(async () => {
+    if (isScopeUnavailable || !hasCollectionSelection) return false;
+    const refreshed = await refetchTargets();
+    if (activeSpinSession.current?.poolKey !== poolKey) return false;
+    const isOwnedScope = await refetchCollectionScope();
+    if (
+      !isOwnedScope ||
+      refreshed.error ||
+      !refreshed.data ||
+      activeSpinSession.current?.session !== spinSession
+    )
+      return false;
+    const ids = resolveTargetSelection(window.location.search, normalizedMode, refreshed.data).ids;
+    return ids.size === selectedTargetIds.size && [...ids].every(id => selectedTargetIds.has(id));
+  }, [
+    hasCollectionSelection,
+    isScopeUnavailable,
+    normalizedMode,
+    poolKey,
+    refetchCollectionScope,
+    refetchTargets,
+    selectedTargetIds,
+    spinSession,
+  ]);
 
   const buildMetadata = useCallback(
     (
@@ -431,19 +521,22 @@ export const useRandomizerSession = ({
 
   const handleSpinComplete = useCallback(
     async (completedTarget: RandomizerTarget) => {
-      const selectedTarget =
-        latestTargets.current.find(
-          target =>
-            target.id === completedTarget.id && target.targetType === completedTarget.targetType
-        ) ?? completedTarget;
+      const active = activeSpinSession.current;
       if (
-        activeSpinSession.current !== spinSession ||
-        targetsQuery.error ||
-        targetsQuery.isLoading ||
-        isLoadingVerticals ||
+        active?.session !== spinSession ||
+        active.isCheckingScope ||
+        error ||
+        isLoadingTargets ||
+        isScopeUnavailable ||
         selectedTargetIds.size === 0
       )
         return;
+      const matchingTarget = active.targets.find(
+        target =>
+          target.id === completedTarget.id && target.targetType === completedTarget.targetType
+      );
+      if (isScoped && !matchingTarget) return;
+      const selectedTarget = matchingTarget ?? completedTarget;
       if (!userId) {
         logger.error('No user ID available for spin recording');
         return;
@@ -517,15 +610,22 @@ export const useRandomizerSession = ({
       selectedTargetIds,
       userId,
       spinSession,
-      targetsQuery.error,
-      targetsQuery.isLoading,
-      isLoadingVerticals,
+      error,
+      isLoadingTargets,
+      isScopeUnavailable,
+      isScoped,
     ]
   );
 
   const pickRandomPageFromBook = useCallback(
     async (bookTarget: RandomizerTarget) => {
-      if (!userId || bookTarget.targetType !== 'coloring_book') return;
+      if (
+        !userId ||
+        isScoped ||
+        activeSpinSession.current?.session !== spinSession ||
+        bookTarget.targetType !== 'coloring_book'
+      )
+        return;
 
       const bookId = bookTarget.selectedMetadata.coloringBook;
       if (typeof bookId !== 'string' || bookId.length === 0) return;
@@ -614,7 +714,7 @@ export const useRandomizerSession = ({
         }
       }
     },
-    [buildMetadata, createSpin, eligibility, listColoringPageTargets, userId]
+    [buildMetadata, createSpin, eligibility, isScoped, listColoringPageTargets, spinSession, userId]
   );
 
   const handleSectionChange = useCallback(
@@ -655,49 +755,62 @@ export const useRandomizerSession = ({
 
   const clearLastResult = useCallback(() => {
     setSpinRevision(value => value + 1);
-    resultOperationGeneration.current += 1;
-    sectionDraftRef.current = null;
-    updateResult(EMPTY_RESULT);
-  }, []);
+    resetResult();
+  }, [resetResult]);
 
-  const stats = useMemo(() => {
-    const totalTargets = availableTargets.length;
-    const selectedCount = selectedTargetIds.size;
-
-    return {
-      totalProjects: totalTargets,
-      totalTargets,
-      selectedCount,
-      canSpin:
-        selectedCount >= 1 && !targetsQuery.isLoading && !targetsQuery.error && !isLoadingVerticals,
-      hasProjects: totalTargets > 0,
-      hasTargets: totalTargets > 0,
-      hasSelection: selectedCount > 0,
-    };
-  }, [
-    availableTargets.length,
-    targetsQuery.isLoading,
-    targetsQuery.error,
-    isLoadingVerticals,
-    selectedTargetIds.size,
-  ]);
+  const totalTargets = availableTargets.length;
+  const selectedCount = selectedTargetIds.size;
+  const stats = {
+    totalProjects: totalTargets,
+    totalTargets,
+    selectedCount,
+    canSpin: selectedCount > 0 && !isLoadingTargets && !isCheckingScope && !error,
+    hasProjects: totalTargets > 0,
+    hasTargets: totalTargets > 0,
+    hasSelection: selectedCount > 0,
+  };
+  const scopeState = !isScoped
+    ? 'library'
+    : isScopeUnavailable
+      ? 'unavailable'
+      : !hasCollectionSelection
+        ? 'empty-selection'
+        : isLoadingTargets
+          ? 'loading'
+          : totalTargets > 0
+            ? 'ready'
+            : 'no-matches';
 
   return {
     mode: normalizedMode,
     spinSessionKey,
     eligibility,
+    collectionIds,
+    selectedCollections: collections,
+    canUseCollectionSpins,
+    scopeState,
+    isCheckingScope,
+    hasScopedCraftMembers: scopedPresence.data,
+    hasOtherCraftMembers: otherCraftPresence.data,
+    otherMode,
+    canUseOtherMode,
+    canRetryScope: hasCollectionSelection && canUseCollectionSpins,
+    refetchCollectionScope,
+    refetchTargets,
+    beforeSpin: isScoped ? revalidateSpin : undefined,
     availableTargets,
     selectedTargets,
     selectedTargetIds,
     lastSpinResult,
     sectionDraft,
     stats,
-    isLoadingTargets: (targetsQuery.isLoading && settledTargets.length === 0) || isLoadingVerticals,
+    isLoadingTargets,
     isPickingPageFromBook,
-    error: targetsQuery.error,
+    error,
     pagePickError,
     pagePickErrorReason,
     setMode,
+    setCollectionIds,
     updateEligibility,
     resetEligibility,
     toggleTarget,

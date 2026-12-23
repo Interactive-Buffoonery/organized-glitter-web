@@ -18,6 +18,7 @@ function origin(value, key) {
 
 export function branchPreview(value) {
   if (!value) return false;
+  if (value === 'https://organized-glitter-collections.space.fast') return true;
   const { hostname } = new URL(value);
   return (
     /^[a-z0-9-]+\.view\.fast$/.test(hostname) &&

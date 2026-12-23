@@ -13,6 +13,7 @@ const MAX_ARCHIVE_PAGE_PHOTOS = 99;
 const MAX_ARCHIVE_NESTED_RECORDS = 10_000;
 const MAX_ARCHIVE_TOTAL_RECORDS = 200_000;
 const MAX_ARCHIVE_COLOR_KEYS = 100_000;
+const MAX_ARCHIVE_COLLECTION_MEMBERSHIPS = 100_000;
 export const MAX_ARCHIVE_COLOR_KEYS_PER_PAGE = 500;
 
 type CompressedEntry = JSZip.JSZipObject & {
@@ -191,6 +192,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
   diamondProjects?: unknown;
   coloringMediums?: unknown;
   coloringBooks?: unknown;
+  collections?: unknown;
   warnings?: unknown;
 }): void {
   const limits = [
@@ -198,6 +200,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
     ['diamond projects', manifest.diamondProjects],
     ['coloring mediums', manifest.coloringMediums],
     ['coloring books', manifest.coloringBooks],
+    ['collections', manifest.collections],
     ['warnings', manifest.warnings],
   ] as const;
   for (const [name, records] of limits) {
@@ -260,11 +263,25 @@ export function assertArchiveManifestRecordLimits(manifest: {
       }
     }
   }
+  const collections = Array.isArray(manifest.collections) ? manifest.collections : [];
+  let memberships = 0;
+  for (const collection of collections) {
+    if (collection && typeof collection === 'object' && Array.isArray(collection.memberRefs)) {
+      memberships += collection.memberRefs.length;
+      if (memberships > MAX_ARCHIVE_COLLECTION_MEMBERSHIPS) {
+        throw new Error('Archive manifest contains too many collection memberships');
+      }
+    }
+  }
   const topLevelRecords =
+    collections.length +
     (Array.isArray(manifest.diamondProjects) ? manifest.diamondProjects.length : 0) +
     (Array.isArray(manifest.coloringBooks) ? manifest.coloringBooks.length : 0) +
     (Array.isArray(manifest.coloringMediums) ? manifest.coloringMediums.length : 0);
-  if (topLevelRecords + pageCount + nestedRecordCount + colorKeyCount > MAX_ARCHIVE_TOTAL_RECORDS) {
+  if (
+    topLevelRecords + pageCount + nestedRecordCount + colorKeyCount + memberships >
+    MAX_ARCHIVE_TOTAL_RECORDS
+  ) {
     throw new Error('Archive manifest contains too many records');
   }
 }

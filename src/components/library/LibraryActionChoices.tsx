@@ -1,6 +1,7 @@
 import { useContext, type RefObject, type ReactNode } from 'react';
 import {
   Camera,
+  Layers,
   Check,
   ChevronRight,
   PencilLine,
@@ -16,6 +17,7 @@ import { PROJECT_STATUS_OPTIONS } from '@/components/projects/projectStatusPrese
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { COLORING_BOOK_STATUS_LABEL, PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import { useHomePins } from '@/features/overview/useHomeActions';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { LibraryContext } from './libraryContext';
 import type { LibraryItem } from './shortcuts';
 
@@ -70,7 +72,7 @@ export function StatusChoices({ item, trigger }: Props) {
 }
 export function ActionChoices({ item, trigger, showStatus }: Props & { showStatus?: () => void }) {
   const actions = useContext(LibraryContext)!;
-  function select(action: 'Edit' | 'Photo' | 'Log' | 'Pages') {
+  function select(action: 'Edit' | 'Photo' | 'Log' | 'Pages' | 'Collection') {
     if (trigger.current) actions.select(item, action, trigger.current);
   }
   const status = (
@@ -110,6 +112,12 @@ export function ActionChoices({ item, trigger, showStatus }: Props & { showStatu
         {item.kind === 'kit' ? 'Edit project' : 'Edit book'}
       </Choice>
       <DropdownMenuSeparator />
+      {collectionsEnabled() && (
+        <Choice choose={() => select('Collection')} disabled={actions.busy}>
+          <Layers aria-hidden />
+          {item.kind === 'kit' ? 'Add to collection' : 'Add pages to collection'}
+        </Choice>
+      )}
       {item.kind === 'book' ? (
         <Choice choose={() => select('Pages')}>
           <BookOpen aria-hidden />

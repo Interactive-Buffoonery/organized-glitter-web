@@ -49,7 +49,7 @@ module.exports = {
         to: [{ address: recipient }],
         subject: 'PostHog deletion requests',
         html: `<p>${total} open request${total === 1 ? '' : 's'} (${fresh} new) on ${server}.</p>
-        <p><a href="https://data.organizedglitter.app/_/">Production admin</a> ·
+        <p><a href="https://data.organizedglitter.app/_/">Production admin</a><br>
         <a href="https://github.com/Interactive-Buffoonery/organized-glitter-web/blob/main/docs/pocketbase/account-deletion.md">Steps</a></p>`,
       })
     );

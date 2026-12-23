@@ -4,6 +4,7 @@ import { getErrorMessage } from '@/services/errors';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import { ProjectDTO } from '@/services/types';
 import { useAuth } from '@/hooks/useAuth';
+import { invalidateNotesFeedQueries } from '@/hooks/queries/notesFeedCache';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { createLogger } from '@/utils/logger';
 import { isUncertainProjectSaveError } from '@/utils/project/projectSaveError';
@@ -78,6 +79,8 @@ export const useUpdateProjectStatus = () => {
     },
     onSettled: (_data, _error, variables) => {
       invalidateStatsQueries(queryClient, 'diamond');
+      void invalidateNotesFeedQueries(queryClient, { userId: user?.id });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       return queryClient.invalidateQueries({
         queryKey: queryKeys.projects.detail(variables.projectId),

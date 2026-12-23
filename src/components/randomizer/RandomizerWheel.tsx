@@ -20,6 +20,7 @@ import {
 import { useMobileDevice } from '@/hooks/use-mobile';
 import { RippleEffect } from '@/components/ui/ripple-effect';
 import type { RandomizerTarget } from '@/types/randomizer';
+import { cn } from '@/lib/utils';
 
 import {
   EmptyWheelState,
@@ -46,6 +47,8 @@ interface RandomizerWheelProps {
   targets: RandomizerTarget[];
   /** Callback function called when a spin completes with the selected target */
   onSpinComplete: (selectedTarget: RandomizerTarget) => void;
+  beforeSpin?: () => Promise<boolean>;
+  compact?: boolean;
   /** Whether the wheel should be disabled (optional) */
   disabled?: boolean;
   /** Label for the primary wheel action */
@@ -94,6 +97,8 @@ export const RandomizerWheel: React.FC<RandomizerWheelProps> = props => (
 const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   targets,
   onSpinComplete,
+  beforeSpin,
+  compact = false,
   disabled = false,
   spinLabel = 'Spin',
   labelMode: preferredLabelMode,
@@ -112,6 +117,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   const wheelRef = useRef<HTMLDivElement>(null);
   /** Active spin completion listener cleanup so it can be cleared on unmount */
   const spinCompletionCleanupRef = useRef<(() => void) | null>(null);
+  const spinCheckRef = useRef<object | null>(null);
 
   // Single source of truth for device/viewport info. Replaces useIsMobile() +
   // useIsTouchDevice() + manual windowSize state, collapsing 3 resize listeners to 1.
@@ -130,8 +136,28 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
 
   const { removeFocus } = useFocusManagement();
 
-  const handleSpin = useCallback(() => {
-    if (disabled || isSpinning || spinCompletionCleanupRef.current || itemCount === 0) return;
+  const handleSpin = useCallback(async () => {
+    if (
+      disabled ||
+      isSpinning ||
+      spinCheckRef.current ||
+      spinCompletionCleanupRef.current ||
+      itemCount === 0
+    )
+      return;
+
+    if (beforeSpin) {
+      const check = {};
+      spinCheckRef.current = check;
+      try {
+        if (!(await beforeSpin()) || spinCheckRef.current !== check) return;
+      } catch (error) {
+        logger.error('Could not validate the wheel before spinning', { error });
+        return;
+      } finally {
+        if (spinCheckRef.current === check) spinCheckRef.current = null;
+      }
+    }
 
     logger.debug('Starting wheel spin', { targetCount: itemCount });
     setIsSpinning(true);
@@ -205,12 +231,14 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     targets,
     rotation,
     onSpinComplete,
+    beforeSpin,
     announceSpinStart,
     announceSpinResult,
   ]);
 
   useEffect(() => {
     return () => {
+      spinCheckRef.current = null;
       spinCompletionCleanupRef.current?.();
       spinCompletionCleanupRef.current = null;
     };
@@ -335,7 +363,10 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
         duration={600}
         color="hsl(var(--primary) / 0.15)"
         disabled={disabled || isSpinning}
-        className="relative w-full max-w-80 rounded-full"
+        className={cn(
+          'relative w-full rounded-full',
+          compact ? 'max-w-56 sm:max-w-72 lg:max-w-80' : 'max-w-80'
+        )}
       >
         <div
           className="focus-visible:ring-ring/50 rounded-full focus-visible:ring-[3px] focus-visible:outline-none"

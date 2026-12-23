@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Gem, History, Palette } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import MarkdownContent from '@/components/notes/MarkdownContent';
 import ImageGallery from '@/components/projects/ImageGallery';
@@ -10,6 +10,13 @@ import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { cn } from '@/lib/utils';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
 import { extractVisibleNoteText } from '@/utils/progressNoteContent';
+
+function useJournalReturn(item: Note) {
+  const { pathname, search } = useLocation();
+  return item.membershipKey && pathname === '/notes'
+    ? { from: 'notes', returnTo: pathname + search, collectionHistory: true }
+    : undefined;
+}
 
 export function SourceCover({ item, large = false }: { item: Note; large?: boolean }) {
   const Icon = item.kind === 'diamond' ? Gem : Palette;
@@ -47,6 +54,7 @@ export function NotesFeedItem({
   onHistory?: (note: Note) => void;
   sameDay?: boolean;
 }) {
+  const journalReturn = useJournalReturn(item);
   const [expanded, setExpanded] = useState(false);
   const { source, imageUrl } = item;
   const text = extractVisibleNoteText(item.content);
@@ -76,6 +84,7 @@ export function NotesFeedItem({
         <div className="min-w-0 flex-1">
           <Link
             to={source.detailUrl}
+            state={journalReturn}
             className="hover:text-link line-clamp-2 w-fit max-w-full text-base leading-tight font-bold wrap-anywhere hover:underline sm:text-lg"
           >
             {source.title}
@@ -86,6 +95,8 @@ export function NotesFeedItem({
             </time>{' '}
             <span className="sr-only">{diamond ? 'Diamond painting' : 'Coloring book'}</span>
             <span aria-hidden>{diamond ? 'Diamond painting' : 'Coloring'}</span>
+            {item.membershipKey && source.status === 'archived' && <span>, Archived</span>}
+            {item.membershipKey && source.status === 'destashed' && <span>, Destashed</span>}
             {!diamond && source.pageNumber ? (
               <>
                 , <span>Page {source.pageNumber}</span>
@@ -129,6 +140,7 @@ export function NotesFeedItem({
 }
 
 export function NoteGridPhoto({ item }: { item: Note }) {
+  const journalReturn = useJournalReturn(item);
   const [zoomed, setZoomed] = useState(false);
   const { imageUrl, source } = item;
   if (!imageUrl) return null;
@@ -166,7 +178,11 @@ export function NoteGridPhoto({ item }: { item: Note }) {
       >
         <div className="max-h-[25dvh] min-w-0 overflow-y-auto pr-12">
           <DialogTitle className="wrap-anywhere">
-            <Link to={source.detailUrl} className="hover:text-link hover:underline">
+            <Link
+              to={source.detailUrl}
+              state={journalReturn}
+              className="hover:text-link hover:underline"
+            >
               {source.title}
             </Link>
           </DialogTitle>

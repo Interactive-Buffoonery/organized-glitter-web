@@ -1,0 +1,406 @@
+import type { ListResult } from 'pocketbase';
+import { pb, resolveFileUrl } from '@/lib/pocketbase';
+import type { CollectionMember, CraftCollection } from '@/features/collections/types';
+import {
+  COLLECTION_EDIT_LIMIT,
+  memberKey,
+  type MembershipChange,
+} from '@/features/collections/libraryCollectionModel';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
+import type {
+  ColoringBooksResponse,
+  ColoringPagesResponse,
+  ProjectsResponse,
+} from '@/types/pocketbase.types';
+import { mapWithConcurrency } from './base/mapWithConcurrency';
+import { requireUserId } from './base/requireUserId';
+import { COLORING_THUMBNAIL } from './coloringThumbnails';
+
+export type LibraryCollection = CraftCollection & { updated: string };
+type Summary = LibraryCollection & {
+  projectCount: number;
+  pageCount: number;
+  projectIds: string[];
+  pageIds: string[];
+};
+
+export type CollectionMetadata = Pick<
+  CraftCollection,
+  'name' | 'description' | 'start_day' | 'end_day'
+>;
+export type CollectionVisibility = { kits: boolean; pages: boolean; history: boolean };
+export type CollectionTarget = CollectionMember & {
+  title: string;
+  subtitle?: string;
+  bookId?: string;
+  image?: string;
+};
+export type CollectionBook = { id: string; title: string };
+type PageRecord = ColoringPagesResponse<{ book?: ColoringBooksResponse }>;
+type MemberRecord = { id: string; parent: string; project?: string; page?: string };
+type PickerOptions = { page: number; search: string; history: boolean };
+type ItemPickerOptions = PickerOptions & { kind: CollectionMember['kind']; bookId?: string };
+const parents = () => pb.collection('craft_collections');
+const join = (kind: CollectionMember['kind']) =>
+  pb.collection(kind === 'project' ? 'craft_collection_projects' : 'craft_collection_pages');
+const options = (signal?: AbortSignal) => ({ requestKey: null, signal });
+const PAGE_SIZE = 30;
+
+function ownerSession(user: string) {
+  const session = captureSessionIdentity();
+  const check = () => {
+    requireUserId(user);
+    if (!isCurrentSessionIdentity(session)) throw new Error('Account changed');
+  };
+  check();
+  return check;
+}
+
+function projectTarget(record: ProjectsResponse): CollectionTarget {
+  return {
+    kind: 'project',
+    id: record.id,
+    title: record.title,
+    image: resolveFileUrl('projects', record.id, record.image ?? '', '320x320f'),
+  };
+}
+
+function pageTarget(record: PageRecord): CollectionTarget {
+  const book = record.expand?.book;
+  const subject = record.revealed_subject?.trim();
+  return {
+    kind: 'page',
+    id: record.id,
+    bookId: record.book,
+    title: subject || `Page ${record.page_number}`,
+    subtitle: subject
+      ? `${book?.title ?? 'Coloring book'}, Page ${record.page_number}`
+      : book?.title,
+    image:
+      book && (!book.is_mystery || subject)
+        ? resolveFileUrl('coloring_pages', record.id, record.photos?.[0] ?? '', COLORING_THUMBNAIL)
+        : undefined,
+  };
+}
+
+function catalogFilter(user: string, kind: CollectionMember['kind'], history: boolean) {
+  const path = kind === 'page' ? 'book.' : '';
+  return [
+    pb.filter(`${path}user = {:user}`, { user }),
+    ...(!history ? [`${path}status != "archived"`, `${path}status != "destashed"`] : []),
+  ];
+}
+
+function anyIds(ids: string[]) {
+  return '(' + ids.map(id => pb.filter('id = {:id}', { id })).join(' || ') + ')';
+}
+
+async function coverTargets(
+  user: string,
+  kind: CollectionMember['kind'],
+  ids: string[],
+  history: boolean,
+  signal?: AbortSignal
+) {
+  const unique = [...new Set(ids)];
+  const chunks: string[][] = [];
+  for (let index = 0; index < unique.length; index += PAGE_SIZE)
+    chunks.push(unique.slice(index, index + PAGE_SIZE));
+  const results = await mapWithConcurrency(chunks, 3, async chunk => {
+    const filter = [...catalogFilter(user, kind, history), anyIds(chunk)].join(' && ');
+    if (kind === 'project') {
+      const page = await pb.collection('projects').getList<ProjectsResponse>(1, chunk.length, {
+        ...options(signal),
+        filter,
+        fields: 'id,title,image',
+        skipTotal: true,
+      });
+      return page.items.map(projectTarget);
+    }
+    const page = await pb.collection('coloring_pages').getList<PageRecord>(1, chunk.length, {
+      ...options(signal),
+      filter,
+      expand: 'book',
+      fields:
+        'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.is_mystery',
+      skipTotal: true,
+    });
+    return page.items.map(pageTarget);
+  });
+  return results.flat();
+}
+
+export async function listCollectionShelf(
+  user: string,
+  page: number,
+  search: string,
+  visibility: CollectionVisibility,
+  signal?: AbortSignal
+) {
+  const check = ownerSession(user);
+  const summaries = await pb.send<ListResult<Summary>>('/api/og/collections', {
+    ...options(signal),
+    query: { page, perPage: PAGE_SIZE, q: search },
+  });
+  check();
+  const [projects, pages] = await Promise.all([
+    visibility.kits
+      ? coverTargets(
+          user,
+          'project',
+          summaries.items.flatMap(row => row.projectIds),
+          visibility.history,
+          signal
+        )
+      : [],
+    visibility.pages
+      ? coverTargets(
+          user,
+          'page',
+          summaries.items.flatMap(row => row.pageIds),
+          visibility.history,
+          signal
+        )
+      : [],
+  ]);
+  check();
+  const available = new Map([...projects, ...pages].map(entry => [memberKey(entry), entry]));
+  return {
+    ...summaries,
+    items: summaries.items.map(row => ({
+      ...row,
+      covers: [
+        ...row.projectIds.map(id => available.get(memberKey({ kind: 'project', id }))),
+        ...row.pageIds.map(id => available.get(memberKey({ kind: 'page', id }))),
+      ]
+        .filter((item): item is CollectionTarget => Boolean(item?.image))
+        .slice(0, 4),
+    })),
+  };
+}
+
+export async function getLibraryCollection(user: string, id: string, signal?: AbortSignal) {
+  const check = ownerSession(user);
+  const result = await parents().getOne<LibraryCollection>(id, options(signal));
+  check();
+  if (result.user !== user) throw new Error('Collection unavailable');
+  return result;
+}
+
+export async function listItemCollections(
+  user: string,
+  item: CollectionMember,
+  signal?: AbortSignal
+) {
+  const check = ownerSession(user);
+  const table = item.kind === 'project' ? 'craft_collection_projects' : 'craft_collection_pages';
+  const result = await parents().getFullList<LibraryCollection>({
+    ...options(signal),
+    filter: pb.filter(`user = {:user} && ${table}_via_parent.${item.kind} ?= {:id}`, {
+      user,
+      id: item.id,
+    }),
+    sort: 'name,id',
+  });
+  check();
+  return result;
+}
+
+export async function listCollectionBooks(
+  user: string,
+  input: PickerOptions,
+  signal?: AbortSignal
+) {
+  const check = ownerSession(user);
+  const result = await pb
+    .collection('coloring_books')
+    .getList<ColoringBooksResponse>(input.page, PAGE_SIZE, {
+      ...options(signal),
+      filter: [
+        ...catalogFilter(user, 'project', input.history),
+        ...(input.search ? [pb.filter('title ~ {:search}', { search: input.search })] : []),
+      ].join(' && '),
+      fields: 'id,title',
+      sort: 'title,id',
+    });
+  check();
+  return result;
+}
+
+export async function listCollectionTargets(
+  user: string,
+  input: ItemPickerOptions,
+  signal?: AbortSignal,
+  memberOf?: string
+): Promise<ListResult<CollectionTarget>> {
+  const check = ownerSession(user);
+  const { kind, history, bookId, search, page } = input;
+  const filter = catalogFilter(user, kind, history);
+  if (memberOf) {
+    const via =
+      kind === 'project'
+        ? 'craft_collection_projects_via_project'
+        : 'craft_collection_pages_via_page';
+    filter.push(pb.filter(`${via}.parent ?= {:parent}`, { parent: memberOf }));
+  }
+  if (kind === 'project') {
+    if (search) filter.push(pb.filter('title ~ {:search}', { search }));
+    const result = await pb.collection('projects').getList<ProjectsResponse>(page, PAGE_SIZE, {
+      ...options(signal),
+      filter: filter.join(' && '),
+      sort: 'title_sort,id',
+      fields: 'id,title,image',
+    });
+    check();
+    return { ...result, items: result.items.map(projectTarget) };
+  }
+  if (bookId) filter.push(pb.filter('book = {:bookId}', { bookId }));
+  if (search) {
+    const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
+    filter.push(
+      pageNumber
+        ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
+        : pb.filter('revealed_subject ~ {:search}', { search })
+    );
+  }
+  const result = await pb.collection('coloring_pages').getList<PageRecord>(page, PAGE_SIZE, {
+    ...options(signal),
+    filter: filter.join(' && '),
+    expand: 'book',
+    sort: 'book.title,page_number,id',
+    fields: 'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.is_mystery',
+  });
+  check();
+  return { ...result, items: result.items.map(pageTarget) };
+}
+
+export async function listTargetMembership(
+  user: string,
+  parent: string,
+  kind: CollectionMember['kind'],
+  ids: string[],
+  signal?: AbortSignal
+) {
+  if (!ids.length) return [];
+  const check = ownerSession(user);
+  const targets = ids.map(id => pb.filter(`${kind} = {:id}`, { id })).join(' || ');
+  const result = await join(kind).getList<MemberRecord>(1, ids.length, {
+    ...options(signal),
+    filter: pb.filter('parent = {:parent}', { parent }) + ` && (${targets})`,
+    fields: kind,
+    skipTotal: true,
+  });
+  check();
+  return result.items.flatMap(row => row[kind] ?? []);
+}
+
+async function findExistingCollection(user: string, restoreKey: string) {
+  const result = await parents().getList<LibraryCollection>(1, 1, {
+    ...options(),
+    filter: pb.filter('user = {:user} && restore_key = {:restoreKey}', { user, restoreKey }),
+    skipTotal: true,
+  });
+  return result.items[0];
+}
+
+export async function createLibraryCollection(
+  user: string,
+  data: CollectionMetadata,
+  restoreKey: string
+) {
+  const check = ownerSession(user);
+  const prior = await findExistingCollection(user, restoreKey);
+  check();
+  if (prior) return prior;
+  try {
+    const created = await parents().create<LibraryCollection>(
+      { ...data, user, restore_key: restoreKey },
+      options()
+    );
+    check();
+    return created;
+  } catch (error) {
+    check();
+    const existing = await findExistingCollection(user, restoreKey);
+    check();
+    if (!existing) throw error;
+    return existing;
+  }
+}
+
+export async function updateLibraryCollection(
+  user: string,
+  original: LibraryCollection,
+  patch: Partial<CollectionMetadata>
+) {
+  const check = ownerSession(user);
+  const latest = await getLibraryCollection(user, original.id);
+  check();
+  const fields = Object.keys(patch) as (keyof CollectionMetadata)[];
+  if (fields.every(field => latest[field] === patch[field])) return latest;
+  if (latest.updated !== original.updated)
+    throw new Error('This collection changed. Reopen the editor to review the latest version.');
+  const result = await parents().update<LibraryCollection>(original.id, patch, options());
+  check();
+  return result;
+}
+
+export async function deleteLibraryCollection(user: string, id: string) {
+  const check = ownerSession(user);
+  try {
+    await parents().delete(id, options());
+  } catch (error) {
+    if ((error as { status?: number }).status !== 404) throw error;
+  }
+  check();
+}
+
+export async function saveLibraryMembership(user: string, changes: MembershipChange[]) {
+  if (changes.length > COLLECTION_EDIT_LIMIT) throw new Error('Too many membership changes');
+  const check = ownerSession(user);
+  const results = await mapWithConcurrency(changes, 4, async change => {
+    const { parent, item, present } = change;
+    const service = join(item.kind);
+    const find = async () => {
+      check();
+      const result = await service.getList<MemberRecord>(1, 1, {
+        ...options(),
+        filter: pb.filter(`parent = {:parent} && ${item.kind} = {:id}`, { parent, id: item.id }),
+        fields: 'id',
+        skipTotal: true,
+      });
+      check();
+      return result.items[0];
+    };
+    try {
+      const existing = await find();
+      if (present && !existing) {
+        await service.create({ parent, [item.kind]: item.id }, options());
+      } else if (!present && existing) {
+        await service.delete(existing.id, options());
+      }
+      check();
+      return null;
+    } catch {
+      try {
+        return Boolean(await find()) === present ? null : change;
+      } catch {
+        return change;
+      }
+    }
+  });
+  check();
+  return results.filter((entry): entry is MembershipChange => entry !== null);
+}
+
+export async function countCollectionMembers(user: string, id: string, signal?: AbortSignal) {
+  const check = ownerSession(user);
+  const filter = pb.filter('parent = {:id}', { id });
+  const [projects, pages] = await Promise.all(
+    (['project', 'page'] as const).map(kind =>
+      join(kind).getList(1, 1, { ...options(signal), filter, fields: 'id' })
+    )
+  );
+  check();
+  return { projects: projects.totalItems, pages: pages.totalItems };
+}

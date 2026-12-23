@@ -8,6 +8,7 @@ interface UseRandomizerTargetsParams {
   userId: string | undefined;
   mode: RandomizerMode;
   eligibility: RandomizerEligibility;
+  collectionIds?: string[] | null;
   enabled?: boolean;
 }
 
@@ -15,25 +16,37 @@ export function useRandomizerTargets({
   userId,
   mode,
   eligibility,
+  collectionIds = null,
   enabled = true,
 }: UseRandomizerTargetsParams) {
+  const listKey = queryKeys.randomizerTargets.list(userId ?? '', mode, eligibility);
   return useQuery({
-    queryKey: queryKeys.randomizerTargets.list(userId ?? '', mode, eligibility),
-    queryFn: () => RandomizerTargetsService.listTargets(userId!, mode, eligibility),
-    enabled: Boolean(userId) && enabled,
+    queryKey: collectionIds === null ? listKey : [...listKey, collectionIds],
+    queryFn: ({ signal }) =>
+      RandomizerTargetsService.listTargets(userId!, mode, eligibility, { collectionIds, signal }),
+    enabled: Boolean(userId) && enabled && collectionIds?.length !== 0,
     ...queryFreshness('interactive'),
+    ...(collectionIds === null
+      ? {}
+      : {
+          refetchOnMount: 'always' as const,
+          refetchOnWindowFocus: 'always' as const,
+        }),
   });
 }
 
 export function useRandomizerHasTargets({
   userId,
   mode,
+  collectionIds = null,
   enabled,
 }: Omit<UseRandomizerTargetsParams, 'eligibility'>) {
+  const presenceKey = queryKeys.randomizerTargets.presence(userId ?? '', mode);
   return useQuery({
-    queryKey: queryKeys.randomizerTargets.presence(userId ?? '', mode),
-    queryFn: () => RandomizerTargetsService.hasTargets(userId!, mode),
-    enabled: Boolean(userId) && enabled,
+    queryKey: collectionIds === null ? presenceKey : [...presenceKey, collectionIds],
+    queryFn: ({ signal }) =>
+      RandomizerTargetsService.hasTargets(userId!, mode, { collectionIds, signal }),
+    enabled: Boolean(userId) && enabled && collectionIds?.length !== 0,
     /* eslint-disable no-restricted-syntax -- one-off presence check, never cached */
     staleTime: 0,
     gcTime: 0,

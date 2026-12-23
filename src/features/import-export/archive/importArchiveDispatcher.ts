@@ -1,7 +1,4 @@
-import {
-  readBoundedText,
-  MAX_ARCHIVE_MANIFEST_BYTES,
-} from '@/features/import-export/archive/archiveZipRead';
+import { readArchiveManifestJson } from '@/features/import-export/archive/archiveZipRead';
 import JSZip from 'jszip';
 import {
   assertArchiveCentralDirectoryLimits,
@@ -16,9 +13,10 @@ import {
 } from '@/features/import-export/archive/importArchive';
 import { ArchiveRestoreV3Service } from '@/services/pocketbase/archiveRestoreV3.service';
 import type { ArchiveImportResult } from '@/features/import-export/archive/types';
+import type { ConfirmCollectionMemberships } from './restoreArchiveCollections';
 import {
+  COLLECTION_ARCHIVE_SCHEMA_VERSION,
   getArchiveSchemaVersion,
-  parseArchiveManifestJson,
   type LegacyArchiveSchemaVersion,
 } from '@/features/import-export/archive/archiveManifestJson';
 
@@ -36,11 +34,7 @@ async function readSchemaVersion(file: File): Promise<LegacyArchiveSchemaVersion
   await assertArchiveCentralDirectoryLimits(file);
   const zip = await JSZip.loadAsync(file);
   assertArchiveZipMetadataLimits(zip);
-  const entry = zip.file('manifest.json');
-  if (!entry) throw new Error('Archive is missing manifest.json');
-  const manifest = parseArchiveManifestJson(
-    await readBoundedText(entry, MAX_ARCHIVE_MANIFEST_BYTES)
-  );
+  const { manifest } = await readArchiveManifestJson(zip);
   return getArchiveSchemaVersion(manifest.schemaVersion);
 }
 
@@ -48,6 +42,7 @@ export async function importOrganizedGlitterArchives(
   files: readonly File[],
   options: {
     signal?: AbortSignal;
+    confirmCollectionMemberships?: ConfirmCollectionMemberships;
     onV3Progress?: Parameters<
       typeof import('@/features/import-export/archive/v3/import').importArchiveV3Parts
     >[1]['onProgress'];
@@ -68,7 +63,14 @@ export async function importOrganizedGlitterArchives(
     if (schemaVersion !== 3) {
       return {
         schemaVersion,
-        result: await importOrganizedGlitterArchive(files[0], session),
+        result:
+          schemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION
+            ? await importOrganizedGlitterArchive(
+                files[0],
+                session,
+                options.confirmCollectionMemberships
+              )
+            : await importOrganizedGlitterArchive(files[0], session),
       };
     }
   }

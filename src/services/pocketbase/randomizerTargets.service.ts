@@ -15,11 +15,17 @@ import {
 } from '@/utils/statusColors';
 import { COLORING_THUMBNAIL } from './coloringThumbnails';
 import { ErrorHandler } from './base/ErrorHandler';
+import { maxCollectionSelection } from '@/features/collections/libraryCollectionModel';
 import type { RandomizerEligibility, RandomizerMode, RandomizerTarget } from '@/types/randomizer';
 
 type ExpandedName = { name?: string };
 
-interface ColoringPageTargetOptions {
+interface TargetListOptions {
+  collectionIds?: readonly string[] | null;
+  signal?: AbortSignal;
+}
+
+interface ColoringPageTargetOptions extends TargetListOptions {
   bookId?: string;
 }
 
@@ -63,6 +69,30 @@ const buildStatusFilter = (field: string, statuses: string[]): string => {
 
   return pb.filter(`(${clauses.join(' || ')})`, params);
 };
+
+function buildCollectionFilter(mode: RandomizerMode, collectionIds?: readonly string[] | null) {
+  if (collectionIds == null) return '';
+  const relation =
+    mode === 'diamond'
+      ? 'craft_collection_projects_via_project'
+      : 'craft_collection_pages_via_page';
+  const params = Object.fromEntries(collectionIds.map((id, index) => [`collection${index}`, id]));
+  const clauses = collectionIds.map((_, index) => `${relation}.parent ?= {:collection${index}}`);
+  return pb.filter(`(${clauses.join(' || ')})`, params);
+}
+
+function isBlockedScope(mode: RandomizerMode, collectionIds?: readonly string[] | null) {
+  return (
+    collectionIds != null &&
+    (collectionIds.length === 0 ||
+      collectionIds.length > maxCollectionSelection ||
+      mode === 'coloring-book')
+  );
+}
+
+function uniqueRecords<T extends { id: string }>(records: T[]): T[] {
+  return [...new Map(records.map(record => [record.id, record])).values()];
+}
 
 function projectSubtitle(record: ExpandedProject): string {
   return [record.expand?.company?.name, record.expand?.artist?.name].filter(Boolean).join(', ');
@@ -166,7 +196,12 @@ function toPageTarget(record: ExpandedColoringPage): RandomizerTarget {
 }
 
 export class RandomizerTargetsService {
-  static async hasTargets(userId: string, mode: RandomizerMode): Promise<boolean> {
+  static async hasTargets(
+    userId: string,
+    mode: RandomizerMode,
+    { collectionIds, signal }: TargetListOptions = {}
+  ): Promise<boolean> {
+    if (isBlockedScope(mode, collectionIds)) return false;
     return ErrorHandler.handleAsync(async () => {
       const collection =
         mode === 'diamond'
@@ -176,9 +211,15 @@ export class RandomizerTargetsService {
             : Collections.ColoringPages;
       const ownerField = mode === 'coloring-page' ? 'book.user' : 'user';
       const result = await pb.collection(collection).getList(1, 1, {
-        filter: pb.filter(`${ownerField} = {:userId}`, { userId }),
+        filter: [
+          pb.filter(`${ownerField} = {:userId}`, { userId }),
+          buildCollectionFilter(mode, collectionIds),
+        ]
+          .filter(Boolean)
+          .join(' && '),
         fields: 'id',
         skipTotal: true,
+        signal,
       });
       return result.items.length > 0;
     }, 'RandomizerTargets.hasTargets');
@@ -186,28 +227,36 @@ export class RandomizerTargetsService {
 
   static async listDiamondTargets(
     userId: string,
-    eligibility: RandomizerEligibility
+    eligibility: RandomizerEligibility,
+    { collectionIds, signal }: TargetListOptions = {}
   ): Promise<RandomizerTarget[]> {
+    if (isBlockedScope('diamond', collectionIds)) return [];
     return ErrorHandler.handleAsync(async () => {
       const filter = [
         pb.filter('user = {:userId}', { userId }),
         buildStatusFilter('status', eligibility.diamondStatuses),
-      ].join(' && ');
+        buildCollectionFilter('diamond', collectionIds),
+      ]
+        .filter(Boolean)
+        .join(' && ');
 
       const records = await pb.collection(Collections.Projects).getFullList<ExpandedProject>({
         filter,
         sort: '-updated',
         expand: 'company,artist',
+        signal,
       });
 
-      return records.map(toDiamondTarget);
+      return uniqueRecords(records).map(toDiamondTarget);
     }, 'RandomizerTargets.listDiamondTargets');
   }
 
   static async listColoringBookTargets(
     userId: string,
-    eligibility: RandomizerEligibility
+    eligibility: RandomizerEligibility,
+    { collectionIds, signal }: TargetListOptions = {}
   ): Promise<RandomizerTarget[]> {
+    if (isBlockedScope('coloring-book', collectionIds)) return [];
     return ErrorHandler.handleAsync(async () => {
       const filters = [
         pb.filter('user = {:userId}', { userId }),
@@ -220,6 +269,7 @@ export class RandomizerTargetsService {
           filter: filters.join(' && '),
           sort: '-last_activity_at,-updated',
           expand: 'publisher,illustrator',
+          signal,
         });
 
       return records.map(toBookTarget);
@@ -229,13 +279,16 @@ export class RandomizerTargetsService {
   static async listColoringPageTargets(
     userId: string,
     eligibility: RandomizerEligibility,
-    options: ColoringPageTargetOptions = {}
+    { bookId, collectionIds, signal }: ColoringPageTargetOptions = {}
   ): Promise<RandomizerTarget[]> {
+    if (isBlockedScope('coloring-page', collectionIds) || (bookId && collectionIds != null))
+      return [];
     return ErrorHandler.handleAsync(async () => {
       const filters = [
         pb.filter('book.user = {:userId}', { userId }),
-        options.bookId ? pb.filter('book = {:bookId}', { bookId: options.bookId }) : '',
+        bookId ? pb.filter('book = {:bookId}', { bookId }) : '',
         buildStatusFilter('status', eligibility.pageStatuses),
+        buildCollectionFilter('coloring-page', collectionIds),
       ].filter(Boolean);
 
       const records = await pb
@@ -244,25 +297,27 @@ export class RandomizerTargetsService {
           filter: filters.join(' && '),
           sort: '-updated',
           expand: 'book,book.publisher,book.illustrator',
+          signal,
         });
 
-      return records.map(toPageTarget);
+      return uniqueRecords(records).map(toPageTarget);
     }, 'RandomizerTargets.listColoringPageTargets');
   }
 
   static async listTargets(
     userId: string,
     mode: RandomizerMode,
-    eligibility: RandomizerEligibility
+    eligibility: RandomizerEligibility,
+    options: TargetListOptions = {}
   ): Promise<RandomizerTarget[]> {
     if (mode === 'coloring-book') {
-      return this.listColoringBookTargets(userId, eligibility);
+      return this.listColoringBookTargets(userId, eligibility, options);
     }
 
     if (mode === 'coloring-page') {
-      return this.listColoringPageTargets(userId, eligibility);
+      return this.listColoringPageTargets(userId, eligibility, options);
     }
 
-    return this.listDiamondTargets(userId, eligibility);
+    return this.listDiamondTargets(userId, eligibility, options);
   }
 }

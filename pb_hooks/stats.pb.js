@@ -687,6 +687,7 @@ routerAdd(
       .bind({ userId })
       .one(topArtistTotal);
 
+    // CROSS JOIN makes SQLite read tags last. Otherwise it can check every item against every tag.
     $app
       .db()
       .newQuery(
@@ -694,7 +695,7 @@ routerAdd(
       SELECT t.id AS id, t.name AS label, COUNT(*) AS total
       FROM projects p
       JOIN project_tags pt ON pt.project = p.id
-      JOIN tags t ON t.id = pt.tag AND t.user = {:userId}
+      CROSS JOIN tags t ON t.id = pt.tag AND t.user = {:userId}
       WHERE p.user = {:userId}
       GROUP BY t.id, t.name
       ORDER BY total DESC, t.name ASC
@@ -1540,6 +1541,7 @@ routerAdd(
       .bind({ userId })
       .one(topIllustratorTotal);
 
+    // CROSS JOIN makes SQLite read tags last. Otherwise it can check every book against every tag.
     $app
       .db()
       .newQuery(
@@ -1547,7 +1549,7 @@ routerAdd(
       SELECT t.id AS id, t.name AS label, COUNT(*) AS total
       FROM coloring_books cb
       JOIN coloring_book_tags cbt ON cbt.book = cb.id
-      JOIN coloring_tags t ON t.id = cbt.tag AND t.user = {:userId}
+      CROSS JOIN coloring_tags t ON t.id = cbt.tag AND t.user = {:userId}
       WHERE cb.user = {:userId}
       GROUP BY t.id, t.name
       ORDER BY total DESC, t.name ASC

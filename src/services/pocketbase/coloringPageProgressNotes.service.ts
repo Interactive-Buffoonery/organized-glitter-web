@@ -8,6 +8,7 @@ import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
 import { requireUserId } from './base/requireUserId';
+import { isSessionChangedError } from '@/services/auth/sessionRecovery';
 import { createLogger } from '@/utils/logger';
 import { deleteBatch } from './base/batchDelete';
 import type { MarkdownString } from '@/types/markdown';
@@ -365,6 +366,8 @@ export class ColoringPageProgressNotesService {
 
   static async create(data: {
     archiveId?: string;
+    /** Unlike archiveId, a failed create resolves to the note already saved under this id. */
+    submissionId?: string;
     page: string;
     content: MarkdownString;
     date: string;
@@ -379,7 +382,9 @@ export class ColoringPageProgressNotesService {
         date: data.date,
       };
 
-      if (data.archiveId) payload.id = data.archiveId;
+      const { submissionId } = data;
+      const id = submissionId ?? data.archiveId;
+      if (id) payload.id = id;
       if (data.imageFile) {
         payload.image = data.imageFile;
       }
@@ -388,7 +393,13 @@ export class ColoringPageProgressNotesService {
         page: data.page,
         date: data.date,
       });
-      const record = await pb.collection(Collections.ColoringPageProgressNotes).create(payload);
+      const notes = pb.collection(Collections.ColoringPageProgressNotes);
+      const record = await notes.create(payload).catch((error: unknown) => {
+        if (!submissionId || isSessionChangedError(error)) throw error;
+        return notes.getOne(submissionId).catch(() => {
+          throw error;
+        });
+      });
       return toColoringPageProgressNoteDTO(record as unknown as ColoringPageProgressNoteRecord);
     }, 'ColoringPageProgressNotes.create');
   }

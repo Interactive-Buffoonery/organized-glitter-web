@@ -54,6 +54,7 @@ export function ColoringPageProgressNotes({
     date: string;
     content: MarkdownString;
     imageFile?: File;
+    submissionId?: string;
   }) => {
     try {
       await addNote.mutateAsync({ pageId, noteData });

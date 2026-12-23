@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useProgressImageCompression } from './useProgressImageCompression';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
@@ -19,7 +19,11 @@ interface SubmitProgressNoteData {
   date: string;
   content: MarkdownString;
   imageFile?: File;
+  submissionId: string;
 }
+
+const createSubmissionId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(15)), byte => (byte % 36).toString(36)).join('');
 
 /**
  * Custom hook to manage the state, validation, and submission logic for the progress note form.
@@ -51,7 +55,10 @@ export const useProgressNoteForm = ({
   const { compressImage, isCompressing, compressionProgress, resetCompressionState } =
     useProgressImageCompression();
 
+  const lastAttempt = useRef<SubmitProgressNoteData | null>(null);
+
   const resetForm = useCallback(() => {
+    lastAttempt.current = null;
     setContent(initialContent);
     setImageFile(null);
     setImageAnnouncement(null);
@@ -85,11 +92,22 @@ export const useProgressNoteForm = ({
 
       setIsSubmitting(true);
       try {
-        const noteDataToSubmit: SubmitProgressNoteData = {
+        const note = {
           date: date,
           content: editing ? content : content.trim(),
           imageFile: imageFile || undefined,
         };
+        // A failed save may have reached the server, so an unchanged retry keeps its id.
+        const previous = lastAttempt.current;
+        const isRetry =
+          previous?.date === note.date &&
+          previous.content === note.content &&
+          previous.imageFile === note.imageFile;
+        const noteDataToSubmit: SubmitProgressNoteData = {
+          ...note,
+          submissionId: isRetry ? previous.submissionId : createSubmissionId(),
+        };
+        lastAttempt.current = noteDataToSubmit;
 
         const saved = await onSubmit(noteDataToSubmit);
         if (!saved) {

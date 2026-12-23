@@ -217,7 +217,7 @@ export const useCreateProject = ({
 
           notify({
             kind: 'info',
-            title: 'Navigation Warning',
+            title: 'Navigation warning',
             description: `Project "${data.title}" was created but navigation failed. Please check your project list.`,
           });
 
@@ -287,7 +287,7 @@ export const useCreateProject = ({
       if (isValidationError(error)) {
         notify({
           kind: 'error',
-          title: 'Validation Error',
+          title: 'Validation error',
           description: normalized.message || 'Please check your project information and try again.',
         });
         return;
@@ -311,7 +311,7 @@ export const useCreateProject = ({
 
       notify({
         kind: 'error',
-        title: isRateLimit ? 'Too Many Requests' : 'Error Creating Project',
+        title: isRateLimit ? 'Too many requests' : 'Error creating project',
         description: isRateLimit
           ? 'Server is busy. Please wait a moment and try again.'
           : errorMessage || 'Failed to create project. Please try again.',

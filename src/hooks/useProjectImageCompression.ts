@@ -49,7 +49,7 @@ export const useProjectImageCompression = () => {
       const fileSizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100;
       notify({
         kind: 'error',
-        title: 'File Too Large',
+        title: 'File too large',
         description: `Image is ${fileSizeMB}MB, which exceeds the 50MB limit for project images. Please use a smaller image.`,
       });
       throw new Error(`File too large: ${fileSizeMB}MB exceeds 50MB limit`);
@@ -98,8 +98,7 @@ export const useProjectImageCompression = () => {
       if (isCurrentCompression()) {
         notify({
           kind: 'info',
-          title: 'Image Uploaded',
-          description: 'Image is successfully uploaded!',
+          title: 'Image uploaded',
         });
       }
 
@@ -110,7 +109,7 @@ export const useProjectImageCompression = () => {
       if (isCurrentCompression()) {
         notify({
           kind: 'error',
-          title: 'Compression Failed',
+          title: 'Compression failed',
           description: 'Unable to optimize image. Using original file.',
         });
       }

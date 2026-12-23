@@ -4,6 +4,8 @@ import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { extractAuthRedirectState } from '@/utils/auth/redirects';
 
 import { iphoneSheet } from '@/services/auth/iphoneOAuth';
+import './entry.css';
+
 const inviteOnly = import.meta.env.VITE_APP_VERSION === 'capacitor-dev';
 const emailOnly = inviteOnly && !iphoneSheet();
 

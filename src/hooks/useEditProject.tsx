@@ -559,7 +559,7 @@ export const useEditProject = (
     if (!project) return;
 
     const confirmed = await confirmArchive(
-      'Archive Project',
+      'Archive project',
       'Are you sure you want to archive this project?'
     );
 
@@ -568,7 +568,7 @@ export const useEditProject = (
         await archiveProjectMutation.mutateAsync({ projectId: project.id });
         draft.saved();
         allowLeave();
-        notifySuccess('Project archived', 'Project archived successfully');
+        notifySuccess('Project archived');
         navigate('/dashboard', { replace: true });
       } catch (error) {
         logger.error('Error archiving project', { error, projectId: project.id });
@@ -590,7 +590,7 @@ export const useEditProject = (
         await deleteProjectMutation.mutateAsync({ projectId: project.id, title: project.title });
         draft.saved();
         allowLeave();
-        notifySuccess('Project deleted', 'Project deleted successfully');
+        notifySuccess('Project deleted');
         navigate('/dashboard', { replace: true });
       } catch (error) {
         logger.error('Error deleting project', { error, projectId: project.id });

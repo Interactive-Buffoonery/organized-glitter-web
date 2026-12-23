@@ -46,7 +46,7 @@ function StaticSiteHeader() {
               <Link to="/login">Login</Link>
             </Button>
             <Button asChild variant="glass" className="hidden font-medium sm:inline-flex">
-              <Link to="/register">Get Started</Link>
+              <Link to="/register">Get started</Link>
             </Button>
           </div>
           <div data-static-auth="member" hidden>

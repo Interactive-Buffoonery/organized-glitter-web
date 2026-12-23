@@ -199,7 +199,7 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
           <div className="min-w-0 wrap-anywhere">
             <p className="font-semibold">{project.title}</p>
             <p className="text-muted-foreground text-sm">
-              {[project.company, project.artist].filter(Boolean).join(' · ')}
+              {[project.company, project.artist].filter(Boolean).join(', ')}
             </p>
           </div>
         </div>

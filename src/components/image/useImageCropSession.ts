@@ -77,7 +77,7 @@ export function useImageCropSession({
       logger.error('Error creating crop preview:', error);
       notify({
         kind: 'error',
-        title: 'Image Error',
+        title: 'Image error',
         description: error instanceof Error ? error.message : 'Could not preview this image.',
       });
       onPreviewErrorRef.current?.();

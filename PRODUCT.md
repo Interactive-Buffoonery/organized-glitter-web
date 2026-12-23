@@ -14,7 +14,7 @@ Most visits are quick: log some progress, look through the stash, or use the ran
 
 Organized Glitter keeps track of craft projects. Diamond paintings and coloring books share the same statuses:
 
-Wishlist → Purchased → In Stash → In Progress → Completed → Archived → Destashed
+Wishlist → Purchased → In stash → In progress → Completed → Archived → Destashed
 
 Coloring books show `in_stash` as "In library."
 

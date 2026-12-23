@@ -171,6 +171,7 @@ Use the shared color names in components. [Base colors](src/index.css) and [pale
 - Use Karla for controls, body text and section headings. Keep paragraphs around 65 to 75 characters wide.
 - Use OpenMono Kinky for date inputs, color codes, filenames and other values people copy. Use its semibold weight for short links at the end of a section, such as “More about me →” and “Read the Post →”. Align these links with the right edge of the text above them. Keep inline links in the surrounding typeface.
 - Use arrow glyphs such as `→` and `←` in link and button text. Avoid typed substitutes such as `->`, `-->` and `<-`.
+- Separate small facts with commas, spacing or their own lines. Leave out dots between items. Write dates in words, such as Feb 1, 2027.
 - Use `SectionHeading` once for each group. Write **About this kit** in sentence case. Leave out decorative marks, uppercase labels and counts beside the heading. A screen reader can announce a useful count separately.
 - Group related controls in one `GlassPanel`, such as the Library filters. Use `Section` and 24px of space on either side of a thin divider between groups. Skip the divider above the first group.
 - Keep panels separate. Reuse the [panel's border, blur and shadow](docs/design-system/glass.md). Avoid nested panels, white overlays and a shadow on every item.

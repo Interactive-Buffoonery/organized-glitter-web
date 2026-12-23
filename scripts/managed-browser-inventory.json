@@ -47,6 +47,8 @@
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library shortcuts keep a kit in place and offer book actions separately",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library action menus open without navigating away from a desktop row",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › kit detail preserves a completion saved in another session",
+  "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › kit detail confirms a saved status when the reply is lost",
+  "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › kit detail asks to check a status it cannot confirm",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › kit detail allows a status change after archiving and reopening",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library asks before reopening a kit with a completion date",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library touch menus › More opens on click without a preceding pointer event",

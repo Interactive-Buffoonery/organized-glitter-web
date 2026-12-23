@@ -104,7 +104,7 @@ export function useLibraryPanel(type: 'filters' | 'sort') {
 
 export function LibraryStatusPosition({ children }: { children: ReactNode }) {
   const compact = useCompactLibrary();
-  if (!compact) return <div data-library-status="">{children}</div>;
+  if (!compact) return <div>{children}</div>;
   return compact.status && createPortal(children, compact.status);
 }
 

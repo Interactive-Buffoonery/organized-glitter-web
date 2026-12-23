@@ -99,7 +99,7 @@ export function ColoringDashboardPane({ userId }: ColoringDashboardPaneProps) {
           </div>
         )}
         <div className="min-w-0 space-y-4">
-          <div data-library-controls="">
+          <div>
             <ColoringControlsRow showFilterTrigger={isMobile} />
           </div>
           <LibraryStatusPosition>

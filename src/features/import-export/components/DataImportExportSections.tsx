@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   FileText,
   Images,
-  Sparkles,
   UploadCloud,
 } from 'lucide-react';
 
@@ -477,7 +476,7 @@ function ExportTask({
         </div>
 
         <div className="border-border/50 space-y-3 border-t pt-4">
-          <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+          <p className="text-muted-foreground text-xs font-semibold">
             Or export spreadsheet data only
           </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -575,7 +574,7 @@ function ProjectDataTask({
       />
 
       <details className="group border-border/50 open:bg-muted/30 -mx-2 rounded-md px-2 py-1.5 [&_summary::-webkit-details-marker]:hidden">
-        <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide uppercase select-none">
+        <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs font-medium select-none">
           <span className="transition-transform group-open:rotate-90" aria-hidden>
             ▸
           </span>
@@ -980,7 +979,7 @@ export function DataImportExportSections({
         </ImportSourceCard>
 
         <ImportSourceCard
-          icon={Sparkles}
+          icon={FileSpreadsheet}
           title="Diamond Art Club CSV"
           description={
             <>

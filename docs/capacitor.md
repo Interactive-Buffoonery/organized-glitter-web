@@ -8,9 +8,9 @@ Follow the app README for local sample data and Xcode setup. Use a dedicated
 checkout without environment overrides.
 
 The app invokes Vite with `--mode capacitor`. This selects the mobile routes,
-library shelves, quick logging, photo viewer and sign-in flow in `src/preview`.
-The app provides the safe-area styles, startup artwork and native feedback
-bridge. The private device build selects email login with registration disabled.
+library, quick logging, photo viewer and sign-in flow in `src/preview`.
+Keep styles for those screens beside their components. The app provides the
+startup artwork, native feedback bridge and small adjustments to shared pages. The private device build selects email login with registration disabled.
 The simulator uses a local sample database. Regular site builds keep their own
 routes and navigation. Never put credentials in a Vite variable.
 

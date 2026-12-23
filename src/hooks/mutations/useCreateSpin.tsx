@@ -328,7 +328,7 @@ export const useCreateSpin = () => {
 
       // Show contextual error toast based on error classification
       const errorTitle = classifiedError.requiresUserAction
-        ? 'Action Required'
+        ? 'Action required'
         : 'Failed to record spin';
 
       notify({ kind: 'error', title: errorTitle, description: classifiedError.suggestedAction });

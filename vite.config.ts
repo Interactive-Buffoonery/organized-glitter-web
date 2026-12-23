@@ -72,7 +72,7 @@ function deploymentOutput(env: Record<string, string>, betaSite: boolean): Plugi
       handler(html) {
         if (betaSite) {
           html = html
-            .replace('<title>', '<title>Beta · ')
+            .replace('<title>', '<title>Beta: ')
             .replace(
               'name="apple-mobile-web-app-title" content="Organized Glitter"',
               'name="apple-mobile-web-app-title" content="OG Beta"'

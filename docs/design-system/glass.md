@@ -438,7 +438,7 @@ or social surface.
 The randomizer follows the approved Wheel first direction. Craft selection sits
 above a flat two-column layout. At 768px and wider, status filters and the
 searchable item list sit on the left; the wheel, result, active craft's Next up,
-and collapsed Spin History sit on the right. On narrower screens, the wheel
+and collapsed Spin history sit on the right. On narrower screens, the wheel
 comes before the selection region. These content regions do not use GlassPanel.
 
 The wheel is fluid within its column and capped at 320px, including empty states.

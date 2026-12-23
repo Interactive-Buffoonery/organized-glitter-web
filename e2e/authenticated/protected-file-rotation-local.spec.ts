@@ -144,7 +144,7 @@ test.describe('active session through protected file token rotation', () => {
     expect(documentRequests, 'recovery stays in the active document').toBe(documentsBeforeRotation);
     expect(tokenRequests, 'both failed images share one recovery token request').toBe(2);
     await page.getByRole('button', { name: `View larger image: ${project.title}` }).click();
-    await expect(page.getByRole('dialog', { name: 'Image Gallery' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Image gallery' })).toBeVisible();
     await expect
       .poll(() =>
         page

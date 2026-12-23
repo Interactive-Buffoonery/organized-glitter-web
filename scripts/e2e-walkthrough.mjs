@@ -49,7 +49,7 @@ await page.goto(`${BASE}/login`);
 await shot('login-page');
 await page.getByLabel(/email/i).fill(EMAIL);
 await page.getByLabel(/password/i).fill(PASSWORD);
-await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForURL(/\/overview/, { timeout: 20000 });
 await shot('overview-after-login');
 

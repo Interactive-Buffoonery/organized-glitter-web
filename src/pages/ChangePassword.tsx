@@ -45,7 +45,7 @@ const ChangePassword = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Change Password');
+  useNoIndexPage('Change password');
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -150,8 +150,8 @@ const ChangePassword = () => {
       setSuccess(true);
       notify({
         kind: 'info',
-        title: 'Password changed successfully',
-        description: 'Your password has been updated. Please log in again for security.',
+        title: 'Password changed',
+        description: 'Please log in again.',
       });
 
       // Clear form for security
@@ -218,16 +218,16 @@ const ChangePassword = () => {
       <div className="diamond-pattern flex min-h-[80vh] items-center justify-center px-4 py-12">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center">
-            <h1 className="text-3xl font-semibold">Change Password</h1>
+            <h1 className="text-3xl font-semibold">Change password</h1>
             <p className="text-muted-foreground mt-2">
-              {!success ? 'Update your account password' : 'Password changed successfully'}
+              {!success ? 'Update your account password' : 'Your password has been changed'}
             </p>
           </div>
 
           <Card className="glass-card mx-auto w-full max-w-md">
             <CardHeader>
               <CardTitle className="text-2xl font-bold">
-                {!success ? 'Change Password' : 'Password Change Complete'}
+                {!success ? 'Change password' : 'Password change complete'}
               </CardTitle>
               <CardDescription>
                 {!success
@@ -250,7 +250,7 @@ const ChangePassword = () => {
 
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="current-password">Current Password</Label>
+                      <Label htmlFor="current-password">Current password</Label>
                       <div className="relative">
                         <Lock className="text-muted-foreground absolute top-3 left-3 size-4" />
                         <Input
@@ -284,7 +284,7 @@ const ChangePassword = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="new-password">New Password</Label>
+                      <Label htmlFor="new-password">New password</Label>
                       <div className="relative">
                         <Lock className="text-muted-foreground absolute top-3 left-3 size-4" />
                         <Input
@@ -318,7 +318,7 @@ const ChangePassword = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="confirm-password">Confirm New Password</Label>
+                      <Label htmlFor="confirm-password">Confirm new password</Label>
                       <div className="relative">
                         <Lock className="text-muted-foreground absolute top-3 left-3 size-4" />
                         <Input
@@ -373,14 +373,14 @@ const ChangePassword = () => {
                     )}
 
                     <Button type="submit" className="w-full" disabled={loading}>
-                      {loading ? 'Changing...' : 'Change Password'}
+                      {loading ? 'Changing...' : 'Change password'}
                     </Button>
                   </form>
                 </>
               ) : (
                 <div className="py-4 text-center">
                   <CheckCircle className="text-primary mx-auto mb-4 size-12" />
-                  <p className="mb-4">Your password has been successfully changed</p>
+                  <p className="mb-4">Your password has been changed</p>
                   <div className="text-muted-foreground space-y-2 text-sm">
                     <p>For security purposes, you will be automatically logged out.</p>
                     <p>Please log in again with your new password.</p>
@@ -398,7 +398,7 @@ const ChangePassword = () => {
                   disabled={success}
                 >
                   <ArrowLeft className="mr-2 size-4" />
-                  Back to Profile
+                  Back to profile
                 </Button>
               </div>
             </CardFooter>

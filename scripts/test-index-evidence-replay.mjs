@@ -4,17 +4,23 @@
 // the inventory lacks is excused only when a newer migration actually leaves
 // that exact definition on the same collection.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { installPocketBase, POCKETBASE_BASELINE_VERSION } from './install-pocketbase.mjs';
+import {
+  getFileSha256,
+  installPocketBase,
+  POCKETBASE_BASELINE_VERSION,
+  POCKETBASE_VERSION,
+} from './install-pocketbase.mjs';
 import {
   applyDeployedMigrations,
   applyIndexInventory,
   readBaseMigrations,
   replayIndexEvidence,
   splitDeployedMigrations,
+  upgradeDataDir,
 } from './validate-pocketbase-upgrade.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -234,6 +240,38 @@ await checkSchemaIndexes({
   schema,
   inventory,
   migrations: readBaseMigrations({ baseCommit: 'HEAD' }),
+});
+
+// macOS can kill an executable whose file was overwritten after it ran, so the
+// upgrade must leave the baseline executable that seeded the data untouched.
+await withWorkDir(async workDir => {
+  const dataDir = path.join(workDir, 'data');
+  const migrationDir = path.join(workDir, 'migrations');
+  mkdirSync(migrationDir);
+  writeFileSync(
+    path.join(migrationDir, '1800000000_case.js'),
+    `migrate(app => {
+  app.save(new Collection({ type: 'base', name: 'upgrade_marker' }));
+});
+`
+  );
+  await upgradeDataDir({
+    baselineBinary: binary,
+    currentBinary: await installPocketBase({
+      destination: path.join(root, '.tmp', 'pocketbase-cache', POCKETBASE_VERSION, 'pocketbase'),
+    }),
+    dataDir,
+    schema: applyIndexInventory(schema, inventory, {
+      replayedIndexes: Object.fromEntries(schema.map(({ name, indexes }) => [name, indexes])),
+    }),
+    migrationDir,
+    logsDir: workDir,
+  });
+  assert.equal(
+    getFileSha256(path.join(dataDir, 'pocketbase')),
+    getFileSha256(binary),
+    'the upgrade overwrote the baseline executable after it ran'
+  );
 });
 
 console.log(

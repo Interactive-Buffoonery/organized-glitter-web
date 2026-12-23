@@ -101,7 +101,7 @@ const ProjectEditDrawer = ({
       >
         <TitleEl className="text-lg font-semibold">Edit project</TitleEl>
         <DescriptionEl className="text-muted-foreground truncate text-sm">
-          {headerSubtitle ? `${titleText} · ${headerSubtitle}` : titleText}
+          {headerSubtitle ? `${titleText}, ${headerSubtitle}` : titleText}
         </DescriptionEl>
       </header>
 

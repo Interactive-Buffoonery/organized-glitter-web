@@ -160,7 +160,7 @@ const EditTagDialog = ({ tag, vocabulary = 'diamond', onCompactDelete }: EditTag
         onCloseAutoFocus={event => restoreRowActionFocus(event, compactTrigger.current)}
       >
         <DialogHeader>
-          <DialogTitle>Edit Tag</DialogTitle>
+          <DialogTitle>Edit tag</DialogTitle>
           <DialogDescription>Update the name and color of this tag.</DialogDescription>
         </DialogHeader>
 
@@ -186,7 +186,7 @@ const EditTagDialog = ({ tag, vocabulary = 'diamond', onCompactDelete }: EditTag
           <DialogFooter>
             <Button type="submit" disabled={updateTagMutation.isPending}>
               {updateTagMutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Update Tag
+              Update tag
             </Button>
           </DialogFooter>
         </form>

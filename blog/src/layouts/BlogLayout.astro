@@ -61,7 +61,7 @@ const year = new Date().getFullYear();
     <meta name="theme-color" content="#151533" media="(prefers-color-scheme: dark)" />
     <script is:inline set:html={initialAppearance}></script>
     <script is:inline src="/updates/theme.js"></script>
-    <title>{betaSite ? `Beta · ${pageTitle}` : pageTitle}</title>
+    <title>{betaSite ? `Beta: ${pageTitle}` : pageTitle}</title>
     <meta name="description" content={description} />
     {noIndex && <meta name="robots" content="noindex, follow" />}
     <link rel="canonical" href={canonicalUrl} />
@@ -91,7 +91,7 @@ const year = new Date().getFullYear();
         </a>
         <div class="header-actions">
           <a class="header-login" href="/login">Login</a>
-          <a class="header-start" href="/register">Get Started</a>
+          <a class="header-start" href="/register">Get started</a>
           <div class="theme-control">
             <button
               id="theme-toggle"

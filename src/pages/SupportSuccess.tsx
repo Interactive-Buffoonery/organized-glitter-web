@@ -57,12 +57,12 @@ const SupportSuccess: React.FC = () => {
               {contactEmail ? (
                 <>
                   {' '}
-                  Feel free to{' '}
+                  You can{' '}
                   <a
                     href={`mailto:${contactEmail}`}
                     className="text-link underline hover:decoration-2"
                   >
-                    reach out
+                    email me
                   </a>
                   .
                 </>

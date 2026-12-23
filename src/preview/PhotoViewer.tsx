@@ -2,6 +2,7 @@ import { useRef, useState, type TouchEvent } from 'react';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
+import './photo.css';
 import { feedback } from './mobile';
 
 export type Album = { urls: string[]; index: number };
@@ -80,7 +81,7 @@ export function PhotoViewer({
   }
   return (
     <DialogContent
-      className="preview-photo"
+      className="preview-photo translate-x-0 translate-y-0"
       showCloseButton={false}
       onTouchEnd={e => e.stopPropagation()}
     >

@@ -220,7 +220,9 @@ describe('NotesFeedPage', () => {
       '/coloring/book-1/pages/page-14'
     );
     expect(screen.getByText('Page 14')).toBeVisible();
-    for (const craft of screen.getAllByText(/^(Diamond painting|Coloring book)$/)) {
+    for (const craft of screen.getAllByText(/^(Diamond painting|Coloring book)$/, {
+      ignore: '[aria-hidden]',
+    })) {
       expect(craft).toHaveClass('sr-only');
     }
 

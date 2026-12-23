@@ -26,7 +26,7 @@ restore use their own structured inputs.
 
 ## Availability
 
-- Choose File comes first. Paste from Clipboard follows when the browser exposes
+- Choose file comes first. Paste from clipboard follows when the browser exposes
   clipboard reads. Only that action requests clipboard access. Cmd+V or Ctrl+V
   on the photo button or open menu also accepts image files provided by a paste
   event. Text fields and editors keep their normal paste behavior.

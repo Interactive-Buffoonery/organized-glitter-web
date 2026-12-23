@@ -14,6 +14,7 @@ export interface AddNoteData {
   date: string;
   content: MarkdownString;
   imageFile?: File;
+  submissionId?: string;
 }
 
 export type NoteTargetRef = Pick<NoteTarget, 'kind' | 'id'>;

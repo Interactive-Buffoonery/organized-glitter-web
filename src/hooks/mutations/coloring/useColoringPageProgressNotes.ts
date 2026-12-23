@@ -54,7 +54,12 @@ export const useAddColoringPageProgressNoteMutation = () => {
       noteData,
     }: {
       pageId: string;
-      noteData: { date: string; content: MarkdownString; imageFile?: File };
+      noteData: {
+        date: string;
+        content: MarkdownString;
+        imageFile?: File;
+        submissionId?: string;
+      };
     }) => {
       const convertedDate = (() => {
         if (!noteData.date) return '';
@@ -67,6 +72,7 @@ export const useAddColoringPageProgressNoteMutation = () => {
         content: noteData.content,
         date: convertedDate,
         imageFile: noteData.imageFile,
+        submissionId: noteData.submissionId,
       });
     },
     onSuccess: (_, { pageId, noteData }) => {

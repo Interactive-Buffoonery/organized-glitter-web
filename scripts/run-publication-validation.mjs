@@ -18,6 +18,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { checkPublicationFiles } from './check-publication-files.mjs';
@@ -58,10 +59,44 @@ const assertChecksum = (file, expected) => {
   }
 };
 
-const download = async ({ destination, url }) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new Error(`Gitleaks download failed with HTTP ${response.status}.`);
-  writeFileSync(destination, Buffer.from(await response.arrayBuffer()));
+const transientNetworkErrors = new Set([
+  'TimeoutError',
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_SOCKET',
+]);
+
+export function gitleaksRetryDelay(failure, attempt) {
+  if (attempt > 3) return null;
+  if (![408, 429, 500, 502, 503, 504].includes(failure) && !transientNetworkErrors.has(failure)) {
+    return null;
+  }
+  return 1000 * 2 ** (attempt - 1);
+}
+
+const download = async url => {
+  for (let attempt = 1; ; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      if (response.ok) return Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      const delay = gitleaksRetryDelay(error.cause?.code ?? error.name, attempt);
+      if (delay === null) throw error;
+      await sleep(delay);
+      continue;
+    }
+
+    await response.body?.cancel();
+    const delay = gitleaksRetryDelay(response.status, attempt);
+    if (delay === null) throw new Error(`Gitleaks download failed with HTTP ${response.status}.`);
+    await sleep(delay);
+  }
 };
 
 const commandResult = (command, args, options = {}) =>
@@ -91,7 +126,7 @@ const ensureVerifiedGitleaks = async () => {
   const archivePath = path.join(hostDir, release.archive);
   const binaryPath = path.join(hostDir, process.platform === 'win32' ? 'gitleaks.exe' : 'gitleaks');
   mkdirSync(hostDir, { recursive: true });
-  if (!existsSync(archivePath)) await download({ destination: archivePath, url: release.url });
+  if (!existsSync(archivePath)) writeFileSync(archivePath, await download(release.url));
   assertChecksum(archivePath, release.sha256);
 
   extractVerifiedGitleaks({ archivePath, binaryPath, hostDir });

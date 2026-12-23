@@ -215,7 +215,7 @@ export async function runPublicationValidation() {
       'Publication validation requires generated dist/index.html output. Run pnpm build first.'
     );
   }
-  checkPublicationFiles(rootDir);
+  await checkPublicationFiles(rootDir);
   const scanner = await ensureVerifiedGitleaks();
   const trackedTree = mkdtempSync(path.join(os.tmpdir(), 'organized-glitter-publication-'));
   const currentSourceTree = mkdtempSync(

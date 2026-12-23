@@ -772,6 +772,38 @@ test('keeps Add in place while the progress picker loads', async ({ page }) => {
   }
 });
 
+function progressFocusState(page: Page) {
+  return page.getByRole('dialog', { includeHidden: true }).evaluateAll(dialogs => {
+    const focus = document.activeElement;
+    const addButtons = Array.from(document.getElementsByTagName('button')).filter(
+      button => button.ariaLabel === 'Add new item'
+    );
+    const dialogKind = (dialog: Element) => {
+      const title = document.getElementById(
+        dialog.getAttribute('aria-labelledby') ?? ''
+      )?.textContent;
+      if (title?.startsWith('Add progress note to')) return 'editor';
+      if (title === 'In-progress pages and projects') return 'picker';
+      return 'other';
+    };
+    return {
+      focus: focus?.getAttribute('role') ?? focus?.localName,
+      dialogs: dialogs.map(dialog => ({
+        kind: dialogKind(dialog),
+        state: dialog.getAttribute('data-state'),
+        containsFocus: dialog.contains(focus),
+        ariaHidden: !!dialog.closest('[aria-hidden="true"]'),
+      })),
+      addButtons: addButtons.map(button => ({
+        focused: button === focus,
+        visible: button.checkVisibility({ visibilityProperty: true }),
+        ariaHidden: !!button.closest('[aria-hidden="true"]'),
+        inert: !!button.closest('[inert]'),
+      })),
+    };
+  });
+}
+
 test('opens the progress picker from desktop Overview and identifies the book before the page', async ({
   page,
 }) => {
@@ -789,8 +821,14 @@ test('opens the progress picker from desktop Overview and identifies the book be
       await target.click();
       await expect(page.getByRole('dialog', { name: /Add progress note to/ })).toBeVisible();
     }
+    const previousErrors = test.info().errors.length;
     await page.keyboard.press('Escape');
+    const afterEscape = await progressFocusState(page);
     await expect.soft(add, `Focus after closing the ${step}`).toBeFocused();
+    if (test.info().errors.length > previousErrors) {
+      const atFailure = await progressFocusState(page);
+      console.warn(`Focus after closing the ${step}`, JSON.stringify({ afterEscape, atFailure }));
+    }
   }
 });
 

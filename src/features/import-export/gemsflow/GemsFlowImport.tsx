@@ -34,6 +34,8 @@ import { importGemsFlow, retryGemsFlowPhotos, undoGemsFlow } from './import';
 import type { GemsFlowImportPlan, GemsFlowLibraryKit } from './match';
 
 type Review = { file: File; data: GemsFlowExport; library: GemsFlowLibraryKit[] };
+const BUSY = 'You already have another import running.';
+const TRY_LATER = ` ${BUSY} When it finishes, try again.`;
 type Props = { accountId: string; disabled: boolean; onBusy: (busy: boolean) => void };
 
 export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
@@ -117,13 +119,15 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         }
         const data = parsed.export;
         if (batch) {
-          const { uploaded, pending } = await retryGemsFlowPhotos(
+          const { uploaded, pending, busy } = await retryGemsFlowPhotos(
             service,
             batch,
             file,
             data.photos
           );
-          setResult(`Photos added: ${uploaded}. Still pending: ${pending}.`);
+          setResult(
+            `Photos added: ${uploaded}. Still pending: ${pending}.` + (busy ? TRY_LATER : '')
+          );
           captureImportExportEvent(AnalyticsEvent.GEMSFLOW_RETRIED, {
             source: 'gemsflow',
             imported_photos: uploaded,
@@ -176,6 +180,11 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         const r = await importGemsFlow(service, plan, review.file, (n, total) =>
           setProgress(`Importing… ${n} of ${total}`)
         );
+        const nextSteps =
+          r.busy &&
+          [r.notImported && 'select the ZIP again', r.pending && 'choose Retry photos']
+            .filter(Boolean)
+            .join(' and ');
         setResult(
           [
             plan.create.length + plan.fill.length > 0 &&
@@ -187,10 +196,14 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             r.already_imported && `Already imported: ${r.already_imported}.`,
             r.failed &&
               `Kits that couldn’t be imported: ${r.failed}. Select the ZIP again to review them.`,
+            r.busy && BUSY,
+            r.notImported && `Not imported yet: ${r.notImported}.`,
+            nextSteps && `When it finishes, ${nextSteps}.`,
           ]
             .filter(Boolean)
             .join(' ')
         );
+        const errors = r.failed + r.pending + r.listFailed + r.notImported;
         captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {
           source: 'gemsflow',
           duration_ms: getDurationMs(startedAt),
@@ -198,14 +211,14 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           status: getImportExportStatus({
             success: true,
             records: r.created + r.filled + r.stock + r.colors,
-            errors: r.failed + r.pending + r.listFailed,
+            errors,
           }),
           created_library_items: r.created,
           spare_drills: r.stock,
           custom_colors: r.colors,
           existing_records: r.filled,
           skipped: r.already_imported,
-          errors: r.failed + r.pending + r.listFailed,
+          errors,
           imported_photos: r.uploaded,
         });
       },
@@ -220,7 +233,8 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
         const r = await undoGemsFlow(service, batch);
         setResult(
           `${r.removed} removed, ${r.restored} restored, ${r.kept} kept.` +
-            (r.failed ? ` Couldn’t undo changes to ${r.failed} items.` : '')
+            (r.failed ? ` Couldn’t undo changes to ${r.failed} items.` : '') +
+            (r.busy ? TRY_LATER : '')
         );
         captureImportExportEvent(AnalyticsEvent.GEMSFLOW_UNDONE, {
           source: 'gemsflow',

@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
@@ -24,7 +24,36 @@ const binary = await installPocketBase({
 const reject = (promise, status) =>
   assert.rejects(promise, error => error.status === status, `expected ${status}`);
 
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+/** An import can be asked to wait after a big one. Bounded, so a stuck account still fails. */
+const patiently = async request => {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await request();
+    } catch (error) {
+      if (error.status !== 409 || tries === 100) throw error;
+      await pause(100);
+    }
+  }
+};
+
 cpSync(path.join(root, 'pb_hooks'), hooksDir, { recursive: true });
+// Holds the single database writer, so a real import stays in progress until released.
+writeFileSync(
+  path.join(hooksDir, 'test_writer.pb.js'),
+  `routerAdd('POST', '/test/writer/{step}', e => {
+    const store = e.app.store();
+    const step = e.request.pathValue('step');
+    if (step === 'release') store.set('test_writer', false);
+    if (step === 'hold')
+      e.app.runInTransaction(() => {
+        store.set('test_writer', true);
+        for (let i = 0; i < 500 && store.get('test_writer'); i++) sleep(20);
+        store.set('test_writer', false);
+      });
+    return e.json(200, { held: !!store.get('test_writer') });
+  });`
+);
 const socket = net.createServer();
 await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
 const port = socket.address().port;
@@ -243,10 +272,10 @@ try {
       ),
       'kit.png'
     );
-    return who.client.send('/api/gemsflow/photo', { method: 'POST', body: form });
+    return patiently(() => who.client.send('/api/gemsflow/photo', { method: 'POST', body: form }));
   };
   const source = 'kit-' + 'b'.repeat(64);
-  const send = (who, action, data) =>
+  const sendOnce = (who, action, data) =>
     who.client.send('/api/gemsflow/' + action, {
       method: 'POST',
       body: {
@@ -259,6 +288,7 @@ try {
         }),
       },
     });
+  const send = (...request) => patiently(() => sendOnce(...request));
   const payload = {
     fields: {
       title: 'Evening glow',
@@ -337,6 +367,117 @@ try {
   const invalid = { ...payload, source: 'kit-' + 'f'.repeat(64), timeEntries: [{ minutes: -1 }] };
   await reject(send(owner, 'apply', invalid), 400);
   assert.equal((await receipts.getFullList()).length, 1);
+  // Filling a kit that already has sessions, colors and tags adds no copies.
+  const refill = { ...payload, source: 'kit-' + '0'.repeat(64), project: preserved.project };
+  assert.equal((await send(owner, 'apply', refill)).outcome, 'filled');
+  for (const key of ['kit_colors', 'time_entries', 'project_tags'])
+    assert.equal(
+      (
+        await owner.client
+          .collection(key)
+          .getFullList({ filter: 'project = "' + preserved.project + '"' })
+      ).length,
+      1
+    );
+  assert.equal((await send(owner, 'undo', { source: refill.source })).outcome, 'restored');
+
+  // Kit limits. The largest allowed kit imports; one more of anything does not.
+  const collector = await account('kit-limits');
+  const many = (count, make) => Array.from({ length: count }, (_, i) => make(i));
+  const largest = {
+    source: 'kit-' + '1'.repeat(64),
+    fields: {
+      title: 'Big kit',
+      status: 'stash',
+      tags: [...many(99, i => 'Tag ' + i), 'Caf\u00e9'],
+    },
+    kitColors: many(1000, i => ({ code: String(i) })),
+    timeEntries: many(1000, () => ({ minutes: 1 })),
+    pending: many(100, i => 'note-' + String(i).padStart(64, '0')),
+  };
+  const tooLarge = {
+    kitColors: [...largest.kitColors, { code: 'extra' }],
+    timeEntries: [...largest.timeEntries, { minutes: 1 }],
+    pending: [...largest.pending, 'note-' + 'f'.repeat(64)],
+    fields: { ...largest.fields, tags: [...largest.fields.tags, 'Extra'] },
+  };
+  for (const [key, value] of Object.entries(tooLarge))
+    await reject(
+      send(collector, 'apply', { ...payload, source: 'kit-' + '2'.repeat(64), [key]: value }),
+      400
+    );
+  const imports = collector.client.collection('gemsflow_import_items');
+  assert.equal((await imports.getFullList()).length, 0);
+  const big = await send(collector, 'apply', largest);
+  assert.equal(big.outcome, 'created');
+  // A big kit pauses its own account and nobody else.
+  await reject(sendOnce(collector, 'apply', { ...payload, source: 'kit-' + '3'.repeat(64) }), 409);
+  const bystander = await account('kit-bystander');
+  assert.equal((await sendOnce(bystander, 'apply', payload)).outcome, 'created');
+  // The pause counts colors, sessions, photos and tags together: none after 300, one after 301.
+  const steady = await account('kit-pause');
+  const mixed = {
+    fields: { ...largest.fields, tags: largest.fields.tags.slice(0, 75) },
+    kitColors: largest.kitColors.slice(0, 75),
+    timeEntries: largest.timeEntries.slice(0, 75),
+    pending: largest.pending.slice(0, 75),
+  };
+  const oneMore = { ...mixed, timeEntries: largest.timeEntries.slice(0, 76) };
+  for (const kit of [
+    { ...mixed, source: 'kit-' + '1'.repeat(64) },
+    { ...oneMore, source: 'kit-' + '2'.repeat(64) },
+  ])
+    assert.equal((await sendOnce(steady, 'apply', kit)).outcome, 'created');
+  await reject(sendOnce(steady, 'apply', { ...payload, source: 'kit-' + '3'.repeat(64) }), 409);
+  // Kits imported before the limits existed are still recognized.
+  assert.equal(
+    (await send(collector, 'apply', { ...largest, ...tooLarge })).outcome,
+    'already_imported'
+  );
+  // Saved receipts keep this fingerprint. If its text changes, their photos and Undo stop working.
+  const related = [];
+  for (const name of [
+    'project_tags',
+    'progress_notes',
+    'time_entries',
+    'kit_colors',
+    'randomizer_spins',
+  ]) {
+    const found = await admin
+      .collection(name)
+      .getFullList({ filter: 'project = "' + big.project + '"', sort: 'id' });
+    related.push(found.map(row => [row.id, row.updated]));
+  }
+  const { revision, updated } = await admin.collection('projects').getOne(big.project);
+  const { state } = await admin
+    .collection('gemsflow_import_items')
+    .getFirstListItem('project = "' + big.project + '"');
+  assert.equal(
+    JSON.parse(state).fingerprint,
+    createHash('sha256')
+      .update(JSON.stringify([revision, updated, related]))
+      .digest('hex')
+  );
+  const tagRows = await collector.client.collection('tags').getFullList();
+  assert.equal(tagRows.length, 100);
+  const { id: spaced } = tagRows.find(tag => tag.name === 'Tag 5');
+  await collector.client.collection('tags').update(spaced, { name: ' Tag 5 ' });
+  assert.equal(
+    (
+      await send(collector, 'apply', {
+        ...payload,
+        source: 'kit-' + '4'.repeat(64),
+        fields: { ...payload.fields, tags: [' tag 5 ', 'CAFE\u0301', 'New', 'new'] },
+      })
+    ).outcome,
+    'created'
+  );
+  assert.equal((await collector.client.collection('tags').getFullList()).length, 101);
+  // Undo follows the same rule, counting the rows it removes: none after a small kit, one after a big one.
+  for (const source of ['kit-' + '4'.repeat(64), largest.source])
+    assert.equal((await sendOnce(collector, 'undo', { source })).outcome, 'removed');
+  await reject(sendOnce(collector, 'apply', { ...payload, source: 'kit-' + '5'.repeat(64) }), 409);
+  console.log('Kit limits, earlier imports, tag reuse and the pause passed.');
 
   // Another session undoes the batch after retry reads history but before upload.
   const { window } = new JSDOM();
@@ -386,7 +527,127 @@ try {
       [photo]
     );
     assert.equal(undoOutcome, 'removed');
-    assert.deepEqual(result, { uploaded: 0, pending: 0 });
+    assert.deepEqual(result, { uploaded: 0, pending: 0, busy: false });
+
+    // One import request per account. Other accounts wait only for the database.
+    const { importGemsFlow, undoGemsFlow } = await vite.ssrLoadModule(
+      '/src/features/import-export/gemsflow/import.ts'
+    );
+    const busy = await account('busy-importer');
+    const neighbor = await account('busy-neighbor');
+    const kitFrom = digit => ({ ...payload, source: 'kit-' + digit.repeat(64) });
+    await send(busy, 'apply', kitFrom('1'));
+    const writer = step => admin.send('/test/writer/' + step, { method: 'POST' });
+    // Two requests at once: one is told to wait, the other stays in progress until release.
+    const occupy = async who => {
+      const held = writer('hold');
+      held.catch(() => {});
+      for (let i = 0; !(await writer('check')).held; i++) {
+        assert.ok(i < 250, 'the writer was never held');
+        await pause(20);
+      }
+      const pair = ['2', '3'].map(digit =>
+        sendOnce(who, 'apply', kitFrom(digit)).then(
+          () => 200,
+          error => error.status
+        )
+      );
+      assert.equal(await Promise.race(pair), 409, 'a second request is answered right away');
+      return async () => {
+        await writer('release');
+        await held;
+        assert.deepEqual((await Promise.all(pair)).sort(), [200, 409]);
+      };
+    };
+    const release = await occupy(busy);
+    const beside = sendOnce(neighbor, 'apply', kitFrom('2'));
+    // Awaited below. If a check fails first, report that check and not the shutdown.
+    beside.catch(() => {});
+
+    // Out of patience: the rest of the import stops and is not counted as failed.
+    const impatient = gemsFlowService(busy.client, busy.id, 0);
+    const kits = ['4', '5'].map(digit => ({
+      ...payload.fields,
+      itemId: 'kit-' + digit.repeat(64),
+    }));
+    const lists = ['4', '5'].map(digit => ({
+      itemId: 'custom-color-' + digit.repeat(64),
+      code: 'R' + digit,
+      name: 'Rose',
+      hex: '#CC0011',
+    }));
+    for (const plan of [{ create: kits }, { create: [], lists }]) {
+      const stopped = await importGemsFlow(
+        impatient,
+        { fill: [], related: new Map(), ...plan },
+        new window.Blob([bytes])
+      );
+      assert.deepEqual(
+        [stopped.busy, stopped.failed, stopped.listFailed, stopped.notImported],
+        [true, 0, 0, 2]
+      );
+    }
+    const undoing = await undoGemsFlow(impatient, batch);
+    assert.deepEqual([undoing.busy, undoing.failed], [true, 0]);
+
+    const toldToWait = new Promise(resolve => {
+      busy.client.afterSend = (response, data) => {
+        if (response.status === 409) resolve();
+        return data;
+      };
+    });
+    const retried = gemsFlowService(busy.client, busy.id).apply({
+      ...kitFrom('6'),
+      batch,
+      digest: '0'.repeat(64),
+      pending: [],
+    });
+    await Promise.race([
+      toldToWait,
+      retried.then(() => assert.fail('the import did not wait')),
+      pause(5000).then(() => assert.fail('the import was never told to wait')),
+    ]);
+    await release();
+    assert.equal(await retried, 'created');
+    assert.equal((await beside).outcome, 'created');
+    // A failed import frees its account.
+    await reject(send(busy, 'apply', { ...invalid, source: 'kit-' + '7'.repeat(64) }), 400);
+    assert.equal((await send(busy, 'apply', kitFrom('8'))).outcome, 'created');
+
+    // A kit saves, then its photo is told to wait. The photo stays ready for Retry photos.
+    const late = await account('late-photo');
+    const hurried = gemsFlowService(late.client, late.id, 0);
+    const latePhoto = { ...photo, kitItemId: 'kit-' + '9'.repeat(64) };
+    let releaseLate;
+    late.client.beforeSend = async (url, options) => {
+      if (url.endsWith('/api/gemsflow/photo') && !releaseLate) releaseLate = await occupy(late);
+      return { url, options };
+    };
+    const partial = await importGemsFlow(
+      hurried,
+      {
+        create: [{ ...payload.fields, itemId: latePhoto.kitItemId }],
+        fill: [],
+        related: new Map([
+          [latePhoto.kitItemId, { photos: [latePhoto], timeEntries: [], kitColors: [] }],
+        ]),
+      },
+      new window.Blob([bytes])
+    );
+    assert.deepEqual(
+      [partial.created, partial.busy, partial.notImported, partial.pending],
+      [1, true, 0, 1]
+    );
+    const retry = service =>
+      retryGemsFlowPhotos(service, partial.batch, new window.Blob([bytes]), [latePhoto]);
+    assert.deepEqual(await retry(hurried), { uploaded: 0, pending: 1, busy: true });
+    await releaseLate();
+    assert.deepEqual(await retry(gemsFlowService(late.client, late.id)), {
+      uploaded: 1,
+      pending: 0,
+      busy: false,
+    });
+    console.log('One import per account, waiting, giving up and release passed.');
   } finally {
     owner.client.beforeSend = null;
     globalThis.FileReader = previousReader;

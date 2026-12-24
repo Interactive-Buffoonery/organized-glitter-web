@@ -132,7 +132,7 @@
     "pb:test:server-failures": "node scripts/test-server-failure-reporting-pocketbase.mjs"
   },
   "dependencies": {
-    "@dnd-kit/helpers": "0.5.3",
+    "@dnd-kit/helpers": "0.5.4",
     "@dnd-kit/react": "0.5.3",
     "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/karla": "^5.3.1",

@@ -34,7 +34,8 @@ import { importGemsFlow, retryGemsFlowPhotos, undoGemsFlow } from './import';
 import type { GemsFlowImportPlan, GemsFlowLibraryKit } from './match';
 
 type Review = { file: File; data: GemsFlowExport; library: GemsFlowLibraryKit[] };
-const TRY_LATER = ' Another import is running. When it finishes, try again.';
+const BUSY = 'You already have another import running.';
+const TRY_LATER = ` ${BUSY} When it finishes, try again.`;
 type Props = { accountId: string; disabled: boolean; onBusy: (busy: boolean) => void };
 
 export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
@@ -195,7 +196,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             r.already_imported && `Already imported: ${r.already_imported}.`,
             r.failed &&
               `Kits that couldn’t be imported: ${r.failed}. Select the ZIP again to review them.`,
-            r.busy && 'Another import is running, so this one stopped early.',
+            r.busy && BUSY,
             r.notImported && `Not imported yet: ${r.notImported}.`,
             nextSteps && `When it finishes, ${nextSteps}.`,
           ]

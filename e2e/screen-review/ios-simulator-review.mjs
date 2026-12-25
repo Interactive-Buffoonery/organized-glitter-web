@@ -3,6 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const DEFAULT_DEVICE = 'iPhone 17';
 const DEFAULT_BASE_URL = 'http://localhost:3000';
@@ -245,8 +246,9 @@ const main = async () => {
   }
 };
 
-if (import.meta.main)
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   main().catch(error => {
     console.error(error.message);
     process.exit(1);
   });
+}

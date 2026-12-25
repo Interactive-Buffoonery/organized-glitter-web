@@ -1,6 +1,6 @@
-import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
 import { within } from '@testing-library/react';
+import './mockMainLayout';
 import { vi } from 'vitest';
 import {
   beforeEach,

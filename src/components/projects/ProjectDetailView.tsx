@@ -248,7 +248,7 @@ const ProjectDetailView = ({
   }
 
   const note = (
-    <section className="group/notes min-w-0">
+    <section className="min-w-0">
       <SectionHeading className="mb-3 pr-14">Notes about this kit</SectionHeading>
       <ProjectNotes
         notes={project.generalNotes || ''}
@@ -256,7 +256,6 @@ const ProjectDetailView = ({
         accountId={user?.id}
         onSave={onUpdateNotes}
         readOnly={isSubmitting}
-        variant="pinned"
         placeholder="Add a note about this kit…"
       />
     </section>

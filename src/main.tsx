@@ -22,12 +22,8 @@ import { StrictMode, lazy, Suspense, type ComponentType } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
 import { initializeUser } from './utils/auth/userInitialization';
-import {
-  handleFatalError,
-  markAppMounted,
-  setupGlobalErrorHandlers,
-} from './utils/error/fatalErrorHandler';
-import { markAppMounted as markExceptionContextMounted } from './utils/error/exceptionContext';
+import { handleFatalError, setupGlobalErrorHandlers } from './utils/error/fatalErrorHandler';
+import { markAppMounted } from './utils/error/exceptionContext';
 import { logger } from './utils/logger';
 import { initializePerformanceMonitoring } from './utils/perf/performanceMonitoring';
 import { initializeChunkLoadingRetry } from './utils/perf/chunkLoadingRetry';
@@ -45,7 +41,7 @@ if (__APP_TEST_ENV__ === 'test') {
   });
 }
 
-// Flip the mounted flags once the app reports itself live. `app-loaded` can
+// Flip the mounted flag once the app reports itself live. `app-loaded` can
 // also dismiss only the splash, so the root marker is the precise "real
 // content is ready" signal. Until then uncaught errors are still treated as
 // startup failures and remain fatal-UI-eligible.
@@ -54,7 +50,6 @@ const markAppLive = (): void => {
   if (root?.getAttribute('data-app-ready') !== 'true') return;
 
   markAppMounted();
-  markExceptionContextMounted();
   window.removeEventListener('app-loaded', markAppLive);
 };
 

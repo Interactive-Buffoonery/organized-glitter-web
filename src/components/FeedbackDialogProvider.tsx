@@ -55,17 +55,10 @@ function FeedbackDialogProvider() {
     <ProtectedLazyRoute suspense="bare" errorBoundary="Feedback">
       <FeedbackDialog
         key={user?.id ?? 'signed-out'}
+        {...options}
         isOpen={canOpen}
         accountId={user?.id}
         onOpenChange={handleOpenChange}
-        title={options.title}
-        subtitle={options.subtitle}
-        eventId={options.eventId}
-        name={options.name}
-        email={options.email}
-        submitButtonText={options.submitButtonText}
-        successMessage={options.successMessage}
-        currentPage={options.currentPage}
       />
     </ProtectedLazyRoute>
   );

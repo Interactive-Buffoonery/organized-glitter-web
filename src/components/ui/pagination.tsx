@@ -41,19 +41,8 @@ const PaginationLink = ({ className, isActive, size = 'icon', ...props }: Pagina
 
   // A real href stays an anchor even when an SPA click handler is present, so
   // modified clicks, copy-link, and open-in-new-tab keep native behavior.
-  if ('href' in interactiveProps && interactiveProps.href) {
-    return (
-      <a
-        aria-current={isActive ? 'page' : undefined}
-        className={commonClassName}
-        {...(interactiveProps as React.ComponentProps<'a'>)}
-      >
-        {children}
-      </a>
-    );
-  }
-
-  if ('onClick' in interactiveProps && interactiveProps.onClick) {
+  const href = 'href' in interactiveProps && interactiveProps.href;
+  if (!href && 'onClick' in interactiveProps && interactiveProps.onClick) {
     const { href: _href, ...buttonProps } = interactiveProps as React.ComponentProps<'button'> & {
       href?: string;
     };
@@ -69,7 +58,6 @@ const PaginationLink = ({ className, isActive, size = 'icon', ...props }: Pagina
     );
   }
 
-  // Otherwise render as an anchor for callers that provide an empty href.
   return (
     <a
       aria-current={isActive ? 'page' : undefined}

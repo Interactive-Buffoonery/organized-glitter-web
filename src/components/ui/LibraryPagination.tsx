@@ -91,6 +91,20 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
 
     const renderPageNumbers = useMemo(() => {
       const pages = [];
+      const renderPageLink = (pageNumber: number) => (
+        <PaginationItem key={pageNumber}>
+          <PaginationLink
+            {...getPageNavigationProps(pageNumber)}
+            isActive={currentPage === pageNumber}
+            className={cn(
+              'pointer-coarse:min-w-11',
+              controlsDisabled ? 'pointer-events-none opacity-50' : 'cursor-pointer'
+            )}
+          >
+            {pageNumber}
+          </PaginationLink>
+        </PaginationItem>
+      );
       // Reduce visible pages on mobile for better fit
       const maxVisiblePages = isMobile ? 3 : 5;
 
@@ -102,20 +116,7 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       }
 
       if (startPage > 1) {
-        pages.push(
-          <PaginationItem key={1}>
-            <PaginationLink
-              {...getPageNavigationProps(1)}
-              isActive={currentPage === 1}
-              className={cn(
-                'pointer-coarse:min-w-11',
-                controlsDisabled ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-              )}
-            >
-              1
-            </PaginationLink>
-          </PaginationItem>
-        );
+        pages.push(renderPageLink(1));
         if (startPage > 2) {
           pages.push(
             <PaginationItem key="ellipsis-start">
@@ -126,20 +127,7 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       }
 
       for (let pageNumber = startPage; pageNumber <= endPage; pageNumber++) {
-        pages.push(
-          <PaginationItem key={pageNumber}>
-            <PaginationLink
-              {...getPageNavigationProps(pageNumber)}
-              isActive={currentPage === pageNumber}
-              className={cn(
-                'pointer-coarse:min-w-11',
-                controlsDisabled ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-              )}
-            >
-              {pageNumber}
-            </PaginationLink>
-          </PaginationItem>
-        );
+        pages.push(renderPageLink(pageNumber));
       }
 
       if (endPage < totalPages) {
@@ -150,20 +138,7 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
             </PaginationItem>
           );
         }
-        pages.push(
-          <PaginationItem key={totalPages}>
-            <PaginationLink
-              {...getPageNavigationProps(totalPages)}
-              isActive={currentPage === totalPages}
-              className={cn(
-                'pointer-coarse:min-w-11',
-                controlsDisabled ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-              )}
-            >
-              {totalPages}
-            </PaginationLink>
-          </PaginationItem>
-        );
+        pages.push(renderPageLink(totalPages));
       }
 
       return pages;

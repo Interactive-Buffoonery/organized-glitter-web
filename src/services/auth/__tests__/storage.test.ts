@@ -18,18 +18,62 @@ vi.mock('@/lib/pocketbase', () => ({
 
 vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
+const createStorageMock = () => {
+  const storageMock: Storage = {
+    get length() {
+      return Object.keys(storageMock).filter(key => typeof storageMock[key] === 'string').length;
+    },
+    clear: vi.fn(() => {
+      Object.keys(storageMock).forEach(key => {
+        if (typeof storageMock[key] === 'string') {
+          delete storageMock[key];
+        }
+      });
+    }),
+    getItem: vi.fn((key: string) => {
+      return typeof storageMock[key] === 'string' ? storageMock[key] : null;
+    }),
+    key: vi.fn((index: number) => {
+      return (
+        Object.keys(storageMock).filter(key => typeof storageMock[key] === 'string')[index] ?? null
+      );
+    }),
+    removeItem: vi.fn((key: string) => {
+      delete storageMock[key];
+    }),
+    setItem: vi.fn((key: string, value: string) => {
+      storageMock[key] = String(value);
+    }),
+  };
+
+  return storageMock;
+};
+
 describe('auth storage cleanup', () => {
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(window, 'localStorage');
+  const originalSessionStorage = Object.getOwnPropertyDescriptor(window, 'sessionStorage');
+
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
-    sessionStorage.clear();
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: createStorageMock(),
+    });
+    Object.defineProperty(window, 'sessionStorage', {
+      configurable: true,
+      value: createStorageMock(),
+    });
     delete (window as Window & { clearOrganizedGlitterAuth?: () => void })
       .clearOrganizedGlitterAuth;
   });
 
   afterEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+    if (originalLocalStorage) {
+      Object.defineProperty(window, 'localStorage', originalLocalStorage);
+    }
+    if (originalSessionStorage) {
+      Object.defineProperty(window, 'sessionStorage', originalSessionStorage);
+    }
   });
 
   it('clears PocketBase auth and known browser auth keys', async () => {

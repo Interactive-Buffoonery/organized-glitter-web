@@ -372,20 +372,6 @@ export const useImageUpload = (
         else if (uploadContext === 'project-image') {
           logger.log('[useImageUpload] Project image selected, checking if compression needed');
 
-          // Set initial state with the original file
-          const preview = URL.createObjectURL(file);
-          replacePreviewUrl(preview);
-          setState(prev => ({
-            ...prev,
-            file,
-            preview,
-            processedFile,
-            error: null,
-            isReplacement: true,
-            isCompressing: false,
-            compressionProgress: null,
-          }));
-
           // Compress in background if needed (> 5MB)
           if (file.size > 5 * 1024 * 1024) {
             logger.log('[useImageUpload] File size over 5MB, compressing...');
@@ -403,11 +389,6 @@ export const useImageUpload = (
                       lastModified: compressedFile.lastModified,
                     })
                   : compressedFile;
-
-              setState(prev => ({
-                ...prev,
-                processedFile: finalFile,
-              }));
 
               returnFile = finalFile;
             } catch (compressionError) {
@@ -427,6 +408,7 @@ export const useImageUpload = (
                 title: 'Image compression failed',
                 description: 'Unable to optimize image. Please try a smaller file.',
               });
+              scheduleInputReset(input);
 
               return null;
             }
@@ -434,6 +416,19 @@ export const useImageUpload = (
             logger.log('[useImageUpload] File size under 5MB, no compression needed');
             returnFile = processedFile;
           }
+
+          const preview = URL.createObjectURL(file);
+          replacePreviewUrl(preview);
+          setState(prev => ({
+            ...prev,
+            file,
+            preview,
+            processedFile: returnFile,
+            error: null,
+            isReplacement: true,
+            isCompressing: false,
+            compressionProgress: null,
+          }));
         } else {
           // For non-project images, use existing logic
           const preview = URL.createObjectURL(file);

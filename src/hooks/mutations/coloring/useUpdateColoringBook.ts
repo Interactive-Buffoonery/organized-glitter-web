@@ -57,8 +57,8 @@ export function useUpdateColoringBook(
         ]);
       }
     },
-    onError: (_error, { bookId }) => {
-      refreshFailedColoringBookUpdate(queryClient, bookId);
+    onError: () => {
+      refreshFailedColoringBookUpdate(queryClient);
     },
     onSettled: (data, error, variables, context) => {
       if (!data || error) return;

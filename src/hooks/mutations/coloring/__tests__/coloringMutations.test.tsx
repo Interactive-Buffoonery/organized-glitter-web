@@ -167,6 +167,8 @@ describe('coloring mutation hooks', () => {
   it('refetches books and pages when a batched coloring book update fails', async () => {
     const client = makeClient();
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+    const detailKey = queryKeys.coloring.books.detail(book.id);
+    client.setQueryData(detailKey, book);
     coloringMock.updateBookWithTags.mockRejectedValue(new Error('Reduction interrupted'));
     const { result } = renderHook(() => useUpdateColoringBook(), { wrapper: makeWrapper(client) });
 
@@ -179,10 +181,8 @@ describe('coloring mutation hooks', () => {
       ).rejects.toThrow('Reduction interrupted');
     });
 
+    expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
-    expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: queryKeys.coloring.books.detail(book.id),
-    });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.pages.all });
   });
 

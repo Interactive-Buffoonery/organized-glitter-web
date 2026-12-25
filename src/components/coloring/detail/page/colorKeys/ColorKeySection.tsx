@@ -315,7 +315,12 @@ function ColorKeyEditor({
           kind: 'entry',
           request: {
             ...request,
-            place: symbol => asked === saveOpenEntry.current && request.place(symbol),
+            place: symbol =>
+              asked === saveOpenEntry.current &&
+              (!liveEntry.row ||
+                latestRows.current.find(row => row.id === liveEntry.row?.id)?.symbol ===
+                  liveEntry.symbol) &&
+              request.place(symbol),
           },
         });
       }}

@@ -34,13 +34,11 @@ const avatarConfigCache = new Map<string, AvatarConfig>();
 
 export function createAvatarConfig(profile: {
   avatar_url?: string | null;
-  avatar_type?: string | null;
   email?: string | null;
   username?: string | null;
 }): AvatarConfig {
   const cacheKey = JSON.stringify({
     url: profile.avatar_url,
-    type: profile.avatar_type,
     email: profile.email,
     username: profile.username,
   });

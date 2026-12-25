@@ -2,12 +2,9 @@ import { createImageCompressor } from './imageCompression';
 import type { CompressionConfig } from './imageCompression';
 
 export const SHARED_IMAGE_COMPRESSION_CONFIG: CompressionConfig = {
-  maxSizeMB: 5.0,
   maxWidthOrHeight: 2048,
-  initialQuality: 0.98,
   targetSize: 5 * 1024 * 1024,
   maxUploadSize: 50 * 1024 * 1024,
-  warningSize: 25 * 1024 * 1024,
   label: 'sharedImageCompression',
   getAdaptiveOptions: file => {
     const fileSizeMB = file.size / (1024 * 1024);

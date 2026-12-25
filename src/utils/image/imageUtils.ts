@@ -1,9 +1,5 @@
 import { logger } from '@/utils/logger';
-import {
-  IMAGE_MIME_TYPES,
-  inferImageMimeFromExtension,
-  isSupportedImageMime,
-} from '@/utils/image/imagePolicy';
+import { IMAGE_MIME_TYPES, isSupportedImageMime } from '@/utils/image/imagePolicy';
 
 export async function loadCoverForCrop(url: string): Promise<File> {
   if (!url) throw new Error('Cover unavailable');
@@ -38,29 +34,10 @@ export interface CroppedImageFileOptions {
   quality?: number;
 }
 
-export interface ContainedImageFileOptions extends CroppedImageFileOptions {
-  background?: 'blur' | 'solid';
-  backgroundColor?: string;
-}
-
 // Mirrors the image field allowlists used by PocketBase. PB sniffs the byte
 // stream and rejects uploads whose MIME type is not in this list, so anything
 // we send should normalize to one of these.
 export const POCKETBASE_IMAGE_MIME_TYPES = IMAGE_MIME_TYPES;
-
-/**
- * Infer a PocketBase-compatible MIME type from a filename's extension. Used
- * when the browser hands us a File with an empty or non-standard `type` field
- * (common with iOS/HEIC files shared via cloud sync), so the multipart request
- * carries a recognisable Content-Type rather than `application/octet-stream`.
- */
-export function inferMimeFromExtension(name: string): string | null {
-  return inferImageMimeFromExtension(name);
-}
-
-export function isPocketBaseImageMime(type: string | undefined | null): boolean {
-  return isSupportedImageMime(type);
-}
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 const DEFAULT_QUALITY = 0.9;
@@ -113,7 +90,7 @@ function loadImage(imageSrc: string): Promise<HTMLImageElement> {
 
 export async function createContainedImageFile(
   imageSrc: string,
-  options: ContainedImageFileOptions
+  options: CroppedImageFileOptions
 ): Promise<File> {
   if (!imageSrc || typeof imageSrc !== 'string') {
     throw new Error('Invalid image source');
@@ -136,24 +113,18 @@ export async function createContainedImageFile(
   canvas.width = options.width;
   canvas.height = options.height;
 
-  const background = options.background ?? 'blur';
-  if (background === 'solid') {
-    ctx.fillStyle = options.backgroundColor ?? '#f3f4f6';
-    ctx.fillRect(0, 0, options.width, options.height);
-  } else {
-    const coverScale = Math.max(options.width / img.width, options.height / img.height);
-    const coverWidth = img.width * coverScale;
-    const coverHeight = img.height * coverScale;
-    const coverX = (options.width - coverWidth) / 2;
-    const coverY = (options.height - coverHeight) / 2;
+  const coverScale = Math.max(options.width / img.width, options.height / img.height);
+  const coverWidth = img.width * coverScale;
+  const coverHeight = img.height * coverScale;
+  const coverX = (options.width - coverWidth) / 2;
+  const coverY = (options.height - coverHeight) / 2;
 
-    ctx.save();
-    ctx.filter = 'blur(28px)';
-    ctx.drawImage(img, coverX, coverY, coverWidth, coverHeight);
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.fillRect(0, 0, options.width, options.height);
-  }
+  ctx.save();
+  ctx.filter = 'blur(28px)';
+  ctx.drawImage(img, coverX, coverY, coverWidth, coverHeight);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.fillRect(0, 0, options.width, options.height);
 
   const containScale = Math.min(options.width / img.width, options.height / img.height);
   const containWidth = img.width * containScale;

@@ -42,7 +42,6 @@ export interface BulkPhotoImportAdapter {
 export interface ImportBulkPhotosOptions {
   concurrency?: number;
   adapter?: BulkPhotoImportAdapter;
-  now?: Date;
 }
 
 function lastModifiedDate(file: File): string {

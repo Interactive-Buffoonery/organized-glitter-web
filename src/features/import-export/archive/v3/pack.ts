@@ -77,13 +77,10 @@ export interface ArchivePackOptions {
   hardLimitBytes?: number;
   maxEntries?: number;
   signal?: AbortSignal;
-  /** Diagnostic hook used to verify partition planning remains linear. */
-  onPartitionItemSerialized?: (itemId: string) => void;
 }
 
 export interface ArchivePartPlan {
   manifest: ArchivePartManifestV3;
-  manifestBytes: Uint8Array;
   exactByteLength: number;
   filename: string;
   /** Internal pass-two sources; consumers should treat the plan as immutable. */
@@ -235,7 +232,6 @@ function finalPart(
   manifest: ArchivePartManifestV3;
   bytes: Uint8Array;
   size: number;
-  entries: number;
   centralDirectoryBytes: number;
 } {
   const items = expandAtoms(atoms);
@@ -256,7 +252,6 @@ function finalPart(
         byteLength: a.descriptor.byteLength,
       })),
     ]),
-    entries: 1 + assets.length,
     centralDirectoryBytes:
       centralDirectoryEntryBytes(MANIFEST_PATH) +
       assets.reduce((sum, asset) => sum + centralDirectoryEntryBytes(asset.descriptor.path), 0),
@@ -466,7 +461,6 @@ function freezePlan(atoms: readonly PackingAtom[], options: ArchivePackOptions):
     validateArchiveManifestV3(measured.manifest);
     return Object.freeze({
       manifest: deepFreeze(measured.manifest),
-      manifestBytes: measured.bytes,
       exactByteLength: measured.size,
       filename: `organized-glitter-backup-${options.backupId}-part-${String(index + 1).padStart(width, '0')}-of-${String(count).padStart(width, '0')}.zip`,
       assets: Object.freeze(
@@ -586,7 +580,6 @@ export async function prepareArchivePlan(
       digest: calculateItemDigest(itemWithoutDigest),
     } as ArchiveItemV3;
     const canonicalByteLength = utf8Length(canonicalJson(item));
-    options.onPartitionItemSerialized?.(item.itemId);
     measured.push({ item, assets, canonicalByteLength });
   }
   return freezePlan(buildPackingAtoms(measured), detachedOptions);

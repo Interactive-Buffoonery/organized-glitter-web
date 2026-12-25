@@ -50,7 +50,6 @@ export interface BulkPhotoReviewRow extends BulkPhotoMatch {
   overwrite: boolean;
   skipReasonCode?: 'existing-cover';
   skipReason?: string;
-  error?: string;
 }
 
 export interface BulkPhotoImportResult {

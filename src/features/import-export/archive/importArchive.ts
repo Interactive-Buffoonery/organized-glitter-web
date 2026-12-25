@@ -985,7 +985,6 @@ export async function importArchiveBundle(
           tagsRestored: true,
         };
         projectCheckpoints.set(project.ref, checkpoint);
-        reservedArchiveProjectIds.add(checkpoint.projectId);
         recoveryStore?.saveProject(project.ref, checkpoint);
       }
       if (!checkpoint) {
@@ -996,7 +995,6 @@ export async function importArchiveBundle(
           tagsRestored: false,
         };
         projectCheckpoints.set(project.ref, checkpoint);
-        if (checkpoint.projectId) reservedArchiveProjectIds.add(checkpoint.projectId);
         recoveryStore?.saveProject(project.ref, checkpoint);
       }
 

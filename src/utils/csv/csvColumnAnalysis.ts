@@ -284,7 +284,6 @@ export async function analyzeCSVFile(file: File): Promise<ColumnAnalysisResult> 
       header: false, // We want raw array data, not objects
       preview: 1, // Only parse the first row (headers)
       skipEmptyLines: true,
-      transformHeader: (name: string) => name.trim(), // Clean up header names
       complete: results => {
         try {
           if (results.errors && results.errors.length > 0) {

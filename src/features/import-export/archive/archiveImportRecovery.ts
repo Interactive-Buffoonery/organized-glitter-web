@@ -232,7 +232,6 @@ function parseRecoveryState(value: string | null): ArchiveImportRecoveryState | 
       }
     }
     return {
-      hasFailedCleanup: Boolean(parsed.hasFailedCleanup),
       books: parsed.books as ArchiveImportRecoveryState['books'],
       projects: {},
     };

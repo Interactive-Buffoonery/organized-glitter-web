@@ -369,37 +369,15 @@ function truncateAtWordBoundary(text: string, maxLength: number): string {
     return truncated.substring(0, lastSpace).trim();
   }
 
-  // Otherwise, hard truncate with ellipsis, ensuring we don't end mid-word
   const hardTruncated = text.substring(0, maxLength - 3);
-  const lastSpaceInHard = hardTruncated.lastIndexOf(' ');
-
-  if (lastSpaceInHard > (maxLength - 3) * 0.8) {
-    // Use word boundary if close enough
-    return hardTruncated.substring(0, lastSpaceInHard).trim() + '...';
-  }
-
-  // Otherwise just add ellipsis
   return hardTruncated + '...';
 }
 
-/**
- * Configuration for year correction logic
- */
-interface YearCorrectionOptions {
-  minValidYear?: number;
-  maxValidYear?: number;
-  currentYear?: number;
-  maxYearDeviation?: number; // How many years from current to consider valid
-}
-
-/**
- * Fix common year typos using dynamic correction logic
- */
-function fixCommonYearTypos(year: number, options: YearCorrectionOptions = {}): number | null {
-  const currentYear = options.currentYear ?? new Date().getFullYear();
-  const minValidYear = options.minValidYear ?? Math.max(1900, currentYear - 50); // Default: 50 years back
-  const maxValidYear = options.maxValidYear ?? currentYear + 10; // Default: 10 years forward
-  const maxDeviation = options.maxYearDeviation ?? 20; // Years from current considered reasonable
+function fixCommonYearTypos(year: number): number | null {
+  const currentYear = new Date().getFullYear();
+  const minValidYear = Math.max(1900, currentYear - 50);
+  const maxValidYear = currentYear + 10;
+  const maxDeviation = 20;
 
   const yearStr = year.toString();
 
@@ -431,16 +409,6 @@ function fixCommonYearTypos(year: number, options: YearCorrectionOptions = {}): 
     return findClosestReasonableYear(candidates);
   }
 
-  // Handle 4-digit years starting with 0 (likely typo in first digit)
-  if (yearStr.length === 4 && yearStr.startsWith('0')) {
-    const lastThreeDigits = yearStr.substring(1);
-    const candidates = [
-      parseInt(`1${lastThreeDigits}`), // 1XXX
-      parseInt(`2${lastThreeDigits}`), // 2XXX
-    ];
-    return findClosestReasonableYear(candidates);
-  }
-
   // Handle potential digit transposition in 4-digit years
   if (yearStr.length === 4) {
     const digits = yearStr.split('').map(Number);
@@ -454,13 +422,6 @@ function fixCommonYearTypos(year: number, options: YearCorrectionOptions = {}): 
       if (candidate !== year) {
         candidates.push(candidate);
       }
-    }
-
-    // For years starting with 20, also try common digit inversions
-    if (yearStr.startsWith('20')) {
-      const lastTwoDigits = yearStr.substring(2);
-      const reversed = lastTwoDigits.split('').reverse().join('');
-      candidates.push(parseInt(`20${reversed}`));
     }
 
     return findClosestReasonableYear(candidates);

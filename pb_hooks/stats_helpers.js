@@ -99,4 +99,12 @@ function coloringBreakdowns(bookRows, pageRows) {
   return { bookStatusBreakdown, pageStatusBreakdown };
 }
 
-module.exports = { coloringBreakdowns, yearBounds, completionMonths, countsById };
+function topListItems(rows) {
+  return Array.from(rows).map(row => ({
+    id: row.id,
+    label: row.label,
+    count: Number(row.total) || 0,
+  }));
+}
+
+module.exports = { topListItems, coloringBreakdowns, yearBounds, completionMonths, countsById };

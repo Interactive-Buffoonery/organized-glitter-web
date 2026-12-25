@@ -751,18 +751,10 @@ routerAdd(
       .bind({ userId })
       .all(sizeRows);
 
-    const topCompanyItems = [];
-    for (const row of topCompanies) {
-      topCompanyItems.push({ id: row.id, label: row.label, count: Number(row.total) || 0 });
-    }
-    const topArtistItems = [];
-    for (const row of topArtists) {
-      topArtistItems.push({ id: row.id, label: row.label, count: Number(row.total) || 0 });
-    }
-    const topTagItems = [];
-    for (const row of topTags) {
-      topTagItems.push({ id: row.id, label: row.label, count: Number(row.total) || 0 });
-    }
+    const { topListItems } = require(`${__hooks}/stats_helpers.js`);
+    const topCompanyItems = topListItems(topCompanies);
+    const topArtistItems = topListItems(topArtists);
+    const topTagItems = topListItems(topTags);
     const toTopListGroup = (items, total) => {
       const normalizedTotal = Number(total) || 0;
       const visibleTotal = items.reduce((sum, item) => sum + item.count, 0);
@@ -1615,26 +1607,11 @@ routerAdd(
         otherCount: Math.max(0, normalizedTotal - visibleTotal),
       };
     };
-    const topPublisherItems = Array.from(topPublishers).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
-    const topIllustratorItems = Array.from(topIllustrators).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
-    const topTagItems = Array.from(topTags).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
-    const topMediumItems = Array.from(topMediums).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
+    const { topListItems } = require(`${__hooks}/stats_helpers.js`);
+    const topPublisherItems = topListItems(topPublishers);
+    const topIllustratorItems = topListItems(topIllustrators);
+    const topTagItems = topListItems(topTags);
+    const topMediumItems = topListItems(topMediums);
 
     return e.json(200, {
       generatedAt: new Date().toISOString(),

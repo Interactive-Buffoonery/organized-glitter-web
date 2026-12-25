@@ -1,5 +1,5 @@
 import { pb } from '@/lib/pocketbase';
-import { getCurrentUserId, isAuthenticated } from '@/services/auth';
+import { withAuthentication } from './base/withAuthentication';
 import {
   Collections,
   type ColoringBookTagsResponse,
@@ -20,19 +20,6 @@ const TAG_COLORS = TAG_COLOR_PALETTE.map(color => color.hex);
 type ExpandedBookTag = ColoringBookTagsResponse<{
   tag: Partial<ColoringTagsResponse>;
 }>;
-
-function withAuthentication<T>(
-  operation: (userId: string) => Promise<ServiceResponse<T>>
-): Promise<ServiceResponse<T>> {
-  if (!isAuthenticated()) {
-    return Promise.resolve(createErrorResponse(new Error('User not authenticated')));
-  }
-  const userId = getCurrentUserId();
-  if (!userId) {
-    return Promise.resolve(createErrorResponse(new Error('User not authenticated')));
-  }
-  return operation(userId);
-}
 
 export const toTag = (record: Partial<ColoringTagsResponse>): Tag | null => {
   if (!record.id || !record.name) return null;

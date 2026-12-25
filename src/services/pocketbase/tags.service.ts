@@ -3,26 +3,13 @@ import { Tag, TagFormValues, TagFilterOptions } from '@/types/tag';
 import { ServiceResponse, createSuccessResponse, createErrorResponse } from '@/types/shared';
 import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
 import { Collections, TagsResponse } from '@/types/pocketbase.types';
-import { isAuthenticated, getCurrentUserId } from '@/services/auth';
+import { withAuthentication } from './base/withAuthentication';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import { createLogger } from '@/utils/logger';
 import { generateSlug } from '@/utils/ui/slugify';
 import { SessionChangedError } from '@/services/auth/sessionRecovery';
 
 const logger = createLogger('TagService');
-
-function withAuthentication<T>(
-  operation: (userId: string) => Promise<ServiceResponse<T>>
-): Promise<ServiceResponse<T>> {
-  if (!isAuthenticated()) {
-    return Promise.resolve(createErrorResponse(new Error('User not authenticated')));
-  }
-  const userId = getCurrentUserId();
-  if (!userId) {
-    return Promise.resolve(createErrorResponse(new Error('User not authenticated')));
-  }
-  return operation(userId);
-}
 
 /**
  * Extract hex colors from the centralized color palette for random tag assignment

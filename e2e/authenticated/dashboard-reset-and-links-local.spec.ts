@@ -517,14 +517,8 @@ test('keeps a pending company edit open and allows retry after failure', async (
     .create({ user: user.id, name: 'Pending edit company' });
   const updatePath = `**/api/collections/companies/records/${company.id}`;
   let attempts = 0;
-  let saveStarted!: () => void;
-  let releaseSave!: () => void;
-  const started = new Promise<void>(resolve => {
-    saveStarted = resolve;
-  });
-  const pending = new Promise<void>(resolve => {
-    releaseSave = resolve;
-  });
+  const { promise: started, resolve: saveStarted } = Promise.withResolvers<void>();
+  const { promise: pending, resolve: releaseSave } = Promise.withResolvers<void>();
 
   try {
     await page.route(updatePath, async route => {
@@ -582,10 +576,7 @@ for (const { item, path, collection } of [
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Add before list loads' });
     const { pb } = await login();
     const name = `Early ${item}`;
-    let releaseFirstList!: () => void;
-    const firstListReleased = new Promise<void>(resolve => {
-      releaseFirstList = resolve;
-    });
+    const { promise: firstListReleased, resolve: releaseFirstList } = Promise.withResolvers<void>();
     let heldFirstList = false;
 
     try {

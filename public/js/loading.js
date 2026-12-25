@@ -129,7 +129,6 @@ const hideLoadingShell = ({ remove = false, afterHide } = {}) => {
   }
 
   loadingEl.addEventListener('transitionend', handleTransitionEnd);
-  loadingEl.classList.add('is-fading');
   loadingEl.style.pointerEvents = 'none';
   loadingEl.style.opacity = '0';
   loadingEl.setAttribute('aria-hidden', 'true');
@@ -205,7 +204,6 @@ for (const button of [retryButton, slowLoadRetryButton]) {
     }
     if (loadingEl) {
       clearLoadingHideTimer();
-      loadingEl.classList.remove('is-fading');
       loadingEl.style.pointerEvents = '';
       loadingEl.style.opacity = '1';
       loadingEl.style.display = 'flex';

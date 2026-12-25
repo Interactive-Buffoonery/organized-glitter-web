@@ -20,13 +20,6 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
 }
 
-/* Once JS adds .is-fading the splash stops capturing pointer events.
-   #root stays inert until the shell finishes hiding, so the app underneath
-   is not interactable during the fade. */
-#app-loading.is-fading {
-  pointer-events: none;
-}
-
 #app-loading > div {
   box-sizing: border-box;
   text-align: center;

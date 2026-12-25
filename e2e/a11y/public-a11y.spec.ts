@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { createAxeBuilder } from './axe-test';
+import { expectNoAxeViolations } from './axe-test';
 
 const publicRoutes = ['/', '/login', '/privacy'];
 
@@ -11,10 +11,7 @@ test.describe('public accessibility axe scans', () => {
       await page.goto(route);
       await expect(page.locator('#main-content')).toBeVisible();
 
-      const builder = await createAxeBuilder(page);
-      const accessibilityScanResults = await builder.analyze();
-
-      expect(accessibilityScanResults.violations).toEqual([]);
+      await expectNoAxeViolations(page);
     });
   }
 });

@@ -186,7 +186,10 @@ export const registerWithPassword = async (data: RegisterData): Promise<AuthResu
     try {
       await pb.collection('users').requestVerification(normalizedEmail);
       authLogger.debug('Email verification requested successfully');
-    } catch {
+    } catch (error) {
+      authLogger.warn('Verification request failed after registration', {
+        status: error instanceof ClientResponseError ? error.status : undefined,
+      });
       return { success: true, reason: 'verification_request_failed' };
     }
 

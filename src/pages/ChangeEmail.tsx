@@ -20,11 +20,11 @@ import { Mail, ArrowLeft, CheckCircle, Shield } from 'lucide-react';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useNoIndexPage } from '@/hooks/usePageMetadata';
 
-function notifyChangeFailure() {
+function notifyChangeFailure(message?: string) {
   notify({
     kind: 'error',
     title: 'Email change request failed',
-    description: 'Failed to request email change. Please try again.',
+    description: message || 'Failed to request email change. Please try again.',
   });
 }
 
@@ -104,7 +104,7 @@ const ChangeEmail = () => {
     try {
       const result = await requestEmailChange(newEmail);
       if (!result.success) {
-        notifyChangeFailure();
+        notifyChangeFailure(result.error);
         return;
       }
 

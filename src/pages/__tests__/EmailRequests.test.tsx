@@ -1,5 +1,7 @@
 import '@testing-library/jest-dom/vitest';
-import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
+import { ClientResponseError } from 'pocketbase';
+import EmailConfirmation from '../EmailConfirmation';
 import { toast } from 'sonner';
 import { AuthContext } from '@/contexts/AuthContext';
 import { pb } from '@/lib/pocketbase';
@@ -63,7 +65,7 @@ it.each([
 });
 
 it('keeps email change available for retry after rejection', async () => {
-  vi.spyOn(users, 'requestEmailChange').mockRejectedValue(new Error('Offline'));
+  vi.spyOn(users, 'requestEmailChange').mockRejectedValue(new ClientResponseError({ status: 429 }));
   const user = userEvent.setup();
   renderWithProviders(
     <AuthContext.Provider value={session}>
@@ -73,7 +75,35 @@ it('keeps email change available for retry after rejection', async () => {
   await user.type(screen.getByLabelText('New email address'), 'new@example.test');
   await user.click(screen.getByRole('button', { name: 'Send confirmation email' }));
   expect(screen.getByLabelText('New email address')).toBeEnabled();
-  expect(toast.getHistory().at(-1)).toMatchObject({ type: 'error' });
+  expect(toast.getHistory().at(-1)).toMatchObject({
+    type: 'error',
+    description: 'Too many requests. Please wait a moment and try again.',
+  });
+});
+
+it('explains how to finish registration when verification delivery failed', async () => {
+  vi.spyOn(users, 'requestVerification').mockResolvedValue(true);
+  const user = userEvent.setup();
+  renderWithProviders(
+    <AuthContext.Provider value={{ ...session, user: null, isAuthenticated: false }}>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <Navigate
+              to="/email-confirmation"
+              state={{ resend: true, email: 'new@example.test' }}
+            />
+          }
+        />
+        <Route path="/email-confirmation" element={<EmailConfirmation />} />
+      </Routes>
+    </AuthContext.Provider>
+  );
+  expect(await screen.findByText('Resend verification email')).toBeInTheDocument();
+  expect(screen.getByText(/account was created.*email was not sent/i)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Resend confirmation email' }));
+  expect(await screen.findByText('Check your email')).toBeInTheDocument();
 });
 
 it('stays on the chosen page after leaving a confirmed email change', async () => {

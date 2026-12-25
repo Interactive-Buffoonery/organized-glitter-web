@@ -119,9 +119,9 @@ const Register = () => {
       const resend = result.reason === 'verification_request_failed';
       notify({
         kind: resend ? 'warning' : 'info',
-        title: resend ? 'Email not sent' : 'Verification email sent',
+        title: resend ? 'Account created' : 'Verification email sent',
         description: resend
-          ? 'Resend the verification email to finish signing up.'
+          ? 'The verification email was not sent. Resend it to finish signing up.'
           : 'Your account has been created. Please check your email to verify your account before logging in.',
         durationMs: 10000,
       });

@@ -13,7 +13,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { logger } from '@/utils/logger';
 import { MailCheck } from 'lucide-react';
 import { isAuthenticated, getCurrentUserEmail, requestVerification } from '@/services/auth';
 
@@ -28,23 +27,23 @@ const getResolvedEmail = (value: unknown): string | null => {
   return email.length > 0 ? email : null;
 };
 
-const reportResendFailure = (error?: unknown) => {
-  logger.error({ reason: 'resend_verification_failed', error });
+const reportResendFailure = (message?: string) => {
   notify({
     kind: 'error',
     title: 'Confirmation email resend failed',
-    description: 'Failed to resend confirmation email. Please try again later.',
+    description: message || 'Failed to resend confirmation email. Please try again later.',
   });
 };
 
 const EmailConfirmation = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
-  useNoIndexPage('Check your email');
-
   const [resending, setResending] = useState(false);
   const routeLocation = useLocation();
+  const [resent, setResent] = useState(false);
+  const resend = routeLocation.state?.resend && !resent;
+  const title = resend ? 'Resend verification email' : 'Check your email';
+  useNoIndexPage(title);
   const navigate = useNavigate();
   const authRedirectState = extractAuthRedirectState(routeLocation.state);
 
@@ -72,17 +71,18 @@ const EmailConfirmation = () => {
     try {
       const result = await requestVerification(email);
       if (!result.success) {
-        reportResendFailure();
+        reportResendFailure(result.error);
         return;
       }
 
+      if (resend && !mobile) setResent(true);
       notify({
         kind: 'info',
         title: 'Confirmation email resent',
         description: 'Please check your inbox (and spam folder) for the confirmation email.',
       });
-    } catch (error) {
-      reportResendFailure(error);
+    } catch {
+      reportResendFailure();
     } finally {
       setResending(false);
     }
@@ -108,17 +108,15 @@ const EmailConfirmation = () => {
       });
     return (
       <EntryShell back={back}>
-        <h1>{routeLocation.state?.resend ? 'Resend verification email' : 'Check your email'}</h1>
-        {!routeLocation.state?.resend && (
-          <p>Follow the link sent to {displayEmail} to verify your account.</p>
-        )}
+        <h1>{title}</h1>
+        {!resend && <p>Follow the link sent to {displayEmail} to verify your account.</p>}
         <form
           onSubmit={e => {
             e.preventDefault();
             void handleResendEmail();
           }}
         >
-          {(routeLocation.state?.resend || !routeLocation.state?.email) && (
+          {(resend || !routeLocation.state?.email) && (
             <label>
               Email
               <input
@@ -127,6 +125,7 @@ const EmailConfirmation = () => {
                 autoComplete="email"
                 placeholder="you@example.com"
                 value={email ?? ''}
+                disabled={resending}
                 onChange={e => setEmail(e.target.value)}
               />
             </label>
@@ -151,23 +150,31 @@ const EmailConfirmation = () => {
                 <MailCheck className="text-primary size-8" />
               </div>
             </div>
-            <CardTitle>Check your email</CardTitle>
+            <CardTitle>{title}</CardTitle>
             <CardDescription>
-              Check <span className="text-foreground font-medium">{displayEmail}</span> for a
-              confirmation link. If it is missing or expired, request a new one below.
+              {resend ? (
+                'Your account was created, but the verification email was not sent. Resend it to finish signing up.'
+              ) : (
+                <>
+                  Check <span className="text-foreground font-medium">{displayEmail}</span> for a
+                  confirmation link. If it is missing or expired, request a new one below.
+                </>
+              )}
             </CardDescription>
           </CardHeader>
-          <CardContent className="text-muted-foreground space-y-4 text-sm">
-            <p>Didn't receive the email?</p>
-            <ul className="list-disc space-y-1 pl-5">
-              <li>Check your spam or junk folder</li>
-              <li>Make sure you entered the correct email address</li>
-              <li>Wait a few minutes for the email to arrive</li>
-            </ul>
-            <p className="text-muted-foreground mt-4 text-xs">
-              The confirmation email comes from your configured mail sender for this deployment.
-            </p>
-          </CardContent>
+          {!resend && (
+            <CardContent className="text-muted-foreground space-y-4 text-sm">
+              <p>Didn't receive the email?</p>
+              <ul className="list-disc space-y-1 pl-5">
+                <li>Check your spam or junk folder</li>
+                <li>Make sure you entered the correct email address</li>
+                <li>Wait a few minutes for the email to arrive</li>
+              </ul>
+              <p className="text-muted-foreground mt-4 text-xs">
+                The confirmation email comes from your configured mail sender for this deployment.
+              </p>
+            </CardContent>
+          )}
           <CardFooter className="flex flex-col gap-y-3">
             <Button
               type="button"

@@ -1,9 +1,4 @@
-import {
-  setupSuperuser,
-  serveArgs,
-  accountFactory,
-  loginWhenReady,
-} from './test-support/pocketbase.mjs';
+import { accountFactory, loginWhenReady } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -68,17 +63,30 @@ const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const password = 'color-keys-smoke-password-123';
 const adminEmail = 'color-keys-admin@example.test';
-setupSuperuser(binary, adminEmail, password, dataDir);
+const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
+  encoding: 'utf8',
+});
+assert.equal(setup.status, 0, setup.stderr);
 
 let output = '';
-const server = spawn(binary, serveArgs(port, dataDir, hooksDir, migrationsDir), {
-  stdio: ['ignore', 'pipe', 'pipe'],
-  env: {
-    ...process.env,
-    POSTHOG_PROJECT_KEY: '',
-    FEEDBACK_TO_EMAIL: 'color-keys-maintainer@example.test',
-  },
-});
+const server = spawn(
+  binary,
+  [
+    'serve',
+    `--http=127.0.0.1:${port}`,
+    `--dir=${dataDir}`,
+    `--hooksDir=${hooksDir}`,
+    `--migrationsDir=${migrationsDir}`,
+  ],
+  {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      POSTHOG_PROJECT_KEY: '',
+      FEEDBACK_TO_EMAIL: 'color-keys-maintainer@example.test',
+    },
+  }
+);
 server.stdout.on('data', chunk => (output += chunk.toString()));
 server.stderr.on('data', chunk => (output += chunk.toString()));
 

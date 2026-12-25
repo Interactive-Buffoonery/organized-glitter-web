@@ -20,6 +20,7 @@ export interface MultipartRestoreProgress {
 export interface MultipartRestoreResult {
   success: boolean;
   selectedPartNumbers: number[];
+  stoppedAtPart?: number;
   missingPartNumbers: number[];
   selectedPartCount: number;
   totalPartCount: number;
@@ -71,6 +72,10 @@ function numbersLabel(numbers: readonly number[]): string {
 function RestoreResult({ result }: { result: MultipartRestoreResult }) {
   const hasIssues = !result.success || result.conflicts.length > 0 || result.errors.length > 0;
   const completeBackup = result.missingPartNumbers.length === 0;
+  const stoppedAt = result.stoppedAtPart;
+  const unstarted = stoppedAt
+    ? result.selectedPartNumbers.filter(number => number > stoppedAt)
+    : [];
   const title = hasIssues
     ? 'Restore finished with issues'
     : completeBackup
@@ -83,13 +88,15 @@ function RestoreResult({ result }: { result: MultipartRestoreResult }) {
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="space-y-2">
         <p>
-          Processed selected {numbersLabel(result.selectedPartNumbers)} of {result.totalPartCount}{' '}
-          backup parts. {result.createdItemCount} new items, {result.scaffoldedItemCount} prepared
-          parent items, and {result.restoredAssetCount} assets restored.{' '}
-          {result.alreadyAppliedItemCount} items and {result.alreadyAppliedAssetCount} assets were
-          already applied.
+          {stoppedAt
+            ? `Restore stopped at ${partLabel(stoppedAt)}. `
+            : `Processed selected ${numbersLabel(result.selectedPartNumbers)} of ${result.totalPartCount} backup parts. `}
+          {unstarted.length > 0 && `Not started: ${numbersLabel(unstarted)}. `}
+          {result.createdItemCount} new items, {result.scaffoldedItemCount} prepared parent items,
+          and {result.restoredAssetCount} assets restored. {result.alreadyAppliedItemCount} items
+          and {result.alreadyAppliedAssetCount} assets were already applied.
         </p>
-        {completeBackup ? <p>All backup parts were selected.</p> : null}
+        {completeBackup && !stoppedAt ? <p>All backup parts were selected.</p> : null}
         {result.missingPartNumbers.length > 0 && (
           <p>
             Missing {numbersLabel(result.missingPartNumbers)}. This restore does not include the

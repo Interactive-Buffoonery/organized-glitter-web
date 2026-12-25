@@ -94,6 +94,15 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
 
   parsed.data.forEach((row, rowIndex) => {
     const rowNumber = rowIndex + 2;
+    if (Array.isArray(row.__parsed_extra)) {
+      skippedRowCount++;
+      warnings.push({
+        row: rowNumber,
+        message:
+          'Skipped this order because it has extra fields. Put quotes around values containing commas.',
+      });
+      return;
+    }
     const products = getCaseInsensitiveValue(row, DAC_PRODUCTS_HEADER);
     const rawDate = getCaseInsensitiveValue(row, DAC_DATE_HEADER);
 

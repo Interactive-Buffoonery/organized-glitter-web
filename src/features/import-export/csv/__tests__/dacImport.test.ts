@@ -67,3 +67,12 @@ describe('DAC CSV import', () => {
     });
   });
 });
+
+it('warns and skips only the order with extra fields', () => {
+  const preview = parseDacCsvContent(
+    'Date,Products\n2024-05-10,First Kit,Second Kit\n2024-05-11,Third Kit'
+  );
+  expect(preview.warnings.map(w => w.row)).toStrictEqual([2]);
+  expect(preview.firstTitles).toStrictEqual(['Third Kit']);
+  expect(preview.skippedRowCount).toBe(1);
+});

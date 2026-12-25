@@ -1,4 +1,5 @@
 import { publicUrl } from '@/lib/publicUrl';
+import { publicPageSocialMetadata } from '@/lib/publicPageSocialMetadata';
 /**
  * Links page - A link-in-bio style page for social media sharing
  * @author @serabi
@@ -19,9 +20,7 @@ const LINKS_PAGE_URL = publicUrl('/links');
 const LINKS_PAGE_TITLE = "Sarah's Links | Organized Glitter";
 const LINKS_PAGE_DESCRIPTION =
   "Sarah's current Organized Glitter links: the free coloring book and diamond art tracker, craft videos, affiliate codes, and Instagram.";
-const SOCIAL_IMAGE_URL = publicUrl('/images/social-preview-2026-12-16.jpg');
-const SOCIAL_IMAGE_ALT =
-  'Track your coloring books and diamond art with Organized Glitter. The diamond art library on desktop and a coloring book on a phone.';
+const social = publicPageSocialMetadata(LINKS_PAGE_TITLE, LINKS_PAGE_DESCRIPTION, LINKS_PAGE_URL);
 
 const linkCardClasses =
   'group block rounded-lg border border-border bg-card p-4 text-card-foreground transition-colors hover:border-primary hover:bg-secondary focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none';
@@ -79,7 +78,7 @@ const structuredData = {
   url: LINKS_PAGE_URL,
   name: LINKS_PAGE_TITLE,
   description: LINKS_PAGE_DESCRIPTION,
-  image: SOCIAL_IMAGE_URL,
+  image: social.openGraph.image,
   isPartOf: {
     '@type': 'WebSite',
     name: 'Organized Glitter',
@@ -116,25 +115,8 @@ const LinksPage: React.FC = () => {
     title: LINKS_PAGE_TITLE,
     description: LINKS_PAGE_DESCRIPTION,
     canonicalUrl: LINKS_PAGE_URL,
-    openGraph: {
-      title: LINKS_PAGE_TITLE,
-      description: LINKS_PAGE_DESCRIPTION,
-      type: 'website',
-      url: LINKS_PAGE_URL,
-      image: SOCIAL_IMAGE_URL,
-      imageAlt: SOCIAL_IMAGE_ALT,
-      imageWidth: '2400',
-      imageHeight: '1260',
-      siteName: 'Organized Glitter',
-      locale: 'en_US',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: LINKS_PAGE_TITLE,
-      description: LINKS_PAGE_DESCRIPTION,
-      image: SOCIAL_IMAGE_URL,
-      imageAlt: SOCIAL_IMAGE_ALT,
-    },
+    openGraph: { ...social.openGraph, imageWidth: '2400', imageHeight: '1260' },
+    twitter: social.twitter,
     structuredData: {
       id: 'links-page-structured-data',
       data: structuredData,

@@ -27,17 +27,8 @@ import { clearAccountDrafts } from '@/hooks/drafts/formDraftStorage';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import { getStructuredErrorReason } from '@/utils/error/structuredErrorReason';
 
-type PasswordErrorReason =
-  | 'current-password-required'
-  | 'new-password-required'
-  | 'confirmation-required'
-  | 'password-mismatch'
-  | 'password-unchanged'
-  | 'password-strength'
-  | 'request-failed';
-
 type PasswordFormError = {
-  reason: PasswordErrorReason | string;
+  reason: string;
   message: string;
 };
 

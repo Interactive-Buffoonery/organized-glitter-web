@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
+import { EditorHeading } from './EditorHeading';
 import { useAuth } from '@/hooks/useAuth';
 import { useEditProject } from '@/hooks/useEditProject';
 import { useFocusAfterEditRecovery } from '@/hooks/useFocusAfterEditRecovery';
@@ -12,7 +13,7 @@ import { EditProjectNotFound } from '@/components/projects/EditProjectNotFound';
 import { EditConflictPanel } from '@/components/drafts/EditConflictPanel';
 import EditProjectSkeleton from '@/components/projects/EditProjectSkeleton';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Archive, Trash2, MoreHorizontal } from 'lucide-react';
+import { Archive, Trash2, MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -123,24 +124,11 @@ const EditProjectSession = () => {
     <MainLayout>
       <div className="container mx-auto px-4 py-6">
         <div className="mb-8 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="mb-6">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleCancel}
-                disabled={submitting}
-                className="gap-1.5"
-              >
-                <ChevronLeft className="size-4" />
-                Back
-              </Button>
-            </div>
-            <h1 className="text-foreground mt-3 truncate text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
-              Edit {formData?.title?.trim() || project.title || 'Untitled project'}
-            </h1>
-          </div>
+          <EditorHeading
+            title={<>Edit {formData?.title?.trim() || project.title || 'Untitled project'}</>}
+            onBack={handleCancel}
+            disabled={submitting}
+          />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

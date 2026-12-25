@@ -36,7 +36,6 @@ interface ClassifiedError {
   type: string;
   canRetry: boolean;
   suggestedAction: string;
-  requiresUserAction: boolean;
 }
 
 function classifyError(error: unknown): ClassifiedError {
@@ -55,7 +54,6 @@ function classifyError(error: unknown): ClassifiedError {
       type: randomizerType,
       canRetry,
       suggestedAction,
-      requiresUserAction: !canRetry,
     };
   }
 
@@ -67,7 +65,6 @@ function classifyError(error: unknown): ClassifiedError {
         type: 'NETWORK_ERROR',
         canRetry: true,
         suggestedAction: 'Check your internet connection and try again',
-        requiresUserAction: false,
       };
     }
 
@@ -76,7 +73,6 @@ function classifyError(error: unknown): ClassifiedError {
         type: 'PERMISSION_DENIED',
         canRetry: false,
         suggestedAction: 'Please log in again',
-        requiresUserAction: true,
       };
     }
 
@@ -85,7 +81,6 @@ function classifyError(error: unknown): ClassifiedError {
         type: 'VALIDATION_ERROR',
         canRetry: false,
         suggestedAction: 'Please check your selection and try again',
-        requiresUserAction: true,
       };
     }
   }
@@ -94,7 +89,6 @@ function classifyError(error: unknown): ClassifiedError {
     type: 'DATABASE_UNAVAILABLE',
     canRetry: true,
     suggestedAction: 'Please try again in a moment',
-    requiresUserAction: false,
   };
 }
 
@@ -233,11 +227,11 @@ export const useCreateSpin = () => {
         return;
       }
 
-      const errorTitle = classifiedError.requiresUserAction
-        ? 'Action required'
-        : 'Failed to record spin';
-
-      notify({ kind: 'error', title: errorTitle, description: classifiedError.suggestedAction });
+      notify({
+        kind: 'error',
+        title: 'Action required',
+        description: classifiedError.suggestedAction,
+      });
     },
     // Reconcile ambiguous creates from history instead of automatically replaying them.
     retry: false,

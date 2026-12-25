@@ -60,15 +60,10 @@ const saveColoringNavigationContext = async ({
   }
 
   const startTime = performance.now();
-  try {
-    await DashboardSettingsService.saveColoringNavigationContext(userId, navigationContext);
-    logger.info(
-      `Saved coloring navigation context in ${Math.round(performance.now() - startTime)}ms`
-    );
-  } catch (error) {
-    logger.error('Error saving coloring navigation context:', error);
-    throw error;
-  }
+  await DashboardSettingsService.saveColoringNavigationContext(userId, navigationContext);
+  logger.info(
+    `Saved coloring navigation context in ${Math.round(performance.now() - startTime)}ms`
+  );
 };
 
 export const useSaveColoringNavigationContext = (userId: string) => {

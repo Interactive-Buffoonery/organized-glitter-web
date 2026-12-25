@@ -82,8 +82,6 @@ const normalizeCreateNumber = (
   value: string | number | null | undefined
 ): number | null | undefined => {
   if (value == null || value === '') return undefined;
-  if (typeof value === 'number') return Number.isNaN(value) ? null : value;
-
   const parsed = Number(value);
   return Number.isNaN(parsed) ? null : parsed;
 };
@@ -93,14 +91,11 @@ const normalizeUpdateNumber = (
 ): number | null | undefined => {
   if (value === undefined) return undefined;
   if (value === null || value === '') return null;
-  if (typeof value === 'number') return Number.isNaN(value) ? null : value;
-
   const parsed = Number(value);
   return Number.isNaN(parsed) ? null : parsed;
 };
 
 const mapCreateProjectFormFields = (formData: ProjectFormValues): ProjectCommandFields => ({
-  title: formData.title.trim(),
   companyName: normalizeCreateString(formData.company),
   artistName: normalizeCreateString(formData.artist),
   status: formData.status,

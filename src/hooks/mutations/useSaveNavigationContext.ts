@@ -57,15 +57,10 @@ const saveNavigationContext = async ({
   logger.info(`💾 Saving navigation context for user ${userId}`);
   const startTime = performance.now();
 
-  try {
-    await DashboardSettingsService.saveNavigationContext(userId, navigationContext);
+  await DashboardSettingsService.saveNavigationContext(userId, navigationContext);
 
-    const endTime = performance.now();
-    logger.info(`✅ Navigation context save completed in ${Math.round(endTime - startTime)}ms`);
-  } catch (error) {
-    logger.error('Error saving navigation context:', error);
-    throw error;
-  }
+  const endTime = performance.now();
+  logger.info(`✅ Navigation context save completed in ${Math.round(endTime - startTime)}ms`);
 };
 
 export const useSaveNavigationContext = (userId: string) => {

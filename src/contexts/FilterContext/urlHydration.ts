@@ -11,7 +11,7 @@ import {
   DASHBOARD_VALID_SORT_FIELDS,
   normalizeProjectSearchTerm,
 } from '@/features/dashboard/dashboard.constants';
-import { LIBRARY_PAGE_SIZES } from '@/constants/pagination';
+import { LIBRARY_PAGE_SIZES, parsePositiveSafeInteger } from '@/constants/pagination';
 import { getDefaultFilters, type FilterState } from './types';
 
 export const LEGACY_URL_FILTER_PARAMS = ['tag'] as const;
@@ -46,12 +46,6 @@ const isValidSortField = (value: string): value is FilterState['sortField'] =>
   (DASHBOARD_VALID_SORT_FIELDS as readonly string[]).includes(value);
 
 const isValidYear = (value: string): boolean => /^\d{4}$/.test(value) && Number(value) > 0;
-
-const parsePositiveSafeInteger = (value: string | null): number | undefined => {
-  if (value === null || !/^\d+$/.test(value)) return undefined;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
-};
 
 export function getDiamondPaginationFromUrl(searchParams: URLSearchParams) {
   const page = parsePositiveSafeInteger(searchParams.get('page'));

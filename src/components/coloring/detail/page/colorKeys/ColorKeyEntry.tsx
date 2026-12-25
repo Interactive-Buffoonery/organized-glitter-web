@@ -126,7 +126,6 @@ function EntryForm({
 }: Omit<ColorKeyEntryProps, 'onRequestSymbol'> & {
   onRequestSymbol?: (focusChangeSymbol: () => void) => void;
   label: string;
-  target: EntryTarget;
   symbol: string;
   onSymbolChange: (symbol: string) => void;
   /** The row was deleted, or is no longer ours to edit; the next save adds it back. */

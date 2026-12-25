@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
-import { COLORING_BOOK_STATUS_DOT, getColoringBookStatusLabel } from '@/utils/statusColors';
+import { COLORING_BOOK_STATUS_DOT } from '@/utils/statusColors';
+import { getColoringBookStatusPresentation } from './coloringBookStatusPresentation';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -37,11 +38,7 @@ export function ColoringBookStatusFields({
             id="coloring-status"
             aria-label="Status"
             options={STATUS_OPTIONS}
-            current={{
-              value: values.status,
-              label: getColoringBookStatusLabel(values.status),
-              dotClassName: COLORING_BOOK_STATUS_DOT[values.status],
-            }}
+            current={getColoringBookStatusPresentation(values.status)}
           />
         </Select>
 

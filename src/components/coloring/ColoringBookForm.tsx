@@ -546,11 +546,8 @@ export function ColoringBookForm({
         >
           <ColoringBookIdentityFields
             {...sharedProps}
-            publishers={publishers.map(publisher => ({ id: publisher.id, name: publisher.name }))}
-            illustrators={illustrators.map(illustrator => ({
-              id: illustrator.id,
-              name: illustrator.name,
-            }))}
+            publishers={publishers}
+            illustrators={illustrators}
             onCreatePublisher={onCreatePublisher}
             onCreateIllustrator={onCreateIllustrator}
           />

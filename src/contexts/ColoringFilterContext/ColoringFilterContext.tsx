@@ -41,11 +41,6 @@ const SAVE_DEBOUNCE_MS = 1000;
 
 const logger = createLogger('ColoringFilterProvider');
 
-interface ColoringPublisherOption {
-  id: string;
-  name: string;
-}
-
 interface ColoringFilterOption {
   id: string;
   name: string;
@@ -61,7 +56,7 @@ interface ColoringFilterContextType {
   ) => void;
   setCurrentPage: (page: number, options?: { replace?: boolean }) => void;
   setPageSize: (pageSize: number) => void;
-  publishers: ColoringPublisherOption[];
+  publishers: ColoringFilterOption[];
   illustrators: ColoringFilterOption[];
   tags: ColoringFilterOption[];
   isLoading: boolean;
@@ -75,29 +70,7 @@ const ColoringFilterContext = createContext<ColoringFilterContextType | null>(nu
 
 const deepEqual = (a: ColoringFilterState, b: ColoringFilterState): boolean => {
   if (a === b) return true;
-  if (a.mysteryOnly !== b.mysteryOnly) return false;
-  if (a.includeArchived !== b.includeArchived) return false;
-  if (a.includeDestashed !== b.includeDestashed) return false;
-  if (a.searchTerm !== b.searchTerm) return false;
-  if (a.sortField !== b.sortField) return false;
-  if (a.sortDirection !== b.sortDirection) return false;
-  if (a.currentPage !== b.currentPage) return false;
-  if (a.pageSize !== b.pageSize) return false;
-  const arrayFields: Array<keyof ColoringFilterState> = [
-    'selectedStatuses',
-    'selectedPublishers',
-    'selectedIllustrators',
-    'selectedTags',
-  ];
-  for (const field of arrayFields) {
-    const left = a[field] as string[];
-    const right = b[field] as string[];
-    if (left.length !== right.length) return false;
-    for (let i = 0; i < left.length; i++) {
-      if (left[i] !== right[i]) return false;
-    }
-  }
-  return true;
+  return a.currentPage === b.currentPage && a.searchTerm === b.searchTerm && queryInputsEqual(a, b);
 };
 
 const queryInputsEqual = (a: ColoringFilterState, b: ColoringFilterState): boolean => {
@@ -441,7 +414,7 @@ export const ColoringFilterProvider: React.FC<ColoringFilterProviderProps> = ({
 
   const activeFilterCount = useMemo(() => getActiveColoringFilterCount(filters), [filters]);
 
-  const publishers: ColoringPublisherOption[] = useMemo(() => {
+  const publishers: ColoringFilterOption[] = useMemo(() => {
     const items = publishersQuery.data?.items ?? [];
     return items.map(p => ({ id: p.id, name: p.name }));
   }, [publishersQuery.data?.items]);

@@ -7,6 +7,7 @@ import {
   type ColoringSortField,
 } from './types';
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
+import { parsePositiveSafeInteger } from '@/constants/pagination';
 
 export const URL_COLORING_FILTER_PARAMS = [
   'status',
@@ -38,12 +39,6 @@ const parseMulti = (searchParams: URLSearchParams, key: string): string[] => {
     .map(value => value.trim())
     .filter(Boolean);
   return Array.from(new Set(ids));
-};
-
-const parsePositiveSafeInteger = (value: string | null): number | undefined => {
-  if (value === null || !/^\d+$/.test(value)) return undefined;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
 };
 
 export function getColoringPaginationFromUrl(

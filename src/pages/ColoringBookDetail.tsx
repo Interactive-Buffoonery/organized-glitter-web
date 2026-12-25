@@ -116,14 +116,10 @@ const ColoringBookDetail = () => {
   const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
   const tags = book?.tags?.length ? book.tags : (tagsQuery.data ?? []);
 
-  const publisherName = useMemo(() => {
-    if (!book?.publisherId) return book?.publisherName ?? '';
-    return (
-      publishersQuery.data?.items.find(publisher => publisher.id === book.publisherId)?.name ??
-      book.publisherName ??
-      ''
-    );
-  }, [book?.publisherId, book?.publisherName, publishersQuery.data?.items]);
+  const publisher = book?.publisherId
+    ? publishersQuery.data?.items.find(item => item.id === book.publisherId)
+    : undefined;
+  const publisherName = publisher?.name ?? book?.publisherName ?? '';
 
   const illustratorName = useMemo(() => {
     if (!book?.illustratorId) return book?.illustratorName ?? '';
@@ -241,9 +237,7 @@ const ColoringBookDetail = () => {
     );
   }
 
-  const publisherUrl = publishersQuery.data?.items.find(
-    publisher => publisher.id === book.publisherId
-  )?.website_url;
+  const publisherUrl = publisher?.website_url;
   const sourceHref = safeKitUrl(book.sourceUrl);
   const detailItems: DetailFieldItem[] = [
     { label: 'Publisher', value: publisherName, href: publisherUrl },

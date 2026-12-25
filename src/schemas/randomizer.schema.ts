@@ -20,12 +20,7 @@ function throwValidation(message: string, suggestedAction: string): never {
 }
 
 export function validateCreateSpinParams(params: CreateSpinValidationParams): void {
-  if (!isPbId(params.user)) {
-    throwValidation(
-      'Invalid user ID - must be a 15-character PocketBase ID',
-      'Please ensure you are properly authenticated'
-    );
-  }
+  validateUserIdOnly(params.user);
 
   if (params.project && !isPbId(params.project)) {
     throwValidation(

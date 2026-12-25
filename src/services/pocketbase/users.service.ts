@@ -4,7 +4,7 @@ import { pb } from '@/lib/pocketbase';
 import { Collections, UsersResponse } from '@/types/pocketbase.types';
 import { UserDTO } from '@/services/types';
 import { ErrorHandler } from './base/ErrorHandler';
-import { isAuthenticated, getCurrentUserId } from '@/services/auth';
+import { requireUserId } from './base/requireUserId';
 import { createLogger } from '@/utils/logger';
 import { FilterBuilder } from '@/services/pocketbase/base/filterBuilder';
 import { resolvePalette, resolveThemePreference } from '@/lib/theme';
@@ -12,19 +12,8 @@ import type { AppTheme, Palette } from '@/lib/theme';
 
 const logger = createLogger('UsersService');
 
-function requireCurrentUserId(): string {
-  if (!isAuthenticated()) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  const userId = getCurrentUserId();
-  if (!userId) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  return userId;
-}
-
 function verifyOwnership(targetUserId: string): void {
-  const currentUserId = requireCurrentUserId();
+  const currentUserId = requireUserId();
   if (targetUserId !== currentUserId) {
     throw ErrorHandler.createError(
       'permission',

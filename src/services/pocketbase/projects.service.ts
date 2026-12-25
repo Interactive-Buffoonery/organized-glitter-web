@@ -4,7 +4,7 @@ import { monthDateRange } from '@/utils/stats';
 import { normalizeDateOnlyValue, parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
 import { createLogger, batchApiLogger } from '@/utils/logger';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
-import { isAuthenticated, getCurrentUserId } from '@/services/auth';
+import { requireUserId } from './base/requireUserId';
 import { ProjectsResponse } from '@/types/pocketbase.types';
 import { Project, ProjectStatus } from '@/types/project';
 import { statusOrderFor } from '@/features/dashboard/status-order';
@@ -41,19 +41,8 @@ import {
 
 const logger = createLogger('ProjectsService');
 
-function requireCurrentUserId(): string {
-  if (!isAuthenticated()) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  const userId = getCurrentUserId();
-  if (!userId) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  return userId;
-}
-
 function verifyOwnership(record: { user: string }, action: string): void {
-  const currentUserId = requireCurrentUserId();
+  const currentUserId = requireUserId();
   if (record.user !== currentUserId) {
     throw ErrorHandler.createError(
       'permission',

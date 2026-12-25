@@ -796,12 +796,9 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const requestedYear = Number(e.request.url.query().get('year'));
+    const { yearBounds } = require(`${__hooks}/stats_helpers.js`);
     const requestedMonth = Number(e.request.url.query().get('month'));
-    const year =
-      Number.isInteger(requestedYear) && requestedYear >= 1900 && requestedYear <= 2100
-        ? requestedYear
-        : new Date().getFullYear();
+    const { year } = yearBounds(e.request.url.query().get('year'));
     const month =
       Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12
         ? requestedMonth

@@ -183,8 +183,12 @@ export const registerWithPassword = async (data: RegisterData): Promise<AuthResu
     authLogger.debug('User account created successfully in PocketBase');
 
     authLogger.debug('Requesting email verification for new user');
-    await pb.collection('users').requestVerification(normalizedEmail);
-    authLogger.debug('Email verification requested successfully');
+    try {
+      await pb.collection('users').requestVerification(normalizedEmail);
+      authLogger.debug('Email verification requested successfully');
+    } catch {
+      return { success: true, reason: 'verification_request_failed' };
+    }
 
     return {
       success: true,

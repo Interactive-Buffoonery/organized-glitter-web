@@ -116,22 +116,23 @@ const Register = () => {
         })
       );
 
+      const resend = result.reason === 'verification_request_failed';
       notify({
-        kind: 'info',
-        title: 'Verification email sent',
-        description:
-          'Your account has been created. Please check your email to verify your account before logging in.',
-        durationMs: 10000, // Keep message longer
+        kind: resend ? 'warning' : 'info',
+        title: resend ? 'Email not sent' : 'Verification email sent',
+        description: resend
+          ? 'Resend the verification email to finish signing up.'
+          : 'Your account has been created. Please check your email to verify your account before logging in.',
+        durationMs: 10000,
       });
 
       // Navigate to email confirmation page
       navigate('/email-confirmation', {
-        state: authRedirectState?.from
-          ? {
-              email: data.email,
-              ...authRedirectState,
-            }
-          : { email: data.email },
+        state: {
+          email: data.email,
+          ...(authRedirectState?.from && authRedirectState),
+          ...(resend && { resend: true }),
+        },
         replace: true,
       });
     } catch (err) {

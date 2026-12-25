@@ -22,21 +22,12 @@ function cleanInvalidCacheEntries(queryClient: QueryClient): number {
     // Skip if query is currently fetching (don't interrupt in-progress requests)
     if (query.state.fetchStatus === 'fetching') continue;
 
-    // Check if query has error state that indicates stale data
-    if (query.state.error) {
-      const error = query.state.error;
-
-      // Remove queries with 404 errors - they indicate stale cache
-      if (error && typeof error === 'object' && 'status' in error) {
-        const status = (error as { status: number }).status;
-
-        if (status === 404) {
-          logger.debug(`Removing query with 404 error: ${queryKey.join('.')}`);
-          queryClient.removeQueries({ queryKey });
-          removedCount++;
-          continue;
-        }
-      }
+    // Remove queries with 404 errors - they indicate stale cache
+    const error = query.state.error;
+    if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
+      logger.debug(`Removing query with 404 error: ${queryKey.join('.')}`);
+      queryClient.removeQueries({ queryKey });
+      removedCount++;
     }
   }
 
@@ -68,16 +59,7 @@ export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => voi
   };
 
   window.addEventListener('popstate', handleNavigation);
-
-  // Create a safer navigation monitoring system using custom events
-  const navigationHandler = (event: Event) => {
-    if (event.type === 'navigation') {
-      handleNavigation();
-    }
-  };
-
-  // Listen for custom navigation events
-  window.addEventListener('navigation', navigationHandler);
+  window.addEventListener('navigation', handleNavigation);
 
   const originalPushState = history.pushState.bind(history);
   const originalReplaceState = history.replaceState.bind(history);
@@ -121,7 +103,7 @@ export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => voi
 
   return () => {
     window.removeEventListener('popstate', handleNavigation);
-    window.removeEventListener('navigation', navigationHandler);
+    window.removeEventListener('navigation', handleNavigation);
 
     // Only restore if we were the ones who wrapped it
     if (history.pushState === wrappedPushState) {

@@ -46,14 +46,6 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
 
   logger.log('[Diagnostics] Starting comprehensive Overview performance analysis...');
 
-  let allProjects: Array<{
-    id: string;
-    date_started: string | null;
-    created: string;
-    updated: string;
-  }> = [];
-  const actualProjectCount = () => allProjects.length;
-
   try {
     logger.log('[Diagnostics] Test 1: Basic user query with pagination...');
     const basicStart = performance.now();
@@ -61,7 +53,7 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
     const projectList = await OverviewDiagnosticsService.listProjectsForUser(userId);
 
     diagnostics.totalProjects = projectList.totalItems;
-    allProjects = projectList.items;
+    const allProjects = projectList.items;
 
     diagnostics.queryTiming.basicUserQuery = performance.now() - basicStart;
 
@@ -79,9 +71,7 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
     }
 
     logger.log('[Diagnostics] Test 2: Analyzing date data quality...');
-    const projects = allProjects;
-
-    projects.forEach(project => {
+    allProjects.forEach(project => {
       const dateStarted = project.date_started;
 
       if (dateStarted === null || dateStarted === undefined) {
@@ -168,7 +158,7 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
     }
 
     // Use actual retrieved count for accurate data quality analysis
-    const retrievedCount = actualProjectCount();
+    const retrievedCount = allProjects.length;
     const dataQualityRatio = diagnostics.dateDataQuality.validDates / Math.max(1, retrievedCount);
     if (dataQualityRatio < 0.1 && retrievedCount > 10) {
       diagnostics.recommendations.push(

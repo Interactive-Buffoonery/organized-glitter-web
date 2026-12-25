@@ -1,8 +1,3 @@
-/**
- * Tests for ProjectsService
- * Covers: filter construction, search modes, status counts, pagination,
- * record transformation, ownership checks, CRUD operations
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectsService } from '../projects.service';
 
@@ -78,8 +73,6 @@ describe('ProjectsService', () => {
     service = new ProjectsService({ enablePerformanceLogging: false });
   });
 
-  // ── Status counts ─────────────────────────────────────────────────
-
   describe('getBatchStatusCounts()', () => {
     it('filters by userId', async () => {
       pbMock.collectionMethods.getFullList.mockResolvedValue([]);
@@ -90,8 +83,6 @@ describe('ProjectsService', () => {
       expect(callArgs.filter).toContain('user-456');
     });
   });
-
-  // ── Record transformation ─────────────────────────────────────────
 
   describe('getProjects(): record transformation', () => {
     it('preserves related company and artist IDs when their names are unavailable', async () => {
@@ -179,8 +170,6 @@ describe('ProjectsService', () => {
       );
     });
   });
-
-  // ── CRUD with ownership checks ────────────────────────────────────
 
   describe('update()', () => {
     it('throws permission error when user does not own the project', async () => {

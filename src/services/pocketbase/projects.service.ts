@@ -1,10 +1,4 @@
 import { betaFeature } from '@/lib/releaseFeatures';
-/**
- * Modern projects service with structured filters and performance optimizations
- * @author @serabi
- * @created 2025-01-16
- */
-
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { monthDateRange } from '@/utils/stats';
 import { normalizeDateOnlyValue, parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
@@ -46,8 +40,6 @@ import {
 } from '@/types/projectFilters';
 
 const logger = createLogger('ProjectsService');
-
-// ── Auth helpers (fail-closed ownership pattern) ───────────────────────
 
 function requireCurrentUserId(): string {
   if (!isAuthenticated()) {
@@ -159,9 +151,6 @@ function withStatusOrder<T extends FormData | Record<string, unknown>>(data: T):
   return data;
 }
 
-/**
- * projects service with structured filters and optimized queries
- */
 export class ProjectsService {
   private readonly enablePerformanceLogging: boolean;
 
@@ -169,9 +158,6 @@ export class ProjectsService {
     this.enablePerformanceLogging = enablePerformanceLogging;
   }
 
-  /**
-   * Get projects with optimized query patterns
-   */
   async getProjects(options: ProjectQueryOptions): Promise<ProjectQueryResult> {
     const startTime = this.enablePerformanceLogging ? performance.now() : 0;
 
@@ -183,7 +169,6 @@ export class ProjectsService {
       const { page, pageSize } = options;
       const fields = DASHBOARD_PROJECT_FIELDS;
 
-      // Enhanced dev logging for Dashboard performance monitoring
       if (import.meta.env.DEV) {
         logger.info('🚀 [DASHBOARD] ProjectsService: Starting project query', {
           filter,
@@ -242,7 +227,6 @@ export class ProjectsService {
         const endTime = performance.now();
         const totalDuration = endTime - startTime;
 
-        // Enhanced dev logging for Dashboard performance monitoring
         if (import.meta.env.DEV) {
           logger.info('✅ [DASHBOARD] ProjectsService: Query completed', {
             totalDuration: `${Math.round(totalDuration)}ms`,
@@ -307,10 +291,7 @@ export class ProjectsService {
   }
 
   /**
-   * Get batch status counts using single optimized query approach
-   * Uses getList with page size instead of getFullList for better performance control
    * Avoids parallel queries that proved slower due to network overhead
-   * Note: This method is designed to work with moderate caching (30 seconds - 2 minutes)
    */
   async getBatchStatusCounts(
     baseFilters: ProjectFilters,
@@ -350,7 +331,6 @@ export class ProjectsService {
       const queryEndTime = performance.now();
       const queryDuration = queryEndTime - queryStartTime;
 
-      // Fast in-memory counting (should be <10ms for 672 projects)
       const countingStartTime = performance.now();
       const counts: StatusBreakdown = {
         wishlist: 0,
@@ -422,9 +402,6 @@ export class ProjectsService {
     }
   }
 
-  // ── Simple CRUD methods ──────────────────────────────────────────────
-
-  /** Get a single project by ID */
   async getOne(
     projectId: string,
     options?: { expand?: string; fields?: string }
@@ -585,7 +562,6 @@ export class ProjectsService {
     }, 'Projects.delete');
   }
 
-  /** Get distinct years with completed projects for a user */
   /**
    * Count projects whose has_value sentinel for a given date/width field is 1;
    * i.e. projects missing that value. Respects the user's active filters so
@@ -781,7 +757,6 @@ export class ProjectsService {
       }));
     }, 'Projects.getLibraryMatchFields');
   }
-  /** Check if a project has related records in another collection */
   async hasRelatedRecords(projectId: string, collection: string): Promise<boolean> {
     return ErrorHandler.handleAsync(async () => {
       const result = await pb.collection(collection).getList(1, 1, {
@@ -803,5 +778,4 @@ export class ProjectsService {
   }
 }
 
-// Create and export default service instance
 export const projectsService = new ProjectsService();

@@ -1,8 +1,5 @@
 /**
- * @fileoverview Type-safe Randomizer service for PocketBase.
- *
- * CRUD + batch operations for randomizer spin history, with validation and
- * logging. Errors are normalised via the shared ErrorHandler; domain-specific
+ * Errors are normalised via the shared ErrorHandler; domain-specific
  * recovery metadata (canRetry / suggestedAction) travels in error.details.
  */
 

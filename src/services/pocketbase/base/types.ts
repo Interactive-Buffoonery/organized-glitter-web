@@ -1,9 +1,3 @@
-/**
- * Core type definitions for PocketBase service layer
- * @author @serabi
- * @created 2025-07-16
- */
-
 export interface ListResult<T> {
   page: number;
   perPage: number;

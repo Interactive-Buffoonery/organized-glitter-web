@@ -11,18 +11,12 @@ import { logger } from '@/utils/logger';
 import { safeEnv } from '@/utils/safe-env';
 import { getContactEmail, getMailtoFallbackMessage } from '@/lib/contactConfig';
 
-/**
- * Feedback request payload interface
- */
 interface FeedbackRequest {
   feedback: string;
   email?: string;
   type?: 'general' | 'bug' | 'feature' | 'improvement';
 }
 
-/**
- * Feedback response interface
- */
 interface FeedbackResponse {
   success: boolean;
   message?: string;
@@ -32,9 +26,6 @@ interface FeedbackResponse {
   reason?: string;
 }
 
-/**
- * Function parameters interface
- */
 interface SendFeedbackEmailParams {
   draftId?: string;
   message: string;
@@ -44,9 +35,6 @@ interface SendFeedbackEmailParams {
   currentPage?: string;
 }
 
-/**
- * Function return type interface
- */
 interface SendFeedbackEmailResult {
   success: boolean;
   emailId?: string;
@@ -129,7 +117,6 @@ export async function sendFeedbackEmail({
   const normalizedMessage = typeof message === 'string' ? message.trim() : '';
   let sessionIdentity: ReturnType<typeof captureSessionIdentity> | undefined;
   try {
-    // Input validation
     if (!message || typeof message !== 'string') {
       throw new Error('Message is required and must be a string');
     }
@@ -141,7 +128,6 @@ export async function sendFeedbackEmail({
       throw new Error('Message must be less than 5000 characters');
     }
 
-    // Validate email format if provided
     if (email && typeof email === 'string') {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(email)) {
@@ -184,7 +170,6 @@ export async function sendFeedbackEmail({
       return { success: true };
     }
 
-    // Send via server feedback endpoint
     logger.log('Sending feedback email via feedback API...');
 
     const contactEmail = email?.trim();
@@ -258,7 +243,6 @@ export async function sendFeedbackEmail({
       logger.error('Failed to send feedback email:', error);
     }
 
-    // Fallback to mailto link
     try {
       if (isClientValidationError(error)) {
         return {

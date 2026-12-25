@@ -1,8 +1,3 @@
-/**
- * Users service: profile queries and mutations for user records
- * @author @serabi
- */
-
 import PocketBase, { BaseAuthStore, type RecordModel, type UnsubscribeFunc } from 'pocketbase';
 import { WHATS_NEW_RELEASE } from '@/lib/announcements';
 import { pb } from '@/lib/pocketbase';
@@ -47,7 +42,6 @@ function requireAnalyticsOptOut(record: { analytics_opt_out?: unknown }): boolea
   return record.analytics_opt_out;
 }
 
-/** Transform PocketBase record to domain DTO */
 function toUserDTO(record: UsersResponse): UserDTO {
   // PB schema marks avatar/timezone/beta_tester/verified/emailVisibility as
   // optional; Required<> on the response type hides this. Default here so the
@@ -88,7 +82,6 @@ export class UsersService {
     return record.id === userId;
   }
 
-  /** Get a user profile by ID */
   static async getProfile(userId: string): Promise<UserDTO> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.Users).getOne(userId);

@@ -1,8 +1,5 @@
 import type { ProgressNoteChanges } from '@/types/project';
-/**
- * Coloring page progress notes service.
- * Mirrors diamond progress notes, but scopes records to a coloring page.
- */
+// Mirrors diamond progress notes, but scopes records to a coloring page.
 
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';

@@ -1,8 +1,3 @@
-/**
- * Coloring service: CRUD for coloring books and pages
- * @author @serabi
- */
-
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
   ColoringBookTagsResponse,

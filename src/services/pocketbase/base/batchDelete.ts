@@ -1,11 +1,6 @@
 /**
  * Bounded-concurrency batch delete utility.
  * Prevents unbounded Promise.all fan-outs that can trigger 429s on large datasets.
- *
- * @param ids       Record IDs to delete
- * @param deleteFn  Function that deletes a single record by ID
- * @param options   concurrency: max parallel deletes (default 10)
- * @returns         Array of { id, error? } for partial-failure reporting
  */
 
 export interface BatchDeleteResult {

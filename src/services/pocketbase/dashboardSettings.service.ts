@@ -371,9 +371,6 @@ export class DashboardSettingsService {
     );
   }
 
-  /**
-   * Save vertical-toggle preferences (upsert).
-   */
   static async saveVerticalToggles(userId: string, verticals: VerticalToggles): Promise<string> {
     assertAtLeastOneVerticalEnabled(verticals);
 

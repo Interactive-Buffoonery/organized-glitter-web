@@ -1,9 +1,3 @@
-/**
- * Centralized error handling for PocketBase operations
- * @author @serabi
- * @created 2025-01-16
- */
-
 import { ClientResponseError } from 'pocketbase';
 import { POCKETBASE_ERROR_TYPES, PocketBaseError, ValidationError } from './types';
 import { createLogger } from '@/utils/logger';
@@ -30,9 +24,6 @@ export class ErrorHandler {
     );
   }
 
-  /**
-   * Convert PocketBase ClientResponseError to our standardized error format
-   */
   static handleError(error: unknown, context?: string): PocketBaseError {
     // If already a PocketBaseError (e.g. from handleAsync), return as-is
     // to preserve the original specific error message
@@ -41,7 +32,6 @@ export class ErrorHandler {
     }
 
     if (error instanceof ClientResponseError) {
-      // Handle aborted/cancelled requests
       if (error.isAbort) {
         return {
           type: 'cancelled',
@@ -54,7 +44,6 @@ export class ErrorHandler {
       return this.handleClientResponseError(error, context);
     }
 
-    // Handle AbortError from fetch API
     if (error instanceof Error && error.name === 'AbortError') {
       return {
         type: 'cancelled',
@@ -64,7 +53,6 @@ export class ErrorHandler {
       };
     }
 
-    // Handle network errors
     if (ErrorHandler.isNetworkError(error)) {
       return {
         type: 'network',
@@ -74,7 +62,6 @@ export class ErrorHandler {
       };
     }
 
-    // Handle generic errors
     const message = error instanceof Error ? error.message : 'An unexpected error occurred';
     logger.error('Unhandled error', { error, context });
 
@@ -86,9 +73,6 @@ export class ErrorHandler {
     };
   }
 
-  /**
-   * Handle PocketBase ClientResponseError specifically
-   */
   private static handleClientResponseError(
     error: ClientResponseError,
     context?: string
@@ -105,7 +89,6 @@ export class ErrorHandler {
 
     switch (status) {
       case 400:
-        // Check if this is an authentication-related 400 error
         if (
           context?.toLowerCase()?.includes('authentication') ||
           context?.toLowerCase()?.includes('login')
@@ -228,15 +211,10 @@ export class ErrorHandler {
     };
   }
 
-  /**
-   * Handle authentication-specific errors (login failures)
-   * Provides clear, actionable messages for common sign-in problems
-   */
   private static handleAuthenticationError(error: ClientResponseError): PocketBaseError {
     const { data, message } = error;
     const lowercaseMessage = message?.toLowerCase() || '';
 
-    // Log the full error for debugging
     logger.error('Authentication error details:', {
       status: error.status,
       message: error.message,
@@ -244,7 +222,6 @@ export class ErrorHandler {
       url: error.url,
     });
 
-    // Check for specific error patterns from PocketBase
     // PocketBase returns 400 for invalid credentials with specific messages
 
     // Pattern: "Failed to authenticate" - typically wrong email/password
@@ -263,9 +240,7 @@ export class ErrorHandler {
       };
     }
 
-    // Check data object for more specific errors
     if (data && typeof data === 'object') {
-      // Check for identity/email related errors
       if ('identity' in data || 'email' in data) {
         const identityError =
           (data as Record<string, { code?: string; message?: string }>).identity ||
@@ -300,7 +275,6 @@ export class ErrorHandler {
         }
       }
 
-      // Check for password-related errors
       if ('password' in data) {
         const passwordError = (data as Record<string, { code?: string; message?: string }>)
           .password;
@@ -324,7 +298,6 @@ export class ErrorHandler {
         }
       }
 
-      // Check for account-disabled or similar status issues
       if ('user' in data) {
         const userError = (data as Record<string, { code?: string; message?: string }>).user;
         if (userError) {
@@ -342,7 +315,6 @@ export class ErrorHandler {
       }
     }
 
-    // Check for rate limiting
     if (lowercaseMessage.includes('too many') || lowercaseMessage.includes('rate limit')) {
       return {
         type: 'auth',
@@ -353,7 +325,6 @@ export class ErrorHandler {
       };
     }
 
-    // Default authentication error
     return {
       type: 'auth',
       message: 'Unable to sign in. Please verify your email and password are correct.',
@@ -363,9 +334,6 @@ export class ErrorHandler {
     };
   }
 
-  /**
-   * Generate user-friendly message for validation errors
-   */
   private static getValidationMessage(errors: ValidationError[]): string {
     if (errors.length === 0) {
       return 'Please check your input and try again.';
@@ -381,9 +349,6 @@ export class ErrorHandler {
       .join(', ')}`;
   }
 
-  /**
-   * Format field names for user display
-   */
   private static formatFieldName(fieldName: string): string {
     return fieldName
       .replace(/([A-Z])/g, ' $1')
@@ -391,12 +356,6 @@ export class ErrorHandler {
       .trim();
   }
 
-  /**
-   * Enhanced network error detection covering multiple failure scenarios
-   * @author @serabi
-   * @param error - Error to check for network-related issues
-   * @returns true if error indicates a network failure, false otherwise
-   */
   static isNetworkError(error: unknown): boolean {
     // PocketBase ClientResponseError patterns (check before generic Error)
     if (error instanceof ClientResponseError) {
@@ -417,7 +376,6 @@ export class ErrorHandler {
       );
     }
 
-    // Named error types
     if (error instanceof Error) {
       return ['NetworkError', 'AbortError', 'TimeoutError'].includes(error.name);
     }
@@ -440,9 +398,6 @@ export class ErrorHandler {
     return false;
   }
 
-  /**
-   * Get user-friendly error message
-   */
   static getUserMessage(error: PocketBaseError): string {
     return error.message;
   }
@@ -460,9 +415,6 @@ export class ErrorHandler {
     });
   }
 
-  /**
-   * Create a standardized error for common scenarios
-   */
   static createError(
     type: PocketBaseError['type'],
     message: string,
@@ -477,9 +429,6 @@ export class ErrorHandler {
     };
   }
 
-  /**
-   * Handle async operations with error transformation
-   */
   static async handleAsync<T>(operation: () => Promise<T>, context?: string): Promise<T> {
     try {
       return await operation();

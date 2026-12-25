@@ -27,7 +27,6 @@ interface ArtistProjectCountsResponse {
   counts: Record<string, number>;
 }
 
-/** Transform PocketBase record to domain DTO */
 function toArtistDTO(record: ArtistsResponse): ArtistDTO {
   return {
     id: record.id,
@@ -65,7 +64,6 @@ export class ArtistsService {
     }, 'Artists.list');
   }
 
-  /** Get a single artist by ID */
   static async getOne(id: string): Promise<ArtistDTO> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.Artists).getOne(id);
@@ -73,7 +71,6 @@ export class ArtistsService {
     }, 'Artists.getOne');
   }
 
-  /** Find an artist by name for a user (returns null if not found) */
   static async findByName(name: string, userId?: string): Promise<ArtistDTO | null> {
     const resolvedUserId = userId ?? requireUserId();
 
@@ -101,7 +98,6 @@ export class ArtistsService {
     }
   }
 
-  /** Create an artist for the current user */
   static async create(
     data: { name: string },
     sessionIdentity: SessionIdentity = captureSessionIdentity()

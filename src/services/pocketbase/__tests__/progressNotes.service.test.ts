@@ -1,7 +1,3 @@
-/**
- * Tests for ProgressNotesService
- * Covers: CRUD operations and batched deletes for project deletion
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pbMock = vi.hoisted(() => {
@@ -234,7 +230,6 @@ describe('ProgressNotesService', () => {
         .mockRejectedValueOnce(new Error('transient'))
         .mockResolvedValueOnce(true);
 
-      // Should not throw
       await ProgressNotesService.deleteAllForProject('p1');
       expect(pbMock.collectionMethods.delete).toHaveBeenCalledTimes(3);
     });

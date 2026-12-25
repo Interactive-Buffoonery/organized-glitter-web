@@ -10,7 +10,6 @@ export const AnalyticsEvent = {
   // capture(AnalyticsEvent.EXCEPTION, ...) so PostHog Cymbal receives the structured
   // $exception_list payload.  See fatalErrorHandler.ts and analytics-escape-hatch.ts.
 
-  // Projects
   PROJECT_CREATED: 'project_created',
   PROJECT_UPDATED: 'project_updated',
   PROJECT_SAVE_FAILED: 'project_save_failed',
@@ -18,7 +17,6 @@ export const AnalyticsEvent = {
   PROJECT_ARCHIVED: 'project_archived',
   PROJECT_STATUS_CHANGED: 'project_status_changed',
 
-  // Companies / Artists / Tags
   COMPANY_CREATED: 'company_created',
   COMPANY_UPDATED: 'company_updated',
   COMPANY_DELETED: 'company_deleted',
@@ -29,10 +27,8 @@ export const AnalyticsEvent = {
   TAG_UPDATED: 'tag_updated',
   TAG_DELETED: 'tag_deleted',
 
-  // Randomizer
   RANDOMIZER_SPIN: 'randomizer_spin',
 
-  // Session context
   SESSION_CONTEXT: 'session_context',
 
   // Bootstrap / pre-React shell (also fired from public/js/bootstrap-analytics.js)
@@ -46,14 +42,10 @@ export const AnalyticsEvent = {
   MUTATION_SUCCEEDED: 'mutation_succeeded',
   PHOTO_PREPARATION_FAILED: 'photo_preparation_failed',
 
-  // Auth
   REGISTRATION_STARTED: 'registration_started',
   AUTH_LOGIN_SUCCEEDED: 'auth_login_succeeded',
   AUTH_REGISTRATION_SUCCEEDED: 'auth_registration_succeeded',
 
-  // Growth funnel
-
-  // Dashboard
   DASHBOARD_SORT_CHANGED: 'dashboard_sort_changed',
   DASHBOARD_SORT_SHEET_OPENED: 'dashboard_sort_sheet_opened',
   DASHBOARD_FILTER_DRAWER_OPENED: 'dashboard_filter_drawer_opened',
@@ -65,7 +57,6 @@ export const AnalyticsEvent = {
   DASHBOARD_MODE_CHANGED: 'dashboard_mode_changed',
   DASHBOARD_LOADED: 'dashboard_loaded',
 
-  // Coloring books
   COLORING_BOOK_CREATED: 'coloring_book_created',
   COLORING_BOOK_UPDATED: 'coloring_book_updated',
   COLORING_BOOK_DELETED: 'coloring_book_deleted',
@@ -77,7 +68,6 @@ export const AnalyticsEvent = {
   COLORING_BOOKS_FILTER_CHANGED: 'coloring_books_filter_changed',
   COLORING_BOOKS_FILTERS_CLEARED: 'coloring_books_filters_cleared',
 
-  // Coloring pages
   COLORING_PAGE_STATUS_CHANGED: 'coloring_page_status_changed',
   COLORING_PAGE_PHOTO_ADDED: 'coloring_page_photo_added',
   COLORING_PAGE_PHOTO_DELETED: 'coloring_page_photo_deleted',

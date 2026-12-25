@@ -1,21 +1,3 @@
-/**
- * @fileoverview Tag Service for PocketBase Integration
- *
- * Comprehensive service layer for managing tags and project-tag relationships.
- * Uses parameterized PocketBase filters for user-scoped queries.
- * Features user-scoped data access, tag creation, project association, and bulk operations.
- *
- * Security Features:
- * - All queries use secure parameterized filtering
- * - User-scoped data access ensures isolation
- * - Authentication validation for all operations
- * - Parameterized filters for user-provided values
- *
- * @author @serabi
- * @version 1.0.0
- * @since 2024-06-29
- */
-
 import { pb } from '@/lib/pocketbase';
 import { Tag, TagFormValues, TagFilterOptions } from '@/types/tag';
 import { ServiceResponse, createSuccessResponse, createErrorResponse } from '@/types/shared';
@@ -29,10 +11,6 @@ import { SessionChangedError } from '@/services/auth/sessionRecovery';
 
 const logger = createLogger('TagService');
 
-/**
- * Auth wrapper: ensures user is authenticated before executing the operation.
- * Returns an error ServiceResponse if not authenticated.
- */
 function withAuthentication<T>(
   operation: (userId: string) => Promise<ServiceResponse<T>>
 ): Promise<ServiceResponse<T>> {
@@ -51,17 +29,6 @@ function withAuthentication<T>(
  */
 const TAG_COLORS = TAG_COLOR_PALETTE.map(color => color.hex);
 
-/**
- * Transform PocketBase tag record to frontend Tag format
- *
- * Converts a PocketBase TagsResponse record to the standardized Tag interface
- * used throughout the frontend application. Normalizes field names and ensures
- * consistent data structure for UI components.
- *
- * @function
- * @param {TagsResponse} pbTag - Raw tag record from PocketBase
- * @returns {Tag} Normalized tag object for frontend use
- */
 const transformPbTagToTag = (pbTag: TagsResponse): Tag => ({
   id: pbTag.id,
   userId: pbTag.user,
@@ -72,19 +39,7 @@ const transformPbTagToTag = (pbTag: TagsResponse): Tag => ({
   updatedAt: pbTag.updated,
 });
 
-/**
- * TagService - Comprehensive tag management for PocketBase
- *
- * Provides secure, user-scoped tag operations including CRUD operations,
- * project associations, and bulk statistics. All methods use authenticated
- * requests and secure parameter injection to prevent security vulnerabilities.
- *
- * @class TagService
- */
 export class TagService {
-  /**
-   * Get all user's tags with optional filtering
-   */
   static async getUserTags(
     options: TagFilterOptions = {},
     explicitUserId?: string
@@ -133,10 +88,8 @@ export class TagService {
       try {
         const trimmedName = tagData.name.trim();
 
-        // Generate slug client-side using shared utility
         const slug = generateSlug(trimmedName);
 
-        // Assign random color if not provided
         const color = tagData.color || TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)];
 
         const newTag = await pb.collection(Collections.Tags).create({
@@ -170,7 +123,6 @@ export class TagService {
   ): Promise<ServiceResponse<Tag>> {
     return withAuthentication(async (userId: string) => {
       try {
-        // Verify the tag belongs to the current user
         try {
           const existingTag = await pb.collection(Collections.Tags).getOne(tagId, {
             fields: 'id,user',
@@ -212,7 +164,6 @@ export class TagService {
   static async deleteTag(tagId: string): Promise<ServiceResponse<void>> {
     return withAuthentication(async (userId: string) => {
       try {
-        // Verify the tag belongs to the current user
         try {
           const existingTag = await pb.collection(Collections.Tags).getOne(tagId, {
             fields: 'id,user',
@@ -235,9 +186,6 @@ export class TagService {
     });
   }
 
-  /**
-   * Add tag to project with security validation
-   */
   static async addTagToProject(
     projectId: string,
     tagId: string,
@@ -249,7 +197,6 @@ export class TagService {
     return withAuthentication(async (userId: string) => {
       try {
         ensureSessionCurrent();
-        // Verify both project and tag belong to the current user
         const [project, tag] = await Promise.all([
           pb.collection(Collections.Projects).getOne(projectId, { fields: 'id,user' }),
           pb.collection(Collections.Tags).getOne(tagId, { fields: 'id,user' }),
@@ -260,7 +207,6 @@ export class TagService {
           return createErrorResponse(new Error('Unauthorized access'));
         }
 
-        // Check if relationship already exists
         const existing = await pb.collection(Collections.ProjectTags).getList(1, 1, {
           filter: pb.filter('project = {:projectId} && tag = {:tagId}', { projectId, tagId }),
         });
@@ -282,16 +228,12 @@ export class TagService {
     });
   }
 
-  /**
-   * Remove tag from project with security validation
-   */
   static async removeTagFromProject(
     projectId: string,
     tagId: string
   ): Promise<ServiceResponse<void>> {
     return withAuthentication(async (userId: string) => {
       try {
-        // Verify both project and tag belong to the current user
         const [project, tag] = await Promise.all([
           pb.collection(Collections.Projects).getOne(projectId, { fields: 'id,user' }),
           pb.collection(Collections.Tags).getOne(tagId, { fields: 'id,user' }),
@@ -301,7 +243,6 @@ export class TagService {
           return createErrorResponse(new Error('Unauthorized access'));
         }
 
-        // Find and delete the project_tag relationship
         const projectTags = await pb.collection(Collections.ProjectTags).getList(1, 1, {
           filter: pb.filter('project = {:projectId} && tag = {:tagId}', { projectId, tagId }),
         });
@@ -318,9 +259,6 @@ export class TagService {
     });
   }
 
-  /**
-   * Get bulk tag statistics using reverse expansion for performance
-   */
   static async getBulkTagStats(tagIds: string[]): Promise<ServiceResponse<Record<string, number>>> {
     return withAuthentication(async () => {
       try {

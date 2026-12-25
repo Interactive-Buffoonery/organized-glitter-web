@@ -240,10 +240,6 @@ const COLLECTION_FIELDS = {
   ]),
 } as const;
 
-// ---------------------------------------------------------------------------
-// Field validation
-// ---------------------------------------------------------------------------
-
 /**
  * Validate a field name against the whitelist.
  * Throws in dev; returns false in prod (fail-closed, the filter is skipped).
@@ -266,10 +262,6 @@ function validateFieldName(field: string, context?: string): boolean {
   return true;
 }
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 export interface DateRangeOptions {
   year?: number;
   startDate?: string;
@@ -286,14 +278,9 @@ export interface SearchOptions {
 const getParamKey = (field: string, suffix = ''): string =>
   `${field.replace(/[^A-Za-z0-9_]/g, '_')}${suffix}`;
 
-// ---------------------------------------------------------------------------
-// FilterBuilder
-// ---------------------------------------------------------------------------
-
 export class FilterBuilder {
   private filters: string[] = [];
 
-  /** Add a raw pb.filter() expression. */
   add(filterExpression: string, params: FilterParams = {}): FilterBuilder {
     if (filterExpression.trim()) {
       this.filters.push(pbFilter(filterExpression, params));
@@ -357,7 +344,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Equality check on a whitelisted field. */
   equals(field: string, value: string | number | boolean): FilterBuilder {
     if (!validateFieldName(field, 'equals')) return this;
     const key = getParamKey(field);
@@ -365,7 +351,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Not-equal check on a whitelisted field. */
   notEquals(field: string, value: string | number | boolean): FilterBuilder {
     if (!validateFieldName(field, 'notEquals')) return this;
     const key = getParamKey(field);
@@ -399,7 +384,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Contains (~) check on a whitelisted field. */
   like(field: string, value: string): FilterBuilder {
     if (!validateFieldName(field, 'like') || !value?.trim()) return this;
     const key = getParamKey(field);
@@ -407,7 +391,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Greater-than on a whitelisted field. */
   greaterThan(field: string, value: string | number): FilterBuilder {
     if (!validateFieldName(field, 'greaterThan')) return this;
     const key = getParamKey(field);
@@ -430,7 +413,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Not-null check on a whitelisted field. */
   isNotNull(field: string): FilterBuilder {
     if (!validateFieldName(field, 'isNotNull')) return this;
     this.filters.push(`${field} != null`);
@@ -456,7 +438,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Join all filters with && and return the expression string. */
   build(): PocketBaseFilter {
     return toPocketBaseFilter(this.filters.join(' && '));
   }
@@ -473,11 +454,6 @@ export class FilterBuilder {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Convenience factories
-// ---------------------------------------------------------------------------
-
-/** Create a new FilterBuilder. */
 export function createFilter(): FilterBuilder {
   return new FilterBuilder();
 }

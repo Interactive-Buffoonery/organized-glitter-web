@@ -94,11 +94,6 @@ export const toProjectFilterCriteria = (input: ProjectFilterInput): ProjectFilte
   };
 };
 
-/**
- * Adapts the web UI's filter state into the full ProjectFilters contract,
- * including userId. Use when calling a service method that needs the
- * complete filter.
- */
 export const toProjectFilters = (userId: string, input: ProjectFilterInput): ProjectFilters => ({
   ...toProjectFilterCriteria(input),
   userId,

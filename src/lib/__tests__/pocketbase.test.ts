@@ -1,16 +1,4 @@
 /**
- * Regression tests for src/lib/pocketbase.ts
- *
- * These tests lock in the fix for #108. The bug had two layers:
- *   1. A custom request-deduplication layer in beforeSend that imposed a
- *      5-second per-URL lock on every GET, masquerading as deduplication.
- *   2. PocketBase SDK auto-cancellation aborting React Query refetches that
- *      shared the default `requestKey = "GET <path>"` with other in-flight reads.
- *
- * The fix removed (1) entirely and disabled (2) globally via `pb.autoCancellation(false)`.
- * These tests assert both invariants and that the unrelated rate-limit/timing
- * logic preserved alongside the fix still functions.
- *
  * @vitest-environment jsdom
  */
 
@@ -38,7 +26,6 @@ vi.mock('@/services/analytics-escape-hatch', () => ({
   captureException: vi.fn(),
 }));
 
-// Minimal SendOptions with the shape the SDK's `beforeSend` expects.
 const buildGetOptions = (): SendOptions => ({ method: 'GET', headers: {} });
 
 describe('src/lib/pocketbase', () => {

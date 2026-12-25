@@ -1,9 +1,3 @@
-/**
- * Progress notes service: CRUD operations for project progress notes
- * Returns note models ready for UI consumption where needed.
- * @author @serabi
- */
-
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
@@ -148,7 +142,6 @@ export class ProgressNotesService {
     return record.project;
   }
 
-  /** List all progress notes for a project */
   static async listByProject(projectId: string): Promise<ProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
       const filter = pb.filter('project = {:projectId}', { projectId });
@@ -161,7 +154,6 @@ export class ProgressNotesService {
     }, 'ProgressNotes.listByProject');
   }
 
-  /** List the latest progress note for each requested project. */
   static async listLatestForProjects(
     options: ProgressNotesLatestOptions
   ): Promise<Record<string, ProgressNoteLatestSummary>> {
@@ -246,7 +238,6 @@ export class ProgressNotesService {
     }, 'ProgressNotes.listByDateRange');
   }
 
-  /** Paginated progress notes feed for a user, with optional filters. */
   static async listForUser(options: ProgressNotesListOptions): Promise<ProgressNotesListResult> {
     return ErrorHandler.handleAsync(async () => {
       const filters = [pb.filter('project.user = {:userId}', { userId: options.userId })];
@@ -369,14 +360,12 @@ export class ProgressNotesService {
     }, 'ProgressNotes.update');
   }
 
-  /** Delete a progress note */
   static async delete(noteId: string): Promise<void> {
     return ErrorHandler.handleAsync(async () => {
       await pb.collection(Collections.ProgressNotes).delete(noteId);
     }, 'ProgressNotes.delete');
   }
 
-  /** Remove image from a progress note */
   static async removeImage(noteId: string): Promise<ProgressNoteRecord> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.ProgressNotes).update(noteId, { image: null });

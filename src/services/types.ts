@@ -14,10 +14,6 @@
 
 import type { AppTheme, Palette } from '@/lib/theme';
 
-// ---------------------------------------------------------------------------
-// Error contract
-// ---------------------------------------------------------------------------
-
 export const SERVICE_ERROR_TYPES = [
   'network',
   'validation',
@@ -40,15 +36,6 @@ export interface ServiceError {
   cause?: unknown;
 }
 
-// ---------------------------------------------------------------------------
-// List options (SDK-agnostic version)
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Domain DTOs
-// ---------------------------------------------------------------------------
-
-/** User profile as returned by the user service */
 export interface UserDTO {
   id: string;
   email: string;
@@ -66,7 +53,6 @@ export interface UserDTO {
   updatedAt: string;
 }
 
-/** Company as returned by the company service */
 export interface CompanyDTO {
   id: string;
   userId: string;
@@ -81,9 +67,7 @@ export interface ProjectDTO {
   id: string;
   userId: string;
   title: string;
-  /** Foreign-key ID, not the company name */
   companyId: string;
-  /** Foreign-key ID, not the artist name */
   artistId: string;
   status: string;
   kitCategory: string;
@@ -114,7 +98,6 @@ export interface ProjectDTO {
   revision?: number;
 }
 
-/** Artist as returned by the artist service */
 export interface ArtistDTO {
   id: string;
   userId: string;
@@ -122,14 +105,6 @@ export interface ArtistDTO {
   createdAt: string;
   updatedAt: string;
 }
-
-// ---------------------------------------------------------------------------
-// Auth types
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Type guard
-// ---------------------------------------------------------------------------
 
 export function isServiceError(error: unknown): error is ServiceError {
   if (typeof error !== 'object' || error === null) return false;

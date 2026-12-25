@@ -161,7 +161,7 @@ export const useAccessibilityAnnouncements = () => {
    */
   const announceKeyboardInstructions = useCallback(() => {
     announce(
-      'Keyboard navigation: Enter or Space to spin wheel. Arrow keys for information. Home and End for navigation. H for help shortcuts. R to read current state. Escape to exit focus. Tab to navigate between elements.',
+      'Keyboard navigation: Enter or Space to spin wheel. H for help shortcuts. R to read current state. Escape to exit focus. Tab to navigate between elements.',
       { priority: 'polite' }
     );
   }, [announce]);

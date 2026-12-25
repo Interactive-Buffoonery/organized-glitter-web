@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 
 import { checkObjectStream, checkPublicationFiles } from '../check-publication-files.mjs';
+import { historyLogOpts } from '../run-publication-validation.mjs';
 
 const sqlite = 'SQLite format 3\0 synthetic database';
 const commit = (branch, change) =>
@@ -83,4 +84,24 @@ it('fails when Git returns fewer objects than requested', async () => {
   await expect(checkObjectStream([output], 2)).rejects.toThrow(
     'Cannot inspect Git objects for publication.'
   );
+});
+
+it('scans every publishable commit but not private T3 checkpoints', () => {
+  const { git } = createRepository(
+    ['main', 'other', 'tagged', 'remote', 'detached', 'checkpoint']
+      .map(name => commit(name, add(name, name)))
+      .join('')
+  );
+  git(['tag', 'v1', 'tagged']);
+  git(['update-ref', 'refs/remotes/origin/remote', 'remote']);
+  git(['update-ref', 'refs/t3/orchestration-v2/checkpoint', 'checkpoint']);
+  git(['checkout', '--quiet', '--detach', 'detached']);
+  git(['branch', '--quiet', '-D', 'tagged', 'remote', 'detached', 'checkpoint']);
+
+  const files = git(['log', '--format=', '--name-only', ...historyLogOpts().split(' ')])
+    .toString()
+    .trim()
+    .split('\n');
+
+  expect(files.sort()).toEqual(['detached', 'main', 'other', 'remote', 'tagged']);
 });

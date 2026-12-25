@@ -317,6 +317,23 @@ export function NoteTargetPicker({
     </>
   );
 
+  const search = (
+    <div className="relative">
+      <Search
+        aria-hidden="true"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+      />
+      <Input
+        type="search"
+        value={searchTerm}
+        onChange={event => setSearchTerm(event.target.value)}
+        aria-label={copy.searchLabel}
+        placeholder={copy.searchPlaceholder}
+        className="pl-9"
+      />
+    </div>
+  );
+
   return (
     <>
       {isMobile ? (
@@ -326,20 +343,7 @@ export function NoteTargetPicker({
             <div className="flex h-full flex-col">
               <header className="space-y-3 px-4 pt-2 pb-3">
                 <h2 className="text-lg font-semibold">{copy.heading}</h2>
-                <div className="relative">
-                  <Search
-                    aria-hidden="true"
-                    className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-                  />
-                  <Input
-                    type="search"
-                    value={searchTerm}
-                    onChange={event => setSearchTerm(event.target.value)}
-                    aria-label={copy.searchLabel}
-                    placeholder={copy.searchPlaceholder}
-                    className="pl-9"
-                  />
-                </div>
+                {search}
               </header>
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {list}
@@ -356,20 +360,7 @@ export function NoteTargetPicker({
             <DialogHeader>
               <DialogTitle>{copy.heading}</DialogTitle>
             </DialogHeader>
-            <div className="relative">
-              <Search
-                aria-hidden="true"
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-              />
-              <Input
-                type="search"
-                value={searchTerm}
-                onChange={event => setSearchTerm(event.target.value)}
-                aria-label={copy.searchLabel}
-                placeholder={copy.searchPlaceholder}
-                className="pl-9"
-              />
-            </div>
+            {search}
             <div className="min-h-0 flex-1 overflow-y-auto">{list}</div>
           </DialogContent>
         </Dialog>

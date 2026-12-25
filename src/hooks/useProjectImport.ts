@@ -418,12 +418,10 @@ export const useProjectImport = () => {
           successCount++;
 
           if (result.tagImportResult && result.tagImportResult.failedTags > 0) {
-            const tagWarning = `Project "${project.title}": ${result.tagImportResult.failedTags} out of ${result.tagImportResult.totalTags} tags failed to link`;
-            tagWarnings = [...tagWarnings, tagWarning];
-
-            result.tagImportResult.errors.forEach(error => {
-              tagWarnings = [...tagWarnings, `  - ${error}`];
-            });
+            tagWarnings = [
+              ...tagWarnings,
+              ...result.tagImportResult.errors.map(error => `Project "${project.title}": ${error}`),
+            ];
           }
         } catch (error) {
           if (isSessionChangedError(error)) throw error;
@@ -485,13 +483,14 @@ export const useProjectImport = () => {
         successMessage += ` ${skippedMessage}`;
       }
 
-      const totalIssues = tagWarnings.length + allValidationIssues.length;
-      if (totalIssues > 0) {
-        successMessage += ` Note: ${totalIssues} data issues were automatically corrected (see details below).`;
+      if (allValidationIssues.length > 0) {
+        successMessage += ` Validation issues: ${allValidationIssues.length}. See details below.`;
+      }
+      if (tagWarnings.length > 0) {
+        successMessage += ' See tag warnings below.';
       }
 
-      // Add column mapping summary to success message
-      const mappedColumns = importStats.columnAnalysis?.detectedColumns.length || 0;
+      const mappedColumns = columnAnalysis.detectedColumns.length;
       if (mappedColumns > 0 && projectsToImport.length > 0) {
         successMessage += ` Mapped ${mappedColumns} CSV columns.`;
       }
@@ -511,7 +510,16 @@ export const useProjectImport = () => {
         duration_ms: getDurationMs(startedAt),
       });
 
-      notify({ kind: 'info', title: 'Import complete', description: successMessage });
+      const allFailed = successCount === 0 && failedCount > 0;
+      if (allFailed) {
+        notify({
+          kind: 'error',
+          title: 'Import failed',
+          description: 'No new projects were saved. Check the errors below and try again.',
+        });
+      } else {
+        notify({ kind: 'info', title: 'Import complete', description: successMessage });
+      }
 
       if (tagWarnings.length > 0) {
         logger.warn('Tag processing/linking warnings:', { tagWarnings });
@@ -537,7 +545,7 @@ export const useProjectImport = () => {
         'organized_csv_import'
       );
 
-      return true;
+      return !allFailed;
     } catch (error) {
       if (stopChangedSession(error)) return false;
       logger.error('Import error:', error);

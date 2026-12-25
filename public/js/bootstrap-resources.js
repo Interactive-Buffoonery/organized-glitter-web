@@ -141,7 +141,10 @@
         await requestResource(url, attempt, deadline);
         return attempt > 0;
       } catch (error) {
-        if (!error.retryable || attempt === maxAttempts - 1) throw error;
+        // Some limiters refuse a page's files by sending a web page with a 200, so
+        // chunk recovery fetches a wrong file type once more.
+        const retryType = error.wrongType && !startupRecovery && attempt === 0;
+        if (!(error.retryable || retryType) || attempt === maxAttempts - 1) throw error;
         const backoff = 1000 * 2 ** attempt;
         const delay = Math.max(backoff, error.delay || 0) + Math.floor(Math.random() * 250);
         // Never shorten a server Retry-After to fit the local recovery budget.

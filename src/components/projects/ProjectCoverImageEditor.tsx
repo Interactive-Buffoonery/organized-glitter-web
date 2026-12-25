@@ -100,13 +100,6 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
     [submitImage]
   );
 
-  const handleUseOriginal = useCallback(
-    (file: File) => {
-      void submitImage(file);
-    },
-    [submitImage]
-  );
-
   return (
     <>
       <PhotoSourceMenu
@@ -169,7 +162,7 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
           if (!open) setImageState(state => transitionProjectImage(state, { type: 'close-crop' }));
         }}
         onCropComplete={handleCropComplete}
-        onUseOriginal={handleUseOriginal}
+        onUseOriginal={handleCropComplete}
       />
     </>
   );

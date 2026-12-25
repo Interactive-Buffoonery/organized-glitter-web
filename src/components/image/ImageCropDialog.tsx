@@ -30,12 +30,6 @@ interface ImageCropDialogProps {
   onAfterClose?: () => void;
 }
 
-type CropDialogResetKey = {
-  activeFileKey: string | null;
-  presetsResetKey: string;
-  defaultPresetId: string | undefined;
-};
-
 const buildCroppedFileName = (fileName: string) =>
   `${fileName.replace(/\.[^/.]+$/, '') || 'image'}-cropped.jpg`;
 
@@ -72,6 +66,7 @@ export function ImageCropDialog({
   const activeFile = open ? file : null;
   const activeFileKey = buildFileResetKey(activeFile);
   const presetsResetKey = buildPresetsResetKey(presets);
+  const resetKey = JSON.stringify([activeFileKey, presetsResetKey, defaultPresetId]);
   const {
     imageSrc,
     crop,
@@ -87,20 +82,11 @@ export function ImageCropDialog({
   } = useImageCropSession({
     file: activeFile,
     onPreviewError: () => onOpenChange(false),
-    resetKey: JSON.stringify([activeFileKey, presetsResetKey, defaultPresetId]),
+    resetKey,
   });
-  const [prevResetKey, setPrevResetKey] = useState<CropDialogResetKey>({
-    activeFileKey,
-    presetsResetKey,
-    defaultPresetId,
-  });
-  const nextResetKey: CropDialogResetKey = { activeFileKey, presetsResetKey, defaultPresetId };
-  if (
-    prevResetKey.activeFileKey !== activeFileKey ||
-    prevResetKey.presetsResetKey !== presetsResetKey ||
-    prevResetKey.defaultPresetId !== defaultPresetId
-  ) {
-    setPrevResetKey(nextResetKey);
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
     setSelectedPresetId(defaultPresetId ?? presets?.[0]?.id ?? null);
   }
 

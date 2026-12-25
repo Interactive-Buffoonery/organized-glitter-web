@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createLogger } from '@/utils/logger';
+import { shouldShowMacOSInstallPrompt } from '@/utils/ui/deviceDetection';
 
 const logger = createLogger('PWAInstall');
 
@@ -20,6 +21,7 @@ interface PWAInstallState {
   isInstallable: boolean;
   isInstalled: boolean;
   isPromptDismissed: boolean;
+  canShowPrompt: boolean;
 }
 
 interface PWAInstallActions {
@@ -30,6 +32,7 @@ type PWAInstallHook = PWAInstallState & PWAInstallActions;
 
 const DISMISSAL_KEY = 'pwa-install-dismissed';
 const DISMISSAL_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
+const INTERACTION_DELAY = 3000; // 3 seconds after page load
 
 // Safe localStorage wrapper to handle SecurityError exceptions
 const safeLocalStorage = {
@@ -61,6 +64,7 @@ export const usePWAInstall = (): PWAInstallHook => {
   const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isPromptDismissed, setIsPromptDismissed] = useState(false);
+  const [canShowPrompt, setCanShowPrompt] = useState(false);
 
   const checkDismissalStatus = useCallback(() => {
     const dismissedTimestamp = safeLocalStorage.getItem(DISMISSAL_KEY);
@@ -88,6 +92,9 @@ export const usePWAInstall = (): PWAInstallHook => {
   }, []);
 
   useEffect(() => {
+    let interactionTimer: ReturnType<typeof setTimeout> | undefined;
+    let macOSPromptTimer: ReturnType<typeof setTimeout> | undefined;
+
     const handleBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
       const promptEvent = event as BeforeInstallPromptEvent;
@@ -98,12 +105,19 @@ export const usePWAInstall = (): PWAInstallHook => {
       logger.debug('BeforeInstallPrompt event captured', {
         platforms: promptEvent.platforms,
       });
+
+      // Delay showing prompt to allow user interaction first
+      clearTimeout(interactionTimer);
+      interactionTimer = setTimeout(() => {
+        setCanShowPrompt(true);
+      }, INTERACTION_DELAY);
     };
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
       setIsInstallable(false);
       setPromptEvent(null);
+      setCanShowPrompt(false);
       logger.info('PWA installed successfully');
     };
 
@@ -113,7 +127,23 @@ export const usePWAInstall = (): PWAInstallHook => {
     checkDismissalStatus();
     checkInstallStatus();
 
+    // Check for macOS Safari PWA support
+    const isMacOSInstallable = shouldShowMacOSInstallPrompt();
+    if (isMacOSInstallable) {
+      // Do NOT set isInstallable here because there is no beforeinstallprompt event on macOS Safari.
+      // Keeping isInstallable=false ensures downstream logic won't attempt promptInstall.
+      // We can still allow showing a manual-install UI via canShowPrompt.
+      macOSPromptTimer = setTimeout(() => {
+        setCanShowPrompt(true);
+      }, INTERACTION_DELAY);
+      logger.debug(
+        'macOS Safari detected; showing manual install guidance without beforeinstallprompt'
+      );
+    }
+
     return () => {
+      clearTimeout(interactionTimer);
+      clearTimeout(macOSPromptTimer);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
@@ -123,6 +153,7 @@ export const usePWAInstall = (): PWAInstallHook => {
     const now = Date.now().toString();
     safeLocalStorage.setItem(DISMISSAL_KEY, now);
     setIsPromptDismissed(true);
+    setCanShowPrompt(false);
     logger.debug('Install prompt dismissed');
   }, []);
 
@@ -144,6 +175,7 @@ export const usePWAInstall = (): PWAInstallHook => {
 
       // Clear the prompt event as it can only be used once
       setPromptEvent(null);
+      setCanShowPrompt(false);
     } catch (error) {
       logger.error('Error showing install prompt', error);
     }
@@ -153,6 +185,7 @@ export const usePWAInstall = (): PWAInstallHook => {
     isInstallable,
     isInstalled,
     isPromptDismissed,
+    canShowPrompt: canShowPrompt && !isInstalled && !isPromptDismissed,
     promptInstall,
   };
 };

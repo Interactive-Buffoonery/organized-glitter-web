@@ -79,3 +79,10 @@ export const isMacOSSafari = (): boolean => {
 export const shouldShowIOSInstallPrompt = (): boolean => {
   return isIOS() && isSafari() && !isStandalone();
 };
+
+/**
+ * Detects if the current device is macOS Safari and not already installed as PWA
+ */
+export const shouldShowMacOSInstallPrompt = (): boolean => {
+  return isMacOSSafari() && !isStandalone();
+};

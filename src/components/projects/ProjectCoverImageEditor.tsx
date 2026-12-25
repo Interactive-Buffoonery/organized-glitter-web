@@ -7,7 +7,6 @@ import { useProjectCoverAlbum } from '@/hooks/mutations/useProjectCoverAlbum';
 import { useProjectImageCompression } from '@/hooks/useProjectImageCompression';
 import { notifyError, notifySuccess } from '@/lib/notifications/notify';
 import {
-  CROP_OUTPUT_TYPE,
   IMAGE_ACCEPT_ATTRIBUTE,
   PROJECT_IMAGE_CROP_PRESETS,
   hasSupportedImageExtension,
@@ -164,7 +163,6 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
         aspect={4 / 3}
         outputWidth={1200}
         outputHeight={900}
-        outputType={CROP_OUTPUT_TYPE}
         presets={PROJECT_IMAGE_CROP_PRESETS}
         defaultPresetId="rectangle-4-3"
         onOpenChange={open => {

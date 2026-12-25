@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { createContainedImageFile, createCroppedImageFile } from '@/utils/image/imageUtils';
-import type { CropPreset } from '@/utils/image/imagePolicy';
+import { CROP_OUTPUT_TYPE, type CropPreset } from '@/utils/image/imagePolicy';
 import { useImageCropSession } from './useImageCropSession';
 
 interface ImageCropDialogProps {
@@ -22,7 +22,6 @@ interface ImageCropDialogProps {
   aspect: number;
   outputWidth: number;
   outputHeight: number;
-  outputType?: string;
   presets?: CropPreset[];
   defaultPresetId?: string;
   onOpenChange: (open: boolean) => void;
@@ -37,36 +36,8 @@ type CropDialogResetKey = {
   defaultPresetId: string | undefined;
 };
 
-const MIME_TYPE_EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'image/avif': 'avif',
-  'image/bmp': 'bmp',
-};
-
-const getExtensionForMimeType = (outputType: string): string => {
-  const normalized = outputType.toLowerCase().trim();
-  if (MIME_TYPE_EXTENSIONS[normalized]) {
-    return MIME_TYPE_EXTENSIONS[normalized];
-  }
-
-  const subtypeMatch = /^image\/([a-z0-9.+-]+)$/.exec(normalized);
-  if (subtypeMatch) {
-    return subtypeMatch[1].replace(/^x-/, '');
-  }
-
-  return 'jpg';
-};
-
-const buildCroppedFileName = (fileName: string, outputType: string): string => {
-  const baseName = fileName.replace(/\.[^/.]+$/, '') || 'image';
-  const extension = getExtensionForMimeType(outputType);
-
-  return `${baseName}-cropped.${extension}`;
-};
+const buildCroppedFileName = (fileName: string) =>
+  `${fileName.replace(/\.[^/.]+$/, '') || 'image'}-cropped.jpg`;
 
 const buildPresetsResetKey = (presets: CropPreset[] | undefined): string =>
   presets
@@ -87,7 +58,6 @@ export function ImageCropDialog({
   aspect,
   outputWidth,
   outputHeight,
-  outputType = 'image/jpeg',
   presets,
   defaultPresetId,
   onOpenChange,
@@ -171,20 +141,20 @@ export function ImageCropDialog({
 
     await processImage(
       async (source, pixels) => {
-        const fileName = buildCroppedFileName(file.name, outputType);
+        const fileName = buildCroppedFileName(file.name);
         return activeMode === 'contain'
           ? createContainedImageFile(source, {
               fileName,
               width: activeOutputWidth,
               height: activeOutputHeight,
-              type: outputType,
+              type: CROP_OUTPUT_TYPE,
               quality: 0.9,
             })
           : createCroppedImageFile(source, pixels!, {
               fileName,
               width: activeOutputWidth,
               height: activeOutputHeight,
-              type: outputType,
+              type: CROP_OUTPUT_TYPE,
               quality: 0.9,
             });
       },
@@ -204,7 +174,6 @@ export function ImageCropDialog({
     handleOpenChange,
     activeOutputHeight,
     activeOutputWidth,
-    outputType,
     processImage,
   ]);
 

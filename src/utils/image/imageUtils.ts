@@ -270,15 +270,12 @@ export function isPlaceholderImage(url: string): boolean {
   if (!url) return true;
 
   const placeholderPatterns = [
-    /placeholder/i,
-    /via\.placeholder/i,
     /picsum\.photos/i,
     /unsplash\.it/i,
     /lorempixel/i,
     /dummyimage/i,
     /placehold/i,
     /example\.com/i,
-    /data:image\/svg\+xml.*placeholder/i,
   ];
 
   return placeholderPatterns.some(pattern => pattern.test(url));

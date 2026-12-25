@@ -20,9 +20,8 @@ import type {
   ArchiveItemWithoutDigestV3,
   ArchivePartManifestV3,
   ArchiveWarning,
-  ColoringPageMetadata,
 } from './types';
-import { validateArchiveManifestV3 } from './validate';
+import { pageMetadataFor, validateArchiveManifestV3 } from './validate';
 
 const DEFAULT_ARCHIVE_TARGET_BYTES = 128 * 1024 * 1024;
 export const DEFAULT_ARCHIVE_HARD_LIMIT_BYTES = 512 * 1024 * 1024;
@@ -475,12 +474,6 @@ function freezePlan(atoms: readonly PackingAtom[], options: ArchivePackOptions):
     hardLimitBytes: hard,
     logicalItemCount: atoms.length,
   });
-}
-
-function pageMetadataFor(item: ArchiveItemV3): ColoringPageMetadata | undefined {
-  if (item.kind === 'coloring-page') return item.metadata;
-  if (item.parent?.kind === 'coloring-page') return item.parent.metadata as ColoringPageMetadata;
-  return undefined;
 }
 
 function buildPackingAtoms(items: readonly MeasuredItem[]): PackingAtom[] {

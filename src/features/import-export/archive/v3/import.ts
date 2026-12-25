@@ -28,6 +28,7 @@ import type {
 import { validateArchiveManifestV3 } from '@/features/import-export/archive/v3/validate';
 import type {
   ArchiveRestoreCapabilities,
+  RestoreArchiveItemInput,
   RestoreArchiveItemResponse,
 } from '@/services/pocketbase/archiveRestoreV3.service';
 
@@ -42,17 +43,7 @@ export interface ArchiveV3ImportSession {
 }
 
 export interface ArchiveV3ImportAdapter {
-  restoreItem(input: {
-    request: {
-      backupId: string;
-      partNumber: number;
-      partCount: number;
-      inventoryDigest: string;
-      item: ArchiveItemV3;
-    };
-    assets: ReadonlyMap<string, Blob>;
-    signal?: AbortSignal;
-  }): Promise<RestoreArchiveItemResponse>;
+  restoreItem(input: RestoreArchiveItemInput): Promise<RestoreArchiveItemResponse>;
 }
 
 export interface ArchiveV3ImportProgress {

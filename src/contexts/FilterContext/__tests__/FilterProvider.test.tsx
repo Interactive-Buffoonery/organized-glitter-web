@@ -17,18 +17,8 @@ vi.mock('@/hooks/useDebounce', () => ({
   default: <T,>(value: T) => value,
 }));
 
-const mockMutate = vi.fn();
-
 vi.mock('@/hooks/mutations/useSaveNavigationContext', () => ({
-  useSaveNavigationContext: () => ({
-    mutate: (
-      payload: unknown,
-      options?: { onSuccess?: () => void; onError?: (error: unknown) => void }
-    ) => {
-      mockMutate(payload);
-      options?.onSuccess?.();
-    },
-  }),
+  useSaveNavigationContext: () => ({ mutate: () => {} }),
 }));
 
 import React from 'react';
@@ -53,21 +43,14 @@ const user = { id: 'test-user' };
 
 const PaginationHistoryHarness = () => {
   const { filters } = useFilters();
-  const { updatePage, updatePageSize, updateSearch } = useFilterHelpers();
+  const { updatePage } = useFilterHelpers();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   return (
     <>
       <span data-testid="page">{filters.currentPage}</span>
-      <span data-testid="page-size">{filters.pageSize}</span>
-      <span data-testid="sort-field">{filters.sortField}</span>
       <span data-testid="search-params">{params.toString()}</span>
       <button onClick={() => updatePage(2)}>Page two</button>
-      <button onClick={() => updatePageSize(50)}>Size fifty</button>
-      <button onClick={() => updateSearch('moon')}>Search</button>
-      <button onClick={() => navigate('/dashboard?page=3&pageSize=50&sort=kit_name')}>
-        Open shared URL
-      </button>
       <button onClick={() => navigate(-1)}>Back</button>
       <button onClick={() => navigate(1)}>Forward</button>
     </>

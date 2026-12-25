@@ -235,7 +235,6 @@ function PickerBody({
         aria-label="Symbols"
         tabIndex={0}
         aria-activedescendant={total ? optionId(activeIndex) : undefined}
-        data-columns={COLUMNS}
         onKeyDown={onListKeyDown}
         className="group focus-visible:ring-ring/50 space-y-4 rounded-md outline-none focus-visible:ring-[3px]"
       >

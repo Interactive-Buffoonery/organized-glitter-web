@@ -1,3 +1,4 @@
+import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import '@testing-library/jest-dom/vitest';
 import { within } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -79,10 +80,7 @@ describe('ColoringBookForm', () => {
     cropDialogState.open = false;
     clearSessionDrafts();
     localStorage.clear();
-    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
-    Element.prototype.setPointerCapture ??= vi.fn();
-    Element.prototype.releasePointerCapture ??= vi.fn();
-    Element.prototype.scrollIntoView ??= vi.fn();
+    installPointerAndScrollStubs();
   });
 
   it('leaves the main landmark to the page layout', () => {
@@ -152,17 +150,19 @@ describe('ColoringBookForm', () => {
 
     const onSubmit = vi.fn().mockResolvedValue(false);
     const onSessionDraftConflict = vi.fn();
-    const second = renderWithProviders(
-      <ColoringBookForm
-        {...baseProps}
-        initialBook={{ ...coloringBook(), revision: 5 }}
-        sessionDraftKey={sessionDraftKey}
-        accountId="user-1"
-        submitLabel="Update book"
-        onSubmit={onSubmit}
-        onSessionDraftConflict={onSessionDraftConflict}
-      />
-    );
+    const renderCurrentBook = () =>
+      renderWithProviders(
+        <ColoringBookForm
+          {...baseProps}
+          initialBook={{ ...coloringBook(), revision: 5 }}
+          sessionDraftKey={sessionDraftKey}
+          accountId="user-1"
+          submitLabel="Update book"
+          onSubmit={onSubmit}
+          onSessionDraftConflict={onSessionDraftConflict}
+        />
+      );
+    const second = renderCurrentBook();
     form = within(second.container);
 
     expect(form.getByLabelText('Notes')).toHaveValue('Recovered note');
@@ -172,17 +172,7 @@ describe('ColoringBookForm', () => {
     second.unmount();
 
     onSessionDraftConflict.mockClear();
-    const third = renderWithProviders(
-      <ColoringBookForm
-        {...baseProps}
-        initialBook={{ ...coloringBook(), revision: 5 }}
-        sessionDraftKey={sessionDraftKey}
-        accountId="user-1"
-        submitLabel="Update book"
-        onSubmit={onSubmit}
-        onSessionDraftConflict={onSessionDraftConflict}
-      />
-    );
+    const third = renderCurrentBook();
     form = within(third.container);
 
     expect(form.getByLabelText('Notes')).toHaveValue('Recovered note');

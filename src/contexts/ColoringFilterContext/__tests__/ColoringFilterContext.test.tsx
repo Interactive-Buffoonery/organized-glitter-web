@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import {
   ColoringFilterProvider,
@@ -62,16 +61,11 @@ const renderColoringHook = <T,>(
   initialFilters?: ReturnType<typeof getInitialColoringFiltersFromUrl>,
   initialEntry = '/dashboard?craft=coloring'
 ) => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <MemoryRouter initialEntries={[initialEntry]}>
-      <QueryClientProvider client={queryClient}>
-        <ColoringFilterProvider user={{ id: 'user-1' }} initialFilters={initialFilters}>
-          {children}
-        </ColoringFilterProvider>
-      </QueryClientProvider>
+      <ColoringFilterProvider user={{ id: 'user-1' }} initialFilters={initialFilters}>
+        {children}
+      </ColoringFilterProvider>
     </MemoryRouter>
   );
   return renderHook(hook, { wrapper });
@@ -110,12 +104,7 @@ describe('coloring pagination URL params', () => {
 });
 
 describe('ColoringFilterProvider', () => {
-  const originalLocalStorage = Object.getOwnPropertyDescriptor(window, 'localStorage');
-
   afterEach(() => {
-    if (originalLocalStorage) {
-      Object.defineProperty(window, 'localStorage', originalLocalStorage);
-    }
     useMobileDeviceMock.mockReturnValue({ isMobile: false, isTablet: false });
     savedContextState.data = null;
     savedContextState.isLoading = false;
@@ -212,9 +201,6 @@ describe('ColoringFilterProvider', () => {
   });
 
   it('restores URL-owned pagination through browser history', async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
     function HistoryHarness() {
       const { filters } = useColoringFilters();
       const helpers = useColoringFilterHelpers();
@@ -240,11 +226,9 @@ describe('ColoringFilterProvider', () => {
 
     render(
       <MemoryRouter initialEntries={['/dashboard?craft=coloring&q=forest']}>
-        <QueryClientProvider client={queryClient}>
-          <ColoringFilterProvider user={{ id: 'user-1' }} initialFilters={{ searchTerm: 'forest' }}>
-            <HistoryHarness />
-          </ColoringFilterProvider>
-        </QueryClientProvider>
+        <ColoringFilterProvider user={{ id: 'user-1' }} initialFilters={{ searchTerm: 'forest' }}>
+          <HistoryHarness />
+        </ColoringFilterProvider>
       </MemoryRouter>
     );
 

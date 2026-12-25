@@ -16,47 +16,6 @@ vi.mock('@/hooks/mutations/coloring/useColorKeyMutations', () => ({
 vi.mock('@/utils/image/symbolRequestPhoto', () => ({ prepareSymbolRequestPhoto: state.prepare }));
 
 const photo = new File(['photo'], 'symbol.jpg', { type: 'image/jpeg' });
-const cropped = new File(['cropped'], 'symbol-cropped.jpg', { type: 'image/jpeg' });
-
-// react-easy-crop needs real image layout; the stub drives the dialog's two ways out.
-vi.mock('@/components/image/ImageCropDialog', () => ({
-  ImageCropDialog: ({
-    open,
-    file,
-    onCropComplete,
-    onUseOriginal,
-    onOpenChange,
-  }: {
-    open: boolean;
-    file: File | null;
-    onCropComplete: (file: File) => void;
-    onUseOriginal: (file: File) => void;
-    onOpenChange: (open: boolean) => void;
-  }) =>
-    open ? (
-      <div role="dialog" aria-label="Crop the symbol">
-        <span>{file?.name}</span>
-        <button
-          type="button"
-          onClick={() => {
-            onCropComplete(cropped);
-            onOpenChange(false);
-          }}
-        >
-          Use crop
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (file) onUseOriginal(file);
-            onOpenChange(false);
-          }}
-        >
-          Skip crop
-        </button>
-      </div>
-    ) : null,
-}));
 
 function renderDialog() {
   render(

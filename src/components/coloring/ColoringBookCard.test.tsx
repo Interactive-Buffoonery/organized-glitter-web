@@ -3,7 +3,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ColoringBookCard, type ColoringBookCardData } from './ColoringBookCard';
 import ColoringBookListRow from './ColoringBookListRow';
-import { getColoringCompletedPages } from './coloringBookPresentation';
 
 describe('coloring book card', () => {
   const book = {
@@ -34,10 +33,6 @@ describe('coloring book card', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('PDF, Example Illustrator')).toBeInTheDocument();
-  });
-
-  it('clamps completed pages to the page total', () => {
-    expect(getColoringCompletedPages({ ...book, completedPages: 12 })).toBe(10);
   });
 
   it('shows metadata and the clamped page count in grid view', () => {

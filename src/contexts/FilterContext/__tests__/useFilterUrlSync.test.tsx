@@ -23,16 +23,10 @@ const Harness = () => {
   return <UrlReader />;
 };
 
-const renderHarness = ({
-  initialRoute,
-  initialFilters,
-}: {
-  initialRoute: string;
-  initialFilters?: Partial<FilterState>;
-}) =>
+const renderHarness = (initialRoute: string) =>
   render(
     <MemoryRouter initialEntries={[initialRoute]}>
-      <FilterStateProvider initialFilters={initialFilters} isMobilePhone={false}>
+      <FilterStateProvider isMobilePhone={false}>
         <Harness />
       </FilterStateProvider>
     </MemoryRouter>
@@ -44,7 +38,7 @@ describe('useFilterUrlSync', () => {
   });
 
   it('writes canonical params and removes legacy tag params when filters change', async () => {
-    renderHarness({ initialRoute: '/dashboard?tag=legacy&keepme=yes' });
+    renderHarness('/dashboard?tag=legacy&keepme=yes');
 
     await act(async () => {
       setFilters?.({
@@ -52,7 +46,6 @@ describe('useFilterUrlSync', () => {
         selectedTags: ['tag-1', 'tag-2'],
         searchTerm: 'Winter Moon',
       });
-      await new Promise(resolve => setTimeout(resolve, 0));
     });
 
     const params = screen.getByTestId('url-params').textContent || '';

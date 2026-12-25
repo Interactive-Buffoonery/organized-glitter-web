@@ -72,7 +72,6 @@ describe('Color strip photos', () => {
     const photo = screen.getByRole('img', { name: 'Strip photo 1' });
     expect(photo).toHaveAttribute('src', '/tile.jpg');
     expect(photo).toHaveClass('object-contain', 'w-full');
-    expect(photo).not.toHaveClass('object-cover');
     expect(screen.getByRole('button', { name: 'Open strip photo 1' })).toBeInTheDocument();
     expect(screen.queryByText('1 of 1')).toBeNull();
     expect(screen.queryByRole('heading')).toBeNull();

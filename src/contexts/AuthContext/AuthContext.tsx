@@ -129,20 +129,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const abortController = new AbortController();
 
-    // Add timeout protection to prevent infinite loading
-    // Extended timeout for production environments with slower networks
-    const timeoutDuration = import.meta.env.PROD ? 30000 : 15000;
-    const authTimeout = setTimeout(() => {
-      authLogger.warn(`Auth initialization timed out after ${timeoutDuration / 1000} seconds`);
-      authLogger.error(
-        'Auth timeout - this may indicate network issues or slow PocketBase response'
-      );
-      if (!abortController.signal.aborted) {
-        setIsLoading(false);
-        setInitialCheckComplete(true);
-      }
-    }, timeoutDuration);
-
     const initializeAuth = () => {
       try {
         const isValid = checkIsAuthenticated();
@@ -232,8 +218,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setInitialCheckComplete(true);
         }
         return () => {};
-      } finally {
-        clearTimeout(authTimeout);
       }
     };
 
@@ -331,7 +315,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     return () => {
       authLogger.debug('Cleaning up auth listeners - removing PocketBase onChange listener');
-      clearTimeout(authTimeout);
       abortController.abort();
       isInitializedRef.current = false; // Reset initialization flag
       removeListener();

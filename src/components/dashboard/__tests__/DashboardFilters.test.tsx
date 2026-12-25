@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import DashboardFilters from '@/components/dashboard/DashboardFilters';
 import { getDefaultFilters } from '@/contexts/FilterContext/types';
 import { useFilters } from '@/contexts/FilterContext';
@@ -26,10 +26,6 @@ const renderWithStatus = (activeStatus: ReturnType<typeof getDefaultFilters>['ac
 };
 
 describe('DashboardFilters', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('offers destashed and archived kits under All', () => {
     renderWithStatus('everything');
 

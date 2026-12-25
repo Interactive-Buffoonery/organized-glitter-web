@@ -6,6 +6,7 @@
   const startupConcurrency = 4;
   const settleMs = 3000;
   const requestTimeoutMs = 8000;
+  const minProgressBytes = 4096;
   const maxAttempts = 3;
   const reloadBudgetKey = 'og-resource-reloads-v1';
   const cancelled = Symbol('ready');
@@ -14,6 +15,7 @@
   const chunkRecoveries = new Map();
   let graphRecovery = null;
   const chunkGraphs = new Map();
+  let pageRecovery = null;
 
   const isReady = () => document.getElementById('root')?.getAttribute('data-app-ready') === 'true';
 
@@ -77,7 +79,8 @@
 
   const requestResource = async (url, attempt, deadline, controller = new AbortController()) => {
     let timeout;
-    // Restarted by every chunk, so only a stalled request is abandoned.
+    // Restarted as data arrives, so a slow file is kept. One that stalls, or only
+    // trickles a few bytes at a time, is abandoned.
     const watchForStall = () => {
       clearTimeout(timeout);
       timeout = setTimeout(
@@ -112,7 +115,16 @@
       // Consume the complete body so a dropped stream is retried and a healthy
       // immutable resource can warm the HTTP cache without executing ESM.
       const reader = response.body?.getReader();
-      while (reader && !(await reader.read()).done) watchForStall();
+      let received = 0;
+      while (reader) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.length;
+        if (received >= minProgressBytes) {
+          received = 0;
+          watchForStall();
+        }
+      }
     } catch (error) {
       if (typeof error?.retryable === 'boolean') throw error;
       throw { retryable: true, delay: 0 };
@@ -305,6 +317,27 @@
     return resources;
   };
 
+  // The browser names one failed chunk, but a page asks for many files at once
+  // and a rate limiter refuses several. Vite leaves a link for each file, so load
+  // them all, one at a time, before spending a reload.
+  const recoverPage = deadline => {
+    pageRecovery ??= (async () => {
+      const links = [...document.querySelectorAll('link')].map(link => assetPath(link.href));
+      const files = new Set();
+      for (const url of [...chunkRecoveries.keys(), ...links.filter(Boolean)]) {
+        for (const file of recoveryResources(url)) files.add(file);
+      }
+      for (const url of files) {
+        if (Date.now() >= deadline) break;
+        // The named chunk is already repaired, so another file's failure cannot
+        // block the reload.
+        await warmResource(url, deadline, false).catch(() => {});
+      }
+      return reloadDocument();
+    })();
+    return pageRecovery;
+  };
+
   const recoverChunk = error => {
     const message = typeof error === 'string' ? error : error?.message;
     if (typeof message !== 'string') return Promise.resolve(false);
@@ -326,7 +359,7 @@
           // no graph metadata, a 200 is insufficient evidence to reload ESM.
           if (url.endsWith('.js') && !observedTransientFailure) return false;
         }
-        return reloadDocument();
+        return await recoverPage(deadline);
       } catch (_) {
         return false;
       }

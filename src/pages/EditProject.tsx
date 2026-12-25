@@ -182,7 +182,6 @@ const EditProjectSession = () => {
         {draft.storageFailed && <DraftStorageError />}
         {conflict && (
           <EditConflictPanel
-            itemName="project"
             detailPath={`/projects/${project.id}`}
             onUseLatest={() => recoverAndFocus(useLatestRevision)}
             focusOnMount

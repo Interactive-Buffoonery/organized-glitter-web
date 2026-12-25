@@ -4,15 +4,9 @@ interface FallbackImageProps {
   alt: string;
   className?: string;
   originalUrl?: string;
-  error?: string;
 }
 
-const FallbackImage: React.FC<FallbackImageProps> = ({
-  alt,
-  className = '',
-  originalUrl,
-  error,
-}) => {
+const FallbackImage: React.FC<FallbackImageProps> = ({ alt, className = '', originalUrl }) => {
   // Generate a background color based on the alt text for variety
   const generateColorFromString = (str: string): string => {
     let hash = 0;
@@ -32,7 +26,7 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
   const isSignedUrlError = originalUrl?.includes('token=');
 
   const getErrorMessage = (): string => {
-    if (!error && !originalUrl) return 'No image available';
+    if (!originalUrl) return 'No image available';
 
     if (isSupabaseStorageError && isSignedUrlError) {
       return 'Image link expired';
@@ -40,10 +34,6 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
 
     if (isSupabaseStorageError) {
       return 'Storage error';
-    }
-
-    if (error?.includes('Failed to load')) {
-      return 'Failed to load';
     }
 
     return 'Image unavailable';
@@ -114,11 +104,6 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
             <div>
               <strong>URL:</strong> {originalUrl}
             </div>
-            {error && (
-              <div>
-                <strong>Error:</strong> {error}
-              </div>
-            )}
           </div>
         </details>
       )}

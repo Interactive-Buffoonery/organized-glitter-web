@@ -15,7 +15,7 @@ interface ProjectImageDropzoneProps {
   selectedFileName?: string;
   onImageChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onImageRemove: (event: React.MouseEvent<HTMLElement>) => void;
-  onCropImage?: () => void;
+  onCropImage: () => void;
 }
 
 export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
@@ -76,20 +76,18 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
                 <RefreshCw />
               </Button>
             </PhotoSourceMenu>
-            {onCropImage && (
-              <Button
-                type="button"
-                variant="glass"
-                size="icon-sm"
-                disabled={isUploading || cropDisabled}
-                onClick={onCropImage}
-                aria-label="Crop image"
-                title="Crop image"
-                className="size-11"
-              >
-                <Scissors />
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="glass"
+              size="icon-sm"
+              disabled={isUploading || cropDisabled}
+              onClick={onCropImage}
+              aria-label="Crop image"
+              title="Crop image"
+              className="size-11"
+            >
+              <Scissors />
+            </Button>
             <Button
               type="button"
               variant="glass-destructive"

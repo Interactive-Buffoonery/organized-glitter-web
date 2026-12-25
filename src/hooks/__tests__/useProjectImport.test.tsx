@@ -210,4 +210,14 @@ describe('Organized Glitter CSV import', () => {
     );
     expect(stats).toMatchObject({ skipped: 1, errors: [] });
   });
+
+  it('reports both invalid values on their source row', async () => {
+    const stats = await importCsv('Title,Status,Type of Kit\nSky,unknown,medium');
+    expect(
+      stats.validationIssues.map(({ field, originalValue, row }) => [field, originalValue, row])
+    ).toStrictEqual([
+      ['status', 'unknown', 2],
+      ['kit_category', 'medium', 2],
+    ]);
+  });
 });

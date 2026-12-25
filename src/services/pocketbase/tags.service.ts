@@ -16,6 +16,8 @@
  * @since 2024-06-29
  */
 
+import { ClientResponseError } from 'pocketbase';
+
 import { pb } from '@/lib/pocketbase';
 import { Tag, TagFormValues, TagFilterOptions } from '@/types/tag';
 import { ServiceResponse, createSuccessResponse, createErrorResponse } from '@/types/shared';
@@ -236,7 +238,7 @@ export class TagService {
   }
 
   /**
-   * Add tag to project with security validation
+   * Add tag to project. PocketBase checks ownership; an existing link counts as success.
    */
   static async addTagToProject(
     projectId: string,
@@ -246,31 +248,18 @@ export class TagService {
     const ensureSessionCurrent = () => {
       if (isSessionCurrent && !isSessionCurrent()) throw new SessionChangedError();
     };
-    return withAuthentication(async (userId: string) => {
+    return withAuthentication(async () => {
       try {
         ensureSessionCurrent();
-        // Verify both project and tag belong to the current user
-        const [project, tag] = await Promise.all([
-          pb.collection(Collections.Projects).getOne(projectId, { fields: 'id,user' }),
-          pb.collection(Collections.Tags).getOne(tagId, { fields: 'id,user' }),
-        ]);
-
-        ensureSessionCurrent();
-        if (project.user !== userId || tag.user !== userId) {
-          return createErrorResponse(new Error('Unauthorized access'));
-        }
-
-        // Check if relationship already exists
-        const existing = await pb.collection(Collections.ProjectTags).getList(1, 1, {
-          filter: pb.filter('project = {:projectId} && tag = {:tagId}', { projectId, tagId }),
-        });
-
-        ensureSessionCurrent();
-        if (existing.items.length === 0) {
-          await pb.collection(Collections.ProjectTags).create({
-            project: projectId,
-            tag: tagId,
-          });
+        // The create rule checks that both records belong to the user, and a unique index
+        // on (project, tag) rejects repeats.
+        try {
+          await pb.collection(Collections.ProjectTags).create({ project: projectId, tag: tagId });
+        } catch (error) {
+          const alreadyLinked =
+            error instanceof ClientResponseError &&
+            error.response.data?.tag?.code === 'validation_not_unique';
+          if (!alreadyLinked) throw error;
         }
 
         ensureSessionCurrent();

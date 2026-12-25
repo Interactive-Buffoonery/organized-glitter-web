@@ -352,15 +352,17 @@ export async function setAnalyticsEnabled(enabled: boolean): Promise<void> {
     }
   } catch (error) {
     if (generation !== currentGeneration) return;
-    publish({ ...state, enabled: false, ready: false, saving: false, loadFailed: true });
-    try {
-      const optOut = await UsersService.getAnalyticsOptOut(accountId);
-      if (generation === currentGeneration) {
-        publish({ accountId, enabled: !optOut, ready: true, saving: false, loadFailed: false });
-        if (optOut === !enabled) return;
+    if (generation === currentGeneration) {
+      publish({ ...state, enabled: false, ready: false, saving: false, loadFailed: true });
+      try {
+        const optOut = await UsersService.getAnalyticsOptOut(accountId);
+        if (generation === currentGeneration) {
+          publish({ accountId, enabled: !optOut, ready: true, saving: false, loadFailed: false });
+          if (optOut === !enabled) return;
+        }
+      } catch {
+        logger.warn('Could not confirm account analytics preference after save failure');
       }
-    } catch {
-      logger.warn('Could not confirm account analytics preference after save failure');
     }
     throw error;
   } finally {

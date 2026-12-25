@@ -394,7 +394,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
       )}
 
       {/* Footer note */}
-      {history.length > 0 && (
+      {filteredHistory.length > 0 && (
         <p className="text-muted-foreground mt-2 text-center text-xs">
           Showing {filteredHistory.length} {countUnit(filteredHistory.length, 'spin')}
         </p>

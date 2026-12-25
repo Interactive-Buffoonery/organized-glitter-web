@@ -32,3 +32,17 @@ it('counts filtered spins and lets coloring users return to both modes', async (
   await user.click(screen.getByRole('button', { name: 'All' }));
   expect(screen.getByText('coloring-page')).toBeTruthy();
 });
+
+it('omits the spin count when the only craft in history is disabled', () => {
+  const queryClient = createTestQueryClient();
+  const userId = 'localuser000001';
+  queryClient.setQueryData(randomizerQueryKeys.history(userId), [
+    { id: 'kit', project_title: 'Garden', metadata: { mode: 'diamond' } },
+  ]);
+  queryClient.setQueryData(randomizerQueryKeys.count(userId), 1);
+  renderWithProviders(<SpinHistory userId={userId} canUseDiamond={false} canUseColoring />, {
+    queryClient,
+  });
+  expect(screen.getByText('No spins yet')).toBeTruthy();
+  expect(screen.queryByText(/^Showing /)).toBeNull();
+});

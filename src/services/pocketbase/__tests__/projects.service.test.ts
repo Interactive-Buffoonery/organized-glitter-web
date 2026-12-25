@@ -151,7 +151,6 @@ describe('ProjectsService', () => {
 
       expect(result.totalItems).toBe(27);
       expect(result.totalPages).toBe(2);
-      expect(result.totalItemsIsEstimate).toBe(false);
       expect(pbMock.collectionMethods.getList).toHaveBeenCalledTimes(1);
     });
 

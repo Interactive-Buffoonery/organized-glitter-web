@@ -218,7 +218,6 @@ export class ProjectsService {
       const rawTotal = result.totalItems;
       const pageIsFull = result.items.length === pageSize;
       const totalItems = rawTotal === -1 ? result.items.length : rawTotal;
-      const totalItemsIsEstimate = rawTotal === -1 && pageIsFull;
       const totalPages = rawTotal === -1 ? (pageIsFull ? page + 1 : page) : result.totalPages;
 
       if (this.enablePerformanceLogging) {
@@ -232,7 +231,6 @@ export class ProjectsService {
             queryDuration: `${Math.round(queryDuration)}ms`,
             itemsReturned: projects.length,
             totalItems,
-            totalItemsIsEstimate,
             totalPages,
             performanceBreakdown: {
               query: `${Math.round(queryDuration)}ms`,
@@ -243,7 +241,6 @@ export class ProjectsService {
           logger.debug(`Query completed in ${Math.round(totalDuration)}ms`, {
             itemsReturned: projects.length,
             totalItems,
-            totalItemsIsEstimate,
           });
         }
       }
@@ -278,7 +275,6 @@ export class ProjectsService {
         projects,
         tableColumns,
         totalItems,
-        totalItemsIsEstimate,
         totalPages,
         currentPage: page,
         pageSize,

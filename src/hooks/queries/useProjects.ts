@@ -38,7 +38,6 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
         projects: [...items.values()],
         totalPages: 1,
         totalItems: items.size,
-        totalItemsIsEstimate: false,
       };
     },
   });

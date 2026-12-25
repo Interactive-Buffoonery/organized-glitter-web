@@ -18,7 +18,6 @@ it('shows renamed companies and artists on a cached page without fetching projec
       ],
       totalItems: 1,
       totalPages: 1,
-      totalItemsIsEstimate: false,
     },
   });
 

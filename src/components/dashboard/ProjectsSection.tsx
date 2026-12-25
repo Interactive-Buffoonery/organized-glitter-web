@@ -20,7 +20,6 @@ interface ProjectsSectionProps {
   dashboardData: {
     projects: import('@/types/project').ProjectType[];
     totalItems: number;
-    totalItemsIsEstimate: boolean;
     totalPages: number;
     isLoadingProjects: boolean;
     isFetchingProjects: boolean;
@@ -83,7 +82,6 @@ const ProjectsSectionComponent = ({ dashboardData, isCorrectingPage }: ProjectsS
           />
         }
         totalItems={dashboardData.totalItems}
-        totalItemsIsEstimate={dashboardData.totalItemsIsEstimate}
         isLoading={dashboardData.isLoadingProjects}
         singlePage={dashboardData.totalPages === 1 && !statusCounts.error}
         showCount={!hasUnavailableResults}

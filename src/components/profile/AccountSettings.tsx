@@ -41,12 +41,6 @@ interface AccountSettingsProps {
 }
 
 /**
- * Field row used inside the Identity / Security sections.
- *
- * Layout: caps label on top, plain-text value below, optional inline badge
- * to the right of the label, and a text-style "Change →" affordance pinned
- * to the right on `sm`+ (stacks below the value on phones).
- *
  * The right-hand action is intentionally a quiet text link rather than a
  * button; the only saturated control on this card lives in the Danger
  * Zone, so destructive actions don't visually compete with mundane ones.
@@ -236,7 +230,6 @@ const AccountSettings = ({
 
   return (
     <GlassPanel className="divide-border/60 divide-y overflow-hidden">
-      {/* Identity header: portrait + name + email + member-since + manage-avatar action. */}
       <header className="flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:items-center sm:gap-6 sm:p-8 sm:text-left">
         <div className="border-background ring-border/60 relative size-20 shrink-0 overflow-hidden rounded-full border-4 ring-1 sm:size-24">
           <AvatarDisplay
@@ -327,7 +320,6 @@ const AccountSettings = ({
         </div>
       </SettingsSection>
 
-      {/* Username dialog, opened from the Identity section. */}
       <Dialog open={isUsernameDialogOpen} onOpenChange={handleUsernameDialogOpenChange}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>

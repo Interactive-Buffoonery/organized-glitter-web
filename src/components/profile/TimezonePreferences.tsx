@@ -1,13 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * Timezone preference settings - inline row designed to live inside the
- * Preferences tab's "Appearance" section. Saves on select change rather
- * than via an explicit Save button.
- *
- * @author @serabi
- */
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {

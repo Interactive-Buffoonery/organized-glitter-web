@@ -50,12 +50,6 @@ const FilterDropdown = React.memo(
       return `${lowerLabel}s`;
     };
 
-    // Removed excessive logging for performance
-    // useEffect(() => {
-    //   console.log(`FilterDropdown ${label} - Options:`, options);
-    //   console.log(`FilterDropdown ${label} - Current value:`, value);
-    // }, [options, value, label]);
-
     const isOptionTypeArray = (opts: unknown[] | undefined | null): opts is OptionType[] => {
       return (
         Array.isArray(opts) &&
@@ -82,14 +76,7 @@ const FilterDropdown = React.memo(
     return (
       <div className="space-y-2">
         <h3 className="text-sm font-medium">{label}</h3>
-        <Select
-          value={value}
-          onValueChange={newValue => {
-            // Reduced logging for performance
-            // console.log(`FilterDropdown ${label} - Value changed from "${value}" to "${newValue}"`);
-            onChange(newValue);
-          }}
-        >
+        <Select value={value} onValueChange={onChange}>
           <SelectTrigger className="bg-background dark:text-foreground w-full" aria-label={label}>
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>

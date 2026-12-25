@@ -1,9 +1,3 @@
-/**
- * Controlled search component with local buffered commits
- * @author @serabi
- * @created 2025-07-09
- */
-
 import React, {
   useDeferredValue,
   useEffect,

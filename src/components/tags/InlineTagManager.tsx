@@ -47,14 +47,12 @@ export function InlineTagManager({
   const [isCreating, setIsCreating] = useState(false);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Define loadAvailableTags before using it in useEffect
   const loadAvailableTags = useEffectEvent(async () => {
     try {
       const response = await TagService.getUserTags({ search: searchQuery });
       if (response.status === 'success') {
         setAvailableTags(response.data);
       } else {
-        // Handle service-level errors (response.status === 'error')
         notify({
           kind: 'error',
           title: 'Tag load failed',
@@ -63,7 +61,6 @@ export function InlineTagManager({
         // Don't clear existing availableTags state to preserve previous suggestions
       }
     } catch (error) {
-      // Handle unexpected errors (network issues, etc.)
       logger.error('Error loading available tags:', { error });
       notify({
         kind: 'error',
@@ -97,15 +94,12 @@ export function InlineTagManager({
     onTagsChangeRef.current?.(nextTags);
   }, []);
 
-  // Load available tags with debouncing
   useEffect(() => {
     if (isOpen) {
-      // Clear existing timeout
       if (debounceTimeoutRef.current) {
         clearTimeout(debounceTimeoutRef.current);
       }
 
-      // Set new timeout for debounced search
       debounceTimeoutRef.current = setTimeout(
         () => {
           loadAvailableTags();
@@ -122,7 +116,6 @@ export function InlineTagManager({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent callbacks are intentionally omitted from dependencies.
   }, [isOpen, searchQuery]);
 
-  // Filter suggestions (exclude already selected tags)
   const suggestions = availableTags.filter(tag => !projectTags.some(pt => pt.id === tag.id));
 
   const handleAddTag = async (tag: Tag) => {
@@ -142,13 +135,11 @@ export function InlineTagManager({
     const optimisticTags = [...originalTagsSnapshot, tag];
     updateProjectTags(optimisticTags);
 
-    // Only call service if projectId is valid (i.e., for existing projects)
     if (projectId) {
       try {
         const response = await TagService.addTagToProject(projectId, tag.id);
 
         if (response.status === 'error') {
-          // Revert optimistic update if service call failed
           updateProjectTags(originalTagsSnapshot);
           notify({
             kind: 'error',
@@ -157,16 +148,11 @@ export function InlineTagManager({
           });
         } else {
           invalidateStatsQueries(queryClient, 'diamond');
-          // Success - no need for toast, operation was successful
-          // Tag synchronization on save provides additional safety
         }
       } catch (error) {
-        // Handle unexpected errors (network issues, service exceptions, etc.)
         logger.error('Error adding tag to project:', { error });
-        // Revert optimistic update if service call threw an exception
         updateProjectTags(originalTagsSnapshot);
 
-        // Check if this is an auto-cancellation error
         const errorMessage = error instanceof Error ? error.message : '';
         const isCancelledError =
           errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
@@ -202,7 +188,6 @@ export function InlineTagManager({
   const handleCreateAndAddTag = async () => {
     if (!searchQuery.trim()) return;
 
-    // Prevent multiple rapid calls
     if (isCreating) {
       return;
     }
@@ -217,7 +202,6 @@ export function InlineTagManager({
       return;
     }
 
-    // Check if tag name already exists in current project tags (case-insensitive)
     const trimmedQuery = searchQuery.trim();
     const existsInProject = Boolean(findTagByName(projectTags, trimmedQuery));
 
@@ -296,10 +280,8 @@ export function InlineTagManager({
         }
       } catch (error) {
         logger.error('Error removing tag from project:', { error });
-        // Revert optimistic update if service call threw an exception
         updateProjectTags(originalTagsSnapshot);
 
-        // Check if this is an auto-cancellation error
         const errorMessage = error instanceof Error ? error.message : '';
         const isCancelledError =
           errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
@@ -311,7 +293,6 @@ export function InlineTagManager({
             description:
               'The tag removal was cancelled due to rapid changes, but will be properly saved when you save the project.',
           });
-          // Don't revert the UI since the change will be saved with the project
         } else {
           notify({
             kind: 'error',
@@ -329,7 +310,6 @@ export function InlineTagManager({
 
   return (
     <div className={cn('space-y-2', className)}>
-      {/* Current Tags */}
       {projectTags.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {projectTags.map((tag, index) => (
@@ -343,7 +323,6 @@ export function InlineTagManager({
         </div>
       )}
 
-      {/* Add Tag Interface */}
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -372,7 +351,6 @@ export function InlineTagManager({
                 }}
               />
 
-              {/* Character count indicator */}
               {searchQuery.length > 0 && (
                 <div
                   className={`absolute top-1/2 right-2 -translate-y-1/2 transform text-xs ${

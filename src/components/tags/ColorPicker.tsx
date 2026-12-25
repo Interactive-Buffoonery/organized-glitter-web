@@ -35,11 +35,6 @@ interface ColorPickerProps {
   className?: string;
 }
 
-/**
- * A grid of color swatches the user can pick from. Defaults to the tag color
- * palette but accepts a custom `colors` array. Each swatch is a toggle button
- * with `aria-pressed`, focus ring, and disabled handling.
- */
 export function ColorPicker({
   value,
   onChange,

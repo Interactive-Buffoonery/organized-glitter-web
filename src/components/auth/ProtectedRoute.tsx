@@ -40,7 +40,6 @@ const ProtectedRouteInner: React.FC<ProtectedRouteProps> = ({ children }) => {
   // mid-navigation mismatches are ignored.
   useLocationMismatchWarning(location.pathname);
 
-  // Wait for auth loading to complete and initial check to finish
   if (isLoading || !initialCheckComplete) {
     protectedRouteLogger.debug('Showing loading state for:', location.pathname, {
       isLoading,

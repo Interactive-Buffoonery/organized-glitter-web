@@ -30,7 +30,6 @@ export interface AvatarDisplayProps {
   fallbackInitials?: string;
 }
 
-// Color palette for colored circle avatars
 export const AVATAR_COLORS = [
   '#ff6b6b', // Red
   '#4ecdc4', // Teal

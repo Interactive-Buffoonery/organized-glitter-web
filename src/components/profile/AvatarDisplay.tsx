@@ -14,7 +14,6 @@ const getAvatarForegroundColor = (backgroundColor: string) =>
 
 const AvatarDisplay: React.FC<AvatarDisplayProps> = memo(
   ({ config, size = 64, className = '', fallbackInitials = 'U' }) => {
-    // Memoize style object to prevent re-renders
     const sizeStyle = useMemo(
       () => ({
         width: size,
@@ -30,7 +29,6 @@ const AvatarDisplay: React.FC<AvatarDisplayProps> = memo(
     const backgroundColor = AVATAR_COLORS[colorIndex] ?? AVATAR_COLORS[0];
     const foregroundColor = getAvatarForegroundColor(backgroundColor);
 
-    // Handle uploaded avatar
     if (config?.type === 'upload' && config.uploadUrl) {
       return (
         <div key={config.uploadUrl} style={sizeStyle} className="relative">
@@ -41,7 +39,6 @@ const AvatarDisplay: React.FC<AvatarDisplayProps> = memo(
             style={{ ...sizeStyle, display: 'none' }}
             onError={e => {
               logger.log('[AvatarDisplay] Failed to load avatar image');
-              // Fallback to initials avatar if upload fails to load
               const target = e.target as HTMLImageElement;
               target.style.display = 'none';
               const fallbackDiv = target.nextElementSibling as HTMLElement;
@@ -77,7 +74,6 @@ const AvatarDisplay: React.FC<AvatarDisplayProps> = memo(
       );
     }
 
-    // Handle initials avatar or fallback
     const initials = config?.initials || fallbackInitials;
     const fontSize = Math.max(12, size * 0.4);
 

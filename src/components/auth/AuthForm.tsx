@@ -18,7 +18,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { AuthRedirectState } from '@/utils/auth/redirects';
 
-// Define schema based on type
 const loginSchema = z.object({
   email: z.string().email('Valid email is required'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
@@ -63,10 +62,8 @@ const AuthForm: React.FC<AuthFormProps> = ({
   verificationEmail,
   authRedirectState,
 }) => {
-  // Determine which schema to use
   const schema = type === 'login' ? loginSchema : registerSchema;
 
-  // Set up the form with proper default values based on type
   const form = useForm<LoginFormValues | RegisterFormValues>({
     resolver: zodResolver(schema),
     defaultValues:
@@ -83,7 +80,6 @@ const AuthForm: React.FC<AuthFormProps> = ({
           },
   });
 
-  // Handle form submission
   const handleSubmit = (data: LoginFormValues | RegisterFormValues) => {
     onSubmit(data);
   };

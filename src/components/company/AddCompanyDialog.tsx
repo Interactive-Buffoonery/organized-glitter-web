@@ -1,17 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * @fileoverview Add Company Dialog Component
- *
- * Modal dialog for adding new companies to the user's collection.
- * Features secure duplicate validation and URL validation with user-friendly
- * error handling. Uses parameterized PocketBase queries.
- *
- * @author serabi
- * @version 1.0.0
- * @since 2024-06-29
- */
-
 import React, { useState } from 'react';
 import {
   Dialog,
@@ -39,38 +27,6 @@ interface AddCompanyDialogProps {
   onCompanyAdded: () => void;
 }
 
-/**
- * AddCompanyDialog Component
- *
- * Modal dialog component for adding new companies to the user's account.
- * Provides form validation, duplicate checking, and secure data submission.
- *
- * Key Features:
- * - Company name and optional URL input fields
- * - Real-time URL validation with user feedback
- * - Secure duplicate company name validation
- * - User-friendly error handling and loading states
- * - Automatic dialog closure on successful submission
- *
- * Security Features:
- * - Uses parameterized PocketBase queries
- * - Prevents SQL injection through parameterized filtering
- * - User-scoped duplicate validation (only checks user's companies)
- *
- * @component
- * @param {AddCompanyDialogProps} props - Component properties
- * @returns {JSX.Element} Rendered add company modal dialog
- *
- * @example
- * ```tsx
- * <AddCompanyDialog
- *   onCompanyAdded={() => {
- *     // Refresh companies list
- *     refetchCompanies();
- *   }}
- * />
- * ```
- */
 const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
   const [newCompanyName, setNewCompanyName] = useState('');
   const [newCompanyUrl, setNewCompanyUrl] = useState('');

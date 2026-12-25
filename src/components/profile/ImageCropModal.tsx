@@ -122,7 +122,6 @@ const ImageCropModal: React.FC<CropModalProps> = ({
     onCancel();
   }, [invalidate, onCancel]);
 
-  // Drag and drop handlers
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
   }, []);
@@ -155,7 +154,6 @@ const ImageCropModal: React.FC<CropModalProps> = ({
         </DialogHeader>
         <div className="space-y-6 py-4">
           {!imageSrc ? (
-            // File upload area
             <>
               <PhotoSourceMenu inputRef={fileInputRef} disabled={isProcessing}>
                 <button
@@ -186,7 +184,6 @@ const ImageCropModal: React.FC<CropModalProps> = ({
               />
             </>
           ) : (
-            // Crop interface
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="text-lg font-medium">Adjust crop</div>

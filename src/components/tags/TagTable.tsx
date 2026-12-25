@@ -1,9 +1,3 @@
-/**
- * Tag Management Table Component
- * @author @serabi
- * @created 2025-01-09
- */
-
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   Table,
@@ -37,9 +31,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-/**
- * Props interface for the TagTable component
- */
 interface TagTableProps {
   tags: Tag[];
   coloringTags?: Tag[];
@@ -59,9 +50,6 @@ const getDeleteDescription = ({ tag, vocabulary }: TagTableEntry) =>
     ? `This permanently deletes the coloring tag "${tag.name}". A tag that is still used by a coloring book cannot be deleted; remove it from those books first.`
     : `This permanently deletes the tag "${tag.name}". A tag that is still used by a diamond project cannot be deleted; remove it from those projects first.`;
 
-/**
- * Skeleton component for the usage column while loading
- */
 const ProjectCountSkeleton = () => (
   <div className="flex items-center gap-x-2">
     <Skeleton className="size-4 rounded" />
@@ -69,9 +57,6 @@ const ProjectCountSkeleton = () => (
   </div>
 );
 
-/**
- * Skeleton row for the entire table while loading
- */
 const TagTableRowSkeleton = () => (
   <TableRow>
     <TableCell>
@@ -122,12 +107,6 @@ const UsageErrorAlert = ({ message, retryLabel, onRetry }: UsageErrorAlertProps)
   </div>
 );
 
-/**
- * TagTable Component
- *
- * Renders a data table displaying user tags with management functionality.
- * Features include project count display, editing capabilities, and secure deletion.
- */
 const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTableProps) => {
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
   const [tagToDelete, setTagToDelete] = useState<TagTableEntry | null>(null);
@@ -135,7 +114,6 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
   const deleteTagMutation = useDeleteTag();
   const deleteColoringTagMutation = useDeleteColoringTag();
 
-  // Use the optimized tag stats hook with memoized tagIds
   const tagIds = useMemo(() => tags.map(tag => tag.id), [tags]);
   const coloringTagIds = useMemo(() => coloringTags.map(tag => tag.id), [coloringTags]);
   const rows = useMemo<TagTableEntry[]>(
@@ -203,7 +181,6 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
     );
   }, [closeDeleteDialog, deleteColoringTagMutation, deleteTagMutation, tagToDelete]);
 
-  // Show skeleton loading for table structure while loading tags
   if (loading) {
     return (
       <>
@@ -219,7 +196,6 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
             </TableRow>
           </TableHeader>
           <TableBody>
-            {/* Show 5 skeleton rows while loading */}
             {Array.from({ length: 5 }).map((_, index) => (
               <TagTableRowSkeleton key={`skeleton-${index}`} />
             ))}

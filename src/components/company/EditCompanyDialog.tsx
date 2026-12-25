@@ -66,7 +66,6 @@ const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDi
       return;
     }
 
-    // Validate URL if provided
     if (companyUrl && !validateUrl(companyUrl)) {
       return;
     }

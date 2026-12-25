@@ -1,15 +1,3 @@
-/**
- * @fileoverview Spin History Display Component
- *
- * Displays a chronological list of randomizer wheel spin results with pagination,
- * navigation to selected projects, and history management features. Includes
- * responsive design and comprehensive error handling.
- *
- * @author serabi
- * @version 1.0.0
- * @since 2025-06-28
- */
-
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -58,59 +46,17 @@ function getSpinMode(metadata: RandomizerSpinMetadata | null | undefined): Rando
   return modeFromTargetType(metadata?.target?.targetType);
 }
 
-/**
- * Props interface for the SpinHistory component
- * @interface SpinHistoryProps
- */
 interface SpinHistoryProps {
-  /** User ID to fetch spin history for */
   userId: string | undefined;
-  /** Whether diamond painting history is visible for this user */
   canUseDiamond: boolean;
-  /** Whether coloring history is visible for this user */
   canUseColoring: boolean;
   /** Optional callback function to clear all history */
   onClearHistory?: () => void;
-  /** Render the history list inline instead of inside a scroll area */
   disableScrollArea?: boolean;
   /** Hide the internal heading when the parent surface already labels the region */
   hideHeader?: boolean;
 }
 
-/**
- * Displays chronological spin history with pagination and management features
- *
- * Shows a scrollable list of past randomizer wheel spins with relative timestamps,
- * project navigation links, and optional history clearing. Uses dynamic pagination
- * to show 8 recent spins by default with option to load up to 50 total spins.
- *
- * @param {SpinHistoryProps} props - Component props
- * @param {string|undefined} props.userId - User ID to fetch history for
- * @param {function} [props.onClearHistory] - Optional callback to clear all history
- *
- * @returns {JSX.Element} The rendered spin history component
- *
- * @example
- * ```tsx
- * <SpinHistory userId={user?.id} />
- * ```
- *
- * @features
- * - Chronological display with newest spins first
- * - Relative timestamps (e.g., "2h ago", "3d ago")
- * - Project navigation links with external link icons
- * - Pagination: 8 recent → expand to 50 total
- * - Loading skeletons during data fetch
- * - Empty state with helpful messaging
- * - History clearing with confirmation
- * - Responsive scrollable design
- * - Latest spin badge highlighting
- *
- * @performance
- * - Single React Query hook with dynamic limit
- * - Efficient re-rendering with optimized state management
- * - Minimal network requests through pagination strategy
- */
 export const SpinHistory: React.FC<SpinHistoryProps> = ({
   userId,
   canUseDiamond,
@@ -119,14 +65,11 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
   disableScrollArea = false,
   hideHeader = false,
 }) => {
-  /** Whether to show all history (50 items) or just recent (8 items) */
   const [showAll, setShowAll] = useState(false);
   const [modeFilter, setModeFilter] = useState<'all' | RandomizerMode>('all');
 
-  /** Dynamic limit based on pagination state - 8 recent or 50 total */
   const dynamicLimit = showAll ? 50 : 8;
 
-  /** Spin history data with loading state from React Query */
   const { data: history = [], isLoading } = useSpinHistory({
     userId,
     limit: dynamicLimit,
@@ -176,17 +119,10 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
     // Data should already be prefetched, so this will be instant
   };
 
-  /**
-   * Formats a date string into a human-readable relative time
-   *
-   * @param {string} dateString - ISO date string to format
-   * @returns {string} Formatted relative time (e.g., "2h ago", "3d ago")
-   */
   const formatDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
 
-      // Check if the date is invalid
       if (isNaN(date.getTime())) {
         logger.error('Invalid date string', { dateString });
         return 'Unknown';
@@ -356,7 +292,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         </div>
       )}
 
-      {/* History list */}
       {visibleHistory.length === 0 ? (
         <div className="text-muted-foreground py-8 text-center">
           <History className="mx-auto mb-3 size-12 opacity-50" />
@@ -375,7 +310,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         <ScrollArea className="min-h-0 flex-1">{historyList}</ScrollArea>
       )}
 
-      {/* Show More Button */}
       {hasMoreHistory && (
         <div className="border-t pt-3 text-center">
           <Button
@@ -392,7 +326,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         </div>
       )}
 
-      {/* Footer note */}
       {history.length > 0 && (
         <p className="text-muted-foreground mt-2 text-center text-xs">
           {showAll

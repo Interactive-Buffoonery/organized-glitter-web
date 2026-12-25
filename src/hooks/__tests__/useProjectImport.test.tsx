@@ -171,6 +171,31 @@ describe('Organized Glitter CSV import', () => {
     expect(stats).toMatchObject({ skipped: 2 });
   });
 
+  it('reuses a tag created at the same moment when its create is rejected', async () => {
+    mocks.listUserTags
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ id: 'tag-cats', name: 'cats' }]);
+    mocks.createTag.mockRejectedValue(new Error('A tag named "cats" already exists.'));
+
+    expect(await importTag('CATS')).toStrictEqual(['tag-cats']);
+  });
+
+  it('attaches the exact spelling when legacy case duplicates exist', async () => {
+    mocks.listUserTags.mockResolvedValue([
+      { id: 'tag-cats', name: 'cats' },
+      { id: 'tag-capital-cats', name: 'Cats' },
+    ]);
+
+    expect(await importTag('cats')).toStrictEqual(['tag-cats']);
+    expect(mocks.createTag).not.toHaveBeenCalled();
+  });
+
+  it('links a tag once when a row lists it in two spellings', async () => {
+    mocks.listUserTags.mockResolvedValue([{ id: 'tag-cats', name: 'cats' }]);
+
+    expect(await importTag('cats', 'CATS')).toStrictEqual(['tag-cats']);
+  });
+
   it('reuses and deduplicates tags only for rows that will be imported', async () => {
     mocks.getLibraryMatchFields.mockResolvedValue([{ title: 'Galaxy Cat' }]);
     mocks.listUserTags.mockResolvedValue([{ id: 'tag-cats', name: 'Cats' }]);
@@ -214,30 +239,5 @@ describe('Organized Glitter CSV import', () => {
       expect.objectContaining({ title: 'Import failed' })
     );
     expect(stats).toMatchObject({ skipped: 1, errors: [] });
-  });
-
-  it('reuses a tag created at the same moment when its create is rejected', async () => {
-    mocks.listUserTags
-      .mockResolvedValueOnce([])
-      .mockResolvedValue([{ id: 'tag-cats', name: 'cats' }]);
-    mocks.createTag.mockRejectedValue(new Error('A tag named "cats" already exists.'));
-
-    expect(await importTag('CATS')).toStrictEqual(['tag-cats']);
-  });
-
-  it('attaches the exact spelling when legacy case duplicates exist', async () => {
-    mocks.listUserTags.mockResolvedValue([
-      { id: 'tag-cats', name: 'cats' },
-      { id: 'tag-capital-cats', name: 'Cats' },
-    ]);
-
-    expect(await importTag('cats')).toStrictEqual(['tag-cats']);
-    expect(mocks.createTag).not.toHaveBeenCalled();
-  });
-
-  it('links a tag once when a row lists it in two spellings', async () => {
-    mocks.listUserTags.mockResolvedValue([{ id: 'tag-cats', name: 'cats' }]);
-
-    expect(await importTag('cats', 'CATS')).toStrictEqual(['tag-cats']);
   });
 });

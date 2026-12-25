@@ -90,9 +90,6 @@ const parseProjectFromRow = (row: Record<string, string>): CsvRow | null => {
     project.drillShape = drillShape;
   }
 
-  const canvasType = getTextFieldValue(row, EXPECTED_COLUMNS.canvasType.aliases);
-  const drillType = getTextFieldValue(row, EXPECTED_COLUMNS.drillType.aliases);
-
   const kitCategory = getTextFieldValue(row, EXPECTED_COLUMNS.kitCategory.aliases);
   if (kitCategory) {
     project.kitCategory = kitCategory;
@@ -114,15 +111,13 @@ const parseProjectFromRow = (row: Record<string, string>): CsvRow | null => {
   }
 
   const notes = getTextFieldValue(row, EXPECTED_COLUMNS.generalNotes.aliases);
-  if (notes || canvasType || drillType) {
-    project.generalNotes = [
-      notes,
-      canvasType && `Canvas type: ${canvasType}`,
-      drillType && `Drill type: ${drillType}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-  }
+  if (notes) project.generalNotes = notes;
+
+  const canvasType = getTextFieldValue(row, EXPECTED_COLUMNS.canvasType.aliases);
+  if (canvasType) project.canvasType = canvasType;
+
+  const drillType = getTextFieldValue(row, EXPECTED_COLUMNS.drillType.aliases);
+  if (drillType) project.drillType = drillType;
 
   const sourceUrl = getTextFieldValue(row, EXPECTED_COLUMNS.sourceUrl.aliases);
   if (sourceUrl) {

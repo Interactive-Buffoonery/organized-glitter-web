@@ -573,6 +573,24 @@ export function validateProjectData(data: Record<string, unknown>): ValidationRe
     correctedData.generalNotes = null;
   }
 
+  const materials = [
+    data.canvasType && `Canvas type: ${data.canvasType}`,
+    data.drillType && `Drill type: ${data.drillType}`,
+  ].filter(Boolean);
+  if (materials.length) {
+    const combined = [generalNotes, ...materials].filter(Boolean).join('\n');
+    if (combined.length <= FIELD_LIMITS.GENERAL_NOTES_MAX_LENGTH) {
+      correctedData.generalNotes = combined;
+    } else {
+      issues.push({
+        field: 'generalNotes',
+        originalValue: materials.join('\n'),
+        severity: 'warning',
+        message: `These details did not fit in general notes: ${materials.join(', ')}.`,
+      });
+    }
+  }
+
   // Validate source URL length
   const sourceUrl = data.sourceUrl as string;
   if (sourceUrl && typeof sourceUrl === 'string') {

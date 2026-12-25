@@ -67,38 +67,21 @@ export class AccountDeletionService {
       releaseDeletionTransportFence(POCKETBASE_URL, proof.accountId, transportFenceId);
       throw new AccountDeletionError('pending');
     }
-    if (!isCurrentSessionIdentity(proof.identity)) {
+    const cancelPrepared = async (reason: 'account_changed' | 'verification'): Promise<never> => {
       if (!(await deletionIntents.cancelPrepared(intent)))
         throw new AccountDeletionError('uncertain');
       syncAnalyticsConsent();
-      throw new AccountDeletionError('account_changed');
-    }
-    if (proof.expiresAt <= Date.now()) {
-      if (!(await deletionIntents.cancelPrepared(intent)))
-        throw new AccountDeletionError('uncertain');
-      syncAnalyticsConsent();
-      throw new AccountDeletionError('verification');
-    }
+      throw new AccountDeletionError(reason);
+    };
+    if (!isCurrentSessionIdentity(proof.identity)) return cancelPrepared('account_changed');
+    if (proof.expiresAt <= Date.now()) return cancelPrepared('verification');
     try {
       await queryClient.cancelQueries();
     } catch {
-      if (!(await deletionIntents.cancelPrepared(intent)))
-        throw new AccountDeletionError('uncertain');
-      syncAnalyticsConsent();
-      throw new AccountDeletionError('verification');
+      return cancelPrepared('verification');
     }
-    if (!isCurrentSessionIdentity(proof.identity)) {
-      if (!(await deletionIntents.cancelPrepared(intent)))
-        throw new AccountDeletionError('uncertain');
-      syncAnalyticsConsent();
-      throw new AccountDeletionError('account_changed');
-    }
-    if (proof.expiresAt <= Date.now()) {
-      if (!(await deletionIntents.cancelPrepared(intent)))
-        throw new AccountDeletionError('uncertain');
-      syncAnalyticsConsent();
-      throw new AccountDeletionError('verification');
-    }
+    if (!isCurrentSessionIdentity(proof.identity)) return cancelPrepared('account_changed');
+    if (proof.expiresAt <= Date.now()) return cancelPrepared('verification');
     // Commit the may-have-been-sent state before the first possible network dispatch.
     const submitted = await deletionIntents.markSubmitted(intent);
     if (!isCurrentSessionIdentity(proof.identity)) throw new AccountDeletionError('uncertain');

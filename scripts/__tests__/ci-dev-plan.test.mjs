@@ -101,3 +101,20 @@ it('requires a successful publication job even when reusing its exact queue rece
   ).toStrictEqual(['pnpm test:ci:build', 'pnpm test:publication']);
   expect(job.steps.at(-1).run).toContain('^[1-9][0-9]*$');
 });
+
+it('lets only jobs that verify the lockfile policy save the dependency cache', () => {
+  const setups = Object.entries(jobs).flatMap(([name, job]) =>
+    job.steps
+      .filter(step => step.uses === './.github/actions/setup-project')
+      .map(step => [name, step.with?.['verify-lockfile'] !== false, job['cache-mode']])
+  );
+  expect(setups).toStrictEqual([
+    ['static-checks', true, undefined],
+    ['unit-tests', false, 'read'],
+    ['react-doctor', false, 'read'],
+    ['publication-security', false, 'read'],
+    ['backend-validation', false, 'read'],
+    ['validation-phase', true, undefined],
+  ]);
+  expect(jobs.result.needs).toContain('static-checks');
+});

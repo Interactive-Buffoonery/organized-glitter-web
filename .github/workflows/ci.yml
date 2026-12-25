@@ -80,6 +80,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,6 +89,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - run: pnpm test:ci:unit --shard=${{ matrix.shard }}/2
 
   react-doctor:
@@ -95,6 +98,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,6 +107,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - run: pnpm test:ci:react
         continue-on-error: true
         env:
@@ -112,6 +118,7 @@ jobs:
     name: Publication security
     needs: scope
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 20
     env:
       PUBLICATION_HISTORY_BASE_SHA: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push') && needs.scope.outputs.base_sha || '' }}
@@ -128,6 +135,8 @@ jobs:
           fetch-depth: 0
       - if: needs.scope.outputs.reused_run == ''
         uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - if: needs.scope.outputs.reused_run == ''
         name: Build production website and enforce budget
         run: pnpm test:ci:build
@@ -170,6 +179,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.reused_run == '' && (needs.scope.outputs.profile == 'full' || needs.scope.outputs.profile == 'backend')
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 60
     env:
       VALIDATION_BASE_REF: ${{ needs.scope.outputs.base_sha }}
@@ -186,6 +196,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - name: Run isolated validation phase
         run: pnpm test:pr:ci --phase=backend
       - name: Summarize phase outcomes without runtime artifacts

@@ -70,6 +70,14 @@ const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `-
 });
 assert.equal(setup.status, 0, setup.stderr);
 
+const settingsDir = path.join(dataDir, 'hook-settings-private');
+mkdirSync(settingsDir, { mode: 0o700 });
+writeFileSync(
+  path.join(settingsDir, 'config.json'),
+  JSON.stringify({ FEEDBACK_TO_EMAIL: 'color-keys-maintainer@example.test' }),
+  { mode: 0o600 }
+);
+
 let output = '';
 const server = spawn(
   binary,
@@ -85,7 +93,7 @@ const server = spawn(
     env: {
       ...process.env,
       POSTHOG_PROJECT_KEY: '',
-      FEEDBACK_TO_EMAIL: 'color-keys-maintainer@example.test',
+      FEEDBACK_TO_EMAIL: '',
     },
   }
 );

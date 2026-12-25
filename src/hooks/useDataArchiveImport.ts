@@ -191,42 +191,40 @@ export function useDataArchiveImport() {
           setLastResult(legacy);
           setV3Result(v3);
         }
-        if (legacy || v3) {
-          captureImportExportEvent(AnalyticsEvent.ARCHIVE_IMPORT_COMPLETED, {
-            ...(legacy
-              ? legacyProperties(legacy)
-              : {
-                  source: 'archive' as const,
-                  status: getImportExportStatus({
-                    success: v3!.success,
-                    records:
-                      v3!.createdItemCount + v3!.scaffoldedItemCount + v3!.alreadyAppliedItemCount,
-                    errors: v3!.errors.length + v3!.conflicts.length,
-                    warnings: v3!.missingPartNumbers.length,
-                  }),
-                  records: v3!.createdItemCount,
-                  created_library_items: v3!.createdLibraryItemCount,
-                  existing_records: v3!.alreadyAppliedItemCount,
-                  prepared_records: v3!.scaffoldedItemCount,
+        captureImportExportEvent(AnalyticsEvent.ARCHIVE_IMPORT_COMPLETED, {
+          ...(legacy
+            ? legacyProperties(legacy)
+            : {
+                source: 'archive' as const,
+                status: getImportExportStatus({
+                  success: v3!.success,
+                  records:
+                    v3!.createdItemCount + v3!.scaffoldedItemCount + v3!.alreadyAppliedItemCount,
                   errors: v3!.errors.length + v3!.conflicts.length,
-                  skipped: 0,
                   warnings: v3!.missingPartNumbers.length,
-                  imported_photos: v3!.restoredAssetCount,
-                  archive_schema_version: 3,
                 }),
-            duration_ms: getDurationMs(startedAt),
-          });
-          // Never refresh old-account data into a newly signed-in account's cache.
-          if (sameAccount && (legacy || v3!.itemResults.length > 0)) {
-            await refreshImportExportQueriesBestEffort(
-              () =>
-                invalidateImportExportQueries(queryClient, legacy ? legacyProjectIds(legacy) : [], {
-                  exceptionSource: 'archive_import',
-                  archiveSchemaVersion: dispatched.schemaVersion,
-                }),
-              'archive_import'
-            );
-          }
+                records: v3!.createdItemCount,
+                created_library_items: v3!.createdLibraryItemCount,
+                existing_records: v3!.alreadyAppliedItemCount,
+                prepared_records: v3!.scaffoldedItemCount,
+                errors: v3!.errors.length + v3!.conflicts.length,
+                skipped: 0,
+                warnings: v3!.missingPartNumbers.length,
+                imported_photos: v3!.restoredAssetCount,
+                archive_schema_version: 3,
+              }),
+          duration_ms: getDurationMs(startedAt),
+        });
+        // Never refresh old-account data into a newly signed-in account's cache.
+        if (sameAccount && (legacy || v3!.itemResults.length > 0)) {
+          await refreshImportExportQueriesBestEffort(
+            () =>
+              invalidateImportExportQueries(queryClient, legacy ? legacyProjectIds(legacy) : [], {
+                exceptionSource: 'archive_import',
+                archiveSchemaVersion: dispatched.schemaVersion,
+              }),
+            'archive_import'
+          );
         }
         if (mounted.current && getCurrentUserId() === accountId) {
           const success = legacy?.success ?? v3!.success;

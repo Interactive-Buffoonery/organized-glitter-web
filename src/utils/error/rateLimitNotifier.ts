@@ -41,10 +41,7 @@ function handleError(event: ErrorEvent) {
   if (rateLimitInfo) {
     event.preventDefault();
     showNotification(rateLimitInfo);
-    return true; // Prevent default error handling
   }
-
-  return false;
 }
 
 function showNotification(rateLimitInfo: RateLimitInfo) {

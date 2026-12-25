@@ -35,18 +35,11 @@ export function withoutFileToken(rawUrl: string): string {
   }
 }
 
-const getResourceType = (element: Element | string): ResourceError['type'] => {
-  if (typeof element === 'string') {
-    if (element.includes('.js')) return 'script';
-    if (element.includes('.css')) return 'css';
-    if (element.match(/\.(jpg|jpeg|png|gif|webp|avif|svg)(\?|$)/i)) return 'image';
-    return 'other';
-  }
-
-  if (element instanceof HTMLScriptElement) return 'script';
-  if (element instanceof HTMLImageElement) return 'image';
-  if (element instanceof HTMLLinkElement && element.rel === 'stylesheet') return 'css';
-
+const getResourceType = (url: string): ResourceError['type'] => {
+  if (typeof url !== 'string') return 'other';
+  if (url.includes('.js')) return 'script';
+  if (url.includes('.css')) return 'css';
+  if (url.match(/\.(jpg|jpeg|png|gif|webp|avif|svg)(\?|$)/i)) return 'image';
   return 'other';
 };
 

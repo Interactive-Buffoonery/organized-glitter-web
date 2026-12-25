@@ -341,22 +341,7 @@ const batchApiLogger = (() => {
     );
   };
 
-  const logOptimization = (before: number, after: number, description: string) => {
-    if (!isDevelopment) return;
-
-    const improvement = ((before - after) / before) * 100;
-    const color = improvement > 50 ? '#4caf50' : improvement > 25 ? '#ff9800' : '#f44336';
-
-    console.log(
-      `%cOPTIMIZATION%c %c${description}%c - ${before.toFixed(0)}ms → ${after.toFixed(0)}ms (${improvement.toFixed(1)}% improvement)`,
-      'background-color: #9c27b0; color: white; padding: 2px 4px; border-radius: 3px;',
-      '',
-      `color: ${color}; font-weight: bold;`,
-      'color: inherit;'
-    );
-  };
-
-  return { startBatchOperation, endBatchOperation, logOptimization };
+  return { startBatchOperation, endBatchOperation };
 })();
 
 const logger = createLogger();

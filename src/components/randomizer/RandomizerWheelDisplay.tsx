@@ -5,18 +5,14 @@ import { RippleEffect } from '@/components/ui/ripple-effect';
 import type { RandomizerTarget } from '@/types/randomizer';
 
 import { RandomizerWheelKey } from './RandomizerWheelKey';
-import {
-  formatWedgeNumber,
-  getUprightLabelRotation,
-  splitRandomizerWheelLabel,
-} from './randomizerWheelGeometry';
+import { formatWedgeNumber } from './randomizerWheelGeometry';
 import {
   getWheelTextColor,
   getWheelTextOutlineColor,
   getWheelTextOutlineOpacity,
   WHEEL_COLORS,
 } from './randomizerWheelColors';
-import type { WheelLabelMode, WheelState, WheelTextProps } from './randomizerWheelSizing';
+import type { WheelState, WheelTextProps } from './randomizerWheelSizing';
 
 function getWheelColor(targetId: string): string {
   const hash = Array.from(targetId).reduce(
@@ -144,14 +140,12 @@ function WheelSegment({
   index,
   segmentAngle,
   radius,
-  labelMode,
   textProps,
 }: {
   target: RandomizerTarget;
   index: number;
   segmentAngle: number;
   radius: number;
-  labelMode: WheelLabelMode;
   textProps: WheelTextProps;
 }) {
   const startAngle = index * segmentAngle;
@@ -180,11 +174,8 @@ function WheelSegment({
   const textRadius = radius * 0.7;
   const textX = radius + textRadius * Math.cos(textAngleRad);
   const textY = radius + textRadius * Math.sin(textAngleRad);
-  const textRotation = labelMode === 'number' ? 0 : getUprightLabelRotation(textAngle);
-  const labelLines =
-    labelMode === 'number'
-      ? [formatWedgeNumber(index)]
-      : splitRandomizerWheelLabel(target.title, textProps);
+  const textRotation = 0;
+  const labelLines = [formatWedgeNumber(index)];
   const lineHeight = textProps.fontSize * 1.05;
   const firstLineOffset = labelLines.length > 1 ? -lineHeight / 2 : 0;
 
@@ -309,7 +300,6 @@ export function WheelGraphic({
   wheelSize,
   rotation,
   segmentAngle,
-  labelMode,
   textProps,
 }: {
   targets: RandomizerTarget[];
@@ -317,7 +307,6 @@ export function WheelGraphic({
   wheelSize: number;
   rotation: number;
   segmentAngle: number;
-  labelMode: WheelLabelMode;
   textProps: WheelTextProps;
 }) {
   const radius = wheelSize / 2;
@@ -345,7 +334,6 @@ export function WheelGraphic({
               index={index}
               segmentAngle={segmentAngle}
               radius={radius}
-              labelMode={labelMode}
               textProps={textProps}
             />
           ))}
@@ -367,14 +355,12 @@ export function WheelGraphic({
 
 export function WheelActionRow({
   targets,
-  labelMode,
   spinLabel,
   actionAriaLabel,
   state,
   onSpin,
 }: {
   targets: RandomizerTarget[];
-  labelMode: WheelLabelMode;
   spinLabel: string;
   actionAriaLabel: string;
   state: WheelState;
@@ -383,14 +369,14 @@ export function WheelActionRow({
   return (
     <div
       className={`flex items-center justify-center gap-2 ${
-        state.isMobile && state.usesNumberLabels ? 'w-full max-w-[320px]' : ''
+        state.isMobile ? 'w-full max-w-[320px]' : ''
       }`}
     >
       <RippleEffect
         duration={400}
         color="hsl(var(--primary-foreground) / 0.4)"
         disabled={state.isDisabled || state.isSpinning || targets.length === 0}
-        className={state.isMobile && state.usesNumberLabels ? 'min-w-0 flex-1' : ''}
+        className={state.isMobile ? 'min-w-0 flex-1' : ''}
       >
         <Button
           type="button"
@@ -421,7 +407,7 @@ export function WheelActionRow({
         targets={targets}
         getColor={getWheelColor}
         isMobile={state.isMobile}
-        labelMode={labelMode}
+        labelMode="number"
       />
     </div>
   );

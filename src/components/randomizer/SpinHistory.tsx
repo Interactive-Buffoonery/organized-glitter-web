@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { ExternalLink, History, Trash2, ChevronDown } from 'lucide-react';
+import { ExternalLink, History, ChevronDown } from 'lucide-react';
 import { useSpinHistory } from '@/hooks/queries/useSpinHistory';
 import { useSpinHistoryCount } from '@/hooks/queries/useSpinHistoryCount';
 import { RANDOMIZER_MODE_LABELS, RANDOMIZER_TARGET_TYPE_LABELS } from '@/types/randomizer';
@@ -50,20 +49,12 @@ interface SpinHistoryProps {
   userId: string | undefined;
   canUseDiamond: boolean;
   canUseColoring: boolean;
-  /** Optional callback function to clear all history */
-  onClearHistory?: () => void;
-  disableScrollArea?: boolean;
-  /** Hide the internal heading when the parent surface already labels the region */
-  hideHeader?: boolean;
 }
 
 export const SpinHistory: React.FC<SpinHistoryProps> = ({
   userId,
   canUseDiamond,
   canUseColoring,
-  onClearHistory,
-  disableScrollArea = false,
-  hideHeader = false,
 }) => {
   const [showAll, setShowAll] = useState(false);
   const [modeFilter, setModeFilter] = useState<'all' | RandomizerMode>('all');
@@ -96,28 +87,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
     activeModeFilter === 'all'
       ? visibleHistory
       : visibleHistory.filter(spin => getSpinMode(spin.metadata) === activeModeFilter);
-
-  // Debug logging - summary information only (no sensitive data)
-  React.useEffect(() => {
-    if (history.length > 0) {
-      logger.debug('Spin history data summary', {
-        showAll,
-        dynamicLimit,
-        historyLength: history.length,
-        hasRecords: history.length > 0,
-      });
-    }
-  }, [history, showAll, dynamicLimit]);
-
-  /**
-   * Handles the "Show More" button click to expand history to 50 items
-   * Updates the showAll state which triggers a new query with higher limit
-   */
-  const handleShowMore = () => {
-    logger.debug('Show more history clicked');
-    setShowAll(true);
-    // Data should already be prefetched, so this will be instant
-  };
 
   const formatDate = (dateString: string) => {
     try {
@@ -156,11 +125,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
   if (isLoading) {
     return (
       <div className="space-y-4">
-        {!hideHeader && (
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Spin history</h3>
-          </div>
-        )}
         <div className="space-y-2">
           {Array.from({ length: 3 }).map((_, i) => (
             <div
@@ -228,16 +192,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
               {targetHref && (
                 <div className="flex-shrink-0">
                   <Button type="button" variant="ghost" size="sm" asChild className="h-auto p-1">
-                    <Link
-                      to={targetHref}
-                      onClick={() => {
-                        logger.debug('Target link clicked from history', {
-                          targetHref,
-                          targetTitle,
-                        });
-                      }}
-                      aria-label={`Go to ${targetTitle}`}
-                    >
+                    <Link to={targetHref} aria-label={`Go to ${targetTitle}`}>
                       <ExternalLink className="size-4" />
                     </Link>
                   </Button>
@@ -252,28 +207,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      {(!hideHeader || (history.length > 0 && onClearHistory)) && (
-        <div className="flex items-center justify-between">
-          {!hideHeader && <h3 className="text-lg font-semibold">Spin history</h3>}
-          {history.length > 0 && onClearHistory && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                logger.debug('Clear history button clicked');
-                onClearHistory();
-              }}
-              className="text-destructive-text hover:text-destructive-text"
-              aria-label="Clear spin history"
-            >
-              <Trash2 className="mr-1 size-4" />
-              Clear
-            </Button>
-          )}
-        </div>
-      )}
-
       {visibleHistory.length > 0 && visibleModeFilters.length > 1 && (
         <div role="group" className="flex flex-wrap gap-2" aria-label="Filter spin history by mode">
           {visibleModeFilters.map(filter => (
@@ -304,10 +237,8 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
             ? 'No spins for this mode in recent history. Show more to check older spins.'
             : 'No spins for this mode yet.'}
         </div>
-      ) : disableScrollArea ? (
-        historyList
       ) : (
-        <ScrollArea className="min-h-0 flex-1">{historyList}</ScrollArea>
+        historyList
       )}
 
       {hasMoreHistory && (
@@ -316,12 +247,11 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={handleShowMore}
-            disabled={isLoading}
+            onClick={() => setShowAll(true)}
             className="text-sm"
           >
             <ChevronDown className="mr-1 size-4" />
-            {isLoading ? 'Loading…' : 'Show more history'}
+            Show more history
           </Button>
         </div>
       )}

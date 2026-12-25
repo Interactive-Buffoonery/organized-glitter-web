@@ -22,13 +22,13 @@ import { logger } from '@/utils/logger';
 import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
+const MAX_TAGS = 10;
 
 interface InlineTagManagerProps {
   projectId?: string | null | undefined;
   initialTags?: Tag[];
   onTagsChange?: (tags: Tag[]) => void;
   className?: string;
-  maxTags?: number;
 }
 
 export function InlineTagManager({
@@ -36,7 +36,6 @@ export function InlineTagManager({
   initialTags = EMPTY_INITIAL_TAGS,
   onTagsChange,
   className,
-  maxTags = 10,
 }: InlineTagManagerProps) {
   const queryClient = useQueryClient();
   const [projectTags, setProjectTags] = useState<Tag[]>(initialTags);
@@ -119,11 +118,11 @@ export function InlineTagManager({
   const suggestions = availableTags.filter(tag => !projectTags.some(pt => pt.id === tag.id));
 
   const handleAddTag = async (tag: Tag) => {
-    if (projectTags.length >= maxTags) {
+    if (projectTags.length >= MAX_TAGS) {
       notify({
         kind: 'error',
         title: 'Tag limit reached',
-        description: `You can add up to ${maxTags} tags per project.`,
+        description: `You can add up to ${MAX_TAGS} tags per project.`,
       });
       return;
     }
@@ -330,7 +329,7 @@ export function InlineTagManager({
             variant="outline"
             size="sm"
             className="text-muted-foreground h-8 border-dashed text-xs"
-            disabled={isLoading || projectTags.length >= maxTags}
+            disabled={isLoading || projectTags.length >= MAX_TAGS}
           >
             <Plus className="mr-1 size-3" />
             Add tag

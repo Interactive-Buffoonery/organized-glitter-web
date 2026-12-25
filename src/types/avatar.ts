@@ -13,7 +13,6 @@ export interface AvatarManagerProps {
   onAvatarUpdate: (config: AvatarConfig) => Promise<void>;
   onClose: () => void;
   isOpen: boolean;
-  userEmail?: string;
 }
 
 export interface CropModalProps {

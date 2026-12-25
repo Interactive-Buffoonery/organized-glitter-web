@@ -23,7 +23,7 @@ import { createLogger } from '@/utils/logger';
 const logger = createLogger('TimezonePreferences');
 
 interface TimezonePreferencesProps {
-  onTimezoneUpdate?: (timezone: string) => Promise<void> | void;
+  onTimezoneUpdate: (timezone: string) => Promise<void> | void;
 }
 
 export function TimezonePreferences({ onTimezoneUpdate }: TimezonePreferencesProps) {
@@ -45,9 +45,7 @@ export function TimezonePreferences({ onTimezoneUpdate }: TimezonePreferencesPro
     setPendingTimezone(next);
     try {
       logger.info('Updating timezone preference', { timezone: next });
-      if (onTimezoneUpdate) {
-        await onTimezoneUpdate(next);
-      }
+      await onTimezoneUpdate(next);
       notify({
         kind: 'success',
         title: 'Time zone updated',

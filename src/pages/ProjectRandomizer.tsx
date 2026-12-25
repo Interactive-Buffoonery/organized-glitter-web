@@ -26,12 +26,9 @@ import { collectionsEnabled } from '@/features/collections/flags';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useRandomizer } from '@/hooks/useRandomizer';
-import { createLogger } from '@/utils/logger';
 import { cn } from '@/lib/utils';
 import { RANDOMIZER_MODE_LABELS, type RandomizerMode } from '@/types/randomizer';
 import { countUnit } from '@/utils/countUnit';
-
-const logger = createLogger('ProjectRandomizer');
 
 const getSpinLabel = (mode: RandomizerMode) => {
   if (mode === 'coloring-book') return 'Pick a book';
@@ -159,14 +156,6 @@ function ProjectRandomizerSession({
     getDefaultDiamondProgressNote,
   } = useRandomizer();
 
-  React.useEffect(() => {
-    logger.debug('ProjectRandomizer mounted', {
-      mode,
-      availableTargetCount: availableTargets.length,
-      selectedTargetCount: selectedTargetIds.size,
-    });
-  }, [mode, availableTargets.length, selectedTargetIds.size]);
-
   const selectorTitle = getSelectorTitle(mode);
   const spinLabel = canUseCollectionSpins && lastSpinResult ? 'Spin again' : getSpinLabel(mode);
   const emptyCopy = getEmptyCopy(mode);
@@ -206,7 +195,6 @@ function ProjectRandomizerSession({
       onSelectNone={selectNoTargets}
       isLoading={isLoadingTargets}
       compact={canUseCollectionSpins}
-      disableScrollArea
       title={selectorTitle}
     />
   );
@@ -320,7 +308,6 @@ function ProjectRandomizerSession({
                       compact={canUseCollectionSpins}
                       disabled={!stats.canSpin || isCreatingSpin}
                       spinLabel={spinLabel}
-                      labelMode="number"
                     />
                   )}
 
@@ -492,7 +479,6 @@ function ProjectRandomizerSession({
                   canUseColoring={canUseColoring}
                   onClear={clearNextUpTarget}
                   isSaving={isSavingNextUp}
-                  compact
                 />
               </div>
             )}
@@ -506,8 +492,6 @@ function ProjectRandomizerSession({
                     userId={userId}
                     canUseDiamond={canUseDiamond}
                     canUseColoring={canUseColoring}
-                    disableScrollArea
-                    hideHeader
                   />
                 </AccordionContent>
               </AccordionItem>

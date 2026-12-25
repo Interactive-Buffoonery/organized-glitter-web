@@ -22,7 +22,7 @@ const NoteTargetPicker = lazy(() =>
 );
 
 interface AddItemMenuProps {
-  placement: 'overview' | 'bottom-nav' | 'header';
+  placement: 'overview' | 'header';
   verticals: UseEnabledVerticalsResult;
   showTrigger?: boolean;
   onNavigate?: (targetPath: string, linkName: string) => void;
@@ -38,7 +38,6 @@ export function AddItemMenu({
   const location = useLocation();
   const addButton = useRef<HTMLButtonElement>(null);
   const [pickerState, setPickerState] = useState<'idle' | 'open' | 'closed'>('idle');
-  const bottomNav = placement === 'bottom-nav';
   const { diamond_painting, coloring_books, isLoading } = verticals;
 
   if (isLoading || (!diamond_painting && !coloring_books)) return null;
@@ -52,9 +51,7 @@ export function AddItemMenu({
   const setPickerOpen = (open: boolean) => setPickerState(open ? 'open' : 'closed');
   const restoreFocus = (event: Event) => {
     event.preventDefault();
-    const trigger =
-      addButton.current ?? document.querySelector<HTMLButtonElement>('[data-bottom-nav-add]');
-    trigger?.focus();
+    addButton.current?.focus();
   };
 
   const pickerFallback = (failed: boolean) => (
@@ -91,17 +88,6 @@ export function AddItemMenu({
               >
                 <Plus aria-hidden />
               </Button>
-            ) : bottomNav ? (
-              <Button
-                type="button"
-                data-bottom-nav-add=""
-                variant="ghost"
-                className="bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary h-auto min-h-[44px] min-w-[44px] flex-col gap-0 rounded-full px-3 py-2 [&_svg]:size-6"
-                aria-label="Add new item"
-              >
-                <Plus className="mb-1" />
-                <span className="text-xs leading-none font-medium">Add</span>
-              </Button>
             ) : (
               <Button
                 type="button"
@@ -114,10 +100,10 @@ export function AddItemMenu({
             )}
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            side={bottomNav ? 'top' : 'bottom'}
-            align={bottomNav ? 'center' : 'end'}
-            sideOffset={bottomNav ? 10 : 8}
-            className={bottomNav ? 'mb-1 w-56 rounded-lg p-1' : 'w-64 rounded-lg p-1'}
+            side="bottom"
+            align="end"
+            sideOffset={8}
+            className="w-64 rounded-lg p-1"
           >
             {diamond_painting && (
               <DropdownMenuItem

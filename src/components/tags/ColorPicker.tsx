@@ -30,21 +30,13 @@ function ColorSwatchButton({ color, selected, onSelect, disabled }: ColorSwatchB
 interface ColorPickerProps {
   value: string;
   onChange: (color: string) => void;
-  colors?: readonly string[];
   disabled?: boolean;
-  className?: string;
 }
 
-export function ColorPicker({
-  value,
-  onChange,
-  colors = TAG_COLORS,
-  disabled,
-  className,
-}: ColorPickerProps) {
+export function ColorPicker({ value, onChange, disabled }: ColorPickerProps) {
   return (
-    <div className={cn('flex flex-wrap gap-2', className)} role="group" aria-label="Tag color">
-      {colors.map(color => (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Tag color">
+      {TAG_COLORS.map(color => (
         <ColorSwatchButton
           key={color}
           color={color}

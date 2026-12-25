@@ -44,7 +44,7 @@ export function ImportSourceCard({
             This import also updates your collection on the main site.
           </p>
         )}
-        <ImportStepRail currentStep={step} className="pt-1" />
+        <ImportStepRail currentStep={step} />
       </header>
       <div className="mt-5 space-y-4">{children}</div>
     </article>

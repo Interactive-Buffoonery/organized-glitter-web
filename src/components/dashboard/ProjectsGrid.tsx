@@ -35,8 +35,6 @@ interface ProjectsGridProps {
     isLoadingProjects: boolean;
     isFetchingProjects: boolean;
     isPlaceholderProjects?: boolean;
-    errorProjects: Error | null;
-    refetchProjects: () => void;
   };
 }
 

@@ -6,7 +6,6 @@ import {
   useReducer,
   useRef,
   useState,
-  type SetStateAction,
 } from 'react';
 import {
   useRandomizerHasTargets,
@@ -97,13 +96,12 @@ const EMPTY_RESULT: RandomizerResultState = {
   pagePickErrorReason: null,
 };
 
-type ResultUpdate =
-  | Partial<RandomizerResultState>
-  | ((state: RandomizerResultState) => Partial<RandomizerResultState>);
-
-const updateResultState = (state: RandomizerResultState, update: ResultUpdate) => ({
+const updateResultState = (
+  state: RandomizerResultState,
+  update: Partial<RandomizerResultState>
+) => ({
   ...state,
-  ...(typeof update === 'function' ? update(state) : update),
+  ...update,
 });
 
 export const useRandomizerSession = ({
@@ -467,7 +465,6 @@ export const useRandomizerSession = ({
   const buildMetadata = useCallback(
     (
       target: RandomizerTarget,
-      section?: RandomizerSection,
       options: {
         mode?: RandomizerMode;
         eligibility?: RandomizerEligibility;
@@ -477,7 +474,6 @@ export const useRandomizerSession = ({
     ) =>
       buildSpinMetadata({
         target,
-        section,
         mode: options.mode ?? normalizedMode,
         eligibility: options.eligibility ?? eligibility,
         selectedTargetIds: options.selectedTargetIds ?? [...selectedTargetIds],
@@ -657,7 +653,7 @@ export const useRandomizerSession = ({
 
         const selectedPage = pageTargets[Math.floor(Math.random() * pageTargets.length)];
         const selectedPageIds = pageTargets.map(target => target.id);
-        const metadata = buildMetadata(selectedPage, undefined, {
+        const metadata = buildMetadata(selectedPage, {
           mode: 'coloring-page',
           eligibility: pageEligibility,
           selectedTargetIds: selectedPageIds,
@@ -747,12 +743,6 @@ export const useRandomizerSession = ({
     [activeResultGeneration, lastSpinMetadata, lastSpinRecordId, persistSectionMetadata, userId]
   );
 
-  const setSectionDraft = useCallback((value: SetStateAction<RandomizerSection | null>) => {
-    updateResult(state => ({
-      sectionDraft: typeof value === 'function' ? value(state.sectionDraft) : value,
-    }));
-  }, []);
-
   const clearLastResult = useCallback(() => {
     setSpinRevision(value => value + 1);
     resetResult();
@@ -761,11 +751,9 @@ export const useRandomizerSession = ({
   const totalTargets = availableTargets.length;
   const selectedCount = selectedTargetIds.size;
   const stats = {
-    totalProjects: totalTargets,
     totalTargets,
     selectedCount,
     canSpin: selectedCount > 0 && !isLoadingTargets && !isCheckingScope && !error,
-    hasProjects: totalTargets > 0,
     hasTargets: totalTargets > 0,
     hasSelection: selectedCount > 0,
   };
@@ -820,6 +808,5 @@ export const useRandomizerSession = ({
     handleSectionChange,
     pickRandomPageFromBook,
     clearLastResult,
-    setSectionDraft,
   };
 };

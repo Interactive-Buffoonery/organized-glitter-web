@@ -10,7 +10,6 @@ interface DataRegionPanelProps {
   title: string;
   description?: string;
   children: React.ReactNode;
-  className?: string;
   'aria-busy'?: boolean;
 }
 
@@ -44,7 +43,6 @@ export function DataRegionPanel({
   title,
   description,
   children,
-  className,
   'aria-busy': ariaBusy,
 }: DataRegionPanelProps) {
   const headingId = React.useId();
@@ -55,7 +53,7 @@ export function DataRegionPanel({
       role="region"
       aria-labelledby={headingId}
       aria-busy={ariaBusy}
-      className={cn('p-6 md:p-8', className)}
+      className="p-6 md:p-8"
     >
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
         <span

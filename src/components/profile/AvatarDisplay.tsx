@@ -1,6 +1,5 @@
 import React, { memo, useMemo } from 'react';
 import { AvatarDisplayProps, AVATAR_COLORS } from '@/types/avatar';
-import { logger } from '@/utils/logger';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { getContrastRatio } from '@/components/randomizer/randomizerWheelColors';
 
@@ -38,7 +37,6 @@ const AvatarDisplay: React.FC<AvatarDisplayProps> = memo(
             className={`rounded-full object-cover ${className}`}
             style={{ ...sizeStyle, display: 'none' }}
             onError={e => {
-              logger.log('[AvatarDisplay] Failed to load avatar image');
               const target = e.target as HTMLImageElement;
               target.style.display = 'none';
               const fallbackDiv = target.nextElementSibling as HTMLElement;
@@ -47,7 +45,6 @@ const AvatarDisplay: React.FC<AvatarDisplayProps> = memo(
               }
             }}
             onLoad={e => {
-              logger.log('[AvatarDisplay] Successfully loaded avatar image');
               const target = e.currentTarget;
               target.style.display = 'block';
               const fallbackDiv = target.nextElementSibling as HTMLElement | null;

@@ -35,7 +35,6 @@ const isIOSSafari = (): boolean => {
 
 interface UploadState {
   previewUrl?: string;
-  uploadedFile?: File;
   croppedImageUrl?: string;
 }
 
@@ -58,7 +57,6 @@ export function AvatarManager({
   onAvatarUpdate,
   onClose,
   isOpen,
-  userEmail: _userEmail,
 }: AvatarManagerProps): React.JSX.Element {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isProcessingRef = useRef<boolean>(false);

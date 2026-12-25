@@ -237,7 +237,6 @@ const Profile = () => {
             <div className="mt-6">
               <TabsContent value="account" className="space-y-6">
                 <AccountSettings
-                  loading={profileLoading}
                   email={email}
                   name={name}
                   setName={setName}
@@ -311,7 +310,7 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="support" className="space-y-6">
-                <ProfileHelpAndAppSettings currentPage="Profile" />
+                <ProfileHelpAndAppSettings />
               </TabsContent>
             </div>
           </Tabs>

@@ -29,7 +29,6 @@ import { createAvatarConfig, getUserInitials } from '@/utils/image/avatarUtils';
 import type { AvatarConfig } from '@/types/avatar';
 
 interface AccountSettingsProps {
-  loading: boolean;
   email?: string;
   name: string;
   setName: React.Dispatch<React.SetStateAction<string>>;
@@ -117,7 +116,6 @@ function VerifiedBadge() {
 }
 
 const AccountSettings = ({
-  loading: profileLoading,
   email,
   name,
   setName,
@@ -154,14 +152,6 @@ const AccountSettings = ({
     }
     setIsUsernameDialogOpen(open);
   };
-
-  if (profileLoading) {
-    return (
-      <GlassPanel className="p-6 text-center">
-        <p className="text-muted-foreground text-sm">Loading account details…</p>
-      </GlassPanel>
-    );
-  }
 
   const handleUpdateUsername = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -270,7 +260,6 @@ const AccountSettings = ({
             emphasis={!hasUsername}
             changeLabel={usernameChangeLabel}
             onClick={() => {
-              setNewUsername(hasUsername ? trimmedName : '');
               handleUsernameDialogOpenChange(true);
             }}
           />
@@ -361,7 +350,6 @@ const AccountSettings = ({
             await handleAvatarUpdate(config);
             setIsAvatarManagerOpen(false);
           }}
-          userEmail={email ?? ''}
         />
       )}
     </GlassPanel>

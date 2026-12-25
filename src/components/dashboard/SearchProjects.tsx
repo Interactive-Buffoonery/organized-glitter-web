@@ -20,7 +20,6 @@ interface SearchProjectsProps {
   searchTerm: string;
   resetVersion: number;
   onSearchChange: (term: string) => void;
-  inputRef?: React.Ref<HTMLInputElement>;
   isPending?: boolean; // Show loading state during deferred search
 }
 
@@ -30,7 +29,6 @@ const SearchProjects = ({
   searchTerm,
   resetVersion,
   onSearchChange,
-  inputRef,
   isPending,
 }: SearchProjectsProps) => {
   // Local input state to avoid global churn on every keystroke
@@ -95,7 +93,6 @@ const SearchProjects = ({
           onChange={e => setLocal(e.target.value)}
           className="h-11 flex-1 border-0 px-2 text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
           aria-describedby={helpId}
-          ref={inputRef}
         />
         <div className="border-border h-6 border-l" />
         <Select

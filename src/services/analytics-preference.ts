@@ -284,7 +284,12 @@ export function initializeAnalyticsPreference(updateClient?: () => void): () => 
     if (!accountId) return;
     void refresh();
     void UsersService.subscribeAnalyticsPreference(accountId, optOut => {
-      if (active && currentGeneration === generation && !state.saving) {
+      if (active && currentGeneration === generation) {
+        if (state.saving) {
+          isRereadQueued = true;
+          if (optOut) revision += 1;
+          return;
+        }
         revision += 1;
         publish({ accountId, enabled: !optOut, ready: true, saving: false, loadFailed: false });
       }
@@ -341,14 +346,20 @@ export async function setAnalyticsEnabled(enabled: boolean): Promise<void> {
     throw new Error('Account analytics preference is not ready');
   }
   const currentGeneration = generation;
-  revision += 1;
+  const saveRevision = ++revision;
   // A pending opt-out can only reduce capture, including after sign-out.
   if (!enabled) rememberConsent(accountId, false);
   publish({ ...state, enabled: enabled ? state.enabled : false, saving: true });
   try {
     const optOut = await UsersService.updateAnalyticsOptOut(accountId, !enabled);
     if (generation === currentGeneration) {
-      publish({ accountId, enabled: !optOut, ready: true, saving: false, loadFailed: false });
+      publish({
+        accountId,
+        enabled: !optOut && revision === saveRevision,
+        ready: true,
+        saving: false,
+        loadFailed: false,
+      });
     }
   } catch (error) {
     if (generation !== currentGeneration) return;

@@ -73,6 +73,16 @@ describe('analytics preference privacy and recovery', () => {
     expect(service.getAnalyticsEnabled()).toBe(false);
   });
 
+  it('honors a realtime opt-out received during an opt-in save', async () => {
+    mocks.get.mockResolvedValue(true);
+    mocks.update.mockResolvedValueOnce(false);
+    const service = await initialize();
+    const save = service.setAnalyticsEnabled(true);
+    mocks.subscribe.mock.calls[0][1](true);
+    await save;
+    expect(service.getAnalyticsEnabled()).toBe(false);
+  });
+
   it('refreshes missed opt-outs on realtime reconnect and ignores old account callbacks', async () => {
     const unsubscribe = vi.fn(async () => {});
     mocks.connect.mockImplementation(async (callback: () => void) => {

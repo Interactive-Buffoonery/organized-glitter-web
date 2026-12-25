@@ -242,29 +242,7 @@ onRecordCreate(e => {
 
   const totalPages = requestedTotalPages;
 
-  const pagesCollection = e.app.findCollectionByNameOrId('coloring_pages');
-  const existingPages = e.app.findRecordsByFilter(
-    'coloring_pages',
-    'book = {:bookId} && page_number >= 1 && page_number <= {:totalPages}',
-    'page_number',
-    0,
-    0,
-    { bookId: e.record.id, totalPages }
-  );
-  const existingPageNumbers = {};
-  for (let i = 0; i < existingPages.length; i += 1) {
-    existingPageNumbers[existingPages[i].getInt('page_number')] = true;
-  }
-
-  for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
-    if (existingPageNumbers[pageNumber] !== true) {
-      const page = new Record(pagesCollection);
-      page.set('book', e.record.id);
-      page.set('page_number', pageNumber);
-      page.set('status', 'not_started');
-      e.app.save(page);
-    }
-  }
+  require(`${__hooks}/coloring_helpers.js`).createMissingPages(e.app, e.record.id, totalPages);
 }, 'coloring_books');
 
 onRecordUpdate(e => {
@@ -385,29 +363,11 @@ onRecordUpdate(e => {
   }
 
   if (!isBatchedReduction && nextTotalPages <= maximumGeneratedPages) {
-    const pagesCollection = e.app.findCollectionByNameOrId('coloring_pages');
-    const existingPages = e.app.findRecordsByFilter(
-      'coloring_pages',
-      'book = {:bookId} && page_number >= 1 && page_number <= {:nextTotalPages}',
-      'page_number',
-      0,
-      0,
-      { bookId: e.record.id, nextTotalPages }
+    require(`${__hooks}/coloring_helpers.js`).createMissingPages(
+      e.app,
+      e.record.id,
+      nextTotalPages
     );
-    const existingPageNumbers = {};
-    for (let i = 0; i < existingPages.length; i += 1) {
-      existingPageNumbers[existingPages[i].getInt('page_number')] = true;
-    }
-
-    for (let pageNumber = 1; pageNumber <= nextTotalPages; pageNumber += 1) {
-      if (existingPageNumbers[pageNumber] !== true) {
-        const page = new Record(pagesCollection);
-        page.set('book', e.record.id);
-        page.set('page_number', pageNumber);
-        page.set('status', 'not_started');
-        e.app.save(page);
-      }
-    }
   }
 
   if (!isBatchedReduction && nextTotalPages < previousTotalPages) {

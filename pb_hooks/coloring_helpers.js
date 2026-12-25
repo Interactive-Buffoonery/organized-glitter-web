@@ -40,4 +40,30 @@ function updateBookProgress(app, bookId, now) {
   app.save(book);
 }
 
-module.exports = { updateBookProgress };
+function createMissingPages(app, bookId, totalPages) {
+  const pagesCollection = app.findCollectionByNameOrId('coloring_pages');
+  const existingPages = app.findRecordsByFilter(
+    'coloring_pages',
+    'book = {:bookId} && page_number >= 1 && page_number <= {:totalPages}',
+    'page_number',
+    0,
+    0,
+    { bookId, totalPages }
+  );
+  const existingPageNumbers = {};
+  for (let i = 0; i < existingPages.length; i += 1) {
+    existingPageNumbers[existingPages[i].getInt('page_number')] = true;
+  }
+
+  for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
+    if (existingPageNumbers[pageNumber] !== true) {
+      const page = new Record(pagesCollection);
+      page.set('book', bookId);
+      page.set('page_number', pageNumber);
+      page.set('status', 'not_started');
+      app.save(page);
+    }
+  }
+}
+
+module.exports = { updateBookProgress, createMissingPages };

@@ -285,11 +285,7 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="data" className="space-y-6">
-                <DataImportExportSections
-                  key={user.id}
-                  accountId={user.id}
-                  disabled={profileLoading}
-                />
+                <DataImportExportSections key={user.id} accountId={user.id} />
               </TabsContent>
 
               <TabsContent value="support" className="space-y-6">

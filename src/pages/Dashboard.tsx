@@ -79,10 +79,7 @@ const DiamondDashboardPane: React.FC = () => {
   const restoreState = routeLocation.state as {
     fromEdit?: boolean;
     editedProjectId?: string;
-    editedProjectData?: unknown;
-    timestamp?: number;
     navigationContext?: DashboardFilterContext;
-    preservePosition?: boolean;
   } | null;
 
   // Both returns restore scroll. Only a return from editing highlights the project.

@@ -30,7 +30,6 @@ const sectionHeadingClasses =
   'text-muted-foreground text-center text-sm font-semibold tracking-normal';
 
 const profileConfig = {
-  name: 'Sarah | Organized Glitter',
   avatar: '/images/chibi-wave.webp',
   social: {
     instagram: 'https://www.instagram.com/organized_glitter',
@@ -43,7 +42,6 @@ const primaryLinks = [
     description: 'Track your coloring books and diamond art projects with ease',
     url: publicUrl('/'),
     iconSrc: '/images/logo.png',
-    featured: true,
   },
 ];
 
@@ -62,14 +60,12 @@ const affiliateLinks = [
       "Check out ArtDot's new kits - and use my affiliate link to get $10 off your first order!",
     brand: 'ArtDot',
     url: 'https://www.artdot.com?loloyal_referral_code=G7BvKA9xR9rJ&utm_source=loloyal&utm_medium=referral&utm_campaign=loloyal_referrals',
-    featured: true,
   },
   {
     title:
       'Use PAR-F6NP7SF to get 5% off your first order! Great source for the Disney mystery coloring books.',
     brand: 'Lireka',
     url: 'https://www.lireka.com/en',
-    featured: true,
   },
 ];
 
@@ -176,10 +172,7 @@ const LinksPage: React.FC = () => {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(
-                    linkCardClasses,
-                    link.featured && 'border-primary/70 focus-visible:ring-primary'
-                  )}
+                  className={cn(linkCardClasses, 'border-primary/70 focus-visible:ring-primary')}
                   onClick={() => handleLinkClick(link.url, link.title)}
                 >
                   <span className="flex items-center gap-3">
@@ -249,7 +242,7 @@ const LinksPage: React.FC = () => {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(linkCardClasses, link.featured && 'border-accent/70')}
+                  className={cn(linkCardClasses, 'border-accent/70')}
                   onClick={() => handleLinkClick(link.url, link.title)}
                 >
                   <span className="flex items-start gap-3">

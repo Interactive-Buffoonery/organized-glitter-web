@@ -14,37 +14,6 @@ const ArtistList = () => {
   const { data: artists = [], isLoading: loading, error } = useArtists();
   useAppReady();
 
-  // Performance validation logging
-  useEffect(() => {
-    const pageLoadStart = performance.now();
-    logger.debug('ArtistList page component mounted', {
-      timestamp: new Date().toISOString(),
-      artistsCount: artists.length,
-      isLoading: loading,
-      hasError: !!error,
-    });
-
-    return () => {
-      const pageLoadEnd = performance.now();
-      logger.debug('ArtistList page component unmounted', {
-        duration: Math.round(pageLoadEnd - pageLoadStart),
-        timestamp: new Date().toISOString(),
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only effect capturing initial state values
-  }, []);
-
-  // Log when artists data changes
-  useEffect(() => {
-    if (artists.length > 0) {
-      logger.debug('Artists data loaded successfully', {
-        artistsCount: artists.length,
-        isLoading: loading,
-        timestamp: new Date().toISOString(),
-      });
-    }
-  }, [artists.length, loading, error]);
-
   useEffect(() => {
     if (error) {
       logger.error('Artists loading error:', error);

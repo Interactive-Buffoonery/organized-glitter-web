@@ -131,10 +131,7 @@ const sampleItems: NotesFeedItem[] = [
 function makeQueryResult(
   items: NotesFeedItem[],
   overrides: Partial<{
-    isLoading: boolean;
-    isError: boolean;
     hasNextPage: boolean;
-    isFetchingNextPage: boolean;
   }> = {}
 ) {
   return {
@@ -150,10 +147,10 @@ function makeQueryResult(
         },
       ],
     },
-    isLoading: overrides.isLoading ?? false,
-    isError: overrides.isError ?? false,
+    isLoading: false,
+    isError: false,
     hasNextPage: overrides.hasNextPage ?? false,
-    isFetchingNextPage: overrides.isFetchingNextPage ?? false,
+    isFetchingNextPage: false,
     fetchNextPage: fetchNextPageMock,
     refetch: refetchMock,
   };

@@ -80,17 +80,6 @@ ErrorIcon.displayName = 'ErrorIcon';
 
 const Overview = () => {
   const compact = useIsMobile() || mobile;
-  useEffect(() => {
-    const mountTime = performance.now();
-    logger.debug(`[Overview] Overview mounted at: ${mountTime}`, { component: 'Overview' });
-
-    return () => {
-      logger.debug(`[Overview] Overview unmounted at: ${performance.now()}`, {
-        component: 'Overview',
-      });
-    };
-  }, []);
-
   const { user, isLoading: authLoading } = useAuth();
   const { profile, isLoading: profileLoading } = useProfileData(user?.id);
   const verticals = useEnabledVerticals(user?.id);

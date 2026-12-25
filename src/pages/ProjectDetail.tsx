@@ -10,7 +10,6 @@ import { useMobileDevice } from '@/hooks/use-mobile';
 import { mobile } from '@/preview/mobile';
 import { ProjectLibrary } from '@/preview/ProjectLibrary';
 import { useProjectDetailQuery } from '@/hooks/queries/useProjectDetailQuery';
-import type { NavigationContext } from '@/hooks/useNavigateToProject';
 import ProjectEditDrawer from '@/components/projects/ProjectEditDrawer';
 import { hasSessionDraft } from '@/services/auth/sessionRecovery';
 import { ProjectStatus, ProjectType } from '@/types/project';
@@ -57,8 +56,6 @@ const ProjectDetail = () => {
     fromNavigation?: boolean;
     projectId?: string;
     projectData?: ProjectType;
-    timestamp?: number;
-    navigationContext?: NavigationContext;
     from?: string;
     randomizerState?: {
       selectedProjects: string[];

@@ -137,6 +137,19 @@ routerAdd(
     let oversized = false;
     e.app.runInTransaction(txApp => {
       let count = 0;
+      const loadRecords = (collection, filter) => {
+        const records = txApp.findRecordsByFilter(
+          collection,
+          filter,
+          'id',
+          maxRecords - count + 1,
+          0,
+          { owner }
+        );
+        count += records.length;
+        if (count > maxRecords) oversized = true;
+        return records;
+      };
       const labels = {};
       const taxonomy = [
         'companies',
@@ -149,19 +162,8 @@ routerAdd(
       ];
       for (let t = 0; t < taxonomy.length; t += 1) {
         const collection = taxonomy[t];
-        const records = txApp.findRecordsByFilter(
-          collection,
-          'user = {:owner}',
-          'id',
-          maxRecords - count + 1,
-          0,
-          { owner }
-        );
-        count += records.length;
-        if (count > maxRecords) {
-          oversized = true;
-          return;
-        }
+        const records = loadRecords(collection, 'user = {:owner}');
+        if (oversized) return;
         labels[collection] = {};
         for (let i = 0; i < records.length; i += 1) {
           const source = records[i].publicExport();
@@ -193,19 +195,8 @@ routerAdd(
       for (let j = 0; j < joinPlans.length; j += 1) {
         const [collection, parentField, relationField, relationCollection, filter] = joinPlans[j];
         joins[collection] = {};
-        const records = txApp.findRecordsByFilter(
-          collection,
-          filter,
-          'id',
-          maxRecords - count + 1,
-          0,
-          { owner }
-        );
-        count += records.length;
-        if (count > maxRecords) {
-          oversized = true;
-          return;
-        }
+        const records = loadRecords(collection, filter);
+        if (oversized) return;
         for (let i = 0; i < records.length; i += 1) {
           const source = records[i].publicExport();
           const label = labels[relationCollection][source[relationField]];
@@ -223,19 +214,8 @@ routerAdd(
       const booksById = {};
       for (let p = 0; p < plans.length; p += 1) {
         const [key, collection, filter] = plans[p];
-        const records = txApp.findRecordsByFilter(
-          collection,
-          filter,
-          'id',
-          maxRecords - count + 1,
-          0,
-          { owner }
-        );
-        count += records.length;
-        if (count > maxRecords) {
-          oversized = true;
-          return;
-        }
+        const records = loadRecords(collection, filter);
+        if (oversized) return;
         const allowed = fields[collection];
         for (let i = 0; i < records.length; i += 1) {
           const source = records[i].publicExport();

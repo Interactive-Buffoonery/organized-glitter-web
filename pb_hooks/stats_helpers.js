@@ -127,7 +127,18 @@ function yearlyCompletions(rows) {
   };
 }
 
+const toTopListGroup = (items, total) => {
+  const normalizedTotal = Number(total) || 0;
+  const visibleTotal = items.reduce((sum, item) => sum + item.count, 0);
+  return {
+    total: normalizedTotal,
+    items,
+    otherCount: Math.max(0, normalizedTotal - visibleTotal),
+  };
+};
+
 module.exports = {
+  toTopListGroup,
   yearlyCompletions,
   topListItems,
   coloringBreakdowns,

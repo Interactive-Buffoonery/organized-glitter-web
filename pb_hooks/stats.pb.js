@@ -736,19 +736,10 @@ routerAdd(
       .bind({ userId })
       .all(sizeRows);
 
-    const { topListItems } = require(`${__hooks}/stats_helpers.js`);
+    const { topListItems, toTopListGroup } = require(`${__hooks}/stats_helpers.js`);
     const topCompanyItems = topListItems(topCompanies);
     const topArtistItems = topListItems(topArtists);
     const topTagItems = topListItems(topTags);
-    const toTopListGroup = (items, total) => {
-      const normalizedTotal = Number(total) || 0;
-      const visibleTotal = items.reduce((sum, item) => sum + item.count, 0);
-      return {
-        total: normalizedTotal,
-        items,
-        otherCount: Math.max(0, normalizedTotal - visibleTotal),
-      };
-    };
     const drillShapeSplit = [];
     for (const row of drillShapeRows) {
       drillShapeSplit.push({ key: row.key, label: row.label, count: Number(row.total) || 0 });
@@ -1568,16 +1559,7 @@ routerAdd(
       if (bucket) bucket.count++;
     }
 
-    const toTopListGroup = (items, total) => {
-      const normalizedTotal = Number(total) || 0;
-      const visibleTotal = items.reduce((sum, item) => sum + item.count, 0);
-      return {
-        total: normalizedTotal,
-        items,
-        otherCount: Math.max(0, normalizedTotal - visibleTotal),
-      };
-    };
-    const { topListItems } = require(`${__hooks}/stats_helpers.js`);
+    const { topListItems, toTopListGroup } = require(`${__hooks}/stats_helpers.js`);
     const topPublisherItems = topListItems(topPublishers);
     const topIllustratorItems = topListItems(topIllustrators);
     const topTagItems = topListItems(topTags);

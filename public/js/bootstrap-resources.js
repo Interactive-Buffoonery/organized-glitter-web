@@ -110,7 +110,7 @@
         : /^(?:text|application)\/(?:javascript|ecmascript)$/.test(mime || '');
       if (!validMime) {
         void response.body?.cancel().catch(() => {});
-        throw { retryable: false };
+        throw { retryable: false, delay: 0, wrongType: true };
       }
       // Consume the complete body so a dropped stream is retried and a healthy
       // immutable resource can warm the HTTP cache without executing ESM.
@@ -153,12 +153,14 @@
 
   // Fetch a few files at a time until one is refused or dropped. Everything left
   // then waits out the backoff and loads one at a time, so parallel requests
-  // cannot keep a rate limiter tripped.
+  // cannot keep a rate limiter tripped. Some limiters send a web page with a 200,
+  // so a wrong file type counts as a refusal here and is fetched once more.
   const warmStartup = async (resources, deadline) => {
     const pending = [...resources];
     const failed = [];
     const inFlight = new Set();
     let stopped = false;
+    let limited = false;
     let resumeAt = 0;
     const worker = async () => {
       while (pending.length && !failed.length && !stopped) {
@@ -169,7 +171,8 @@
         try {
           await requestResource(url, 0, deadline, controller);
         } catch (error) {
-          if (!error.retryable) throw error;
+          if (!error.retryable && !error.wrongType) throw error;
+          limited ||= error.refused || error.wrongType;
           failed.push({ url, firstAttempt: error.refused ? 0 : 1 });
           const delay = Math.max(1000, error.delay) + Math.floor(Math.random() * 250);
           resumeAt = Math.max(resumeAt, Date.now() + delay);
@@ -196,7 +199,7 @@
     for (const url of pending) await warmResource(url, deadline, true);
     // The app requests its own page files as soon as it runs. Let a rate limiter
     // recover first, or those requests are refused and use up the reloads.
-    if (failed.some(({ firstAttempt }) => firstAttempt === 0)) {
+    if (limited) {
       await new Promise(resolve => setTimeout(resolve, settleMs));
     }
   };
@@ -218,7 +221,8 @@
     return graphRecovery;
   };
 
-  const applyStylesheet = (url, deadline) =>
+  // The file is already downloaded, so this does not count against the window.
+  const applyStylesheet = url =>
     new Promise((resolve, reject) => {
       const existing = [...document.querySelectorAll('link[rel="stylesheet"]')].find(
         link => assetPath(link.href) === url
@@ -232,10 +236,7 @@
       link.rel = 'stylesheet';
       link.href = url;
       link.setAttribute('data-og-bootstrap', '');
-      const timeout = setTimeout(
-        () => finish(false),
-        Math.min(requestTimeoutMs, Math.max(0, deadline - Date.now()))
-      );
+      const timeout = setTimeout(() => finish(false), requestTimeoutMs);
       const finish = success => {
         clearTimeout(timeout);
         link.onload = null;
@@ -281,7 +282,7 @@
         if (isReady()) return;
         for (const url of resources.filter(url => url.endsWith('.css'))) {
           try {
-            await applyStylesheet(url, deadline);
+            await applyStylesheet(url);
           } catch (_) {
             await recoverGraph(resources);
             return;

@@ -92,7 +92,9 @@ export function InlineTagManager({
     onTagsChangeRef.current = onTagsChange;
   }, [onTagsChange]);
 
+  const currentTags = useRef(initialTags);
   const updateProjectTags = useCallback((nextTags: Tag[]) => {
+    currentTags.current = nextTags;
     setProjectTags(nextTags);
     onTagsChangeRef.current?.(nextTags);
   }, []);
@@ -137,10 +139,8 @@ export function InlineTagManager({
 
     setIsLoading(true);
 
-    // Optimistic update - capture state before update for potential revert
-    const originalTagsSnapshot = projectTags;
-    const optimisticTags = [...originalTagsSnapshot, tag];
-    updateProjectTags(optimisticTags);
+    const undoAdd = () => updateProjectTags(currentTags.current.filter(item => item.id !== tag.id));
+    updateProjectTags([...currentTags.current, tag]);
 
     // Only call service if projectId is valid (i.e., for existing projects)
     if (projectId) {
@@ -149,7 +149,7 @@ export function InlineTagManager({
 
         if (response.status === 'error') {
           // Revert optimistic update if service call failed
-          updateProjectTags(originalTagsSnapshot);
+          undoAdd();
           notify({
             kind: 'error',
             title: 'Add tag failed',
@@ -163,8 +163,6 @@ export function InlineTagManager({
       } catch (error) {
         // Handle unexpected errors (network issues, service exceptions, etc.)
         logger.error('Error adding tag to project:', { error });
-        // Revert optimistic update if service call threw an exception
-        updateProjectTags(originalTagsSnapshot);
 
         // Check if this is an auto-cancellation error
         const errorMessage = error instanceof Error ? error.message : '';
@@ -178,11 +176,8 @@ export function InlineTagManager({
             description:
               'The tag operation was cancelled due to rapid changes, but it will be properly saved when you save the project.',
           });
-          // Keep the tag in the UI since it will be saved with the project.
-          // We just reverted to `originalTagsSnapshot`, so re-apply the add
-          // on top of that known state.
-          updateProjectTags([...originalTagsSnapshot, tag]);
         } else {
+          undoAdd();
           notify({
             kind: 'error',
             title: 'Failed to add tag',
@@ -272,9 +267,13 @@ export function InlineTagManager({
   const handleRemoveTag = async (tagToRemove: Tag) => {
     setIsLoading(true);
 
-    // Optimistic update - capture state before update for potential revert
-    const originalTagsSnapshot = projectTags;
-    updateProjectTags(originalTagsSnapshot.filter(t => t.id !== tagToRemove.id));
+    const undoRemoval = () => {
+      const tags = currentTags.current;
+      if (tags.some(tag => tag.id === tagToRemove.id)) return;
+      const index = projectTags.findIndex(tag => tag.id === tagToRemove.id);
+      updateProjectTags([...tags.slice(0, index), tagToRemove, ...tags.slice(index)]);
+    };
+    updateProjectTags(currentTags.current.filter(tag => tag.id !== tagToRemove.id));
 
     // Only call service if projectId is valid
     if (projectId) {
@@ -283,7 +282,7 @@ export function InlineTagManager({
 
         if (response.status === 'error') {
           // Revert optimistic update if service call failed
-          updateProjectTags(originalTagsSnapshot);
+          undoRemoval();
           notify({
             kind: 'error',
             title: 'Remove tag failed',
@@ -297,7 +296,7 @@ export function InlineTagManager({
       } catch (error) {
         logger.error('Error removing tag from project:', { error });
         // Revert optimistic update if service call threw an exception
-        updateProjectTags(originalTagsSnapshot);
+        undoRemoval();
 
         // Check if this is an auto-cancellation error
         const errorMessage = error instanceof Error ? error.message : '';

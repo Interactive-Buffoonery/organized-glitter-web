@@ -51,6 +51,15 @@ React + TypeScript + Vite with a PocketBase backend.
 
 Local PocketBase: [`docs/pocketbase/local-development.md`](./docs/pocketbase/local-development.md).
 
+### Testing a source edit
+
+While editing, run a known test directly with `pnpm test path/to/file.test.ts`.
+If you know the source file but need to find its callers' tests, run
+`pnpm test:related src/utils/tagNames.ts` with your source paths. Vitest follows
+static imports. Check the selected files and run any missing suites directly,
+especially for dynamic imports, shared configuration and backend changes.
+Keep the pre-push and full validation requirements below.
+
 ## Browser accounts
 
 - **Beta** uses production data. For [read-only reviews](docs/testing-playwright.md#read-only-beta-reviews), use the example account only.

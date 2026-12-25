@@ -50,6 +50,7 @@
     "prepare": "husky",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:related": "vitest related --run",
     "test:watch": "vitest",
     "test:coverage": "vitest --coverage",
     "test:ui": "vitest --ui",

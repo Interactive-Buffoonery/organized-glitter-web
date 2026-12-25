@@ -60,7 +60,7 @@ for file in "${importers[@]}"; do
   # Extract full import statements for '@/lib/pocketbase' (handles multiline).
   # Use perl to grab everything from 'import' to the line containing the from clause.
   import_block=$(perl -0777 -ne '
-    while (/import\s+((?:(?!\bimport\b|;).)*?\bfrom\s+['\''"]@\/lib\/pocketbase['\''"])/sg) {
+    while (/\bimport(?!\s*['\''"])\s+((?:(?!\bfrom\s+['\''"]).)*?\bfrom\s+['\''"]@\/lib\/pocketbase['\''"])/sg) {
       print "$1\n---\n";
     }
   ' "$file")

@@ -22,9 +22,29 @@ import { getFileUrl } from '@/lib/pocketbase';`
   pb as client,
 } from '@/lib/pocketbase';`
     );
+    writeFileSync(
+      path.join(root, 'src/styles.ts'),
+      `import './pb.css';
+import { getFileUrl } from '@/lib/pocketbase';`
+    );
+    writeFileSync(
+      path.join(root, 'src/c.ts'),
+      `import {
+  getFileUrl, // keep; see docs
+  pb,
+} from '@/lib/pocketbase';`
+    );
+    writeFileSync(
+      path.join(root, 'src/comment.ts'),
+      `import { pb, /* keep this import */ getFileUrl } from '@/lib/pocketbase';`
+    );
     const result = spawnSync('bash', [script], { encoding: 'utf8' });
     expect(result.status).toBe(1);
-    expect(result.stdout.match(/src\/\w+\.ts/g)).toStrictEqual(['src/raw.ts']);
+    expect(result.stdout.match(/src\/\w+\.ts/g)?.sort()).toStrictEqual([
+      'src/c.ts',
+      'src/comment.ts',
+      'src/raw.ts',
+    ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

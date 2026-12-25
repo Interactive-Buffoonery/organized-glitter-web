@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { makeWrapper } from '@/hooks/mutations/__tests__/coloringQueryClient';
 import { describe, expect, it, vi } from 'vitest';
 import { useSaveColorReference } from '../useSaveColorReference';
 import { colorReferenceKey } from '@/hooks/queries/coloring/useColorReference';
@@ -20,9 +21,7 @@ describe('color reference save cache boundary', () => {
     const conflict = Object.assign(new Error('Notes changed'), { status: 409 });
     state.save.mockRejectedValue(conflict);
     const { result } = renderHook(() => useSaveColorReference('page', 'owner', 'strip'), {
-      wrapper: ({ children }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      ),
+      wrapper: makeWrapper(client),
     });
     await act(async () => {
       await expect(
@@ -40,9 +39,7 @@ describe('color reference save cache boundary', () => {
     state.userId = 'other';
     state.save.mockResolvedValue({ id: 'private' });
     const { result } = renderHook(() => useSaveColorReference('page', 'owner', 'strip'), {
-      wrapper: ({ children }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      ),
+      wrapper: makeWrapper(client),
     });
     await act(async () => {
       await result.current.mutateAsync({ action: 'notes', notes: '001', baselineNotes: '' });
@@ -57,9 +54,7 @@ describe('color reference save cache boundary', () => {
     const swatch = { id: 'swatch', kind: 'swatch', notes: 'RY 08', photos: [] };
     state.save.mockResolvedValue(swatch);
     const { result } = renderHook(() => useSaveColorReference('page', 'owner', 'swatch'), {
-      wrapper: ({ children }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      ),
+      wrapper: makeWrapper(client),
     });
     await act(async () => {
       await result.current.mutateAsync({ action: 'notes', notes: 'RY 08', baselineNotes: '' });

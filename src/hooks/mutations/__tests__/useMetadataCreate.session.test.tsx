@@ -39,13 +39,8 @@ for (const [kind, useCreate, create] of [
 ] as const) {
   describe(`${kind} create session ownership`, () => {
     it('does not publish a successful old create into the next account', async () => {
-      let complete!: (value: unknown) => void;
-      create.mockImplementationOnce(
-        () =>
-          new Promise(resolve => {
-            complete = resolve;
-          })
-      );
+      const { promise, resolve: complete } = Promise.withResolvers<unknown>();
+      create.mockReturnValueOnce(promise);
       const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
       const invalidation = vi.spyOn(queryClient, 'invalidateQueries');
       const wrapper = ({ children }: { children: React.ReactNode }) => (

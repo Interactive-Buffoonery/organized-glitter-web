@@ -1,6 +1,5 @@
-import React from 'react';
+import { makeClient, makeWrapper } from '@/hooks/mutations/__tests__/coloringQueryClient';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { queryKeys } from '@/hooks/queries/queryKeys';
@@ -11,18 +10,6 @@ const { syncBookTagsMock } = vi.hoisted(() => ({ syncBookTagsMock: vi.fn() }));
 vi.mock('@/services/pocketbase/coloringTags.service', () => ({
   ColoringTagService: { syncBookTags: syncBookTagsMock },
 }));
-
-function makeClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-}
-
-function makeWrapper(client: QueryClient) {
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return React.createElement(QueryClientProvider, { client }, children);
-  };
-}
 
 describe('useSyncColoringBookTags', () => {
   beforeEach(() => vi.clearAllMocks());

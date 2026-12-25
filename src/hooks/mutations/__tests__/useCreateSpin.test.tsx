@@ -20,18 +20,6 @@ vi.doMock('@/services/pocketbase/randomizerService', () => ({
 
 vi.doMock('@/lib/notifications', () => ({
   notify: mockToast,
-  notifySuccess: mockToast,
-  notifyWarning: mockToast,
-  notifyError: mockToast,
-  notifyInfo: mockToast,
-}));
-
-vi.doMock('@/hooks/queries/useSpinHistory', () => ({
-  randomizerQueryKeys: {
-    all: ['randomizer'],
-    history: vi.fn((userId: string, limit?: number) => ['randomizer', 'history', userId, limit]),
-    count: vi.fn((userId: string) => ['randomizer', 'count', userId]),
-  },
 }));
 
 vi.doMock('@/services/analytics-escape-hatch', () => ({

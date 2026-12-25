@@ -41,9 +41,6 @@ function injectPublicAnalyticsConfig(env: Record<string, string>, buildId: strin
         release: buildId,
         environment: env.VITE_DEPLOYMENT_ENVIRONMENT || 'production',
       })};</script>`;
-      if (!html.includes('<!-- og-public-analytics -->')) {
-        return html;
-      }
       return html.replace('<!-- og-public-analytics -->', snippet);
     },
   };

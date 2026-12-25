@@ -102,7 +102,7 @@ const page = (id, parent, metadata = {}) =>
   descriptor({
     itemId: `coloring-page:${id}`,
     kind: 'coloring-page',
-    parent: descriptor(parent),
+    parent,
     metadata: { pageNumber: 3, status: 'in_progress', mediumItemIds: [], ...metadata },
   });
 const complete = (item, assets = []) => {
@@ -135,11 +135,7 @@ async function restore(item, options = {}) {
       descriptor.originalFilename
     );
   for (const extra of options.extraFiles ?? [])
-    form.append(
-      extra.field,
-      new Blob([extra.bytes ?? bytes], { type: 'image/png' }),
-      'extra.png'
-    );
+    form.append(extra.field, new Blob([extra.bytes ?? bytes], { type: 'image/png' }), 'extra.png');
   for (const missing of options.missingFiles ?? []) form.delete(`asset:${missing}`);
   return json(
     fetch(`${baseUrl}/api/archive/v3/restore-item`, {

@@ -12,14 +12,12 @@ assert.notEqual(start, -1, 'hook SHA-256 implementation must exist');
 
 let depth = 0;
 let end = -1;
-let sawBrace = false;
 for (let index = start + marker.indexOf('{'); index < source.length; index += 1) {
   if (source[index] === '{') {
     depth += 1;
-    sawBrace = true;
   } else if (source[index] === '}') {
     depth -= 1;
-    if (sawBrace && depth === 0) {
+    if (depth === 0) {
       end = index + 1;
       break;
     }

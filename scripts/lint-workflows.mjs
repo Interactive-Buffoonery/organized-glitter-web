@@ -41,25 +41,22 @@ export async function downloadActionlintArchive(
   let lastError;
 
   for (let attempt = 1; attempt <= retries; attempt++) {
+    let response;
     try {
-      const response = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
+      response = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (response.ok) {
         writeFileSync(archivePath, Buffer.from(await response.arrayBuffer()));
         return;
       }
-
-      lastError = new Error(`Actionlint download failed (${response.status}).`);
-      if (!TRANSIENT_DOWNLOAD_STATUSES.has(response.status)) throw lastError;
     } catch (error) {
-      if (
-        error instanceof Error &&
-        error.message.startsWith('Actionlint download failed (') &&
-        !TRANSIENT_DOWNLOAD_STATUSES.has(Number(error.message.match(/\((\d+)\)/)?.[1]))
-      ) {
-        throw error;
-      }
+      response = undefined;
       lastError = error;
       if (attempt === retries) throw error;
+    }
+
+    if (response) {
+      lastError = new Error(`Actionlint download failed (${response.status}).`);
+      if (!TRANSIENT_DOWNLOAD_STATUSES.has(response.status)) throw lastError;
     }
 
     if (attempt < retries) await sleepFn(delayMs * attempt);

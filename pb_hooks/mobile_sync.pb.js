@@ -37,13 +37,10 @@ routerAdd(
         'user = {:owner} && page.book.user = {:owner}',
       ],
     ];
+    const metadata = ['id', 'collectionId', 'collectionName', 'created', 'updated'];
     const fields = {
       projects: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
+        ...metadata,
         'user',
         'title',
         'company',
@@ -64,11 +61,7 @@ routerAdd(
         'image',
       ],
       coloring_books: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
+        ...metadata,
         'user',
         'title',
         'series',
@@ -95,11 +88,7 @@ routerAdd(
         'language',
       ],
       coloring_pages: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
+        ...metadata,
         'book',
         'page_number',
         'status',
@@ -110,29 +99,8 @@ routerAdd(
         'mediums',
         'started_at',
       ],
-      progress_notes: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
-        'project',
-        'content',
-        'date',
-        'image',
-      ],
-      coloring_page_progress_notes: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
-        'user',
-        'page',
-        'content',
-        'date',
-        'image',
-      ],
+      progress_notes: [...metadata, 'project', 'content', 'date', 'image'],
+      coloring_page_progress_notes: [...metadata, 'user', 'page', 'content', 'date', 'image'],
     };
     let oversized = false;
     e.app.runInTransaction(txApp => {

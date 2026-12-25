@@ -20,9 +20,7 @@ export const useAccessibilityAnnouncements = () => {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repopulationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const announce = useCallback((message: string, config: AnnouncementConfig = {}) => {
-    const { priority = 'polite', clearPrevious = false, delay = 0 } = config;
-
+  const cancelAnnouncements = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
@@ -32,46 +30,55 @@ export const useAccessibilityAnnouncements = () => {
       clearTimeout(repopulationTimeoutRef.current);
       repopulationTimeoutRef.current = null;
     }
-
-    const makeAnnouncement = () => {
-      timeoutRef.current = null;
-      const targetRef = priority === 'assertive' ? statusRef : liveRegionRef;
-
-      if (targetRef.current) {
-        if (clearPrevious) {
-          targetRef.current.textContent = '';
-          // Small delay to ensure screen readers notice the change
-          repopulationTimeoutRef.current = setTimeout(() => {
-            repopulationTimeoutRef.current = null;
-            if (targetRef.current) {
-              targetRef.current.textContent = message;
-            }
-          }, 50);
-        } else {
-          targetRef.current.textContent = message;
-        }
-
-        logger.debug('Accessibility announcement made', {
-          message,
-          priority,
-          clearPrevious,
-          delay,
-        });
-      } else {
-        logger.warn('Live region not available for announcement', {
-          message,
-          priority,
-          targetRefExists: !!targetRef.current,
-        });
-      }
-    };
-
-    if (delay > 0) {
-      timeoutRef.current = setTimeout(makeAnnouncement, delay);
-    } else {
-      makeAnnouncement();
-    }
   }, []);
+
+  const announce = useCallback(
+    (message: string, config: AnnouncementConfig = {}) => {
+      const { priority = 'polite', clearPrevious = false, delay = 0 } = config;
+
+      cancelAnnouncements();
+
+      const makeAnnouncement = () => {
+        timeoutRef.current = null;
+        const targetRef = priority === 'assertive' ? statusRef : liveRegionRef;
+
+        if (targetRef.current) {
+          if (clearPrevious) {
+            targetRef.current.textContent = '';
+            // Small delay to ensure screen readers notice the change
+            repopulationTimeoutRef.current = setTimeout(() => {
+              repopulationTimeoutRef.current = null;
+              if (targetRef.current) {
+                targetRef.current.textContent = message;
+              }
+            }, 50);
+          } else {
+            targetRef.current.textContent = message;
+          }
+
+          logger.debug('Accessibility announcement made', {
+            message,
+            priority,
+            clearPrevious,
+            delay,
+          });
+        } else {
+          logger.warn('Live region not available for announcement', {
+            message,
+            priority,
+            targetRefExists: !!targetRef.current,
+          });
+        }
+      };
+
+      if (delay > 0) {
+        timeoutRef.current = setTimeout(makeAnnouncement, delay);
+      } else {
+        makeAnnouncement();
+      }
+    },
+    [cancelAnnouncements]
+  );
 
   const announceSpinStart = useCallback(
     (projectCount: number) => {
@@ -120,18 +127,7 @@ export const useAccessibilityAnnouncements = () => {
     });
   }, [announce]);
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
-      if (repopulationTimeoutRef.current !== null) {
-        clearTimeout(repopulationTimeoutRef.current);
-        repopulationTimeoutRef.current = null;
-      }
-    };
-  }, []);
+  useEffect(() => cancelAnnouncements, [cancelAnnouncements]);
 
   return {
     announce,

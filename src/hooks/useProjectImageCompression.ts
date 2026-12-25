@@ -6,11 +6,7 @@ import { compressUserImage } from '@/utils/image/sharedImageCompression';
 
 import { logger } from '@/utils/logger';
 
-interface CompressionProgress {
-  percentage: number;
-  status: string;
-  currentStep: string;
-}
+import { compressionProgressFor, type CompressionProgress } from './compressionProgress';
 
 /**
  * Skips files at or below 5MiB, then uses the shared 5MiB target and 2048px bound.
@@ -57,16 +53,7 @@ export const useProjectImageCompression = () => {
 
       const compressedFile = await compressUserImage(file, (progress: number) => {
         if (!isCurrentCompression()) return;
-        setCompressionProgress({
-          percentage: progress,
-          status: progress < 100 ? 'Compressing...' : 'Complete',
-          currentStep:
-            progress < 50
-              ? 'Analyzing image...'
-              : progress < 90
-                ? 'Compressing...'
-                : 'Finalizing...',
-        });
+        setCompressionProgress(compressionProgressFor(progress));
       });
 
       const originalSizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100;

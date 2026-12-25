@@ -134,22 +134,12 @@ export const useSortDividers = (
     }
 
     // Group-by sorts: divider at every group boundary.
-    if (sortField === 'company') {
+    if (sortField === 'company' || sortField === 'artist') {
       const dividers = buildGroupDividers(
         projects,
-        project => project.company ?? null,
+        project => project[sortField] ?? null,
         key => key ?? '',
-        'Kits with no company'
-      );
-      return dividers.length === 0 ? EMPTY_CONFIG : { hasDividers: true, dividers };
-    }
-
-    if (sortField === 'artist') {
-      const dividers = buildGroupDividers(
-        projects,
-        project => project.artist ?? null,
-        key => key ?? '',
-        'Kits with no artist'
+        `Kits with no ${sortField}`
       );
       return dividers.length === 0 ? EMPTY_CONFIG : { hasDividers: true, dividers };
     }

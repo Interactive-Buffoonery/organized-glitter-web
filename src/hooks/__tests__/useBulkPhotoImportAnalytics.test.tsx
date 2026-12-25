@@ -233,11 +233,9 @@ describe('bulk photo import analytics', () => {
   });
 
   it('ignores an older analysis that finishes after a newer selection', async () => {
-    let releaseFirst = () => {};
+    const { promise, resolve: releaseFirst } = Promise.withResolvers<void>();
     serviceMocks.projectsService.getAllForUser.mockImplementationOnce(async () => {
-      await new Promise<void>(resolve => {
-        releaseFirst = resolve;
-      });
+      await promise;
       return [{ ...starryFox }];
     });
     const { result } = renderHookWithProviders(() => useBulkPhotoImport());
@@ -294,13 +292,8 @@ describe('bulk photo import analytics', () => {
   });
   it('accepts row edits only while reviewing, including after a failed import', async () => {
     const { result } = renderHookWithProviders(() => useBulkPhotoImport());
-    let rejectImport!: (error: Error) => void;
-    mockImportBulkPhotos.mockImplementationOnce(
-      () =>
-        new Promise((_resolve, reject) => {
-          rejectImport = reject;
-        })
-    );
+    const { promise, reject: rejectImport } = Promise.withResolvers<never>();
+    mockImportBulkPhotos.mockReturnValueOnce(promise);
     await act(async () => {
       await result.current.analyzeFileList([fileWithPath('photo.jpg', 'Starry Fox/photo.jpg')]);
     });

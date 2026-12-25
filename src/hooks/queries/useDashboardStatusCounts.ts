@@ -4,7 +4,7 @@ import { FilterState } from '@/contexts/FilterContext';
 import { userScopedQueryOptions } from './shared/queryUtils';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import { ProjectFilterStatus } from '@/types/project';
-import { StatusBreakdown } from '@/types/dashboard';
+import { StatusBreakdown } from '@/types/projectFilters';
 import {
   buildProjectStatusCountServiceFilters,
   buildProjectStatusCountsQueryKey,

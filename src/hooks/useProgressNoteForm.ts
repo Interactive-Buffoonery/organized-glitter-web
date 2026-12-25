@@ -246,16 +246,6 @@ export const useProgressNoteForm = ({
     }));
   }, []);
 
-  const handleUseOriginalImage = useCallback((file: File) => {
-    setImageFile(file);
-    setCropFile(file);
-    setErrors((prev: ProgressNoteFormErrors) => ({
-      ...prev,
-      image: undefined,
-      form: undefined,
-    }));
-  }, []);
-
   const handleCropDialogClosed = useCallback(() => {
     setImageAnnouncement(imageFile ? `Photo selected: ${imageFile.name}` : null);
   }, [imageFile]);
@@ -283,7 +273,7 @@ export const useProgressNoteForm = ({
     previewPhoto,
     handleOpenCropDialog,
     handleCropComplete,
-    handleUseOriginalImage,
+    handleUseOriginalImage: handleCropComplete,
     handleCropDialogClosed,
     setIsCropDialogOpen,
     isFormDisabled: shouldDisableSubmit, // Keep isFormDisabled for the submit button, maps to shouldDisableSubmit

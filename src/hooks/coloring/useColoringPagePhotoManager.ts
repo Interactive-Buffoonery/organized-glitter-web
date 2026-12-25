@@ -74,14 +74,6 @@ export function useColoringPagePhotoManager(
     [closePhotoCropDialog, uploadProcessedPagePhotos]
   );
 
-  const handlePhotoUseOriginal = useCallback(
-    (file: File) => {
-      closePhotoCropDialog();
-      void uploadProcessedPagePhotos([file]);
-    },
-    [closePhotoCropDialog, uploadProcessedPagePhotos]
-  );
-
   const deletePhoto = useCallback(
     (filename: string) =>
       runCommand(
@@ -112,7 +104,7 @@ export function useColoringPagePhotoManager(
     handlePhotoUpload,
     handlePhotoCropDialogOpenChange,
     handlePhotoCropComplete,
-    handlePhotoUseOriginal,
+    handlePhotoUseOriginal: handlePhotoCropComplete,
     deletePhoto,
     setMainPhoto,
   };

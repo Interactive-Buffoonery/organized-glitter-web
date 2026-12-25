@@ -9,7 +9,7 @@ import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { createLogger } from '@/utils/logger';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import { toUserDateString } from '@/utils/date/timezoneUtils';
+import { toProgressNoteDate } from '@/utils/date/timezoneUtils';
 import type { MarkdownString } from '@/types/markdown';
 import { capture } from '@/services/analytics-escape-hatch';
 import { AnalyticsEvent } from '@/services/analytics-events';
@@ -141,12 +141,7 @@ export const useAddProgressNoteMutation = () => {
       projectId: string;
       noteData: { date: string; content: MarkdownString; imageFile?: File };
     }) => {
-      // Convert date: YYYY-MM-DD strings are kept as-is to avoid double timezone conversion
-      const convertedDate = (() => {
-        if (!noteData.date || noteData.date === '') return '';
-        if (/^\d{4}-\d{2}-\d{2}$/.test(noteData.date)) return noteData.date;
-        return toUserDateString(noteData.date, userTimezone) || '';
-      })();
+      const convertedDate = toProgressNoteDate(noteData.date, userTimezone);
 
       return await ProgressNotesService.create({
         project: projectId,

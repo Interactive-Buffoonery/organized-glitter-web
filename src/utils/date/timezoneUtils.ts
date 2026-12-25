@@ -193,6 +193,13 @@ export function toUserDateString(
   }
 }
 
+export function toProgressNoteDate(date: string, userTimezone: string): string {
+  if (!date) return '';
+  // Keep date-only input as-is to avoid converting the same day twice.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  return toUserDateString(date, userTimezone) ?? '';
+}
+
 /**
  * Parses a date-only value as a local calendar date instead of a UTC instant.
  *

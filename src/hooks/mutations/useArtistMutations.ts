@@ -1,3 +1,4 @@
+import { mergeSortedRows } from './mergeSortedRows';
 import { notify } from '@/lib/notifications';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -32,16 +33,7 @@ function mergeUpdatedArtistIntoArtistQueriesCache(
 ): unknown {
   if (!Array.isArray(data)) return data;
 
-  let changed = false;
-  const next = (data as ArtistListItem[]).map(item => {
-    if (item.id === id) {
-      changed = true;
-      return { ...item, ...patch };
-    }
-    return item;
-  });
-  if (!changed) return data;
-  return next.sort((a, b) => a.name.localeCompare(b.name));
+  return mergeSortedRows(data as ArtistListItem[], id, patch);
 }
 
 export function insertCreatedArtistIntoArtistQueriesCache(

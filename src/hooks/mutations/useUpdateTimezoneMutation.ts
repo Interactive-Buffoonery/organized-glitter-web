@@ -49,9 +49,6 @@ export const useUpdateTimezoneMutation = () => {
     onSuccess: (_, { userId, timezone }) => {
       logger.info('Successfully updated timezone', { userId, timezone });
 
-      // Invalidate user profile to ensure fresh data
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.profile(userId) });
-
       // Also invalidate any auth-related queries that might cache user data
       queryClient.invalidateQueries({ queryKey: ['auth'] });
     },

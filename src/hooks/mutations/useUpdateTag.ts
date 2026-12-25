@@ -1,8 +1,10 @@
+import { mergeSortedRows } from './mergeSortedRows';
 import { notify } from '@/lib/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TagService } from '@/services/pocketbase/tags.service';
 import type { Tag, TagFormValues } from '@/types/tag';
 import { queryKeys } from '../queries/queryKeys';
+import { invalidateTagQueries } from './tagCache';
 import { useAuth } from '@/hooks/useAuth';
 
 import { isServiceResponseError } from '@/types/shared';
@@ -38,16 +40,7 @@ export function mergeUpdatedTagIntoTagQueriesCache(
 ): unknown {
   if (!Array.isArray(data)) return data;
 
-  let changed = false;
-  const next = (data as Tag[]).map(item => {
-    if (item.id === id) {
-      changed = true;
-      return { ...item, ...patch };
-    }
-    return item;
-  });
-  if (!changed) return data;
-  return next.sort((a, b) => a.name.localeCompare(b.name));
+  return mergeSortedRows(data as Tag[], id, patch);
 }
 
 export function useUpdateTag() {
@@ -74,18 +67,7 @@ export function useUpdateTag() {
         })
       );
 
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.lists(),
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.detail(variables.id),
-      });
-
-      // Invalidate project queries since tags might be displayed there
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.projects.lists(),
-      });
+      invalidateTagQueries(queryClient, variables.id);
 
       notify({
         kind: 'success',

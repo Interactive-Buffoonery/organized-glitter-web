@@ -29,9 +29,8 @@ export const useUploadAvatarMutation = () => {
       return { previousOptimisticAvatar, optimisticAvatarUrl };
     },
     onSuccess: (_, { userId }) => {
-      // Clear optimistic avatar and invalidate profile to get the real avatar URL
+      // Clear the preview so the profile supplies the real avatar URL.
       queryClient.removeQueries({ queryKey: queryKeys.user.optimisticAvatar(userId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.profile(userId) });
     },
     onError: (error, { userId }, context) => {
       if (context?.previousOptimisticAvatar !== undefined) {
@@ -41,11 +40,6 @@ export const useUploadAvatarMutation = () => {
         );
       } else {
         queryClient.removeQueries({ queryKey: queryKeys.user.optimisticAvatar(userId) });
-      }
-
-      // Clean up optimistic URL
-      if (context?.optimisticAvatarUrl) {
-        URL.revokeObjectURL(context.optimisticAvatarUrl);
       }
 
       logger.error('Error uploading avatar:', error);
@@ -92,7 +86,6 @@ export const useRemoveAvatarMutation = () => {
     },
     onSuccess: (_, { userId }) => {
       queryClient.removeQueries({ queryKey: queryKeys.user.optimisticAvatar(userId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.profile(userId) });
     },
     onError: (error, { userId }, context) => {
       if (context?.previousOptimisticAvatar !== undefined) {

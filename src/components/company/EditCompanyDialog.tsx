@@ -35,8 +35,6 @@ const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDi
   const isUpdatePending = isUpdating || updateCompanyMutation.isPending;
 
   const validateUrl = (url: string) => {
-    if (!url) return true; // Empty URL is valid (optional field)
-
     try {
       new URL(url);
       setUrlError('');

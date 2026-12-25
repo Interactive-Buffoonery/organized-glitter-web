@@ -493,11 +493,9 @@ export const useRandomizerSession = ({
       metadata: RandomizerSpinMetadata;
     }) => {
       const previousUpdate = sectionPersistenceQueues.get(spinId) ?? Promise.resolve();
-      const currentUpdate = previousUpdate
-        .catch(() => undefined)
-        .then(async () => {
-          await updateSpinMetadata({ userId, spinId, metadata });
-        });
+      const currentUpdate = previousUpdate.then(async () => {
+        await updateSpinMetadata({ userId, spinId, metadata });
+      });
       const settledUpdate = currentUpdate.then(
         () => undefined,
         () => undefined

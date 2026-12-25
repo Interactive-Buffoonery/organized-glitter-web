@@ -77,20 +77,6 @@ const ImageCropModal: React.FC<CropModalProps> = ({
     [handleFileSelect]
   );
 
-  const handleCropChange = useCallback(
-    (crop: { x: number; y: number }) => {
-      setCrop(crop);
-    },
-    [setCrop]
-  );
-
-  const handleZoomChange = useCallback(
-    (zoom: number) => {
-      setZoom(zoom);
-    },
-    [setZoom]
-  );
-
   const handleCropAreaChange = useCallback(
     (_area: unknown, pixels: { x: number; y: number; width: number; height: number }) => {
       setCropData(pixels);
@@ -210,8 +196,8 @@ const ImageCropModal: React.FC<CropModalProps> = ({
                   crop={crop}
                   zoom={zoom}
                   aspect={1}
-                  onCropChange={handleCropChange}
-                  onZoomChange={handleZoomChange}
+                  onCropChange={setCrop}
+                  onZoomChange={setZoom}
                   onCropAreaChange={handleCropAreaChange}
                   showGrid={false}
                 />

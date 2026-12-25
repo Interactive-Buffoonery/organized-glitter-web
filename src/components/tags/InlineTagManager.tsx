@@ -44,7 +44,6 @@ export function InlineTagManager({
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const loadAvailableTags = useEffectEvent(async () => {
     try {
@@ -94,24 +93,14 @@ export function InlineTagManager({
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
-      }
-
-      debounceTimeoutRef.current = setTimeout(
-        () => {
-          loadAvailableTags();
-        },
-        searchQuery ? 300 : 0
-      ); // 300ms delay for search, immediate for initial load
-    }
-
-    return () => {
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
-      }
-    };
+    if (!isOpen) return;
+    const timeout = setTimeout(
+      () => {
+        loadAvailableTags();
+      },
+      searchQuery ? 300 : 0
+    ); // 300ms delay for search, immediate for initial load
+    return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent callbacks are intentionally omitted from dependencies.
   }, [isOpen, searchQuery]);
 

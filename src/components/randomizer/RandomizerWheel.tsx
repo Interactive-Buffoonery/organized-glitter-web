@@ -68,7 +68,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   const spinCompletionCleanupRef = useRef<(() => void) | null>(null);
   const spinCheckRef = useRef<object | null>(null);
 
-  const { width, height, isMobile, isTouchDevice } = useMobileDevice();
+  const { width, isMobile, isTouchDevice } = useMobileDevice();
 
   const {
     announce,
@@ -246,10 +246,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   );
 
   const segmentAngle = 360 / itemCount;
-  const wheelSize = useMemo(
-    () => Math.min(320, getResponsiveWheelSize(width, height)),
-    [width, height]
-  );
+  const wheelSize = getResponsiveWheelSize(width);
   const textProps = { fontSize: 22, strokeWidth: 3 };
 
   const targetList = useMemo(() => targets.map(p => p.title).join(', '), [targets]);

@@ -1,9 +1,9 @@
 import { notify } from '@/lib/notifications';
 
 import { useEffect } from 'react';
-import { ManageListsLayout } from '@/components/manage-lists/ManageListsLayout';
+import { ManageListHeader, ManageListsLayout } from '@/components/manage-lists/ManageListsLayout';
 
-import CompanyPageHeader from '@/components/company/CompanyPageHeader';
+import AddCompanyDialog from '@/components/company/AddCompanyDialog';
 import CompanyTable from '@/components/company/CompanyTable';
 import { useAllCompanies } from '@/hooks/queries/useCompanies';
 import { useAppReady } from '@/hooks/useAppReady';
@@ -23,12 +23,9 @@ const CompanyList = () => {
     }
   }, [error]);
 
-  const handleCompanyAdded = () => {
-    // React Query will automatically refetch when invalidated by the mutation
-  };
   return (
     <ManageListsLayout>
-      <CompanyPageHeader onCompanyAdded={handleCompanyAdded} />
+      <ManageListHeader title="Companies" action={<AddCompanyDialog />} />
 
       <div className="mt-6">
         <CompanyTable companies={companies} loading={loading} />

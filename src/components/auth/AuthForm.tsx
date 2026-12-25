@@ -80,16 +80,18 @@ const AuthForm: React.FC<AuthFormProps> = ({
           },
   });
 
-  const handleSubmit = (data: LoginFormValues | RegisterFormValues) => {
-    onSubmit(data);
-  };
-
   return (
     <Form {...form}>
       {/* noValidate: defer entirely to React Hook Form + Zod so HTML5 validation
           from type="email" doesn't intercept submit and block the Zod error from
           rendering. Zod is the single source of validation truth for this form. */}
-      <form noValidate onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(data => {
+          onSubmit(data);
+        })}
+        className="space-y-4"
+      >
         <FormField
           control={form.control}
           name="email"

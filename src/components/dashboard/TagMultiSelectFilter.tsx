@@ -92,36 +92,33 @@ const TagMultiSelectFilter = ({
     onChange([]);
   }, [onChange]);
 
-  const renderTagOptions = React.useCallback(
-    (maxHeightClassName: string) => (
-      <div className={cn('overflow-y-auto overscroll-contain', maxHeightClassName)}>
-        {options.length === 0 ? (
-          <p className="text-muted-foreground px-3 py-2 text-sm">No {itemLabel.plural} available</p>
-        ) : (
-          <div className="space-y-1 p-1">
-            {options.map(option => {
-              const checkboxId = `${optionIdPrefix}-${option.value}`;
+  const renderTagOptions = (maxHeightClassName: string) => (
+    <div className={cn('overflow-y-auto overscroll-contain', maxHeightClassName)}>
+      {options.length === 0 ? (
+        <p className="text-muted-foreground px-3 py-2 text-sm">No {itemLabel.plural} available</p>
+      ) : (
+        <div className="space-y-1 p-1">
+          {options.map(option => {
+            const checkboxId = `${optionIdPrefix}-${option.value}`;
 
-              return (
-                <label
-                  key={option.value}
-                  htmlFor={checkboxId}
-                  className="hover:bg-muted/60 active:bg-muted flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2.5 py-2 text-sm transition-colors"
-                >
-                  <Checkbox
-                    id={checkboxId}
-                    checked={selectedValues.includes(option.value)}
-                    onCheckedChange={checked => handleCheckedChange(option.value, Boolean(checked))}
-                  />
-                  <span className="truncate">{option.label}</span>
-                </label>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    ),
-    [handleCheckedChange, itemLabel.plural, optionIdPrefix, options, selectedValues]
+            return (
+              <label
+                key={option.value}
+                htmlFor={checkboxId}
+                className="hover:bg-muted/60 active:bg-muted flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2.5 py-2 text-sm transition-colors"
+              >
+                <Checkbox
+                  id={checkboxId}
+                  checked={selectedValues.includes(option.value)}
+                  onCheckedChange={checked => handleCheckedChange(option.value, Boolean(checked))}
+                />
+                <span className="truncate">{option.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 
   if (inline) {

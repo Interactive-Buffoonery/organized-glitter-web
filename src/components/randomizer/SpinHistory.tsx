@@ -15,11 +15,6 @@ import type {
 
 const logger = createLogger('SpinHistory');
 
-function getSpinMetadataTarget(metadata: RandomizerSpinMetadata | null | undefined) {
-  if (!metadata?.target) return null;
-  return metadata.target;
-}
-
 const HISTORY_MODE_FILTERS: Array<{ value: 'all' | RandomizerMode; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'diamond', label: 'Diamonds' },
@@ -145,7 +140,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
     <div className="border-border/60 divide-border/60 divide-y border-y pr-4">
       {filteredHistory.map((spin, index) => {
         const metadata = spin.metadata;
-        const metadataTarget = getSpinMetadataTarget(metadata);
+        const metadataTarget = metadata?.target ?? null;
         const spinMode = getSpinMode(metadata);
         const targetTitle = metadataTarget?.title || spin.project_title;
         const targetSubtitle =

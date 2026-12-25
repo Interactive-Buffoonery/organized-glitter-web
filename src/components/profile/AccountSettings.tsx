@@ -1,5 +1,5 @@
 import { notify } from '@/lib/notifications';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatLocalDate, parseTimestamp } from '@/utils/date/timezoneUtils';
 import { ArrowRight, Settings } from 'lucide-react';
@@ -135,15 +135,6 @@ const AccountSettings = ({
   const currentAvatarConfig = useMemo(
     () => createAvatarConfig({ avatar_url: avatarUrl, email: email ?? '', username: name }),
     [avatarUrl, email, name]
-  );
-
-  const handleAvatarUpdate = useCallback(
-    async (config: AvatarConfig) => {
-      if (onAvatarUpdate) {
-        await onAvatarUpdate(config);
-      }
-    },
-    [onAvatarUpdate]
   );
 
   const handleUsernameDialogOpenChange = (open: boolean) => {
@@ -346,10 +337,7 @@ const AccountSettings = ({
           onClose={() => setIsAvatarManagerOpen(false)}
           currentAvatar={avatarUrl || undefined}
           currentConfig={currentAvatarConfig}
-          onAvatarUpdate={async config => {
-            await handleAvatarUpdate(config);
-            setIsAvatarManagerOpen(false);
-          }}
+          onAvatarUpdate={onAvatarUpdate}
         />
       )}
     </GlassPanel>

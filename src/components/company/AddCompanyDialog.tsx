@@ -17,17 +17,7 @@ import { Loader2, Plus } from 'lucide-react';
 import { useCreateCompany } from '@/hooks/mutations/useCompanyMutations';
 import FormField from '@/components/projects/form/FormField';
 
-/**
- * Props interface for the AddCompanyDialog component
- *
- * @interface AddCompanyDialogProps
- * @property {() => void} onCompanyAdded - Callback function triggered when a company is successfully added
- */
-interface AddCompanyDialogProps {
-  onCompanyAdded: () => void;
-}
-
-const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
+const AddCompanyDialog = () => {
   const [newCompanyName, setNewCompanyName] = useState('');
   const [newCompanyUrl, setNewCompanyUrl] = useState('');
   const [urlError, setUrlError] = useState('');
@@ -35,8 +25,6 @@ const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
   const createCompanyMutation = useCreateCompany();
 
   const validateUrl = (url: string) => {
-    if (!url) return true; // Empty URL is valid (optional field)
-
     try {
       new URL(url);
       setUrlError('');
@@ -82,7 +70,6 @@ const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
       setNewCompanyUrl('');
       setUrlError('');
       setIsDialogOpen(false);
-      onCompanyAdded();
     } catch {
       // Error toast is handled by the mutation hook's onError
     }

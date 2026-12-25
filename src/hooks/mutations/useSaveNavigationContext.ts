@@ -99,10 +99,5 @@ export const useSaveNavigationContext = (userId: string) => {
 
     // Don't retry auto-save operations to avoid spamming the database
     retry: false,
-
-    // Use a shorter timeout for auto-save operations
-    meta: {
-      timeout: 5000, // 5 seconds
-    },
   });
 };

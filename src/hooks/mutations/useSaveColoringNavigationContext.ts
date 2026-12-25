@@ -132,6 +132,5 @@ export const useSaveColoringNavigationContext = (userId: string) => {
       );
     },
     retry: false,
-    meta: { timeout: 5000 },
   });
 };

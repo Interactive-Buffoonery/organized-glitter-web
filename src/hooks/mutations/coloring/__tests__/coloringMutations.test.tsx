@@ -32,7 +32,6 @@ const {
   notifyMock: vi.fn(),
   pageProgressNotesMock: {
     create: vi.fn(),
-    updateContent: vi.fn(),
     delete: vi.fn(),
     removeImage: vi.fn(),
   },

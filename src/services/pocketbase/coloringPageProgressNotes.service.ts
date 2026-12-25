@@ -404,13 +404,6 @@ export class ColoringPageProgressNotesService {
     }, 'ColoringPageProgressNotes.create');
   }
 
-  static async updateContent(
-    noteId: string,
-    content: MarkdownString
-  ): Promise<ColoringPageProgressNoteDTO> {
-    return this.update(noteId, { content });
-  }
-
   static async update(
     noteId: string,
     { imageFile, ...fields }: ProgressNoteChanges

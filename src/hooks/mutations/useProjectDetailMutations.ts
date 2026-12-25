@@ -218,26 +218,13 @@ export const useDeleteProgressNoteMutation = () => {
 
   return useMutation({
     meta: { label: 'progress_note_delete' },
-    mutationFn: async ({ noteId, projectId }: { noteId: string; projectId?: string }) => {
+    mutationFn: async ({ noteId, projectId }: { noteId: string; projectId: string }) => {
       logger.debug('Deleting progress note:', { noteId, projectId });
       return await ProgressNotesService.delete(noteId);
     },
     onSuccess: async (_, { projectId }) => {
       invalidateStatsQueries(queryClient, 'overview');
-      if (projectId) {
-        await invalidateProjectDetailAndProgressNotes(queryClient, projectId);
-      } else {
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.progressNotes.all,
-            exact: true,
-          }),
-          invalidateNotesFeedQueries(queryClient),
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.projects.details(),
-          }),
-        ]);
-      }
+      await invalidateProjectDetailAndProgressNotes(queryClient, projectId);
 
       notify({
         kind: 'success',

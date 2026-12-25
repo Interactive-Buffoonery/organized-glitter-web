@@ -16,7 +16,6 @@ export const useUploadAvatarMutation = () => {
       await queryClient.cancelQueries({ queryKey: queryKeys.user.profile(userId) });
       await queryClient.cancelQueries({ queryKey: queryKeys.user.optimisticAvatar(userId) });
 
-      const previousProfile = queryClient.getQueryData(queryKeys.user.profile(userId));
       const previousOptimisticAvatar = queryClient.getQueryData(
         queryKeys.user.optimisticAvatar(userId)
       );
@@ -27,7 +26,7 @@ export const useUploadAvatarMutation = () => {
       // Set optimistic avatar in separate query cache (type-safe)
       queryClient.setQueryData(queryKeys.user.optimisticAvatar(userId), optimisticAvatarUrl);
 
-      return { previousProfile, previousOptimisticAvatar, optimisticAvatarUrl };
+      return { previousOptimisticAvatar, optimisticAvatarUrl };
     },
     onSuccess: (_, { userId }) => {
       // Clear optimistic avatar and invalidate profile to get the real avatar URL
@@ -82,7 +81,6 @@ export const useRemoveAvatarMutation = () => {
       await queryClient.cancelQueries({ queryKey: queryKeys.user.profile(userId) });
       await queryClient.cancelQueries({ queryKey: queryKeys.user.optimisticAvatar(userId) });
 
-      const previousProfile = queryClient.getQueryData(queryKeys.user.profile(userId));
       const previousOptimisticAvatar = queryClient.getQueryData(
         queryKeys.user.optimisticAvatar(userId)
       );
@@ -90,7 +88,7 @@ export const useRemoveAvatarMutation = () => {
       // Clear optimistic avatar immediately (revert to initials)
       queryClient.removeQueries({ queryKey: queryKeys.user.optimisticAvatar(userId) });
 
-      return { previousProfile, previousOptimisticAvatar };
+      return { previousOptimisticAvatar };
     },
     onSuccess: (_, { userId }) => {
       queryClient.removeQueries({ queryKey: queryKeys.user.optimisticAvatar(userId) });

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { ClientResponseError } from 'pocketbase';
 import { colorKeysKey } from '@/hooks/queries/coloring/useColorKeys';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { getCurrentUserId } from '@/services/auth';
@@ -86,8 +87,14 @@ export function useDeleteColorKey(pageId: string, userId: string) {
   });
 }
 
+/** A dropped connection or gateway error can hide a save that reached the server. */
+const mayHaveSaved = (result: PromiseSettledResult<ColorKey>) =>
+  result.status === 'fulfilled' ||
+  (result.reason instanceof ClientResponseError &&
+    (result.reason.status === 0 || result.reason.status >= 500));
+
 /**
- * Saves `ordered` as positions 0 to n-1, one PATCH per row that moved.
+ * Saves `ordered` as positions 0 to n-1, one PATCH per row that moved, all sent together.
  * Restores moved rows on failure where possible, then refetches the server order.
  */
 export function useReorderColorKeys(pageId: string, userId: string) {
@@ -96,22 +103,25 @@ export function useReorderColorKeys(pageId: string, userId: string) {
   return useMutation({
     meta: { label: 'color_key_reorder' },
     mutationFn: async (ordered: ColorKey[]) => {
-      const saved: ColorKey[] = [];
-      try {
-        for (const [position, row] of ordered.entries())
-          if (row.position !== position)
-            saved.push(await ColorKeysService.update(row.id, userId, { position }));
-      } catch (error) {
-        const before = new Map(ordered.map(row => [row.id, row.position]));
+      const moved = ordered.flatMap((row, position) =>
+        row.position === position ? [] : [{ row, position }]
+      );
+      const results = await Promise.allSettled(
+        moved.map(({ row, position }) => ColorKeysService.update(row.id, userId, { position }))
+      );
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed) {
         // ponytail: best effort; onError refetches, so a failed revert still shows the server order.
         await Promise.allSettled(
-          saved.map(row =>
-            ColorKeysService.update(row.id, userId, { position: before.get(row.id)! })
+          moved.flatMap(({ row }, index) =>
+            mayHaveSaved(results[index])
+              ? [ColorKeysService.update(row.id, userId, { position: row.position })]
+              : []
           )
         );
-        throw error;
+        throw failed.reason;
       }
-      return saved;
+      return results.flatMap(result => (result.status === 'fulfilled' ? [result.value] : []));
     },
     onMutate: async ordered => {
       await client.cancelQueries({ queryKey: key });

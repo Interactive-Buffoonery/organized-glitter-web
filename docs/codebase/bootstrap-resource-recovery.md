@@ -68,8 +68,14 @@ For every React HTML entry, the HTML build transform must:
 </script>
 ```
 
-The loader adds `entry` to the unique resource list automatically. Resources
-are fetched serially to avoid another preload burst. The complete static
+The loader adds `entry` to the unique resource list automatically. The first
+load fetches at most four resources at a time. The first refusal or dropped
+connection ends that: requests already open finish, the longest observed wait
+passes, and the failed and remaining resources load one at a time. After a
+refusal the loader also pauses for 3s before it runs the app, because the app
+requests its own page files straight away. Graph and chunk recovery are always
+serial. Keep this fallback: embedded previews have returned 429s for bursts of
+startup files, which left people on the error card. The complete static
 graph must be covered; retrying a cache-busted entry cannot invalidate a failed
 dependency in the browser's ESM module map. No other loader should import or
 append the entry. Static public content must not set `data-app-ready`; that
@@ -78,11 +84,17 @@ marker belongs to the interactive app.
 ## Recovery and limits
 
 - Each resource gets at most three requests, with 1s and 2s exponential
-  backoff plus up to 249ms of jitter. Only network failures, 408, 429, and 5xx
-  are retryable. Other statuses and incorrect MIME types fail immediately.
+  backoff plus up to 249ms of jitter. A refusal while loading in parallel does
+  not use one of the three, so such a resource can be requested four times.
+  Only network failures, 408, 429, and 5xx are retryable. Other statuses and
+  incorrect MIME types fail immediately and cancel the open startup requests.
 - Observable `Retry-After` delta seconds and HTTP dates are minimum waits.
-  If a wait cannot fit the 25s recovery window, recovery stops instead of
-  retrying early. Requests, including their bodies, time out after at most 8s.
+  If a wait cannot fit the window, recovery stops instead of retrying early.
+  The first load has 60s, and later graph or chunk recovery has 25s.
+- A request is dropped after 8s without new data. A slow file that is still
+  arriving is kept until the window ends.
+- The 30s startup check in `loading.js` leaves the first load to these limits.
+  Once every resource has arrived, the app gets a full 30s to become ready.
 - Successful fetches warm the HTTP cache without executing ESM. The browser
   still owns module resolution and stylesheet application. If native graph
   loading fails after warming, the loader rechecks the graph, then uses a

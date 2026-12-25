@@ -52,7 +52,7 @@ export function DashboardShell({
               Library
             </h1>
             <div ref={setStatus} className="min-w-0 flex-1 lg:hidden" />
-            <div className="lg:hidden">
+            <div className="lg:hidden [body:has([data-bottom-nav-add])_&]:hidden">
               <AddItemMenu placement="header" verticals={verticals} />
             </div>
           </div>

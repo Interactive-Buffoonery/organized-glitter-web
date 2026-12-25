@@ -76,11 +76,13 @@ function RestoreResult({ result }: { result: MultipartRestoreResult }) {
   const unstarted = stoppedAt
     ? result.selectedPartNumbers.filter(number => number > stoppedAt)
     : [];
-  const title = hasIssues
-    ? 'Restore finished with issues'
-    : completeBackup
-      ? 'Backup restored'
-      : 'Selected parts restored';
+  const title = stoppedAt
+    ? 'Restore stopped'
+    : hasIssues
+      ? 'Restore finished with issues'
+      : completeBackup
+        ? 'Backup restored'
+        : 'Selected parts restored';
 
   return (
     <Alert variant={hasIssues ? 'destructive' : 'default'} aria-live="polite">

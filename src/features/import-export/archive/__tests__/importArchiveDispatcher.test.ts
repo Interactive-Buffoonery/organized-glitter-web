@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   importLegacy: vi.fn(),
   importV3: vi.fn(),
   getCapabilities: vi.fn(),
-  restoreItem: vi.fn(),
   getCurrentUser: vi.fn(() => ({ id: 'user-1' })),
 }));
 
@@ -21,7 +20,6 @@ vi.mock('@/features/import-export/archive/importArchive', () => ({
 vi.mock('@/services/pocketbase/archiveRestoreV3.service', () => ({
   ArchiveRestoreV3Service: {
     getCapabilities: mocks.getCapabilities,
-    restoreItem: mocks.restoreItem,
   },
 }));
 vi.mock('@/features/import-export/archive/v3/import', () => ({
@@ -32,9 +30,7 @@ const { importOrganizedGlitterArchives } =
   await import('@/features/import-export/archive/importArchiveDispatcher');
 
 async function schemaFile(schemaVersion: number, name = 'archive.zip'): Promise<File> {
-  const zip = new JSZip();
-  zip.file('manifest.json', JSON.stringify({ schemaVersion }));
-  return zipFile(zip, name);
+  return manifestFile(JSON.stringify({ schemaVersion }), name);
 }
 
 async function manifestFile(manifest: string, name = 'archive.zip'): Promise<File> {
@@ -51,27 +47,6 @@ async function zipFile(zip: JSZip, name: string): Promise<File> {
 describe('archive import dispatcher', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getCapabilities.mockResolvedValue({
-      restoreSchemaVersions: [1, 2, 3],
-      multipartRestore: true,
-      maxPartBytes: 536870912,
-      maxAssetBytesByRole: {
-        'project-cover': 52428800,
-        'project-progress-note': 52428800,
-        'coloring-book-cover': 52428800,
-        'coloring-page-photo': 52428800,
-        'coloring-page-progress-note': 52428800,
-        'coloring-swatch-photo': 52428800,
-      },
-      maxRestoreRequestChars: 500000,
-      maxMetadataStringChars: 100000,
-      maxMetadataListEntries: 1000,
-      maxMetadataListEntryChars: 255,
-      maxMetadataNumber: 1000000000,
-      maxAssetPosition: 1000000,
-      receiptVersion: 1,
-    });
-    mocks.importV3.mockResolvedValue({ success: true });
   });
 
   it('dispatches a complete v4 manifest through the real validator', async () => {

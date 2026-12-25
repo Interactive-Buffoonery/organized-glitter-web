@@ -124,35 +124,35 @@ describe('ProjectsService', () => {
       ]);
     });
 
-    it('counts only an empty deep-search page beyond page one to find the real bound', async () => {
-      pbMock.collectionMethods.getList
-        .mockResolvedValueOnce({
-          page: 999,
-          perPage: 25,
-          totalItems: -1,
-          totalPages: 999,
-          items: [],
-        })
-        .mockResolvedValueOnce({
-          page: 999,
-          perPage: 25,
-          totalItems: 52,
-          totalPages: 3,
-          items: [],
-        });
+    it.each([
+      { page: 1, searchAllFields: false, count: 25 },
+      { page: 2, searchAllFields: true, count: 2 },
+      { page: 999, searchAllFields: true, count: 0 },
+    ])('returns the full search total on page $page', async ({ page, searchAllFields, count }) => {
+      // PocketBase omits both counts when the caller skips the count query.
+      pbMock.collectionMethods.getList.mockImplementationOnce(async (_, perPage, options) => ({
+        page,
+        perPage,
+        totalItems: options.skipTotal ? -1 : 27,
+        totalPages: options.skipTotal ? -1 : 2,
+        items: Array.from({ length: count }, (_, i) => ({
+          id: `project-${i}`,
+          user: 'user-123',
+          title: `Sparkle ${i}`,
+        })),
+      }));
 
       const result = await service.getProjects({
-        filters: { userId: 'user-123', searchTerm: 'sparkle', searchAllFields: true },
+        filters: { userId: 'user-123', searchTerm: 'sparkle', searchAllFields },
         sort: { field: 'last_updated', direction: 'desc' },
-        page: 999,
+        page,
         pageSize: 25,
       });
 
-      expect(pbMock.collectionMethods.getList).toHaveBeenCalledTimes(2);
-      expect(pbMock.collectionMethods.getList.mock.calls[0][2].skipTotal).toBe(true);
-      expect(pbMock.collectionMethods.getList.mock.calls[1][2].skipTotal).toBe(false);
-      expect(result.totalPages).toBe(3);
-      expect(result.totalItems).toBe(52);
+      expect(result.totalItems).toBe(27);
+      expect(result.totalPages).toBe(2);
+      expect(result.totalItemsIsEstimate).toBe(false);
+      expect(pbMock.collectionMethods.getList).toHaveBeenCalledTimes(1);
     });
   });
 

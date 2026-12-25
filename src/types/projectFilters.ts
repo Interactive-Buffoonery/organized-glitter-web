@@ -59,6 +59,7 @@ export interface ProjectSort {
  */
 export interface ProjectQueryOptions {
   checkTableColumns?: boolean;
+  skipTotal?: boolean;
   /** Filter criteria */
   filters: ProjectFilters;
   /** Sort configuration */

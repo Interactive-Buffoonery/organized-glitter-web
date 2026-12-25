@@ -251,6 +251,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         </div>
       )}
 
+      {/* Footer note */}
       {history.length > 0 && (
         <p className="text-muted-foreground mt-2 text-center text-xs">
           {showAll

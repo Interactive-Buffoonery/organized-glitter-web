@@ -105,7 +105,7 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
           websiteUrl: '',
         }));
 
-  const isLoading = kind === 'publishers' ? publishersQuery.isLoading : illustratorsQuery.isLoading;
+  const listQuery = kind === 'publishers' ? publishersQuery : illustratorsQuery;
   const strings = copy[kind];
 
   const invalidate = () => {
@@ -213,10 +213,17 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
         }
       />
 
-      {isLoading ? (
+      {listQuery.isLoading ? (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="text-primary size-8 animate-spin" />
         </div>
+      ) : listQuery.isError && !listQuery.data ? (
+        <p role="alert">
+          Couldn’t load this list.{' '}
+          <Button type="button" onClick={() => void listQuery.refetch()}>
+            Try again
+          </Button>
+        </p>
       ) : items.length > 0 ? (
         <Table>
           <TableHeader>

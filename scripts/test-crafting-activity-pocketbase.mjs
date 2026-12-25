@@ -13,6 +13,7 @@ import path from 'node:path';
 import net from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
 import PocketBase from 'pocketbase';
+import { hasExited, initializePocketBase, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -78,23 +79,20 @@ return e.noContent(204);
   const url = `http://127.0.0.1:${port}`;
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
-  for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
-    try {
-      await admin.health.check();
-      break;
-    } catch {
-      await new Promise(resolve => setTimeout(resolve, 50));
+  const stop = () => stopPocketBase(server);
+  await initializePocketBase(server, async () => {
+    for (let i = 0; ; i++) {
+      if (hasExited(server) || i > 100) throw new Error(`PocketBase stopped: ${output}`);
+      try {
+        await admin.health.check();
+        break;
+      } catch {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
     }
-  }
-  await admin.collection('_superusers').authWithPassword(adminEmail, password);
-  await admin.collections.import(schema, false);
-  const stop = () =>
-    new Promise(resolve => {
-      if (server.exitCode !== null || server.signalCode !== null) return resolve();
-      server.once('exit', resolve);
-      server.kill('SIGTERM');
-    });
+    await admin.collection('_superusers').authWithPassword(adminEmail, password);
+    await admin.collections.import(schema, false);
+  });
   const account = async username => {
     const user = await admin.collection('users').create({
       email: `${username}@example.test`,

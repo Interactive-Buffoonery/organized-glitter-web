@@ -13,3 +13,12 @@ export async function stopPocketBase(server, forceAfterMs) {
     clearTimeout(timeout);
   }
 }
+
+export async function initializePocketBase(server, initialize) {
+  try {
+    await initialize();
+  } catch (error) {
+    await stopPocketBase(server);
+    throw error;
+  }
+}

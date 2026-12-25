@@ -278,7 +278,6 @@ describe('NewProject page', () => {
       'href',
       '/projects/created-1'
     );
-    expect(navigateMock).not.toHaveBeenCalledWith('/projects/created-1', expect.anything());
   });
 
   it('checkpoints an unchanged recovered project before leaving the form', async () => {

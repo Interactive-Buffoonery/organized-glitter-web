@@ -73,8 +73,8 @@ deletes.
 ## Stats Route Hooks
 
 Deploy `pb_hooks/stats_helpers.js` and `pb_hooks/stats.pb.js` together.
-The summary, monthly completion and bulk count routes load the helper inside
-their callbacks. A missing helper can leave the server running while requests
+The summary, monthly completion, coloring collection and bulk count routes
+load the helper inside their callbacks. A missing helper can leave the server running while requests
 to those routes fail. Keep authentication and SQL in each route.
 
 ### Bulk Count Endpoints

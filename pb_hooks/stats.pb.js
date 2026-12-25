@@ -989,24 +989,8 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const { yearBounds } = require(`${__hooks}/stats_helpers.js`);
+    const { yearBounds, coloringBreakdowns } = require(`${__hooks}/stats_helpers.js`);
     const { year, yearStart, nextYearStart } = yearBounds(e.request.url.query().get('year'));
-    const bookStatusBreakdown = {
-      wishlist: 0,
-      purchased: 0,
-      in_stash: 0,
-      in_progress: 0,
-      completed: 0,
-      archived: 0,
-      destashed: 0,
-    };
-    const pageStatusBreakdown = {
-      not_started: 0,
-      palette_chosen: 0,
-      in_progress: 0,
-      on_hold: 0,
-      completed: 0,
-    };
 
     const summary = new DynamicModel({
       totalBooks: 0,
@@ -1054,12 +1038,6 @@ routerAdd(
       .bind({ userId })
       .all(bookRows);
 
-    for (const row of bookRows) {
-      if (Object.prototype.hasOwnProperty.call(bookStatusBreakdown, row.status)) {
-        bookStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
-
     const pageRows = arrayOf(new DynamicModel({ status: '', total: 0 }));
     $app
       .db()
@@ -1075,11 +1053,7 @@ routerAdd(
       .bind({ userId })
       .all(pageRows);
 
-    for (const row of pageRows) {
-      if (Object.prototype.hasOwnProperty.call(pageStatusBreakdown, row.status)) {
-        pageStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
+    const { bookStatusBreakdown, pageStatusBreakdown } = coloringBreakdowns(bookRows, pageRows);
 
     return e.json(200, {
       generatedAt: new Date().toISOString(),
@@ -1416,22 +1390,7 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const bookStatusBreakdown = {
-      wishlist: 0,
-      purchased: 0,
-      in_stash: 0,
-      in_progress: 0,
-      completed: 0,
-      archived: 0,
-      destashed: 0,
-    };
-    const pageStatusBreakdown = {
-      not_started: 0,
-      palette_chosen: 0,
-      in_progress: 0,
-      on_hold: 0,
-      completed: 0,
-    };
+    const { coloringBreakdowns } = require(`${__hooks}/stats_helpers.js`);
     const bookStatusLabels = {
       wishlist: 'Wishlist',
       purchased: 'Purchased',
@@ -1603,12 +1562,6 @@ routerAdd(
       .bind({ userId })
       .all(bookRows);
 
-    for (const row of bookRows) {
-      if (Object.prototype.hasOwnProperty.call(bookStatusBreakdown, row.status)) {
-        bookStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
-
     $app
       .db()
       .newQuery(
@@ -1623,11 +1576,7 @@ routerAdd(
       .bind({ userId })
       .all(pageRows);
 
-    for (const row of pageRows) {
-      if (Object.prototype.hasOwnProperty.call(pageStatusBreakdown, row.status)) {
-        pageStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
+    const { bookStatusBreakdown, pageStatusBreakdown } = coloringBreakdowns(bookRows, pageRows);
 
     $app
       .db()

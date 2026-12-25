@@ -140,6 +140,8 @@ describe('readGemsFlowExport', () => {
   it.each([
     ['a calendar date', '2024-02-29', 'utf8', '\r\n', '2024-02-29', 0],
     ['an impossible date', '2025-02-29', 'utf8', '\r\n', undefined, 1],
+    ['an invalid month', '2025-13-01', 'utf8', '\r\n', undefined, 1],
+    ['an invalid day', '2025-02-32', 'utf8', '\r\n', undefined, 1],
     ['a month name', 'March 2, 2025', 'utf8', '\r\n', undefined, 1],
     ['an ISO time with an offset', '2024-07-27T23:00:00-04:00', 'utf8', '\r\n', undefined, 1],
     ['UTF-16 text', '2024-07-27', 'utf16le', '\r\n', '2024-07-27', 0],

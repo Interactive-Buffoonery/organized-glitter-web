@@ -1,4 +1,4 @@
-import { setupSuperuser, serveArgs, waitForPocketBase } from './test-support/pocketbase.mjs';
+import { setupSuperuser, serveArgs, loginWhenReady } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -98,8 +98,7 @@ async function getStats(client, endpoint, query = '') {
 
 try {
   const admin = new PocketBase(url);
-  await waitForPocketBase(admin, server, () => output);
-  await admin.collection('_superusers').authWithPassword(adminEmail, password);
+  await loginWhenReady(admin, server, () => output, adminEmail, password);
   const schema = JSON.parse(
     readFileSync(path.join(root, 'docs/pocketbase/collections.schema.json'), 'utf8')
   );

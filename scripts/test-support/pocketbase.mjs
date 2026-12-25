@@ -35,17 +35,20 @@ export const accountFactory = (admin, url, password) => async username => {
   return { user, id: user.id, client };
 };
 
-export async function waitForPocketBase(admin, server, output, attempts = 100) {
+export async function loginWhenReady(admin, server, output, email, password, options = {}) {
+  const attempts = options.attempts ?? 100;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     if (server.exitCode !== null) throw new Error(`PocketBase stopped: ${output()}`);
     try {
       await admin.health.check();
-      return;
     } catch {
       await new Promise(resolve => setTimeout(resolve, 50));
+      continue;
     }
+    await admin.collection('_superusers').authWithPassword(email, password);
+    return;
   }
 
-  if (attempts === 101) throw new Error(`PocketBase stopped: ${output()}`);
-  throw new Error(`PocketBase did not become ready: ${output()}`);
+  const timeoutMessage = options.timeoutMessage ?? 'PocketBase did not become ready';
+  throw new Error(`${timeoutMessage}: ${output()}`);
 }

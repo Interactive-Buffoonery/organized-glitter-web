@@ -2,7 +2,7 @@ import {
   setupSuperuser,
   serveArgs,
   accountFactory,
-  waitForPocketBase,
+  loginWhenReady,
 } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -85,8 +85,10 @@ server.stderr.on('data', chunk => (output += chunk.toString()));
 try {
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
-  await waitForPocketBase(admin, server, () => output, 101);
-  await admin.collection('_superusers').authWithPassword(adminEmail, password);
+  await loginWhenReady(admin, server, () => output, adminEmail, password, {
+    attempts: 101,
+    timeoutMessage: 'PocketBase stopped',
+  });
   await admin.collections.import(
     JSON.parse(readFileSync('docs/pocketbase/collections.schema.json', 'utf8')),
     false

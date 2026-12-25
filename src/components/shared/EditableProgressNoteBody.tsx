@@ -83,16 +83,6 @@ export function EditableProgressNoteBody({
     }
   };
 
-  const handleDelete = async () => {
-    if (!onDeleteNote) return;
-    await onDeleteNote(note.id);
-  };
-
-  const handleDeleteImage = async () => {
-    if (!onDeleteImage) return;
-    await onDeleteImage(note.id);
-  };
-
   const actionSizeClass =
     actionButtonSize === 'touch' ? 'size-11' : 'size-7 pointer-coarse:size-11';
 
@@ -166,7 +156,7 @@ export function EditableProgressNoteBody({
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={handleDeleteImage}
+                  onClick={() => onDeleteImage(note.id)}
                   disabled={disabled}
                   className={buttonVariants({ variant: 'glass-destructive' })}
                 >
@@ -226,7 +216,7 @@ export function EditableProgressNoteBody({
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={handleDelete}
+                  onClick={() => onDeleteNote(note.id)}
                   disabled={disabled}
                   className={buttonVariants({ variant: 'glass-destructive' })}
                 >

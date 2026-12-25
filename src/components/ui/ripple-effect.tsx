@@ -81,18 +81,11 @@ export const RippleEffect: React.FC<RippleEffectProps> = ({
     [disabled, duration]
   );
 
-  const handlePointerDown = useCallback(
-    (event: React.PointerEvent) => {
-      createRipple(event);
-    },
-    [createRipple]
-  );
-
   return (
     <div
       ref={containerRef}
       className={`relative overflow-hidden ${className}`}
-      onPointerDown={handlePointerDown}
+      onPointerDown={createRipple}
     >
       {children}
 

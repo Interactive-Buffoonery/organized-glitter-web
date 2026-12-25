@@ -86,14 +86,8 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       [disabled, getPageHref, isLoading, onPageChange]
     );
 
-    // Memoize calculations to prevent unnecessary re-computations
-    const { startItem, endItem } = useMemo(
-      () => ({
-        startItem: (currentPage - 1) * pageSize + 1,
-        endItem: Math.min(currentPage * pageSize, totalItems),
-      }),
-      [currentPage, pageSize, totalItems]
-    );
+    const startItem = (currentPage - 1) * pageSize + 1;
+    const endItem = Math.min(currentPage * pageSize, totalItems);
 
     const renderPageNumbers = useMemo(() => {
       const pages = [];

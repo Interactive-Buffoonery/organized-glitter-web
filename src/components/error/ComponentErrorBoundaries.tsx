@@ -50,10 +50,6 @@ function withCacheBust(url: string) {
   return url.includes('?') ? `${url}&_t=${Date.now()}` : `${url}?_t=${Date.now()}`;
 }
 
-function getCurrentIsoTimestamp() {
-  return new Date().toISOString();
-}
-
 function replaceImageSrc(children: React.ReactNode, src: string): React.ReactNode {
   return React.Children.map(children, child => {
     if (!React.isValidElement(child)) return child;
@@ -290,7 +286,7 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
                 onClick={() =>
                   openReportIssueEmail('Overview Page Error', {
                     'Infrastructure Error': 'No',
-                    Timestamp: getCurrentIsoTimestamp(),
+                    Timestamp: new Date().toISOString(),
                   })
                 }
                 className="text-muted-foreground hover:text-foreground underline"

@@ -88,12 +88,11 @@ const renderApp = async (): Promise<void> => {
 
     let DevTools: ComponentType<{ initialIsOpen?: boolean }> | null = null;
     if (shouldEnableReactQueryDevtools) {
-      const ReactQueryDevtools = lazy(() =>
+      DevTools = lazy(() =>
         import('@tanstack/react-query-devtools').then(module => ({
           default: module.ReactQueryDevtools,
         }))
       );
-      DevTools = ReactQueryDevtools;
     }
 
     root.render(

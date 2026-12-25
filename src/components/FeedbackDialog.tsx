@@ -322,6 +322,7 @@ function FeedbackDialog({
                 </Label>
                 <Input
                   id="name"
+                  disabled={state.isSubmitting}
                   value={state.userName}
                   onChange={e =>
                     dispatch({
@@ -340,6 +341,7 @@ function FeedbackDialog({
                 </Label>
                 <Input
                   id="email"
+                  disabled={state.isSubmitting}
                   type="email"
                   value={state.userEmail}
                   onChange={e =>
@@ -359,6 +361,7 @@ function FeedbackDialog({
                 </Label>
                 <Textarea
                   id="message"
+                  disabled={state.isSubmitting}
                   value={state.message}
                   onChange={e =>
                     dispatch({

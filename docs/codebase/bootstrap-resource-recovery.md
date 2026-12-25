@@ -69,28 +69,36 @@ For every React HTML entry, the HTML build transform must:
 ```
 
 The loader adds `entry` to the unique resource list automatically. The first
-load fetches at most four resources at a time. The first refusal or dropped
-connection ends that: requests already open finish, the longest observed wait
-passes, and the failed and remaining resources load one at a time. After a
-refusal the loader also pauses for 3s before it runs the app, because the app
-requests its own page files straight away. Graph and chunk recovery are always
-serial. Keep this fallback: embedded previews have returned 429s for bursts of
-startup files, which left people on the error card. The complete static
-graph must be covered; retrying a cache-busted entry cannot invalidate a failed
-dependency in the browser's ESM module map. No other loader should import or
-append the entry. Static public content must not set `data-app-ready`; that
-marker belongs to the interactive app.
+load fetches at most four resources at a time. The first refusal, dropped
+connection or wrong file type ends that: requests already open finish, the
+longest observed wait passes, and the failed and remaining resources load one
+at a time. After a refusal or a wrong file type the loader also pauses for 3s
+before it runs the app, because the app requests its own page files straight
+away. Graph and chunk recovery are always serial. Keep this fallback: embedded
+previews have returned 429s for bursts of startup files, which left people on
+the error card. The complete static graph must be covered; retrying a
+cache-busted entry cannot invalidate a failed dependency in the browser's ESM
+module map. No other loader should import or append the entry. Static public
+content must not set `data-app-ready`; that marker belongs to the interactive
+app.
 
 ## Recovery and limits
 
 - Each resource gets at most three requests, with 1s and 2s exponential
   backoff plus up to 249ms of jitter. A refusal while loading in parallel does
   not use one of the three, so such a resource can be requested four times.
-  Only network failures, 408, 429, and 5xx are retryable. Other statuses and
-  incorrect MIME types fail immediately and cancel the open startup requests.
+  Only network failures, 408, 429, and 5xx are retryable. Other statuses fail
+  immediately and cancel the open startup requests.
+- An incorrect MIME type also fails immediately, with one exception. While
+  loading in parallel it may be a rate limiter's web page sent with a 200, so
+  that file is fetched once more, bypassing the browser cache. If the type is
+  still wrong, loading fails. Serial, graph and chunk loads have no exception.
 - Observable `Retry-After` delta seconds and HTTP dates are minimum waits.
   If a wait cannot fit the window, recovery stops instead of retrying early.
   The first load has 60s, and later graph or chunk recovery has 25s.
+- Stylesheets are applied after every resource has arrived, and each gets 8s
+  regardless of the 60s window. Otherwise a pause that ends after the window
+  would cause a needless reload.
 - A request is dropped once 8s pass without 4 KB of new data. A slow file that
   is still arriving is kept until the window ends, while a server that only
   trickles bytes is treated as stalled.

@@ -14,12 +14,18 @@ const entry = '/assets/main.js';
 const resources = Array.from({ length: 9 }, (_, index) => `/assets/dep-${index}.js`);
 
 // jsdom has no fetch. Requests stay open until a test answers them with a real Response.
-type OpenRequest = { url: string; answer: (response: Response) => void; aborted: boolean };
+type OpenRequest = {
+  url: string;
+  cache: RequestCache;
+  answer: (response: Response) => void;
+  aborted: boolean;
+};
 let requests: OpenRequest[];
 let recovery: Recovery;
 
 const script = (body: BodyInit = 'ok') =>
   new Response(body, { headers: { 'Content-Type': 'text/javascript' } });
+const page = () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } });
 const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 const open = () => requests.filter(request => !request.aborted);
 const answerOpen = async (from = 0) => {
@@ -33,9 +39,9 @@ beforeEach(() => {
   requests = [];
   vi.stubGlobal(
     'fetch',
-    (url: string, { signal }: { signal: AbortSignal }) =>
+    (url: string, { cache, signal }: { cache: RequestCache; signal: AbortSignal }) =>
       new Promise<Response>((answer, reject) => {
-        const request = { url, answer, aborted: false };
+        const request = { url, cache, answer, aborted: false };
         requests.push(request);
         signal.addEventListener('abort', () => {
           request.aborted = true;
@@ -44,8 +50,8 @@ beforeEach(() => {
       })
   );
   new Function(source)();
-  const page = window as unknown as { __OG_RESOURCE_RECOVERY__: Recovery };
-  recovery = page.__OG_RESOURCE_RECOVERY__;
+  const host = window as unknown as { __OG_RESOURCE_RECOVERY__: Recovery };
+  recovery = host.__OG_RESOURCE_RECOVERY__;
 });
 
 afterEach(() => {
@@ -105,6 +111,60 @@ it('stops every startup request as soon as one file is missing', async () => {
   expect([0, 2, 3].map(index => requests[index].aborted)).toStrictEqual([true, true, true]);
   await tick(60_000);
   expect(requests).toHaveLength(4);
+});
+
+it('refetches a web page sent in place of a file, then loads one file at a time and pauses', async () => {
+  void recovery.start({ entry, resources });
+  await tick();
+  requests[0].answer(page());
+  await tick();
+  await answerOpen(1);
+  await tick(900);
+  expect(requests).toHaveLength(4);
+  await tick(400);
+  for (let count = 5; count <= 11; count += 1) {
+    expect(requests).toHaveLength(count);
+    requests[count - 1].answer(script());
+    await tick();
+  }
+  // The page may be in the browser cache, so only that file skips it.
+  expect(requests.slice(4).map(({ url, cache }) => [url, cache])).toStrictEqual([
+    [resources[0], 'reload'],
+    ...[...resources.slice(4), entry].map(url => [url, 'default']),
+  ]);
+  await tick(2900);
+  expect(recovery.state).toBe('loading');
+  await tick(200);
+  expect(recovery.state).toBe('started');
+});
+
+it('fails after one retry when a web page is still sent in place of a file', async () => {
+  void recovery.start({ entry, resources });
+  await tick();
+  requests[0].answer(page());
+  await tick();
+  await answerOpen(1);
+  await tick(1300);
+  requests[4].answer(page());
+  await tick();
+  expect(recovery.state).toBe('failed');
+  await tick(60_000);
+  expect(requests).toHaveLength(5);
+});
+
+it('gives stylesheets time to apply when the pause runs past the 60 second window', async () => {
+  void recovery.start({ entry, resources: ['/assets/main.css'] });
+  await tick();
+  requests[0].answer(new Response('', { status: 429, headers: { 'Retry-After': '57' } }));
+  requests[1].answer(script());
+  await tick(57_300);
+  requests[2].answer(new Response('ok', { headers: { 'Content-Type': 'text/css' } }));
+  await tick(3100);
+  // jsdom does not load stylesheets, so the test reports the load.
+  document.head.querySelector('link[href="/assets/main.css"]')?.dispatchEvent(new Event('load'));
+  await tick();
+  expect(requests).toHaveLength(3);
+  expect(recovery.state).toBe('started');
 });
 
 it('keeps a slow file that is still arriving and drops it once it only trickles', async () => {

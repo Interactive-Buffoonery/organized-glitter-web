@@ -2,10 +2,14 @@ import { ProjectType } from '@/types/project';
 import Papa from 'papaparse';
 import { EXPECTED_COLUMNS } from '@/utils/csv/csvColumns';
 import { logger } from '@/utils/logger';
-import { normalizeStatus, validateKitCategoryValue } from '@/utils/csv/csvValidation';
 import { restoreCsvFormulaTextField } from '@/utils/csv/csvFormulaSafety';
 
-export type ParsedCsvProject = Partial<ProjectType> & { csvRow: number };
+type CsvRow = Omit<Partial<ProjectType>, 'status' | 'kitCategory'> & {
+  status?: string;
+  kitCategory?: string;
+};
+
+export type ParsedCsvProject = CsvRow & { csvRow: number };
 
 const countLineBreaks = (text: string) => text.match(/\r\n|\r|\n/g)?.length ?? 0;
 
@@ -25,8 +29,8 @@ export interface ParsedCsvData {
  * @param row The CSV row data
  * @returns Partial project object or null if invalid
  */
-const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> | null => {
-  const project: Partial<ProjectType> = {};
+const parseProjectFromRow = (row: Record<string, string>): CsvRow | null => {
+  const project: CsvRow = {};
 
   // Map values to project object using flexible header matching
   const title = getTextFieldValue(row, EXPECTED_COLUMNS.title.aliases);
@@ -38,7 +42,7 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
 
   const status = getTextFieldValue(row, EXPECTED_COLUMNS.status.aliases);
   if (status) {
-    project.status = normalizeStatus(status).normalized;
+    project.status = status;
   }
 
   const company = getTextFieldValue(row, EXPECTED_COLUMNS.company.aliases);
@@ -87,21 +91,11 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   }
 
   const canvasType = getTextFieldValue(row, EXPECTED_COLUMNS.canvasType.aliases);
-  if (canvasType) {
-    project.canvasType = canvasType;
-  }
-
   const drillType = getTextFieldValue(row, EXPECTED_COLUMNS.drillType.aliases);
-  if (drillType) {
-    project.drillType = drillType;
-  }
 
   const kitCategory = getTextFieldValue(row, EXPECTED_COLUMNS.kitCategory.aliases);
   if (kitCategory) {
-    const validatedCategory = validateKitCategoryValue(kitCategory);
-    if (validatedCategory) {
-      project.kitCategory = validatedCategory;
-    }
+    project.kitCategory = kitCategory;
   }
 
   const datePurchased = getFieldValue(row, EXPECTED_COLUMNS.datePurchased.aliases);
@@ -120,8 +114,14 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   }
 
   const notes = getTextFieldValue(row, EXPECTED_COLUMNS.generalNotes.aliases);
-  if (notes) {
-    project.generalNotes = notes;
+  if (notes || canvasType || drillType) {
+    project.generalNotes = [
+      notes,
+      canvasType && `Canvas type: ${canvasType}`,
+      drillType && `Drill type: ${drillType}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
   }
 
   const sourceUrl = getTextFieldValue(row, EXPECTED_COLUMNS.sourceUrl.aliases);

@@ -8,6 +8,7 @@ import {
   vi,
   waitFor,
 } from '@/test-utils';
+// pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import { signInForTest, clearTestSession } from '@/services/auth/__tests__/testSession';
 import EditCompanyDialog from '../EditCompanyDialog';

@@ -8,6 +8,7 @@ import {
   renderWithProviders,
   screen,
 } from '@/test-utils';
+// pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
 import { MembershipSaveActions } from './CollectionPicker';

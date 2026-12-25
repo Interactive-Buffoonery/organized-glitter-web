@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { afterEach, expect, it, renderWithProviders, screen, userEvent, vi } from '@/test-utils';
 import { AuthContext } from '@/contexts/AuthContext';
+// pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import { BookTaxonomyListTab } from '@/components/profile/BookTaxonomyListTab';
 import { ManageListsLayout } from './ManageListsLayout';

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ColoringPageDateLine } from '../ColoringPageDateLine';
-import DetailJournalThread from '../DetailJournalThread';
+import { DetailProgressFeed } from '@/components/projects/timeline/DetailProgressFeed';
 import { FinishDatePrompt } from '../FinishDatePrompt';
 import { ColoringPageDetailHeader } from '../ColoringPageDetailHeader';
 import { ColoringPageCommandPanel } from '../ColoringPageCommandPanel';
@@ -184,7 +184,8 @@ describe('Coloring page detail redesign', () => {
 
   it('renders date-only journal entries without shifting the day', () => {
     render(
-      <DetailJournalThread
+      <DetailProgressFeed
+        craft="coloring"
         progressNotes={[
           {
             id: 'note',
@@ -197,7 +198,7 @@ describe('Coloring page detail redesign', () => {
         ]}
       />
     );
-    expect(screen.getByText('Oct 24')).toBeInTheDocument();
+    expect(screen.getByText('24')).toBeInTheDocument();
     expect(screen.getByText('Picked two greens.')).toBeInTheDocument();
     expect(document.querySelector('time')).toHaveAttribute('dateTime', '2026-10-24');
   });

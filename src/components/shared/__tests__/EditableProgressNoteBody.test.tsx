@@ -2,8 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import DetailJournalEntry from '@/components/coloring/detail/page/DetailJournalEntry';
-import ProgressNotesList from '@/components/projects/timeline/ProgressNotesList';
+import { EditableProgressNoteBody } from '../EditableProgressNoteBody';
 import type { ProgressNote } from '@/types/project';
 
 vi.mock('@/components/notes/RichTextEditor.lazy', () => ({
@@ -28,24 +27,8 @@ vi.mock('@/components/notes/RichTextEditor.lazy', () => ({
 }));
 
 vi.mock('@/components/projects/ImageGallery', () => ({
-  default: ({
-    imageUrl,
-    alt,
-    instagramStyle,
-    previewFit,
-  }: {
-    imageUrl: string;
-    alt: string;
-    instagramStyle?: boolean;
-    previewFit?: string;
-  }) => (
-    <img
-      src={imageUrl}
-      alt={alt}
-      data-testid="note-image"
-      data-instagram-style={String(Boolean(instagramStyle))}
-      data-preview-fit={previewFit ?? 'cover'}
-    />
+  default: ({ imageUrl, alt }: { imageUrl: string; alt: string }) => (
+    <img src={imageUrl} alt={alt} />
   ),
 }));
 
@@ -66,28 +49,26 @@ const photoNote: ProgressNote = {
 };
 
 describe('Shared editable journal note controls', () => {
-  it('supports inline editing, cancel, save, and delete across ProgressNotesList journal mode', async () => {
+  it('supports inline editing, cancel, save, photo removal and deletion', async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn().mockResolvedValue(undefined);
     const onDelete = vi.fn().mockResolvedValue(undefined);
     const onDeleteImage = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <ProgressNotesList
-        journal
-        progressNotes={[textNote, photoNote]}
-        onUpdateProgressNote={onUpdate}
-        onDeleteProgressNote={onDelete}
-        onDeleteProgressNoteImage={onDeleteImage}
-      />
+      <>
+        {[textNote, photoNote].map(note => (
+          <EditableProgressNoteBody
+            key={note.id}
+            note={note}
+            formattedDate="October 24, 2026"
+            onUpdateNote={onUpdate}
+            onDeleteNote={onDelete}
+            onDeleteImage={onDeleteImage}
+          />
+        ))}
+      </>
     );
-
-    const articles = screen.getAllByRole('article');
-    expect(articles).toHaveLength(2);
-    expect(articles[0]).toHaveAttribute('data-node-shape', 'diamond');
-    expect(articles[0]).toHaveAttribute('data-node-filled', 'false');
-    expect(articles[1]).toHaveAttribute('data-node-shape', 'diamond');
-    expect(articles[1]).toHaveAttribute('data-node-filled', 'true');
 
     // Touch targets remain at least 44px (size-11 / h-11)
     const editButtons = screen.getAllByRole('button', { name: 'Edit progress note' });
@@ -107,14 +88,14 @@ describe('Shared editable journal note controls', () => {
     expect(onUpdate).not.toHaveBeenCalled();
     expect(screen.getByText('Finished the lower border.')).toBeInTheDocument();
 
-    await user.click(screen.getAllByRole('button', { name: 'Edit progress note' })[0]);
+    await user.click(screen.getAllByRole('button', { name: 'Edit progress note' })[1]);
     const editAgain = screen.getByRole('textbox', {
       name: 'Edit progress note from October 24, 2026',
     });
     await user.clear(editAgain);
     await user.type(editAgain, 'Updated border note.');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onUpdate).toHaveBeenCalledWith('note-1', 'Updated border note.');
+    expect(onUpdate).toHaveBeenCalledWith('note-2', 'Updated border note.');
 
     await user.click(screen.getByRole('button', { name: 'Remove progress note image' }));
     expect(screen.getByRole('heading', { name: 'Remove image' })).toBeInTheDocument();
@@ -127,51 +108,19 @@ describe('Shared editable journal note controls', () => {
     expect(onDelete).toHaveBeenCalledWith('note-2');
   });
 
-  it('supports inline editing, image removal, and deletion in DetailJournalEntry', async () => {
-    const user = userEvent.setup();
-    const onUpdate = vi.fn().mockResolvedValue(undefined);
-    const onDelete = vi.fn().mockResolvedValue(undefined);
-    const onDeleteImage = vi.fn().mockResolvedValue(undefined);
-
-    render(
-      <DetailJournalEntry
-        note={photoNote}
-        onUpdateNote={onUpdate}
-        onDeleteNote={onDelete}
-        onDeleteImage={onDeleteImage}
-      />
-    );
-
-    const article = screen.getByRole('article');
-    expect(article).toHaveAttribute('data-node-shape', 'circle');
-    expect(article).toHaveAttribute('data-node-filled', 'true');
-    expect(screen.getByText('Oct 24')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Edit progress note' }));
-    const textbox = screen.getByRole('textbox', {
-      name: 'Edit progress note from October 24, 2026',
-    });
-    await user.clear(textbox);
-    await user.type(textbox, 'Refined shading notes.');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onUpdate).toHaveBeenCalledWith('note-2', 'Refined shading notes.');
-
-    await user.click(screen.getByRole('button', { name: 'Remove progress note image' }));
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
-    expect(onDeleteImage).toHaveBeenCalledWith('note-2');
-
-    await user.click(screen.getByRole('button', { name: 'Delete progress note' }));
-    expect(screen.getByRole('heading', { name: 'Delete progress picture' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(onDelete).toHaveBeenCalledWith('note-2');
-  });
-
   it('keeps the inline editor open when saving fails and adapts delete wording for text-only notes', async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn().mockRejectedValue(new Error('Network error'));
     const onDelete = vi.fn().mockResolvedValue(undefined);
 
-    render(<DetailJournalEntry note={textNote} onUpdateNote={onUpdate} onDeleteNote={onDelete} />);
+    render(
+      <EditableProgressNoteBody
+        formattedDate="October 24, 2026"
+        note={textNote}
+        onUpdateNote={onUpdate}
+        onDeleteNote={onDelete}
+      />
+    );
 
     await user.click(screen.getByRole('button', { name: 'Edit progress note' }));
     const textbox = screen.getByRole('textbox', {

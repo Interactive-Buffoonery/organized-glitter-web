@@ -33,9 +33,6 @@ export interface EditableProgressNoteBodyProps {
   disabled?: boolean;
   contentLayoutClassName?: string;
   imageContainerClassName?: string;
-  textClassName?: string;
-  instagramStyle?: boolean;
-  previewFit?: 'cover' | 'contain';
   actionButtonSize?: 'touch' | 'compact';
 }
 
@@ -48,9 +45,6 @@ export function EditableProgressNoteBody({
   disabled = false,
   contentLayoutClassName,
   imageContainerClassName,
-  textClassName,
-  instagramStyle = false,
-  previewFit = 'cover',
   actionButtonSize = 'touch',
 }: EditableProgressNoteBodyProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -138,8 +132,7 @@ export function EditableProgressNoteBody({
       <ImageGallery
         imageUrl={imageUrl}
         alt={`Progress update from ${formattedDate}`}
-        instagramStyle={instagramStyle}
-        previewFit={previewFit}
+        instagramStyle
         size="large"
       />
       {onDeleteImage ? (
@@ -243,7 +236,9 @@ export function EditableProgressNoteBody({
     <>
       <div className={cn('min-w-0', contentLayoutClassName)}>
         {imageBlock}
-        <div className={cn('text-foreground min-w-0 flex-1', textClassName)}>{editorBody}</div>
+        <div className="text-foreground min-w-0 flex-1 text-[15px] leading-[1.55] sm:text-base sm:leading-[1.6]">
+          {editorBody}
+        </div>
       </div>
       {noteActions}
     </>

@@ -72,3 +72,30 @@ it('opens formatted progress text for editing without exposing Markdown syntax',
   await user.click(screen.getByText('Progress note'));
   expect(editor).toHaveFocus();
 });
+
+it.each([
+  ['Remove photo', 'Remove progress photo?', 'photo removed'],
+  ['Delete note', 'Delete progress note?', 'note deleted'],
+] as const)('confirms %s for the selected entry', async (action, heading, result) => {
+  const user = userEvent.setup();
+  function Detail() {
+    const [outcome, setOutcome] = useState('unchanged');
+    return (
+      <>
+        <DetailProgressFeed
+          progressNotes={[entry, photo]}
+          onDeleteProgressNote={async id => setOutcome(`note deleted: ${id}`)}
+          onDeleteProgressNoteImage={async id => setOutcome(`photo removed: ${id}`)}
+        />
+        <output>{outcome}</output>
+      </>
+    );
+  }
+  render(<Detail />);
+  await user.click(screen.getByRole('button', { name: 'Entry actions for November 30, 2026' }));
+  await user.click(screen.getByRole('menuitem', { name: action }));
+  expect(screen.getByRole('heading', { name: heading })).toBeVisible();
+  expect(screen.getByText('unchanged')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(await screen.findByText(`${result}: photo`)).toBeVisible();
+});

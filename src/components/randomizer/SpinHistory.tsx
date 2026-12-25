@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { ExternalLink, History, ChevronDown } from 'lucide-react';
 import { useSpinHistory } from '@/hooks/queries/useSpinHistory';
@@ -44,12 +45,14 @@ interface SpinHistoryProps {
   userId: string | undefined;
   canUseDiamond: boolean;
   canUseColoring: boolean;
+  disableScrollArea?: boolean;
 }
 
 export const SpinHistory: React.FC<SpinHistoryProps> = ({
   userId,
   canUseDiamond,
   canUseColoring,
+  disableScrollArea = false,
 }) => {
   const [showAll, setShowAll] = useState(false);
   const [modeFilter, setModeFilter] = useState<'all' | RandomizerMode>('all');
@@ -232,8 +235,10 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
             ? 'No spins for this mode in recent history. Show more to check older spins.'
             : 'No spins for this mode yet.'}
         </div>
-      ) : (
+      ) : disableScrollArea ? (
         historyList
+      ) : (
+        <ScrollArea className="min-h-0 flex-1">{historyList}</ScrollArea>
       )}
 
       {hasMoreHistory && (

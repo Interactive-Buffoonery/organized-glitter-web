@@ -492,6 +492,7 @@ function ProjectRandomizerSession({
                     userId={userId}
                     canUseDiamond={canUseDiamond}
                     canUseColoring={canUseColoring}
+                    disableScrollArea
                   />
                 </AccordionContent>
               </AccordionItem>

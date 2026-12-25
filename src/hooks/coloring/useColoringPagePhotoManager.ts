@@ -36,8 +36,6 @@ export function useColoringPagePhotoManager(
 
   const uploadProcessedPagePhotos = useCallback(
     async (files: File[]) => {
-      if (files.length === 0) return null;
-
       return runCommand(
         page,
         { type: 'add-photos', files },

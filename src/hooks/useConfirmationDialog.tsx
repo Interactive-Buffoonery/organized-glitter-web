@@ -67,13 +67,6 @@ export const useConfirmationDialog = () => {
     [showDialog]
   );
 
-  const confirmAction = useCallback(
-    (title: string, message: string, destructive: boolean = false): Promise<boolean> => {
-      return showDialog(title, message, destructive);
-    },
-    [showDialog]
-  );
-
   const ConfirmationDialog = useCallback(() => {
     return (
       <AlertDialog open={dialogState.isOpen} onOpenChange={handleCancel}>
@@ -104,6 +97,6 @@ export const useConfirmationDialog = () => {
     ConfirmationDialog,
     confirmDelete,
     confirmArchive,
-    confirmAction,
+    confirmAction: showDialog,
   };
 };

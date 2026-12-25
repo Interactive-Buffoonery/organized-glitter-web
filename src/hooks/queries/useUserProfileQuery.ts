@@ -1,16 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { UserDTO } from '@/services/types';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { resolveFileUrl } from '@/lib/pocketbase';
 import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 import { queryKeys } from './queryKeys';
-
-/**
- * Fetches user profile data via UsersService
- */
-const fetchUserProfile = async (userId: string): Promise<UserDTO> => {
-  return await UsersService.getProfile(userId);
-};
 
 export const useUserProfileQuery = (
   userId: string | undefined,
@@ -18,7 +10,7 @@ export const useUserProfileQuery = (
 ) => {
   return useQuery({
     queryKey: userId ? queryKeys.user.profile(userId) : ['user', 'profile', 'disabled'],
-    queryFn: () => fetchUserProfile(userId as string),
+    queryFn: () => UsersService.getProfile(userId as string),
     enabled: !!userId,
     ...queryFreshness('frequent'),
     ...options,

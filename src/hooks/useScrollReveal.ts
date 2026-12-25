@@ -27,9 +27,7 @@ export const useScrollReveal = () => {
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
-          if (element) {
-            observer.unobserve(element);
-          }
+          observer.unobserve(element);
         }
       },
       {
@@ -41,9 +39,7 @@ export const useScrollReveal = () => {
     observer.observe(element);
 
     return () => {
-      if (element) {
-        observer.unobserve(element);
-      }
+      observer.unobserve(element);
     };
   }, [isVisible]);
 

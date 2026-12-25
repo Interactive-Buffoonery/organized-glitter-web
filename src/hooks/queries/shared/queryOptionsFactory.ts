@@ -54,7 +54,6 @@ async function fetchTags(userId: string): Promise<Tag[]> {
     const result = await TagService.getUserTags({}, userId);
 
     if (result.status === 'error') {
-      logger.error('Tags fetch failed', result.error);
       throw result.error;
     }
 

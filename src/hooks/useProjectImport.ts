@@ -171,7 +171,6 @@ export const useProjectImport = () => {
           title: 'CSV validation failed',
           description: validationMessage.message,
         });
-        setLoading(false);
         return false;
       }
 
@@ -212,7 +211,6 @@ export const useProjectImport = () => {
           title: 'No valid projects found',
           description: 'Please check your CSV format and try again',
         });
-        setLoading(false);
         return false;
       }
 
@@ -571,7 +569,6 @@ export const useProjectImport = () => {
 
         tagWarnings: [],
         validationIssues: [],
-        columnAnalysis: prev.columnAnalysis, // Preserve column analysis if it was completed
         currentProject: undefined, // Clear current project on error
       }));
 

@@ -1572,15 +1572,16 @@ routerAdd(
       .bind({ userId })
       .one(topTagTotal);
 
+    // CROSS JOIN makes SQLite read each page's medium list once, not once per medium.
     $app
       .db()
       .newQuery(
         `
       SELECT m.id AS id, m.name AS label, COUNT(*) AS total
-      FROM coloring_pages cp
-      JOIN coloring_books cb ON cb.id = cp.book
-      JOIN json_each(cp.mediums) medium_ids
-      JOIN coloring_mediums m ON m.id = medium_ids.value
+      FROM coloring_books cb
+      CROSS JOIN coloring_pages cp ON cp.book = cb.id
+      CROSS JOIN json_each(cp.mediums) medium_ids
+      CROSS JOIN coloring_mediums m ON m.id = medium_ids.value
       WHERE cb.user = {:userId}
         AND m.user = {:userId}
       GROUP BY m.id, m.name
@@ -1596,10 +1597,10 @@ routerAdd(
       .newQuery(
         `
       SELECT COUNT(*) AS total
-      FROM coloring_pages cp
-      JOIN coloring_books cb ON cb.id = cp.book
-      JOIN json_each(cp.mediums) medium_ids
-      JOIN coloring_mediums m ON m.id = medium_ids.value
+      FROM coloring_books cb
+      CROSS JOIN coloring_pages cp ON cp.book = cb.id
+      CROSS JOIN json_each(cp.mediums) medium_ids
+      CROSS JOIN coloring_mediums m ON m.id = medium_ids.value
       WHERE cb.user = {:userId}
         AND m.user = {:userId}
     `

@@ -6,13 +6,11 @@ import { StatusLabel, type StatusOption } from './StatusLabel';
 export function StatusSelect<T extends string>({
   options,
   current,
-  compact,
   className,
   ...triggerProps
 }: ComponentProps<typeof SelectTrigger> & {
   options: readonly StatusOption<T>[];
   current: StatusOption<T>;
-  compact?: boolean;
 }) {
   return (
     <>
@@ -20,7 +18,6 @@ export function StatusSelect<T extends string>({
         {...triggerProps}
         className={cn(
           'border-border bg-card text-foreground min-h-11 gap-2 font-semibold [&>svg]:size-3 [&>svg]:shrink-0',
-          compact && 'w-auto max-w-full rounded-full',
           className
         )}
       >

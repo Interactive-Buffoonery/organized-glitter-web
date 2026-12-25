@@ -23,6 +23,7 @@ import { getCurrentUserId } from '@/services/auth';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { AvatarConfig, AvatarManagerProps } from '@/types/avatar';
 import { avatarTypes, avatarTypesWithHeic, validateAvatarPhoto } from '@/utils/image/avatarPhoto';
+import { webWorkerOptions } from '@/utils/image/imageCompression';
 import ImageCropModal from './ImageCropModal';
 import { logger } from '@/utils/logger';
 
@@ -141,7 +142,7 @@ export function AvatarManager({
         const options = {
           maxSizeMB: 10,
           maxWidthOrHeight: 1920,
-          useWebWorker: true,
+          ...webWorkerOptions,
           initialQuality: 0.8,
         };
 
@@ -221,7 +222,7 @@ export function AvatarManager({
         const options = {
           maxSizeMB: 1,
           maxWidthOrHeight: 800,
-          useWebWorker: true,
+          ...webWorkerOptions,
           initialQuality: 0.7,
         };
         const compressedCroppedFile = await imageCompression(croppedFile, options);

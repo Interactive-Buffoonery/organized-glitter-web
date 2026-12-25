@@ -24,7 +24,6 @@ import { useNoIndexPage } from '@/hooks/usePageMetadata';
 const ConfirmEmailChange = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Confirm email change');
 
   const [password, setPassword] = useState('');
@@ -34,7 +33,6 @@ const ConfirmEmailChange = () => {
   const navigate = useNavigate();
   const { token } = useParams<{ token: string }>();
 
-  // Validate token on mount
   useEffect(() => {
     if (!token) {
       notify({
@@ -63,7 +61,6 @@ const ConfirmEmailChange = () => {
     setLoading(true);
 
     try {
-      // Confirm email change through the auth service
       const result = await confirmEmailChange(token, password);
 
       if (result.success) {
@@ -137,7 +134,6 @@ const ConfirmEmailChange = () => {
             <CardContent>
               {!success ? (
                 <>
-                  {/* Security notice */}
                   <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/20">
                     <div className="flex items-start gap-x-2 text-sm">
                       <AlertCircle className="mt-0.5 size-4 flex-shrink-0 text-blue-600 dark:text-blue-400" />

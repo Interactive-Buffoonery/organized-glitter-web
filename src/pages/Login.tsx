@@ -59,7 +59,6 @@ const Login = () => {
   useHideSplash(authPending);
   useAppReady(showAuthForm);
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Login | Organized Glitter');
 
   useEffect(() => {
@@ -68,9 +67,7 @@ const Login = () => {
     }
   }, [authRedirectState?.sessionExpired, showAuthForm]);
 
-  // Check if user is already logged in using auth context
   useEffect(() => {
-    // Only redirect if auth is fully loaded and user is authenticated
     if (!isLoading && initialCheckComplete && isAuthenticated) {
       navigate(postLoginDestination(), { replace: true });
     }
@@ -131,17 +128,14 @@ const Login = () => {
         description: 'Welcome back to Organized Glitter!',
       });
 
-      // Navigate immediately after successful login
       // PocketBase authStore is already updated when this callback runs
       navigate(postLoginDestination(), { replace: true });
     } catch (err) {
       loginLogger.error('Unexpected password login error');
 
-      // Provide a user-friendly error message
       let errorMessage = 'An unexpected error occurred. Please try again.';
 
       if (err instanceof Error) {
-        // Check for network-related errors
         if (
           err.message.toLowerCase().includes('network') ||
           err.message.toLowerCase().includes('fetch')
@@ -189,7 +183,6 @@ const Login = () => {
         description: 'Welcome back to Organized Glitter!',
       });
 
-      // Navigate immediately after successful OAuth login
       navigate(postLoginDestination(), { replace: true });
     } catch {
       loginLogger.error('Unexpected OAuth login error', { provider });

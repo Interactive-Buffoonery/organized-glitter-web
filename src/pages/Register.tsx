@@ -42,10 +42,8 @@ const Register = () => {
   useHideSplash(authPending);
   useAppReady(showAuthForm);
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Register | Organized Glitter');
 
-  // Check if user is already logged in
   useEffect(() => {
     if (!isLoading && initialCheckComplete && isAuthenticated) {
       navigate(redirectTo, { replace: true });
@@ -84,7 +82,6 @@ const Register = () => {
           password: string;
         }
   ) => {
-    // Ensure we have the registration data structure
     if (!('confirmPassword' in data) || !('username' in data)) {
       setError('Registration requires password confirmation and username');
       return;
@@ -174,7 +171,6 @@ const Register = () => {
         description: 'Welcome to Organized Glitter!',
       });
 
-      // Navigate immediately after successful OAuth registration
       navigate(redirectTo, { replace: true });
     } catch (err) {
       registrationLogger.error('OAuth signup error', { provider, error: err });

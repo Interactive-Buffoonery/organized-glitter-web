@@ -226,7 +226,6 @@ describe('NotesFeedPage', () => {
       expect(craft).toHaveClass('sr-only');
     }
 
-    // Craft + photo node shapes on articles
     const articles = screen.getAllByRole('article');
     expect(articles[0]).toHaveAttribute('data-node-shape', 'diamond');
     expect(articles[0]).toHaveAttribute('data-node-filled', 'false');
@@ -235,7 +234,6 @@ describe('NotesFeedPage', () => {
     expect(articles[2]).toHaveAttribute('data-node-shape', 'circle');
     expect(articles[2]).toHaveAttribute('data-node-filled', 'false');
 
-    // Same-day entries (May 28) only render one visible date label
     expect(screen.getAllByText('May 28')).toHaveLength(1);
 
     // Photos fill a square tile, like the coloring journal

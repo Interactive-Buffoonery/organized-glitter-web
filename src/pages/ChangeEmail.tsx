@@ -30,7 +30,6 @@ import { useNoIndexPage } from '@/hooks/usePageMetadata';
 const ChangeEmail = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Change email');
 
   const [newEmail, setNewEmail] = useState('');
@@ -39,7 +38,6 @@ const ChangeEmail = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Redirect if not authenticated
   React.useEffect(() => {
     if (!user) {
       notify({
@@ -72,7 +70,6 @@ const ChangeEmail = () => {
       return;
     }
 
-    // Comprehensive email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(newEmail)) {
       notify({
@@ -83,7 +80,6 @@ const ChangeEmail = () => {
       return;
     }
 
-    // Additional validation for email length and format
     if (newEmail.length > 254) {
       notify({
         kind: 'error',
@@ -152,7 +148,6 @@ const ChangeEmail = () => {
             <CardContent>
               {!submitted ? (
                 <>
-                  {/* Current email display */}
                   <div className="bg-muted mb-6 rounded-lg p-4">
                     <div className="flex items-center gap-x-2 text-sm">
                       <Shield className="text-muted-foreground size-4" />

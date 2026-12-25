@@ -26,7 +26,6 @@ import { useNoIndexPage } from '@/hooks/usePageMetadata';
 const ForgotPassword = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Forgot password | Organized Glitter');
 
   const [email, setEmail] = useState('');
@@ -47,7 +46,6 @@ const ForgotPassword = () => {
       return;
     }
 
-    // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       notify({

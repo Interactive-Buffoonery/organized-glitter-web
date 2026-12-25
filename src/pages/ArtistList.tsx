@@ -1,11 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * Artist List page component
- * @author @serabi
- * @created 2025-01-09
- */
-
 import { useEffect } from 'react';
 import { ManageListsLayout } from '@/components/manage-lists/ManageListsLayout';
 
@@ -16,12 +10,6 @@ import { createLogger } from '@/utils/logger';
 import { useAppReady } from '@/hooks/useAppReady';
 
 const logger = createLogger('ArtistList');
-/**
- * ArtistList Component
- *
- * Main page component for managing artists. Displays a list of artists
- * with the ability to add, edit, and delete artists.
- */
 const ArtistList = () => {
   const { data: artists = [], isLoading: loading, error } = useArtists();
   useAppReady();
@@ -57,7 +45,6 @@ const ArtistList = () => {
     }
   }, [artists.length, loading, error]);
 
-  // Handle errors from React Query
   useEffect(() => {
     if (error) {
       logger.error('Artists loading error:', error);

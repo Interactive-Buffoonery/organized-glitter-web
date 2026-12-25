@@ -44,7 +44,6 @@ type PasswordFormError = {
 const ChangePassword = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Change password');
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -60,7 +59,6 @@ const ChangePassword = () => {
   const { user, signOut } = useAuth();
   const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Redirect if not authenticated
   React.useEffect(() => {
     if (!user) {
       notify({
@@ -107,7 +105,6 @@ const ChangePassword = () => {
       return;
     }
 
-    // Validate new password strength
     const passwordErrors = validatePasswordStrength(newPassword);
     if (passwordErrors.length > 0) {
       setError({ reason: 'password-strength', message: passwordErrors.join('. ') });
@@ -124,7 +121,6 @@ const ChangePassword = () => {
     setLoading(true);
 
     try {
-      // Use the auth service to change the password
       const result = await changePassword(currentPassword, newPassword, confirmPassword);
       if (!result.success) {
         setError({
@@ -239,7 +235,6 @@ const ChangePassword = () => {
             <CardContent>
               {!success ? (
                 <>
-                  {/* Security notice */}
                   <div className="bg-muted mb-6 rounded-lg p-4">
                     <div className="flex items-center gap-x-2 text-sm">
                       <Shield className="text-muted-foreground size-4" />
@@ -351,7 +346,6 @@ const ChangePassword = () => {
                       </div>
                     </div>
 
-                    {/* Password requirements */}
                     <div className="bg-muted/50 text-muted-foreground rounded-lg p-3 text-sm">
                       <p className="mb-2 font-medium">Password requirements:</p>
                       <ul className="list-inside list-disc space-y-1 text-xs">

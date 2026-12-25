@@ -29,7 +29,6 @@ const linkCardClasses =
 const sectionHeadingClasses =
   'text-muted-foreground text-center text-sm font-semibold tracking-normal';
 
-// Configuration for easy updates
 const profileConfig = {
   name: 'Sarah | Organized Glitter',
   avatar: '/images/chibi-wave.webp',
@@ -108,9 +107,6 @@ const structuredData = {
   },
 };
 
-/**
- * Links page component - Link-in-bio style landing page
- */
 const LinksPage: React.FC = () => {
   useAppReady();
   useEffect(() => {

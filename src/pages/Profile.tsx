@@ -30,16 +30,7 @@ import type { AppTheme } from '@/lib/theme';
 import { restorePageScrollY } from '@/utils/scrollPosition';
 
 const Profile = () => {
-  // URL query parameter handling for tabs.
-  //
-  // Tab slugs:
-  //  - 'preferences' is the default and renders with no `?tab` param.
-  //    Theme, timezone, and hobby trackers.
-  //  - 'account' is identity + auth: avatar, username, email, password,
-  //    danger zone.
-  //  - 'data' is import/export.
-  //  - 'support' bundles feedback, install, tips, and other meta.
-  //  - older bookmarks at `?tab=profile` are forwarded to 'account' so
+  // Forward old ?tab=profile bookmarks to the account tab so
   //    saved links land near the personal info they expect.
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,26 +49,22 @@ const Profile = () => {
     }
   }, [activeTab]);
 
-  // Authentication handling
   const { user, isLoading: authLoading } = useAuth();
 
   // Dismiss splash on mount; auth/profile still use in-app loading UI.
   useAppReady();
 
-  // Profile data with React Query
   const {
     data: profileData,
     isLoading: profileLoading,
     refetch: refetchProfile,
   } = useUserProfileQuery(user?.id);
 
-  // Local form state derived from profile data
   const [haptics, setHaptics] = useState(hapticsEnabled);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
-  // Derive local state from profile query data
   useEffect(() => {
     if (profileData) {
       setName(profileData.username || profileData.email || '');
@@ -118,10 +105,8 @@ const Profile = () => {
     });
   };
 
-  // Avatar management
   const { revertToInitials } = useAvatar();
 
-  // Handle avatar updates with React Query cache invalidation
   const handleAvatarUpdate = async (config: AvatarConfig) => {
     try {
       if (config.type === 'upload' && config.uploadUrl) {
@@ -134,7 +119,6 @@ const Profile = () => {
           title: 'Avatar updated',
         });
       } else if (config.type === 'initials') {
-        // Use the useAvatar hook for initials handling
         await revertToInitials();
 
         notify({
@@ -152,7 +136,6 @@ const Profile = () => {
     }
   };
 
-  // Show loading state while authentication or profile is being loaded
   if (authLoading || profileLoading) {
     return (
       <MainLayout>
@@ -175,7 +158,6 @@ const Profile = () => {
     );
   }
 
-  // Unauthenticated visitors redirect to login after auth settles.
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }

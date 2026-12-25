@@ -26,7 +26,6 @@ import { IncompatibleImageDialog } from '@/components/projects/IncompatibleImage
 import { logger, createLogger } from '@/utils/logger';
 import { useAppReady } from '@/hooks/useAppReady';
 import { usePageMetadata } from '@/hooks/usePageMetadata';
-// Debug component removed for PocketBase migration
 
 const pageLogger = createLogger('EditProject');
 
@@ -82,7 +81,6 @@ const EditProjectSession = () => {
     handleCancel();
   };
 
-  // Show loading state while fetching project data or during auth check
   if (loading || authLoading || !initialCheckComplete) {
     return (
       <MainLayout>
@@ -91,7 +89,6 @@ const EditProjectSession = () => {
     );
   }
 
-  // Show not found state if project doesn't exist (but only after auth is confirmed)
   if ((!project || error) && !loading && isAuthenticated && initialCheckComplete) {
     return <EditProjectNotFound />;
   }

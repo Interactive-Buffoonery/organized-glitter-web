@@ -2,12 +2,6 @@ import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
 import { useProjectFormState, type ProjectFormUpdate } from '@/hooks/useProjectFormState';
 import { notify } from '@/lib/notifications';
 
-/**
- * NewProject Component
- *
- * Full-featured form for creating diamond painting projects using EditProject layout
- */
-
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import MainLayout from '@/components/layout/MainLayout';
@@ -188,7 +182,6 @@ const NewProject = () => {
     setImageCompatError(null);
   }, [user?.id]);
 
-  // Update userId when user becomes available
   useEffect(() => {
     if (user?.id && formData.userId !== user.id) {
       if (restoredDraft.current?.formData.userId === user.id) return;
@@ -287,8 +280,6 @@ const NewProject = () => {
         hasImage: !!data.imageFile,
       });
 
-      // Create metadata entities first if needed
-      // Create company if needed
       if (data.company && data.company !== 'other' && !companyNames.includes(data.company)) {
         try {
           const existing = await CompaniesService.findByName(data.company, user.id);
@@ -318,7 +309,6 @@ const NewProject = () => {
         }
       }
 
-      // Create artist if needed
       if (
         data.artist &&
         !['other', 'unknown'].includes(data.artist) &&
@@ -448,7 +438,6 @@ const NewProject = () => {
   return (
     <MainLayout>
       <div className="container mx-auto px-4 py-6">
-        {/* Error Alert */}
         {error && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription className="flex items-center justify-between">

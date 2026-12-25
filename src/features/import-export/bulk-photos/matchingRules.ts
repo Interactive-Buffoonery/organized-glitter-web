@@ -8,16 +8,18 @@ import type { indexManifestPaths } from '@/features/import-export/bulk-photos/ph
 import {
   defaultTargetTypeByKind,
   isTargetTypeForKind,
+  kindForTargetType,
   parsePhotoTargetRef,
 } from '@/features/import-export/bulk-photos/targetKinds';
 
 const PROGRESS_TOKENS = new Set(['progress', 'wip', 'note', 'notes']);
 
 function normalizeText(value: string): string {
-  return value
+  const words = value
+    .normalize('NFKC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+    .match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu);
+  return words?.join(' ') ?? '';
 }
 
 function compact(value: string): string {
@@ -127,6 +129,7 @@ function manifestMatch(
 
   if (manifest.title) {
     const normalizedTitle = compact(manifest.title);
+    if (!normalizedTitle) return invalidManifestMatch('Manifest project title was not found');
     const projects = library.diamondProjects.filter(
       item => compact(item.title) === normalizedTitle
     );
@@ -315,13 +318,27 @@ export function matchPhotoFile(
     if (match) return match;
   }
 
-  return (
-    exactIdMatch(path, ids) ??
+  const match: BulkPhotoMatch = exactIdMatch(path, ids) ??
     coloringPageNumberMatch(path, library) ??
     exactTitleMatch(path, library) ??
     filenameTokenMatch(path, library) ?? {
       confidence: 'unmatched',
       reason: 'No matching record found',
-    }
-  );
+    };
+  if (!manifest) return match;
+
+  const { targetType, date, note } = manifest;
+  if (
+    targetType &&
+    match.targetType &&
+    !isTargetTypeForKind(kindForTargetType(match.targetType), targetType)
+  ) {
+    return {
+      confidence: 'unmatched',
+      reason: 'Manifest target type does not match the record found in the file path',
+      date,
+      note,
+    };
+  }
+  return { ...match, targetType: targetType ?? match.targetType, date, note };
 }

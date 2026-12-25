@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getLocalE2ESkipReason, isLocalUrl } from '../e2e/fixtures/local-safety';
+import { getLocalE2ESkipReason, isLocalUrl } from '../e2e/fixtures/local-targets';
 
 describe('local E2E safety helpers', () => {
   it('treats loopback hosts as local and rejects hosted URLs', () => {

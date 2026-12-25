@@ -1,38 +1,8 @@
 import { test } from '@playwright/test';
 
-// Node and browsers disagree on IPv6 hostname brackets; accept both.
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+import { getLocalE2ESkipReason, isLocalUrl } from './local-targets';
 
-export const isLocalUrl = (value: string | undefined) => {
-  if (!value) return false;
-
-  try {
-    const url = new URL(value);
-    return LOCAL_HOSTS.has(url.hostname);
-  } catch {
-    return false;
-  }
-};
-
-export const getLocalE2ESkipReason = ({
-  appUrl,
-  pocketBaseUrl,
-  specName,
-}: {
-  appUrl: string | undefined;
-  pocketBaseUrl: string | undefined;
-  specName: string;
-}): string | null => {
-  if (isLocalUrl(appUrl) && isLocalUrl(pocketBaseUrl)) {
-    return null;
-  }
-
-  return [
-    `${specName} mutates data and only runs against localhost targets.`,
-    `APP URL: ${appUrl || '(missing)'}`,
-    `PocketBase URL: ${pocketBaseUrl || '(missing)'}`,
-  ].join('\n');
-};
+export { getLocalE2ESkipReason, isLocalUrl };
 
 export const getLocalE2ETargetDisposition = ({
   suite,

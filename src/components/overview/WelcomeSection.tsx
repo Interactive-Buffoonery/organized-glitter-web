@@ -21,7 +21,6 @@ function WelcomeSectionComponent({
   isLoadingProfile = false,
 }: WelcomeSectionProps) {
   const { isMobile } = useMobileDevice();
-  // First name for the H1: full displayName if it's a single token, otherwise first token.
   const firstName = useMemo(() => {
     const trimmed = displayName.trim();
     if (!trimmed) return '';

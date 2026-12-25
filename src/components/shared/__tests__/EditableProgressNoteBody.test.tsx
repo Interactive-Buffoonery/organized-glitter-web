@@ -96,7 +96,6 @@ describe('Shared editable journal note controls', () => {
     expect(deleteButtons[0]).toHaveClass('size-11');
     expect(screen.getByRole('button', { name: 'Remove progress note image' })).toHaveClass('h-11');
 
-    // Edit and cancel does not save
     await user.click(editButtons[0]);
     const textbox = screen.getByRole('textbox', {
       name: 'Edit progress note from October 24, 2026',
@@ -108,7 +107,6 @@ describe('Shared editable journal note controls', () => {
     expect(onUpdate).not.toHaveBeenCalled();
     expect(screen.getByText('Finished the lower border.')).toBeInTheDocument();
 
-    // Edit and save calls onUpdateProgressNote
     await user.click(screen.getAllByRole('button', { name: 'Edit progress note' })[0]);
     const editAgain = screen.getByRole('textbox', {
       name: 'Edit progress note from October 24, 2026',
@@ -118,13 +116,11 @@ describe('Shared editable journal note controls', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onUpdate).toHaveBeenCalledWith('note-1', 'Updated border note.');
 
-    // Remove image confirmation calls onDeleteProgressNoteImage
     await user.click(screen.getByRole('button', { name: 'Remove progress note image' }));
     expect(screen.getByRole('heading', { name: 'Remove image' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(onDeleteImage).toHaveBeenCalledWith('note-2');
 
-    // Delete note confirmation adapts wording for picture vs text note
     await user.click(screen.getAllByRole('button', { name: 'Delete progress note' })[1]);
     expect(screen.getByRole('heading', { name: 'Delete progress picture' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Delete' }));

@@ -23,24 +23,9 @@ interface ImageUploadProps {
   onGooglePhoto?: (file: File) => void;
   onClearImage: () => void;
   onCropImage?: () => void;
-  error?: string; // Added error prop
+  error?: string;
 }
 
-/**
- * ImageUpload component for the ProgressNoteForm.
- * Handles image file selection, displays compression progress, and shows selected file information or errors.
- *
- * @param {ImageUploadProps} props - The component props.
- * @param {File | null} props.imageFile - The currently selected image file.
- * @param {boolean} props.isCompressing - Flag indicating if image compression is in progress.
- * @param {CompressionProgress | null} props.compressionProgress - Object detailing the compression status.
- * @param {boolean} props.disabled - Whether the input is disabled.
- * @param {(e: React.ChangeEvent<HTMLInputElement>) => void} props.onChange - Handler for image file changes.
- * @param {() => void} props.onClearImage - Handler for clearing the selected image.
- * @param {() => void} [props.onCropImage] - Handler for reopening the image cropper.
- * @param {string} [props.error] - Optional error message to display for the image input.
- * @returns {JSX.Element} The rendered ImageUpload component.
- */
 export const ImageUpload: React.FC<ImageUploadProps> = ({
   openPhoto,
   imageFile,
@@ -88,7 +73,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
         Photo (optional)
       </Label>
 
-      {/* Show upload button only when no image is selected */}
       {!imageFile && (
         <div className="mt-1.5">
           <PhotoSourceMenu
@@ -123,7 +107,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
         </div>
       )}
 
-      {/* Compression Progress */}
       {isCompressing && compressionProgress && (
         <div className="mt-2 space-y-2">
           <div className="text-muted-foreground flex justify-between text-sm">
@@ -139,7 +122,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
         </div>
       )}
 
-      {/* Image Preview */}
       {imageFile && previewUrl && (
         <div className="mt-3">
           <div className="group relative mx-auto max-w-[200px]">
@@ -155,7 +137,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
               />
             </AspectRatio>
 
-            {/* Remove image button */}
             {!disabled && (
               <Button
                 type="button"
@@ -191,7 +172,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
         </div>
       )}
 
-      {/* Image File Info */}
       {imageFile && !isCompressing && (
         <p className="text-muted-foreground mt-2 text-xs">
           Selected: {imageFile.name} ({formatFileSize(imageFile.size)})

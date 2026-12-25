@@ -264,7 +264,6 @@ const ProjectDetailView = ({
 
   return (
     <div className="text-foreground">
-      {/* Top bar: back link + edit + overflow */}
       <div className="palette-sticky-row detail-toolbar bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
         <div
           className={cn(

@@ -183,7 +183,10 @@ const ProjectFormSections = ({
   const removeCoverOpener = useRef<HTMLElement | null>(null);
   const handleImageRemove = useCallback(
     (event?: React.MouseEvent<HTMLElement>) => {
-      if (!hasSavedCover) return removeImage(false);
+      if (!hasSavedCover) {
+        const { change } = imageStateRef.current;
+        return removeImage(change.type !== 'keep' && change.archive);
+      }
       transitionImage({ type: 'close-crop' });
       removeCoverOpener.current = event?.currentTarget ?? null;
       setRemoveCoverDialogOpen(true);

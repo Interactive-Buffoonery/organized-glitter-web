@@ -536,6 +536,24 @@ describe('ProjectFormSections project image cropping', () => {
     );
   });
 
+  it('keeps the saved cover in the album when a temporary replacement is removed', async () => {
+    const user = userEvent.setup();
+    const file = new File(['replacement'], 'new.jpg', { type: 'image/jpeg' });
+    handleImageChangeMock.mockResolvedValue(file);
+    renderProjectForm({ ...baseFormData, imageUrl: 'https://example.test/project.jpg' });
+
+    await user.click(screen.getByRole('button', { name: 'Remove image' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep in album' }));
+    imageUploadState.preview = 'blob:replacement';
+    await user.upload(screen.getByLabelText('Project image'), file);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Remove image' }));
+
+    expect(onChangeMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ imageRemoved: true, imageFile: null, archivePreviousImage: true })
+    );
+  });
+
   it('ignores a crop source that finishes loading after image removal', async () => {
     const imageResponse = deferred<Response>();
     vi.stubGlobal(

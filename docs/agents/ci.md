@@ -165,7 +165,9 @@ files and scans Git history before upload. `pnpm test:publication` installs
 Gitleaks 8.30.1 from its
 [official releases](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1)
 and verifies the platform archive checksum. A missing or unverifiable scanner
-blocks publication validation.
+blocks publication validation. The history scan covers `HEAD` and every branch,
+remote and tag. It leaves out the private checkpoint commits T3 Code keeps under
+`refs/t3/`, which are never published.
 
 Unless reusing queue evidence, the CI job builds the website, enforces the bundle budget, then checks all
 available Git history, the clean tracked tree, and the generated website.

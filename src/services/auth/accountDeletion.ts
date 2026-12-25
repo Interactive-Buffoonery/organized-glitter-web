@@ -1,3 +1,4 @@
+import { withSignInTimeout } from './signInTimeout';
 import { appleSignInPaused } from './appleSignIn';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
@@ -52,31 +53,30 @@ export async function requestDeletionPasswordProof(
   if (!proof || !password) return failure();
   const token = pb.authStore.token;
   const client = new PocketBase(pb.baseURL, new BaseAuthStore());
-  const controller = new AbortController();
-  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.race([
-      client.send('/api/auth/step-up/password', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        requestKey: null,
-        signal: controller.signal,
-        body: { action: 'delete_account', targetProvider: 'account', password, proof: proof.value },
-      }),
-      new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(() => {
-          controller.abort();
-          reject(new Error('verification_timeout'));
-        }, 20_000);
-      }),
-    ]);
+    await withSignInTimeout(
+      signal =>
+        client.send('/api/auth/step-up/password', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          requestKey: null,
+          signal,
+          body: {
+            action: 'delete_account',
+            targetProvider: 'account',
+            password,
+            proof: proof.value,
+          },
+        }),
+      20_000,
+      'verification_timeout'
+    );
     if (!isCurrentSessionIdentity(proof.identity) || hasKnownExpiredDeletionSession())
       return failure();
     return { success: true, proof };
   } catch {
     return failure();
   } finally {
-    clearTimeout(timeout);
     client.authStore.clear();
   }
 }
@@ -101,13 +101,7 @@ export async function requestDeletionOAuthProof(
         og_step_up_proof: proof.value,
       },
     });
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const result = await Promise.race([
-      pending,
-      new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(() => reject(new Error('oauth_timeout')), 20_000);
-      }),
-    ]).finally(() => clearTimeout(timeout));
+    const result = await withSignInTimeout(() => pending, 20_000, 'oauth_timeout');
     if (
       result.record.id !== accountId ||
       result.record.verified !== true ||

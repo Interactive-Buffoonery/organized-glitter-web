@@ -10,21 +10,16 @@ export const generateSlug = (text: string): string => {
 // Try numeric suffixes after a collision, then use an unchecked timestamp as a fallback.
 export const generateUniqueSlug = async (
   text: string,
-  checkExists: (slug: string) => Promise<boolean>,
-  maxAttempts: number = 100
+  checkExists: (slug: string) => Promise<boolean>
 ): Promise<string> => {
-  const baseSlug = generateSlug(text);
-
-  if (!baseSlug) {
-    return generateUniqueSlug('tag', checkExists, maxAttempts);
-  }
+  const baseSlug = generateSlug(text) || 'tag';
 
   const baseExists = await checkExists(baseSlug);
   if (!baseExists) {
     return baseSlug;
   }
 
-  for (let i = 2; i <= maxAttempts; i++) {
+  for (let i = 2; i <= 100; i++) {
     const candidateSlug = `${baseSlug}-${i}`;
     const exists = await checkExists(candidateSlug);
     if (!exists) {

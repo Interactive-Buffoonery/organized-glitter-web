@@ -565,6 +565,9 @@ describe('ProjectFormSections project image cropping', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crop image' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep in album' }));
+    expect(onChangeMock).toHaveBeenLastCalledWith(expect.objectContaining({ imageRemoved: true }));
+
     await act(async () => {
       imageResponse.resolve({
         ok: true,

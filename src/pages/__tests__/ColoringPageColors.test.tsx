@@ -36,14 +36,15 @@ vi.mock('@/components/coloring/detail/page/colorKeys/ColorKeySection', () => ({
   ),
 }));
 
-const renderAt = (path: string) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/coloring/:bookId/pages/:pageId/colors" element={<ColoringPageColors />} />
-      </Routes>
-    </MemoryRouter>
-  );
+const pageAt = (path: string) => (
+  <MemoryRouter initialEntries={[path]}>
+    <Routes>
+      <Route path="/coloring/:bookId/pages/:pageId/colors" element={<ColoringPageColors />} />
+    </Routes>
+  </MemoryRouter>
+);
+
+const renderAt = (path: string) => render(pageAt(path));
 
 beforeEach(() => {
   state.data = {
@@ -93,13 +94,7 @@ describe('Coloring page colors', () => {
     const view = renderAt('/coloring/book-1/pages/page-1/colors');
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     state.data = { ...failed, isLoading: true, error: null };
-    view.rerender(
-      <MemoryRouter initialEntries={['/coloring/book-1/pages/page-1/colors']}>
-        <Routes>
-          <Route path="/coloring/:bookId/pages/:pageId/colors" element={<ColoringPageColors />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    view.rerender(pageAt('/coloring/book-1/pages/page-1/colors'));
     expect(screen.getByRole('button', { name: 'Trying again' })).toBeInTheDocument();
     expect(screen.getByText('Trying again to load coloring page.')).toBeInTheDocument();
   });

@@ -1,5 +1,5 @@
+import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
-import React from 'react';
 import { vi } from 'vitest';
 import {
   renderWithProviders,
@@ -19,19 +19,10 @@ const { navigateMock, confirmPasswordResetMock, toastMock, useParamsMock } = vi.
   useParamsMock: vi.fn(() => ({ token: 'abc123token99' })),
 }));
 
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...actual,
-    useNavigate: () => navigateMock,
-    useParams: () => useParamsMock(),
-  };
-});
-
-vi.mock('@/components/layout/MainLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="main-layout">{children}</div>
-  ),
+vi.mock('react-router-dom', async importOriginal => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock,
+  useParams: () => useParamsMock(),
 }));
 
 vi.mock('@/services/auth', () => ({

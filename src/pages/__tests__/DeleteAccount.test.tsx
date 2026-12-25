@@ -181,13 +181,7 @@ describe('account deletion state machine', () => {
       return { success: true, proof: {} };
     });
     render(<DeleteAccount />);
-    const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('Current password'), 'test-password');
-    await user.click(screen.getByRole('button', { name: 'Verify password' }));
-    await user.click(
-      screen.getByLabelText('I understand that this permanently deletes my account')
-    );
-    await user.click(screen.getByRole('button', { name: 'Delete my account' }));
+    await verifyAndDelete();
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Delete my account' })).toBeDisabled();
   });

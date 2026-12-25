@@ -1,5 +1,5 @@
+import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
-import React from 'react';
 import { within } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
@@ -20,8 +20,6 @@ const {
   updateBookMutateAsync,
   notifyMock,
   loggerErrorMock,
-  createPublisherMutateAsync,
-  createIllustratorMutateAsync,
   bookState,
   coverUrlMock,
   refetchBookMock,
@@ -31,8 +29,6 @@ const {
   updateBookMutateAsync: vi.fn(),
   notifyMock: vi.fn(),
   loggerErrorMock: vi.fn(),
-  createPublisherMutateAsync: vi.fn(),
-  createIllustratorMutateAsync: vi.fn(),
   coverUrlMock: vi.fn(() => ''),
   refetchBookMock: vi.fn(),
   bookState: {
@@ -40,8 +36,6 @@ const {
       id: 'book-123',
       userId: 'user-123',
       title: 'Worlds of Wonder',
-      publisherId: 'pub-1',
-      illustratorId: 'ill-1',
       series: '',
       theme: '',
       isbn: '',
@@ -57,19 +51,10 @@ const {
   },
 }));
 
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...actual,
-    useNavigate: () => navigateMock,
-    useParams: () => useParamsMock(),
-  };
-});
-
-vi.mock('@/components/layout/MainLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="main-layout">{children}</div>
-  ),
+vi.mock('react-router-dom', async importOriginal => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock,
+  useParams: () => useParamsMock(),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -97,13 +82,13 @@ vi.mock('@/hooks/mutations/coloring/useUpdateColoringBook', () => ({
 
 vi.mock('@/hooks/mutations/coloring/useCreateBookPublisher', () => ({
   useCreateBookPublisher: () => ({
-    mutateAsync: createPublisherMutateAsync,
+    mutateAsync: vi.fn(),
   }),
 }));
 
 vi.mock('@/hooks/mutations/coloring/useCreateBookIllustrator', () => ({
   useCreateBookIllustrator: () => ({
-    mutateAsync: createIllustratorMutateAsync,
+    mutateAsync: vi.fn(),
   }),
 }));
 
@@ -117,17 +102,7 @@ vi.mock('@/services/pocketbase/coloringTags.service', () => ({
   ColoringTagService: {
     listColoringTags: async () => ({
       status: 'success',
-      data: [
-        {
-          id: 'coloring-tag-1',
-          userId: 'user-123',
-          name: 'Cozy',
-          slug: 'cozy',
-          color: '#14b8a6',
-          createdAt: '2026-01-01T00:00:00.000Z',
-          updatedAt: '2026-01-01T00:00:00.000Z',
-        },
-      ],
+      data: [],
     }),
     createColoringTag: async () => ({ status: 'success', data: null }),
   },
@@ -156,6 +131,8 @@ vi.mock('@/utils/logger', () => ({
 import EditColoringBook from '../EditColoringBook';
 
 describe('EditColoringBook page', () => {
+  const initialBook = bookState.data;
+
   beforeEach(() => {
     navigateMock.mockReset();
     useParamsMock.mockReset().mockReturnValue({ id: 'book-123' });
@@ -166,27 +143,9 @@ describe('EditColoringBook page', () => {
     updateBookMutateAsync.mockReset().mockResolvedValue({ book: { id: 'book-123' } });
     notifyMock.mockReset();
     loggerErrorMock.mockReset();
-    createPublisherMutateAsync.mockReset();
-    createIllustratorMutateAsync.mockReset();
     coverUrlMock.mockReset().mockReturnValue('');
     refetchBookMock.mockReset();
-    bookState.data = {
-      id: 'book-123',
-      userId: 'user-123',
-      title: 'Worlds of Wonder',
-      publisherId: 'pub-1',
-      illustratorId: 'ill-1',
-      series: '',
-      theme: '',
-      isbn: '',
-      coverImage: '',
-      isMystery: false,
-      status: 'purchased',
-      totalPages: 100,
-      tags: [],
-      createdAt: '2026-01-01T00:00:00.000Z',
-      updatedAt: '2026-01-01T00:00:00.000Z',
-    };
+    bookState.data = initialBook;
     bookState.isLoading = false;
   });
 

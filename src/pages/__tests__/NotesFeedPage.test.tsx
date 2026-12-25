@@ -343,21 +343,7 @@ describe('NotesFeedPage', () => {
     'treats HTML-only notes with no photo as stubs consistently with MarkdownContent: %s',
     htmlContent => {
       useNotesFeedMock.mockReturnValue(
-        makeQueryResult([
-          {
-            id: 'diamond:html-only',
-            kind: 'diamond',
-            content: htmlContent as MarkdownString,
-            date: '2026-05-30',
-            createdAt: '2026-05-30T10:00:00.000Z',
-            source: {
-              id: 'proj-1',
-              title: 'Midnight Conservatory',
-              detailUrl: '/projects/proj-1',
-            },
-            craftBadgeLabel: 'Diamond Painting',
-          },
-        ])
+        makeQueryResult([{ ...sampleItems[0], content: htmlContent as MarkdownString }])
       );
 
       renderNotesPage();
@@ -374,18 +360,8 @@ describe('NotesFeedPage', () => {
     useNotesFeedMock.mockReturnValue(
       makeQueryResult([
         {
-          id: 'diamond:photo-html',
-          kind: 'diamond',
+          ...sampleItems[1],
           content: '<p>Fake local progress note for app testing.</p>' as MarkdownString,
-          date: '2026-05-30',
-          createdAt: '2026-05-30T10:00:00.000Z',
-          imageUrl: 'https://pb.example/api/files/progress_notes/p1/photo.jpg',
-          source: {
-            id: 'proj-1',
-            title: 'Midnight Conservatory',
-            detailUrl: '/projects/proj-1',
-          },
-          craftBadgeLabel: 'Diamond Painting',
         },
       ])
     );

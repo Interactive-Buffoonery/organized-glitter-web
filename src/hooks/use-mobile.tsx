@@ -2,12 +2,9 @@ import * as React from 'react';
 
 // Enhanced breakpoint definitions to match our Tailwind config
 const BREAKPOINTS = {
-  xs: 480,
   sm: 640,
-  md: 768,
   lg: 1024,
   xl: 1280,
-  '2xl': 1536,
 } as const;
 
 const MOBILE_BREAKPOINT = BREAKPOINTS.lg;
@@ -23,10 +20,7 @@ interface DeviceInfo {
   isMobile: boolean;
   isPhone: boolean;
   isTouchDevice: boolean;
-  isMobileAndTouch: boolean;
   isTablet: boolean;
-  isLandscape: boolean;
-  screenSize: keyof typeof BREAKPOINTS | 'xs-' | '2xl+';
   width: number;
   height: number;
 }
@@ -36,10 +30,7 @@ export function useMobileDevice() {
     isMobile: false,
     isPhone: false,
     isTouchDevice: false,
-    isMobileAndTouch: false,
     isTablet: false,
-    isLandscape: false,
-    screenSize: 'lg',
     width: 1024,
     height: 768,
   });
@@ -51,28 +42,15 @@ export function useMobileDevice() {
     const updateDeviceInfo = () => {
       const width = window.innerWidth;
       const height = window.innerHeight;
-      const isLandscape = width > height;
       const touchDevice = checkTouchDevice();
       const screenSizeMobile = width < MOBILE_BREAKPOINT;
-      // Determine screen size category
-      let screenSize: DeviceInfo['screenSize'] = 'xs-';
-      if (width >= BREAKPOINTS['2xl']) screenSize = '2xl+';
-      else if (width >= BREAKPOINTS.xl) screenSize = 'xl';
-      else if (width >= BREAKPOINTS.lg) screenSize = 'lg';
-      else if (width >= BREAKPOINTS.md) screenSize = 'md';
-      else if (width >= BREAKPOINTS.sm) screenSize = 'sm';
-      else if (width >= BREAKPOINTS.xs) screenSize = 'xs';
-
       const isTablet = touchDevice && width >= BREAKPOINTS.sm && width < BREAKPOINTS.xl;
 
       setDeviceInfo({
         isMobile: screenSizeMobile,
         isPhone: width < BREAKPOINTS.sm,
         isTouchDevice: touchDevice,
-        isMobileAndTouch: screenSizeMobile && touchDevice,
         isTablet,
-        isLandscape,
-        screenSize,
         width,
         height,
       });

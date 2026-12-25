@@ -36,8 +36,6 @@ export interface NavigationResult {
 interface NavigateToProjectOptions {
   replace?: boolean;
   projectData?: ProjectDTO | Partial<ProjectDTO>;
-  successMessage?: string;
-  showLoadingFeedback?: boolean;
   analytics?: {
     fromSort?: string;
     fromStatus?: string;
@@ -52,14 +50,7 @@ export const useNavigateToProject = () => {
 
   return useCallback(
     (projectId: string, options: NavigateToProjectOptions = {}): NavigationResult => {
-      const {
-        replace = false,
-        projectData,
-        successMessage,
-        showLoadingFeedback,
-        analytics,
-        fromLibrary,
-      } = options;
+      const { replace = false, projectData, analytics, fromLibrary } = options;
 
       const sessionIdentity = captureSessionIdentity();
 
@@ -68,16 +59,8 @@ export const useNavigateToProject = () => {
           projectId,
           replace,
           hasProjectData: !!projectData,
-          hasSuccessMessage: !!successMessage,
-          showLoadingFeedback,
           analytics,
         });
-
-        // Show success message if provided
-        if (successMessage) {
-          logger.info('📢 Showing success message:', successMessage);
-          notify({ kind: 'success', title: 'Project ready', description: successMessage });
-        }
 
         if (analytics) {
           posthog.capture(AnalyticsEvent.DASHBOARD_PROJECT_OPENED, {
@@ -95,22 +78,12 @@ export const useNavigateToProject = () => {
           from: fromLibrary ? 'library' : undefined,
         };
 
-        // Perform navigation with optimistic state
-        logger.debug('🚀 Executing navigation to project detail', {
-          path: `/projects/${projectId}`,
-          replace,
-          hasOptimisticData: !!projectData,
-          currentLocation: window.location.pathname,
-        });
-
         const beforeNavigation = {
           currentUrl: window.location.href,
           currentPathname: window.location.pathname,
           targetPath: `/projects/${projectId}`,
           timestamp: Date.now(),
         };
-
-        logger.debug('Navigation context before execute:', beforeNavigation);
 
         // Force navigation by using window.location if replace is true and we're coming from /projects/new
         if (replace && window.location.pathname === '/projects/new') {
@@ -167,11 +140,6 @@ export const useNavigateToProject = () => {
             logger.info('✅ Navigation verification successful - URL changed as expected');
           }
         }, 150); // Slightly longer delay for verification
-
-        logger.info('✅ Navigation executed successfully', {
-          projectId,
-          path: `/projects/${projectId}`,
-        });
 
         return {
           success: true,

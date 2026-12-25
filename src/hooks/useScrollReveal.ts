@@ -1,32 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-interface UseScrollRevealProps {
-  threshold?: number;
-  rootMargin?: string;
-  skip?: boolean;
-}
-
 /**
  * Returns a ref + visibility flag that flips to true when the attached
  * element enters the viewport. Used to drive entry animations (fade-in,
  * slide-up) on long pages, not to defer data or code loading - the
  * components are still imported eagerly.
- *
- * Pass `skip: true` to opt the consumer out of the observer (e.g. on
- * reduced-motion or hydration paths) and have it report visible
- * immediately.
  */
-export const useScrollReveal = ({
-  threshold = 0.1,
-  rootMargin = '100px',
-  skip = false,
-}: UseScrollRevealProps = {}) => {
-  const [isVisible, setIsVisible] = useState(skip);
+export const useScrollReveal = () => {
+  const [isVisible, setIsVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setIsVisible(skip);
-  }, [skip]);
 
   useEffect(() => {
     if (isVisible) {
@@ -51,8 +33,8 @@ export const useScrollReveal = ({
         }
       },
       {
-        threshold,
-        rootMargin,
+        threshold: 0.15,
+        rootMargin: '100px',
       }
     );
 
@@ -63,7 +45,7 @@ export const useScrollReveal = ({
         observer.unobserve(element);
       }
     };
-  }, [isVisible, rootMargin, threshold]);
+  }, [isVisible]);
 
   return { ref, isVisible };
 };

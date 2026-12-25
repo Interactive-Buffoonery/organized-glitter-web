@@ -269,8 +269,6 @@ export const queryKeys = {
     all: ['user'] as const,
     profile: (userId: string) =>
       [...queryKeys.user.all, 'profile', createUserKeyHash(userId)] as const,
-    betaTesterStatus: (userId: string) =>
-      [...queryKeys.user.all, 'beta-tester', createUserKeyHash(userId)] as const,
     optimisticAvatar: (userId: string) =>
       [...queryKeys.user.all, 'optimistic-avatar', createUserKeyHash(userId)] as const,
     dashboardNavigationContext: (userId: string) =>

@@ -191,10 +191,6 @@ export const useProjectImport = () => {
 
       setImportStats(prev => ({ ...prev, columnAnalysis }));
 
-      // Debug CSV tag parsing (ORG-36)
-      logger.debug('Running CSV tag debug analysis...');
-      // logCSVTagDebugInfo removed for PocketBase migration
-
       const { projects: parsedCsvProjects }: ParsedCsvData = await request(() =>
         parseCsvFileToProjects(file, parseProgress => {
           // Papa Parse progress is for parsing, we'll map it to ~10% of total progress initially

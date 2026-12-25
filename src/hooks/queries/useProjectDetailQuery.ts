@@ -27,10 +27,7 @@ const normalizeDateField = (dbDate: string | undefined): string | undefined => {
   }
 };
 
-const fetchProjectDetail = async (
-  projectId: string,
-  _userTimezone: string = 'UTC'
-): Promise<ProjectType> => {
+const fetchProjectDetail = async (projectId: string): Promise<ProjectType> => {
   const project = await projectsService.getProjectDetail(projectId);
 
   return {
@@ -56,14 +53,13 @@ const fetchProjectDetail = async (
 export const useProjectDetailQuery = (
   projectId: string | undefined,
   isAuthenticated?: boolean,
-  initialCheckComplete?: boolean,
-  userTimezone: string = 'UTC'
+  initialCheckComplete?: boolean
 ) => {
   const isQueryEnabled = !!projectId && (isAuthenticated ?? true) && (initialCheckComplete ?? true);
 
   return useQuery({
     queryKey: queryKeys.projects.detail(projectId!),
-    queryFn: () => fetchProjectDetail(projectId!, userTimezone),
+    queryFn: () => fetchProjectDetail(projectId!),
     enabled: isQueryEnabled,
     ...queryFreshness('frequent'),
     retry: (failureCount, error) => {

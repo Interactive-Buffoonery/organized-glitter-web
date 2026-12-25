@@ -5,22 +5,15 @@ interface PerformanceMetrics {
   pageLoadTime: number;
   firstMeaningfulPaint: number;
   componentMountTime: number;
-  statsLoadTime?: number;
-  source?: 'cache' | 'realtime' | 'partial';
 }
 
 interface UsePerformanceMonitoringOptions {
   enabled?: boolean;
-  trackToAnalytics?: boolean;
   componentName?: string;
 }
 
 export function usePerformanceMonitoring(options: UsePerformanceMonitoringOptions = {}) {
-  const {
-    enabled = import.meta.env.DEV,
-    trackToAnalytics = false,
-    componentName = 'Unknown',
-  } = options;
+  const { enabled = import.meta.env.DEV, componentName = 'Unknown' } = options;
 
   const startTimeRef = useRef<number>(0);
   const mountTimeRef = useRef<number | null>(null);
@@ -65,12 +58,6 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
           `[Performance] ${componentName} page load completed in ${pageLoadTime.toFixed(2)}ms`
         );
       }
-
-      // Send to analytics if enabled
-      if (trackToAnalytics && typeof window !== 'undefined') {
-        // Analytics integration would go here
-        // Example: analytics.track('overview_performance', metricsRef.current);
-      }
     };
 
     if (typeof document !== 'undefined') {
@@ -81,30 +68,7 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
         return () => window.removeEventListener('load', trackPageLoad);
       }
     }
-  }, [enabled, componentName, trackToAnalytics]);
-
-  // Function to track stats loading performance
-  const trackStatsLoading = (duration: number, source: 'cache' | 'realtime' | 'partial') => {
-    if (!enabled) return;
-
-    metricsRef.current.statsLoadTime = duration;
-    metricsRef.current.source = source;
-
-    if (import.meta.env.DEV) {
-      logger.log(`[Performance] Stats loaded in ${duration.toFixed(2)}ms from ${source}`);
-
-      // Performance analysis
-      if (source === 'cache' && duration > 100) {
-        logger.warn(
-          '[Performance] Cache hit but slow response time - investigate database performance'
-        );
-      } else if (source === 'realtime' && duration > 2000) {
-        logger.warn('[Performance] Real-time calculation is slow - consider optimizing queries');
-      } else if (source === 'cache' && duration < 50) {
-        logger.log('[Performance] ✅ Excellent cache performance');
-      }
-    }
-  };
+  }, [enabled, componentName]);
 
   const getMetrics = (): Partial<PerformanceMetrics> => {
     return { ...metricsRef.current };
@@ -123,17 +87,10 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
       logger.log('✅ Excellent page load performance');
     }
 
-    if (metrics.statsLoadTime && metrics.source === 'cache' && metrics.statsLoadTime < 100) {
-      logger.log('✅ Excellent stats cache performance');
-    }
-
     logger.groupEnd();
   };
 
   return {
-    trackStatsLoading,
-    getMetrics,
     logPerformanceReport,
-    startTime: typeof performance !== 'undefined' ? startTimeRef.current : 0,
   };
 }

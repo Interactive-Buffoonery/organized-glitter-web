@@ -82,7 +82,6 @@ export const useDashboardStatusCounts = (userId: string | undefined, filters: Fi
   );
 
   return {
-    rawCounts,
     displayedCounts,
     isLoading,
     error,

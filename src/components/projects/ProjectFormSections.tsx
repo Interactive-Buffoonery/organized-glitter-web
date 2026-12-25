@@ -70,7 +70,7 @@ const ProjectFormSections = ({
   onDraftArtist,
 }: ProjectFormSectionsProps) => {
   const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation();
-  const imageUploadHook = useImageUpload('project-images', 'project-image');
+  const imageUploadHook = useImageUpload();
   const { preview, applyProcessedImage } = imageUploadHook;
   const cropSourceUrl = usePrivateFileUrl(preview || formData.imageUrl);
   const [projectTags, setProjectTags] = useState<Tag[]>(formData.tags || []);

@@ -8,8 +8,6 @@ export interface DividerPoint {
   insertBeforeIndex: number;
   /** Label rendered next to the divider line. */
   label: string;
-  /** True for the trailing "no value" group (e.g. undated kits, no-company). */
-  isTrailingGroup: boolean;
 }
 
 export interface SortDividerConfig {
@@ -68,7 +66,6 @@ const buildDateDividers = (
     {
       insertBeforeIndex: idx,
       label: `Kits with no ${friendlyName}${countLabel}`,
-      isTrailingGroup: true,
     },
   ];
 };
@@ -99,7 +96,6 @@ const buildGroupDividers = <T extends string | null>(
     dividers.push({
       insertBeforeIndex: index,
       label: isEmpty ? emptyLabel : resolveLabel(key),
-      isTrailingGroup: isEmpty,
     });
     previousKey = key;
   });

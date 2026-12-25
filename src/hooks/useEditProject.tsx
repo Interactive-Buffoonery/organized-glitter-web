@@ -176,7 +176,7 @@ export const useEditProject = (
     isLoading: projectLoading,
     error: projectError,
     refetch: refetchProject,
-  } = useProjectDetailQuery(projectId, isAuthenticated, initialCheckComplete, userTimezone);
+  } = useProjectDetailQuery(projectId, isAuthenticated, initialCheckComplete);
   const project = fetchedProject?.userId === user?.id ? fetchedProject : null;
 
   const updateProjectMutation = useProjectUpdateUnified();
@@ -381,11 +381,6 @@ export const useEditProject = (
       let saveSettled = false;
       try {
         setSubmitting(true);
-        logger.debug('🚀 Starting project update', {
-          projectId: project.id,
-          hasImageFile: !!data.imageFile,
-          mutationState: updateProjectMutation.status,
-        });
 
         const formWithFile = toUpdateProjectInput(project.id, data);
         const selectedTagIds = (data.tags ?? []).map(tag => tag.id);
@@ -397,11 +392,6 @@ export const useEditProject = (
           formWithFile.tagIds = selectedTagIds;
           hasTagChange = true;
         }
-        logger.debug('🔄 Calling mutation with data', {
-          projectId: project.id,
-          formDataKeys: Object.keys(formWithFile),
-          hasImageFile: !!formWithFile.imageFile,
-        });
 
         const result = await updateProjectMutation.mutateAsync({
           ...formWithFile,
@@ -426,16 +416,7 @@ export const useEditProject = (
           return true;
         }
 
-        logger.debug('🧭 Attempting navigation to project detail', {
-          projectId: project.id,
-        });
-
         const navigationResult = navigateToProject(project.id);
-        logger.debug('🧭 Navigation result', {
-          projectId: project.id,
-          success: navigationResult.success,
-          error: navigationResult.error,
-        });
 
         if (!navigationResult.success) {
           logger.error('🚫 Navigation failed after successful mutation', {
@@ -490,9 +471,6 @@ export const useEditProject = (
         return false;
       } finally {
         setSubmitting(false);
-        logger.debug('🏁 Submit handler completed', {
-          projectId: project.id,
-        });
       }
     },
     [
@@ -515,10 +493,7 @@ export const useEditProject = (
   const handleArchive = useCallback(async () => {
     if (!project) return;
 
-    const confirmed = await confirmArchive(
-      'Archive project',
-      'Are you sure you want to archive this project?'
-    );
+    const confirmed = await confirmArchive('Are you sure you want to archive this project?');
 
     if (confirmed) {
       try {
@@ -580,7 +555,6 @@ export const useEditProject = (
     handleDelete,
     confirmDiscard,
     clearImageCompatError: () => setImageCompatError(null),
-    refetchProject,
 
     ConfirmationDialog,
 

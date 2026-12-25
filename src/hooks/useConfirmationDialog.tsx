@@ -61,11 +61,8 @@ export const useConfirmationDialog = () => {
   );
 
   const confirmArchive = useCallback(
-    (title: string, message?: string): Promise<boolean> => {
-      const description =
-        message ||
-        `Are you sure you want to archive "${title}"? This will move it to your archived projects.`;
-      return showDialog('Archive project', description, false);
+    (message: string): Promise<boolean> => {
+      return showDialog('Archive project', message, false);
     },
     [showDialog]
   );
@@ -73,17 +70,6 @@ export const useConfirmationDialog = () => {
   const confirmAction = useCallback(
     (title: string, message: string, destructive: boolean = false): Promise<boolean> => {
       return showDialog(title, message, destructive);
-    },
-    [showDialog]
-  );
-
-  const confirmUnsavedChanges = useCallback(
-    (action: string = 'continue'): Promise<boolean> => {
-      return showDialog(
-        'You have unsaved changes',
-        `Are you sure you want to ${action} without saving your changes?`,
-        true
-      );
     },
     [showDialog]
   );
@@ -119,6 +105,5 @@ export const useConfirmationDialog = () => {
     confirmDelete,
     confirmArchive,
     confirmAction,
-    confirmUnsavedChanges,
   };
 };

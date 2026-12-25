@@ -244,6 +244,8 @@ export const useProjectImport = () => {
             dateStarted: parsedProject.dateStarted,
             dateCompleted: parsedProject.dateCompleted,
             generalNotes: parsedProject.generalNotes,
+            canvasType: parsedProject.canvasType,
+            drillType: parsedProject.drillType,
             sourceUrl: parsedProject.sourceUrl,
           });
 

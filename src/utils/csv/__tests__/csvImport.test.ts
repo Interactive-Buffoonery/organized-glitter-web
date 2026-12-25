@@ -1,4 +1,5 @@
 import { projectsToCsv } from '../csvExport';
+import { validateProjectData } from '../csvValidation';
 import { describe, expect, it } from 'vitest';
 import {
   findLibraryMatches,
@@ -343,5 +344,7 @@ it('preserves canvas and drill materials alongside existing notes', async () => 
     },
   ]);
   const { projects } = await parseCsvToProjects(csv);
-  expect(projects[0].generalNotes).toBe('Keep me\nCanvas type: Cotton\nDrill type: Resin');
+  expect(validateProjectData(projects[0]).correctedData.generalNotes).toBe(
+    'Keep me\nCanvas type: Cotton\nDrill type: Resin'
+  );
 });

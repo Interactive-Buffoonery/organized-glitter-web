@@ -252,4 +252,18 @@ describe('Organized Glitter CSV import', () => {
       ['kit_category', 'medium', 2],
     ]);
   });
+
+  it('keeps full-length notes and reports the materials that did not fit', async () => {
+    const notes = 'x'.repeat(1000);
+    const stats = await importCsv(
+      `Title,General Notes,Canvas Type,Drill Type\nSky,${notes},Cotton,Resin`
+    );
+    expect(mocks.createProject).toHaveBeenCalledWith(
+      expect.objectContaining({ generalNotes: notes }),
+      expect.objectContaining({ accountId: 'user-1' })
+    );
+    expect(stats.validationIssues).toMatchObject([
+      { row: 2, field: 'generalNotes', message: expect.stringMatching(/Cotton.*Resin/) },
+    ]);
+  });
 });

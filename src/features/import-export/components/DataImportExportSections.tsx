@@ -405,6 +405,37 @@ export function CsvImportResultAlert({
   );
 }
 
+function ProjectImportProgress({
+  projectImportProgress,
+  importStats,
+}: {
+  projectImportProgress: number;
+  importStats: ProjectImportStats;
+}) {
+  return (
+    <div className="space-y-2">
+      <Progress
+        value={projectImportProgress}
+        className="h-2"
+        aria-label="Import progress"
+        aria-valuetext={`${projectImportProgress}%`}
+      />
+      <output
+        className="text-muted-foreground block space-y-1"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <span className="block text-sm">Working, {projectImportProgress}%</span>
+        {importStats.currentProject && (
+          <span className="block text-xs italic">
+            Currently importing: {importStats.currentProject}
+          </span>
+        )}
+      </output>
+    </div>
+  );
+}
+
 function DacPreviewPanel({ preview }: { preview: DacCsvPreview }) {
   const hasProjects = preview.projectCount > 0;
   const hasWarnings = preview.warnings.length > 0;
@@ -652,26 +683,10 @@ function ProjectDataTask({
       {organizedCsvFile && <SelectedFileSummary file={organizedCsvFile} />}
 
       {projectImportLoading && (
-        <div className="space-y-2">
-          <Progress
-            value={projectImportProgress}
-            className="h-2"
-            aria-label="Import progress"
-            aria-valuetext={`${projectImportProgress}%`}
-          />
-          <output
-            className="text-muted-foreground block space-y-1"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <span className="block text-sm">Working, {projectImportProgress}%</span>
-            {importStats.currentProject && (
-              <span className="block text-xs italic">
-                Currently importing: {importStats.currentProject}
-              </span>
-            )}
-          </output>
-        </div>
+        <ProjectImportProgress
+          projectImportProgress={projectImportProgress}
+          importStats={importStats}
+        />
       )}
 
       {showProjectImportResult && (
@@ -743,26 +758,10 @@ function DacImportTask({
       {dacPreview && <DacPreviewPanel preview={dacPreview} />}
 
       {projectImportLoading && (
-        <div className="space-y-2">
-          <Progress
-            value={projectImportProgress}
-            className="h-2"
-            aria-label="Import progress"
-            aria-valuetext={`${projectImportProgress}%`}
-          />
-          <output
-            className="text-muted-foreground block space-y-1"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <span className="block text-sm">Working, {projectImportProgress}%</span>
-            {importStats.currentProject && (
-              <span className="block text-xs italic">
-                Currently importing: {importStats.currentProject}
-              </span>
-            )}
-          </output>
-        </div>
+        <ProjectImportProgress
+          projectImportProgress={projectImportProgress}
+          importStats={importStats}
+        />
       )}
 
       {showDacImportResult && (

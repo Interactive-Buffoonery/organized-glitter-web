@@ -234,23 +234,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    let cumulativeCount = 0;
-    const years = [];
-    for (const row of rows) {
-      const count = Number(row.total) || 0;
-      cumulativeCount += count;
-      years.push({
-        year: Number(row.year),
-        count,
-        cumulativeCount,
-      });
-    }
-
-    return e.json(200, {
-      generatedAt: new Date().toISOString(),
-      total: cumulativeCount,
-      years: years.reverse(),
-    });
+    const { yearlyCompletions } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, yearlyCompletions(rows));
   },
   $apis.requireAuth()
 );
@@ -1183,23 +1168,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    let cumulativeCount = 0;
-    const years = [];
-    for (const row of rows) {
-      const count = Number(row.total) || 0;
-      cumulativeCount += count;
-      years.push({
-        year: Number(row.year),
-        count,
-        cumulativeCount,
-      });
-    }
-
-    return e.json(200, {
-      generatedAt: new Date().toISOString(),
-      total: cumulativeCount,
-      years: years.reverse(),
-    });
+    const { yearlyCompletions } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, yearlyCompletions(rows));
   },
   $apis.requireAuth()
 );

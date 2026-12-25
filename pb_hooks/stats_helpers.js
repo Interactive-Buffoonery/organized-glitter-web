@@ -107,4 +107,31 @@ function topListItems(rows) {
   }));
 }
 
-module.exports = { topListItems, coloringBreakdowns, yearBounds, completionMonths, countsById };
+function yearlyCompletions(rows) {
+  let cumulativeCount = 0;
+  const years = [];
+  for (const row of rows) {
+    const count = Number(row.total) || 0;
+    cumulativeCount += count;
+    years.push({
+      year: Number(row.year),
+      count,
+      cumulativeCount,
+    });
+  }
+
+  return {
+    generatedAt: new Date().toISOString(),
+    total: cumulativeCount,
+    years: years.reverse(),
+  };
+}
+
+module.exports = {
+  yearlyCompletions,
+  topListItems,
+  coloringBreakdowns,
+  yearBounds,
+  completionMonths,
+  countsById,
+};

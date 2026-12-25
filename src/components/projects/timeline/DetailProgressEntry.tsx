@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { textLinkActionClass } from '@/components/ui/variants';
 import { cn } from '@/lib/utils';
+import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 import type { ProgressNote } from '@/types/project';
 import { formatLocalDate, parseNoteDate } from '@/utils/date/timezoneUtils';
 import { extractVisibleNoteText } from '@/utils/progressNoteContent';
@@ -50,6 +51,7 @@ export function DetailProgressEntry({
   const photo = note.imageUrl && (
     <ImageGallery
       imageUrl={note.imageUrl}
+      previewUrl={grid ? photoThumbnailUrl(note.imageUrl) : undefined}
       alt={`Progress photo from ${date}`}
       instagramStyle={grid}
       naturalPreview={!grid}

@@ -72,3 +72,16 @@ it('opens formatted progress text for editing without exposing Markdown syntax',
   await user.click(screen.getByText('Progress note'));
   expect(editor).toHaveFocus();
 });
+
+it('loads the thumbnail in the grid and the original in the feed and the opened photo', async () => {
+  const user = userEvent.setup();
+  const original = '/api/files/progress_notes/photo/flower.jpg';
+  render(<DetailProgressFeed progressNotes={[{ ...photo, imageUrl: original }]} />);
+  const image = () => screen.getByRole('img', { name: 'Progress photo from November 30, 2026' });
+
+  expect(image()).toHaveAttribute('src', original);
+  await user.click(screen.getByRole('button', { name: 'Grid' }));
+  expect(image()).toHaveAttribute('src', `${original}?thumb=480x600f`);
+  await user.click(screen.getByRole('button', { name: /^View larger image/ }));
+  expect(within(screen.getByRole('dialog')).getByRole('img')).toHaveAttribute('src', original);
+});

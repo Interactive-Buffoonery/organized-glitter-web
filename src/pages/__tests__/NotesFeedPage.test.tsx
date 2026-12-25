@@ -201,6 +201,17 @@ describe('NotesFeedPage', () => {
     expect(photo).toHaveFocus();
   });
 
+  it('loads the thumbnail instead of the original in the grid', async () => {
+    const user = userEvent.setup();
+    renderNotesPage();
+    await user.click(screen.getByRole('button', { name: 'Grid' }));
+    const tile = screen.getByRole('button', { name: /Open note.*Midnight Conservatory/ });
+    expect(tile.querySelector('img')).toHaveAttribute(
+      'src',
+      `${sampleItems[1].imageUrl}?thumb=480x600f`
+    );
+  });
+
   it('renders journal thread entries with covers, every-row titles, craft+photo node shapes, and square photo tiles', () => {
     renderNotesPage();
 

@@ -1,5 +1,3 @@
-import { notify } from '@/lib/notifications';
-
 /**
  * Mutation hook for updating user timezone preference
  * @author @serabi
@@ -75,12 +73,6 @@ export const useUpdateTimezoneMutation = () => {
       if (context?.previousUser) {
         queryClient.setQueryData(queryKeys.user.profile(userId), context.previousUser);
       }
-
-      notify({
-        kind: 'error',
-        title: 'Timezone update failed',
-        description: 'Failed to update your timezone. Please try again.',
-      });
     },
     onSettled: (_, __, { userId }) => {
       // Always refetch to ensure consistency

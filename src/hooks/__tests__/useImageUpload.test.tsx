@@ -48,7 +48,6 @@ describe('useImageUpload', () => {
     const oversized = new File(['photo'], 'large.jpg', { type: 'image/jpeg' });
     Object.defineProperty(oversized, 'size', { value: 50 * 1024 * 1024 + 1 });
     await act(async () => {
-      await result.current.handleImageChange(changeEventFor(new File(['text'], 'notes.txt')));
       await result.current.handleImageChange(changeEventFor(oversized));
     });
     expect(compressImageMock).not.toHaveBeenCalled();

@@ -108,7 +108,6 @@ export interface ProjectFormValues extends Omit<
   totalPaid?: string | number;
   totalDiamonds?: string | number; // Allow both string (from form) and number (converted)
   colorCount?: string | number;
-  kitCategory?: 'full' | 'mini';
   // null expresses "clear drill shape" (distinct from undefined = don't touch),
   // so a "Not set" picker option can flow through to the update adapter.
   drillShape?: string | null;

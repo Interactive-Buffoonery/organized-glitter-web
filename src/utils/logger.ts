@@ -237,10 +237,7 @@ const createLogger = (prefix?: string): LoggerMethods => {
         const visited = new WeakSet();
         console.warn(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
       },
-      error: (...args: unknown[]) => {
-        const visited = new WeakSet();
-        console.error(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
-      },
+      error: criticalError,
       debug: (...args: unknown[]) => {
         const visited = new WeakSet();
         console.debug(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
@@ -271,10 +268,7 @@ const createLogger = (prefix?: string): LoggerMethods => {
       log: noOp,
       info: noOp,
       warn: noOp,
-      error: (...args: unknown[]) => {
-        const visited = new WeakSet();
-        console.error(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
-      },
+      error: criticalError,
       debug: noOp,
       secureInfo: noOp,
       group: noOp,

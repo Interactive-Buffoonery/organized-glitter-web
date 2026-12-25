@@ -43,16 +43,7 @@ export const isStandalone = (): boolean => {
 };
 
 export const isMacOSSafari = (): boolean => {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
-    return false;
-  }
-
-  const userAgent = navigator.userAgent;
-  const platform = navigator.platform;
-
-  return (
-    /Safari/.test(userAgent) && /Mac/.test(platform) && !/Chrome|CriOS|FxiOS|EdgiOS/.test(userAgent)
-  );
+  return isSafari() && /Mac/.test(navigator.platform);
 };
 
 export const shouldShowIOSInstallPrompt = (): boolean => {

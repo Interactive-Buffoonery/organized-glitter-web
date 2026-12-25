@@ -22,9 +22,7 @@ export function buildFormDataForUpdate(
     if (key === 'image') return; // Skip image field, handle separately
 
     if (value !== undefined && value !== null && value !== '') {
-      if (typeof value === 'boolean') {
-        formData.append(key, value.toString());
-      } else if (typeof value === 'number') {
+      if (typeof value === 'boolean' || typeof value === 'number') {
         formData.append(key, value.toString());
       } else if (typeof value === 'string') {
         formData.append(key, value);

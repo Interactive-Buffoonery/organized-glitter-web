@@ -833,7 +833,6 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const now = new Date();
     const requestedYear = Number(e.request.url.query().get('year'));
     const requestedMonth = Number(e.request.url.query().get('month'));
     const year =

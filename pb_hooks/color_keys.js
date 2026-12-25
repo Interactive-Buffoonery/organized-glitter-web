@@ -246,7 +246,6 @@ module.exports = {
   validateKey,
   prepareKeyCreate,
   rateLimit,
-  validateResolution,
   resolveRequest,
   notify,
 };

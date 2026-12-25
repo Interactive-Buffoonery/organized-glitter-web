@@ -417,17 +417,12 @@ routerAdd(
         return;
       }
       if (recordOwner !== owner) return;
-      const getOwnedLabel = (collection, id, titleField) => {
+      const getOwnedLabel = (collection, id) => {
         if (!id) return null;
         try {
           const related = txApp.findRecordById(collection, id);
           if (related.getString('user') !== owner) return null;
-          const label = { id, [titleField]: related.getString(titleField) };
-          if (collection === 'tags' || collection === 'coloring_tags') {
-            label.slug = related.getString('slug');
-            label.color = related.getString('color');
-          }
-          return label;
+          return { id, name: related.getString('name') };
         } catch (_err) {
           return null;
         }
@@ -453,8 +448,8 @@ routerAdd(
         const item = typeof raw === 'string' ? JSON.parse(raw) : JSON.parse(JSON.stringify(raw));
         const expand = {};
         if (body.collection === 'projects') {
-          const company = getOwnedLabel('companies', item.company, 'name');
-          const artist = getOwnedLabel('artists', item.artist, 'name');
+          const company = getOwnedLabel('companies', item.company);
+          const artist = getOwnedLabel('artists', item.artist);
           if (company) expand.company = company;
           if (artist) expand.artist = artist;
           const tags = txApp.findRecordsByFilter(
@@ -476,8 +471,8 @@ routerAdd(
             })
             .filter(Boolean);
         } else if (body.collection === 'coloring_books') {
-          const publisher = getOwnedLabel('book_publishers', item.publisher, 'name');
-          const illustrator = getOwnedLabel('book_illustrators', item.illustrator, 'name');
+          const publisher = getOwnedLabel('book_publishers', item.publisher);
+          const illustrator = getOwnedLabel('book_illustrators', item.illustrator);
           if (publisher) expand.publisher = publisher;
           if (illustrator) expand.illustrator = illustrator;
           const tags = txApp.findRecordsByFilter(
@@ -504,7 +499,7 @@ routerAdd(
             expand.book = { id: book.getString('id'), title: book.getString('title'), user: owner };
           const mediumIds = Array.isArray(item.mediums) ? item.mediums : [];
           expand.mediums = mediumIds
-            .map(id => getOwnedLabel('coloring_mediums', id, 'name'))
+            .map(id => getOwnedLabel('coloring_mediums', id))
             .filter(Boolean);
         }
         item.expand = expand;

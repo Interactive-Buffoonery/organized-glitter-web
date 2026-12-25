@@ -266,7 +266,6 @@ onBootstrap(e => {
 
       if ($app.isDev()) {
         $app.logger().info('Database indexes created successfully!');
-        $app.logger().info('Query performance should now be significantly improved.');
       }
     }
   } catch (error) {

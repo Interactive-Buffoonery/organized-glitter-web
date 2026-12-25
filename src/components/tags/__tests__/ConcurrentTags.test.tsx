@@ -46,6 +46,31 @@ it('restores only the failed removal when another tag was removed meanwhile', as
   expect(screen.queryByText('Owl')).toBeNull();
 });
 
+it('keeps a cancelled tag removal in the local selection', async () => {
+  signInForTest('owner');
+  const tag = {
+    id: 'fox',
+    name: 'Fox',
+    slug: 'fox',
+    color: '#123456',
+    userId: 'owner',
+    createdAt: '',
+    updatedAt: '',
+  };
+  // Cancel PocketBase's delete after it has confirmed ownership and found the link.
+  vi.spyOn(pb, 'send').mockImplementation(async (path, options) => {
+    if (options?.method === 'DELETE') throw new DOMException('Cancelled', 'AbortError');
+    if (path.endsWith('/records'))
+      return { items: [{ id: 'link' }], totalItems: 1, totalPages: 1, page: 1, perPage: 1 };
+    return { user: 'owner' };
+  });
+  const user = userEvent.setup();
+  renderWithProviders(<InlineTagManager initialTags={[tag]} projectId="kit" />);
+  await user.click(screen.getByRole('button', { name: 'Remove Fox tag' }));
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: /Add tag/ })).toBeEnabled());
+  expect(screen.queryByText('Fox')).toBeNull();
+});
+
 it('preserves a concurrent diamond tag rename when saving only the color', async () => {
   signInForTest('owner');
   const auth = { user: { id: 'owner' } } as ComponentProps<typeof AuthContext.Provider>['value'];

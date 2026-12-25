@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { Plus, Hash } from 'lucide-react';
 import { TagBadge } from './TagBadge';
+import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import { TagService } from '@/services/pocketbase/tags.service';
 import { Tag } from '@/types/tag';
 import { createTagOrReuseMatch, findTagByName } from '@/utils/tagNames';
@@ -22,6 +23,14 @@ import { logger } from '@/utils/logger';
 import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
+
+function isCancelledTagChange(error: unknown) {
+  return (
+    ErrorHandler.isCancelledError(error) ||
+    (error instanceof DOMException && error.name === 'AbortError') ||
+    (error instanceof Error && error.message.includes('cancelled'))
+  );
+}
 
 interface InlineTagManagerProps {
   projectId?: string | null | undefined;
@@ -147,29 +156,10 @@ export function InlineTagManager({
       try {
         const response = await TagService.addTagToProject(projectId, tag.id);
 
-        if (response.status === 'error') {
-          // Revert optimistic update if service call failed
-          undoAdd();
-          notify({
-            kind: 'error',
-            title: 'Add tag failed',
-            description: 'Failed to add tag to project. Please try again.',
-          });
-        } else {
-          invalidateStatsQueries(queryClient, 'diamond');
-          // Success - no need for toast, operation was successful
-          // Tag synchronization on save provides additional safety
-        }
+        if (response.status === 'error') throw response.error;
+        invalidateStatsQueries(queryClient, 'diamond');
       } catch (error) {
-        // Handle unexpected errors (network issues, service exceptions, etc.)
-        logger.error('Error adding tag to project:', { error });
-
-        // Check if this is an auto-cancellation error
-        const errorMessage = error instanceof Error ? error.message : '';
-        const isCancelledError =
-          errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
-
-        if (isCancelledError) {
+        if (isCancelledTagChange(error)) {
           notify({
             kind: 'info',
             title: 'Tag will be saved with project',
@@ -177,12 +167,12 @@ export function InlineTagManager({
               'The tag operation was cancelled due to rapid changes, but it will be properly saved when you save the project.',
           });
         } else {
+          logger.error('Error adding tag to project:', { error });
           undoAdd();
           notify({
             kind: 'error',
             title: 'Failed to add tag',
-            description:
-              'The tag is visible but may not be saved. It will be synchronized when you save the project.',
+            description: 'The tag was not added. Please try again.',
           });
         }
       }
@@ -280,43 +270,23 @@ export function InlineTagManager({
       try {
         const response = await TagService.removeTagFromProject(projectId, tagToRemove.id);
 
-        if (response.status === 'error') {
-          // Revert optimistic update if service call failed
-          undoRemoval();
-          notify({
-            kind: 'error',
-            title: 'Remove tag failed',
-            description: 'Failed to remove tag from project. Please try again.',
-          });
-        } else {
-          invalidateStatsQueries(queryClient, 'diamond');
-          // Success - no need for toast, operation was successful
-          // Tag synchronization on save provides additional safety
-        }
+        if (response.status === 'error') throw response.error;
+        invalidateStatsQueries(queryClient, 'diamond');
       } catch (error) {
-        logger.error('Error removing tag from project:', { error });
-        // Revert optimistic update if service call threw an exception
-        undoRemoval();
-
-        // Check if this is an auto-cancellation error
-        const errorMessage = error instanceof Error ? error.message : '';
-        const isCancelledError =
-          errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
-
-        if (isCancelledError) {
+        if (isCancelledTagChange(error)) {
           notify({
             kind: 'info',
             title: 'Tag removal will be saved with project',
             description:
               'The tag removal was cancelled due to rapid changes, but will be properly saved when you save the project.',
           });
-          // Don't revert the UI since the change will be saved with the project
         } else {
+          logger.error('Error removing tag from project:', { error });
+          undoRemoval();
           notify({
             kind: 'error',
             title: 'Failed to remove tag',
-            description:
-              'The tag appears removed but may not be saved. It will be synchronized when you save the project.',
+            description: 'The tag was not removed. Please try again.',
           });
         }
       }

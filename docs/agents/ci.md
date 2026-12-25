@@ -228,13 +228,15 @@ On 2026-10-03, the available brace-expansion, fast-uri, serialize-javascript, an
 DOMPurify fixes were applied. The production audit then reported no advisories.
 The full audit retained two high entries with no published upstream fix:
 
-- `http-cache-semantics@4.2.0` is protected by the committed patch. The blog
-  cache-policy tests verify max-stale revalidation, private/cookie responses,
-  Vary handling, and stale-if-error behavior. Keep the patch until an upstream
-  release passes those regressions. The audit checks the version, not the patch.
+- `http-cache-semantics@4.2.0` was patched locally. The later Astro update moved
+  it to 4.3.0, which fixes the reported issue, and removed the patch. Astro uses
+  this package only to cache optimized remote images during a build, a feature
+  the blog does not use. Version 4.3.0 can still cache an image whose `Vary`
+  header lists `*` with other values. Review this before enabling Astro remote
+  images.
 - `braces@3.0.3` is used by the development-only ts-prune tool. No deployed
   request path supplies its glob patterns. The nested-pattern denial of service
   remains a tooling follow-up until a patched version is published.
 
-These entries remain visible in the audit report. This does not certify provider
+Open entries remain visible in the audit report. This does not certify provider
 settings or production behavior.

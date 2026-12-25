@@ -23,5 +23,3 @@ allowBuilds:
 
 minimumReleaseAge: 4320
 trustPolicy: no-downgrade
-patchedDependencies:
-  http-cache-semantics@4.2.0: patches/http-cache-semantics@4.2.0.patch

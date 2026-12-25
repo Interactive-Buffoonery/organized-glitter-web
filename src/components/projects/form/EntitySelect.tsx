@@ -19,7 +19,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Plus, Loader2 } from 'lucide-react';
-import { logger } from '@/utils/logger';
 import FormField from './FormField';
 
 interface EntitySelectExtraField {
@@ -92,19 +91,6 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
 
   const isDisabled = useMemo(() => disabled || mutation.isPending, [disabled, mutation.isPending]);
 
-  const normalizedOptions = useMemo(() => {
-    if (!Array.isArray(options)) {
-      logger.warn(`${entityLabel}Select received invalid options list:`, { options });
-      return [];
-    }
-    return [...options, ...createdOptions].reduce<string[]>((normalized, option) => {
-      if (option && typeof option === 'string') {
-        normalized.push(option.toLowerCase().trim());
-      }
-      return normalized;
-    }, []);
-  }, [options, createdOptions, entityLabel]);
-
   const deduplicatedOptions = useMemo(() => {
     if (!Array.isArray(options)) return [];
     const seen = new Set<string>();
@@ -136,7 +122,8 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
       const name = newName.trim();
       if (!name) return;
 
-      if (normalizedOptions.includes(name.toLowerCase())) return;
+      if (deduplicatedOptions.some(option => option.toLowerCase().trim() === name.toLowerCase()))
+        return;
 
       const payload = buildCreatePayload(name, extras);
       if (createDraft) {
@@ -162,7 +149,7 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
       createDraft,
       newName,
       extras,
-      normalizedOptions,
+      deduplicatedOptions,
       onChange,
       buildCreatePayload,
       resetForm,

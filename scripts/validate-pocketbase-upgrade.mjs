@@ -388,6 +388,18 @@ const readCollectionIndexes = dataDir => {
   }
 };
 
+function migrateUp(binary, dataDir, migrationDir, logsDir) {
+  const result = spawnSync(
+    binary,
+    ['migrate', 'up', '--dir', path.join(dataDir, 'pb_data'), '--migrationsDir', migrationDir],
+    { cwd: dataDir, encoding: 'utf8' }
+  );
+  const logPath = path.join(logsDir, 'migrate-up.log');
+  writeFileSync(logPath, `${result.stdout || ''}\n${result.stderr || ''}`);
+  if (result.error) throw result.error;
+  return { status: result.status, logPath };
+}
+
 // Rebuilds production at `$inventoryThroughMigration` (inventoried collections
 // with exactly their inventoried indexes), runs every newer base migration with
 // `migrate up`, and returns, per collection, the indexes whose metadata and
@@ -441,15 +453,8 @@ export async function replayIndexEvidence({ schema, inventory, migrations, binar
         })),
       logPrefix: path.join(workDir, 'boundary-import'),
     });
-    const result = spawnSync(
-      replayBinary,
-      ['migrate', 'up', '--dir', path.join(dataDir, 'pb_data'), '--migrationsDir', migrationDir],
-      { cwd: dataDir, encoding: 'utf8' }
-    );
-    const logPath = path.join(workDir, 'migrate-up.log');
-    writeFileSync(logPath, `${result.stdout || ''}\n${result.stderr || ''}`);
-    if (result.error) throw result.error;
-    if (result.status !== 0) {
+    const { status, logPath } = migrateUp(replayBinary, dataDir, migrationDir, workDir);
+    if (status !== 0) {
       throw new Error(
         `Replaying base migrations after ${inventoryThrough} on the inventoried schema failed, so unreleased indexes cannot be proven. See ${logPath}, or refresh ${indexInventoryPath} from production.`
       );
@@ -510,15 +515,8 @@ export async function applyDeployedMigrations({ schema, migrations, binary, work
     for (const migration of migrations) {
       writeFileSync(path.join(migrationDir, migration.name), migration.source);
     }
-    const result = spawnSync(
-      deployedBinary,
-      ['migrate', 'up', '--dir', path.join(dataDir, 'pb_data'), '--migrationsDir', migrationDir],
-      { cwd: dataDir, encoding: 'utf8' }
-    );
-    const logPath = path.join(workDir, 'migrate-up.log');
-    writeFileSync(logPath, `${result.stdout || ''}\n${result.stderr || ''}`);
-    if (result.error) throw result.error;
-    if (result.status !== 0) {
+    const { status, logPath } = migrateUp(deployedBinary, dataDir, migrationDir, workDir);
+    if (status !== 0) {
       throw new Error(
         `Applying the already deployed migrations to the base schema failed. See ${logPath}.`
       );
@@ -566,20 +564,9 @@ export async function upgradeDataDir({
 
   // Run the current binary from its own path. macOS can kill an executable whose
   // file was overwritten after it ran, leaving a null status and an empty log.
-  const migrationResult = spawnSync(
-    currentBinary,
-    ['migrate', 'up', '--dir', path.join(dataDir, 'pb_data'), '--migrationsDir', migrationDir],
-    { cwd: dataDir, encoding: 'utf8' }
-  );
-  writeFileSync(
-    path.join(logsDir, 'migrate-up.log'),
-    `${migrationResult.stdout || ''}\n${migrationResult.stderr || ''}`
-  );
-  if (migrationResult.error) throw migrationResult.error;
-  if (migrationResult.status !== 0) {
-    throw new Error(
-      `PocketBase migration upgrade failed with status ${migrationResult.status}. See ${path.join(logsDir, 'migrate-up.log')}.`
-    );
+  const { status, logPath } = migrateUp(currentBinary, dataDir, migrationDir, logsDir);
+  if (status !== 0) {
+    throw new Error(`PocketBase migration upgrade failed with status ${status}. See ${logPath}.`);
   }
 }
 

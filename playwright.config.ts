@@ -16,6 +16,7 @@
  * local runs keep their isolated backend and credentials.
  */
 
+import { storageStatePath } from './e2e/hosted/storage-state';
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -25,9 +26,7 @@ import { homedir } from 'node:os';
 import { checkApp, devBackend, testBackend } from './scripts/e2e-targets.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-const STORAGE_STATE = process.env.E2E_STORAGE_STATE
-  ? path.resolve(rootDir, process.env.E2E_STORAGE_STATE)
-  : path.join(rootDir, 'e2e', '.auth', 'user.json');
+const STORAGE_STATE = storageStatePath();
 const hosted = process.env.SPACEFAST_QA_RUN === '1';
 const appUrl = checkApp(process.env.E2E_APP_URL || 'http://localhost:3000', hosted);
 const backend = testBackend(process.env.VITE_POCKETBASE_URL, !!process.env.E2E_QA_SUITE);
@@ -61,7 +60,7 @@ export default defineConfig({
 
   forbidOnly: !!process.env.CI,
 
-  retries: process.env.CI ? 1 : 1,
+  retries: 1,
 
   // Serialize locally so the login fixture can reuse the dev server cleanly.
   // CI would parallelize once we have isolated test backends.

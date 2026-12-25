@@ -85,20 +85,15 @@ try {
 
   scenario('canonical', () => {}, expected);
 
+  const productionNoteRules = Object.fromEntries(RULE_FIELDS.map(f => [f, PRODUCTION_NOTE_RULE]));
   scenario(
     'custom',
     dataDir => {
-      setRules(
-        dataDir,
-        'coloring_page_progress_notes',
-        Object.fromEntries(RULE_FIELDS.map(f => [f, PRODUCTION_NOTE_RULE]))
-      );
+      setRules(dataDir, 'coloring_page_progress_notes', productionNoteRules);
       setRules(dataDir, 'randomizer_spins', { updateRule: CUSTOM_RULE });
     },
     {
-      coloring_page_progress_notes: Object.fromEntries(
-        RULE_FIELDS.map(f => [f, PRODUCTION_NOTE_RULE])
-      ),
+      coloring_page_progress_notes: productionNoteRules,
       randomizer_spins: { ...expected.randomizer_spins, updateRule: CUSTOM_RULE },
     }
   );

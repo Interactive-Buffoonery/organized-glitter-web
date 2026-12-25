@@ -738,7 +738,6 @@ try {
   assert.deepEqual(afterDeletion.refMap, surviving);
   expectStatus(await getRecord('coloring_page_color_keys', manyCreated.refMap[deletedRef]), 404);
   // Restoring an export into its source account or a second export must not duplicate saved keys.
-  const before = (await list('coloring_page_color_keys', `page = "${legacyPageId}"`)).length;
   const sourceRows = await list('coloring_page_color_keys', `page = "${legacyPageId}"`);
   const sourceExport = sourceRows.map(row => ({
     ...keyMetadata,
@@ -759,7 +758,10 @@ try {
     ).outcome,
     'skipped'
   );
-  assert.equal((await list('coloring_page_color_keys', `page = "${legacyPageId}"`)).length, before);
+  assert.equal(
+    (await list('coloring_page_color_keys', `page = "${legacyPageId}"`)).length,
+    sourceRows.length
+  );
   expectStatus(await restoreLegacyKeys(legacyPageId, pageKeys, { headers: outsider.headers }), 403);
   expectStatus(await restoreLegacyKeys('missing00000000', pageKeys), 404);
   const emptyPage = await created(

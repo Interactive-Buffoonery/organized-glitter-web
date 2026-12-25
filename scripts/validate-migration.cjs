@@ -238,19 +238,7 @@ function extractDownBodies(source) {
 }
 
 function findPatternMatches(pattern, source) {
-  pattern.lastIndex = 0;
-  const matches = [];
-  let match = pattern.exec(source);
-
-  while (match) {
-    matches.push({
-      index: match.index,
-      text: match[0],
-    });
-    match = pattern.exec(source);
-  }
-
-  return matches;
+  return [...source.matchAll(pattern)];
 }
 
 function hasRollbackRefusalBefore(source, index) {

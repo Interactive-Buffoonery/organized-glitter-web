@@ -356,8 +356,6 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
             // like `react-markdown` getting bucketed with `react`.
             const inPkg = (name: string) =>
               id.includes(`/node_modules/${name}/`) || id.includes(`\\node_modules\\${name}\\`);
-            const inScope = (scope: string) =>
-              id.includes(`/node_modules/${scope}/`) || id.includes(`\\node_modules\\${scope}\\`);
 
             // React + Radix + TanStack Query share a tight dependency graph
             // (Radix uses React internals, Query uses React, several packages
@@ -374,18 +372,18 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
               inPkg('react-router') ||
               inPkg('react-router-dom') ||
               inPkg('@remix-run/router') ||
-              inScope('@radix-ui') ||
-              inScope('@tanstack')
+              inPkg('@radix-ui') ||
+              inPkg('@tanstack')
             ) {
               return 'react-vendor';
             }
             if (inPkg('pocketbase')) {
               return 'pocketbase-vendor';
             }
-            if (inPkg('posthog-js') || inScope('@posthog')) {
+            if (inPkg('posthog-js') || inPkg('@posthog')) {
               return 'analytics-vendor';
             }
-            if (inPkg('react-hook-form') || inScope('@hookform') || inPkg('zod')) {
+            if (inPkg('react-hook-form') || inPkg('@hookform') || inPkg('zod')) {
               return 'form-vendor';
             }
             if (

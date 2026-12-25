@@ -63,11 +63,8 @@ try {
   });
   copyFileSync(cached, binary);
   chmodSync(binary, 0o755);
-  copyFileSync(
-    path.join(root, 'pb_hooks', 'archive_restore_v3.pb.js'),
-    path.join(hooksDir, 'archive_restore_v3.pb.js')
-  );
   for (const name of [
+    'archive_restore_v3.pb.js',
     'archive_restore.pb.js',
     'color_keys.pb.js',
     'color_keys.js',

@@ -65,20 +65,7 @@ export default defineConfig({
       },
     },
 
-    exclude: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/.tmp/**',
-      '**/coverage/**',
-      '**/playwright-report/**',
-      '**/test-results/**',
-      '**/.worktrees/**',
-      '**/cypress/**',
-      '**/.{idea,git,cache,output,temp}/**',
-      '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build}.config.*',
-      'e2e/**',
-      'blog/test/**',
-    ],
+    exclude: generatedTestArtifacts,
     projects: [
       {
         extends: true,

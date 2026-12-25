@@ -1729,8 +1729,9 @@ describe('color key archives', () => {
       outcome: 'created',
       refMap: { 'coloring-color-key:key000000000001': 'restored-key' },
     });
+    const createColoringBook = vi.fn().mockResolvedValue({ id: 'new-book' });
     const adapter = makeImportAdapter({
-      createColoringBook: vi.fn().mockResolvedValue({ id: 'new-book' }),
+      createColoringBook,
       listColoringPages: vi
         .fn()
         .mockResolvedValue([makeColoringPage({ id: 'new-page', bookId: 'new-book' })]),
@@ -1803,11 +1804,11 @@ describe('color key archives', () => {
     delete parsed.coloringBooks[0].pages[0].colorKeys;
     parsed.schemaVersion = 2;
     restore.mockClear();
-    vi.mocked(adapter.createColoringBook).mockClear();
+    createColoringBook.mockClear();
     const oldResult = await importArchiveBundle(bundle, adapter);
     expect(oldResult.errors).toEqual([]);
     expect(oldResult.createdColoringBookCount).toBe(1);
-    expect(adapter.createColoringBook).toHaveBeenCalledOnce();
+    expect(createColoringBook).toHaveBeenCalledOnce();
     expect(oldResult.refMap[parsed.coloringBooks[0].pages[0].ref]).toBe('new-page');
     expect(restore).not.toHaveBeenCalled();
   });

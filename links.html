@@ -47,41 +47,7 @@
 
     <!-- Apply the saved theme before first paint; unset/invalid preference follows System.
          Must run before loading.css so the .dark variants apply immediately. -->
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('theme');
-          // next-themes uses data-theme; this bridge class supports Tailwind dark variants.
-          // Mirror resolveThemePreference: legacy Catppuccin maps to light/dark; anything
-          // else unrecognized (or empty) follows System like DEFAULT_THEME.
-          var isLegacyDark =
-            stored === 'catppuccin-frappe' ||
-            stored === 'catppuccin-macchiato' ||
-            stored === 'catppuccin-mocha';
-          if (stored === 'catppuccin-latte') {
-            localStorage.setItem('theme', 'light');
-            stored = 'light';
-          } else if (isLegacyDark) {
-            localStorage.setItem('theme', 'dark');
-            stored = 'dark';
-          } else if (stored && stored !== 'light' && stored !== 'dark' && stored !== 'system') {
-            // Unknown non-empty values must become `system` before next-themes
-            // hydrates. Leaving `not-a-theme` in storage makes resolvedTheme
-            // neither light nor dark, and ThemeClassSync would drop `.dark`.
-            localStorage.setItem('theme', 'system');
-            stored = 'system';
-          }
-          var followsSystem = stored !== 'light' && stored !== 'dark';
-          var isDark =
-            stored === 'dark' ||
-            (followsSystem && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', isDark);
-          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-        } catch (e) {
-          // localStorage unavailable (e.g. Safari private mode) — do nothing
-        }
-      })();
-    </script>
+    <!-- og-theme -->
     <link rel="stylesheet" href="/css/loading.css?v=10" />
     <link rel="stylesheet" href="/css/error.css?v=8" />
     <link rel="stylesheet" href="/css/safe-area.css?v=8" />
@@ -128,39 +94,7 @@
       </div>
     </div>
 
-    <!-- Error State — sibling of #root so React's createRoot() does not remove it.
-         Static HTML/CSS only: must work when React never mounts. No stack dumps. -->
-    <div id="app-error" role="alert" aria-live="assertive" aria-hidden="true">
-      <div class="error-card">
-        <span class="error-tape error-tape--peach" aria-hidden="true"></span>
-        <span class="error-tape error-tape--lav" aria-hidden="true"></span>
-
-        <div class="error-icon" aria-hidden="true">!</div>
-
-        <h2 tabindex="-1">Something went wrong</h2>
-
-        <p class="error-body">
-          Organized Glitter couldn’t finish loading. This usually clears with a refresh. Don’t
-          worry! Your projects and coloring books are safe.
-        </p>
-
-        <button type="button" id="retry-button">Try again</button>
-
-        <p class="contact-support-text">
-          Still stuck?
-          <a href="mailto:contact@example.invalid?subject=App%20won%27t%20load">Email support</a>
-        </p>
-      </div>
-    </div>
-
-    <script>
-      window.addEventListener('error', function (e) {
-        if (e.message && e.message.includes('ResizeObserver')) {
-          e.stopImmediatePropagation();
-          e.preventDefault();
-        }
-      });
-    </script>
+    <!-- og-startup-error -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -7,7 +7,7 @@ import {
 import { useColoringBook } from '@/hooks/queries/coloring/useColoringBook';
 import { useColoringMediums } from '@/hooks/queries/coloring/useColoringMediums';
 import { useColoringPage } from '@/hooks/queries/coloring/useColoringPage';
-import { useColoringPages } from '@/hooks/queries/coloring/useColoringPages';
+import { useColoringBookPages } from '@/hooks/queries/coloring/useColoringBookPages';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import type { ColoringMediumRecord } from '@/types/coloringMedium';
@@ -56,16 +56,14 @@ export function useColoringPageDetailData({
   const userTimezone = useUserTimezone();
   const bookQuery = useColoringBook(bookId);
   const pageQuery = useColoringPage(pageId);
-  const pagesQuery = useColoringPages(
-    bookId ? { bookId, sort: 'page_number', perPage: 500 } : undefined
-  );
+  const pagesQuery = useColoringBookPages(bookId);
   const mediumsQuery = useColoringMediums(userId);
 
   const loadedPage = pageQuery.data ?? undefined;
   const book = bookQuery.data;
   const isPageBookMismatch = Boolean(loadedPage && book && loadedPage.bookId !== book.id);
   const page = isPageBookMismatch ? undefined : loadedPage;
-  const allPages = pagesQuery.data?.items ?? [];
+  const allPages = pagesQuery.data ?? [];
   const currentIndex = page ? allPages.findIndex(item => item.id === page.id) : -1;
 
   const pagePhotoUrls = useMemo(() => (page ? ColoringService.getPagePhotoUrls(page) : []), [page]);

@@ -771,6 +771,68 @@ describe('archive import', () => {
     expect(adapter.appendColoringPagePhotos).toHaveBeenCalledWith('new-page', [expect.any(File)]);
   });
 
+  it('retains tags across multiple matches to the same surviving book', async () => {
+    const data = colorReferenceExportData(makeColoringPage(), []);
+    data.coloringBooks = ['A', 'B'].map(name => ({
+      ...data.coloringBooks[0],
+      id: name,
+      title: 'Forest',
+      tags: [
+        { id: name, userId: 'user-1', name, slug: name, color: '', createdAt: '', updatedAt: '' },
+      ],
+    }));
+    data.coloringPagesByBookId = {};
+    const { blob, manifest } = await createArchiveZipFromData(data);
+    const zip = await JSZip.loadAsync(blob);
+    const adapter = makeImportAdapter({
+      listExistingColoringBooks: vi
+        .fn()
+        .mockResolvedValue([{ id: 'saved', title: 'Forest', tags: ['B'] }]),
+    });
+    const result = await importArchiveBundle({ zip, manifest, warnings: [] }, adapter);
+    expect(result.matchedExistingRecordCount).toBe(2);
+    expect(vi.mocked(adapter.addColoringBookTags).mock.calls[1]).toStrictEqual([
+      'saved',
+      ['B', 'A'],
+    ]);
+  });
+
+  it.each(['project', 'book'])('keeps literal pipes inside %s match fields', async kind => {
+    const title = 'A|https://x.com/';
+    const manifest = validManifest(
+      kind === 'project'
+        ? {
+            diamondProjects: [archiveDiamondProject({ title, ref: 'source' })],
+          }
+        : {
+            coloringBooks: [
+              {
+                ref: 'source',
+                oldId: 'book',
+                title,
+                isMystery: false,
+                status: 'in_stash',
+                totalPages: 1,
+                tags: [],
+                pages: [],
+              },
+            ],
+          }
+    );
+    const adapter = makeImportAdapter({
+      listExistingProjects: vi
+        .fn()
+        .mockResolvedValue([{ id: 'existing', title: 'A', sourceUrl: 'https://x.com/|' }]),
+      listExistingColoringBooks: vi
+        .fn()
+        .mockResolvedValue([{ id: 'existing', title: 'A', publisher: 'https://x.com/|' }]),
+      createDiamondProject: vi.fn().mockResolvedValue({ id: 'new' }),
+      createColoringBook: vi.fn().mockResolvedValue({ id: 'new', title }),
+    });
+    const result = await importArchiveBundle({ zip: new JSZip(), manifest, warnings: [] }, adapter);
+    expect(result.refMap.source).toBe('new');
+  });
+
   it('does not remap a missing confirmed recovery target to a natural match', async () => {
     const manifest = validManifest({
       diamondProjects: [

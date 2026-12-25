@@ -65,14 +65,6 @@ routerAdd(
       'coloring-color-key',
       'asset',
     ];
-    const roles = [
-      'project-cover',
-      'project-progress-note',
-      'coloring-book-cover',
-      'coloring-page-photo',
-      'coloring-page-progress-note',
-      'coloring-swatch-photo',
-    ];
     const roleFields = {
       'project-cover': ['projects', 'image'],
       'project-progress-note': ['progress_notes', 'image'],
@@ -81,6 +73,7 @@ routerAdd(
       'coloring-page-progress-note': ['coloring_page_progress_notes', 'image'],
       'coloring-swatch-photo': ['coloring_page_color_references', 'photos'],
     };
+    const roles = Object.keys(roleFields);
     const isId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9:._-]{0,254}$/.test(value);
     const isDigest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
     const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);

@@ -2,6 +2,9 @@
   if (window.__OG_RESOURCE_RECOVERY__) return;
 
   const recoveryWindowMs = 25000;
+  const startupWindowMs = 60000;
+  const startupConcurrency = 4;
+  const settleMs = 3000;
   const requestTimeoutMs = 8000;
   const maxAttempts = 3;
   const reloadBudgetKey = 'og-resource-reloads-v1';
@@ -72,12 +75,17 @@
     return true;
   };
 
-  const requestResource = async (url, attempt, deadline) => {
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      Math.min(requestTimeoutMs, Math.max(0, deadline - Date.now()))
-    );
+  const requestResource = async (url, attempt, deadline, controller = new AbortController()) => {
+    let timeout;
+    // Restarted by every chunk, so only a stalled request is abandoned.
+    const watchForStall = () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(
+        () => controller.abort(),
+        Math.min(requestTimeoutMs, Math.max(0, deadline - Date.now()))
+      );
+    };
+    watchForStall();
     try {
       const response = await fetch(url, {
         credentials: 'same-origin',
@@ -90,6 +98,7 @@
         throw {
           retryable: response.status === 429 || response.status === 408 || response.status >= 500,
           delay: retryAfterMs(response.headers.get('Retry-After')),
+          refused: true,
         };
       }
       const mime = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
@@ -102,7 +111,8 @@
       }
       // Consume the complete body so a dropped stream is retried and a healthy
       // immutable resource can warm the HTTP cache without executing ESM.
-      await response.arrayBuffer();
+      const reader = response.body?.getReader();
+      while (reader && !(await reader.read()).done) watchForStall();
     } catch (error) {
       if (typeof error?.retryable === 'boolean') throw error;
       throw { retryable: true, delay: 0 };
@@ -111,8 +121,8 @@
     }
   };
 
-  const warmResource = async (url, deadline, startupRecovery) => {
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+  const warmResource = async (url, deadline, startupRecovery, firstAttempt = 0) => {
+    for (let attempt = firstAttempt; attempt < maxAttempts; attempt += 1) {
       if (startupRecovery && isReady()) throw cancelled;
       if (Date.now() >= deadline) throw { retryable: false };
       try {
@@ -126,6 +136,56 @@
         if (Date.now() + delay >= deadline) throw error;
         await new Promise(resolve => setTimeout(resolve, delay));
       }
+    }
+  };
+
+  // Fetch a few files at a time until one is refused or dropped. Everything left
+  // then waits out the backoff and loads one at a time, so parallel requests
+  // cannot keep a rate limiter tripped.
+  const warmStartup = async (resources, deadline) => {
+    const pending = [...resources];
+    const failed = [];
+    const inFlight = new Set();
+    let stopped = false;
+    let resumeAt = 0;
+    const worker = async () => {
+      while (pending.length && !failed.length && !stopped) {
+        if (isReady()) throw cancelled;
+        const url = pending.shift();
+        const controller = new AbortController();
+        inFlight.add(controller);
+        try {
+          await requestResource(url, 0, deadline, controller);
+        } catch (error) {
+          if (!error.retryable) throw error;
+          failed.push({ url, firstAttempt: error.refused ? 0 : 1 });
+          const delay = Math.max(1000, error.delay) + Math.floor(Math.random() * 250);
+          resumeAt = Math.max(resumeAt, Date.now() + delay);
+        } finally {
+          inFlight.delete(controller);
+        }
+      }
+    };
+    try {
+      await Promise.all(Array.from({ length: startupConcurrency }, worker));
+    } catch (error) {
+      stopped = true;
+      for (const controller of inFlight) controller.abort();
+      throw error;
+    }
+    if (!failed.length) return;
+    // Never shorten a server Retry-After to fit the local recovery budget.
+    if (resumeAt >= deadline) throw { retryable: false };
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, resumeAt - Date.now())));
+    // A refusal caused by our own parallel requests does not use up an attempt.
+    for (const { url, firstAttempt } of failed) {
+      await warmResource(url, deadline, true, firstAttempt);
+    }
+    for (const url of pending) await warmResource(url, deadline, true);
+    // The app requests its own page files as soon as it runs. Let a rate limiter
+    // recover first, or those requests are refused and use up the reloads.
+    if (failed.some(({ firstAttempt }) => firstAttempt === 0)) {
+      await new Promise(resolve => setTimeout(resolve, settleMs));
     }
   };
 
@@ -204,9 +264,8 @@
           }
         }
         state = 'loading';
-        const deadline = Date.now() + recoveryWindowMs;
-        // Serial requests avoid reproducing a burst of modulepreload traffic.
-        for (const url of resources) await warmResource(url, deadline, true);
+        const deadline = Date.now() + startupWindowMs;
+        await warmStartup(resources, deadline);
         if (isReady()) return;
         for (const url of resources.filter(url => url.endsWith('.css'))) {
           try {
@@ -224,6 +283,7 @@
         script.setAttribute('data-og-bootstrap', '');
         script.addEventListener('error', () => void recoverGraph(resources), { once: true });
         state = 'started';
+        window.dispatchEvent(new CustomEvent('og:resources-loaded'));
         document.head.appendChild(script);
       } catch (error) {
         if (error !== cancelled) fail();

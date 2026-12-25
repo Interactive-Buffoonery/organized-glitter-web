@@ -381,8 +381,10 @@ window.addEventListener('app-loaded', function () {
 });
 
 // Also cover failures that occurred before this script installed its listeners.
-setTimeout(() => {
+const checkStartup = () => {
   if (hasError) return;
+  // The resource loader has its own deadline and reports success or failure.
+  if (window.__OG_RESOURCE_RECOVERY__?.state === 'loading' && !isRootReady()) return;
 
   // `#root` having children is not proof the app is usable: lazy-route
   // Suspense fallbacks (PageLoading spinners) also live under `#root`.
@@ -397,7 +399,14 @@ setTimeout(() => {
   }
 
   showError('startup_timeout');
-}, 30000);
+};
+let startupTimeout = setTimeout(checkStartup, 30000);
+
+// The app gets its full time to start once a slow download finishes.
+window.addEventListener('og:resources-loaded', () => {
+  clearTimeout(startupTimeout);
+  startupTimeout = setTimeout(checkStartup, 30000);
+});
 
 // Vite production HTML can execute /assets/main-*.js before this file. React
 // may have set data-app-ready and fired app-loaded with no listener yet.

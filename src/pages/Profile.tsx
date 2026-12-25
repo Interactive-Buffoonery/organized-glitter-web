@@ -62,16 +62,14 @@ const Profile = () => {
 
   const [haptics, setHaptics] = useState(hapticsEnabled);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const email = profileData?.email || '';
+  const avatarUrl = profileData?.avatar
+    ? resolveFileUrl('users', profileData.id, profileData.avatar)
+    : null;
 
   useEffect(() => {
     if (profileData) {
       setName(profileData.username || profileData.email || '');
-      setEmail(profileData.email || '');
-      setAvatarUrl(
-        profileData.avatar ? resolveFileUrl('users', profileData.id, profileData.avatar) : null
-      );
     }
   }, [profileData]);
 

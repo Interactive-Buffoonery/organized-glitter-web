@@ -215,9 +215,6 @@ const ProjectDetail = () => {
     );
   }
 
-  // Cast project to ProjectType to ensure type safety
-  const typedProject: ProjectType = effectiveProject as ProjectType;
-
   return (
     <MainLayout>
       {dialog}
@@ -225,8 +222,8 @@ const ProjectDetail = () => {
       <div className={split ? 'text-foreground preview-project-pane' : 'text-foreground'}>
         <ProjectContentErrorBoundary projectId={projectId}>
           <ProjectDetailView
-            key={typedProject.id}
-            project={typedProject}
+            key={effectiveProject.id}
+            project={effectiveProject}
             isMobile={isMobile || (mobile && width < 1460)}
             navigationState={
               navigationState

@@ -1,7 +1,7 @@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { mobile } from '@/preview/mobile';
 import { notify } from '@/lib/notifications';
-import { useMemo, useEffect, useState, useCallback, memo } from 'react';
+import { useMemo, useEffect, useState, useCallback } from 'react';
 
 import { PinnedProjects } from '@/components/overview/PinnedProjects';
 import { HomeActionsProvider } from '@/components/overview/HomeActionsProvider';
@@ -74,9 +74,6 @@ const getFallbackCraftFilter = (
   if (activeCraftFilter === 'all' && canUseDiamond && !canUseColoring) return 'diamond';
   return activeCraftFilter;
 };
-
-const ErrorIcon = memo(() => <AlertCircle className="size-8 text-red-600 dark:text-red-400" />);
-ErrorIcon.displayName = 'ErrorIcon';
 
 const Overview = () => {
   const compact = useIsMobile() || mobile;
@@ -251,7 +248,7 @@ const Overview = () => {
                   {overviewQuery.isError && overviewData.items.length === 0 ? (
                     <div className="space-y-6 py-12 text-center">
                       <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
-                        <ErrorIcon />
+                        <AlertCircle className="size-8 text-red-600 dark:text-red-400" />
                       </div>
                       <div className="space-y-2">
                         <h3 className="text-foreground text-lg font-medium">Unable to load Home</h3>

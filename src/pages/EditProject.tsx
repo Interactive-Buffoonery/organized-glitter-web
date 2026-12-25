@@ -77,9 +77,6 @@ const EditProjectSession = () => {
   const handleCancel = () => {
     confirmDiscard(() => navigate(id ? `/projects/${id}` : '/dashboard'));
   };
-  const handleDiscardAndLeave = () => {
-    handleCancel();
-  };
 
   if (loading || authLoading || !initialCheckComplete) {
     return (
@@ -212,7 +209,7 @@ const EditProjectSession = () => {
           saveButtonId="project-edit-save"
           submitting={submitting}
           disabled={!formData || draft.pending || photoChoicePending}
-          onCancel={handleDiscardAndLeave}
+          onCancel={handleCancel}
           onSubmit={handleManualSave}
           submitLabel="Save changes"
           submittingLabel="Saving..."

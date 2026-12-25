@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePostHog } from '@posthog/react';
 
@@ -228,12 +228,8 @@ function DiamondDashboardRoute({
     enabled: shouldFetchSavedContext,
   });
 
-  const hydratedNavigationContext = useMemo(() => {
-    if (initialDecisionRef.current.locationStateContext) {
-      return initialDecisionRef.current.locationStateContext;
-    }
-    return savedContextQuery.data ?? undefined;
-  }, [savedContextQuery.data]);
+  const hydratedNavigationContext =
+    initialDecisionRef.current.locationStateContext ?? savedContextQuery.data ?? undefined;
 
   // Brief loading state only while waiting on the cold-mount DB fetch. Other
   // hydration paths (URL or location-state) render the dashboard immediately.

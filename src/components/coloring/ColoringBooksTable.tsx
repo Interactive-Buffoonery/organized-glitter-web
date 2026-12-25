@@ -5,7 +5,7 @@ import { StatusPill } from '@/components/shared/StatusPill';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { SortIndicator } from '@/components/library/SortIndicator';
 import { Button } from '@/components/ui/button';
 import { BookPages } from './ColoringBookDetails';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -53,18 +53,6 @@ const TABLE_COLUMNS: readonly ColoringTableColumn[] = [
   { id: 'completion', label: 'Pages', sortField: 'completion', className: 'w-24' },
   { id: 'activity', label: 'Last activity', sortField: 'last_activity', className: 'w-32' },
 ];
-
-const SortIndicator = ({
-  active,
-  direction,
-}: {
-  active: boolean;
-  direction: ColoringSortDirection;
-}) => {
-  if (!active) return <ArrowUpDown className="text-muted-foreground size-4" aria-hidden />;
-  if (direction === 'asc') return <ArrowUp className="size-4" aria-hidden />;
-  return <ArrowDown className="size-4" aria-hidden />;
-};
 
 function ColoringBooksTableComponent({
   books,

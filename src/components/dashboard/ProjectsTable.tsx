@@ -3,7 +3,7 @@ import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PROJECT_FILTER_STATUS_LABEL, PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { SortIndicator } from '@/components/library/SortIndicator';
 import { Button } from '@/components/ui/button';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -32,12 +32,6 @@ interface ProjectsTableProps {
    */
   dividers: DividerPoint[];
 }
-
-const SortIndicator = ({ active, direction }: { active: boolean; direction: 'asc' | 'desc' }) => {
-  if (!active) return <ArrowUpDown className="text-muted-foreground size-4" aria-hidden="true" />;
-  if (direction === 'asc') return <ArrowUp className="size-4" aria-hidden="true" />;
-  return <ArrowDown className="size-4" aria-hidden="true" />;
-};
 
 const ProjectsTable = ({
   projects,

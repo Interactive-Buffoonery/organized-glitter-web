@@ -174,11 +174,6 @@ function WheelSegment({
   const textRadius = radius * 0.7;
   const textX = radius + textRadius * Math.cos(textAngleRad);
   const textY = radius + textRadius * Math.sin(textAngleRad);
-  const textRotation = 0;
-  const labelLines = [formatWedgeNumber(index)];
-  const lineHeight = textProps.fontSize * 1.05;
-  const firstLineOffset = labelLines.length > 1 ? -lineHeight / 2 : 0;
-
   return (
     <g>
       <path
@@ -198,16 +193,13 @@ function WheelSegment({
       />
       {segmentAngle !== 360 && (
         <WheelSegmentLabel
-          labelLines={labelLines}
+          label={formatWedgeNumber(index)}
           textColor={textColor}
           outlineColor={outlineColor}
           outlineOpacity={outlineOpacity}
           textProps={textProps}
           textX={textX}
           textY={textY}
-          textRotation={textRotation}
-          lineHeight={lineHeight}
-          firstLineOffset={firstLineOffset}
         />
       )}
     </g>
@@ -215,30 +207,29 @@ function WheelSegment({
 }
 
 function WheelSegmentLabel({
-  labelLines,
+  label,
   textColor,
   outlineColor,
   outlineOpacity,
   textProps,
   textX,
   textY,
-  textRotation,
-  lineHeight,
-  firstLineOffset,
 }: {
-  labelLines: string[];
+  label: string;
   textColor: string;
   outlineColor: string;
   outlineOpacity: number;
   textProps: WheelTextProps;
   textX: number;
   textY: number;
-  textRotation: number;
-  lineHeight: number;
-  firstLineOffset: number;
 }) {
+  const number = (
+    <tspan x={textX} dy={0}>
+      {label}
+    </tspan>
+  );
   const textStyle = {
-    transform: `rotate(${textRotation}deg)`,
+    transform: 'rotate(0deg)',
     transformOrigin: `${textX}px ${textY}px`,
   };
 
@@ -259,15 +250,7 @@ function WheelSegmentLabel({
         fontWeight="500"
         style={textStyle}
       >
-        {labelLines.map((line, lineIndex) => (
-          <tspan
-            key={`outline-${lineIndex}-${line}`}
-            x={textX}
-            dy={lineIndex === 0 ? firstLineOffset : lineHeight}
-          >
-            {line}
-          </tspan>
-        ))}
+        {number}
       </text>
       <text
         x={textX}
@@ -280,15 +263,7 @@ function WheelSegmentLabel({
         className="drop-shadow-sm"
         style={textStyle}
       >
-        {labelLines.map((line, lineIndex) => (
-          <tspan
-            key={`fill-${lineIndex}-${line}`}
-            x={textX}
-            dy={lineIndex === 0 ? firstLineOffset : lineHeight}
-          >
-            {line}
-          </tspan>
-        ))}
+        {number}
       </text>
     </>
   );

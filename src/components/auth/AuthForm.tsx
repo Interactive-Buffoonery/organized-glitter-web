@@ -259,13 +259,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
               Please wait…
             </span>
           ) : type === 'login' ? (
-            mobile ? (
-              'Sign in'
-            ) : (
-              'Sign in'
-            )
-          ) : mobile ? (
-            'Create account'
+            'Sign in'
           ) : (
             'Create account'
           )}

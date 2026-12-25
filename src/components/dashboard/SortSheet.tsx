@@ -93,14 +93,7 @@ const SortList = ({ selectedId, onSelect, titleId, descriptionId, resultCount }:
                         {isSelected && <span className="bg-background size-1.5 rounded-full" />}
                       </span>
                       <span className="flex min-w-0 flex-col">
-                        <span
-                          className={cn(
-                            'text-sm font-medium',
-                            isSelected ? 'text-foreground' : 'text-foreground'
-                          )}
-                        >
-                          {option.label}
-                        </span>
+                        <span className="text-foreground text-sm font-medium">{option.label}</span>
                         <span className="text-muted-foreground text-xs">{option.subtitle}</span>
                       </span>
                     </button>

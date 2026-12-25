@@ -181,20 +181,27 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
     );
   }, [closeDeleteDialog, deleteColoringTagMutation, deleteTagMutation, tagToDelete]);
 
+  const tableHeader = (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Tag name</TableHead>
+        <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
+        <TableHead className="hidden sm:table-cell">Color</TableHead>
+        <TableHead className="hidden sm:table-cell">Usage</TableHead>
+        <TableHead className="hidden sm:table-cell">Created date</TableHead>
+        <TableHead className="w-16 sm:w-24">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+  const isDeleting =
+    tagToDelete?.vocabulary === 'coloring'
+      ? deleteColoringTagMutation.isPending
+      : deleteTagMutation.isPending;
   if (loading) {
     return (
       <>
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Tag name</TableHead>
-              <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
-              <TableHead className="hidden sm:table-cell">Color</TableHead>
-              <TableHead className="hidden sm:table-cell">Usage</TableHead>
-              <TableHead className="hidden sm:table-cell">Created date</TableHead>
-              <TableHead className="w-16 sm:w-24">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
+          {tableHeader}
           <TableBody>
             {Array.from({ length: 5 }).map((_, index) => (
               <TagTableRowSkeleton key={`skeleton-${index}`} />
@@ -230,16 +237,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
         />
       ) : null}
       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Tag name</TableHead>
-            <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
-            <TableHead className="hidden sm:table-cell">Color</TableHead>
-            <TableHead className="hidden sm:table-cell">Usage</TableHead>
-            <TableHead className="hidden sm:table-cell">Created date</TableHead>
-            <TableHead className="w-16 sm:w-24">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
+        {tableHeader}
         <TableBody>
           {rows.map(({ tag, vocabulary }) => {
             const diamondProjectCount = projectCounts[tag.id] ?? 0;
@@ -347,27 +345,9 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel
-                onClick={() => {
-                  setTagToDelete(null);
-                  setShowDeleteConfirmDialog(false);
-                }}
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmDeleteTag}
-                disabled={
-                  tagToDelete.vocabulary === 'coloring'
-                    ? deleteColoringTagMutation.isPending
-                    : deleteTagMutation.isPending
-                }
-              >
-                {(tagToDelete.vocabulary === 'coloring'
-                  ? deleteColoringTagMutation.isPending
-                  : deleteTagMutation.isPending) && (
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                )}
+              <AlertDialogCancel onClick={closeDeleteDialog}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDeleteTag} disabled={isDeleting}>
+                {isDeleting && <Loader2 className="mr-2 size-4 animate-spin" />}
                 Delete
               </AlertDialogAction>
             </AlertDialogFooter>

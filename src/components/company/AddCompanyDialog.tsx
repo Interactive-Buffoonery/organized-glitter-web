@@ -1,3 +1,4 @@
+import { useCompanyUrl } from './useCompanyUrl';
 import { notify } from '@/lib/notifications';
 
 import React, { useState } from 'react';
@@ -19,28 +20,9 @@ import FormField from '@/components/projects/form/FormField';
 
 const AddCompanyDialog = () => {
   const [newCompanyName, setNewCompanyName] = useState('');
-  const [newCompanyUrl, setNewCompanyUrl] = useState('');
-  const [urlError, setUrlError] = useState('');
+  const { companyUrl, urlError, validateUrl, handleUrlChange, resetUrl } = useCompanyUrl();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const createCompanyMutation = useCreateCompany();
-
-  const validateUrl = (url: string) => {
-    try {
-      new URL(url);
-      setUrlError('');
-      return true;
-    } catch {
-      setUrlError('Please enter a valid URL (e.g., https://example.com)');
-      return false;
-    }
-  };
-
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const url = e.target.value;
-    setNewCompanyUrl(url);
-    if (url) validateUrl(url);
-    else setUrlError('');
-  };
 
   const handleAddCompany = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,19 +38,18 @@ const AddCompanyDialog = () => {
       return;
     }
 
-    if (newCompanyUrl && !validateUrl(newCompanyUrl)) {
+    if (companyUrl && !validateUrl(companyUrl)) {
       return;
     }
 
     try {
       await createCompanyMutation.mutateAsync({
         name: newCompanyName.trim(),
-        website_url: newCompanyUrl.trim() || undefined,
+        website_url: companyUrl.trim() || undefined,
       });
 
       setNewCompanyName('');
-      setNewCompanyUrl('');
-      setUrlError('');
+      resetUrl();
       setIsDialogOpen(false);
     } catch {
       // Error toast is handled by the mutation hook's onError
@@ -108,7 +89,7 @@ const AddCompanyDialog = () => {
               <Input
                 id="company-url"
                 placeholder="https://www.example.com"
-                value={newCompanyUrl}
+                value={companyUrl}
                 onChange={handleUrlChange}
                 disabled={createCompanyMutation.isPending}
                 type="url"

@@ -1,3 +1,4 @@
+import { useCompanyUrl } from './useCompanyUrl';
 import { notify } from '@/lib/notifications';
 import React, { useRef, useState } from 'react';
 import {
@@ -27,30 +28,13 @@ interface EditCompanyDialogProps {
 
 const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDialogProps) => {
   const [companyName, setCompanyName] = useState(company.name);
-  const [companyUrl, setCompanyUrl] = useState(company.website_url || '');
-  const [urlError, setUrlError] = useState('');
+  const { companyUrl, urlError, validateUrl, handleUrlChange } = useCompanyUrl(
+    company.website_url || ''
+  );
   const [isUpdating, setIsUpdating] = useState(false);
   const isUpdatingRef = useRef(false);
   const updateCompanyMutation = useUpdateCompany();
   const isUpdatePending = isUpdating || updateCompanyMutation.isPending;
-
-  const validateUrl = (url: string) => {
-    try {
-      new URL(url);
-      setUrlError('');
-      return true;
-    } catch {
-      setUrlError('Please enter a valid URL (e.g., https://example.com)');
-      return false;
-    }
-  };
-
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const url = e.target.value;
-    setCompanyUrl(url);
-    if (url) validateUrl(url);
-    else setUrlError('');
-  };
 
   const handleUpdateCompany = async (e: React.FormEvent) => {
     e.preventDefault();

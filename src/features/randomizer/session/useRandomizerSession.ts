@@ -268,12 +268,6 @@ export const useRandomizerSession = ({
     };
   }, []);
 
-  useEffect(() => {
-    resultOperationGeneration.current += 1;
-    sectionDraftRef.current = null;
-    updateResult(EMPTY_RESULT);
-  }, [resultSessionKey]);
-
   const updateUrlParams = useCallback(
     (
       nextMode: RandomizerMode,
@@ -358,6 +352,8 @@ export const useRandomizerSession = ({
     sectionDraftRef.current = null;
     updateResult(EMPTY_RESULT);
   }, []);
+
+  useEffect(resetResult, [resetResult, resultSessionKey]);
 
   const setMode = useCallback(
     (nextMode: RandomizerMode) => {

@@ -499,7 +499,6 @@ const inventoryFile = 'scripts/managed-browser-inventory.json';
 const expectedTestIds = JSON.parse(readFileSync(path.join(rootDir, inventoryFile), 'utf8'));
 const inventoryFor = ids => ({
   ids,
-  files: new Set(ids.map(id => id.split(' › ')[1])).size,
   tests: ids.length,
 });
 // playwright.ci.config.ts renames the smoke projects for the full suite.

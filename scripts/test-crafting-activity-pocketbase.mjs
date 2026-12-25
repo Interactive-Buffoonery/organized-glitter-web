@@ -303,16 +303,6 @@ async function testProgressPhoto({ admin, account, dataDir }) {
   if (failures.length) throw new AggregateError(failures, 'Progress photo cases failed');
 }
 
-if (process.argv.includes('--progress-photo')) {
-  const live = await startServer('progress-photo');
-  try {
-    await testProgressPhoto(live);
-  } finally {
-    await live.stop();
-  }
-  process.exit(0);
-}
-
 const live = await startServer('live');
 try {
   await testProgressPhoto(live);
@@ -460,8 +450,7 @@ try {
   const book = await admin
     .collection('coloring_books')
     .create({ user: other.user.id, title: 'Backfill book', total_pages: 1, status: 'in_progress' });
-  const page = await admin.collection('coloring_pages').getFirstListItem(`book = '${book.id}'`);
-  fixtures = { owner: owner.user.id, other: other.user.id, project, note, book, page };
+  fixtures = { owner: owner.user.id, other: other.user.id, project, note, book };
 } finally {
   await backfill.stop();
 }

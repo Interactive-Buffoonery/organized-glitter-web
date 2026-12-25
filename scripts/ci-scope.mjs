@@ -5,8 +5,6 @@ import { browserSpecInventory } from '../e2e/ci/browser-inventory.mjs';
 
 const zeroSha = /^0+$/;
 
-export const BROAD_CI_BASE = '04789b9d000e6eb1390ca2a6ae60f855a3b1fca6';
-
 const git = args => {
   const result = spawnSync('git', args, { encoding: 'utf8' });
   if (result.error) throw result.error;
@@ -95,9 +93,6 @@ const isSharedOrSensitive = filePath => {
     /(^|\/)[^.][^/]*\.config\.[^/]+$/.test(filePath) ||
     filePath.startsWith('.github/') ||
     filePath.startsWith('scripts/') ||
-    filePath === 'package.json' ||
-    filePath === 'pnpm-lock.yaml' ||
-    filePath === 'tsconfig.json' ||
     filePath.startsWith('src/hooks/queries/') ||
     filePath.startsWith('src/hooks/mutations/') ||
     (filePath.startsWith('src/') && sharedApplicationPath)
@@ -178,10 +173,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const head = resolveGitCommit(rawComparison.head);
     const separator = process.env.CI_EVENT_NAME === 'pull_request' ? '...' : '..';
     const comparison = {
-      base,
-      head,
       range: `${base}${separator}${head}`,
-      branchCreation: rawComparison.branchCreation === true,
     };
     const profile = devProfile(
       process.env.CI_EVENT_NAME,

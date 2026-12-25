@@ -26,24 +26,17 @@ import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const defaultProjectRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const defaultDistDir = path.join(defaultProjectRoot, 'dist');
+const projectRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const distDir = path.join(projectRoot, 'dist');
 
-const defaultFsApi = {
-  existsSync,
-  readdirSync,
-  rmSync,
-  statSync,
-};
-
-export const deleteSourcemaps = (dir, fsApi = defaultFsApi) => {
+export const deleteSourcemaps = dir => {
   let deleted = 0;
-  for (const entry of fsApi.readdirSync(dir)) {
+  for (const entry of readdirSync(dir)) {
     const fullPath = path.join(dir, entry);
-    if (fsApi.statSync(fullPath).isDirectory()) {
-      deleted += deleteSourcemaps(fullPath, fsApi);
+    if (statSync(fullPath).isDirectory()) {
+      deleted += deleteSourcemaps(fullPath);
     } else if (entry.endsWith('.map')) {
-      fsApi.rmSync(fullPath);
+      rmSync(fullPath);
       deleted += 1;
     }
   }
@@ -57,25 +50,18 @@ export const resolveReleaseVersion = env =>
 
 const releaseName = 'organized-glitter';
 
-export const runSourcemapUpload = ({
-  projectRoot = defaultProjectRoot,
-  distDir = defaultDistDir,
-  env = process.env,
-  spawnSyncFn = spawnSync,
-  logger = console,
-  fsApi = defaultFsApi,
-} = {}) => {
-  if (!fsApi.existsSync(distDir)) {
-    logger.error(`[sourcemaps] dist directory not found at ${distDir}; did the build run?`);
+export const runSourcemapUpload = () => {
+  if (!existsSync(distDir)) {
+    console.error(`[sourcemaps] dist directory not found at ${distDir}; did the build run?`);
     return 1;
   }
 
-  const hasToken = Boolean(env.HOG_PERSONAL_API_KEY);
-  const hasProject = Boolean(env.HOG_PROJECT_ID);
+  const hasToken = Boolean(process.env.HOG_PERSONAL_API_KEY);
+  const hasProject = Boolean(process.env.HOG_PROJECT_ID);
 
   if (!hasToken || !hasProject) {
-    const deleted = deleteSourcemaps(distDir, fsApi);
-    logger.log(
+    const deleted = deleteSourcemaps(distDir);
+    console.log(
       `[sourcemaps] Complete PostHog CLI credentials are not set; skipping upload and deleting ${deleted} local .map file(s) so none ship.`
     );
     return 0;
@@ -84,7 +70,7 @@ export const runSourcemapUpload = ({
   const cliBin = path.join(projectRoot, 'node_modules', '.bin', 'hog');
 
   try {
-    const releaseVersion = resolveReleaseVersion(env);
+    const releaseVersion = resolveReleaseVersion(process.env);
 
     if (!releaseVersion) {
       throw new Error(
@@ -108,9 +94,9 @@ export const runSourcemapUpload = ({
       '--delete-after',
       '--no-telemetry',
     ];
-    logger.log(`[sourcemaps] hog ${args.join(' ')}`);
-    const result = spawnSyncFn(cliBin, args, {
-      env,
+    console.log(`[sourcemaps] hog ${args.join(' ')}`);
+    const result = spawnSync(cliBin, args, {
+      env: process.env,
       stdio: 'inherit',
       cwd: projectRoot,
       timeout: 120_000,
@@ -120,19 +106,19 @@ export const runSourcemapUpload = ({
     if (result.status !== 0) {
       throw new Error(`hog error-tracking process exited ${result.status}`);
     }
-    logger.log(`[sourcemaps] Uploaded sourcemaps for release ${releaseName}@${releaseVersion}.`);
+    console.log(`[sourcemaps] Uploaded sourcemaps for release ${releaseName}@${releaseVersion}.`);
   } catch (err) {
     // Sourcemap upload is a diagnostics nice-to-have, not a release gate. Log
     // loudly but do NOT fail the build/deploy.
-    logger.error(
+    console.error(
       `[sourcemaps] Upload failed (continuing so the deploy is not blocked): ${err?.message ?? err}`
     );
   } finally {
     // Always strip local .map files so they never ship, whether the upload
     // succeeded, failed, or was skipped (--delete-after only fires on success).
-    const leftover = deleteSourcemaps(distDir, fsApi);
+    const leftover = deleteSourcemaps(distDir);
     if (leftover > 0) {
-      logger.log(`[sourcemaps] Removed ${leftover} residual .map file(s).`);
+      console.log(`[sourcemaps] Removed ${leftover} residual .map file(s).`);
     }
   }
 

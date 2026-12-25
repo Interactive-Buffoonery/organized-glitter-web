@@ -123,9 +123,6 @@ export function classifyUpgradeChanges(changes) {
 
   return {
     addedMigrations: migrationChanges.map(change => change.path).sort(),
-    schemaTouched: changes.some(
-      change => change.path === schemaPath || change.previousPath === schemaPath
-    ),
   };
 }
 

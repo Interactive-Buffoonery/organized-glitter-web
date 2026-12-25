@@ -305,9 +305,7 @@ try {
   await check(
     'archive restores are atomic, retryable and never overwrite another reference',
     async () => {
-      reference = (
-        await save(owner, pages[0].id, 'restore', { notes, restoreKey: 'archive:page' }, [photo()])
-      ).reference;
+      await save(owner, pages[0].id, 'restore', { notes, restoreKey: 'archive:page' }, [photo()]);
       reference = (
         await save(
           owner,

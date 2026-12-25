@@ -428,9 +428,6 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
       fs: {
         allow: Array.from(new Set([searchForWorkspaceRoot(projectRoot), dependencyRoot])),
       },
-      hmr: {
-        port: undefined, // Use same port as dev server
-      },
       cors: true,
     },
 

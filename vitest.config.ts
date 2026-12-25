@@ -28,8 +28,6 @@ const nodeTestFiles = [
   'test/pb-hooks/**/*.test.js',
 ];
 
-const scriptDomTestFiles: string[] = [];
-
 const nodeTestsUnderDomRoots = ['test/pb-hooks/**/*.test.js'];
 
 export default defineConfig({
@@ -88,7 +86,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: nodeTestFiles,
-          exclude: [...generatedTestArtifacts, ...scriptDomTestFiles],
+          exclude: generatedTestArtifacts,
         },
       },
       {
@@ -109,7 +107,6 @@ export default defineConfig({
           include: [
             'src/**/*.{test,spec}.{js,jsx,ts,tsx}',
             'test/**/*.{test,spec}.{js,jsx,ts,tsx}',
-            ...scriptDomTestFiles,
           ],
           exclude: [...generatedTestArtifacts, ...nodeTestsUnderDomRoots, ...nodeLogicTestFiles],
         },

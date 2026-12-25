@@ -95,57 +95,34 @@ const normalizeUpdateNumber = (
   return Number.isNaN(parsed) ? null : parsed;
 };
 
-const mapCreateProjectFormFields = (formData: ProjectFormValues): ProjectCommandFields => ({
-  companyName: normalizeCreateString(formData.company),
-  artistName: normalizeCreateString(formData.artist),
+const mapProjectFormFields = (
+  formData: ProjectFormValues,
+  normalizeString: typeof normalizeUpdateString,
+  normalizeNumber: typeof normalizeUpdateNumber
+): ProjectCommandFields => ({
+  companyName: normalizeString(formData.company),
+  artistName: normalizeString(formData.artist),
   status: formData.status,
   kitCategory: formData.kitCategory,
-  drillShape: normalizeCreateString(formData.drillShape),
-  datePurchased: normalizeCreateString(formData.datePurchased),
-  dateStarted: normalizeCreateString(formData.dateStarted),
-  dateCompleted: normalizeCreateString(formData.dateCompleted),
-  dateReceived: normalizeCreateString(formData.dateReceived),
-  width: normalizeCreateNumber(formData.width),
-  height: normalizeCreateNumber(formData.height),
+  drillShape: normalizeString(formData.drillShape),
+  datePurchased: normalizeString(formData.datePurchased),
+  dateStarted: normalizeString(formData.dateStarted),
+  dateCompleted: normalizeString(formData.dateCompleted),
+  dateReceived: normalizeString(formData.dateReceived),
+  width: normalizeNumber(formData.width),
+  height: normalizeNumber(formData.height),
   rating: formData.rating,
   outcome: formData.outcome,
   drillCoverage: formData.drillCoverage,
-  price: normalizeCreateNumber(formData.price),
-  shippingCost: normalizeCreateNumber(formData.shippingCost),
-  tax: normalizeCreateNumber(formData.tax),
-  totalPaid: normalizeCreateNumber(formData.totalPaid),
-  currency: normalizeCreateString(formData.currency),
-  totalDiamonds: normalizeCreateNumber(formData.totalDiamonds),
-  colorCount: normalizeCreateNumber(formData.colorCount),
-  generalNotes: normalizeCreateString(formData.generalNotes),
-  sourceUrl: normalizeCreateString(formData.sourceUrl),
-});
-
-const mapUpdateProjectFormFields = (formData: ProjectFormValues): ProjectCommandFields => ({
-  title: formData.title.trim(),
-  companyName: normalizeUpdateString(formData.company),
-  artistName: normalizeUpdateString(formData.artist),
-  status: formData.status,
-  kitCategory: formData.kitCategory,
-  drillShape: normalizeUpdateString(formData.drillShape),
-  datePurchased: normalizeUpdateString(formData.datePurchased),
-  dateStarted: normalizeUpdateString(formData.dateStarted),
-  dateCompleted: normalizeUpdateString(formData.dateCompleted),
-  dateReceived: normalizeUpdateString(formData.dateReceived),
-  width: normalizeUpdateNumber(formData.width),
-  height: normalizeUpdateNumber(formData.height),
-  rating: formData.rating,
-  outcome: formData.outcome,
-  drillCoverage: formData.drillCoverage,
-  price: normalizeUpdateNumber(formData.price),
-  shippingCost: normalizeUpdateNumber(formData.shippingCost),
-  tax: normalizeUpdateNumber(formData.tax),
-  totalPaid: normalizeUpdateNumber(formData.totalPaid),
-  currency: normalizeUpdateString(formData.currency),
-  totalDiamonds: normalizeUpdateNumber(formData.totalDiamonds),
-  colorCount: normalizeUpdateNumber(formData.colorCount),
-  generalNotes: normalizeUpdateString(formData.generalNotes),
-  sourceUrl: normalizeUpdateString(formData.sourceUrl),
+  price: normalizeNumber(formData.price),
+  shippingCost: normalizeNumber(formData.shippingCost),
+  tax: normalizeNumber(formData.tax),
+  totalPaid: normalizeNumber(formData.totalPaid),
+  currency: normalizeString(formData.currency),
+  totalDiamonds: normalizeNumber(formData.totalDiamonds),
+  colorCount: normalizeNumber(formData.colorCount),
+  generalNotes: normalizeString(formData.generalNotes),
+  sourceUrl: normalizeString(formData.sourceUrl),
 });
 
 export const toCreateProjectInput = (
@@ -154,7 +131,7 @@ export const toCreateProjectInput = (
 ): CreateProjectInput => ({
   title: formData.title.trim(),
   userId,
-  ...mapCreateProjectFormFields(formData),
+  ...mapProjectFormFields(formData, normalizeCreateString, normalizeCreateNumber),
   imageFile: formData.imageFile ?? null,
   tagIds: formData.tags?.map(tag => tag.id) ?? formData.tagIds ?? [],
 });
@@ -164,7 +141,8 @@ export const toUpdateProjectInput = (
   formData: ProjectFormValues
 ): UpdateProjectInput => ({
   projectId,
-  ...mapUpdateProjectFormFields(formData),
+  title: formData.title.trim(),
+  ...mapProjectFormFields(formData, normalizeUpdateString, normalizeUpdateNumber),
   imageFile: formData.imageFile,
   imageRemoved: formData.imageRemoved,
   archivePreviousImage: formData.archivePreviousImage,

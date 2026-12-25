@@ -168,13 +168,9 @@ export const ColoringFilterProvider: React.FC<ColoringFilterProviderProps> = ({
     ...getDefaultColoringFilters(),
     ...resolvedInitialFilters,
   }));
-  const [viewType, setViewTypeState] = useState<ColoringViewType>(() =>
+  const [viewType, setViewType] = useState<ColoringViewType>(() =>
     getDefaultColoringViewType(isMobilePhone)
   );
-
-  const setViewType = useCallback((nextViewType: ColoringViewType) => {
-    setViewTypeState(current => (current === nextViewType ? current : nextViewType));
-  }, []);
 
   useEffect(() => {
     try {

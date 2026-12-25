@@ -153,15 +153,13 @@ function ColorReferenceEditor({
     setSaveError(null);
     if (change.action === 'photos' && !uploadNeedsRetry) {
       if (change.files.length + (query.data?.photos.length ?? 0) > MAX_PHOTOS) {
-        const message = photoLimitMessage;
-        notifyError(message);
-        setSaveError(message);
+        notifyError(photoLimitMessage);
+        setSaveError(photoLimitMessage);
         return;
       }
       if (change.files.reduce((size, file) => size + file.size, 0) > MAX_UPLOAD_BYTES) {
-        const message = UPLOAD_LIMIT_MESSAGE;
-        notifyError(message);
-        setSaveError(message);
+        notifyError(UPLOAD_LIMIT_MESSAGE);
+        setSaveError(UPLOAD_LIMIT_MESSAGE);
         return;
       }
     }

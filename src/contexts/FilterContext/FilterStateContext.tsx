@@ -69,7 +69,7 @@ export const FilterStateProvider: React.FC<FilterStateProviderProps> = ({
         },
         currentFilters
       );
-      const newFilters = {
+      return {
         ...candidate,
         currentPage:
           'currentPage' in updateObj
@@ -78,8 +78,6 @@ export const FilterStateProvider: React.FC<FilterStateProviderProps> = ({
               ? 1
               : currentFilters.currentPage,
       };
-
-      return areFiltersEqual(newFilters, currentFilters) ? currentFilters : newFilters;
     });
   }, []);
 

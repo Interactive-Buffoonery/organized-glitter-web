@@ -7,7 +7,6 @@ import {
   type ColoringSortField,
 } from './types';
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
-import { LIBRARY_PAGE_SIZES } from '@/constants/pagination';
 
 export const URL_COLORING_FILTER_PARAMS = [
   'status',
@@ -50,16 +49,10 @@ const parsePositiveSafeInteger = (value: string | null): number | undefined => {
 export function getColoringPaginationFromUrl(
   searchParams: URLSearchParams
 ): Pick<ColoringFilterState, 'currentPage' | 'pageSize'> {
-  const defaults = getDefaultColoringFilters();
   const page = parsePositiveSafeInteger(searchParams.get('page'));
   const pageSize = parsePositiveSafeInteger(searchParams.get('pageSize'));
 
-  return normalizeColoringPagination(
-    page ?? defaults.currentPage,
-    pageSize !== undefined && (LIBRARY_PAGE_SIZES as readonly number[]).includes(pageSize)
-      ? pageSize
-      : defaults.pageSize
-  );
+  return normalizeColoringPagination(page, pageSize);
 }
 
 export function setColoringPaginationParams(

@@ -64,13 +64,10 @@ export const BaseProjectFormObjectSchema = z.object({
   userId: z
     .string()
     .min(1, 'User ID is required')
-    .refine(val => {
-      // Handle empty string case more gracefully
-      if (!val || val.trim() === '') return false;
-      // PocketBase ID validation - 15 character alphanumeric lowercase
-      const pocketbaseIdRegex = /^[a-z0-9]{15}$/;
-      return pocketbaseIdRegex.test(val);
-    }, 'User authentication is incomplete. Please refresh the page and try again.'),
+    .regex(
+      /^[a-z0-9]{15}$/,
+      'User authentication is incomplete. Please refresh the page and try again.'
+    ),
   title: z
     .string()
     .trim()

@@ -11,7 +11,6 @@ export type {
   PersistedColoringFilterState,
 } from './types';
 export {
-  COLORING_VIEW_TYPE_STORAGE_KEY,
   getDefaultColoringFilters,
   getActiveColoringFilterCount,
   getColoringFilterPanelCount,

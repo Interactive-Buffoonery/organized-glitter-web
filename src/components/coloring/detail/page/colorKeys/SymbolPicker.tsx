@@ -17,7 +17,7 @@ import {
   type SymbolGroupId,
 } from '@/features/coloring/colorKeys/symbols';
 import { cn } from '@/lib/utils';
-import { ColorKeySheet } from './ColorKeySheet';
+import { DetailSheet as ColorKeySheet } from '@/components/shared/DetailSheet';
 import { SymbolGlyph } from './SymbolGlyph';
 import { readRecentSymbols, rememberRecentSymbol } from './recentSymbols';
 import { symbolName } from './symbolName';

@@ -9,10 +9,6 @@ const REFRESH_AFTER_MS = 90_000;
 const RETRY_AFTER_MS = 10_000;
 const MAX_TOKEN_AGE_MS = 110_000;
 
-function scheduleTokenTimer(callback: () => void, delay: number): ReturnType<typeof setTimeout> {
-  return setTimeout(callback, delay);
-}
-
 export function PrivateFileTokenProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id;
@@ -51,9 +47,9 @@ export function PrivateFileTokenProvider({ children }: { children: ReactNode }) 
           currentValue = value;
           setToken({ userId, value, issuedAt, refreshOnError });
           clearTimeout(timer);
-          timer = scheduleTokenTimer(refresh, REFRESH_AFTER_MS);
+          timer = setTimeout(refresh, REFRESH_AFTER_MS);
           clearTimeout(expiryTimer);
-          expiryTimer = scheduleTokenTimer(() => setToken(null), MAX_TOKEN_AGE_MS);
+          expiryTimer = setTimeout(() => setToken(null), MAX_TOKEN_AGE_MS);
           return value;
         })
         .catch(error => {
@@ -62,7 +58,7 @@ export function PrivateFileTokenProvider({ children }: { children: ReactNode }) 
           clearTimeout(expiryTimer);
           logger.error('Could not refresh private file access', error);
           clearTimeout(timer);
-          timer = scheduleTokenTimer(refresh, RETRY_AFTER_MS);
+          timer = setTimeout(refresh, RETRY_AFTER_MS);
           return null;
         })
         .finally(() => {

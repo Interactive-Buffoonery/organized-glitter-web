@@ -10,13 +10,9 @@ import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('CacheValidation');
 
-/**
- * Removes invalid cache entries that could cause 404 errors
- */
 function cleanInvalidCacheEntries(queryClient: QueryClient): number {
   let removedCount = 0;
 
-  // Get all queries in cache
   const queryCache = queryClient.getQueryCache();
   const queries = queryCache.getAll();
 
@@ -55,7 +51,6 @@ function cleanInvalidCacheEntries(queryClient: QueryClient): number {
  * Sets up automatic cache cleaning on navigation
  *
  * IMPORTANT: This function modifies global history methods as a fallback.
- * Prefer using useNavigationCacheCleaning() hook with Wouter instead.
  *
  * This implementation uses safeguards to preserve existing behavior:
  * - Stores original method references before modification
@@ -65,7 +60,6 @@ function cleanInvalidCacheEntries(queryClient: QueryClient): number {
  * - Provides proper cleanup to restore original state
  */
 export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => void {
-  // Clean cache every time the user navigates
   const handleNavigation = () => {
     // Use setTimeout to run after React Query has had time to invalidate queries
     setTimeout(() => {
@@ -73,7 +67,6 @@ export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => voi
     }, 100);
   };
 
-  // Listen for popstate events (back/forward navigation)
   window.addEventListener('popstate', handleNavigation);
 
   // Create a safer navigation monitoring system using custom events
@@ -86,16 +79,12 @@ export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => voi
   // Listen for custom navigation events
   window.addEventListener('navigation', navigationHandler);
 
-  // Store references to original methods for safe chaining
   const originalPushState = history.pushState.bind(history);
   const originalReplaceState = history.replaceState.bind(history);
 
-  // Create a wrapper that preserves existing behavior and adds our functionality
   const wrappedPushState = function (this: History, ...args: Parameters<History['pushState']>) {
-    // Call the original method first to preserve existing behavior
     const result = originalPushState.apply(this, args);
 
-    // Dispatch custom event instead of direct callback
     window.dispatchEvent(
       new CustomEvent('navigation', {
         detail: { type: 'pushState', args },
@@ -109,10 +98,8 @@ export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => voi
     this: History,
     ...args: Parameters<History['replaceState']>
   ) {
-    // Call the original method first to preserve existing behavior
     const result = originalReplaceState.apply(this, args);
 
-    // Dispatch custom event instead of direct callback
     window.dispatchEvent(
       new CustomEvent('navigation', {
         detail: { type: 'replaceState', args },
@@ -122,11 +109,9 @@ export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => voi
     return result;
   };
 
-  // Mark wrapper functions as wrapped for reliable detection
   (wrappedPushState as unknown as { __isWrapped: boolean }).__isWrapped = true;
   (wrappedReplaceState as unknown as { __isWrapped: boolean }).__isWrapped = true;
 
-  // Only override if we haven't already wrapped these methods
   if (!(history.pushState as unknown as { __isWrapped: boolean }).__isWrapped) {
     history.pushState = wrappedPushState;
   }
@@ -134,7 +119,6 @@ export function setupAutomaticCacheCleaning(queryClient: QueryClient): () => voi
     history.replaceState = wrappedReplaceState;
   }
 
-  // Return cleanup function that safely restores original behavior
   return () => {
     window.removeEventListener('popstate', handleNavigation);
     window.removeEventListener('navigation', navigationHandler);

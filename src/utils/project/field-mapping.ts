@@ -1,17 +1,9 @@
-/**
- * Utility functions for resolving project form relationship fields for PocketBase operations.
- */
-
 import { createLogger } from '@/utils/logger';
 import { CompaniesService } from '@/services/pocketbase/companies.service';
 import { ArtistsService } from '@/services/pocketbase/artists.service';
 import { ProjectRelationLookupError } from './projectSaveError';
 
 /**
- * Resolves company and artist names to their corresponding PocketBase IDs
- * @param companyName - Company name to resolve (can be empty)
- * @param artistName - Artist name to resolve (can be empty)
- * @param userId - Current user ID for filtering
  * @returns Promise with resolved IDs or null if not found
  * @throws ProjectRelationLookupError when a lookup fails
  */

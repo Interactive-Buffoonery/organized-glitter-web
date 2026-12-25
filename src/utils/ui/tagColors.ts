@@ -1,10 +1,3 @@
-/**
- * Tag Color Configuration for Organized Glitter
- *
- * This file contains the 12-color palette for consistent tag colors
- * throughout the application, as specified in the project requirements.
- */
-
 export interface TagColor {
   name: string;
   hex: string;

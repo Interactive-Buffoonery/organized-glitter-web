@@ -2,11 +2,6 @@ import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import { sanitizeAnalyticsPath } from '@/utils/analytics/sanitizePath';
 import { logger } from '@/utils/logger';
 
-/**
- * Resource Loading Error Tracking
- * Monitors and reports on resource loading failures for diagnostics
- */
-
 interface ResourceError {
   type: 'script' | 'image' | 'css' | 'other';
   url: string;
@@ -16,7 +11,6 @@ interface ResourceError {
   status?: number;
 }
 
-// Track resource errors for analytics
 const resourceErrors: ResourceError[] = [];
 const MAX_TRACKED_ERRORS = 50;
 
@@ -41,9 +35,6 @@ export function withoutFileToken(rawUrl: string): string {
   }
 }
 
-/**
- * Get resource type from URL or element
- */
 const getResourceType = (element: Element | string): ResourceError['type'] => {
   if (typeof element === 'string') {
     if (element.includes('.js')) return 'script';
@@ -59,9 +50,6 @@ const getResourceType = (element: Element | string): ResourceError['type'] => {
   return 'other';
 };
 
-/**
- * Track a resource loading error
- */
 const trackResourceError = (url: string, type: ResourceError['type'], status?: number): void => {
   const safeUrl = withoutFileToken(url);
   const error: ResourceError = {
@@ -75,7 +63,6 @@ const trackResourceError = (url: string, type: ResourceError['type'], status?: n
 
   resourceErrors.push(error);
 
-  // Keep only the most recent errors
   if (resourceErrors.length > MAX_TRACKED_ERRORS) {
     resourceErrors.shift();
   }
@@ -95,11 +82,7 @@ const trackResourceError = (url: string, type: ResourceError['type'], status?: n
   }
 };
 
-/**
- * Initialize resource error tracking
- */
 export const initializeResourceErrorTracking = (): void => {
-  // Track script loading errors
   window.addEventListener(
     'error',
     event => {
@@ -122,7 +105,6 @@ export const initializeResourceErrorTracking = (): void => {
     try {
       const response = await originalFetch.apply(this, args);
 
-      // Track failed responses
       if (!response.ok) {
         const url = typeof args[0] === 'string' ? args[0] : (args[0] as Request).url;
         trackResourceError(url, getResourceType(url), response.status);
@@ -139,9 +121,6 @@ export const initializeResourceErrorTracking = (): void => {
   logger.log('🛠️ Resource error tracking initialized');
 };
 
-/**
- * Get current resource error statistics
- */
 const getResourceErrorStats = () => {
   const stats = {
     total: resourceErrors.length,
@@ -159,16 +138,10 @@ const getResourceErrorStats = () => {
   return stats;
 };
 
-/**
- * Export resource errors for debugging
- */
 const exportResourceErrors = (): ResourceError[] => {
   return [...resourceErrors];
 };
 
-/**
- * Clear tracked resource errors
- */
 const clearResourceErrors = (): void => {
   resourceErrors.length = 0;
 };

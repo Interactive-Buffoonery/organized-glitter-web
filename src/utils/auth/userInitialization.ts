@@ -1,7 +1,3 @@
-/**
- * User initialization utilities for application startup
- */
-
 import { createLogger } from '@/utils/logger';
 
 const userInitLogger = createLogger('UserInit');
@@ -17,7 +13,6 @@ interface UserData {
  */
 export const initializeUser = (): void => {
   try {
-    // Only initialize if we have localStorage support
     if (typeof Storage === 'undefined') {
       return;
     }
@@ -29,14 +24,12 @@ export const initializeUser = (): void => {
 
     const user: UserData = JSON.parse(userData);
 
-    // Basic validation
     if (!user.id || !user.email) {
       userInitLogger.warn('Invalid user data found in localStorage');
       localStorage.removeItem('user');
       return;
     }
 
-    // User initialization logic here if needed
     if (import.meta.env.DEV) {
       userInitLogger.debug('User initialized:', { id: user.id, email: user.email });
     }

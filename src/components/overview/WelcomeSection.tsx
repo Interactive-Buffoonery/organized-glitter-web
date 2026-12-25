@@ -1,6 +1,6 @@
 import { CompactHomeLink } from '@/components/layout/CompactHomeLink';
 import { mobile } from '@/preview/mobile';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { LatestUpdates } from './LatestUpdates';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
 import { useMobileDevice } from '@/hooks/use-mobile';
@@ -14,13 +14,14 @@ interface WelcomeSectionProps {
   isLoadingProfile?: boolean;
 }
 
-export function WelcomeSection({
+function WelcomeSectionComponent({
   userId,
   displayName,
   verticals,
   isLoadingProfile = false,
 }: WelcomeSectionProps) {
   const { isMobile } = useMobileDevice();
+  // First name for the H1: full displayName if it's a single token, otherwise first token.
   const firstName = useMemo(() => {
     const trimmed = displayName.trim();
     if (!trimmed) return '';
@@ -56,3 +57,5 @@ export function WelcomeSection({
     </header>
   );
 }
+
+export const WelcomeSection = memo(WelcomeSectionComponent);

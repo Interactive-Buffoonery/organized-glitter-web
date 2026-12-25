@@ -156,11 +156,7 @@ function oauthErrorMessage(
     return `Please allow popups for this site to ${action} with ${label}.`;
   }
 
-  if (
-    message.includes('cancel') ||
-    message.includes('closed') ||
-    message.includes('manually cancelled')
-  ) {
+  if (message.includes('cancel') || message.includes('closed')) {
     const actionLabel = action === 'sign in' ? 'sign-in' : 'connection';
     return `${label} ${actionLabel} was cancelled. Please try again when ready.`;
   }

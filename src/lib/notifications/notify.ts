@@ -8,12 +8,8 @@ const DEFAULT_DURATION_MS: Record<NotificationKind, number> = {
   info: 4000,
 };
 
-function getNotificationDuration(notification: AppNotification): number {
-  return notification.durationMs ?? DEFAULT_DURATION_MS[notification.kind];
-}
-
 export function notify(notification: AppNotification): void {
-  const duration = getNotificationDuration(notification);
+  const duration = notification.durationMs ?? DEFAULT_DURATION_MS[notification.kind];
   const options = {
     ...(notification.id && { id: notification.id }),
     description: notification.description,

@@ -183,10 +183,6 @@ type ColoringBookMetricRecord = Omit<ColoringBooksResponse, 'expand'> & {
   };
 };
 
-type ColoringPageRecordWithMediums = ColoringPagesResponse & {
-  mediums?: string[];
-};
-
 export interface ListResult<T> {
   items: T[];
   totalItems: number;
@@ -251,14 +247,13 @@ function toBookDTO(record: ColoringBooksResponse): ColoringBookDTO {
 }
 
 function toPageDTO(record: ColoringPagesResponse): ColoringPageDTO {
-  const pageRecord = record as ColoringPageRecordWithMediums;
   return {
     id: record.id,
     bookId: record.book,
     pageNumber: record.page_number,
     status: record.status,
     photos: record.photos ?? [],
-    mediumIds: pageRecord.mediums ?? [],
+    mediumIds: record.mediums ?? [],
     revealedSubject: record.revealed_subject ?? '',
     revealedAt: record.revealed_at ?? '',
     startedAt: normalizeDateOnlyValue(record.started_at),
@@ -634,8 +629,7 @@ export class ColoringService {
     expectedUpdatedAt?: string
   ): Promise<ColoringPageDTO> {
     return ErrorHandler.handleAsync(async () => {
-      const nextPatch = { ...patch };
-      const payload = toPayload(nextPatch as Record<string, unknown>);
+      const payload = toPayload(patch as Record<string, unknown>);
       const pages = pb.collection(Collections.ColoringPages);
       const record =
         expectedUpdatedAt === undefined

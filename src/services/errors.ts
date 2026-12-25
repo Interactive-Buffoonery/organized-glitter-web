@@ -43,22 +43,18 @@ export function normalizeError(error: unknown, context?: string): ServiceError {
  */
 export function isNonRetryableError(error: unknown): boolean {
   if (isServiceError(error)) return !error.retryable;
-  // Use ErrorHandler to check; it knows about ClientResponseError
-  if (ErrorHandler.isPocketBaseError(error)) return !error.retryable;
   const normalized = normalizeError(error);
   return !normalized.retryable;
 }
 
 export function getErrorMessage(error: unknown): string {
   if (isServiceError(error)) return error.message;
-  if (ErrorHandler.isPocketBaseError(error)) return error.message;
   if (error instanceof Error) return error.message;
   return 'An unexpected error occurred';
 }
 
 function getErrorStatus(error: unknown): number | undefined {
   if (isServiceError(error)) return error.status;
-  if (ErrorHandler.isPocketBaseError(error)) return error.status;
   if (error && typeof error === 'object' && 'status' in error) {
     const status = (error as { status: unknown }).status;
     return typeof status === 'number' ? status : undefined;
@@ -75,14 +71,11 @@ export function hasErrorStatus(error: unknown, status: number): boolean {
 }
 
 export function isValidationError(error: unknown): boolean {
-  const normalized = isServiceError(error) ? error : normalizeError(error);
-  return normalized.type === 'validation';
+  return normalizeError(error).type === 'validation';
 }
 
 function getFieldErrors(error: unknown): Record<string, string> | undefined {
-  if (isServiceError(error)) return error.fieldErrors;
-  const normalized = normalizeError(error);
-  return normalized.fieldErrors;
+  return normalizeError(error).fieldErrors;
 }
 
 /**

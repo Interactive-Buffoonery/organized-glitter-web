@@ -796,7 +796,15 @@ try {
       0
     );
   }
-  expectStatus(await restoreLegacyKeys(emptyPage.record.id, Array(501).fill(legacyKey)), 400);
+  const tooManyKeys = Array.from({ length: 501 }, (_, position) => ({
+    ...legacyKey,
+    position,
+    ref: `coloring-color-key:limit-${position}`,
+  }));
+  expectStatus(
+    await restoreLegacyKeys(emptyPage.record.id, tooManyKeys, { pageRef: 'coloring-page:limit' }),
+    400
+  );
   expectStatus(await restoreLegacyKeys(emptyPage.record.id, [legacyKey, legacyKey]), 400);
   const rollbackKey = complete({ ...keyItem, itemId: 'coloring-color-key:rollback' });
   expectStatus(await restore(rollbackKey), 400);
@@ -1184,7 +1192,10 @@ try {
   const oversizedDescriptor = complete(project('oversized-cover'), [
     { ...asset('oversized-cover', 'project-cover', 'image'), byteLength: 10485761 },
   ]);
-  assert.equal((await restore(oversizedDescriptor)).response.status, 400);
+  assert.equal(
+    expectStatus(await restore(oversizedDescriptor), 400).message,
+    'Invalid archive asset descriptor.'
+  );
   assert.equal(
     (await list('archive_restore_items', `item_id = "${inventoryProject.itemId}"`)).length,
     0

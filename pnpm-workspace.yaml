@@ -6,7 +6,6 @@ overrides:
   rollup: npm:@rollup/wasm-node@^4.55.1
   esbuild: 0.25.4
   path-to-regexp: '>=6.2.0'
-  undici: ^6.23.0
   diff: ^8.0.3
   postcss: ^8.5.10
   serialize-javascript: ^7.0.5

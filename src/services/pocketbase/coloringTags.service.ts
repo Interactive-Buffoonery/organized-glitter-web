@@ -17,7 +17,7 @@ const logger = createLogger('ColoringTagService');
 const COLORING_TAGS_COLLECTION = 'coloring_tags';
 const TAG_COLORS = TAG_COLOR_PALETTE.map(color => color.hex);
 
-type ExpandedBookTag = ColoringBookTagsResponse<{
+export type ExpandedBookTag = ColoringBookTagsResponse<{
   tag: Partial<ColoringTagsResponse>;
 }>;
 

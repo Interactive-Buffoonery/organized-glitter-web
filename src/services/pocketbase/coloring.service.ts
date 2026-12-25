@@ -1,6 +1,5 @@
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
-  ColoringBookTagsResponse,
   ColoringBooksBookFormatOptions,
   ColoringBooksLanguageOptions,
   Collections,
@@ -15,7 +14,7 @@ import { requireUserId } from './base/requireUserId';
 import type { Tag } from '@/types/tag';
 import { clearOptionalRelation, normalizeOptionalRelation } from './relationClear';
 import { expectedRevisionOptions } from './expectedRevision';
-import { ColoringTagService, toTag } from './coloringTags.service';
+import { ColoringTagService, type ExpandedBookTag, toTag } from './coloringTags.service';
 import { isServiceResponseError } from '@/types/shared';
 import { createLogger } from '@/utils/logger';
 import {
@@ -167,19 +166,7 @@ type ColoringBookMetricRecord = Omit<ColoringBooksResponse, 'expand'> & {
   expand?: {
     publisher?: { name?: string };
     illustrator?: { name?: string };
-    coloring_book_tags_via_book?: Array<
-      ColoringBookTagsResponse<{
-        tag: {
-          id?: string;
-          user?: string;
-          name?: string;
-          slug?: string;
-          color?: string;
-          created?: string;
-          updated?: string;
-        };
-      }>
-    >;
+    coloring_book_tags_via_book?: ExpandedBookTag[];
   };
 };
 

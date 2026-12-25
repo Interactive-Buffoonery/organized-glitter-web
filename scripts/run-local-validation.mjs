@@ -241,7 +241,6 @@ export function hostLoadSnapshot({
   };
 }
 
-/** A non-blocking note when the host is already busy before the gate starts. */
 export function hostLoadAdvisory({ loadAverage, availableParallelism }) {
   if (!loadAverage || loadAverage[0] < availableParallelism) return null;
   return (

@@ -5,13 +5,7 @@
  * Runs after `vite build`. Vite emits `.map` files in 'hidden' mode so PostHog
  * can symbolicate minified stacks, but those maps must never be served from
  * `dist` (the local build server would expose them). This script guarantees
- * the maps leave `dist` no matter what:
- *
- *  - With credentials: inject PostHog chunk IDs, upload the maps tied to the
- *    build's release version, then delete the local maps.
- *  - Without credentials (e.g. a local `pnpm build`): skip the upload but still
- *    delete the local maps, then exit 0 so the build succeeds and nothing
- *    sensitive ships.
+ * the maps leave `dist` no matter what.
  *
  * Sourcemap upload is a diagnostics nice-to-have, NOT a release gate: if the
  * PostHog CLI fails (e.g. a missing HOG_PROJECT_ID, network blip), this
@@ -42,7 +36,6 @@ const defaultFsApi = {
   statSync,
 };
 
-/** Recursively delete every `.map` file under a directory. */
 export const deleteSourcemaps = (dir, fsApi = defaultFsApi) => {
   let deleted = 0;
   for (const entry of fsApi.readdirSync(dir)) {

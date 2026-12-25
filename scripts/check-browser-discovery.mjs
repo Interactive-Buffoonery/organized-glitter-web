@@ -31,7 +31,6 @@ export function discoveryEnv(baseEnv = process.env) {
   };
 }
 
-/** Run a child process and stop it if it outlives `timeoutMs`. */
 export function runBoundedCommand(command, args, { env, timeoutMs }) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });

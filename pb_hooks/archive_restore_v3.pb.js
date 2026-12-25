@@ -710,7 +710,6 @@ routerAdd(
           existingJoins.add(id);
         });
       };
-      const validateParent = parent => validateDescriptor(parent, 0);
       const createProject = archiveItem => {
         const m = archiveItem.metadata;
         if (typeof m.title !== 'string' || !m.title.trim() || typeof m.status !== 'string') {
@@ -787,7 +786,7 @@ routerAdd(
       };
       let scaffoldedParentCount = 0;
       const ensureParent = (parent, countScaffold = true) => {
-        validateParent(parent);
+        validateDescriptor(parent, 0);
         const existingReceipt = findReceipt(parent.itemId);
         if (existingReceipt && existingReceipt.getString('descriptor_digest') !== parent.digest) {
           throw new ApiError(409, 'Archive parent descriptor conflicts with an earlier part.', {

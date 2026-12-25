@@ -5,13 +5,6 @@
  *
  * This hook creates performance indexes on frequently queried columns
  * to improve query performance from ~4.7 seconds to milliseconds.
- *
- * Indexes are created for:
- * - Projects: user, status, date fields, updated timestamp
- * - Project Tags: project and tag foreign keys for JOIN performance
- * - Progress Notes: project foreign key
- *
- * This runs automatically when PocketBase starts.
  */
 
 onBootstrap(e => {
@@ -22,13 +15,11 @@ onBootstrap(e => {
   }
 
   try {
-    // Execute all index creation in a single transaction for better performance and atomicity
     {
       if ($app.isDev()) {
         $app.logger().info('Creating projects table indexes...');
       }
 
-      // Main query indexes for filtering and sorting
       $app
         .db()
         .newQuery(
@@ -70,7 +61,6 @@ onBootstrap(e => {
         )
         .execute();
 
-      // Composite index for user + updated (for sorting by last updated)
       $app
         .db()
         .newQuery(
@@ -92,7 +82,6 @@ onBootstrap(e => {
         )
         .execute();
 
-      // Partial index specifically for 'progress' status queries
       $app
         .db()
         .newQuery(
@@ -163,7 +152,6 @@ onBootstrap(e => {
         )
         .execute();
 
-      // Composite index for efficient project_tags lookups
       $app
         .db()
         .newQuery(
@@ -174,7 +162,6 @@ onBootstrap(e => {
         )
         .execute();
 
-      // Progress Notes table indexes
       if ($app.isDev()) {
         $app.logger().info('Creating progress_notes table indexes...');
       }
@@ -199,7 +186,6 @@ onBootstrap(e => {
         )
         .execute();
 
-      // Composite index for progress notes with project and created date
       $app
         .db()
         .newQuery(
@@ -239,7 +225,6 @@ onBootstrap(e => {
         )
         .execute();
 
-      // Tags table indexes
       if ($app.isDev()) {
         $app.logger().info('Creating tags table indexes...');
       }

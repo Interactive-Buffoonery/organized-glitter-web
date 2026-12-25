@@ -18,6 +18,7 @@ const testEnv = {
   ...process.env,
   VITE_APP_VERSION: 'playwright-screen-review',
   VERCEL_ENV: 'test',
+  E2E_SCREEN_REVIEW: '1',
 };
 
 const isCI = testEnv.CI === 'true';

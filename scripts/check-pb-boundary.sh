@@ -63,6 +63,9 @@ for file in "${importers[@]}"; do
     while (/\bimport(?!\s*['\''"])\s+((?:(?!\bfrom\s+['\''"]).)*?\bfrom\s+['\''"]@\/lib\/pocketbase['\''"])/sg) {
       print "$1\n---\n";
     }
+    while (/\bexport\s*(?:type\s*)?(\{[^}]*\}\s*from\s+['\''"]@\/lib\/pocketbase['\''"])/g) {
+      print "$1\n---\n";
+    }
   ' "$file")
 
   # Check if any import block imports `pb` as a named binding:
@@ -73,8 +76,8 @@ for file in "${importers[@]}"; do
     continue
   fi
 
-  # Also catch namespace imports which give access to everything
-  if grep -qE "import\s+\*\s+as\s+\w+\s+from\s+['\"]@/lib/pocketbase['\"]" "$file"; then
+  # Also catch namespace imports and re-exports which give access to everything
+  if grep -qE "(import\s+\*\s+as\s+\w+|export\s+\*(\s+as\s+\w+)?)\s+from\s+['\"]@/lib/pocketbase['\"]" "$file"; then
     violators+=("$file")
     continue
   fi

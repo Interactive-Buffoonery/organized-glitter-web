@@ -38,12 +38,20 @@ import { getFileUrl } from '@/lib/pocketbase';`
       path.join(root, 'src/comment.ts'),
       `import { pb, /* keep this import */ getFileUrl } from '@/lib/pocketbase';`
     );
+    writeFileSync(
+      path.join(root, 'src/reexport.ts'),
+      `import { x } from './a';
+export { pb } from '@/lib/pocketbase';`
+    );
+    writeFileSync(path.join(root, 'src/star.ts'), `export * from '@/lib/pocketbase';`);
     const result = spawnSync('bash', [script], { encoding: 'utf8' });
     expect(result.status).toBe(1);
     expect(result.stdout.match(/src\/\w+\.ts/g)?.sort()).toStrictEqual([
       'src/c.ts',
       'src/comment.ts',
       'src/raw.ts',
+      'src/reexport.ts',
+      'src/star.ts',
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });

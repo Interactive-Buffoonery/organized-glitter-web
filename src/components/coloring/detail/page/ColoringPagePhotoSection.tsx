@@ -8,6 +8,7 @@ import { useProgressPhoto } from '@/hooks/mutations/useProgressPhoto';
 import { useColoringPageProgressNotes } from '@/hooks/queries/coloring/useColoringPageProgressNotes';
 import { Button } from '@/components/ui/button';
 import { ColoringService, type ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import { photoPreviewUrl } from '@/services/pocketbase/coloringThumbnails';
 import { COLORING_PAGE_PHOTO_CROP_PRESETS } from '@/utils/image/imagePolicy';
 
 const ArtworkPhotos = lazy(() =>
@@ -98,6 +99,7 @@ export function ColoringPagePhotoSection({
           {leadPhotoUrl ? (
             <ImageGallery
               imageUrl={leadPhotoUrl}
+              previewUrl={photoPreviewUrl(leadPhotoUrl)}
               naturalPreview
               previewFit="contain"
               size="full"

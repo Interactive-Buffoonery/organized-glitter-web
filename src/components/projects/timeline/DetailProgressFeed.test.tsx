@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 
@@ -73,15 +73,33 @@ it('opens formatted progress text for editing without exposing Markdown syntax',
   expect(editor).toHaveFocus();
 });
 
-it('loads the thumbnail in the grid and the original in the feed and the opened photo', async () => {
+it('loads smaller files in the grid and the feed and the original in the opened photo', async () => {
   const user = userEvent.setup();
   const original = '/api/files/progress_notes/photo/flower.jpg';
   render(<DetailProgressFeed progressNotes={[{ ...photo, imageUrl: original }]} />);
   const image = () => screen.getByRole('img', { name: 'Progress photo from November 30, 2026' });
 
-  expect(image()).toHaveAttribute('src', original);
+  expect(image()).toHaveAttribute('src', `${original}?thumb=960x1200f`);
   await user.click(screen.getByRole('button', { name: 'Grid' }));
   expect(image()).toHaveAttribute('src', `${original}?thumb=480x600f`);
   await user.click(screen.getByRole('button', { name: /^View larger image/ }));
   expect(within(screen.getByRole('dialog')).getByRole('img')).toHaveAttribute('src', original);
+});
+
+it('keeps the loaded preview in the opened photo until the original arrives or fails', async () => {
+  const user = userEvent.setup();
+  const original = '/api/files/progress_notes/photo/flower.jpg';
+  render(<DetailProgressFeed progressNotes={[{ ...photo, imageUrl: original }]} />);
+  fireEvent.load(screen.getByRole('img'));
+  await user.click(screen.getByRole('button', { name: /^View larger image/ }));
+
+  const dialog = within(screen.getByRole('dialog'));
+  const preview = dialog.getByRole('presentation');
+  expect(preview).toHaveAttribute('src', `${original}?thumb=960x1200f`);
+  expect(dialog.getByRole('img')).toHaveAttribute('src', original);
+
+  fireEvent.error(dialog.getByRole('img'));
+  expect(dialog.getByRole('status')).toHaveTextContent('Image failed to load');
+  expect(dialog.getByRole('button', { name: 'Try again' })).toBeVisible();
+  expect(preview).toBeVisible();
 });

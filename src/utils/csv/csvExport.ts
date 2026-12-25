@@ -1,5 +1,5 @@
 import { formatLocalDate } from '@/utils/date/timezoneUtils';
-import { Project, Tag } from '@/types/shared';
+import { Project } from '@/types/shared';
 import { logger } from '@/utils/logger';
 import { neutralizeCsvFormulaField } from '@/utils/csv/csvFormulaSafety';
 
@@ -115,7 +115,7 @@ export const projectsToCsv = (projects: Project[]): string => {
     formatDate(project.dateStarted),
     formatDate(project.dateCompleted),
     project.generalNotes,
-    formatTags(project.tags),
+    project.tags?.map(tag => tag.name).join('; '),
   ]);
 
   const csvContent = stringifyCsv(headers, rows);
@@ -292,17 +292,4 @@ const formatDate = (dateString: string | undefined): string => {
     logger.error('Error formatting date:', error);
     return dateString;
   }
-};
-
-/**
- * Format tags array for CSV (semicolon-separated tag names)
- * @param tags Array of tags to format
- * @returns Semicolon-separated tag names or empty string
- */
-const formatTags = (tags: Tag[] | undefined): string => {
-  if (!tags || tags.length === 0) {
-    return '';
-  }
-
-  return tags.map(tag => tag.name).join('; ');
 };

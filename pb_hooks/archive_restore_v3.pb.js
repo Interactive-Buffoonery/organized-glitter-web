@@ -1144,16 +1144,15 @@ routerAdd(
           if (batch.length < 100) break;
         }
         const previousLive = live.filter(name => name !== receipt.getString('stored_filename'));
+        const compareReceipts = (a, b) =>
+          a.getInt('asset_position') - b.getInt('asset_position') ||
+          a.getString('item_id').localeCompare(b.getString('item_id'));
         const previousRestored = rows
           .filter(
             row =>
               row.id !== receipt.id && previousLive.indexOf(row.getString('stored_filename')) !== -1
           )
-          .sort(
-            (a, b) =>
-              a.getInt('asset_position') - b.getInt('asset_position') ||
-              a.getString('item_id').localeCompare(b.getString('item_id'))
-          )
+          .sort(compareReceipts)
           .map(row => row.getString('stored_filename'));
         const previousUserFiles = previousLive.filter(
           name => previousRestored.indexOf(name) === -1
@@ -1162,11 +1161,7 @@ routerAdd(
         const userChangedOrder = baseline.some((name, index) => name !== previousLive[index]);
         const restored = rows
           .filter(row => live.indexOf(row.getString('stored_filename')) !== -1)
-          .sort(
-            (a, b) =>
-              a.getInt('asset_position') - b.getInt('asset_position') ||
-              a.getString('item_id').localeCompare(b.getString('item_id'))
-          )
+          .sort(compareReceipts)
           .map(row => row.getString('stored_filename'));
         const userFiles = live.filter(name => restored.indexOf(name) === -1);
         const ordered = restored.concat(userFiles);

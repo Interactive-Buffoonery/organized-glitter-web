@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,8 +37,6 @@ const portraitFixture = path.join(rootDir, 'e2e', 'fixtures', 'portrait-cover.jp
 const testEnv = process.env;
 const pocketBaseUrl = testEnv.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = testEnv.E2E_APP_URL ?? 'http://localhost:3000';
-const email = testEnv.E2E_TEST_EMAIL;
-const password = testEnv.E2E_TEST_PASSWORD;
 const runPrefix = `E2E Import Export ${Date.now()}`;
 const runSlug = runPrefix.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -76,19 +76,6 @@ const makeTestFiles = async (dir: string): Promise<TestFiles> => {
   return { organizedCsvPath, dacCsvPath, photoZipPath };
 };
 
-const createClient = async () => {
-  if (!email || !password) {
-    throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for import/export E2E tests.');
-  }
-
-  const pb = new PocketBase(pocketBaseUrl);
-  await pb.collection('users').authWithPassword(email, password);
-  if (!pb.authStore.record?.id) {
-    throw new Error('PocketBase did not return an authenticated E2E user.');
-  }
-  return pb;
-};
-
 const listAll = async <T extends { id: string }>(
   pb: PocketBase,
   collection: string,
@@ -97,39 +84,11 @@ const listAll = async <T extends { id: string }>(
   return pb.collection(collection).getFullList<T>({ filter });
 };
 
-const deleteRecord = async (pb: PocketBase, collection: string, id: string) => {
-  try {
-    await pb.collection(collection).delete(id);
-  } catch (error) {
-    const status = typeof error === 'object' && error && 'status' in error ? error.status : null;
-    if (status !== 404) throw error;
-  }
-};
-
 const cleanupRunRecords = async (pb: PocketBase) => {
   const userId = pb.authStore.record?.id;
   if (!userId) return;
 
-  const titleFilter = pb.filter('user = {:userId} && title ~ {:prefix}', {
-    userId,
-    prefix: runPrefix,
-  });
-  const projects = await listAll<ProjectRecord>(pb, 'projects', titleFilter);
-  const projectIds = projects.map(project => project.id);
-
-  if (projectIds.length > 0) {
-    const projectIdFilter = projectIds
-      .map(projectId => pb.filter('project = {:projectId}', { projectId }))
-      .join(' || ');
-    const [progressNotes, projectTags] = await Promise.all([
-      listAll<ProgressNoteRecord>(pb, 'progress_notes', projectIdFilter),
-      listAll<{ id: string }>(pb, 'project_tags', projectIdFilter),
-    ]);
-
-    for (const note of progressNotes) await deleteRecord(pb, 'progress_notes', note.id);
-    for (const projectTag of projectTags) await deleteRecord(pb, 'project_tags', projectTag.id);
-    for (const project of projects) await deleteRecord(pb, 'projects', project.id);
-  }
+  await deleteRunProjectsOnly(pb);
 
   const namedCollections = ['tags', 'companies', 'artists'];
   for (const collection of namedCollections) {
@@ -249,7 +208,7 @@ test.describe('local import/export workflows', () => {
       pocketBaseUrl,
       specName: 'Local import/export workflows',
     });
-    pb = await createClient();
+    pb = await createClient(pocketBaseUrl, 'import/export E2E tests');
   });
 
   test.beforeEach(async () => {

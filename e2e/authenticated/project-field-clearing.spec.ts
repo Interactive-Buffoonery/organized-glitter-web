@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { randomUUID } from 'node:crypto';
 
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
@@ -31,31 +33,11 @@ type RelatedRecord = {
 
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
-const email = process.env.E2E_TEST_EMAIL;
-const password = process.env.E2E_TEST_PASSWORD;
-
-const createClient = async () => {
-  if (!email || !password) {
-    throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for project clearing E2E test.');
-  }
-
-  const pb = new PocketBase(pocketBaseUrl);
-  await pb.collection('users').authWithPassword(email, password);
-  if (!pb.authStore.record?.id) {
-    throw new Error('PocketBase did not return an authenticated E2E user.');
-  }
-  return pb;
-};
 
 const deleteIfPresent = async (pb: PocketBase, collection: string, recordId: string | null) => {
   if (!recordId) return;
 
-  try {
-    await pb.collection(collection).delete(recordId);
-  } catch (error) {
-    const status = typeof error === 'object' && error && 'status' in error ? error.status : null;
-    if (status !== 404) throw error;
-  }
+  await deleteRecord(pb, collection, recordId);
 };
 
 test.describe('Full project edit field clearing', () => {
@@ -70,7 +52,7 @@ test.describe('Full project edit field clearing', () => {
       pocketBaseUrl,
       specName: 'Full project edit field clearing',
     });
-    pb = await createClient();
+    pb = await createClient(pocketBaseUrl, 'project clearing E2E test');
   });
 
   // Other specs rely on the shared fixture project keeping its fields intact.

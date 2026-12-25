@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,8 +24,6 @@ const rootDir = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta
 const PORTRAIT_FIXTURE = path.join(rootDir, 'e2e', 'fixtures', 'portrait-cover.jpg');
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
-const email = process.env.E2E_TEST_EMAIL;
-const password = process.env.E2E_TEST_PASSWORD;
 const runPrefix = `E2E Project Create ${randomUUID()}`;
 
 const isProjectRecordsRequest = (request: Request) =>
@@ -44,19 +44,6 @@ const captureProjectWrites = (page: Page) => {
   return writes;
 };
 
-const createClient = async () => {
-  if (!email || !password) {
-    throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for project create E2E tests.');
-  }
-
-  const pb = new PocketBase(pocketBaseUrl);
-  await pb.collection('users').authWithPassword(email, password);
-  if (!pb.authStore.record?.id) {
-    throw new Error('PocketBase did not return an authenticated E2E user.');
-  }
-  return pb;
-};
-
 const getRunProjects = async (pb: PocketBase) => {
   const userId = pb.authStore.record?.id;
   if (!userId) throw new Error('Missing authenticated user for project lookup.');
@@ -67,15 +54,6 @@ const getRunProjects = async (pb: PocketBase) => {
       prefix: runPrefix,
     }),
   });
-};
-
-const deleteRecord = async (pb: PocketBase, collection: string, id: string) => {
-  try {
-    await pb.collection(collection).delete(id);
-  } catch (error) {
-    const status = typeof error === 'object' && error && 'status' in error ? error.status : null;
-    if (status !== 404) throw error;
-  }
 };
 
 const cleanupRunProjects = async (pb: PocketBase) => {
@@ -138,7 +116,7 @@ test.describe('local project creation with a cover', () => {
       pocketBaseUrl,
       specName: 'Local project creation with a cover',
     });
-    pb = await createClient();
+    pb = await createClient(pocketBaseUrl, 'project create E2E tests');
   });
 
   test.beforeEach(async () => {

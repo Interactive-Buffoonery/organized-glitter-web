@@ -6,6 +6,15 @@ import { assertLocalE2ETargets } from '../fixtures/local-safety';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 
+async function login() {
+  const email = process.env.E2E_TEST_EMAIL;
+  const password = process.env.E2E_TEST_PASSWORD;
+  if (!email || !password) throw new Error('Missing local E2E credentials.');
+  const pb = new PocketBase(pocketBaseUrl);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  return { pb, user };
+}
+
 test.use({ serviceWorkers: 'block' });
 
 test('clears diamond filters from the empty state while keeping the search and sort', async ({
@@ -197,12 +206,7 @@ test('focuses the coloring switch after tracker settings load in a new tab', asy
 
 test('keeps table metadata visible with a 240-character kit title', async ({ page }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Dashboard long title' });
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-  if (!email || !password) throw new Error('Missing E2E credentials for dashboard long title.');
-
-  const pb = new PocketBase(pocketBaseUrl);
-  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const { pb, user } = await login();
   const title = 'A'.repeat(240);
   const project = await pb.collection('projects').create({
     user: user.id,
@@ -368,12 +372,7 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     }
   });
 
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-  if (!email || !password) throw new Error('Missing local E2E credentials.');
-
-  const pb = new PocketBase(pocketBaseUrl);
-  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const { pb, user } = await login();
   const fixtureIds: string[] = [];
 
   try {
@@ -512,11 +511,7 @@ test('returns from nested coloring pages to the original Library entry', async (
 
 test('keeps a pending company edit open and allows retry after failure', async ({ page }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Company edit dismissal' });
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-  if (!email || !password) throw new Error('Missing local E2E credentials.');
-  const pb = new PocketBase(pocketBaseUrl);
-  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const { pb, user } = await login();
   const company = await pb
     .collection('companies')
     .create({ user: user.id, name: 'Pending edit company' });
@@ -585,11 +580,7 @@ for (const { item, path, collection } of [
 ]) {
   test(`shows a new ${item} added before its list finishes loading`, async ({ page }) => {
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Add before list loads' });
-    const email = process.env.E2E_TEST_EMAIL;
-    const password = process.env.E2E_TEST_PASSWORD;
-    if (!email || !password) throw new Error('Missing local E2E credentials.');
-    const pb = new PocketBase(pocketBaseUrl);
-    await pb.collection('users').authWithPassword(email, password);
+    const { pb } = await login();
     const name = `Early ${item}`;
     let releaseFirstList!: () => void;
     const firstListReleased = new Promise<void>(resolve => {
@@ -658,11 +649,7 @@ for (const entry of managedLists) {
     page,
   }, testInfo) => {
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Compact row actions' });
-    const email = process.env.E2E_TEST_EMAIL;
-    const password = process.env.E2E_TEST_PASSWORD;
-    if (!email || !password) throw new Error('Missing local E2E credentials.');
-    const pb = new PocketBase(pocketBaseUrl);
-    const { record: user } = await pb.collection('users').authWithPassword(email, password);
+    const { pb, user } = await login();
     const collection = pb.collection(entry.collection);
     const name = 'AReallyLongNameForCheckingPhoneRows';
     const updatedName = 'RenamedLongNameForCheckingPhoneRows';
@@ -979,11 +966,7 @@ test('Library action menus open without navigating away from a desktop row', asy
 
 async function createStatusKit(title: string, status = 'stash') {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Kit status' });
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-  if (!email || !password) throw new Error('Missing local E2E credentials.');
-  const pb = new PocketBase(pocketBaseUrl);
-  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const { pb, user } = await login();
   const projects = pb.collection('projects');
   const project = await projects.create({
     user: user.id,
@@ -1076,11 +1059,7 @@ test('kit detail allows a status change after archiving and reopening', async ({
 
 test('Library asks before reopening a kit with a completion date', async ({ page }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library completed kit' });
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-  if (!email || !password) throw new Error('Missing local E2E credentials.');
-  const pb = new PocketBase(pocketBaseUrl);
-  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const { pb, user } = await login();
   const project = await pb.collection('projects').create({
     user: user.id,
     title: 'Dated finished kit',

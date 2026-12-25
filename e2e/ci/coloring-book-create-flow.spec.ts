@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { randomUUID } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
 
@@ -7,8 +9,6 @@ import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
-const email = process.env.E2E_TEST_EMAIL;
-const password = process.env.E2E_TEST_PASSWORD;
 
 interface ColoringBookRecord {
   id: string;
@@ -61,14 +61,8 @@ test.describe('coloring book UI creation', () => {
 
   test.beforeAll(async () => {
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Coloring book UI creation' });
-    if (!email || !password) {
-      throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for coloring book UI creation.');
-    }
-
-    pb = new PocketBase(pocketBaseUrl);
-    await pb.collection('users').authWithPassword(email, password);
-    userId = pb.authStore.record?.id ?? '';
-    if (!userId) throw new Error('PocketBase did not return an authenticated E2E user.');
+    pb = await createClient(pocketBaseUrl, 'coloring book UI creation');
+    userId = pb.authStore.record!.id;
   });
 
   test.afterAll(async () => {
@@ -78,13 +72,7 @@ test.describe('coloring book UI creation', () => {
       filter: pb.filter('user = {:userId} && title = {:title}', { userId, title }),
     });
     for (const book of books) {
-      try {
-        await pb.collection('coloring_books').delete(book.id);
-      } catch (error) {
-        const status =
-          typeof error === 'object' && error && 'status' in error ? error.status : null;
-        if (status !== 404) throw error;
-      }
+      await deleteRecord(pb, 'coloring_books', book.id);
     }
   });
 

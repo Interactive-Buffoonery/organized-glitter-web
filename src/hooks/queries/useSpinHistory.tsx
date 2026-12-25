@@ -1,7 +1,3 @@
-/**
- * React Query hook for randomizer spin history.
- */
-
 import { useQuery } from '@tanstack/react-query';
 import {
   getSpinHistoryEnhanced,
@@ -14,9 +10,6 @@ import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 
 const logger = createLogger('useSpinHistory');
 
-/**
- * Optimized query keys for randomizer operations with type safety
- */
 export const randomizerQueryKeys = {
   all: ['randomizer'] as const,
   historyLists: (userId: string) => [...randomizerQueryKeys.all, 'history', userId] as const,

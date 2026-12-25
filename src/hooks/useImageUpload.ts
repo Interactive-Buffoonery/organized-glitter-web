@@ -184,7 +184,6 @@ export const useImageUpload = (
       if (file) {
         logger.log('File selected:', { name: file.name, type: file.type, size: file.size });
 
-        // Clear any previous errors when a new file is selected
         setState(prev => ({ ...prev, error: null }));
 
         if (
@@ -372,7 +371,6 @@ export const useImageUpload = (
         else if (uploadContext === 'project-image') {
           logger.log('[useImageUpload] Project image selected, checking if compression needed');
 
-          // Set initial state with the original file
           const preview = URL.createObjectURL(file);
           replacePreviewUrl(preview);
           setState(prev => ({
@@ -386,7 +384,6 @@ export const useImageUpload = (
             compressionProgress: null,
           }));
 
-          // Compress in background if needed (> 5MB)
           if (file.size > 5 * 1024 * 1024) {
             logger.log('[useImageUpload] File size over 5MB, compressing...');
 
@@ -502,7 +499,6 @@ export const useImageUpload = (
     [replacePreviewUrl]
   );
 
-  // Return state and handlers
   return {
     ...state,
     handleImageChange,

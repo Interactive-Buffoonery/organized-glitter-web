@@ -4,10 +4,6 @@ import { compressUserImage } from '@/utils/image/sharedImageCompression';
 
 import { logger } from '@/utils/logger';
 
-/**
- * @interface CompressionProgress
- * @description Interface for tracking the progress of image compression.
- */
 interface CompressionProgress {
   percentage: number;
   status: string;
@@ -15,29 +11,19 @@ interface CompressionProgress {
 }
 
 /**
- * Custom hook for handling image compression with progress tracking and user feedback.
  * Skips files at or below 3MiB, then uses the shared 5MiB target and 2048px bound.
  * useProgressNoteForm validates and normalizes selections before calling this hook.
  * Preserves the interactive original-file fallback on failure; PocketBase still
  * enforces its 10MiB image field limit when saving a progress note.
- * @returns {Object} An object containing the `compressImage` function, compression state, and a reset function.
  */
 export const useProgressImageCompression = () => {
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressionProgress, setCompressionProgress] = useState<CompressionProgress | null>(null);
 
-  /**
-   * Compresses an image file if it exceeds a certain threshold.
-   * Provides progress updates and user notifications.
-   * @param {File} file - The image file to compress.
-   * @returns {Promise<File>} A promise that resolves to the compressed file, or the original file if compression is skipped or fails.
-   * @throws {Error} If the file exceeds the maximum allowed size (50MB).
-   */
   const compressImage = async (file: File): Promise<File> => {
     const maxSize = 50 * 1024 * 1024; // 50MB
     const compressionThreshold = 3 * 1024 * 1024; // 3MB
 
-    // Check file size limit
     if (file.size > maxSize) {
       const fileSizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100;
       notify({
@@ -48,12 +34,10 @@ export const useProgressImageCompression = () => {
       throw new Error(`File too large: ${fileSizeMB}MB exceeds 50MB limit`);
     }
 
-    // Return original file if it's small enough
     if (file.size <= compressionThreshold) {
       return file;
     }
 
-    // Compress the image
     try {
       setIsCompressing(true);
 
@@ -80,7 +64,6 @@ export const useProgressImageCompression = () => {
         description: 'Unable to compress image. Using original file.',
       });
 
-      // Fall back to original file if compression fails
       return file;
     } finally {
       setIsCompressing(false);
@@ -88,9 +71,6 @@ export const useProgressImageCompression = () => {
     }
   };
 
-  /**
-   * Resets the compression state (isCompressing and compressionProgress).
-   */
   const resetCompressionState = () => {
     setIsCompressing(false);
     setCompressionProgress(null);

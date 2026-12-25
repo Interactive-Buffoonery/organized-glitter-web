@@ -6,10 +6,6 @@ import { compressUserImage } from '@/utils/image/sharedImageCompression';
 
 import { logger } from '@/utils/logger';
 
-/**
- * @interface CompressionProgress
- * @description Interface for tracking the progress of image compression.
- */
 interface CompressionProgress {
   percentage: number;
   status: string;
@@ -17,32 +13,22 @@ interface CompressionProgress {
 }
 
 /**
- * Custom hook for handling project image compression with progress tracking and user feedback.
  * Skips files at or below 5MiB, then uses the shared 5MiB target and 2048px bound.
  * Callers validate and normalize selections before compression (useImageUpload,
  * ProjectCoverImageEditor). Keeps their interactive fallback policy separate from imports.
  * Ignores progress updates from superseded compressions.
- * @returns {Object} An object containing the `compressImage` function, compression state, and a reset function.
  */
 export const useProjectImageCompression = () => {
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressionProgress, setCompressionProgress] = useState<CompressionProgress | null>(null);
   const compressionVersionRef = useRef(0);
 
-  /**
-   * Compresses a project image file if it exceeds the target threshold.
-   * Provides progress updates and user notifications.
-   * @param {File} file - The image file to compress.
-   * @returns {Promise<File>} A promise that resolves to the compressed file, or the original file if compression is skipped.
-   * @throws {Error} If the file exceeds the maximum allowed size (50MB).
-   */
   const compressImage = async (file: File): Promise<File> => {
     const compressionVersion = ++compressionVersionRef.current;
     const isCurrentCompression = () => compressionVersion === compressionVersionRef.current;
     const maxSize = 50 * 1024 * 1024; // 50MB
     const compressionThreshold = 5 * 1024 * 1024; // 5MB - compress anything larger
 
-    // Check file size limit
     if (file.size > maxSize) {
       setIsCompressing(false);
       setCompressionProgress(null);
@@ -55,7 +41,6 @@ export const useProjectImageCompression = () => {
       throw new Error(`File too large: ${fileSizeMB}MB exceeds 50MB limit`);
     }
 
-    // Return original file if its size is at or below the 5MB compression threshold
     if (file.size <= compressionThreshold) {
       setIsCompressing(false);
       setCompressionProgress(null);
@@ -94,7 +79,6 @@ export const useProjectImageCompression = () => {
         ratio: `${compressionRatio}%`,
       });
 
-      // Show simplified upload success toast
       if (isCurrentCompression()) {
         notify({
           kind: 'info',
@@ -118,7 +102,6 @@ export const useProjectImageCompression = () => {
       // projects.image maxSize of 10MiB (collections.schema.json).
       // This client cutoff is not the backend limit.
       if (file.size <= 6 * 1024 * 1024) {
-        // 6MB fallback limit
         logger.log('[useProjectImageCompression] Using original file as fallback (under 6MB)');
         return file;
       }
@@ -135,9 +118,6 @@ export const useProjectImageCompression = () => {
     }
   };
 
-  /**
-   * Resets the compression state (isCompressing and compressionProgress).
-   */
   const resetCompressionState = () => {
     compressionVersionRef.current += 1;
     setIsCompressing(false);

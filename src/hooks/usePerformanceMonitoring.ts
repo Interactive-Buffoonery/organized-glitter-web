@@ -1,8 +1,3 @@
-/**
- * Performance monitoring hook for Overview page optimization
- * Tracks real-world performance metrics for analysis and optimization
- */
-
 import { useEffect, useRef } from 'react';
 import { logger } from '@/utils/logger';
 
@@ -20,9 +15,6 @@ interface UsePerformanceMonitoringOptions {
   componentName?: string;
 }
 
-/**
- * Hook to track performance metrics for the Overview page
- */
 export function usePerformanceMonitoring(options: UsePerformanceMonitoringOptions = {}) {
   const {
     enabled = import.meta.env.DEV,
@@ -34,11 +26,9 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
   const mountTimeRef = useRef<number | null>(null);
   const metricsRef = useRef<Partial<PerformanceMetrics>>({});
 
-  // Initialize start time and track component mount time
   useEffect(() => {
     if (!enabled || typeof performance === 'undefined') return;
 
-    // Initialize start time on first effect run
     if (startTimeRef.current === 0) {
       startTimeRef.current = performance.now();
     }
@@ -53,7 +43,6 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
     }
   }, [enabled, componentName]);
 
-  // Track page load completion
   useEffect(() => {
     if (!enabled || typeof performance === 'undefined') return;
 
@@ -61,7 +50,6 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
       const pageLoadTime = performance.now() - startTimeRef.current;
       metricsRef.current.pageLoadTime = pageLoadTime;
 
-      // Get navigation timing if available
       if (performance.getEntriesByType) {
         const navigation = performance.getEntriesByType(
           'navigation'
@@ -85,7 +73,6 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
       }
     };
 
-    // Track when the page is fully loaded
     if (typeof document !== 'undefined') {
       if (document.readyState === 'complete') {
         trackPageLoad();
@@ -119,12 +106,10 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
     }
   };
 
-  // Function to get current metrics
   const getMetrics = (): Partial<PerformanceMetrics> => {
     return { ...metricsRef.current };
   };
 
-  // Function to log a performance report
   const logPerformanceReport = () => {
     if (!enabled || !import.meta.env.DEV) return;
 
@@ -132,7 +117,6 @@ export function usePerformanceMonitoring(options: UsePerformanceMonitoringOption
     logger.group(`[Performance Report] ${componentName}`);
     logger.table(metrics);
 
-    // Performance recommendations
     if (metrics.pageLoadTime && metrics.pageLoadTime > 3000) {
       logger.warn('Page load time > 3s - consider further optimizations');
     } else if (metrics.pageLoadTime && metrics.pageLoadTime < 1000) {

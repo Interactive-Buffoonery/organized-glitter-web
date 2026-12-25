@@ -10,9 +10,7 @@ const BREAKPOINTS = {
   '2xl': 1536,
 } as const;
 
-// Legacy mobile breakpoint for backwards compatibility
 const MOBILE_BREAKPOINT = BREAKPOINTS.lg;
-// Shared utility for touch device detection
 const checkTouchDevice = (): boolean => {
   return (
     'ontouchstart' in window ||
@@ -21,7 +19,6 @@ const checkTouchDevice = (): boolean => {
   );
 };
 
-// Enhanced device info interface
 interface DeviceInfo {
   isMobile: boolean;
   isPhone: boolean;
@@ -34,7 +31,6 @@ interface DeviceInfo {
   height: number;
 }
 
-// Base hook that provides comprehensive device detection logic
 export function useMobileDevice() {
   const [deviceInfo, setDeviceInfo] = React.useState<DeviceInfo>({
     isMobile: false,
@@ -67,7 +63,6 @@ export function useMobileDevice() {
       else if (width >= BREAKPOINTS.sm) screenSize = 'sm';
       else if (width >= BREAKPOINTS.xs) screenSize = 'xs';
 
-      // Determine if this is a tablet (touch device with medium-large screen)
       const isTablet = touchDevice && width >= BREAKPOINTS.sm && width < BREAKPOINTS.xl;
 
       setDeviceInfo({
@@ -98,10 +93,7 @@ export function useMobileDevice() {
   return deviceInfo;
 }
 
-// Simplified hooks that use the base hook
 export function useIsMobile() {
   const { isMobile } = useMobileDevice();
   return isMobile;
 }
-
-// Hook for checking specific breakpoints

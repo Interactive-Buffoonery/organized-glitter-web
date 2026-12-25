@@ -9,10 +9,6 @@ const logger = createLogger('ProtectedRoute');
 export const LOCATION_MISMATCH_SETTLE_MS = 250;
 
 /**
- * Warns when React Router's pathname and the browser's pathname stay out of
- * sync for longer than LOCATION_MISMATCH_SETTLE_MS. Short, in-flight mismatches
- * during normal navigation are ignored.
- *
  * Split out of ProtectedRoute so the debounce behavior is testable in isolation
  * (ProtectedRoute itself has a heavy import chain that OOMs the test collector).
  */

@@ -25,13 +25,6 @@ interface SubmitProgressNoteData {
 const createSubmissionId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(15)), byte => (byte % 36).toString(36)).join('');
 
-/**
- * Custom hook to manage the state, validation, and submission logic for the progress note form.
- * It integrates tracking and image compression functionalities.
- *
- * @param {UseProgressNoteFormProps} props - Props for the hook, including onSubmit, onSuccess, and disabled state.
- * @returns An object containing form state, handlers, validation status, and utility functions.
- */
 export const useProgressNoteForm = ({
   onSubmit,
   onSuccess,
@@ -78,7 +71,6 @@ export const useProgressNoteForm = ({
         currentValidationErrors.date = 'Date is required';
       }
       if (errors.image) {
-        // Preserve existing image error from handleImageChange
         currentValidationErrors.image = errors.image;
       }
 
@@ -87,7 +79,6 @@ export const useProgressNoteForm = ({
 
         return;
       }
-      // If we pass this point, field-specific validations are okay, clear them but preserve form error if any
       setErrors(prevErrors => ({ form: prevErrors.form }));
 
       setIsSubmitting(true);
@@ -269,11 +260,8 @@ export const useProgressNoteForm = ({
     setImageAnnouncement(imageFile ? `Photo selected: ${imageFile.name}` : null);
   }, [imageFile]);
 
-  // Updated isFormValid to reflect that content is optional
   const isFormValid = Boolean(date && !errors.date && !errors.image);
-  // Renamed original isFormDisabled to shouldDisableSubmit for clarity
   const shouldDisableSubmit = disabled || isSubmitting || isCompressing || !isFormValid;
-  // New state for disabling inputs specifically
   const areInputsDisabled = disabled || isSubmitting || isCompressing;
 
   return {

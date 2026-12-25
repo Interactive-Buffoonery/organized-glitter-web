@@ -12,10 +12,6 @@ const fetchUserProfile = async (userId: string): Promise<UserDTO> => {
   return await UsersService.getProfile(userId);
 };
 
-/**
- * React Query hook for fetching user profile data
- * Enhanced with better caching and error handling
- */
 export const useUserProfileQuery = (
   userId: string | undefined,
   options?: { refetchOnWindowFocus?: boolean | 'always' }
@@ -29,10 +25,6 @@ export const useUserProfileQuery = (
   });
 };
 
-/**
- * Helper hook that provides a simplified read-only profile interface
- * powered by React Query for better performance and caching
- */
 export const useProfileData = (userId: string | undefined) => {
   const { data: profileData, isLoading, error, refetch } = useUserProfileQuery(userId);
 

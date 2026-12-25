@@ -31,11 +31,11 @@ Examples:
   pnpm mobile:ios-sim -- --device "iPhone 16e" --url http://localhost:3000 --route /randomizer
 `;
 
-const parseArgs = argv => {
+export const parseArgs = argv => {
   const options = {
     baseUrl: DEFAULT_BASE_URL,
     delayMs: DEFAULT_DELAY_MS,
-    device: DEFAULT_DEVICE,
+    device: undefined,
     listDevices: false,
     openApp: true,
     outDir: DEFAULT_OUT_DIR,
@@ -133,7 +133,8 @@ const printDevices = devices => {
   }
 };
 
-const findDevice = (devices, requested) => {
+export const findDevice = (devices, deviceOption) => {
+  const requested = deviceOption ?? DEFAULT_DEVICE;
   const candidates = devices.filter(isMobileSimulator);
   const exact =
     candidates.find(device => device.udid === requested) ??
@@ -147,7 +148,7 @@ const findDevice = (devices, requested) => {
 
   if (fuzzy) return fuzzy;
 
-  return candidates[0] ?? null;
+  return deviceOption === undefined ? (candidates[0] ?? null) : null;
 };
 
 const bootDevice = device => {
@@ -200,6 +201,11 @@ const main = async () => {
 
   const device = findDevice(devices, options.device);
   if (!device) {
+    if (options.device) {
+      throw new Error(
+        'Requested simulator unavailable. Use --list-devices to see available devices.'
+      );
+    }
     throw new Error('No available iPhone or iPad simulators were found.');
   }
 
@@ -239,7 +245,8 @@ const main = async () => {
   }
 };
 
-main().catch(error => {
-  console.error(error.message);
-  process.exit(1);
-});
+if (import.meta.main)
+  main().catch(error => {
+    console.error(error.message);
+    process.exit(1);
+  });

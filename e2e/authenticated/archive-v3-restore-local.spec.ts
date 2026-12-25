@@ -233,7 +233,7 @@ test.describe('local v3 archive restore', () => {
     await openRestore(page);
     await page.getByLabel('Archive ZIP file').setInputFiles(archive);
     await page.getByRole('button', { name: 'Import archive' }).click();
-    await expect(page.getByText('Restore finished with issues')).toBeVisible();
+    await expect(page.getByText('Restore stopped', { exact: true })).toBeVisible();
     expect(await recordsWithTitle(user, firstTitle)).toHaveLength(1);
     expect(await recordsWithTitle(user, secondTitle)).toHaveLength(0);
 

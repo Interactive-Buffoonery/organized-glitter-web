@@ -1,11 +1,3 @@
-/**
- * New project cover creation against local PocketBase.
- *
- * These tests create their own records and refuse non-local app or backend
- * targets. The ambiguous-response case lets PocketBase persist the request,
- * then drops only the response before it reaches the browser.
- */
-
 import { expect, test, type Page, type Request } from '@playwright/test';
 import PocketBase from 'pocketbase';
 import { randomUUID } from 'node:crypto';

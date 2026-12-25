@@ -1,5 +1,4 @@
 function escapeHtml(unsafe) {
-  // Coerce input to string to handle null, undefined, and non-string values
   const str = String(unsafe || '');
   return str
     .replace(/&/g, '&amp;')
@@ -252,7 +251,6 @@ export default async function handler(req, res) {
       unverifiedUserId,
     });
 
-    // Use Resend service
     if (process.env.RESEND_API_KEY) {
       try {
         // Dynamic import for ES module compatibility
@@ -264,7 +262,6 @@ export default async function handler(req, res) {
           return res.status(500).json({ error: 'Feedback email is not configured' });
         }
 
-        // Create properly formatted feedback email using our template structure
         const feedbackHtml = `
 <!DOCTYPE html>
 <html>

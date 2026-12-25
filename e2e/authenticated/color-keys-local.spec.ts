@@ -187,7 +187,6 @@ test('color key: sort by dragging and by keyboard, and keep the order after relo
       page.getByRole('button', { name: 'Add symbol', includeHidden: true })
     ).toBeDisabled();
 
-    // Drag the heart above the spade with the pointer.
     // hover waits for the sheet to finish sliding in before measuring.
     await handle('Black heart suit').hover();
     const to = (await handle('Black spade suit').boundingBox())!;
@@ -209,7 +208,6 @@ test('color key: sort by dragging and by keyboard, and keep the order after relo
         'Black club suit, no code yet',
       ]);
 
-    // Move the spade down one with the keyboard.
     const spade = handle('Black spade suit');
     // dnd-kit ignores a new drag, and then restores focus, until the drop animation ends.
     await expect(async () => {

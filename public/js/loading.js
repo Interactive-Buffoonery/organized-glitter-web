@@ -1,4 +1,3 @@
-// Elements
 const loadingEl = document.getElementById('app-loading');
 const errorEl = document.getElementById('app-error');
 const retryButton = document.getElementById('retry-button');
@@ -11,7 +10,6 @@ const isRootReady = () => {
   return Boolean(root && root.getAttribute('data-app-ready') === 'true');
 };
 
-// Global state
 let isAppLoaded = false;
 let hasError = false;
 let loadingHideTimer = null;
@@ -199,7 +197,6 @@ const slowLoadTimeout = setTimeout(() => {
   }
 }, 5000);
 
-// Handle retry button click
 for (const button of [retryButton, slowLoadRetryButton]) {
   if (!button) continue;
   button.addEventListener('click', () => {
@@ -288,7 +285,6 @@ window.addEventListener(
   true
 );
 
-// Global error handler — only active before the app loads
 window.addEventListener('error', function (event) {
   // ResizeObserver loop errors are benign browser noise — always ignore
   var msg = event.message || (event.error && event.error.message) || '';
@@ -301,7 +297,6 @@ window.addEventListener('error', function (event) {
   }
 });
 
-// Handle unhandled promise rejections
 window.addEventListener('unhandledrejection', function (event) {
   if (isExternalStartupError(event.reason)) return;
   // Once React is ready, its error boundaries own recovery.

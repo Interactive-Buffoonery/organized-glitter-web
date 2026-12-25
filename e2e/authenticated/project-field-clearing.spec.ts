@@ -1,12 +1,3 @@
-/**
- * Full project edit clearing contract.
- *
- * Creates disposable related records and a populated project directly through
- * PocketBase, clears every optional full-form field through the browser, then
- * reads the record back from PocketBase. The shared fixture project is never
- * mutated.
- */
-
 import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 import { randomUUID } from 'node:crypto';
@@ -82,6 +73,7 @@ test.describe('Full project edit field clearing', () => {
     pb = await createClient();
   });
 
+  // Other specs rely on the shared fixture project keeping its fields intact.
   test.beforeEach(async () => {
     const userId = pb.authStore.record!.id;
     const suffix = randomUUID().slice(0, 8);

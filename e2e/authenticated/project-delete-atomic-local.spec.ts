@@ -140,7 +140,6 @@ test.describe('local atomic project deletion', () => {
   }) => {
     fixture = {};
     const created = await createFixture(pb, fixture);
-    fixture = created;
     const projectDeletePath = `/api/collections/projects/records/${created.projectId}`;
 
     await page.route(`**${projectDeletePath}`, async route => {

@@ -4,6 +4,8 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { MockDynamicModel } from './appContext.js';
+
 const STATS_ROUTES = [
   'GET /api/stats/summary',
   'GET /api/stats/completions',
@@ -21,12 +23,6 @@ const STATS_ROUTES = [
   'GET /api/stats/coloring/completion-times',
   'GET /api/stats/coloring/collection',
 ];
-
-class MockDynamicModel {
-  constructor(defaults = {}) {
-    Object.assign(this, defaults);
-  }
-}
 
 class MockForbiddenError extends Error {
   constructor(message) {
@@ -102,11 +98,6 @@ function createQueryApp(results) {
           calls.push(call);
 
           return {
-            one: model => {
-              const result = pendingResults.shift();
-              expect(result?.kind).toBe('one');
-              Object.assign(model, result.data);
-            },
             all: target => {
               const result = pendingResults.shift();
               expect(result?.kind).toBe('all');

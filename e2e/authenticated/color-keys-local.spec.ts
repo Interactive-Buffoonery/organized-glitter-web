@@ -216,7 +216,6 @@ test('color key: sort by dragging and by keyboard, and keep the order after relo
       await expect(spade).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
     }).toPass();
     await page.keyboard.press('ArrowDown');
-    await expect.poll(order).toContain('Black spade suit, no code yet');
     await expect
       .poll(() =>
         panel

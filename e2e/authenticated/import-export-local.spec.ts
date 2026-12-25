@@ -242,7 +242,6 @@ test.describe('local import/export workflows', () => {
 
   let pb: PocketBase;
   let tempDir: string;
-  let files: TestFiles;
 
   test.beforeAll(async () => {
     assertLocalE2ETargets({
@@ -255,7 +254,6 @@ test.describe('local import/export workflows', () => {
 
   test.beforeEach(async () => {
     tempDir = await mkdtemp(path.join(os.tmpdir(), 'og-import-export-e2e-'));
-    files = await makeTestFiles(tempDir);
     await cleanupRunRecords(pb);
   });
 
@@ -268,6 +266,7 @@ test.describe('local import/export workflows', () => {
     browser,
     page,
   }) => {
+    const files = await makeTestFiles(tempDir);
     await page.goto('/import');
     await expect(page).toHaveURL(/\/profile\?tab=data/);
     await openDataSettings(page);

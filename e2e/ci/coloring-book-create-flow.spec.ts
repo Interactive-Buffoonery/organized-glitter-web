@@ -131,14 +131,8 @@ test.describe('coloring book UI creation', () => {
       await expect(editor).toBeVisible();
       await editor.getByLabel('Notes').fill(`Unsent note at ${viewport.width}`);
 
-      let releaseSave: () => void = () => {};
-      let saveStarted: () => void = () => {};
-      const pendingSave = new Promise<void>(resolve => {
-        releaseSave = resolve;
-      });
-      const started = new Promise<void>(resolve => {
-        saveStarted = resolve;
-      });
+      const { promise: pendingSave, resolve: releaseSave } = Promise.withResolvers<void>();
+      const { promise: started, resolve: saveStarted } = Promise.withResolvers<void>();
       const bookUpdateRoute = /\/api\/collections\/coloring_books\/records\/[^/]+\/?$/;
       await page.route(bookUpdateRoute, async route => {
         if (route.request().method() !== 'PATCH') return route.continue();

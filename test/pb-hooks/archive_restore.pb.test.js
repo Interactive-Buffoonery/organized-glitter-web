@@ -5,6 +5,8 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { MockContext, MockDynamicModel } from './appContext.js';
+
 class MockRecord {
   constructor(collectionOrData = {}) {
     this.collection = collectionOrData?.name ? collectionOrData : null;
@@ -43,25 +45,6 @@ class MockRecord {
 
   set(fieldName, value) {
     this.data[fieldName] = value;
-  }
-}
-
-class MockDynamicModel {
-  constructor(defaults = {}) {
-    Object.assign(this, defaults);
-  }
-}
-
-class MockContext {
-  constructor(parent = null, key = '', value = undefined) {
-    this.parent = parent;
-    this.key = key;
-    this.storedValue = value;
-  }
-
-  value(key) {
-    if (key === this.key) return this.storedValue;
-    return this.parent?.value?.(key);
   }
 }
 
@@ -123,36 +106,12 @@ function makeApp(initial = {}) {
   let generatedId = 0;
 
   const createApi = getCollections => ({
-    db: () => ({
-      newQuery: () => ({
-        bind: ({ bookId, totalPages }) => ({
-          one: model => {
-            model.completedPages = Array.from(getCollections().coloring_pages.values()).filter(
-              page =>
-                page.getString('book') === bookId &&
-                page.getInt('page_number') <= totalPages &&
-                page.getString('status') === 'completed'
-            ).length;
-          },
-        }),
-      }),
-    }),
     findCollectionByNameOrId: collectionName => ({ name: collectionName }),
     findRecordById: (collectionName, recordId) => {
       const record = getCollections()[collectionName]?.get(recordId);
       if (!record) throw new Error(`Record not found: ${collectionName}/${recordId}`);
       return record;
     },
-    findRecordsByFilter: (_collectionName, _filter, _sort, limit, _offset, params) =>
-      Array.from(getCollections().coloring_pages.values())
-        .filter(
-          page =>
-            page.getString('book') === params.bookId &&
-            page.getInt('page_number') >= params.firstPage &&
-            page.getInt('page_number') <= params.lastPage
-        )
-        .sort((left, right) => left.getInt('page_number') - right.getInt('page_number'))
-        .slice(0, limit),
     saveWithContext: (_context, record) => {
       const collectionName = record.collection?.name;
       if (!collectionName) throw new Error('Cannot save a record without a collection.');

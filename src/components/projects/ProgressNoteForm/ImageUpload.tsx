@@ -59,11 +59,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
     };
   }, [imageFile]);
 
-  // Handler to remove the selected image
-  const handleRemoveImage = () => {
-    onClearImage();
-  };
-
   return (
     <div>
       <Label
@@ -142,7 +137,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
                 type="button"
                 size="icon"
                 variant="glass-destructive"
-                onClick={handleRemoveImage}
+                onClick={onClearImage}
                 className="absolute -top-2 -right-2 size-6 rounded-full opacity-0 shadow-md group-hover:opacity-100 focus:opacity-100"
                 aria-label="Remove image"
               >

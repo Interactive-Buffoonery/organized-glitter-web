@@ -1,6 +1,6 @@
 import { CompactHomeLink } from '@/components/layout/CompactHomeLink';
 import { mobile } from '@/preview/mobile';
-import { memo, useMemo } from 'react';
+import { useMemo } from 'react';
 import { LatestUpdates } from './LatestUpdates';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
 import { useMobileDevice } from '@/hooks/use-mobile';
@@ -14,7 +14,7 @@ interface WelcomeSectionProps {
   isLoadingProfile?: boolean;
 }
 
-function WelcomeSectionComponent({
+export function WelcomeSection({
   userId,
   displayName,
   verticals,
@@ -56,5 +56,3 @@ function WelcomeSectionComponent({
     </header>
   );
 }
-
-export const WelcomeSection = memo(WelcomeSectionComponent);

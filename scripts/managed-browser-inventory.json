@@ -62,6 +62,7 @@
   "[authenticated-chromium-smoke] › authenticated/project-create-cover-local.spec.ts › local project creation with a cover › saves one project and uploads its cover in the create request",
   "[authenticated-chromium-smoke] › authenticated/project-create-cover-local.spec.ts › local project creation with a cover › ambiguous response handling › does not replay creation when the saved response is lost",
   "[authenticated-chromium-smoke] › authenticated/project-delete-atomic-local.spec.ts › local atomic project deletion › keeps children when deletion fails, then cascades children while preserving the tag",
+  "[authenticated-chromium-smoke] › authenticated/project-field-clearing.spec.ts › Full project edit field clearing › saves notes while a pending kit detail request is still loading",
   "[authenticated-chromium-smoke] › authenticated/project-field-clearing.spec.ts › Full project edit field clearing › persists every optional full-form clear instruction",
   "[authenticated-chromium-smoke] › authenticated/session-expiry-local.spec.ts › keeps a project draft when a save discovers an expired session",
   "[authenticated-chromium-smoke] › authenticated/session-expiry-local.spec.ts › clears a mounted draft when another account replaces the session",

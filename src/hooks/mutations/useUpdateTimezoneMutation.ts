@@ -1,11 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * Mutation hook for updating user timezone preference
- * @author @serabi
- * @created 2025-01-13
- */
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { UserDTO } from '@/services/types';
@@ -21,17 +15,12 @@ interface UpdateTimezoneParams {
   timezone: string;
 }
 
-/**
- * Mutation hook for updating user timezone preference
- * Includes optimistic updates and proper error handling
- */
 export const useUpdateTimezoneMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     meta: { label: 'timezone_update' },
     mutationFn: async ({ userId, timezone }: UpdateTimezoneParams) => {
-      // Validate timezone before sending to server
       if (!isValidTimezone(timezone)) {
         throw new Error(`Invalid timezone: ${timezone}`);
       }
@@ -44,10 +33,8 @@ export const useUpdateTimezoneMutation = () => {
       // Cancel any outgoing refetches to prevent race conditions
       await queryClient.cancelQueries({ queryKey: queryKeys.user.profile(userId) });
 
-      // Snapshot the previous user data
       const previousUser = queryClient.getQueryData(queryKeys.user.profile(userId));
 
-      // Optimistically update the user data with new timezone
       queryClient.setQueryData(queryKeys.user.profile(userId), (old: UserDTO | undefined) => {
         if (!old) return old;
         return {
@@ -71,7 +58,6 @@ export const useUpdateTimezoneMutation = () => {
     onError: (error, { userId, timezone }, context) => {
       logger.error('Failed to update timezone', { userId, timezone, error });
 
-      // Rollback optimistic update if we have previous data
       if (context?.previousUser) {
         queryClient.setQueryData(queryKeys.user.profile(userId), context.previousUser);
       }

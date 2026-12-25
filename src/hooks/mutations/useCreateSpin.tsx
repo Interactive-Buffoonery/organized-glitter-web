@@ -1,16 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * @fileoverview Enhanced React Query mutation hook for creating randomizer spin records
- *
- * Provides a comprehensive React Query mutation for recording randomizer wheel spins with
- * enhanced error handling, optimistic updates, and comprehensive error classification.
- *
- * @author @serabi
- * @version 2.0.0
- * @since 2025-07-19
- */
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createSpinEnhanced } from '@/services/pocketbase/randomizerService';
 import { randomizerQueryKeys } from '@/hooks/queries/useSpinHistory';
@@ -25,19 +14,12 @@ import type { RandomizerSpinMetadata } from '@/types/randomizer';
 
 const logger = createLogger('useCreateSpin');
 
-/**
- * Parameters for creating spin records.
- */
 export interface CreateSpinMutationParams {
-  /** User ID performing the spin */
   user: string;
-  /** Selected project ID */
   project?: string;
   /** Project title for preservation */
   project_title: string;
-  /** Project company name for preservation (optional) */
   project_company?: string;
-  /** Project artist name for preservation (optional) */
   project_artist?: string;
   /** Array of all projects that were selectable */
   selected_projects: string[];
@@ -116,73 +98,6 @@ function classifyError(error: unknown): ClassifiedError {
   };
 }
 
-/**
- * Enhanced React Query mutation hook for creating randomizer spin records
- *
- * Provides a comprehensive mutation for recording wheel spin results with enhanced error
- * handling, optimistic updates, and safe failure recovery. Uses the
- * TypedRandomizerService for improved type safety and error classification.
- *
- * @returns {UseMutationResult} Enhanced React Query mutation object with:
- *   - mutate: Function to trigger the mutation
- *   - mutateAsync: Async version that returns a promise
- *   - isPending: Boolean indicating if mutation is in progress
- *   - error: Classified error object with recovery information
- *   - data: The created spin record if successful
- *
- * @example
- * ```typescript
- * function RandomizerComponent() {
- *   const createSpinMutation = useCreateSpin();
- *
- *   const handleSpin = async (selectedProject: Project) => {
- *     try {
- *       await createSpinMutation.mutateAsync({
- *         user: user.id,
- *         project: selectedProject.id,
- *         project_title: selectedProject.title,
- *         project_company: selectedProject.company,
- *         project_artist: selectedProject.artist,
- *         selected_projects: selectedProjectIds
- *       });
- *       // Success toast shown automatically with project name
- *     } catch (error) {
- *       // Enhanced error handling with specific recovery suggestions
- *       console.error('Spin creation failed:', error);
- *     }
- *   };
- *
- *   return (
- *     <button
- *       onClick={() => handleSpin(selectedProject)}
- *       disabled={createSpinMutation.isPending}
- *     >
- *       {createSpinMutation.isPending ? 'Recording...' : 'Spin Wheel'}
- *     </button>
- *   );
- * }
- * ```
- *
- * @features
- * - **Enhanced Error Handling**: Comprehensive error classification and recovery strategies
- * - **Optimistic Updates**: Immediate UI updates with automatic rollback on failure
- * - **No Automatic Replay**: Ambiguous create outcomes are reconciled from history
- * - **Type Safety**: Full TypeScript support with enhanced parameter validation
- * - **Cache Management**: Optimized cache invalidation and prefetching
- * - **User Feedback**: Contextual toast messages with specific error guidance
- *
- * @errorhandling
- * - **Network Errors**: Unknown outcomes prompt the user to check history
- * - **Permission Errors**: Clear user guidance for re-authentication
- * - **Validation Errors**: Specific feedback on data issues
- * - **Database Errors**: Graceful degradation with recovery guidance
- * - **Optimistic Rollback**: Automatic UI state restoration on failure
- * @sideeffects
- * - Invalidates randomizer history and count queries for the user
- * - Shows contextual success/error toast notifications
- * - Logs detailed mutation events for debugging
- * - Updates optimistic cache state during mutation
- */
 export const useCreateSpin = () => {
   const queryClient = useQueryClient();
 
@@ -200,7 +115,6 @@ export const useCreateSpin = () => {
       return await createSpinEnhanced(params);
     },
     onMutate: async variables => {
-      // Optimistic update: immediately add the spin to the cache
       logger.debug('Applying optimistic update for spin creation', {
         userId: variables.user,
         projectTitle: variables.project_title,
@@ -216,7 +130,6 @@ export const useCreateSpin = () => {
         randomizerQueryKeys.history(variables.user, 8)
       );
 
-      // Optimistically update the cache with the new spin.
       // RandomizerSpinsResponse = Required<RandomizerSpinsRecord>, so every field is
       // non-optional string here; the source record type allows `undefined`. Coerce
       // missing company/artist to '' so we match the server-returned shape.
@@ -244,13 +157,11 @@ export const useCreateSpin = () => {
         }
       );
 
-      // Update the count optimistically
       queryClient.setQueryData(
         randomizerQueryKeys.count(variables.user),
         (old: number | undefined) => (old || 0) + 1
       );
 
-      // Return context for rollback
       return { previousHistory, optimisticSpin };
     },
     onSuccess: (data, variables, context) => {
@@ -265,13 +176,11 @@ export const useCreateSpin = () => {
         projectTitle: variables.project_title,
       });
 
-      // Replace optimistic update with real data
       queryClient.setQueryData(
         randomizerQueryKeys.history(variables.user, 8),
         (old: RandomizerSpinsResponse<RandomizerSpinMetadata | null, string[]>[] | undefined) => {
           if (!old) return [data];
 
-          // Replace the optimistic record with the real one
           return old.map(spin => (spin.id === context?.optimisticSpin.id ? data : spin));
         }
       );
@@ -281,7 +190,6 @@ export const useCreateSpin = () => {
         queryKey: randomizerQueryKeys.all,
       });
 
-      // Show success toast with enhanced information
       notify({
         kind: 'info',
         title: 'Spin recorded!',
@@ -310,7 +218,6 @@ export const useCreateSpin = () => {
         );
       }
 
-      // Rollback count update
       queryClient.setQueryData(
         randomizerQueryKeys.count(variables.user),
         (old: number | undefined) => Math.max((old || 1) - 1, 0)
@@ -326,13 +233,13 @@ export const useCreateSpin = () => {
         return;
       }
 
-      // Show contextual error toast based on error classification
       const errorTitle = classifiedError.requiresUserAction
         ? 'Action required'
         : 'Failed to record spin';
 
       notify({ kind: 'error', title: errorTitle, description: classifiedError.suggestedAction });
     },
+    // Reconcile ambiguous creates from history instead of automatically replaying them.
     retry: false,
   });
 };

@@ -40,12 +40,10 @@ export function useDeleteTag() {
     onSuccess: (_, variables) => {
       invalidateStatsQueries(queryClient, 'diamond');
       capture(AnalyticsEvent.TAG_DELETED);
-      // Invalidate and refetch tags list
       queryClient.invalidateQueries({
         queryKey: queryKeys.tags.lists(),
       });
 
-      // Also invalidate specific tag detail if it exists
       queryClient.invalidateQueries({
         queryKey: queryKeys.tags.detail(variables.id),
       });
@@ -74,7 +72,6 @@ export function useDeleteTag() {
     onError: (error: unknown) => {
       logger.error('Error deleting tag:', error);
 
-      // Handle specific error cases
       const errorMessage = error instanceof Error ? error.message : String(error);
 
       if (isRecordInUseError(error)) {

@@ -1,10 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * Company mutation hooks delegating to CompaniesService
- * @author @serabi
- */
-
 import {
   useMutation,
   useQueryClient,

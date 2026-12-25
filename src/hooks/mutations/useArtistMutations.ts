@@ -1,10 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * Artist mutation hooks delegating to ArtistsService
- * @author @serabi
- */
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ArtistDTO } from '@/services/types';
@@ -29,9 +24,8 @@ const logger = createLogger('ArtistMutations');
 /**
  * Merges an updated artist into cached `ArtistListItem[]` queries so the table
  * reflects the new name before the background refetch resolves (same class as #108).
- * Exported for unit tests.
  */
-export function mergeUpdatedArtistIntoArtistQueriesCache(
+function mergeUpdatedArtistIntoArtistQueriesCache(
   data: unknown,
   id: string,
   patch: Pick<ArtistListItem, 'name'>

@@ -34,17 +34,6 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
   /** Validate input that does not depend on the saved project before any read. */
   validateInput?: (input: TInput, ctx: ProjectFieldUpdateBuildContext) => void | Promise<void>;
 
-  /**
-   * Build the FormData payload sent to projectsService.update. The seam
-   * always uses FormData so that the multipart contract (image, file
-   * removal, date-clear sentinels) lives in one place even for fields that
-   * could in theory use a JSON object.
-   */
-  /**
-   * Compute the optimistic patch to apply to the cached project detail.
-   * Return undefined to skip the optimistic patch, used by image upload,
-   * where the server-assigned URL isn't known until the response arrives.
-   */
   optimisticPatch?: (input: TInput) => Partial<Record<string, unknown>> | undefined;
 
   serverPatch?: (data: ProjectDTO, input: TInput) => Partial<Record<string, unknown>>;
@@ -59,7 +48,6 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
   /** The affected Stats projections; defaults to all diamond projections. */
   statsInvalidation?: 'diamond' | 'overview';
 
-  /** Toast on success. Default: silent (mutations are silent unless they aren't). */
   successNotify?: { title: string };
 }
 
@@ -67,6 +55,12 @@ export type ProjectFieldUpdateConfig<TInput extends { projectId: string }> =
   ProjectFieldUpdateBaseConfig<TInput> &
     (
       | {
+          /**
+           * Build the FormData payload sent to projectsService.update. The seam
+           * always uses FormData so that the multipart contract (image, file
+           * removal, date-clear sentinels) lives in one place even for fields that
+           * could in theory use a JSON object.
+           */
           buildFormData: (input: TInput, ctx: ProjectFieldUpdateBuildContext) => Promise<FormData>;
           buildFormDataFromCurrent?: never;
           currentFields?: never;

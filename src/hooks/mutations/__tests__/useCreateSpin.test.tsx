@@ -1,10 +1,3 @@
-/**
- * Tests for useCreateSpin hook
- * Tests actual hook behavior with real implementation
- * @author @serabi
- * @created 2025-07-29
- */
-
 import {
   describe,
   it,
@@ -15,7 +8,6 @@ import {
 } from '@/test-utils';
 import { vi } from 'vitest';
 
-// Mock the dependencies
 const { mockCreateSpinEnhanced, mockToast, mockCapture } = vi.hoisted(() => ({
   mockCreateSpinEnhanced: vi.fn(),
   mockToast: vi.fn(),
@@ -46,7 +38,6 @@ vi.doMock('@/services/analytics-escape-hatch', () => ({
   capture: mockCapture,
 }));
 
-// Import after mocking
 const { useCreateSpin } = await import('../useCreateSpin');
 
 describe('useCreateSpin hook', () => {

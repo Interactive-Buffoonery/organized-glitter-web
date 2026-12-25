@@ -11,7 +11,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { DashboardSettingsService } from '@/services/pocketbase/dashboardSettings.service';
 import { createLogger } from '@/utils/logger';
-// Dashboard filter context for persistence
 export interface DashboardFilterContext {
   filters: {
     status: string;
@@ -38,17 +37,11 @@ export interface DashboardFilterContext {
 
 const logger = createLogger('useSaveNavigationContext');
 
-/**
- * Parameters for saving navigation context
- */
 interface SaveNavigationContextParams {
   userId: string;
   navigationContext: DashboardFilterContext;
 }
 
-/**
- * Saves navigation context to database (upsert operation)
- */
 const saveNavigationContext = async ({
   userId,
   navigationContext,
@@ -75,43 +68,9 @@ const saveNavigationContext = async ({
   }
 };
 
-/**
- * React Query mutation hook for saving navigation context to database
- *
- * Features:
- * - Upsert operation (create or update as needed)
- * - Automatic query invalidation to ensure fresh fallback data
- * - Error handling with logging
- * - Performance monitoring
- *
- * Usage patterns:
- * - Call when dashboard filters change (debounced)
- * - Call before navigation to project detail
- * - Graceful error handling (save failures don't break navigation)
- *
- * @returns Mutation object with mutate function and state
- *
- * @example
- * ```tsx
- * const saveNavigation = useSaveNavigationContext(userId);
- *
- * // Auto-save when filters change
- * useEffect(() => {
- *   if (hasFiltersChanged) {
- *     saveNavigation.mutate({ userId, navigationContext: currentContext });
- *   }
- * }, [currentContext]);
- *
- * // Handle errors gracefully
- * if (saveNavigation.error) {
- *   logger.warn('Failed to save navigation preferences');
- * }
- * ```
- */
 export const useSaveNavigationContext = (userId: string) => {
   return useMutation({
     mutationFn: saveNavigationContext,
-    // Add mutation key to prevent duplicate concurrent saves for the same user
     mutationKey: ['saveNavigationContext', userId],
 
     onSuccess: (_, variables) => {
@@ -136,9 +95,6 @@ export const useSaveNavigationContext = (userId: string) => {
             : undefined,
         timestamp: Date.now(),
       });
-
-      // Could add toast notification here if desired
-      // toast.error('Failed to save dashboard preferences');
     },
 
     // Don't retry auto-save operations to avoid spamming the database

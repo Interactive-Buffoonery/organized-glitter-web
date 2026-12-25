@@ -59,7 +59,6 @@ const buildSectionFormData = async (
   return formData;
 };
 
-// Constants for project status values
 const PROJECT_STATUS = {
   ARCHIVED: 'archived' as const,
 } satisfies Record<string, ProjectStatus>;
@@ -129,9 +128,6 @@ export const useUpdateProjectNotesSectionMutation = () =>
     },
   });
 
-/**
- * Mutation hook for adding a progress note
- */
 export const useAddProgressNoteMutation = () => {
   const queryClient = useQueryClient();
   const userTimezone = useUserTimezone();
@@ -189,9 +185,6 @@ export const useAddProgressNoteMutation = () => {
   });
 };
 
-/**
- * Mutation hook for updating a progress note
- */
 export const useUpdateProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
@@ -220,9 +213,6 @@ export const useUpdateProgressNoteMutation = () => {
   });
 };
 
-/**
- * Mutation hook for deleting a progress note
- */
 export const useDeleteProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
@@ -262,9 +252,6 @@ export const useDeleteProgressNoteMutation = () => {
   });
 };
 
-/**
- * Mutation hook for removing image from a progress note
- */
 export const useDeleteProgressNoteImageMutation = () => {
   const queryClient = useQueryClient();
 
@@ -287,9 +274,6 @@ export const useDeleteProgressNoteImageMutation = () => {
   });
 };
 
-/**
- * Mutation hook for archiving a project
- */
 export const useArchiveProjectMutation = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -333,9 +317,6 @@ export const useArchiveProjectMutation = () => {
   });
 };
 
-/**
- * Mutation hook for deleting a project
- */
 export const useDeleteProjectMutation = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();

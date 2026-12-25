@@ -30,7 +30,6 @@ async function updateTag(data: UpdateTagData): Promise<Tag> {
 /**
  * Merges an updated tag into cached `Tag[]` queries so the table reflects the new
  * name/color before the background refetch resolves (same class as #108).
- * Exported for unit tests.
  */
 export function mergeUpdatedTagIntoTagQueriesCache(
   data: unknown,
@@ -75,12 +74,10 @@ export function useUpdateTag() {
         })
       );
 
-      // Invalidate and refetch tags list
       queryClient.invalidateQueries({
         queryKey: queryKeys.tags.lists(),
       });
 
-      // Also invalidate specific tag detail if it exists
       queryClient.invalidateQueries({
         queryKey: queryKeys.tags.detail(variables.id),
       });
@@ -98,7 +95,6 @@ export function useUpdateTag() {
     onError: (error: unknown) => {
       logger.error('Error updating tag:', error);
 
-      // Handle specific error cases
       const errorMessage = error instanceof Error ? error.message : String(error);
 
       if (errorMessage.includes('already exists')) {

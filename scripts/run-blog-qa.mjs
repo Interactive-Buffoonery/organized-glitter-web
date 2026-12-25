@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import http from 'node:http';
-import net from 'node:net';
+import { getFreePort as freePort } from './loopback-port.mjs';
 import path from 'node:path';
 import { finished } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
@@ -12,21 +12,6 @@ import { startWordPressFixture } from '../e2e/blog/wordpress-fixture.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const runId = new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-');
 const artifactRoot = path.join(root, '.tmp', 'blog-qa', runId);
-
-async function freePort() {
-  const server = net.createServer();
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No available port');
-  const port = address.port;
-  await new Promise((resolve, reject) =>
-    server.close(error => (error ? reject(error) : resolve()))
-  );
-  return port;
-}
 
 async function run(command, args, options) {
   const { logPath, env } = options;
@@ -136,7 +121,7 @@ async function runScenario(scenario, fixture, env) {
       logPath: path.join(artifactDir, 'build.log'),
       env,
     });
-    const port = await freePort();
+    const port = await freePort({ message: 'No available port' });
     const baseURL = `http://127.0.0.1:${port}`;
     serverLog = await fs.open(path.join(artifactDir, 'server.log'), 'w');
     appServer = spawn('node', ['server/local-build-server.js'], {

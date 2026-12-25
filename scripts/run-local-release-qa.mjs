@@ -15,6 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import net from 'node:net';
+import { getFreePort as allocatePort } from './loopback-port.mjs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -107,21 +108,7 @@ const assertLocalUrl = (value, name) => {
 };
 
 const getFreePort = () =>
-  new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.unref();
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      server.close(() => {
-        if (!address || typeof address === 'string') {
-          reject(new Error('Could not allocate a localhost port.'));
-          return;
-        }
-        resolve(address.port);
-      });
-    });
-  });
+  allocatePort({ message: 'Could not allocate a localhost port.', unref: true });
 
 export async function waitForHttp(
   url,

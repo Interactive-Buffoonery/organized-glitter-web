@@ -13,7 +13,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import process from 'node:process';
@@ -220,23 +220,6 @@ export function resolveUpgradeRunDir(runId, baseDir = runRoot) {
   return runDir;
 }
 
-const getFreePort = () =>
-  new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.unref();
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      server.close(() => {
-        if (!address || typeof address === 'string') {
-          reject(new Error('Could not allocate a loopback port.'));
-          return;
-        }
-        resolve(address.port);
-      });
-    });
-  });
-
 const waitForHttp = async (url, processHandle, label, timeoutMs) => {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
@@ -279,7 +262,7 @@ const requestJson = async (url, options = {}) => {
 };
 
 export async function startPocketBase({ binary, dataDir, logPrefix, timeoutMs = 20_000 }) {
-  const port = await getFreePort();
+  const port = await getFreePort({ unref: true });
   const stdout = openSync(`${logPrefix}.stdout.log`, 'a');
   const stderr = openSync(`${logPrefix}.stderr.log`, 'a');
   const processHandle = spawn(

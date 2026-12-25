@@ -1,11 +1,12 @@
+import { setupSuperuser, serveArgs, accountFactory } from './test-support/pocketbase.mjs';
 import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
 import JSZip from 'jszip';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
 import { installPocketBase } from './install-pocketbase.mjs';
@@ -54,24 +55,12 @@ writeFileSync(
     return e.json(200, { held: !!store.get('test_writer') });
   });`
 );
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+const port = await getFreePort();
+setupSuperuser(binary, adminEmail, password, dataDir);
 let output = '';
 const server = spawn(
   binary,
-  [
-    'serve',
-    `--http=127.0.0.1:${port}`,
-    `--dir=${dataDir}`,
-    `--hooksDir=${hooksDir}`,
-    `--migrationsDir=${path.join(directory, 'migrations')}`,
-  ],
+  serveArgs(port, dataDir, hooksDir, path.join(directory, 'migrations')),
   {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, POSTHOG_PROJECT_KEY: '' },
@@ -96,19 +85,7 @@ try {
   await admin.collection('_superusers').authWithPassword(adminEmail, password);
   await admin.collections.import(schema, false);
 
-  const account = async username => {
-    const user = await admin.collection('users').create({
-      email: `${username}@example.test`,
-      username,
-      password,
-      passwordConfirm: password,
-      verified: true,
-    });
-    const client = new PocketBase(url);
-    client.autoCancellation(false);
-    await client.collection('users').authWithPassword(user.email, password);
-    return { id: user.id, client };
-  };
+  const account = accountFactory(admin, url, password);
   const owner = await account('storage-owner');
   const other = await account('storage-other');
   const kit = who =>
@@ -490,7 +467,7 @@ try {
   });
   try {
     globalThis.FileReader = window.FileReader;
-    const { retryGemsFlowPhotos } = await vite.ssrLoadModule(
+    const { retryGemsFlowPhotos, importGemsFlow, undoGemsFlow } = await vite.ssrLoadModule(
       '/src/features/import-export/gemsflow/import.ts'
     );
     const { gemsFlowService } = await vite.ssrLoadModule(
@@ -530,9 +507,6 @@ try {
     assert.deepEqual(result, { uploaded: 0, pending: 0, busy: false });
 
     // One import request per account. Other accounts wait only for the database.
-    const { importGemsFlow, undoGemsFlow } = await vite.ssrLoadModule(
-      '/src/features/import-export/gemsflow/import.ts'
-    );
     const busy = await account('busy-importer');
     const neighbor = await account('busy-neighbor');
     const kitFrom = digit => ({ ...payload, source: 'kit-' + digit.repeat(64) });

@@ -1,7 +1,8 @@
+import { setupSuperuser } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -25,17 +26,11 @@ for (const file of readdirSync(path.join(root, 'pb_hooks')).filter(file => file.
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
 });
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const password = 'example-library-local-password-123';
 const adminEmail = 'library-admin@example.test';
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 
 let output = '';
 const server = spawn(

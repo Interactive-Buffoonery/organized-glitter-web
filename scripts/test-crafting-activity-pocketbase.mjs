@@ -1,3 +1,4 @@
+import { setupSuperuser, serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -10,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import PocketBase from 'pocketbase';
 import { installPocketBase } from './install-pocketbase.mjs';
@@ -49,30 +50,13 @@ e.app.db().newQuery(off ? 'ALTER TABLE crafting_activity RENAME TO crafting_acti
 return e.noContent(204);
 }, $apis.requireAuth('_superusers'));\n`
   );
-  const socket = net.createServer();
-  await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-  const port = socket.address().port;
-  await new Promise(resolve => socket.close(resolve));
-  const setup = spawnSync(
-    binary,
-    ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`],
-    {
-      encoding: 'utf8',
-    }
-  );
-  assert.equal(setup.status, 0, setup.stderr);
+  const port = await getFreePort();
+  setupSuperuser(binary, adminEmail, password, dataDir);
   let output = '';
-  const server = spawn(
-    binary,
-    [
-      'serve',
-      `--http=127.0.0.1:${port}`,
-      `--dir=${dataDir}`,
-      `--hooksDir=${hooksDir}`,
-      `--migrationsDir=${migrationsDir}`,
-    ],
-    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, POSTHOG_PROJECT_KEY: '' } }
-  );
+  const server = spawn(binary, serveArgs(port, dataDir, hooksDir, migrationsDir), {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, POSTHOG_PROJECT_KEY: '' },
+  });
   server.stdout.on('data', chunk => (output += chunk.toString()));
   server.stderr.on('data', chunk => (output += chunk.toString()));
   const url = `http://127.0.0.1:${port}`;

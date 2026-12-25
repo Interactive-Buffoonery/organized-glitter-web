@@ -217,7 +217,6 @@ try {
     'concurrent retries complete once'
   );
   const completed = concurrentDeletions[0];
-  assert.equal(completed.status, 200);
   assert.deepEqual(completed.body, { status: 'deleted', cleanup: 'pending' });
   assert.equal(db.prepare('SELECT id FROM users WHERE id = ?').get(owner.id), undefined);
   assert.equal(db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId), undefined);

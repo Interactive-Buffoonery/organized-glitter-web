@@ -106,6 +106,18 @@ async function configure(fixture) {
   return { adminHeaders, settingsForTest };
 }
 
+const webSignIn = (baseUrl, code) =>
+  request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      provider: 'discord',
+      code,
+      codeVerifier: 'disposable-verifier',
+      redirectURL: baseUrl + '/api/oauth2-redirect',
+    }),
+  });
+
 const paused = await startAppleFixture({ enabled: false });
 try {
   await configure(paused);
@@ -117,16 +129,7 @@ try {
     body: JSON.stringify({ code: 'first', nonce: 'disposable_test_nonce_1234567890' }),
   });
   // The fixture routes disposable Discord tokens through the Apple grant hook.
-  const web = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'success',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: baseUrl + '/api/oauth2-redirect',
-    }),
-  });
+  const web = await webSignIn(baseUrl, 'success');
   assert.deepEqual([readiness.body, native.status, web.status], [{ available: false }, 503, 503]);
 } finally {
   await paused.close();
@@ -180,28 +183,10 @@ try {
   });
   assert.equal(result.status, 200);
 
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'disposable-code',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  result = await webSignIn(baseUrl, 'disposable-code');
   assert.equal(result.status, 400, 'standard OAuth also rejects new user without required email');
 
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'success',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  result = await webSignIn(baseUrl, 'success');
   assert.equal(result.status, 200, JSON.stringify(result.body));
   const webUserId = result.body.record.id;
   assert.equal(result.body.record.web_theme_palette, 'raspberry-sunrise');
@@ -220,16 +205,7 @@ try {
     'disposable-discord',
     'the web grant belongs to the provider client that performed the exchange'
   );
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'web-fail',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  result = await webSignIn(baseUrl, 'web-fail');
   assert.notEqual(result.status, 200, 'a new web identity cannot outlive failed grant storage');
   assert.equal(result.body.data.reason.code, 'apple_grant_prepare_failed');
   assert.equal(
@@ -251,16 +227,7 @@ try {
   grantDb.exec(`CREATE TRIGGER fail_test_web_grant BEFORE INSERT ON apple_oauth_grants
     WHEN NEW.provider_id_hash = '${webDbFailure}'
     BEGIN SELECT RAISE(ABORT, 'disposable web grant failure'); END;`);
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'web-db-fail',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  result = await webSignIn(baseUrl, 'web-db-fail');
   assert.notEqual(
     result.status,
     200,
@@ -283,16 +250,7 @@ try {
   );
   grantDb.exec('DROP TRIGGER fail_test_web_grant');
 
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'web-no-refresh',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  result = await webSignIn(baseUrl, 'web-no-refresh');
   assert.equal(
     result.status,
     200,
@@ -304,16 +262,7 @@ try {
       .ciphertext,
     webCiphertext
   );
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'web-refresh-fail',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  result = await webSignIn(baseUrl, 'web-refresh-fail');
   assert.equal(
     result.status,
     503,
@@ -389,138 +338,98 @@ try {
   });
   assert.notEqual(result.status, 200, 'grant collection is not publicly readable');
 
-  result = await request(`${baseUrl}/api/collections/users/records`, {
-    method: 'POST',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      email: 'collision@localhost.test',
-      username: 'collisionfixture',
-      password: 'collision-password-123',
-      passwordConfirm: 'collision-password-123',
-      verified: true,
-    }),
-  });
-  assert.equal(result.status, 200);
-  const collisionId = result.body.id;
+  const createUser = async (email, username, password, verified) => {
+    const response = await request(`${baseUrl}/api/collections/users/records`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ email, username, password, passwordConfirm: password, verified }),
+    });
+    assert.equal(response.status, 200);
+    return response.body.id;
+  };
+  const collisionId = await createUser(
+    'collision@localhost.test',
+    'collisionfixture',
+    'collision-password-123',
+    true
+  );
 
-  result = await request(`${baseUrl}/api/collections/users/records`, {
-    method: 'POST',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      email: 'CaseCollision@localhost.test',
-      username: 'casecollisionfixture',
-      password: 'case-collision-password-123',
-      passwordConfirm: 'case-collision-password-123',
-      verified: true,
-    }),
-  });
-  assert.equal(result.status, 200);
-  const caseCollisionId = result.body.id;
+  const caseCollisionId = await createUser(
+    'CaseCollision@localhost.test',
+    'casecollisionfixture',
+    'case-collision-password-123',
+    true
+  );
   assert.equal(
     grantDb.prepare('SELECT email FROM users WHERE id = ?').get(caseCollisionId).email,
     'CaseCollision@localhost.test'
   );
 
-  result = await request(`${baseUrl}/api/collections/users/records`, {
-    method: 'POST',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      email: 'unverified@localhost.test',
-      username: 'unverifiedfixture',
-      password: 'unverified-password-123',
-      passwordConfirm: 'unverified-password-123',
-      verified: false,
-    }),
-  });
-  assert.equal(result.status, 200);
-  const unverifiedId = result.body.id;
+  const unverifiedId = await createUser(
+    'unverified@localhost.test',
+    'unverifiedfixture',
+    'unverified-password-123',
+    false
+  );
   const usersCollection = JSON.parse(
     readFileSync(path.join(root, 'docs/pocketbase/collections.schema.json'), 'utf8')
   ).find(collection => collection.name === 'users');
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run('unverifiedlink1', usersCollection.id, unverifiedId, 'apple', 'apple-test-unverified');
+  const addLink = grantDb.prepare(
+    'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
+  );
+  addLink.run(
+    'unverifiedlink1',
+    usersCollection.id,
+    unverifiedId,
+    'apple',
+    'apple-test-unverified'
+  );
   const unverifiedBefore = grantDb
     .prepare('SELECT password, tokenKey, verified FROM users WHERE id = ?')
     .get(unverifiedId);
 
-  result = await request(`${baseUrl}/api/collections/users/records`, {
-    method: 'POST',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      email: 'MixedUnverified@localhost.test',
-      username: 'mixedunverifiedfixture',
-      password: 'mixed-unverified-password-123',
-      passwordConfirm: 'mixed-unverified-password-123',
-      verified: false,
-    }),
-  });
-  assert.equal(result.status, 200);
-  const mixedUnverifiedId = result.body.id;
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run(
-      'mixedunverified',
-      usersCollection.id,
-      mixedUnverifiedId,
-      'apple',
-      'apple-test-mixedunverified'
-    );
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run(
-      'mixeddiscord',
-      usersCollection.id,
-      mixedUnverifiedId,
-      'discord',
-      'disposable-mixed-unverified'
-    );
-  grantDb
-    .prepare(
-      `INSERT INTO apple_oauth_grants
+  const mixedUnverifiedId = await createUser(
+    'MixedUnverified@localhost.test',
+    'mixedunverifiedfixture',
+    'mixed-unverified-password-123',
+    false
+  );
+  addLink.run(
+    'mixedunverified',
+    usersCollection.id,
+    mixedUnverifiedId,
+    'apple',
+    'apple-test-mixedunverified'
+  );
+  addLink.run(
+    'mixeddiscord',
+    usersCollection.id,
+    mixedUnverifiedId,
+    'discord',
+    'disposable-mixed-unverified'
+  );
+  const addGrant = grantDb.prepare(`INSERT INTO apple_oauth_grants
     (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`
-    )
-    .run(
-      'oldmixedgrant01',
-      mixedUnverifiedId,
-      createHash('sha256').update('apple-test-mixedunverified').digest('hex'),
-      'test.example.native',
-      webCiphertext
-    );
+    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`);
+  addGrant.run(
+    'oldmixedgrant01',
+    mixedUnverifiedId,
+    createHash('sha256').update('apple-test-mixedunverified').digest('hex'),
+    'test.example.native',
+    webCiphertext
+  );
   const mixedUnverifiedBefore = grantDb
     .prepare('SELECT password, tokenKey FROM users WHERE id = ?')
     .get(mixedUnverifiedId);
 
-  result = await request(`${baseUrl}/api/collections/users/records`, {
-    method: 'POST',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      email: 'verified@localhost.test',
-      username: 'verifiedfixture',
-      password: 'verified-password-123',
-      passwordConfirm: 'verified-password-123',
-      verified: true,
-    }),
-  });
-  assert.equal(result.status, 200);
-  const verifiedId = result.body.id;
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run('verifiedapple', usersCollection.id, verifiedId, 'apple', 'apple-test-verified');
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run('verifieddiscord', usersCollection.id, verifiedId, 'discord', 'disposable-verified');
+  const verifiedId = await createUser(
+    'verified@localhost.test',
+    'verifiedfixture',
+    'verified-password-123',
+    true
+  );
+  addLink.run('verifiedapple', usersCollection.id, verifiedId, 'apple', 'apple-test-verified');
+  addLink.run('verifieddiscord', usersCollection.id, verifiedId, 'discord', 'disposable-verified');
   const verifiedBefore = grantDb
     .prepare('SELECT password, tokenKey FROM users WHERE id = ?')
     .get(verifiedId);
@@ -794,11 +703,8 @@ try {
   const firstGrant = grantDb
     .prepare('SELECT provider_id_hash, ciphertext FROM apple_oauth_grants WHERE user_id = ?')
     .get(first.body.record.id);
-  const addPagedGrant = grantDb.prepare(`INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`);
   for (let index = 0; index < 101; index += 1) {
-    addPagedGrant.run(
+    addGrant.run(
       `pagedgrant${String(index).padStart(5, '0')}`,
       first.body.record.id,
       firstGrant.provider_id_hash,
@@ -826,7 +732,7 @@ try {
     .prepare("UPDATE apple_oauth_grants SET user_id = ? WHERE id = 'pagedgrant00100'")
     .run(first.body.record.id);
   for (let index = 101; index < 499; index += 1) {
-    addPagedGrant.run(
+    addGrant.run(
       `pagedgrant${String(index).padStart(5, '0')}`,
       first.body.record.id,
       firstGrant.provider_id_hash,
@@ -836,7 +742,7 @@ try {
   }
   result = await signIn('repeat');
   assert.equal(result.status, 200, 'the sign-in grant limit includes 500 linked grants');
-  addPagedGrant.run(
+  addGrant.run(
     'pagedgrant00499',
     first.body.record.id,
     firstGrant.provider_id_hash,
@@ -902,16 +808,7 @@ try {
     .get(webUserId);
   assert.equal(pendingWeb.state, 'revocation_pending');
   assert.equal(pendingWeb.ciphertext, webCiphertext, 'queueing keeps the encrypted refresh token');
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'success',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  result = await webSignIn(baseUrl, 'success');
   assert.notEqual(
     result.status,
     200,
@@ -923,10 +820,12 @@ try {
     webCiphertext
   );
 
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  const revokePending = () =>
+    request(`${baseUrl}/api/test/apple/revoke-pending`, {
+      method: 'POST',
+      headers: adminHeaders,
+    });
+  result = await revokePending();
   assert.equal(result.status, 200);
   assert.equal(result.body.failed, 1, 'provider outage leaves the encrypted grant pending');
   assert.equal(
@@ -934,10 +833,7 @@ try {
     'revocation_pending'
   );
   fixture.setRevokeStatus(200);
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.status, 200);
   assert.equal(result.body.revoked, 1, 'the next successful attempt clears the pending grant');
   assert.equal(
@@ -970,10 +866,7 @@ try {
       .get(first.body.record.id).count,
     2
   );
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.revoked, 2, 'native and web client grants both revoke');
   assert.equal(
     grantDb
@@ -1000,10 +893,7 @@ try {
   grantDb.exec(`CREATE TRIGGER fail_test_revocation_cleanup BEFORE DELETE ON apple_oauth_grants
     WHEN OLD.user_id = '${concurrentUserId}'
     BEGIN SELECT RAISE(ABORT, 'disposable cleanup failure'); END;`);
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(
     result.body.failed,
     1,
@@ -1015,42 +905,22 @@ try {
     'revocation_pending'
   );
   grantDb.exec('DROP TRIGGER fail_test_revocation_cleanup');
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.revoked, 1, 'retry completes after cleanup recovers');
   assert.equal(
     grantDb.prepare('SELECT id FROM apple_oauth_grants WHERE user_id = ?').get(concurrentUserId),
     undefined
   );
 
-  result = await request(`${baseUrl}/api/collections/users/records`, {
-    method: 'POST',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      email: 'orphan-old@localhost.test',
-      username: 'orphanfixture',
-      password: 'orphan-password-123',
-      passwordConfirm: 'orphan-password-123',
-      verified: false,
-    }),
-  });
-  assert.equal(result.status, 200);
-  const orphanUserId = result.body.id;
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run('orphanlink00001', usersCollection.id, orphanUserId, 'apple', 'apple-test-orphan');
+  const orphanUserId = await createUser(
+    'orphan-old@localhost.test',
+    'orphanfixture',
+    'orphan-password-123',
+    false
+  );
+  addLink.run('orphanlink00001', usersCollection.id, orphanUserId, 'apple', 'apple-test-orphan');
   const orphanHash = createHash('sha256').update('apple-test-orphan').digest('hex');
-  grantDb
-    .prepare(
-      `INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`
-    )
-    .run('orphangrant0001', orphanUserId, orphanHash, 'test.example.native', storedNative);
+  addGrant.run('orphangrant0001', orphanUserId, orphanHash, 'test.example.native', storedNative);
   result = await request(`${baseUrl}/api/test/apple/link/${orphanUserId}`, {
     method: 'DELETE',
     headers: adminHeaders,
@@ -1073,72 +943,45 @@ try {
       .get().count,
     0
   );
-  grantDb
-    .prepare(
-      `INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`
-    )
-    .run(
-      'zzzorphan000001',
-      orphanUserId,
-      createHash('sha256').update('apple-test-later-orphan').digest('hex'),
-      'later-test-client',
-      storedNative
-    );
-  grantDb
-    .prepare(
-      `INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`
-    )
-    .run(
-      'zzzzorphan00001',
-      orphanUserId,
-      createHash('sha256').update('apple-test-last-orphan').digest('hex'),
-      'last-test-client',
-      storedNative
-    );
-  const addBatchLink = grantDb.prepare(
-    'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
+  addGrant.run(
+    'zzzorphan000001',
+    orphanUserId,
+    createHash('sha256').update('apple-test-later-orphan').digest('hex'),
+    'later-test-client',
+    storedNative
   );
-  const addBatchGrant = grantDb.prepare(`INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`);
+  addGrant.run(
+    'zzzzorphan00001',
+    orphanUserId,
+    createHash('sha256').update('apple-test-last-orphan').digest('hex'),
+    'last-test-client',
+    storedNative
+  );
   for (let index = 0; index < 101; index += 1) {
     const subject = `apple-test-batch-${index}`;
-    const batchUser = await request(`${baseUrl}/api/collections/users/records`, {
-      method: 'POST',
-      headers: adminHeaders,
-      body: JSON.stringify({
-        email: `apple-batch-${index}@localhost.test`,
-        username: `applebatch${index}`,
-        password: 'batch-password-123',
-        passwordConfirm: 'batch-password-123',
-        verified: true,
-      }),
-    });
-    assert.equal(batchUser.status, 200);
-    addBatchLink.run(
+    const batchUserId = await createUser(
+      `apple-batch-${index}@localhost.test`,
+      `applebatch${index}`,
+      'batch-password-123',
+      true
+    );
+    addLink.run(
       `batchlink${String(index).padStart(6, '0')}`,
       usersCollection.id,
-      batchUser.body.id,
+      batchUserId,
       'apple',
       subject
     );
-    addBatchGrant.run(
+    addGrant.run(
       `batchgrant${String(index).padStart(5, '0')}`,
-      batchUser.body.id,
+      batchUserId,
       createHash('sha256').update(subject).digest('hex'),
       'test.example.native',
       storedNative
     );
   }
   fixture.setRevokeStatus(503);
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.failed, 0, 'the worker processes a bounded first page');
   assert.equal(
     grantDb.prepare('SELECT state FROM apple_oauth_grants WHERE id = ?').get('orphangrant0001')
@@ -1148,10 +991,7 @@ try {
   grantDb.exec(`CREATE TRIGGER fail_test_orphan_reconcile BEFORE UPDATE OF state ON apple_oauth_grants
     WHEN NEW.id IN ('orphangrant0001', 'zzzorphan000001') AND NEW.state = 'revocation_pending'
     BEGIN SELECT RAISE(ABORT, 'disposable orphan reconciliation failure'); END;`);
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(
     result.body.failed,
     1,
@@ -1173,10 +1013,7 @@ try {
     'revocation_pending'
   );
   grantDb.exec('DROP TRIGGER fail_test_orphan_reconcile');
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.failed, 3, 'the next pass retries every failed orphan grant');
   assert.equal(
     grantDb.prepare('SELECT state FROM apple_oauth_grants WHERE id = ?').get('orphangrant0001')
@@ -1197,47 +1034,32 @@ try {
     101
   );
   fixture.setRevokeStatus(200);
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.revoked, 3);
   assert.equal(
     grantDb.prepare('SELECT id FROM apple_oauth_grants WHERE user_id = ?').get(orphanUserId),
     undefined
   );
 
-  grantDb
-    .prepare(
-      `INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`
-    )
-    .run(
-      'aaawrapgrant001',
-      orphanUserId,
-      createHash('sha256').update('apple-test-wrap-orphan').digest('hex'),
-      'test.example.native',
-      storedNative
-    );
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  addGrant.run(
+    'aaawrapgrant001',
+    orphanUserId,
+    createHash('sha256').update('apple-test-wrap-orphan').digest('hex'),
+    'test.example.native',
+    storedNative
+  );
+  result = await revokePending();
   assert.equal(result.body.revoked, 1, 'the cursor wraps after processing the failed page');
   assert.equal(
     grantDb.prepare('SELECT id FROM apple_oauth_grants WHERE id = ?').get('aaawrapgrant001'),
     undefined
   );
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.revoked, 0, 'the next page continues after the wrapped grants');
 
   for (let index = 0; index < 101; index += 1) {
     const id = `aaafail${String(index).padStart(8, '0')}`;
-    addBatchGrant.run(
+    addGrant.run(
       id,
       orphanUserId,
       createHash('sha256').update(`apple-test-overflow-${index}`).digest('hex'),
@@ -1249,21 +1071,12 @@ try {
   grantDb.exec(`CREATE TRIGGER fail_test_orphan_reconcile_overflow BEFORE UPDATE OF state ON apple_oauth_grants
     WHEN NEW.id LIKE 'aaafail%' AND NEW.state = 'revocation_pending'
     BEGIN SELECT RAISE(ABORT, 'disposable orphan reconciliation overflow'); END;`);
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.failed, 0, 'the first failed orphan page remains queued for retry');
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.failed, 0, 'the sweep keeps moving when saved retries fail again');
   grantDb.exec('DROP TRIGGER fail_test_orphan_reconcile_overflow');
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.failed, 10, 'saved retries stay bounded per worker pass');
   assert.equal(
     grantDb.prepare("SELECT state FROM apple_oauth_grants WHERE id = 'aaafail00000000'").get()
@@ -1274,58 +1087,34 @@ try {
   grantDb.exec("DELETE FROM apple_oauth_grants WHERE id LIKE 'aaafail%'");
   fixture.setRevokeStatus(200);
 
-  result = await request(`${baseUrl}/api/collections/users/records`, {
-    method: 'POST',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      email: 'mixedrepair@localhost.test',
-      username: 'mixedrepairfixture',
-      password: 'mixedrepair-password-123',
-      passwordConfirm: 'mixedrepair-password-123',
-      verified: false,
-    }),
-  });
-  assert.equal(result.status, 200);
-  const mixedRepairId = result.body.id;
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run('mixrepairapple1', usersCollection.id, mixedRepairId, 'apple', 'apple-test-mixedrepair');
-  grantDb
-    .prepare(
-      'INSERT INTO _externalAuths (id, collectionRef, recordRef, provider, providerId) VALUES (?, ?, ?, ?, ?)'
-    )
-    .run(
-      'mixrepairdisco1',
-      usersCollection.id,
-      mixedRepairId,
-      'discord',
-      'disposable-mixed-repair'
-    );
-  grantDb
-    .prepare(
-      `INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`
-    )
-    .run(
-      'mixedrepairgrnt',
-      mixedRepairId,
-      createHash('sha256').update('apple-test-mixedrepair').digest('hex'),
-      'test.example.native',
-      storedNative
-    );
-  result = await request(`${baseUrl}/api/collections/users/auth-with-oauth2`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider: 'discord',
-      code: 'mixed-repair',
-      codeVerifier: 'disposable-verifier',
-      redirectURL: `${baseUrl}/api/oauth2-redirect`,
-    }),
-  });
+  const mixedRepairId = await createUser(
+    'mixedrepair@localhost.test',
+    'mixedrepairfixture',
+    'mixedrepair-password-123',
+    false
+  );
+  addLink.run(
+    'mixrepairapple1',
+    usersCollection.id,
+    mixedRepairId,
+    'apple',
+    'apple-test-mixedrepair'
+  );
+  addLink.run(
+    'mixrepairdisco1',
+    usersCollection.id,
+    mixedRepairId,
+    'discord',
+    'disposable-mixed-repair'
+  );
+  addGrant.run(
+    'mixedrepairgrnt',
+    mixedRepairId,
+    createHash('sha256').update('apple-test-mixedrepair').digest('hex'),
+    'test.example.native',
+    storedNative
+  );
+  result = await webSignIn(baseUrl, 'mixed-repair');
   assert.equal(result.status, 200, 'another provider can repair an unverified account');
   assert.equal(result.body.record.id, mixedRepairId);
   assert.equal(
@@ -1338,10 +1127,7 @@ try {
   );
   fixture.setRevokeStatus(503);
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-      method: 'POST',
-      headers: adminHeaders,
-    });
+    result = await revokePending();
     if (
       grantDb.prepare('SELECT state FROM apple_oauth_grants WHERE id = ?').get('mixedrepairgrnt')
         .state === 'revocation_pending'
@@ -1359,10 +1145,7 @@ try {
     'revocation_pending'
   );
   fixture.setRevokeStatus(200);
-  result = await request(`${baseUrl}/api/test/apple/revoke-pending`, {
-    method: 'POST',
-    headers: adminHeaders,
-  });
+  result = await revokePending();
   assert.equal(result.body.revoked, 1);
   assert.equal(
     grantDb.prepare('SELECT id FROM apple_oauth_grants WHERE id = ?').get('mixedrepairgrnt'),
@@ -1396,19 +1179,13 @@ try {
   }
   assert.equal(result.status, 429, 'GET readiness is rate limited');
 
-  grantDb
-    .prepare(
-      `INSERT INTO apple_oauth_grants
-    (id, user_id, provider_id_hash, client_id, ciphertext, key_version, state)
-    VALUES (?, ?, ?, ?, ?, 'v1', 'active')`
-    )
-    .run(
-      'oldunverified01',
-      unverifiedId,
-      createHash('sha256').update('apple-test-unverified').digest('hex'),
-      'test.example.native',
-      storedNative
-    );
+  addGrant.run(
+    'oldunverified01',
+    unverifiedId,
+    createHash('sha256').update('apple-test-unverified').digest('hex'),
+    'test.example.native',
+    storedNative
+  );
   result = await request(`${baseUrl}/api/collections/_externalAuths/records/unverifiedlink1`, {
     method: 'DELETE',
     headers: adminHeaders,

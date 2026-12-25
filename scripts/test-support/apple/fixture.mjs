@@ -1,9 +1,10 @@
+import { setupSuperuser, serveArgs } from '../pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, openSync, closeSync, writeFileSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort as freePort } from '../../loopback-port.mjs';
 import path from 'node:path';
 import { installPocketBase, POCKETBASE_VERSION } from '../../install-pocketbase.mjs';
 import { testAppleGrantMigration } from '../apple-grant-migration.mjs';
@@ -96,15 +97,6 @@ export async function startAppleFixture({ enabled = true } = {}) {
     }
   });
 
-  const freePort = () =>
-    new Promise(resolve => {
-      const socket = net.createServer();
-      socket.listen(0, '127.0.0.1', () => {
-        const port = socket.address().port;
-        socket.close(() => resolve(port));
-      });
-    });
-
   let processHandle;
   let logFd;
   const close = async () => {
@@ -130,10 +122,6 @@ export async function startAppleFixture({ enabled = true } = {}) {
       'apple_web_grant.js',
       'apple_revocation.js',
       'record_request_observer.js',
-    ]) {
-      copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
-    }
-    for (const file of [
       'apple_config.js',
       'apple_config_backup.pb.js',
       'hook_settings.js',
@@ -164,12 +152,7 @@ export async function startAppleFixture({ enabled = true } = {}) {
     testAppleGrantMigration(binary, root, runDir);
     const adminEmail = 'apple-test-admin@localhost.test';
     const adminPassword = 'apple-test-admin-password-123';
-    const setup = spawnSync(
-      binary,
-      ['superuser', 'upsert', adminEmail, adminPassword, `--dir=${dataDir}`],
-      { encoding: 'utf8' }
-    );
-    assert.equal(setup.status, 0, setup.stderr);
+    setupSuperuser(binary, adminEmail, adminPassword, dataDir);
 
     const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const configDir = path.join(dataDir, 'apple-auth-private');
@@ -187,32 +170,22 @@ export async function startAppleFixture({ enabled = true } = {}) {
     logFd = openSync(logPath, 'a', 0o600);
     const port = await freePort();
     const baseUrl = `http://127.0.0.1:${port}`;
-    processHandle = spawn(
-      binary,
-      [
-        'serve',
-        `--http=127.0.0.1:${port}`,
-        `--dir=${dataDir}`,
-        `--hooksDir=${hooksDir}`,
-        `--migrationsDir=${migrationsDir}`,
-      ],
-      {
-        cwd: runDir,
-        env: {
-          ...process.env,
-          OG_APPLE_SIGN_IN: enabled ? 'enabled' : '',
-          FEEDBACK_TO_EMAIL: '',
-          POSTHOG_PROJECT_KEY: '',
-          TEST_APPLE_OAUTH_URL: oauthUrl,
-          APPLE_NATIVE_CLIENT_ID: '',
-          APPLE_TEAM_ID: '',
-          APPLE_KEY_ID: '',
-          APPLE_PRIVATE_KEY: '',
-          APPLE_GRANT_ENCRYPTION_KEY: '',
-        },
-        stdio: ['ignore', logFd, logFd],
-      }
-    );
+    processHandle = spawn(binary, serveArgs(port, dataDir, hooksDir, migrationsDir), {
+      cwd: runDir,
+      env: {
+        ...process.env,
+        OG_APPLE_SIGN_IN: enabled ? 'enabled' : '',
+        FEEDBACK_TO_EMAIL: '',
+        POSTHOG_PROJECT_KEY: '',
+        TEST_APPLE_OAUTH_URL: oauthUrl,
+        APPLE_NATIVE_CLIENT_ID: '',
+        APPLE_TEAM_ID: '',
+        APPLE_KEY_ID: '',
+        APPLE_PRIVATE_KEY: '',
+        APPLE_GRANT_ENCRYPTION_KEY: '',
+      },
+      stdio: ['ignore', logFd, logFd],
+    });
 
     let healthy = false;
     for (let i = 0; i < 100; i++) {

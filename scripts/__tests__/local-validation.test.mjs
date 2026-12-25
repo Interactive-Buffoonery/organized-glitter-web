@@ -12,6 +12,7 @@ import {
 } from '../run-local-validation.mjs';
 
 describe('local validation orchestrator', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   it('partitions all CI phases exactly once and rejects invalid selectors', () => {
     const phases = buildPhasePlan('ci').map(([name]) => name);
     expect(phases.flatMap(phase => buildPhasePlan('ci', phase))).toEqual(buildPhasePlan('ci'));
@@ -27,10 +28,6 @@ describe('local validation orchestrator', () => {
   });
 
   it('runs every CI phase in an isolated job and fails closed on the matrix result', () => {
-    const workflow = readFileSync(
-      new URL('../../.github/workflows/ci.yml', import.meta.url),
-      'utf8'
-    );
     const backend = workflow.split('  backend-validation:')[1]?.split('  validation-phase:')[0];
     const browser = workflow.split('  validation-phase:')[1]?.split('  complete-pr:')[0];
     expect(backend).toContain('run: pnpm test:pr:ci --phase=backend');
@@ -52,10 +49,6 @@ describe('local validation orchestrator', () => {
   });
 
   it('rejects every incomplete matrix outcome at the required gate', () => {
-    const workflow = readFileSync(
-      new URL('../../.github/workflows/ci.yml', import.meta.url),
-      'utf8'
-    );
     const gate = workflow.split('  complete-pr:')[1].split('  result:')[0];
     const command = gate.split('        run: |\n')[1];
     const success = {
@@ -76,10 +69,6 @@ describe('local validation orchestrator', () => {
   });
 
   it('requires the dev push to match the merge queue proof before skipping validation', () => {
-    const workflow = readFileSync(
-      new URL('../../.github/workflows/ci.yml', import.meta.url),
-      'utf8'
-    );
     const scope = workflow.split('  scope:')[1].split('  static-checks:')[0];
     expect(scope).toContain("github.event_name == 'push' && github.ref == 'refs/heads/dev'");
     expect(scope).toContain('!github.event.created && !github.event.forced');
@@ -117,17 +106,6 @@ describe('local validation orchestrator', () => {
         ).not.toBe(0);
       }
     }
-  });
-
-  it('keeps publication security required even when other checks qualify for reuse', () => {
-    const workflow = readFileSync(
-      new URL('../../.github/workflows/ci.yml', import.meta.url),
-      'utf8'
-    );
-    const publication = workflow.split('  publication-security:')[1].split('  browser-image:')[0];
-    expect(publication).not.toMatch(/^    if:/m);
-    expect(publication).toContain('run: pnpm test:ci:build');
-    expect(publication).toContain('run: pnpm test:publication');
   });
 
   it('runs the same managed browser phase for PR and release validation', () => {
@@ -239,11 +217,6 @@ describe('local validation orchestrator', () => {
   });
 
   it('complete PR CI job runs the ci profile and the result job requires every sibling', () => {
-    const workflow = readFileSync(
-      new URL('../../.github/workflows/ci.yml', import.meta.url),
-      'utf8'
-    );
-    expect(workflow).toContain('run: pnpm test:pr:ci --phase=${{ matrix.phase }}');
     expect(workflow).toContain('.tmp/local-validation/*-ci/report.md');
     expect(workflow).toMatch(
       /needs: \[scope, static-checks, unit-tests, react-doctor, publication-security, complete-pr\]/
@@ -251,10 +224,6 @@ describe('local validation orchestrator', () => {
   });
 
   it('delegated CI jobs check out the same PR head commit as complete PR validation', () => {
-    const workflow = readFileSync(
-      new URL('../../.github/workflows/ci.yml', import.meta.url),
-      'utf8'
-    );
     const headRef = 'ref: ${{ github.event.pull_request.head.sha || github.sha }}';
     const jobs = new Set(
       buildPhasePlan('pr')

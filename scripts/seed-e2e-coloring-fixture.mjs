@@ -20,31 +20,13 @@
  * same ids.
  */
 
-import PocketBase from 'pocketbase';
-import { testBackend } from './e2e-targets.mjs';
+import { loginForFixture } from './e2e-fixture-login.mjs';
 
 const FIXTURE_BOOK_TITLE = 'E2E Fixture Coloring Book';
 const FIXTURE_MEDIUM_NAME = 'E2E Fixture Medium';
 const FIXTURE_TOTAL_PAGES = 3;
 
-const pocketBaseUrl = testBackend(process.env.VITE_POCKETBASE_URL ?? '');
-const email = process.env.E2E_TEST_EMAIL;
-const password = process.env.E2E_TEST_PASSWORD;
-
-if (!email || !password) {
-  console.error(
-    'Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD. Load the matching test account first.'
-  );
-  process.exit(1);
-}
-
-const pb = new PocketBase(pocketBaseUrl);
-await pb.collection('users').authWithPassword(email, password);
-const userId = pb.authStore.record?.id;
-if (!userId) {
-  console.error('PocketBase did not return an authenticated E2E user.');
-  process.exit(1);
-}
+const { pb, userId } = await loginForFixture();
 
 const findOrCreateBook = async () => {
   const existing = await pb.collection('coloring_books').getFullList({

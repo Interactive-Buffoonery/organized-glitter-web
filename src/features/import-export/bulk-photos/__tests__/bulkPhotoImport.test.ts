@@ -111,6 +111,35 @@ function adapter(overrides: Partial<BulkPhotoImportAdapter> = {}): BulkPhotoImpo
 }
 
 describe('bulk photo import', () => {
+  it.each([
+    ['東京', '京都', false],
+    ['!!!', '***', false],
+    ['!\uFE0F', '*\uFE0F', false],
+    ['Ｃａｆé 東京', ' cafe\u0301-東京 ', true],
+    ['Café', 'Caf', false],
+    ['किताब', 'कतब', false],
+  ] as const)('matches manifest title %s against %s', (title, saved, confirmed) => {
+    const [row] = analyzePhotoFiles(
+      [{ file: imageFile('cover.jpg') }],
+      { ...library, diamondProjects: [{ ...library.diamondProjects[0], title: saved }] },
+      [{ path: 'cover.jpg', title }]
+    );
+    expect(row.confirmed).toBe(confirmed);
+  });
+
+  it.each([
+    ['Starry Fox/cover.jpg', 'project-progress-note', true],
+    ['Forest Animals/cover.jpg', 'project-progress-note', false],
+    ['page-1.jpg', 'coloring-page-progress-note', true],
+  ] as const)('keeps manifest instructions for %s', (path, targetType, confirmed) => {
+    const metadata = { date: '2024-05-10', note: 'Finished the sky' };
+    const [row] = analyzePhotoFiles([{ file: imageFile('cover.jpg'), path }], library, [
+      { path, targetType, ...metadata },
+    ]);
+    expect(row).toMatchObject({ ...metadata, confirmed });
+    expect(row.targetType).toBe(confirmed ? targetType : undefined);
+  });
+
   it('returns only supported fields from a valid JSON array', () => {
     expect(
       parsePhotoImportJson(

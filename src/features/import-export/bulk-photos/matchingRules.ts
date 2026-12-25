@@ -26,11 +26,8 @@ function compact(value: string): string {
   return normalizeText(value).replace(/\s+/g, '');
 }
 
-function pathSegments(path: string): string[] {
-  return path
-    .split(/[\\/]/)
-    .map(segment => normalizeText(segment.replace(/\.[a-z0-9]+$/i, '')))
-    .filter(Boolean);
+function pathStems(path: string): string[] {
+  return path.split(/[\\/]/).map(segment => segment.replace(/\.[a-z0-9]+$/i, ''));
 }
 
 function escapeRegex(value: string): string {
@@ -76,8 +73,8 @@ export function indexPhotoIds(library: BulkPhotoLibrary) {
 }
 
 function hasProgressToken(path: string): boolean {
-  return pathSegments(path)
-    .flatMap(segment => segment.split(/\s+/))
+  return pathStems(path)
+    .flatMap(segment => segment.toLowerCase().split(/[^a-z0-9]+/))
     .some(token => PROGRESS_TOKENS.has(token));
 }
 
@@ -199,7 +196,7 @@ function exactIdMatch(path: string, ids: ReturnType<typeof indexPhotoIds>): Bulk
 }
 
 function pathTitleMatches(path: string, library: BulkPhotoLibrary) {
-  const segments = pathSegments(path).map(compact);
+  const segments = pathStems(path).map(compact).filter(Boolean);
   return {
     projects: library.diamondProjects.filter(item => segments.includes(compact(item.title))),
     books: library.coloringBooks.filter(item => segments.includes(compact(item.title))),

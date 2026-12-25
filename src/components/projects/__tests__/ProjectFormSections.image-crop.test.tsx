@@ -64,10 +64,12 @@ vi.mock('@/components/image/ImageCropDialog', () => ({
     open,
     file,
     onCropComplete,
+    onOpenChange,
   }: {
     open: boolean;
     file: File | null;
     onCropComplete: (file: File) => void;
+    onOpenChange: (open: boolean) => void;
   }) =>
     open ? (
       <dialog open aria-label="Crop project image">
@@ -82,6 +84,9 @@ vi.mock('@/components/image/ImageCropDialog', () => ({
           }}
         >
           Use crop
+        </button>
+        <button type="button" onClick={() => onOpenChange(false)}>
+          Cancel
         </button>
       </dialog>
     ) : null,

@@ -45,6 +45,10 @@ const join = (kind: CollectionMember['kind']) =>
   pb.collection(kind === 'project' ? 'craft_collection_projects' : 'craft_collection_pages');
 const options = (signal?: AbortSignal) => ({ requestKey: null, signal });
 const PAGE_SIZE = 30;
+// PocketBase refuses creates past 20 per 5 seconds by default. Waiting this long in total
+// fits a full 100-item save.
+const ADD_RETRY_MS = 1000;
+const ADD_RETRY_LIMIT_MS = 45_000;
 
 function ownerSession(user: string) {
   const session = captureSessionIdentity();
@@ -358,6 +362,7 @@ export async function deleteLibraryCollection(user: string, id: string) {
 export async function saveLibraryMembership(user: string, changes: MembershipChange[]) {
   if (changes.length > COLLECTION_EDIT_LIMIT) throw new Error('Too many membership changes');
   const check = ownerSession(user);
+  const retryUntil = Date.now() + ADD_RETRY_LIMIT_MS;
   const results = await mapWithConcurrency(changes, 4, async change => {
     const { parent, item, present } = change;
     const service = join(item.kind);
@@ -372,12 +377,23 @@ export async function saveLibraryMembership(user: string, changes: MembershipCha
       check();
       return result.items[0];
     };
-    try {
-      const existing = await find();
-      if (present && !existing) {
+    const add = async (): Promise<void> => {
+      check();
+      try {
         await service.create({ parent, [item.kind]: item.id }, options());
-      } else if (!present && existing) {
-        await service.delete(existing.id, options());
+      } catch (error) {
+        if ((error as { status?: number }).status !== 429 || Date.now() >= retryUntil) throw error;
+        await new Promise(resolve => setTimeout(resolve, ADD_RETRY_MS));
+        return add();
+      }
+    };
+    try {
+      if (present) {
+        // A unique index rejects repeats, and the lookup below counts them as saved.
+        await add();
+      } else {
+        const existing = await find();
+        if (existing) await service.delete(existing.id, options());
       }
       check();
       return null;

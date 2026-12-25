@@ -3,7 +3,11 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 type Recovery = {
-  start: (config: { entry: string; resources: string[] }) => Promise<void>;
+  start: (config: {
+    entry: string;
+    resources: string[];
+    graphs?: Record<string, string[]>;
+  }) => Promise<void>;
   recoverChunk: (error: Error) => Promise<boolean>;
   readonly state: string;
 };
@@ -248,3 +252,33 @@ it('repairs every file the page asked for, one at a time, before a single reload
   expect(window.sessionStorage.getItem('og-resource-reloads-v1')).toBe('{"attempts":1}');
   await results;
 });
+
+it.each([
+  { second: 'the file', answer: script, reloads: '{"attempts":1}', requested: 3 },
+  { second: 'a web page again', answer: page, reloads: null, requested: 2 },
+])(
+  'refetches a page file once when a web page came back, then gets $second',
+  async ({ answer, reloads, requested }) => {
+    void recovery.start({ entry, resources: [], graphs: { '/assets/page.js': [] } });
+    await tick();
+    await answerOpen();
+    requests = [];
+    const url = `${window.location.origin}/assets/page.js`;
+    void recovery.recoverChunk(new Error(`Failed to fetch dynamically imported module: ${url}`));
+    await tick();
+    requests[0].answer(page());
+    await tick(900);
+    expect(requests).toHaveLength(1);
+    await tick(400);
+    expect(requests).toHaveLength(2);
+    // The page may be in the browser cache, so the second request skips it.
+    expect(requests[1].cache).toBe('reload');
+    requests[1].answer(answer());
+    await tick();
+    await answerOpen(2);
+    await tick(25_000);
+    // jsdom cannot navigate, so the reload budget records each reload.
+    expect(window.sessionStorage.getItem('og-resource-reloads-v1')).toBe(reloads);
+    expect(requests).toHaveLength(requested);
+  }
+);

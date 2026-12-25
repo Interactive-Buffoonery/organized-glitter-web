@@ -89,10 +89,11 @@ app.
   not use one of the three, so such a resource can be requested four times.
   Only network failures, 408, 429, and 5xx are retryable. Other statuses fail
   immediately and cancel the open startup requests.
-- An incorrect MIME type also fails immediately, with one exception. While
-  loading in parallel it may be a rate limiter's web page sent with a 200, so
-  that file is fetched once more, bypassing the browser cache. If the type is
-  still wrong, loading fails. Serial, graph and chunk loads have no exception.
+- An incorrect MIME type also fails immediately, with two exceptions, because
+  some rate limiters send a web page with a 200. While loading in parallel,
+  and in chunk recovery, that file is fetched once more, bypassing the browser
+  cache. If the type is still wrong, loading fails. Serial startup and graph
+  loads have no exception.
 - Observable `Retry-After` delta seconds and HTTP dates are minimum waits.
   If a wait cannot fit the window, recovery stops instead of retrying early.
   The first load has 60s, and later graph or chunk recovery has 25s.

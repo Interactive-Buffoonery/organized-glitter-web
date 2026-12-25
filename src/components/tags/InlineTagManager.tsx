@@ -22,13 +22,13 @@ import { logger } from '@/utils/logger';
 import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
-const MAX_TAGS = 10;
 
 interface InlineTagManagerProps {
   projectId?: string | null | undefined;
   initialTags?: Tag[];
   onTagsChange?: (tags: Tag[]) => void;
   className?: string;
+  maxTags?: number;
 }
 
 export function InlineTagManager({
@@ -36,6 +36,7 @@ export function InlineTagManager({
   initialTags = EMPTY_INITIAL_TAGS,
   onTagsChange,
   className,
+  maxTags = 10,
 }: InlineTagManagerProps) {
   const queryClient = useQueryClient();
   const [projectTags, setProjectTags] = useState<Tag[]>(initialTags);
@@ -107,11 +108,11 @@ export function InlineTagManager({
   const suggestions = availableTags.filter(tag => !projectTags.some(pt => pt.id === tag.id));
 
   const handleAddTag = async (tag: Tag) => {
-    if (projectTags.length >= MAX_TAGS) {
+    if (projectTags.length >= maxTags) {
       notify({
         kind: 'error',
         title: 'Tag limit reached',
-        description: `You can add up to ${MAX_TAGS} tags per project.`,
+        description: `You can add up to ${maxTags} tags per project.`,
       });
       return;
     }
@@ -123,11 +124,13 @@ export function InlineTagManager({
     const optimisticTags = [...originalTagsSnapshot, tag];
     updateProjectTags(optimisticTags);
 
+    // Only call service if projectId is valid (i.e., for existing projects)
     if (projectId) {
       try {
         const response = await TagService.addTagToProject(projectId, tag.id);
 
         if (response.status === 'error') {
+          // Revert optimistic update if service call failed
           updateProjectTags(originalTagsSnapshot);
           notify({
             kind: 'error',
@@ -136,11 +139,16 @@ export function InlineTagManager({
           });
         } else {
           invalidateStatsQueries(queryClient, 'diamond');
+          // Success - no need for toast, operation was successful
+          // Tag synchronization on save provides additional safety
         }
       } catch (error) {
+        // Handle unexpected errors (network issues, service exceptions, etc.)
         logger.error('Error adding tag to project:', { error });
+        // Revert optimistic update if service call threw an exception
         updateProjectTags(originalTagsSnapshot);
 
+        // Check if this is an auto-cancellation error
         const errorMessage = error instanceof Error ? error.message : '';
         const isCancelledError =
           errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
@@ -176,6 +184,7 @@ export function InlineTagManager({
   const handleCreateAndAddTag = async () => {
     if (!searchQuery.trim()) return;
 
+    // Prevent multiple rapid calls
     if (isCreating) {
       return;
     }
@@ -190,6 +199,7 @@ export function InlineTagManager({
       return;
     }
 
+    // Check if tag name already exists in current project tags (case-insensitive)
     const trimmedQuery = searchQuery.trim();
     const existsInProject = Boolean(findTagByName(projectTags, trimmedQuery));
 
@@ -268,8 +278,10 @@ export function InlineTagManager({
         }
       } catch (error) {
         logger.error('Error removing tag from project:', { error });
+        // Revert optimistic update if service call threw an exception
         updateProjectTags(originalTagsSnapshot);
 
+        // Check if this is an auto-cancellation error
         const errorMessage = error instanceof Error ? error.message : '';
         const isCancelledError =
           errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
@@ -281,6 +293,7 @@ export function InlineTagManager({
             description:
               'The tag removal was cancelled due to rapid changes, but will be properly saved when you save the project.',
           });
+          // Don't revert the UI since the change will be saved with the project
         } else {
           notify({
             kind: 'error',
@@ -318,7 +331,7 @@ export function InlineTagManager({
             variant="outline"
             size="sm"
             className="text-muted-foreground h-8 border-dashed text-xs"
-            disabled={isLoading || projectTags.length >= MAX_TAGS}
+            disabled={isLoading || projectTags.length >= maxTags}
           >
             <Plus className="mr-1 size-3" />
             Add tag

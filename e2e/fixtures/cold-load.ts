@@ -37,7 +37,6 @@ async function readAppAssets() {
     manifest['app.html'] ||
     manifest['index.html'] ||
     Object.values(manifest).find(chunk => chunk.name === 'main');
-  expect(app, 'built manifest must expose the app module').toBeDefined();
   if (!app) throw new Error('Built app module is missing from dist/manifest.json');
   expect(app?.imports?.length, 'the app must have a real imported module to fault').toBeGreaterThan(
     0

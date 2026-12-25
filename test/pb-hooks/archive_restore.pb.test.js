@@ -93,12 +93,7 @@ function makeApp(initial = {}) {
       ...Object.fromEntries(
         Object.entries(initial).map(([collectionName, records]) => [
           collectionName,
-          new Map(
-            records.map(record => [
-              record.id,
-              record instanceof MockRecord ? record : new MockRecord(record),
-            ])
-          ),
+          new Map(records.map(record => [record.id, new MockRecord(record)])),
         ])
       ),
     }),

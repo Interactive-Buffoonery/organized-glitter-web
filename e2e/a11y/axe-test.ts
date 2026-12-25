@@ -65,16 +65,7 @@ export async function expectNoStructuralAxeViolations(page: Page, options: AxeSc
 }
 
 export async function waitForAnyVisible(locators: Locator[], timeout: number) {
-  const result = await Promise.any(
-    locators.map(async locator => {
-      await locator.waitFor({ state: 'visible', timeout });
-      return locator;
-    })
-  ).catch((error: unknown) => error);
-
-  if (result instanceof Error) {
-    throw result;
-  }
+  await Promise.any(locators.map(locator => locator.waitFor({ state: 'visible', timeout })));
 }
 
 export const pressEscape = async (page: Page) => {

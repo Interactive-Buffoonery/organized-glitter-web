@@ -243,13 +243,7 @@ export default async function handler(req, res) {
     }
 
     const { feedback, email, unverifiedAccountEmail, type, unverifiedUserId } = validation.value;
-    const feedbackLogSummary = getFeedbackLogSummary({
-      feedback,
-      email,
-      unverifiedAccountEmail,
-      type,
-      unverifiedUserId,
-    });
+    const feedbackLogSummary = getFeedbackLogSummary(validation.value);
 
     if (process.env.RESEND_API_KEY) {
       try {

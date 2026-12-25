@@ -155,10 +155,6 @@ const openDataSettings = async (page: Page) => {
   await expect(page.getByRole('region', { name: 'Export' })).toBeVisible();
 };
 
-const uploadFile = async (page: Page, label: string, filePath: string) => {
-  await page.getByLabel(label).setInputFiles(filePath);
-};
-
 const expectDownloadedArchiveContents = async (archivePath: string) => {
   const zip = await JSZip.loadAsync(await readFile(archivePath));
   const files = Object.keys(zip.files);
@@ -230,13 +226,13 @@ test.describe('local import/export workflows', () => {
     await expect(page).toHaveURL(/\/profile\?tab=data/);
     await openDataSettings(page);
 
-    await uploadFile(page, 'Organized Glitter CSV file', files.organizedCsvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(files.organizedCsvPath);
     await expect(page.getByText('organized-projects.csv')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Import CSV$/ })).toBeEnabled();
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
     await expect(page.getByText(/Imported 1, failed 0/i)).toBeVisible({ timeout: 30_000 });
 
-    await uploadFile(page, 'Diamond Art Club CSV file', files.dacCsvPath);
+    await page.getByLabel('Diamond Art Club CSV file').setInputFiles(files.dacCsvPath);
     await expect(page.getByText('dac-orders.csv')).toBeVisible();
     await expect(page.getByText(/2 projects parsed/i)).toBeVisible();
     await expect(page.getByText(dacFoxTitle)).toBeVisible();
@@ -246,7 +242,7 @@ test.describe('local import/export workflows', () => {
     });
     await expect(page.getByText(/Imported 2, failed 0/i)).toBeVisible();
 
-    await uploadFile(page, 'Bulk photo ZIP file', files.photoZipPath);
+    await page.getByLabel('Bulk photo ZIP file').setInputFiles(files.photoZipPath);
     await expect(page.getByText(/3 photos ready for review/i)).toBeVisible({ timeout: 30_000 });
     // Desktop uses a table; phones use review cards.
     for (const filename of ['cover.jpg', 'progress.jpg', 'unmatched.jpg']) {
@@ -278,7 +274,7 @@ test.describe('local import/export workflows', () => {
     await expectDownloadedArchiveContents(archivePath);
     const authenticatedStorageState = await page.context().storageState();
 
-    await uploadFile(page, 'Archive ZIP file', archivePath);
+    await page.getByLabel('Archive ZIP file').setInputFiles(archivePath);
     await expect(page.getByText('organized-glitter-export.zip')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Import archive$/ })).toBeEnabled();
     await page.getByRole('button', { name: /^Import archive$/ }).click();
@@ -295,7 +291,7 @@ test.describe('local import/export workflows', () => {
     try {
       const restorePage = await restoreContext.newPage();
       await openDataSettings(restorePage);
-      await uploadFile(restorePage, 'Archive ZIP file', archivePath);
+      await restorePage.getByLabel('Archive ZIP file').setInputFiles(archivePath);
       await restorePage.getByRole('button', { name: /^Import archive$/ }).click();
       await expect(
         restorePage.getByRole('heading', { name: 'Archive import summary' })
@@ -411,7 +407,7 @@ test.describe('local import/export workflows', () => {
     const partialArchive = path.join(tempDir, 'incomplete.zip');
     await writeFile(partialArchive, await incomplete.generateAsync({ type: 'nodebuffer' }));
     const restore = async (target: Page, file: string) => {
-      await uploadFile(target, 'Archive ZIP file', file);
+      await target.getByLabel('Archive ZIP file').setInputFiles(file);
       await target.getByRole('button', { name: 'Import archive' }).click();
       await expect(target.getByRole('heading', { name: 'Archive import summary' })).toBeVisible({
         timeout: 45_000,
@@ -498,7 +494,7 @@ test.describe('local import/export workflows', () => {
     await writeFile(csvPath, `Title,Status,Date Purchased\n"${title}",stash,2/30/26\n`);
 
     await openDataSettings(page);
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
 
     await expect(page.getByText(/Imported 1, failed 0/i)).toBeVisible({ timeout: 30_000 });
@@ -514,11 +510,11 @@ test.describe('local import/export workflows', () => {
     await writeFile(csvPath, `Title,Company\n"${title}",Acme\n`);
 
     await openDataSettings(page);
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
     await expect(page.getByText(/Imported 1, failed 0/i)).toBeVisible({ timeout: 30_000 });
 
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
     await expect(page.getByText(/Imported 0, failed 0.*skipped 1/i)).toBeVisible({
       timeout: 30_000,
@@ -533,7 +529,7 @@ test.describe('local import/export workflows', () => {
     await writeFile(csvPath, `Title\n"${longTitle}"\n`);
 
     await openDataSettings(page);
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
 
     await expect(page.getByText(/Imported 1, failed 0, validation issues 1/i)).toBeVisible({

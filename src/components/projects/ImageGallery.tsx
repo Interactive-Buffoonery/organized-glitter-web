@@ -127,6 +127,7 @@ const ImageGalleryBody = ({
     !imageUrl || imageUrl.includes('example.com') || isPlaceholderImage(imageUrl);
   const previewImageLoadStatus: ImageLoadStatus = shouldUseFallback ? 'fallback' : previewStatus;
   const modalImageLoadStatus: ImageLoadStatus = shouldUseFallback ? 'fallback' : modalStatus;
+  const loadedPreviewUrl = previewStatus === 'loaded' ? previewUrl : undefined;
 
   const maxSize = {
     small: 'max-w-[200px]',
@@ -201,7 +202,12 @@ const ImageGalleryBody = ({
 
       {mobile && !shouldUseFallback ? (
         open && (
-          <PhotoViewer album={album ?? { urls: [imageUrl], index: 0 }} alt={alt} close={onClose} />
+          <PhotoViewer
+            album={album ?? { urls: [imageUrl], index: 0 }}
+            previewUrl={loadedPreviewUrl}
+            alt={alt}
+            close={onClose}
+          />
         )
       ) : (
         <DialogContent
@@ -225,6 +231,7 @@ const ImageGalleryBody = ({
                 ) : (
                   <ImageContent
                     imageUrl={imageUrl}
+                    previewUrl={loadedPreviewUrl}
                     alt={alt}
                     previewFit={previewFit}
                     mode="modal"
@@ -284,6 +291,8 @@ const ImageGalleryBody = ({
 
 interface ImageContentProps {
   imageUrl: string;
+  /** Already loaded smaller file, shown until `imageUrl` arrives. */
+  previewUrl?: string;
   alt: string;
   previewFit: PreviewFit;
   mode: ImageContentMode;
@@ -296,6 +305,7 @@ interface ImageContentProps {
 
 const ImageContent = ({
   imageUrl,
+  previewUrl,
   alt,
   previewFit,
   mode,
@@ -317,7 +327,8 @@ const ImageContent = ({
     src: imageUrl,
     alt,
     loading: 'lazy' as const,
-    decoding: 'async' as const,
+    // Decode with the swap so the preview never blinks out before the photo paints.
+    decoding: previewUrl ? ('sync' as const) : ('async' as const),
     onLoad,
     onError,
   };
@@ -338,7 +349,15 @@ const ImageContent = ({
 
   return (
     <>
-      {status === 'loading' && (
+      {previewUrl && (
+        // Stays in place to hold the size, so the photo swaps in without moving anything.
+        <PrivateFileImage
+          src={previewUrl}
+          alt=""
+          className={cn(imageClasses, status === 'loaded' && 'invisible')}
+        />
+      )}
+      {status === 'loading' && !previewUrl && (
         <div className="bg-secondary/50 absolute inset-0 flex items-center justify-center">
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
         </div>
@@ -355,13 +374,28 @@ const ImageContent = ({
           </div>
         </div>
       ) : (
-        <PrivateFileImage {...imageProps} className={imageClasses} />
+        <PrivateFileImage
+          {...imageProps}
+          className={cn(
+            imageClasses,
+            previewUrl && 'absolute inset-0 h-full',
+            previewUrl && status !== 'loaded' && 'opacity-0'
+          )}
+        />
       )}
       {status === 'error' && (
-        <div className="bg-muted text-muted-foreground absolute inset-0 flex size-full flex-col items-center justify-center p-4">
-          <div className="text-muted-foreground mb-2">
-            <ImageIcon className="mx-auto size-12" />
-          </div>
+        <div
+          className={cn(
+            'bg-muted text-muted-foreground flex flex-col items-center justify-center',
+            // Below the preview when there is one, so the photo stays in view.
+            previewUrl ? 'relative p-2' : 'absolute inset-0 p-4'
+          )}
+        >
+          {!previewUrl && (
+            <div className="text-muted-foreground mb-2">
+              <ImageIcon className="mx-auto size-12" />
+            </div>
+          )}
           <p role="status" className="text-center text-sm">
             Image failed to load
           </p>

@@ -66,9 +66,6 @@ const posts = [
       : new Date(Date.UTC(2026, 8, 28 - index, 13)).toISOString().replace('.000Z', ''),
 }));
 
-const cover =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#ddc0dd"/><circle cx="320" cy="180" r="90" fill="#6d426d"/></svg>';
-
 const pages = [
   {
     id: 14,
@@ -113,12 +110,6 @@ export async function startWordPressFixture(scenario = 'full') {
           }))
         )
       );
-      return;
-    }
-
-    if (url.pathname === '/media/cover.svg') {
-      response.writeHead(200, { 'Content-Type': 'image/svg+xml' });
-      response.end(cover);
       return;
     }
 

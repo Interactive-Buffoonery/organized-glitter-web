@@ -24,14 +24,6 @@ body:not(.has-bottom-nav) .mobile-app-container {
   padding-bottom: var(--safe-bottom);
 }
 
-/* Utility class for any additional full-bleed containers if needed */
-.safe-area-padding {
-  padding-top: var(--safe-top);
-  padding-right: var(--safe-right);
-  padding-bottom: var(--safe-bottom);
-  padding-left: var(--safe-left);
-}
-
 /* Fallback edge colors for browsers without live page tinting. */
 .safari-edge-tint {
   position: fixed;

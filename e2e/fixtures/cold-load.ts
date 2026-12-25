@@ -1,6 +1,5 @@
 import { expect, test as base, type BrowserContext, type Request } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 
 type ManifestChunk = {
   file: string;
@@ -170,5 +169,3 @@ export const test = base.extend<{ coldLoad: ColdLoad }>({
     }
   },
 });
-
-export const builtIndexPath = fileURLToPath(new URL('../../dist/index.html', import.meta.url));

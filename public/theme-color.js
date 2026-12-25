@@ -63,13 +63,6 @@ document.addEventListener('DOMContentLoaded', () => {
       attributes: true,
       attributeFilter: ['class', 'data-theme'],
     });
-
-    if (document.body) {
-      observer.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class', 'data-theme'],
-      });
-    }
   } catch (e) {
     // Theme color is cosmetic, so do not break the app.
   }

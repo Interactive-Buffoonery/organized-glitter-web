@@ -149,11 +149,6 @@ describe('Local build server PostHog proxy', () => {
     );
   }
 
-  function fetchTargetUrl(fetchSpy) {
-    const target = fetchSpy.mock.calls[0][0];
-    return target instanceof URL ? target : new URL(target);
-  }
-
   it('does not forward private client headers to PostHog', async () => {
     const fetchSpy = mockProxyFetch();
     server = http.createServer(createLocalBuildRequestHandler());

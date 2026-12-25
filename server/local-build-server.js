@@ -592,13 +592,6 @@ async function proxyPostHog(req, res, url) {
         error: error instanceof Error ? error.message : String(error),
       });
 
-      if (!res.headersSent) {
-        applySecurityHeaders(res);
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-
       res.destroy(error instanceof Error ? error : undefined);
     }
   } finally {

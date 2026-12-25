@@ -99,7 +99,7 @@ function cloneCollections(collections) {
   return cloned;
 }
 
-function makeApp(initial = {}, options = {}) {
+function makeApp(initial = {}) {
   const state = {
     collections: cloneCollections({
       coloring_books: new Map(),
@@ -121,7 +121,6 @@ function makeApp(initial = {}, options = {}) {
     }),
   };
   let generatedId = 0;
-  let saveCount = 0;
 
   const createApi = getCollections => ({
     db: () => ({
@@ -155,12 +154,8 @@ function makeApp(initial = {}, options = {}) {
         .sort((left, right) => left.getInt('page_number') - right.getInt('page_number'))
         .slice(0, limit),
     saveWithContext: (_context, record) => {
-      saveCount += 1;
       const collectionName = record.collection?.name;
       if (!collectionName) throw new Error('Cannot save a record without a collection.');
-      if (options.failSave?.({ collectionName, record, saveCount })) {
-        throw new Error('Injected transaction save failure.');
-      }
       if (!record.id) {
         generatedId += 1;
         record.set('id', `${collectionName}-${generatedId}`);
@@ -168,7 +163,6 @@ function makeApp(initial = {}, options = {}) {
       if (!record.getString('created')) record.set('created', '2026-09-05T12:00:00.000Z');
       if (!record.getString('updated')) record.set('updated', '2026-09-05T12:00:00.000Z');
       getCollections()[collectionName].set(record.id, record);
-      options.afterSave?.({ collectionName, record, saveCount });
     },
   });
 
@@ -218,7 +212,6 @@ function nestedModel(values) {
 }
 
 function makeEvent(app, body, authId = 'owner-1', verified = true) {
-  let response;
   return {
     app,
     auth: new MockRecord({ id: authId, verified }),
@@ -231,14 +224,8 @@ function makeEvent(app, body, authId = 'owner-1', verified = true) {
       }
     },
     findUploadedFiles: () => [],
-    json: (status, payload) => {
-      response = { status, payload };
-      return response;
-    },
+    json: (status, payload) => ({ status, payload }),
     request: { context: () => new MockContext() },
-    get response() {
-      return response;
-    },
   };
 }
 

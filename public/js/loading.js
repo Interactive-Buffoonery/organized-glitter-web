@@ -192,7 +192,6 @@ const slowLoadTimeout = setTimeout(() => {
   ) {
     if (slowLoadWarning) {
       slowLoadWarning.style.display = 'block';
-      console.log('Slow load warning displayed');
     }
   }
 }, 5000);
@@ -200,7 +199,6 @@ const slowLoadTimeout = setTimeout(() => {
 for (const button of [retryButton, slowLoadRetryButton]) {
   if (!button) continue;
   button.addEventListener('click', () => {
-    console.log('Retry button clicked');
     if (errorEl) {
       errorEl.style.display = 'none';
       errorEl.setAttribute('aria-hidden', 'true');
@@ -358,7 +356,6 @@ window.addEventListener('app-loaded', function () {
   if (reactReady) {
     clearTimeout(slowLoadTimeout);
   }
-  console.log('App loaded event received, hiding loading screen');
 
   hideLoadingShell({
     remove: true,
@@ -370,7 +367,6 @@ window.addEventListener('app-loaded', function () {
         removeStartupError();
       }
       revealRoot();
-      console.log('Loading screen hidden successfully');
     },
   });
 });
@@ -399,12 +395,3 @@ setTimeout(() => {
 if (!hasError && isRootReady() && !isAppLoaded) {
   window.dispatchEvent(new CustomEvent('app-loaded'));
 }
-
-// Debug logging
-console.log('Loading script initialized', {
-  loadingEl: !!loadingEl,
-  errorEl: !!errorEl,
-  retryButton: !!retryButton,
-  slowLoadWarning: !!slowLoadWarning,
-  bootstrapAnalytics: !!bootstrapAnalytics,
-});

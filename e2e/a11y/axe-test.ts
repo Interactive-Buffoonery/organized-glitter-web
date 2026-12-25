@@ -6,7 +6,7 @@ export { requireFixtureOrSkip } from '../fixtures/local-safety';
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 
 interface AxeScanOptions {
-  include?: string | string[];
+  include?: string;
   disableRules?: string[];
 }
 
@@ -41,13 +41,7 @@ export async function createAxeBuilder(page: Page, options: AxeScanOptions = {})
 
   const builder = new AxeBuilder({ page }).withTags([...wcagTags]).exclude('#app-loading');
 
-  const includes = Array.isArray(options.include)
-    ? options.include
-    : options.include
-      ? [options.include]
-      : [];
-
-  includes.forEach(selector => builder.include(selector));
+  if (options.include) builder.include(options.include);
 
   if (options.disableRules?.length) {
     builder.disableRules(options.disableRules);

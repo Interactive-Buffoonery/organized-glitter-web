@@ -646,9 +646,6 @@ button:focus-visible {
 }
 
 .post-content {
-  padding-top: 1.2rem;
-  font-size: 1.125rem;
-  line-height: 1.58;
   overflow-wrap: anywhere;
 }
 
@@ -1045,11 +1042,6 @@ button:focus-visible {
 
   .post-summary p {
     -webkit-line-clamp: 5;
-  }
-
-  .post-content {
-    font-size: 1rem;
-    line-height: 1.65;
   }
 
   .site-footer-inner {

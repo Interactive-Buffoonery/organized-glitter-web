@@ -8,7 +8,7 @@ import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 import { mapWithConcurrency } from './base/mapWithConcurrency';
 import { fetchLatestNotes } from './base/latestNotes';
 import { noteFeedFilters, type NoteFeedScope } from './base/noteFeedScope';
-import type { NoteListCursor } from './base/noteListCursor';
+import { noteCursorFilter, type NoteListCursor } from './base/noteListCursor';
 
 const logger = createLogger('ProgressNotesService');
 const LATEST_NOTE_QUERY_CONCURRENCY = 6;
@@ -213,18 +213,7 @@ export class ProgressNotesService {
 
       filters.push(...noteFeedFilters('project', options));
 
-      if (options.cursor) {
-        filters.push(
-          pb.filter(
-            '(date < {:cursorDate} || (date = {:cursorDate} && created < {:cursorCreated}) || (date = {:cursorDate} && created = {:cursorCreated} && id < {:cursorId}))',
-            {
-              cursorDate: options.cursor.date,
-              cursorCreated: options.cursor.createdAt,
-              cursorId: options.cursor.id,
-            }
-          )
-        );
-      }
+      if (options.cursor) filters.push(noteCursorFilter(options.cursor));
 
       const result = await pb
         .collection(Collections.ProgressNotes)

@@ -15,7 +15,7 @@ import { requireUserId } from './base/requireUserId';
 import type { Tag } from '@/types/tag';
 import { clearOptionalRelation, normalizeOptionalRelation } from './relationClear';
 import { expectedRevisionOptions } from './expectedRevision';
-import { ColoringTagService } from './coloringTags.service';
+import { ColoringTagService, toTag } from './coloringTags.service';
 import { isServiceResponseError } from '@/types/shared';
 import { createLogger } from '@/utils/logger';
 import {
@@ -199,17 +199,8 @@ function toBookDTO(record: ColoringBooksResponse): ColoringBookDTO {
   const metricRecord = record as ColoringBookMetricRecord;
   const tags =
     metricRecord.expand?.coloring_book_tags_via_book
-      ?.map(bookTag => bookTag.expand?.tag)
-      .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag?.id && tag?.name))
-      .map(tag => ({
-        id: tag.id ?? '',
-        userId: tag.user ?? '',
-        name: tag.name ?? '',
-        slug: tag.slug ?? '',
-        color: tag.color ?? '#14b8a6',
-        createdAt: tag.created ?? '',
-        updatedAt: tag.updated ?? '',
-      })) ?? [];
+      ?.map(bookTag => toTag(bookTag.expand?.tag ?? {}))
+      .filter(tag => tag !== null) ?? [];
 
   return {
     id: record.id,

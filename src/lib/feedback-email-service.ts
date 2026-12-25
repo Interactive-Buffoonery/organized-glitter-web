@@ -1,5 +1,5 @@
 import { getAuthToken } from '@/services/auth';
-import { sendFeedbackRequest } from '@/services/pocketbase/feedback.service';
+import { sendFeedbackRequest, type FeedbackRequest } from '@/services/pocketbase/feedback.service';
 import {
   isSessionTokenInactive,
   recordCompletedSessionFeedback,
@@ -10,12 +10,6 @@ import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/aut
 import { logger } from '@/utils/logger';
 import { safeEnv } from '@/utils/safe-env';
 import { getContactEmail, getMailtoFallbackMessage } from '@/lib/contactConfig';
-
-interface FeedbackRequest {
-  feedback: string;
-  email?: string;
-  type?: 'general' | 'bug' | 'feature' | 'improvement';
-}
 
 interface FeedbackResponse {
   success: boolean;
@@ -212,12 +206,7 @@ export async function sendFeedbackEmail({
       return getSessionChangedResult();
     }
 
-    if (!response.ok) {
-      throw getFeedbackResponseError(response, responseData);
-    }
-
-    if (!responseData.success) {
-      // Handle specific error cases
+    if (!response.ok || !responseData.success) {
       throw getFeedbackResponseError(response, responseData);
     }
 

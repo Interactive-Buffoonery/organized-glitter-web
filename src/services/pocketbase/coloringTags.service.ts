@@ -1,6 +1,10 @@
 import { pb } from '@/lib/pocketbase';
 import { getCurrentUserId, isAuthenticated } from '@/services/auth';
-import { Collections, type ColoringBookTagsResponse } from '@/types/pocketbase.types';
+import {
+  Collections,
+  type ColoringBookTagsResponse,
+  type ColoringTagsResponse,
+} from '@/types/pocketbase.types';
 import type { Tag, TagFormValues } from '@/types/tag';
 import { createErrorResponse, createSuccessResponse, type ServiceResponse } from '@/types/shared';
 import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
@@ -12,16 +16,6 @@ import { listAllPages } from '@/services/pocketbase/base/listAllPages';
 const logger = createLogger('ColoringTagService');
 const COLORING_TAGS_COLLECTION = 'coloring_tags';
 const TAG_COLORS = TAG_COLOR_PALETTE.map(color => color.hex);
-
-type ColoringTagsResponse = {
-  id: string;
-  user: string;
-  name: string;
-  slug: string;
-  color: string;
-  created: string;
-  updated: string;
-};
 
 type ExpandedBookTag = ColoringBookTagsResponse<{
   tag: Partial<ColoringTagsResponse>;
@@ -40,7 +34,7 @@ function withAuthentication<T>(
   return operation(userId);
 }
 
-const toTag = (record: Partial<ColoringTagsResponse>): Tag | null => {
+export const toTag = (record: Partial<ColoringTagsResponse>): Tag | null => {
   if (!record.id || !record.name) return null;
   return {
     id: record.id,

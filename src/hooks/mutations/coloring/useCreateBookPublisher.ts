@@ -4,7 +4,9 @@ import { queryKeys } from '@/hooks/queries/queryKeys';
 import { capture } from '@/services/analytics-escape-hatch';
 import { AnalyticsEvent } from '@/services/analytics-events';
 
-export function useCreateBookPublisher() {
+export function useCreateBookPublisher(
+  surface: 'coloring_book_form' | 'manage_lists' = 'coloring_book_form'
+) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { label: 'book_publisher_create' },
@@ -16,7 +18,7 @@ export function useCreateBookPublisher() {
       queryClient.invalidateQueries({ queryKey: queryKeys.coloring.publishers.all });
       capture(AnalyticsEvent.BOOK_PUBLISHER_CREATED, {
         craft: 'coloring',
-        surface: 'coloring_book_form',
+        surface,
         has_website_url: Boolean(variables.website_url),
       });
     },

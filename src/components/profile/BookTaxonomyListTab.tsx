@@ -83,8 +83,8 @@ export function BookTaxonomyListTab({ kind }: BookTaxonomyListTabProps) {
   const queryClient = useQueryClient();
   const publishersQuery = useBookPublishers(kind === 'publishers' ? user?.id : undefined);
   const illustratorsQuery = useBookIllustrators(kind === 'illustrators' ? user?.id : undefined);
-  const createPublisher = useCreateBookPublisher();
-  const createIllustrator = useCreateBookIllustrator();
+  const createPublisher = useCreateBookPublisher('manage_lists');
+  const createIllustrator = useCreateBookIllustrator('manage_lists');
   const [editing, setEditing] = useState<EditingState | null>(null);
   const [deletingIllustratorId, setDeletingIllustratorId] = useState<string | null>(null);
   const editTrigger = useRef<HTMLButtonElement>(null);

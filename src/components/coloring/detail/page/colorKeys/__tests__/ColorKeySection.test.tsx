@@ -1008,7 +1008,12 @@ describe('Symbol requests', () => {
     const { rerender } = render(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
     await user.click(screen.getByRole('button', { name: /^One,/ }));
     await user.click(screen.getByRole('button', { name: 'Change symbol' }));
-    await submitPhoto(user);
+    await user.click(screen.getByRole('button', { name: /Can't find your symbol/ }));
+    await user.upload(
+      screen.getByLabelText('Photo'),
+      new File(['photo'], 'symbol.jpg', { type: 'image/jpeg' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     // Another device changed this row's symbol, so the open form is a different one now.
     state.rows = [key('a', 0, 'u:0032')];
     rerender(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);

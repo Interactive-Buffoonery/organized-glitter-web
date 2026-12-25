@@ -19,6 +19,7 @@ const {
   mockBuildUpdateProjectFormData,
   mockValidateFormDataForUpdate,
   mockLogFormData,
+  mockUpdateNote,
   mockRemoveNoteImage,
 } = vi.hoisted(() => ({
   mockUpdate: vi.fn(),
@@ -28,6 +29,7 @@ const {
   mockBuildUpdateProjectFormData: vi.fn(),
   mockValidateFormDataForUpdate: vi.fn(),
   mockLogFormData: vi.fn(),
+  mockUpdateNote: vi.fn(),
   mockRemoveNoteImage: vi.fn(),
 }));
 
@@ -40,6 +42,7 @@ vi.doMock('@/services/pocketbase/projects.service', () => ({
 
 vi.doMock('@/services/pocketbase/progressNotes.service', () => ({
   ProgressNotesService: {
+    updateContent: mockUpdateNote,
     removeImage: mockRemoveNoteImage,
   },
 }));

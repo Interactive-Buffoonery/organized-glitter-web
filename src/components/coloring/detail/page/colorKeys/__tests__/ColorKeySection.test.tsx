@@ -475,7 +475,7 @@ describe('Color key entry', () => {
     expect(state.update).toHaveBeenCalledTimes(1);
   });
 
-  it('saves a replacement form too when the symbol changed during a save', async () => {
+  it('keeps the draft locked across symbol changes until Save and next finishes', async () => {
     const user = userEvent.setup();
     state.rows = [key('a', 0, 'u:0031'), key('b', 1, 'u:0032')];
     let resolve: (value: unknown) => void = () => {};
@@ -484,43 +484,17 @@ describe('Color key entry', () => {
     await user.click(screen.getByRole('button', { name: /^One,/ }));
     await user.type(screen.getByRole('combobox', { name: 'Code' }), '654');
     await user.click(screen.getByRole('button', { name: 'Save and next: Two' }));
-    state.rows = [key('a', 0, 'u:00A5'), key('b', 1, 'u:0032')];
-    rerender(<ColorKeySection pageId="page-1" />);
-    await user.type(screen.getByRole('combobox', { name: 'Code' }), '800');
-    resolve(key('a', 0, 'u:00A5'));
+    for (const symbol of ['u:00A5', 'u:0033']) {
+      state.rows = [key('a', 0, symbol), key('b', 1, 'u:0032')];
+      rerender(<ColorKeySection pageId="page-1" />);
+      const code = screen.getByRole('combobox', { name: 'Code' });
+      expect(code).toHaveAttribute('readonly');
+      expect(code).toHaveValue('654');
+    }
+    resolve(key('a', 0, 'u:0033', { code: '654' }));
     expect(await screen.findByRole('form', { name: 'Edit color: Two' })).toBeInTheDocument();
-    expect(state.update).toHaveBeenLastCalledWith({
-      id: 'a',
-      input: expect.objectContaining({ symbol: 'u:00A5', code: '800' }),
-    });
-  });
-
-  it('saves every form replaced while a save runs before moving on', async () => {
-    const user = userEvent.setup();
-    state.rows = [key('a', 0, 'u:0031'), key('b', 1, 'u:0032')];
-    let resolveFirst: (value: unknown) => void = () => {};
-    let resolveSecond: (value: unknown) => void = () => {};
-    state.update
-      .mockReturnValueOnce(new Promise(done => (resolveFirst = done)))
-      .mockReturnValueOnce(new Promise(done => (resolveSecond = done)));
-    const { rerender } = render(<ColorKeySection pageId="page-1" />);
-    await user.click(screen.getByRole('button', { name: /^One,/ }));
-    await user.type(screen.getByRole('combobox', { name: 'Code' }), '654');
-    await user.click(screen.getByRole('button', { name: 'Save and next: Two' }));
-    state.rows = [key('a', 0, 'u:00A5'), key('b', 1, 'u:0032')];
-    rerender(<ColorKeySection pageId="page-1" />);
-    await user.type(screen.getByRole('combobox', { name: 'Code' }), '800');
-    resolveFirst(key('a', 0, 'u:00A5'));
-    await waitFor(() => expect(state.update).toHaveBeenCalledTimes(2));
-    state.rows = [key('a', 0, 'u:0033'), key('b', 1, 'u:0032')];
-    rerender(<ColorKeySection pageId="page-1" />);
-    await user.type(screen.getByRole('combobox', { name: 'Code' }), '900');
-    resolveSecond(key('a', 0, 'u:0033'));
-    expect(await screen.findByRole('form', { name: 'Edit color: Two' })).toBeInTheDocument();
-    expect(state.update).toHaveBeenLastCalledWith({
-      id: 'a',
-      input: expect.objectContaining({ symbol: 'u:0033', code: '900' }),
-    });
+    expect(state.update).toHaveBeenCalledTimes(1);
+    expect(state.update).toHaveBeenCalledWith({ id: 'a', input: { code: '654' } });
   });
 
   it.each([
@@ -583,7 +557,6 @@ describe('Color key entry', () => {
     expect(state.update).toHaveBeenCalledWith({
       id: 'a',
       input: expect.objectContaining({
-        symbol: 'u:03C8',
         code: 'MB 108',
         color_name: 'Lilac',
         swatch: '#B79AD6',
@@ -708,10 +681,10 @@ describe('Color key entry', () => {
     expect(state.remove).toHaveBeenCalledWith('a');
   });
 
-  it('saves the latest position when another device reorders during an edit', async () => {
+  it('leaves position untouched when another device reorders during an edit', async () => {
     const user = userEvent.setup();
     state.rows = [key('a', 0, 'u:0031'), key('b', 1, 'u:0032')];
-    state.update.mockImplementation(async ({ id, input }) => key(id, input.position, 'u:0031'));
+    state.update.mockResolvedValue(key('a', 1, 'u:0031', { code: '654' }));
     const { rerender } = render(<ColorKeySection pageId="page-1" />);
     await user.click(screen.getByRole('button', { name: /^One,/ }));
     state.rows = [key('b', 0, 'u:0032'), key('a', 1, 'u:0031')];
@@ -720,7 +693,7 @@ describe('Color key entry', () => {
     await user.click(screen.getByRole('button', { name: /^Save$/ }));
     expect(state.update).toHaveBeenCalledWith({
       id: 'a',
-      input: expect.objectContaining({ position: 1, code: '654' }),
+      input: { code: '654' },
     });
   });
 
@@ -832,7 +805,7 @@ describe('Color key entry', () => {
     await user.click(screen.getByRole('button', { name: /^Save$/ }));
     expect(state.update).toHaveBeenCalledWith({
       id: 'a',
-      input: expect.objectContaining({ symbol: 'u:0031' }),
+      input: { code: '654' },
     });
   });
 
@@ -1033,7 +1006,7 @@ describe('Symbol requests', () => {
       new File(['photo'], 'symbol.jpg', { type: 'image/jpeg' })
     );
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    // Another device changed this row's symbol, so the open form is a different one now.
+    // Another device changed this row's symbol, so the photo no longer applies.
     state.rows = [key('a', 0, 'u:0032')];
     rerender(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
     resolve({ id: REQUEST });

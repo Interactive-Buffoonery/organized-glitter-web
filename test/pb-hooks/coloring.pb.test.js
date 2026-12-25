@@ -108,9 +108,16 @@ function loadHook() {
     module: lifecycle,
     ...hookGlobals,
   });
+  const coloring = { exports: {} };
+  vm.runInNewContext(readFileSync(resolve(process.cwd(), 'pb_hooks/coloring_helpers.js'), 'utf8'), {
+    module: coloring,
+    DynamicModel: MockDynamicModel,
+    Record: MockRecord,
+  });
   vm.runInNewContext(code, {
     require: path => {
       if (path.endsWith('/lifecycle_status.js')) return lifecycle.exports;
+      if (path.endsWith('/coloring_helpers.js')) return coloring.exports;
       if (path.endsWith('/app_context.js')) return appContext;
       return module.exports;
     },

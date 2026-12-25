@@ -55,7 +55,6 @@ const retireSessionTokens = (tokens: Set<string>, accountId: string | null) => {
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  authLogger.debug('AuthProvider component rendering/re-rendering...');
   const [user, setUser] = useState<PocketBaseUser | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -162,12 +161,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             activeUserIdRef.current = currentUser.id;
             completeSessionRecovery(currentUser.id);
             showCompletedOtherCreate(currentUser.id);
-            authLogger.debug('Setting initial user state:', currentUser.id);
-            authLogger.debug('Initial auth check: User IS valid and present.', {
-              id: currentUser.id,
-              email: currentUser.email,
-              username: currentUser.username,
-            });
             setUser(currentUser);
             setIsAuthenticated(true);
 
@@ -178,7 +171,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             queryClient.prefetchQuery(tagsOptions(currentUser.id));
           } else {
             authLogger.debug('No valid session found');
-            authLogger.debug('Initial auth check: User IS NOT valid or present.');
             setUser(null);
             setIsAuthenticated(false);
           }
@@ -200,12 +192,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             authLogger.debug('Skipping auth change during signout or after unmount');
             return;
           }
-
-          authLogger.debug('Auth state changed:', {
-            hasToken: !!token,
-            hasRecord: !!record,
-            userId: record?.id,
-          });
 
           if (token && record && !checkIsAuthenticated()) {
             reportInvalidSession(token);

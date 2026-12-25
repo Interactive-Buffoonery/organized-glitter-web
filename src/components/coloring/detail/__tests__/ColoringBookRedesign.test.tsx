@@ -117,9 +117,7 @@ describe('Coloring book pages', () => {
 
 describe('Coloring book sidebar', () => {
   it('renders no cover box for a book without a cover', () => {
-    render(
-      <ColoringBookHero book={book} coverUrl="" updatePending={false} onStatusChange={vi.fn()} />
-    );
+    render(<ColoringBookHero book={book} updatePending={false} onStatusChange={vi.fn()} />);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByText('No cover')).not.toBeInTheDocument();
   });

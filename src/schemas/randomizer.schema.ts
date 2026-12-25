@@ -10,16 +10,11 @@ export interface CreateSpinValidationParams {
 
 const isPbId = (v: unknown): v is string => typeof v === 'string' && v.length === 15;
 
-function throwValidation(
-  message: string,
-  suggestedAction: string,
-  extra?: Record<string, unknown>
-): never {
+function throwValidation(message: string, suggestedAction: string): never {
   const err: PocketBaseError = ErrorHandler.createError('validation', message, false, {
     randomizerType: 'VALIDATION_ERROR',
     canRetry: false,
     suggestedAction,
-    ...extra,
   });
   throw err;
 }

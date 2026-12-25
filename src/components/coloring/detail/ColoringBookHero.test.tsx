@@ -13,7 +13,6 @@ describe('ColoringBookHero status picker', () => {
     render(
       <ColoringBookHero
         book={{ status: 'in_stash', totalPages: 10 } as ColoringBookDTO}
-        coverUrl=""
         updatePending={false}
         onStatusChange={vi.fn()}
       />
@@ -47,7 +46,6 @@ describe('ColoringBookHero completion prompt focus', () => {
           <>
             <ColoringBookHero
               book={{ status, totalPages: 10, dateCompleted: '2026-01-01' } as ColoringBookDTO}
-              coverUrl=""
               triggerRef={triggerRef}
               updatePending={pending}
               onStatusChange={async next => {

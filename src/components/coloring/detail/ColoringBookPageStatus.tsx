@@ -44,7 +44,6 @@ export function ColoringBookPageStatus({
         label={`Change status for page ${page.pageNumber}`}
         options={STATUS_OPTIONS}
         current={getColoringPageStatusPresentation(page.status)}
-        align="end"
         triggerRef={triggerRef}
         pending={action.isPending}
         onChange={status => {

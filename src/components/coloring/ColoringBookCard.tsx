@@ -14,14 +14,9 @@ export type { ColoringBookCardData } from './coloringBookCardTypes';
 interface ColoringBookCardProps {
   book: ColoringBookCardData;
   compactColumns?: number;
-  skipImageLoading?: boolean;
 }
 
-export function ColoringBookCard({
-  book,
-  compactColumns,
-  skipImageLoading = false,
-}: ColoringBookCardProps) {
+export function ColoringBookCard({ book, compactColumns }: ColoringBookCardProps) {
   const location = useLocation();
   const coverUrl = ColoringService.getCoverImageUrl(book, '960x1200f');
   const returnTo = `${location.pathname}${location.search}`;
@@ -41,7 +36,7 @@ export function ColoringBookCard({
             <PrivateFileImage
               src={coverUrl}
               alt={book.title}
-              loading={skipImageLoading ? 'eager' : 'lazy'}
+              loading="lazy"
               decoding="async"
               className={
                 compactColumns ? 'bg-muted size-full object-contain' : 'size-full object-cover'

@@ -400,7 +400,6 @@ const ColoringBookDetail = () => {
             <div className="order-2 space-y-1">
               <ColoringBookHero
                 book={book}
-                coverUrl=""
                 updatePending={updatePending}
                 savingStatus={updateStatus.isPending}
                 triggerRef={triggerRef}
@@ -424,7 +423,6 @@ const ColoringBookDetail = () => {
                 items={detailItems}
                 dates={dates}
                 onEdit={openEditDrawer}
-                showHeading={false}
               />
             </details>
           </aside>

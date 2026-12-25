@@ -101,7 +101,9 @@ export async function lintWorkflows() {
     .filter(name => /\.ya?ml$/.test(name))
     .map(name => path.join('.github/workflows', name));
   if (workflows.length === 0) throw new Error('No GitHub Actions workflows found.');
-  const result = spawnSync(binary, ['-color', '-shellcheck=', '-pyflakes=', ...workflows], {
+  // Remove once actionlint supports cache-mode: https://github.com/rhysd/actionlint/issues/745
+  const ignore = '-ignore=unexpected key "cache-mode" for "job" section';
+  const result = spawnSync(binary, ['-color', '-shellcheck=', '-pyflakes=', ignore, ...workflows], {
     stdio: 'inherit',
   });
   if (result.error) throw result.error;

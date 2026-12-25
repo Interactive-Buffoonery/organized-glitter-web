@@ -80,6 +80,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,6 +98,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.reused_run == ''
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,6 +118,7 @@ jobs:
     name: Publication security
     needs: scope
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 20
     env:
       PUBLICATION_HISTORY_BASE_SHA: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push') && needs.scope.outputs.base_sha || '' }}
@@ -176,6 +179,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.reused_run == '' && (needs.scope.outputs.profile == 'full' || needs.scope.outputs.profile == 'backend')
     runs-on: ubuntu-24.04
+    cache-mode: read
     timeout-minutes: 60
     env:
       VALIDATION_BASE_REF: ${{ needs.scope.outputs.base_sha }}
@@ -236,8 +240,6 @@ jobs:
       - name: Allow Git access to the mounted checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: ./.github/actions/setup-project
-        with:
-          verify-lockfile: false
       - name: Run isolated validation phase
         run: pnpm test:pr:ci --phase=${{ matrix.phase }}
       - name: Summarize phase outcomes without runtime artifacts

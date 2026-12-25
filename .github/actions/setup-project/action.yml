@@ -2,7 +2,7 @@ name: Setup project
 description: Install the repository Node and pnpm toolchain with frozen dependencies.
 inputs:
   verify-lockfile:
-    description: Check every locked package against the release age and provenance policy. Turn this off only when a required job in the same run checks the same lockfile.
+    description: Check every locked package against the release age and provenance policy. Turn this off only when a required job in the same run checks the same lockfile, and set cache-mode to read on the job.
     default: 'true'
 runs:
   using: composite

@@ -230,10 +230,6 @@ export function ColoringFilterPanel({
 }
 
 interface ColoringControlsRowProps {
-  /**
-   * When true, render a glass "Filters" trigger button alongside the search
-   * + sort controls. Use on viewports where the sidebar is collapsed.
-   */
   showFilterTrigger?: boolean;
 }
 

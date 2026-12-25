@@ -57,7 +57,6 @@ interface ColorKeyEntryProps {
   onLeave: (then: 'close' | 'next', work: () => Promise<boolean>) => void;
   /** This form's save, the same function while it stays open; false keeps it open with the error. */
   saveRef: MutableRefObject<(() => Promise<boolean>) | null>;
-  /** Opens the symbol request flow for this color. */
   onRequestSymbol?: (request: EntrySymbolRequest) => void;
 }
 

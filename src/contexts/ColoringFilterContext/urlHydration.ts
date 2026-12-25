@@ -1,9 +1,3 @@
-/**
- * URL parameter hydration for coloring filter state.
- *
- * Mirrors `src/contexts/FilterContext/urlHydration.ts` for the coloring vertical.
- */
-
 import {
   VALID_COLORING_SORT_FIELDS,
   getDefaultColoringFilters,

@@ -1,6 +1,5 @@
 import { vi, describe, it, expect } from 'vitest';
 
-// Mock dependencies before imports
 vi.mock('@/contexts/MetadataContext', () => ({
   useMetadata: () => ({
     companies: [],

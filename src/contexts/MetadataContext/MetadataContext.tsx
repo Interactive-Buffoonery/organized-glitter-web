@@ -1,14 +1,4 @@
 /* eslint-disable react-refresh/only-export-components */
-/**
- * Metadata Context
- *
- * Shared metadata context using React Query for companies, artists, and tags.
- * React Query handles caching, deduplication, and prevents redundant API calls.
- *
- * @author @serabi
- * @created 2025-08-02
- * @updated 2025-01-16 - Implemented useQueries for parallel metadata loading
- */
 
 import React, { createContext, useContext, useMemo, useEffect } from 'react';
 import { useQueries } from '@tanstack/react-query';
@@ -23,27 +13,14 @@ import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('MetadataProvider');
 
-// ---------------------------------------------------------------------------
-// Context
-// ---------------------------------------------------------------------------
-
 const MetadataContext = createContext<MetadataContextType | undefined>(undefined);
 
-// Re-export types for convenience
 export type { MetadataContextType } from './types';
-
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
 
 interface MetadataProviderProps {
   children: React.ReactNode;
 }
 
-/**
- * Shared metadata context using React Query for companies, artists, and tags
- * React Query handles caching, deduplication, and prevents redundant API calls
- */
 export const MetadataProvider = React.memo(({ children }: MetadataProviderProps) => {
   const { user } = useAuth();
   const userId = user?.id;
@@ -171,7 +148,6 @@ export const MetadataProvider = React.memo(({ children }: MetadataProviderProps)
 
   const artistNames = useMemo(() => artists.map(artist => artist.name).filter(Boolean), [artists]);
 
-  // Batch loading state updates to reduce cascading re-renders
   const isLoading = useMemo(() => {
     return {
       companies: companiesQuery.isLoading,
@@ -207,15 +183,6 @@ export const MetadataProvider = React.memo(({ children }: MetadataProviderProps)
 
 MetadataProvider.displayName = 'MetadataProvider';
 
-// ---------------------------------------------------------------------------
-// Hooks
-// ---------------------------------------------------------------------------
-
-/**
- * Main metadata hook - covers most use cases
- * @returns Full metadata context with all data and functions
- * @throws Error if used outside of MetadataProvider
- */
 export const useMetadata = (): MetadataContextType => {
   const context = useContext(MetadataContext);
   if (!context) {

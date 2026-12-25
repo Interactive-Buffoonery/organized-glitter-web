@@ -4,9 +4,6 @@
  * Centralizes which URL search params map to which FilterState fields. Add a
  * mapping entry for each new result-defining filter so parsing, serialization,
  * and URL-only defaults stay together.
- *
- * @author @serabi
- * @created 2026-04-12
  */
 
 import { isValidTabStatus } from '@/utils/project/tabDisplayNames';
@@ -17,9 +14,6 @@ import {
 import { LIBRARY_PAGE_SIZES } from '@/constants/pagination';
 import { getDefaultFilters, type FilterState } from './types';
 
-/**
- * Legacy params kept for backwards-compatible parsing only.
- */
 export const LEGACY_URL_FILTER_PARAMS = ['tag'] as const;
 
 /**

@@ -431,8 +431,6 @@ export const ColoringFilterProvider: React.FC<ColoringFilterProviderProps> = ({
     }, SAVE_DEBOUNCE_MS);
 
     return () => window.clearTimeout(handle);
-    // saveContext is intentionally omitted: it's a stable mutation result and
-    // including it would re-run the effect on every mutation status change.
   }, [user?.id, persistedFilters, isNavigationContextReady]);
 
   useEffect(

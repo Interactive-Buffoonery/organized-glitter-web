@@ -5,7 +5,6 @@ import {
 } from '@/features/coloring/colorKeys/symbols';
 import type { ColorKey, SymbolRequestPreview } from '@/services/pocketbase/colorKeys.service';
 
-/** Human name for a symbol: catalog name when known, otherwise its label. */
 export const symbolName = (symbol: string, request?: SymbolRequestPreview) =>
   getCatalogSymbol(symbol)?.name ??
   symbolLabel(symbol, { requestDescription: request?.description });

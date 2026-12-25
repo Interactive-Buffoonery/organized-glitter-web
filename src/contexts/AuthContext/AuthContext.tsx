@@ -1,12 +1,4 @@
 /* eslint-disable react-refresh/only-export-components */
-/**
- * Auth Context
- *
- * Authentication provider component that manages user authentication state.
- *
- * @author @serabi
- * @created 2025-01-01
- */
 
 import React, { createContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { ClientResponseError, isTokenExpired } from 'pocketbase';
@@ -60,15 +52,7 @@ const retireSessionTokens = (tokens: Set<string>, accountId: string | null) => {
   tokens.clear();
 };
 
-// ---------------------------------------------------------------------------
-// Context
-// ---------------------------------------------------------------------------
-
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   authLogger.debug('AuthProvider component rendering/re-rendering...');
@@ -144,7 +128,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     );
 
-    // Create AbortController for proper cleanup
     const abortController = new AbortController();
 
     // Add timeout protection to prevent infinite loading
@@ -161,10 +144,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     }, timeoutDuration);
 
-    // Initialize PocketBase auth state
     const initializeAuth = () => {
       try {
-        // Check if already authenticated
         const isValid = checkIsAuthenticated();
         const currentUser = getCurrentUser();
 
@@ -206,7 +187,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setInitialCheckComplete(true);
         }
 
-        // Set up auth store change listener - ALWAYS set this up fresh
         authLogger.debug('Setting up fresh auth onChange listener');
         const removeListener = onAuthChange((token, record) => {
           sessionGenerationRef.current += 1;
@@ -363,7 +343,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     window.addEventListener('focus', checkVisibleSession);
     checkVisibleSession();
 
-    // Cleanup function
     return () => {
       authLogger.debug('Cleaning up auth listeners - removing PocketBase onChange listener');
       clearTimeout(authTimeout);
@@ -468,7 +447,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [user?.id]);
 
-  // Memoize the context value to prevent unnecessary re-renders
   const value = useMemo(
     () => ({
       user,

@@ -10,7 +10,6 @@ const TABS = [
   { kind: 'swatch', label: 'Swatches' },
 ] as const;
 
-/** Color strip and swatch photos for a page, one kind at a time. */
 export function ColorKeyPhotos({
   pageId,
   initialKind,

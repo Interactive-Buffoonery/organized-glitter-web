@@ -1,14 +1,4 @@
 /* eslint-disable react-refresh/only-export-components */
-/**
- * Recently Edited Context
- *
- * Simple context for tracking the most recently edited project in the dashboard.
- * Extracted from the monolithic DashboardFiltersContext to improve performance
- * and reduce unnecessary re-renders.
- *
- * @author @serabi
- * @created 2025-08-02
- */
 
 import React, { createContext, useContext, useState, useMemo, useCallback, ReactNode } from 'react';
 import type { RecentlyEditedContextType } from './types';
@@ -16,32 +6,15 @@ import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('RecentlyEditedProvider');
 
-// ---------------------------------------------------------------------------
-// Context
-// ---------------------------------------------------------------------------
-
 const RecentlyEditedContext = createContext<RecentlyEditedContextType | null>(null);
 
-// Re-export types for convenience
 export type { RecentlyEditedContextType } from './types';
-
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
 
 interface RecentlyEditedProviderProps {
   children: ReactNode;
 }
 
-/**
- * RecentlyEditedProvider component that provides recently edited project context
- *
- * Manages the state of the most recently edited project in the dashboard.
- * This context is designed to be lightweight and focused on a single piece
- * of state without complex side effects.
- */
 export const RecentlyEditedProvider: React.FC<RecentlyEditedProviderProps> = ({ children }) => {
-  // Simple state for tracking recently edited project
   const [recentlyEditedProjectId, setRecentlyEditedProjectId] = useState<string | null>(null);
 
   /**
@@ -78,7 +51,6 @@ export const RecentlyEditedProvider: React.FC<RecentlyEditedProviderProps> = ({ 
     [] // Empty dependency array - optimal performance with no recreations
   );
 
-  // Memoized context value to prevent unnecessary re-renders
   const contextValue: RecentlyEditedContextType = useMemo(
     () => ({
       recentlyEditedProjectId,
@@ -99,14 +71,6 @@ export const RecentlyEditedProvider: React.FC<RecentlyEditedProviderProps> = ({ 
   );
 };
 
-// ---------------------------------------------------------------------------
-// Hooks
-// ---------------------------------------------------------------------------
-
-/**
- * Main recently edited hook - covers most use cases
- * @throws Error if used outside of RecentlyEditedProvider
- */
 export const useRecentlyEdited = (): RecentlyEditedContextType => {
   const context = useContext(RecentlyEditedContext);
   if (!context) {

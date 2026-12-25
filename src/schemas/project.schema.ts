@@ -19,7 +19,6 @@ const ProjectStatusEnum = z.enum([
 const DrillShapeEnum = z.enum(['round', 'square']);
 const KitCategoryEnum = z.enum(['full', 'mini']);
 
-// File validation constants
 const MAX_FILE_SIZE_BYTES = IMAGE_MAX_FILE_SIZE_BYTES;
 const ACCEPTED_IMAGE_TYPES = [...IMAGE_MIME_TYPES];
 
@@ -57,7 +56,6 @@ const amount = z.preprocess(
   z.number({ error: 'Enter a number.' }).nonnegative('Enter zero or a positive amount.').optional()
 );
 
-// Define the base object schema first
 export const BaseProjectFormObjectSchema = z.object({
   id: z
     .string()
@@ -172,7 +170,6 @@ export const BaseProjectFormObjectSchema = z.object({
     .nullable(), // Changed from tagNames to tagIds
 });
 
-// Helper function to convert date field to Date object for comparison
 const toDateForComparison = (dateField: string | Date | null | undefined): Date | null => {
   if (!dateField) return null;
   if (typeof dateField === 'string') return new Date(dateField);
@@ -180,7 +177,6 @@ const toDateForComparison = (dateField: string | Date | null | undefined): Date 
   return null;
 };
 
-// Apply refinements to the base object schema
 export const ProjectFormSchema = BaseProjectFormObjectSchema.refine(
   data => {
     const purchasedDate = toDateForComparison(data.datePurchased);

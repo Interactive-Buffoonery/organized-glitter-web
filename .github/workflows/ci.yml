@@ -88,6 +88,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - run: pnpm test:ci:unit --shard=${{ matrix.shard }}/2
 
   react-doctor:
@@ -103,6 +105,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - run: pnpm test:ci:react
         continue-on-error: true
         env:
@@ -128,6 +132,8 @@ jobs:
           fetch-depth: 0
       - if: needs.scope.outputs.reused_run == ''
         uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - if: needs.scope.outputs.reused_run == ''
         name: Build production website and enforce budget
         run: pnpm test:ci:build
@@ -186,6 +192,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - name: Run isolated validation phase
         run: pnpm test:pr:ci --phase=backend
       - name: Summarize phase outcomes without runtime artifacts
@@ -228,6 +236,8 @@ jobs:
       - name: Allow Git access to the mounted checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: ./.github/actions/setup-project
+        with:
+          verify-lockfile: false
       - name: Run isolated validation phase
         run: pnpm test:pr:ci --phase=${{ matrix.phase }}
       - name: Summarize phase outcomes without runtime artifacts

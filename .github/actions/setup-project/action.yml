@@ -1,5 +1,9 @@
 name: Setup project
 description: Install the repository Node and pnpm toolchain with frozen dependencies.
+inputs:
+  verify-lockfile:
+    description: Check every locked package against the release age and provenance policy. Turn this off only when a required job in the same run checks the same lockfile.
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -9,5 +13,10 @@ runs:
         node-version-file: .nvmrc
         cache: pnpm
         cache-dependency-path: pnpm-lock.yaml
+    - if: inputs.verify-lockfile == 'false'
+      run: |
+        echo 'pnpm_config_minimum_release_age=0' >> "$GITHUB_ENV"
+        echo 'pnpm_config_trust_policy=off' >> "$GITHUB_ENV"
+      shell: bash
     - run: pnpm install --frozen-lockfile
       shell: bash

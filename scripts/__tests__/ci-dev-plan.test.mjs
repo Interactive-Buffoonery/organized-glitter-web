@@ -101,3 +101,14 @@ it('requires a successful publication job even when reusing its exact queue rece
   ).toStrictEqual(['pnpm test:ci:build', 'pnpm test:publication']);
   expect(job.steps.at(-1).run).toContain('^[1-9][0-9]*$');
 });
+
+it('verifies the lockfile policy in the required static job and once per run', () => {
+  const strict = Object.keys(jobs).filter(name =>
+    jobs[name].steps.some(
+      step =>
+        step.uses === './.github/actions/setup-project' && step.with?.['verify-lockfile'] !== false
+    )
+  );
+  expect(strict).toStrictEqual(['static-checks']);
+  expect(jobs.result.needs).toContain('static-checks');
+});

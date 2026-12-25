@@ -88,10 +88,12 @@ half can run on a second computer. Its report marks the other phases
 
 Hosted jobs install Node from `.nvmrc` (24.x), pnpm from `packageManager`
 (11.1.3), and frozen lockfile dependencies with the existing setup action and
-provenance policy. Browser jobs use the official Playwright image resolved by
-digest for the locked Playwright version. The image already includes Chromium,
-WebKit, and their system libraries. Each browser job allows Git to read its
-mounted checkout. The backend phase runs directly on Ubuntu.
+provenance policy. `Static checks` verifies the lockfile policy once per run.
+The other jobs set `verify-lockfile: false` and rely on that required job.
+Browser jobs use the official Playwright image resolved by digest for the
+locked Playwright version. The image already includes Chromium, WebKit, and
+their system libraries. Each browser job allows Git to read its mounted
+checkout. The backend phase runs directly on Ubuntu.
 Validation extracts the checksum-verified PocketBase binary with Node and
 boots a disposable instance with synthetic fixtures. The strict local gate executes, in order:
 

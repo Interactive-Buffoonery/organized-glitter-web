@@ -94,7 +94,7 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
 
   parsed.data.forEach((row, rowIndex) => {
     const rowNumber = rowIndex + 2;
-    if (Array.isArray(row.__parsed_extra)) {
+    if (Array.isArray(row.__parsed_extra) && row.__parsed_extra.some(value => value.trim())) {
       skippedRowCount++;
       warnings.push({
         row: rowNumber,

@@ -30,6 +30,7 @@ export const initializeUser = (): void => {
       return;
     }
 
+    // User initialization logic here if needed
     if (import.meta.env.DEV) {
       userInitLogger.debug('User initialized:', { id: user.id, email: user.email });
     }

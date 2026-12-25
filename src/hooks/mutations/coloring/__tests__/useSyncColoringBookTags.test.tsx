@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { hashKey, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useSyncColoringBookTags } from '../useSyncColoringBookTags';

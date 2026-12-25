@@ -1,4 +1,5 @@
 import { act, expect, it, renderHookWithProviders, vi } from '@/test-utils';
+// pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import { useDataArchiveImport } from '../useDataArchiveImport';
 

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { MetadataProvider } from '@/contexts/MetadataContext';
+// pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import {
   captureSessionDrafts,

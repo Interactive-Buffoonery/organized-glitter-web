@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { AuthProvider } from '@/contexts/AuthContext';
+// pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import { act, createTestQueryClient, expect, it, vi } from '@/test-utils';
 import { useColoringPageCommandExecutor } from '../useColoringPageCommandExecutor';

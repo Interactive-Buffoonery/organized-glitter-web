@@ -37,6 +37,19 @@ React + TypeScript + Vite with a PocketBase backend.
 - No em dashes in product UI copy or repo documentation.
 - Before every push, including follow-up pushes to an open PR, run `pnpm format:check`, `pnpm lint`, and `pnpm test` on the changed areas. For copy changes, search tests for the old string first.
 
+## Checking individual files while editing
+
+For quick feedback, pass paths directly to Prettier and ESLint. For example:
+
+```sh
+pnpm exec prettier --check src/utils/tagNames.ts src/utils/__tests__/tagNames.test.ts
+pnpm exec eslint src/utils/tagNames.ts src/utils/__tests__/tagNames.test.ts
+```
+
+Replace both paths with the files you edited. Use ESLint only for files it
+covers. The `format:check` and `lint` scripts already include `.`, so adding
+paths to them still checks the whole repo. Run both full scripts before pushing.
+
 ## Commands
 
 | Area       | Commands                                                                                         |

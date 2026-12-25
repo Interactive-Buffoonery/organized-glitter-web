@@ -62,64 +62,6 @@ describe('ProgressNotesService', () => {
     pbMock.reset();
   });
 
-  describe('listByDateRange()', () => {
-    it('queries by user + date range, expands project relations, and maps image URLs', async () => {
-      pbMock.collectionMethods.getFullList.mockResolvedValue([
-        {
-          id: 'n1',
-          project: 'p1',
-          content: 'Note 1',
-          date: '2024-03-15',
-          image: 'note.png',
-          created: '2024-03-15T01:00:00.000Z',
-          updated: '2024-03-15T01:00:00.000Z',
-          expand: {
-            project: {
-              id: 'p1',
-              title: 'Aurora Kit',
-              expand: {
-                company: { id: 'c1', name: 'Diamond Art Club' },
-                artist: { id: 'a1', name: 'Jane Doe' },
-              },
-            },
-          },
-        },
-      ]);
-
-      const notes = await ProgressNotesService.listByDateRange(
-        'user-123',
-        new Date('2024-03-01T12:00:00.000Z'),
-        new Date('2024-03-31T12:00:00.000Z')
-      );
-
-      expect(pbMock.pb.filter).toHaveBeenCalledWith('project.user = {:userId}', {
-        userId: 'user-123',
-      });
-      expect(pbMock.pb.filter).toHaveBeenCalledWith('date >= {:startDate} && date <= {:endDate}', {
-        startDate: '2024-03-01',
-        endDate: '2024-03-31',
-      });
-      expect(pbMock.collectionMethods.getFullList).toHaveBeenCalledWith(
-        expect.objectContaining({
-          sort: '-date,-created',
-          expand: 'project,project.company,project.artist',
-        })
-      );
-      expect(notes).toEqual([
-        expect.objectContaining({
-          id: 'n1',
-          imageUrl: 'https://files.test/n1/note.png',
-          project: {
-            id: 'p1',
-            title: 'Aurora Kit',
-            company: 'Diamond Art Club',
-            artist: 'Jane Doe',
-          },
-        }),
-      ]);
-    });
-  });
-
   describe('listForUser()', () => {
     it('builds paginated filters with optional params and maps expanded project metadata', async () => {
       pbMock.collectionMethods.getList.mockResolvedValue({
@@ -215,23 +157,6 @@ describe('ProgressNotesService', () => {
           createdAt: '2024-07-04T01:00:00.000Z',
         },
       });
-    });
-  });
-
-  describe('deleteAllForProject()', () => {
-    it('continues deleting remaining project notes when one note delete fails', async () => {
-      pbMock.collectionMethods.getFullList.mockResolvedValue([
-        { id: 'n-1' },
-        { id: 'n-2' },
-        { id: 'n-3' },
-      ]);
-      pbMock.collectionMethods.delete
-        .mockResolvedValueOnce(true)
-        .mockRejectedValueOnce(new Error('transient'))
-        .mockResolvedValueOnce(true);
-
-      await ProgressNotesService.deleteAllForProject('p1');
-      expect(pbMock.collectionMethods.delete).toHaveBeenCalledTimes(3);
     });
   });
 });

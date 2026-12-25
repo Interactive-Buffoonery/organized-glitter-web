@@ -1,11 +1,3 @@
-export interface ListResult<T> {
-  page: number;
-  perPage: number;
-  totalItems: number;
-  totalPages: number;
-  items: T[];
-}
-
 // Error types, aligned with ServiceError contract (see src/services/types.ts)
 export const POCKETBASE_ERROR_TYPES = [
   'network',

@@ -37,7 +37,6 @@ export type ProjectQueryBuilderOptions = {
 };
 
 export type ProjectFilterBuildOptions = {
-  statusOverride?: ProjectFilters['status'];
   skipStatusExclusionCheckboxes?: boolean;
 };
 
@@ -155,7 +154,7 @@ export function buildProjectFilter(
     conditions.push(pb.filter('user = {:userId}', { userId: filters.userId }));
   }
 
-  const statusToFilter = options.statusOverride ?? filters.status;
+  const statusToFilter = filters.status;
   if (statusToFilter && statusToFilter !== 'everything') {
     conditions.push(pb.filter('status = {:status}', { status: statusToFilter }));
   }
@@ -185,7 +184,7 @@ export function buildProjectFilter(
   }
 
   if (options.skipStatusExclusionCheckboxes !== true) {
-    const currentStatus = filters.status ?? options.statusOverride;
+    const currentStatus = filters.status;
 
     if (filters.includeDestashed !== true && currentStatus !== 'destashed') {
       conditions.push(pb.filter('status != {:status}', { status: 'destashed' }));

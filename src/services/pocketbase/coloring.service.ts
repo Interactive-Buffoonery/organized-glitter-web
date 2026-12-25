@@ -647,10 +647,6 @@ export class ColoringService {
     }, 'Coloring.updatePage');
   }
 
-  static async deletePagePhoto(pageId: string, photoFilename: string): Promise<ColoringPageDTO> {
-    return this.updatePage(pageId, { 'photos-': [photoFilename] });
-  }
-
   static async setMainPagePhoto(pageId: string, photoFilename: string): Promise<ColoringPageDTO> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.send<ColoringPagesResponse>(

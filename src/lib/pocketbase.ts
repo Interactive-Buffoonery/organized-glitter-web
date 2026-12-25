@@ -325,9 +325,3 @@ export const resolveFileUrl = (
     thumb
   );
 };
-
-// Export PocketBase client configuration
-export const getPocketBaseConfig = () => ({
-  url: POCKETBASE_URL,
-  isLocal: POCKETBASE_URL.includes('localhost') || POCKETBASE_URL.includes('127.0.0.1'),
-});

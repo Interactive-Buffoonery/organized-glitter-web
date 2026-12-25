@@ -402,19 +402,6 @@ export class ErrorHandler {
     return error.message;
   }
 
-  /**
-   * Log error for diagnostics
-   */
-  static logError(error: PocketBaseError, context?: string): void {
-    logger.criticalError('PocketBase operation failed', {
-      type: error.type,
-      message: error.message,
-      details: error.details,
-      context,
-      cause: error.cause,
-    });
-  }
-
   static createError(
     type: PocketBaseError['type'],
     message: string,

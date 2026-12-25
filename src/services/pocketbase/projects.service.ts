@@ -297,7 +297,6 @@ export class ProjectsService {
     baseFilters: ProjectFilters,
     options?: { skipStatusExclusionCheckboxes?: boolean }
   ): Promise<BatchStatusCountResult> {
-    const startTime = this.enablePerformanceLogging ? performance.now() : 0;
     const batchId = batchApiLogger.startBatchOperation(
       'status-counts-single-optimized',
       1,
@@ -305,20 +304,11 @@ export class ProjectsService {
     );
 
     try {
-      logger.debug('🔍 Starting single optimized status count query');
-
       // Build base filter excluding status (we'll get all statuses in one query)
       const baseFilter = buildProjectFilter(baseFilters, {
         skipStatusExclusionCheckboxes: options?.skipStatusExclusionCheckboxes === true,
       });
-      logger.debug('📋 Generated base filter:', {
-        filterString: baseFilter,
-        originalFilters: baseFilters,
-        filterLength: baseFilter.length,
-      });
-
       // Use getFullList to ensure we count ALL matching projects regardless of dataset size
-      logger.debug('🚀 Executing getFullList query for status counting...');
       const queryStartTime = performance.now();
 
       const items = await pb.collection('projects').getFullList({
@@ -371,7 +361,6 @@ export class ProjectsService {
       });
 
       if (this.enablePerformanceLogging) {
-        const endTime = performance.now();
         batchApiLogger.endBatchOperation(batchId, total, {
           totalCounts: total,
           statusBreakdown: counts,
@@ -381,15 +370,8 @@ export class ProjectsService {
           queryDuration: Math.round(queryDuration),
           countingDuration: Math.round(countingDuration),
         });
-        logger.debug(`✅ Status counts completed in ${Math.round(endTime - startTime)}ms`, {
-          totalCounts: total,
-          statusBreakdown: counts,
-          projectsProcessed: total,
-          unrecognizedStatuses,
-        });
       }
 
-      logger.debug('🎯 Returning optimized status count results:', { counts, total });
       return { counts, total };
     } catch (error) {
       logger.error('❌ Failed to fetch optimized status counts', {
@@ -698,21 +680,6 @@ export class ProjectsService {
     }, 'Projects.getCompletedInMonth');
   }
 
-  /** Get in-progress projects for a user, with company/artist names resolved */
-  async getInProgress(userId: string): Promise<Project[]> {
-    return ErrorHandler.handleAsync(async () => {
-      const records = await pb.collection('projects').getFullList<ProjectsResponse>({
-        filter: pb.filter('user = {:userId} && status = {:status}', { userId, status: 'progress' }),
-        fields:
-          'id,user,title,image,updated,created,status,company,artist,expand.company.name,expand.artist.name',
-        sort: '-updated',
-        expand: 'company,artist',
-        requestKey: null,
-      });
-      return records.map(r => toExpandedProject(r));
-    }, 'Projects.getInProgress');
-  }
-
   async getAllForUser(
     userId: string,
     purpose: 'export' | 'photo-import' = 'export'
@@ -756,25 +723,6 @@ export class ProjectsService {
         datePurchased: normalizeDateOnlyValue(record.date_purchased) || undefined,
       }));
     }, 'Projects.getLibraryMatchFields');
-  }
-  async hasRelatedRecords(projectId: string, collection: string): Promise<boolean> {
-    return ErrorHandler.handleAsync(async () => {
-      const result = await pb.collection(collection).getList(1, 1, {
-        filter: pb.filter('project = {:projectId}', { projectId }),
-      });
-      return result.totalItems > 0;
-    }, 'Projects.hasRelatedRecords');
-  }
-
-  /** Delete all project_tags for a project */
-  async deleteProjectTags(projectId: string): Promise<void> {
-    return ErrorHandler.handleAsync(async () => {
-      const tags = await pb.collection('project_tags').getFullList({
-        filter: pb.filter('project = {:projectId}', { projectId }),
-        fields: 'id',
-      });
-      await Promise.all(tags.map(t => pb.collection('project_tags').delete(t.id)));
-    }, 'Projects.deleteProjectTags');
   }
 }
 

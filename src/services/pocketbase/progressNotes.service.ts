@@ -2,8 +2,6 @@ import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
 import { createLogger } from '@/utils/logger';
-import { deleteBatch } from './base/batchDelete';
-import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 import type { MarkdownString } from '@/types/markdown';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
@@ -98,13 +96,6 @@ export interface ProgressNoteLatestSummary {
 type ProgressNoteRecordWithExpand = ProgressNoteRecord & {
   expand?: ProgressNoteExpand;
 };
-
-function toDateOnlyString(value: Date): string {
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, '0');
-  const day = String(value.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 function toProgressNoteListItem(record: ProgressNoteRecordWithExpand): ProgressNoteListItem {
   const expandedProject = record.expand?.project;
@@ -210,32 +201,6 @@ export class ProgressNotesService {
         return latest;
       }, {});
     }, 'ProgressNotes.listLatestForProjects');
-  }
-
-  /** List progress notes across projects within a date range for a user. */
-  static async listByDateRange(
-    userId: string,
-    start: Date,
-    end: Date
-  ): Promise<ProgressNoteListItem[]> {
-    return ErrorHandler.handleAsync(async () => {
-      const dateFilter = createFilter()
-        .dateRange('date', {
-          startDate: toDateOnlyString(start),
-          endDate: toDateOnlyString(end),
-        })
-        .build();
-      const userFilter = pb.filter('project.user = {:userId}', { userId });
-      const filter = [userFilter, dateFilter].filter(Boolean).join(' && ');
-
-      const notes = await pb.collection(Collections.ProgressNotes).getFullList<ProgressNoteRecord>({
-        filter,
-        sort: '-date,-created',
-        expand: 'project,project.company,project.artist',
-      });
-
-      return notes.map(note => toProgressNoteListItem(note as ProgressNoteRecordWithExpand));
-    }, 'ProgressNotes.listByDateRange');
   }
 
   static async listForUser(options: ProgressNotesListOptions): Promise<ProgressNotesListResult> {
@@ -344,11 +309,6 @@ export class ProgressNotesService {
     }, 'ProgressNotes.create');
   }
 
-  /** Update a progress note's content */
-  static async updateContent(noteId: string, content: MarkdownString): Promise<ProgressNoteRecord> {
-    return this.update(noteId, { content });
-  }
-
   static async update(
     noteId: string,
     { imageFile, ...fields }: ProgressNoteChanges
@@ -371,20 +331,5 @@ export class ProgressNotesService {
       const record = await pb.collection(Collections.ProgressNotes).update(noteId, { image: null });
       return record as unknown as ProgressNoteRecord;
     }, 'ProgressNotes.removeImage');
-  }
-
-  /** Delete all progress notes for a project (used during project deletion) */
-  static async deleteAllForProject(projectId: string): Promise<void> {
-    return ErrorHandler.handleAsync(async () => {
-      const notes = await pb.collection(Collections.ProgressNotes).getFullList({
-        filter: pb.filter('project = {:projectId}', { projectId }),
-        fields: 'id',
-      });
-      await deleteBatch(
-        notes.map(n => n.id),
-        id => pb.collection(Collections.ProgressNotes).delete(id)
-      );
-      logger.info(`Deleted ${notes.length} progress notes for project ${projectId}`);
-    }, 'ProgressNotes.deleteAllForProject');
   }
 }

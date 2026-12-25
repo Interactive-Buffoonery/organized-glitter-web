@@ -71,6 +71,7 @@ const isAppShell = path =>
   path === 'src/hooks/usePWAInstall.ts' ||
   path === 'src/content/not-found.json' ||
   path === 'index.html' ||
+  path.startsWith('src/html/') ||
   path === 'public/_headers' ||
   path === 'public/_redirects' ||
   path === 'public/404.html' ||

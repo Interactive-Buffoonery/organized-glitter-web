@@ -49,6 +49,7 @@ it.each([
   'src/hooks/usePWAInstall.ts',
   'src/content/not-found.json',
   'index.html',
+  'src/html/startup-error.html',
   'public/_headers',
   'public/_redirects',
   'public/404.html',

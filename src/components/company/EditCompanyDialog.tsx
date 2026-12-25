@@ -80,7 +80,7 @@ const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDi
         id: company.id,
         data: {
           name: companyName,
-          website_url: companyUrl || undefined,
+          website_url: companyUrl,
         },
       });
 

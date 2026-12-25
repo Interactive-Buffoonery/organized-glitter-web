@@ -8,6 +8,8 @@ const { compressImageMock } = vi.hoisted(() => ({ compressImageMock: vi.fn() }))
 vi.mock('@/hooks/useProjectImageCompression', () => ({
   useProjectImageCompression: () => ({
     compressImage: compressImageMock,
+    isCompressing: false,
+    compressionProgress: null,
   }),
 }));
 vi.mock('@/lib/notifications', () => ({ notify: vi.fn() }));

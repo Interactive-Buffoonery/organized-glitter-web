@@ -89,6 +89,7 @@ export const useProjectImageCompression = () => {
       // projects.image maxSize of 10MiB (collections.schema.json).
       // This client cutoff is not the backend limit.
       if (file.size <= 6 * 1024 * 1024) {
+        // 6MB fallback limit
         logger.log('[useProjectImageCompression] Using original file as fallback (under 6MB)');
         return file;
       }

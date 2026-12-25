@@ -55,20 +55,8 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
   const duplicateMappings: ColumnAnalysisResult['duplicateMappings'] = [];
   const mappedHeaderIndices = new Set<number>();
 
-  // Track all potential mappings for each field to detect duplicates
-  const fieldMappings = new Map<
-    ExpectedColumnKey,
-    Array<{
-      csvHeader: string;
-      headerIndex: number;
-      confidence: 'exact' | 'alias' | 'fuzzy';
-      aliasIndex: number; // Position in aliases array (for priority)
-    }>
-  >();
-
   logger.debug('Analyzing CSV columns', { csvHeaders, normalizedHeaders });
 
-  // First pass: Find all potential mappings for each field
   for (const [fieldKey, fieldConfig] of Object.entries(EXPECTED_COLUMNS)) {
     const field = fieldKey as ExpectedColumnKey;
     const potentialMappings: Array<{
@@ -93,17 +81,7 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
       });
     });
 
-    if (potentialMappings.length > 0) {
-      fieldMappings.set(field, potentialMappings);
-    }
-  }
-
-  // Second pass: Process mappings and detect duplicates
-  for (const [fieldKey, fieldConfig] of Object.entries(EXPECTED_COLUMNS)) {
-    const field = fieldKey as ExpectedColumnKey;
-    const potentialMappings = fieldMappings.get(field);
-
-    if (!potentialMappings || potentialMappings.length === 0) {
+    if (potentialMappings.length === 0) {
       if (fieldConfig.required) {
         missingRequired.push({
           field,

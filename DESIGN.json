@@ -177,8 +177,7 @@
       "glass-rest-dark": "inset 0 1px 0 hsl(var(--glass-highlight)), 0 16px 40px rgba(0,0,0,0.35)",
       "glass-button-hover": "inset 0 1px 0 hsl(var(--glass-highlight)), 0 4px 14px rgba(0,0,0,0.12)",
       "glow-hover-light": "0 0 12px hsl(var(--primary) / 0.08), 0 2px 8px rgba(0,0,0,0.06)",
-      "glow-hover-dark": "0 0 20px hsl(var(--primary) / 0.18), 0 4px 12px rgba(0,0,0,0.25)",
-      "glass-3d": "inset 0 1px 0 hsl(var(--glass-highlight)), 0 10px 30px rgba(0,0,0,0.08)"
+      "glow-hover-dark": "0 0 20px hsl(var(--primary) / 0.18), 0 4px 12px rgba(0,0,0,0.25)"
     },
     "namedRules": [
       "Flat-By-Default Rule: shadow responds to state, never baseline.",
@@ -199,7 +198,7 @@
     },
     "rules": [
       "Never animate CSS layout properties.",
-      "Respect prefers-reduced-motion: reduce; the CSS already disables animate-spin-custom, animate-float, animate-glow-pulse under that media query.",
+      "Respect prefers-reduced-motion: reduce.",
       "Motion is never the only signal; status changes also update label, hue, and icon."
     ]
   },
@@ -227,12 +226,6 @@
         "where": "ProjectImageDropzone filled state, top-right corner",
         "value": "bg-gradient-to-b from-black/35 via-black/10 to-transparent",
         "purpose": "Contrast under floating glass icon-buttons over user photos."
-      },
-      {
-        "name": "progressive-placeholder",
-        "where": ".progressive-placeholder utility while images load",
-        "value": "linear-gradient shimmer for loading state.",
-        "purpose": "Perceived performance for image-heavy lists."
       }
     ],
     "banned": [
@@ -318,7 +311,7 @@
     "touchTarget": "44px minimum on phone surfaces",
     "focusRing": "3px ring (focus-visible:ring-ring/50). Never outline: none without a replacement.",
     "colorIndependence": "Status communicated by hue + icon + label. Never hue alone.",
-    "reducedMotion": "prefers-reduced-motion: reduce disables animate-spin-custom, animate-float, animate-glow-pulse via CSS media query.",
+    "reducedMotion": "Under prefers-reduced-motion: reduce, open and closed states disable animations and transitions.",
     "reducedContrast": "prefers-contrast: more degrades tokens gracefully.",
     "screenReaders": "aria-label and aria-pressed on interactive status cards; type=\"button\" unless intentionally submit/reset; lists announce position and total."
   },

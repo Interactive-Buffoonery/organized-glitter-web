@@ -10,7 +10,6 @@ import { getSupportMailto } from '@/lib/contactConfig';
 interface RouteErrorBoundaryState {
   hasError: boolean;
   error?: Error;
-  errorInfo?: ErrorInfo;
   retryCount: number;
 }
 
@@ -81,7 +80,6 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
       this.setState(
         {
           error,
-          errorInfo,
         },
         this.focusHeading
       );
@@ -114,7 +112,6 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
       this.setState({
         hasError: false,
         error: undefined,
-        errorInfo: undefined,
         retryCount: newRetryCount,
       });
     }

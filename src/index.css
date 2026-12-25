@@ -1,4 +1,3 @@
-@import './styles/scrollbar.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './styles/scrapbook.css';
@@ -106,8 +105,6 @@
   --animate-accordion-down: og-accordion-down 0.2s ease-out;
   --animate-accordion-up: og-accordion-up 0.2s ease-out;
   --animate-shimmer: shimmer 1.5s infinite;
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-glow-pulse: glow-pulse 4s ease-in-out infinite;
 
   @keyframes og-accordion-down {
     from {
@@ -130,29 +127,6 @@
   @keyframes shimmer {
     100% {
       transform: translateX(100%);
-    }
-  }
-
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0) rotate(0deg);
-    }
-    33% {
-      transform: translateY(-15px) rotate(3deg);
-    }
-    66% {
-      transform: translateY(-8px) rotate(-2deg);
-    }
-  }
-
-  @keyframes glow-pulse {
-    0%,
-    100% {
-      opacity: 0.4;
-    }
-    50% {
-      opacity: 0.7;
     }
   }
 }
@@ -233,14 +207,7 @@
       hsl(259 74% 93%) 100%
     );
 
-    /* Scrollbar CSS variables with responsive sizing */
-    --scrollbar-size: clamp(6px, 1.5vw, 8px);
-    --scrollbar-size-desktop: clamp(8px, 2vw, 12px);
     --scrollbar-size-table: clamp(12px, 3vw, 16px);
-    --scrollbar-track-bg: var(--muted) / 0.2;
-    --scrollbar-thumb-bg: var(--muted-foreground) / 0.4;
-    --scrollbar-thumb-hover-bg: var(--muted-foreground) / 0.6;
-    --scrollbar-thumb-border: var(--muted) / 0.3;
   }
 
   /* Berry Cream after dark */
@@ -298,11 +265,6 @@
       hsl(270 26% 34% / 0.22) 42%,
       transparent 72%
     );
-
-    --scrollbar-track-bg: var(--muted) / 0.45;
-    --scrollbar-thumb-bg: var(--muted-foreground) / 0.45;
-    --scrollbar-thumb-hover-bg: var(--muted-foreground) / 0.65;
-    --scrollbar-thumb-border: var(--muted) / 0.35;
   }
 }
 
@@ -388,19 +350,7 @@
     overscroll-behavior: none;
   }
 
-  /* Utility class for hiding scrollbars when needed */
-  .hide-scrollbar {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .hide-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-
   /* Chrome-specific scroll bar fixes - Simplified specificity */
-  .table-scroll-area ::-webkit-scrollbar,
-  .table-scroll-area [data-radix-scroll-area-viewport] ::-webkit-scrollbar,
   [data-radix-scroll-area-root] ::-webkit-scrollbar {
     width: var(--scrollbar-size-table);
     height: var(--scrollbar-size-table);
@@ -408,8 +358,6 @@
     display: block;
   }
 
-  .table-scroll-area ::-webkit-scrollbar-thumb,
-  .table-scroll-area [data-radix-scroll-area-viewport] ::-webkit-scrollbar-thumb,
   [data-radix-scroll-area-root] ::-webkit-scrollbar-thumb {
     background: hsl(var(--border));
     border-radius: 8px;
@@ -418,51 +366,9 @@
     min-width: 20px;
   }
 
-  .table-scroll-area ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground));
-  }
-
-  .table-scroll-area ::-webkit-scrollbar-track,
-  .table-scroll-area [data-radix-scroll-area-viewport] ::-webkit-scrollbar-track,
   [data-radix-scroll-area-root] ::-webkit-scrollbar-track {
     background: hsl(var(--muted));
     border-radius: 8px;
-  }
-
-  /* Base scrollbar styling for components that need visible scrollbars */
-  .custom-scrollbar {
-    /* Firefox */
-    scrollbar-width: thin;
-    scrollbar-color: hsl(var(--scrollbar-thumb-bg)) hsl(var(--scrollbar-track-bg));
-  }
-
-  .custom-scrollbar::-webkit-scrollbar {
-    width: var(--scrollbar-size);
-    height: var(--scrollbar-size);
-    background: hsl(var(--scrollbar-track-bg));
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: hsl(var(--scrollbar-thumb-bg));
-    border-radius: 4px;
-    border: 1px solid hsl(var(--scrollbar-thumb-border));
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--scrollbar-thumb-hover-bg));
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: hsl(var(--scrollbar-track-bg));
-    border-radius: 4px;
-  }
-
-  /* Enhanced scrollbar for desktop interaction */
-  @media (hover: hover) and (pointer: fine) {
-    .custom-scrollbar::-webkit-scrollbar {
-      width: var(--scrollbar-size-desktop);
-      height: var(--scrollbar-size-desktop);
-    }
   }
 
   @media (hover: none) and (pointer: coarse) {
@@ -522,17 +428,6 @@
     touch-action: manipulation;
   }
 
-  .mobile-input {
-    font-size: 16px; /* Prevent mobile zoom */
-    touch-action: manipulation;
-  }
-
-  .mobile-touch-target {
-    min-height: 44px;
-    min-width: 44px;
-    touch-action: manipulation;
-  }
-
   .mobile-app-container {
     display: flex;
     flex-direction: column;
@@ -558,26 +453,6 @@
 
   .dark .glass-card {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  }
-
-  /* 3D glass effect (Apple-like) */
-  .glass-3d {
-    position: relative;
-    overflow: hidden;
-    border-radius: 1rem;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow:
-      inset 0 1px 0 hsl(var(--glass-highlight)),
-      0 10px 30px rgba(0, 0, 0, 0.08);
-    outline: 1px solid hsl(var(--glass-border));
-  }
-
-  .dark .glass-3d {
-    box-shadow:
-      inset 0 1px 0 hsl(var(--glass-highlight)),
-      0 12px 36px rgba(0, 0, 0, 0.4);
-    outline: 1px solid hsl(var(--glass-border));
   }
 
   .shimmer {
@@ -618,18 +493,6 @@
     background-color: transparent;
   }
 
-  .tilt-hover {
-    transform-style: preserve-3d;
-    transition:
-      transform 400ms ease,
-      box-shadow 400ms ease;
-  }
-
-  .tilt-hover:hover {
-    transform: perspective(1000px) rotateX(2deg) rotateY(-3deg) translateZ(0);
-    box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.25);
-  }
-
   .glow-hover {
     transition: all 0.3s ease;
   }
@@ -644,119 +507,6 @@
     box-shadow:
       0 0 20px hsl(var(--primary) / 0.18),
       0 4px 12px rgba(0, 0, 0, 0.25);
-  }
-
-  /* Progressive Image Loading Animations */
-  .progressive-fade-in {
-    @apply transition-opacity duration-300 ease-out;
-    opacity: 0;
-  }
-
-  .progressive-fade-in.loaded {
-    opacity: 1;
-  }
-
-  .progressive-crossfade {
-    @apply relative overflow-hidden;
-  }
-
-  .progressive-crossfade .image-layer {
-    @apply absolute inset-0 transition-opacity duration-500 ease-out;
-  }
-
-  .progressive-crossfade .image-layer.placeholder {
-    opacity: 1;
-    z-index: 1;
-  }
-
-  .progressive-crossfade .image-layer.full-quality {
-    opacity: 0;
-    z-index: 2;
-  }
-
-  .progressive-crossfade .image-layer.full-quality.loaded {
-    opacity: 1;
-  }
-
-  .progressive-blur-to-sharp {
-    @apply transition-all duration-700 ease-out;
-    filter: blur(8px);
-    transform: scale(1.02);
-  }
-
-  .progressive-blur-to-sharp.loaded {
-    filter: blur(0px);
-    transform: scale(1);
-  }
-
-  .progressive-placeholder {
-    @apply bg-muted/50 before:animate-shimmer relative animate-pulse overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent;
-    background-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      hsl(var(--muted)) 20%,
-      hsl(var(--muted)) 80%,
-      transparent 100%
-    );
-  }
-
-  .progressive-loading-overlay {
-    @apply absolute inset-0 flex items-center justify-center bg-black/10 backdrop-blur-[1px] transition-opacity duration-300;
-    opacity: 1;
-  }
-
-  .progressive-loading-overlay.hidden {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .progressive-quality-badge {
-    @apply bg-popover/80 text-popover-foreground rounded-md px-2 py-1 text-xs font-medium backdrop-blur-sm;
-    transition: all 0.3s ease-out;
-  }
-
-  .progressive-quality-badge.upgrading {
-    @apply bg-primary/30 animate-pulse;
-  }
-
-  .progressive-progress-bar {
-    @apply bg-primary/30 absolute bottom-0 left-0 h-1 transition-all duration-300;
-    width: 0%;
-  }
-
-  .progressive-progress-bar.loading {
-    @apply animate-pulse;
-    width: 33%;
-  }
-
-  .progressive-progress-bar.medium {
-    width: 66%;
-  }
-
-  .progressive-progress-bar.complete {
-    width: 100%;
-    @apply bg-accent/40;
-  }
-
-  /* Respect reduced motion preferences */
-  @media (prefers-reduced-motion: reduce) {
-    .progressive-fade-in,
-    .progressive-crossfade .image-layer,
-    .progressive-blur-to-sharp,
-    .progressive-loading-overlay {
-      transition: none !important;
-      animation: none !important;
-    }
-
-    .progressive-blur-to-sharp {
-      filter: none !important;
-      transform: none !important;
-    }
-
-    .animate-float,
-    .animate-glow-pulse {
-      animation: none !important;
-    }
   }
 
   /* Additional styles for better dark mode dropdown visibility */

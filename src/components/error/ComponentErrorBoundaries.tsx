@@ -9,8 +9,7 @@ function logBoundaryError(
   message: string,
   context: Record<string, unknown>,
   error: Error,
-  errorInfo: ErrorInfo,
-  onError?: (error: Error, errorInfo: ErrorInfo) => void
+  errorInfo: ErrorInfo
 ) {
   logger.error(message, {
     ...context,
@@ -23,14 +22,6 @@ function logBoundaryError(
     },
     componentStack: errorInfo?.componentStack,
   });
-
-  if (onError) {
-    try {
-      onError(error, errorInfo);
-    } catch (e) {
-      logger.error('Error in error boundary callback', e as Error);
-    }
-  }
 }
 
 function openReportIssueEmail(
@@ -61,10 +52,6 @@ function withCacheBust(url: string) {
 
 function getCurrentIsoTimestamp() {
   return new Date().toISOString();
-}
-
-function formatErrorTime(errorTime: string | number | Date) {
-  return new Date(errorTime).toLocaleTimeString();
 }
 
 function replaceImageSrc(children: React.ReactNode, src: string): React.ReactNode {
@@ -166,7 +153,6 @@ interface ImageErrorBoundaryProps {
   alt?: string;
   originalUrl?: string;
   className?: string;
-  onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
 export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
@@ -174,7 +160,6 @@ export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
   alt = 'Image',
   originalUrl,
   className = '',
-  onError,
 }) => {
   const [cacheBustedUrl, setCacheBustedUrl] = React.useState<string | null>(null);
   const activeUrl = cacheBustedUrl ?? originalUrl;
@@ -186,8 +171,7 @@ export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
           'Error loading image',
           { component: 'Image', alt, originalUrl: activeUrl },
           error,
-          errorInfo,
-          onError
+          errorInfo
         )
       }
       errorContext={{
@@ -225,32 +209,27 @@ export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
 interface OverviewErrorBoundaryProps {
   children: React.ReactNode;
   onCacheRefresh?: () => void;
-  hasInfrastructureError?: boolean;
-  onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
 export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
   children,
   onCacheRefresh,
-  hasInfrastructureError = false,
-  onError,
 }) => {
   return (
     <ErrorBoundary
       onError={(error, errorInfo) =>
         logBoundaryError(
           'Error in overview component',
-          { component: 'Overview', hasInfrastructureError },
+          { component: 'Overview', hasInfrastructureError: false },
           error,
-          errorInfo,
-          onError
+          errorInfo
         )
       }
       errorContext={{
         component: 'Overview',
-        hasInfrastructureError,
+        hasInfrastructureError: false,
       }}
-      fallback={({ resetErrorBoundary, errorId, errorTime }) => (
+      fallback={({ resetErrorBoundary }) => (
         <div className="container mx-auto px-4 py-8">
           <div className="space-y-6 py-12 text-center">
             <div className="bg-destructive/10 mx-auto flex size-16 items-center justify-center rounded-full">
@@ -271,9 +250,7 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
             <div className="space-y-2">
               <h2 className="text-foreground text-2xl font-semibold">Something went wrong</h2>
               <p className="text-muted-foreground mx-auto max-w-md">
-                {hasInfrastructureError
-                  ? "The server isn't responding. Please try again in a few minutes."
-                  : 'There was an unexpected error loading your overview. Please try again.'}
+                There was an unexpected error loading your overview. Please try again.
               </p>
             </div>
             <div className="flex flex-col justify-center gap-3 sm:flex-row">
@@ -312,7 +289,7 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
                 type="button"
                 onClick={() =>
                   openReportIssueEmail('Overview Page Error', {
-                    'Infrastructure Error': hasInfrastructureError ? 'Yes' : 'No',
+                    'Infrastructure Error': 'No',
                     Timestamp: getCurrentIsoTimestamp(),
                   })
                 }
@@ -328,14 +305,6 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
                 Refresh page
               </button>
             </div>
-            {hasInfrastructureError && (
-              <div className="mx-auto max-w-md rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/20">
-                <p className="text-xs text-amber-700 dark:text-amber-300">Error ID: {errorId}</p>
-                <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                  Time: {formatErrorTime(errorTime)}
-                </p>
-              </div>
-            )}
           </div>
         </div>
       )}

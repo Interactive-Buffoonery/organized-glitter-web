@@ -7,7 +7,6 @@ import {
   Ellipsis,
   Shuffle,
   Bell,
-  BookOpenText,
   ChartColumn,
   Check,
   Download,
@@ -15,12 +14,10 @@ import {
   Heart,
   LogOut,
   Mail,
-  Menu,
   Settings,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { tipsEnabled } from '@/constants/tips';
 import { SUBSCRIBE_TO_UPDATES_URL } from '@/constants/updates';
 
@@ -48,7 +45,6 @@ interface MobileAccountMenuProps {
   userName?: string;
   userEmail?: string;
   currentPage?: string;
-  triggerVariant?: 'header' | 'bottom-nav' | 'more';
 }
 
 function MenuSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -85,7 +81,6 @@ export function MobileAccountMenu({
   userName,
   userEmail,
   currentPage = 'Page',
-  triggerVariant = 'header',
 }: MobileAccountMenuProps) {
   const [open, setOpen] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -121,50 +116,23 @@ export function MobileAccountMenu({
 
   return (
     <>
-      {triggerVariant === 'more' ? (
-        <button
-          type="button"
-          className="preview-more"
-          aria-label="More, Open account menu"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          data-active={
-            open || ['/profile', '/options', '/stats', '/randomizer'].includes(currentPage)
-          }
-          onClick={() => {
-            feedback('selection');
-            setOpen(true);
-          }}
-        >
-          <Ellipsis aria-hidden size={22} />
-          More
-        </button>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          className={cn(
-            triggerVariant === 'bottom-nav'
-              ? 'text-muted-foreground h-auto min-h-[44px] min-w-[44px] flex-col gap-0 rounded-xl px-3 py-2 [&_svg]:size-6'
-              : 'h-11 gap-2 rounded-full px-2 pr-3'
-          )}
-          onClick={() => setOpen(true)}
-          aria-label="Open account menu"
-        >
-          {triggerVariant === 'bottom-nav' ? (
-            <>
-              <Menu className="mb-1" aria-hidden />
-              <span className="text-xs leading-none font-medium">Menu</span>
-            </>
-          ) : (
-            <>
-              <AvatarDisplay config={avatarConfig} size={28} />
-              <Menu className="size-4" aria-hidden />
-              <span className="text-sm font-medium">Menu</span>
-            </>
-          )}
-        </Button>
-      )}
+      <button
+        type="button"
+        className="preview-more"
+        aria-label="More, Open account menu"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-active={
+          open || ['/profile', '/options', '/stats', '/randomizer'].includes(currentPage)
+        }
+        onClick={() => {
+          feedback('selection');
+          setOpen(true);
+        }}
+      >
+        <Ellipsis aria-hidden size={22} />
+        More
+      </button>
 
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="h-[70dvh]">
@@ -176,9 +144,7 @@ export function MobileAccountMenu({
               <div className="flex min-w-0 items-center gap-3">
                 <AvatarDisplay config={avatarConfig} size={44} />
                 <div className="min-w-0">
-                  <DrawerTitle className="text-lg font-semibold">
-                    {triggerVariant === 'more' ? 'More' : 'Account menu'}
-                  </DrawerTitle>
+                  <DrawerTitle className="text-lg font-semibold">More</DrawerTitle>
                   {userName && (
                     <p className="text-foreground truncate text-sm font-medium">{userName}</p>
                   )}
@@ -201,22 +167,14 @@ export function MobileAccountMenu({
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4">
               <MenuSection title="Account">
-                {triggerVariant !== 'more' && (
-                  <MenuLink to="/notes" onSelect={closeDrawer}>
-                    <BookOpenText className="text-primary size-4" aria-hidden />
-                    Notes
-                  </MenuLink>
-                )}{' '}
                 <MenuLink to="/profile" onSelect={closeDrawer}>
                   <Settings className="text-primary size-4" aria-hidden />
                   Profile & settings
                 </MenuLink>
-                {triggerVariant === 'more' && (
-                  <MenuLink to="/randomizer" onSelect={closeDrawer}>
-                    <Shuffle className="text-primary size-4" aria-hidden />
-                    Randomizer
-                  </MenuLink>
-                )}
+                <MenuLink to="/randomizer" onSelect={closeDrawer}>
+                  <Shuffle className="text-primary size-4" aria-hidden />
+                  Randomizer
+                </MenuLink>
                 <MenuLink to="/options" onSelect={closeDrawer}>
                   <SlidersHorizontal className="text-primary size-4" aria-hidden />
                   Manage lists

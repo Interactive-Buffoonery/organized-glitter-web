@@ -29,7 +29,6 @@ interface LibraryPaginationProps {
   onPageSizeChange: (pageSize: number) => void;
   getPageHref?: (page: number) => string;
   itemsLabel: string;
-  className?: string;
   disabled?: boolean;
   isLoading?: boolean;
 }
@@ -44,7 +43,6 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
     onPageSizeChange,
     getPageHref,
     itemsLabel,
-    className,
     disabled = false,
     isLoading = false,
   }) => {
@@ -203,19 +201,10 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       </div>
     );
     if (totalPages === 1)
-      return (
-        <div className={cn('flex justify-center sm:justify-end', className)}>
-          {pageSizeSelector}
-        </div>
-      );
+      return <div className="flex justify-center sm:justify-end">{pageSizeSelector}</div>;
 
     return (
-      <div
-        className={cn(
-          'flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0',
-          className
-        )}
-      >
+      <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div
           className="text-muted-foreground text-center text-sm sm:text-left"
           role="status"

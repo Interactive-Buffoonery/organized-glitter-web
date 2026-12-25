@@ -217,7 +217,7 @@ const Overview = () => {
 
   return (
     <MainLayout currentPage="Overview" hideNav={compact}>
-      <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch} hasInfrastructureError={false}>
+      <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch}>
         <div className="container mx-auto px-4 py-3 lg:py-8">
           <WelcomeSection
             userId={user?.id}

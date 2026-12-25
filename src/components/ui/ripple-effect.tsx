@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { createLogger } from '@/utils/logger';
 
 const rippleStyles = `
   @keyframes ripple-expand {
@@ -21,8 +20,6 @@ if (typeof document !== 'undefined' && !document.getElementById('ripple-styles')
   document.head.appendChild(styleElement);
 }
 
-const logger = createLogger('RippleEffect');
-
 interface RippleInfo {
   id: string;
   x: number;
@@ -34,23 +31,17 @@ interface RippleEffectProps {
   /** Duration of ripple animation in milliseconds */
   duration?: number;
   color?: string;
-  /** Maximum number of concurrent ripples */
-  maxRipples?: number;
   disabled?: boolean;
   children: React.ReactNode;
   className?: string;
-  /** Click handler that triggers ripple */
-  onClick?: (event: React.MouseEvent | React.TouchEvent) => void;
 }
 
 export const RippleEffect: React.FC<RippleEffectProps> = ({
   duration = 600,
   color = 'hsl(var(--primary) / 0.25)',
-  maxRipples = 3,
   disabled = false,
   children,
   className = '',
-  onClick,
 }) => {
   const [ripples, setRipples] = useState<RippleInfo[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,27 +69,16 @@ export const RippleEffect: React.FC<RippleEffectProps> = ({
       const rippleId = `ripple-${rippleIdCounter.current++}`;
       const newRipple: RippleInfo = { id: rippleId, x, y, size };
 
-      logger.debug('Creating ripple effect', {
-        x,
-        y,
-        size,
-        containerWidth: rect.width,
-        containerHeight: rect.height,
-      });
-
       setRipples(prev => {
         const updated = [...prev, newRipple];
-        return updated.slice(-maxRipples);
+        return updated.slice(-3);
       });
 
       setTimeout(() => {
         setRipples(prev => prev.filter(ripple => ripple.id !== rippleId));
       }, duration);
-
-      // Call onClick handler if provided
-      onClick?.(event);
     },
-    [disabled, duration, maxRipples, onClick]
+    [disabled, duration]
   );
 
   const handlePointerDown = useCallback(

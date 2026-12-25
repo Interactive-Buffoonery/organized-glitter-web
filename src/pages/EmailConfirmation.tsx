@@ -40,8 +40,7 @@ const EmailConfirmation = () => {
 
   const [resending, setResending] = useState(false);
   const routeLocation = useLocation();
-  const [resent, setResent] = useState(false);
-  const resend = routeLocation.state?.resend && !resent;
+  const resend = routeLocation.state?.resend;
   const title = resend ? 'Resend verification email' : 'Check your email';
   useNoIndexPage(title);
   const navigate = useNavigate();
@@ -75,7 +74,12 @@ const EmailConfirmation = () => {
         return;
       }
 
-      if (resend && !mobile) setResent(true);
+      if (resend && !mobile) {
+        navigate(routeLocation.pathname, {
+          replace: true,
+          state: { ...routeLocation.state, resend: false },
+        });
+      }
       notify({
         kind: 'info',
         title: 'Confirmation email resent',
@@ -125,7 +129,7 @@ const EmailConfirmation = () => {
                 autoComplete="email"
                 placeholder="you@example.com"
                 value={email ?? ''}
-                disabled={resending}
+                readOnly={resending}
                 onChange={e => setEmail(e.target.value)}
               />
             </label>

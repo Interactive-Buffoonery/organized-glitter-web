@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { AuthContext } from '@/contexts/AuthContext';
+// pb-boundary-ignore
 import { pb } from '@/lib/pocketbase';
 import {
   createMockUser,

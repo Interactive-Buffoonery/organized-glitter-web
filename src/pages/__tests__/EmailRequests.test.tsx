@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
+import { Routes, Route, Link, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { ClientResponseError } from 'pocketbase';
 import EmailConfirmation from '../EmailConfirmation';
 import { toast } from 'sonner';
 import { AuthContext } from '@/contexts/AuthContext';
+// pb-boundary-ignore
 import { pb } from '@/lib/pocketbase';
 import {
   act,
@@ -61,7 +62,9 @@ it.each([
   const input = screen.getByLabelText(label);
   await user.type(input, 'new@example.test');
   await user.click(screen.getByRole('button', { name: action }));
-  expect(input).toBeDisabled();
+  await user.type(input, 'x');
+  expect(input).toHaveValue('new@example.test');
+  expect(input).toHaveFocus();
 });
 
 it('keeps email change available for retry after rejection', async () => {
@@ -74,7 +77,8 @@ it('keeps email change available for retry after rejection', async () => {
   );
   await user.type(screen.getByLabelText('New email address'), 'new@example.test');
   await user.click(screen.getByRole('button', { name: 'Send confirmation email' }));
-  expect(screen.getByLabelText('New email address')).toBeEnabled();
+  await user.type(screen.getByLabelText('New email address'), 'x');
+  expect(screen.getByLabelText('New email address')).toHaveValue('new@example.testx');
   expect(toast.getHistory().at(-1)).toMatchObject({
     type: 'error',
     description: 'Too many requests. Please wait a moment and try again.',
@@ -84,8 +88,13 @@ it('keeps email change available for retry after rejection', async () => {
 it('explains how to finish registration when verification delivery failed', async () => {
   vi.spyOn(users, 'requestVerification').mockResolvedValue(true);
   const user = userEvent.setup();
+  function Help() {
+    const navigate = useNavigate();
+    return <button onClick={() => navigate(-1)}>Return</button>;
+  }
   renderWithProviders(
     <AuthContext.Provider value={{ ...session, user: null, isAuthenticated: false }}>
+      <Link to="/help">Leave confirmation</Link>
       <Routes>
         <Route
           path="/"
@@ -97,12 +106,16 @@ it('explains how to finish registration when verification delivery failed', asyn
           }
         />
         <Route path="/email-confirmation" element={<EmailConfirmation />} />
+        <Route path="/help" element={<Help />} />
       </Routes>
     </AuthContext.Provider>
   );
   expect(await screen.findByText('Resend verification email')).toBeInTheDocument();
   expect(screen.getByText(/account was created.*email was not sent/i)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Resend confirmation email' }));
+  expect(await screen.findByText('Check your email')).toBeInTheDocument();
+  await user.click(screen.getByText('Leave confirmation'));
+  await user.click(screen.getByRole('button', { name: 'Return' }));
   expect(await screen.findByText('Check your email')).toBeInTheDocument();
 });
 

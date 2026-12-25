@@ -168,7 +168,7 @@ const ChangeEmail = () => {
                           type="email"
                           placeholder="Enter your new email"
                           value={newEmail}
-                          disabled={loading}
+                          readOnly={loading}
                           onChange={e => setNewEmail(e.target.value)}
                           className="pl-10"
                           required

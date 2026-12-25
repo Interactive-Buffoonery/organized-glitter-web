@@ -68,11 +68,15 @@ describe('DAC CSV import', () => {
   });
 });
 
-it('warns and skips only the order with extra fields', () => {
+it.each([
+  ['Second Kit', '', ['Third Kit'], [2]],
+  ['', ',', ['First Kit', 'Third Kit'], []],
+  ['   ', ',   ', ['First Kit', 'Third Kit'], []],
+] as const)('checks trailing DAC fields containing "%s"', (extra, suffix, titles, warnings) => {
   const preview = parseDacCsvContent(
-    'Date,Products\n2024-05-10,First Kit,Second Kit\n2024-05-11,Third Kit'
+    `Date,Products\n2024-05-10,First Kit,${extra}\n2024-05-11,Third Kit${suffix}\n`
   );
-  expect(preview.warnings.map(w => w.row)).toStrictEqual([2]);
-  expect(preview.firstTitles).toStrictEqual(['Third Kit']);
-  expect(preview.skippedRowCount).toBe(1);
+  expect(preview.warnings.map(w => w.row)).toStrictEqual(warnings);
+  expect(preview.firstTitles).toStrictEqual(titles);
+  expect(preview.skippedRowCount).toBe(warnings.length);
 });

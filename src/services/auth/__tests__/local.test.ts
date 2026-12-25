@@ -4,39 +4,42 @@ import { AccountDeletionError } from '@/services/accountDeletion/types';
 import { ClientResponseError } from 'pocketbase';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { authStore, authWithPasswordMock, resetAuthStore } = vi.hoisted(() => {
-  type AuthRecord = { id: string; email?: string; verified?: boolean };
-  const listeners: Array<(token: string, record: AuthRecord | null) => void> = [];
-  let token = '';
-  let record: AuthRecord | null = null;
+const { authStore, authWithPasswordMock, createMock, requestVerificationMock, resetAuthStore } =
+  vi.hoisted(() => {
+    type AuthRecord = { id: string; email?: string; verified?: boolean };
+    const listeners: Array<(token: string, record: AuthRecord | null) => void> = [];
+    let token = '';
+    let record: AuthRecord | null = null;
 
-  const updateAuthStore = (nextToken: string, nextRecord: AuthRecord | null) => {
-    token = nextToken;
-    record = nextRecord;
-    listeners.forEach(listener => listener(token, record));
-  };
+    const updateAuthStore = (nextToken: string, nextRecord: AuthRecord | null) => {
+      token = nextToken;
+      record = nextRecord;
+      listeners.forEach(listener => listener(token, record));
+    };
 
-  return {
-    authStore: {
-      get token() {
-        return token;
+    return {
+      authStore: {
+        get token() {
+          return token;
+        },
+        get record() {
+          return record;
+        },
+        get isValid() {
+          return Boolean(token && record);
+        },
+        onChange: vi.fn((listener: (token: string, record: AuthRecord | null) => void) => {
+          listeners.push(listener);
+        }),
+        save: vi.fn(updateAuthStore),
+        clear: vi.fn(() => updateAuthStore('', null)),
       },
-      get record() {
-        return record;
-      },
-      get isValid() {
-        return Boolean(token && record);
-      },
-      onChange: vi.fn((listener: (token: string, record: AuthRecord | null) => void) => {
-        listeners.push(listener);
-      }),
-      save: vi.fn(updateAuthStore),
-      clear: vi.fn(() => updateAuthStore('', null)),
-    },
-    authWithPasswordMock: vi.fn(),
-    resetAuthStore: () => updateAuthStore('', null),
-  };
-});
+      authWithPasswordMock: vi.fn(),
+      createMock: vi.fn(),
+      requestVerificationMock: vi.fn(),
+      resetAuthStore: () => updateAuthStore('', null),
+    };
+  });
 
 vi.mock('pocketbase', async importOriginal => {
   const actual = await importOriginal<typeof import('pocketbase')>();
@@ -61,7 +64,11 @@ vi.mock('@/lib/pocketbase', () => ({
   pb: {
     baseURL: 'http://127.0.0.1:8090',
     authStore,
-    collection: vi.fn(() => ({ authWithPassword: authWithPasswordMock })),
+    collection: vi.fn(() => ({
+      authWithPassword: authWithPasswordMock,
+      create: createMock,
+      requestVerification: requestVerificationMock,
+    })),
   },
 }));
 

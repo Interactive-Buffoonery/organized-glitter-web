@@ -19,7 +19,6 @@ function helpers(env = {}) {
         Object.assign(this, value);
       }
     },
-    $os: { getenv: () => env.recipient ?? '' },
   });
   return module.exports;
 }

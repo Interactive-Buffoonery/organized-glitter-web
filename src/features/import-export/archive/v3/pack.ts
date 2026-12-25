@@ -149,7 +149,6 @@ async function measure(source: ArchiveAssetSource, signal?: AbortSignal): Promis
         throw new Error(`Asset ${source.assetId} returned a non-byte chunk`);
       length += value.byteLength;
       if (length > MAX_ARCHIVE_ENTRY_BYTES) throw new Error(`Asset ${source.assetId} is too large`);
-      if (!Number.isSafeInteger(length)) throw new Error(`Asset ${source.assetId} is too large`);
       hash.update(value);
       crc = crc32Update(crc, value);
     }
@@ -520,14 +519,7 @@ function buildPackingAtoms(items: readonly MeasuredItem[]): PackingAtom[] {
 function compareMeasuredItems(left: MeasuredItem, right: MeasuredItem): number {
   const kind = compareCodePoints(left.item.kind, right.item.kind);
   if (kind !== 0) return kind;
-  const itemId = compareCodePoints(left.item.itemId, right.item.itemId);
-  if (itemId !== 0) return itemId;
-  const leftRole = left.item.assets[0]?.role ?? '';
-  const rightRole = right.item.assets[0]?.role ?? '';
-  if (leftRole !== rightRole) return compareCodePoints(leftRole, rightRole);
-  const leftPosition = left.item.kind === 'asset' ? left.item.metadata.position : -1;
-  const rightPosition = right.item.kind === 'asset' ? right.item.metadata.position : -1;
-  return leftPosition - rightPosition;
+  return compareCodePoints(left.item.itemId, right.item.itemId);
 }
 
 function compareCodePoints(left: string, right: string): number {

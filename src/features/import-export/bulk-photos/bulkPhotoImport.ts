@@ -246,13 +246,12 @@ export async function importBulkPhotos(
   };
 
   const coloringPagePhotoRows = selectedRows.filter(
-    row => row.targetType === 'coloring-page-photo' && row.targetId
+    row => row.targetType === 'coloring-page-photo'
   );
   const otherRows = selectedRows.filter(
-    row =>
-      (!isCoverTarget(row.targetType) && row.targetType !== 'coloring-page-photo') || !row.targetId
+    row => !isCoverTarget(row.targetType) && row.targetType !== 'coloring-page-photo'
   );
-  const coverRows = selectedRows.filter(row => isCoverTarget(row.targetType) && row.targetId);
+  const coverRows = selectedRows.filter(row => isCoverTarget(row.targetType));
   const importGroup = async (group: BulkPhotoReviewRow[]) => {
     for (const row of group) {
       await importRow(row);

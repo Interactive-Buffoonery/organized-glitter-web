@@ -302,6 +302,15 @@ function DeletionFlow({
   const isBusy = ['verifying', 'sending', 'cleaning'].includes(state.phase);
   const canStart = accountId && !storageError && !visibleIntent && !isPending && !isDeleted;
 
+  const discoveryRetry = discoveryError && (
+    <div role="alert">
+      Connected sign-in methods could not be loaded.
+      <Button type="button" onClick={() => setDiscoveryAttempt(value => value + 1)}>
+        Retry sign-in methods
+      </Button>
+    </div>
+  );
+
   return (
     <MainLayout>
       <div className="container mx-auto max-w-2xl space-y-6 px-4 py-8">
@@ -437,17 +446,7 @@ function DeletionFlow({
                     <p>
                       To retry the original request with your current session, verify again first.
                     </p>
-                    {discoveryError && (
-                      <div role="alert">
-                        Connected sign-in methods could not be loaded.
-                        <Button
-                          type="button"
-                          onClick={() => setDiscoveryAttempt(value => value + 1)}
-                        >
-                          Retry sign-in methods
-                        </Button>
-                      </div>
-                    )}
+                    {discoveryRetry}
                     <Label htmlFor="deletion-retry-password">Current password</Label>
                     <Input
                       id="deletion-retry-password"
@@ -533,14 +532,7 @@ function DeletionFlow({
                 </p>
               )}
               {state.error && <p role="alert">{state.error}</p>}
-              {discoveryError && (
-                <div role="alert">
-                  Connected sign-in methods could not be loaded.
-                  <Button type="button" onClick={() => setDiscoveryAttempt(value => value + 1)}>
-                    Retry sign-in methods
-                  </Button>
-                </div>
-              )}
+              {discoveryRetry}
               <div className="space-y-3">
                 <Label htmlFor="deletion-password">Current password</Label>
                 <Input

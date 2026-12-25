@@ -354,7 +354,7 @@ async function readCollectionJson(reader: Reader): Promise<CollectionJson | unde
   return { workLogs, tags, projectTags };
 }
 
-async function openZip(file: Blob): Promise<JSZip | GemsFlowReadError> {
+export async function openZip(file: Blob): Promise<JSZip | 'too_large' | 'wrong_type'> {
   if (file.size > GEMSFLOW_MAX_ZIP_BYTES) return 'too_large';
   try {
     await assertArchiveCentralDirectoryLimits(file);

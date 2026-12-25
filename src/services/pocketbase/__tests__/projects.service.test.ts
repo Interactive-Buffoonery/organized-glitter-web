@@ -154,6 +154,37 @@ describe('ProjectsService', () => {
       expect(result.totalItemsIsEstimate).toBe(false);
       expect(pbMock.collectionMethods.getList).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      { count: 100, totalPages: 3 },
+      { count: 2, totalPages: 2 },
+    ])(
+      'reports the last page to load for a skipped count with $count items',
+      async ({ count, totalPages }) => {
+        // PocketBase returns -1 for both totals when the preview skips the count.
+        pbMock.collectionMethods.getList.mockResolvedValueOnce({
+          page: 2,
+          perPage: 100,
+          totalItems: -1,
+          totalPages: -1,
+          items: Array.from({ length: count }, (_, i) => ({
+            id: `project-${i}`,
+            user: 'user-123',
+            title: `Sparkle ${i}`,
+          })),
+        });
+
+        const result = await service.getProjects({
+          filters: { userId: 'user-123' },
+          sort: { field: 'last_updated', direction: 'desc' },
+          page: 2,
+          pageSize: 100,
+          skipTotal: true,
+        });
+
+        expect(result.totalPages).toBe(totalPages);
+      }
+    );
   });
 
   describe('getProjects(): filter construction', () => {

@@ -92,6 +92,26 @@ const Login = () => {
     );
   }
 
+  const finishLogin = (method: 'password' | 'oauth', provider: 'email' | OAuthProvider) => {
+    captureAccountAnalyticsEvent(
+      AnalyticsEvent.AUTH_LOGIN_SUCCEEDED,
+      getAuthSuccessAnalyticsProperties({
+        method,
+        provider,
+        entrypoint: 'login',
+      })
+    );
+
+    notify({
+      kind: 'info',
+      title: 'Login successful',
+      description: 'Welcome back to Organized Glitter!',
+    });
+
+    // PocketBase authStore is already updated when this callback runs
+    navigate(postLoginDestination(), { replace: true });
+  };
+
   const handleLogin = async (data: { email: string; password: string }) => {
     confirmBetaPreference();
     setLoading(true);
@@ -113,23 +133,7 @@ const Login = () => {
       }
 
       loginLogger.debug('Login successful, preparing navigation');
-      captureAccountAnalyticsEvent(
-        AnalyticsEvent.AUTH_LOGIN_SUCCEEDED,
-        getAuthSuccessAnalyticsProperties({
-          method: 'password',
-          provider: 'email',
-          entrypoint: 'login',
-        })
-      );
-
-      notify({
-        kind: 'info',
-        title: 'Login successful',
-        description: 'Welcome back to Organized Glitter!',
-      });
-
-      // PocketBase authStore is already updated when this callback runs
-      navigate(postLoginDestination(), { replace: true });
+      finishLogin('password', 'email');
     } catch (err) {
       loginLogger.error('Unexpected password login error');
 
@@ -168,22 +172,7 @@ const Login = () => {
       }
 
       loginLogger.debug('OAuth login successful', { provider });
-      captureAccountAnalyticsEvent(
-        AnalyticsEvent.AUTH_LOGIN_SUCCEEDED,
-        getAuthSuccessAnalyticsProperties({
-          method: 'oauth',
-          provider,
-          entrypoint: 'login',
-        })
-      );
-
-      notify({
-        kind: 'info',
-        title: 'Login successful',
-        description: 'Welcome back to Organized Glitter!',
-      });
-
-      navigate(postLoginDestination(), { replace: true });
+      finishLogin('oauth', provider);
     } catch {
       loginLogger.error('Unexpected OAuth login error', { provider });
       setError('An unexpected sign-in error occurred. Please try again.');

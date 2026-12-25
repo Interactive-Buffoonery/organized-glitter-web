@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import type PocketBase from 'pocketbase';
 
-import { createClient, deleteRecord } from '../fixtures/local-client';
 import { randomUUID } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
 
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';

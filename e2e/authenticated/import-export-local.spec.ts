@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 import type PocketBase from 'pocketbase';
 
-import { createClient, deleteRecord } from '../fixtures/local-client';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
 
 type ProjectRecord = {

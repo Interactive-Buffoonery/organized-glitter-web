@@ -1,11 +1,11 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import type PocketBase from 'pocketbase';
 
-import { createClient, deleteRecord } from '../fixtures/local-client';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
 
 type ProjectRecord = {

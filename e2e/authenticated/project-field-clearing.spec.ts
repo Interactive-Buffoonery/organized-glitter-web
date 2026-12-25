@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type PocketBase from 'pocketbase';
 
-import { createClient, deleteRecord } from '../fixtures/local-client';
 import { randomUUID } from 'node:crypto';
 
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 type ProjectRecord = {

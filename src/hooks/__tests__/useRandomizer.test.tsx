@@ -229,7 +229,6 @@ describe('useRandomizer', () => {
     expect(result.current.getDefaultDiamondProgressNote()).toBe(
       'The randomizer picked this diamond art project: Aurora Wolves'
     );
-    expect(result.current.getDefaultDiamondProgressNote()).not.toContain('Source: Randomizer');
 
     await act(async () => {
       await result.current.saveDiamondProgressNote(result.current.getDefaultDiamondProgressNote());

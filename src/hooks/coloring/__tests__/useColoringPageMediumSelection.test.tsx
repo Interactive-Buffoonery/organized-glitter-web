@@ -1,39 +1,21 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import { makePage } from './coloringPageFixture';
 
-const { executeMock, isPendingMock } = vi.hoisted(() => ({
+const { executeMock } = vi.hoisted(() => ({
   executeMock: vi.fn(),
-  isPendingMock: { current: false },
 }));
 
 import { useColoringPageMediumSelection } from '../useColoringPageMediumSelection';
 
-const makePage = (overrides: Partial<ColoringPageDTO> = {}): ColoringPageDTO => ({
-  id: 'page-1',
-  bookId: 'book-1',
-  pageNumber: 1,
-  status: 'not_started',
-  photos: [],
-  mediumIds: [],
-  revealedSubject: '',
-  revealedAt: '',
-  startedAt: '',
-  completedAt: '',
-  createdAt: '2026-01-01',
-  updatedAt: '2026-01-01',
-  ...overrides,
-});
-
 const makeCommandExecutor = () => ({
   execute: executeMock,
-  isPending: isPendingMock.current,
+  isPending: false,
 });
 
 describe('useColoringPageMediumSelection', () => {
   beforeEach(() => {
     executeMock.mockReset().mockResolvedValue(makePage({ mediumIds: ['medium-1'] }));
-    isPendingMock.current = false;
   });
 
   it('rolls back local selection on mutation failure', async () => {

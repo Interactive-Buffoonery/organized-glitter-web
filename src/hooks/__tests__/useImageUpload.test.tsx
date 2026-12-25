@@ -8,8 +8,6 @@ const { compressImageMock } = vi.hoisted(() => ({ compressImageMock: vi.fn() }))
 vi.mock('@/hooks/useProjectImageCompression', () => ({
   useProjectImageCompression: () => ({
     compressImage: compressImageMock,
-    isCompressing: false,
-    compressionProgress: null,
   }),
 }));
 vi.mock('@/lib/notifications', () => ({ notify: vi.fn() }));
@@ -39,12 +37,11 @@ describe('useImageUpload', () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
   it('validates and normalizes project selections before compression', async () => {
-    const { result } = renderHook(() => useImageUpload());
+    const { result } = renderHook(() => useImageUpload('project-images'));
     const oversized = new File(['photo'], 'large.jpg', { type: 'image/jpeg' });
     Object.defineProperty(oversized, 'size', { value: 50 * 1024 * 1024 + 1 });
     await act(async () => {
@@ -69,7 +66,7 @@ describe('useImageUpload', () => {
     compressImageMock
       .mockReturnValueOnce(firstCompression.promise)
       .mockReturnValueOnce(secondCompression.promise);
-    const { result } = renderHook(() => useImageUpload());
+    const { result } = renderHook(() => useImageUpload('project-images'));
     const largeBytes = new Uint8Array(5 * 1024 * 1024 + 1);
     const first = new File([largeBytes], 'first.jpg', { type: 'image/jpeg' });
     const second = new File([largeBytes], 'second.jpg', { type: 'image/jpeg' });

@@ -25,7 +25,6 @@ const {
     },
     coloringService: {
       listAllBooks: vi.fn(),
-      listAllPages: vi.fn(),
       listAllPagesByBook: vi.fn(),
     },
   },
@@ -87,25 +86,24 @@ function expectCapturedPropertiesToExclude(values: string[]): void {
   }
 }
 
+const starryFox = {
+  id: 'project-1',
+  userId: 'user-1',
+  title: 'Starry Fox',
+  status: 'purchased',
+  imageUrl: undefined,
+  createdAt: '',
+  updatedAt: '',
+};
+
 describe('bulk photo import analytics', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvalidate.mockResolvedValue(undefined);
     serviceMocks.auth.isAuthenticated.mockReturnValue(true);
     serviceMocks.auth.getCurrentUser.mockReturnValue({ id: 'user-1' });
-    serviceMocks.projectsService.getAllForUser.mockResolvedValue([
-      {
-        id: 'project-1',
-        userId: 'user-1',
-        title: 'Starry Fox',
-        status: 'purchased',
-        imageUrl: undefined,
-        createdAt: '',
-        updatedAt: '',
-      },
-    ]);
+    serviceMocks.projectsService.getAllForUser.mockResolvedValue([{ ...starryFox }]);
     serviceMocks.coloringService.listAllBooks.mockResolvedValue([]);
-    serviceMocks.coloringService.listAllPages.mockResolvedValue([]);
     serviceMocks.coloringService.listAllPagesByBook.mockResolvedValue({});
   });
 
@@ -240,17 +238,7 @@ describe('bulk photo import analytics', () => {
       await new Promise<void>(resolve => {
         releaseFirst = resolve;
       });
-      return [
-        {
-          id: 'project-1',
-          userId: 'user-1',
-          title: 'Starry Fox',
-          status: 'purchased',
-          imageUrl: undefined,
-          createdAt: '',
-          updatedAt: '',
-        },
-      ];
+      return [{ ...starryFox }];
     });
     const { result } = renderHookWithProviders(() => useBulkPhotoImport());
 

@@ -58,6 +58,11 @@ const importCsv = async (csv: string) => {
   return result.current.importStats;
 };
 
+async function importTag(...tagNames: string[]) {
+  await importCsv(`Title,Tags\nGalaxy Cat,${tagNames.join(';')}\n`);
+  return mocks.createProject.mock.calls[0]?.[0]?.tagIds;
+}
+
 const shortenedTitle = `${'x'.repeat(197)}...`;
 
 const importedTitles = () => mocks.createProject.mock.calls.map(([project]) => project.title);
@@ -209,5 +214,30 @@ describe('Organized Glitter CSV import', () => {
       expect.objectContaining({ title: 'Import failed' })
     );
     expect(stats).toMatchObject({ skipped: 1, errors: [] });
+  });
+
+  it('reuses a tag created at the same moment when its create is rejected', async () => {
+    mocks.listUserTags
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ id: 'tag-cats', name: 'cats' }]);
+    mocks.createTag.mockRejectedValue(new Error('A tag named "cats" already exists.'));
+
+    expect(await importTag('CATS')).toStrictEqual(['tag-cats']);
+  });
+
+  it('attaches the exact spelling when legacy case duplicates exist', async () => {
+    mocks.listUserTags.mockResolvedValue([
+      { id: 'tag-cats', name: 'cats' },
+      { id: 'tag-capital-cats', name: 'Cats' },
+    ]);
+
+    expect(await importTag('cats')).toStrictEqual(['tag-cats']);
+    expect(mocks.createTag).not.toHaveBeenCalled();
+  });
+
+  it('links a tag once when a row lists it in two spellings', async () => {
+    mocks.listUserTags.mockResolvedValue([{ id: 'tag-cats', name: 'cats' }]);
+
+    expect(await importTag('cats', 'CATS')).toStrictEqual(['tag-cats']);
   });
 });

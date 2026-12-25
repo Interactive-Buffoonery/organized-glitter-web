@@ -31,18 +31,6 @@ const Editor = ({ onDiscard }: { onDiscard: () => void }) => {
       <button type="button" onClick={() => void guard.confirmDiscard(() => navigate('/other'))}>
         Cancel
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          guard.allowLeave();
-          navigate('/other');
-        }}
-      >
-        Saved
-      </button>
-      <button type="button" onClick={guard.allowLeave}>
-        Save confirmed
-      </button>
       <button type="button" onClick={() => setSaving(true)}>
         Start saving
       </button>

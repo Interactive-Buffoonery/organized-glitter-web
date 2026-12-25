@@ -109,6 +109,8 @@ See [`../stats-spec.md`](../stats-spec.md) for the full contract.
 
 ## Coloring Main-Photo Endpoint
 
+Deploy `pb_hooks/coloring_helpers.js` and `pb_hooks/coloring.pb.js` together.
+
 `pb_hooks/coloring.pb.js` provides `POST /api/coloring/pages/{pageId}/main-photo`,
 which reorders the `photos` file field so a chosen filename becomes the first
 entry. The first photo is treated as the cover thumbnail in list views.
@@ -165,6 +167,8 @@ cross-owner rows before deployment and repair them only through a reviewed data
 change.
 
 ## Coloring Page Generation
+
+These checks use the same two files as the main-photo endpoint above.
 
 `coloring.pb.js` accepts page counts from 1 through 500 for new books. Create
 requests and increases above 500 fail before `e.next()`, so neither the parent
@@ -258,6 +262,16 @@ the PocketBase hook watcher can restart repeatedly through that symlink.
 ## Production Hook Uploads
 
 Upload the changed hooks and the modules they require from the same revision.
+Check each hook's `require` calls for the full list. These pairs must match, so
+upload the helper before its hook:
+
+| Hook                              | Helper                  |
+| --------------------------------- | ----------------------- |
+| `coloring.pb.js`                  | `coloring_helpers.js`   |
+| `coloring_medium_ownership.pb.js` | `medium_ownership.js`   |
+| `dashboard_settings.pb.js`        | `dashboard_settings.js` |
+| `stats.pb.js`                     | `stats_helpers.js`      |
+
 For Stats, back up the current files and upload the helper first.
 
 ```bash

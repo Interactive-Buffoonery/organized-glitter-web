@@ -27,9 +27,15 @@ import { isAuthenticated, getCurrentUserId } from '@/services/auth';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import { createLogger } from '@/utils/logger';
 import { generateSlug } from '@/utils/ui/slugify';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import { SessionChangedError } from '@/services/auth/sessionRecovery';
 
 const logger = createLogger('TagService');
+
+// PocketBase allows 20 creates per 5 seconds by default. Refused creates do not count, so
+// a short wait resumes soon after the limit resets, and 12 tries outlast two resets.
+const LINK_TRIES = 12;
+const LINK_RETRY_MS = 1000;
 
 /**
  * Auth wrapper: ensures user is authenticated before executing the operation.
@@ -245,21 +251,27 @@ export class TagService {
     tagId: string,
     isSessionCurrent?: () => boolean
   ): Promise<ServiceResponse<void>> {
+    const identity = captureSessionIdentity();
     const ensureSessionCurrent = () => {
-      if (isSessionCurrent && !isSessionCurrent()) throw new SessionChangedError();
+      const isCurrent = isSessionCurrent?.() ?? isCurrentSessionIdentity(identity);
+      if (!isCurrent) throw new SessionChangedError();
     };
     return withAuthentication(async () => {
       try {
         ensureSessionCurrent();
         // The create rule checks that both records belong to the user, and a unique index
         // on (project, tag) rejects repeats.
-        try {
-          await pb.collection(Collections.ProjectTags).create({ project: projectId, tag: tagId });
-        } catch (error) {
-          const alreadyLinked =
-            error instanceof ClientResponseError &&
-            error.response.data?.tag?.code === 'validation_not_unique';
-          if (!alreadyLinked) throw error;
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await pb.collection(Collections.ProjectTags).create({ project: projectId, tag: tagId });
+            break;
+          } catch (error) {
+            if (!(error instanceof ClientResponseError)) throw error;
+            if (error.response.data?.tag?.code === 'validation_not_unique') break;
+            if (error.status !== 429 || attempt === LINK_TRIES) throw error;
+          }
+          await new Promise(resolve => setTimeout(resolve, LINK_RETRY_MS));
+          ensureSessionCurrent();
         }
 
         ensureSessionCurrent();

@@ -303,6 +303,24 @@ describe('v3 archive restore accounting', () => {
     });
   });
 
+  it('reports where restore stopped before starting the next selected part', async () => {
+    const files = await Promise.all(
+      [1, 2].map(partNumber =>
+        archivePart({
+          partNumber,
+          partCount: 2,
+          items: [projectItem(`project:${partNumber}`)],
+        })
+      )
+    );
+    const result = await importArchiveV3Parts(files, {
+      capabilities,
+      adapter: { restoreItem: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) },
+      session: session(),
+    });
+    expect(result).toMatchObject({ stoppedAtPart: 1, selectedPartNumbers: [1, 2] });
+  });
+
   it('keeps a confirmed write when a later transport failure stops restore', async () => {
     const file = await archivePart({
       partNumber: 1,

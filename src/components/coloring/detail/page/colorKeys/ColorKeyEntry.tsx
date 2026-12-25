@@ -185,8 +185,8 @@ function EntryForm({
     if (!showSuggestions) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActiveSuggestion(index => (index + step + suggestions.length) % suggestions.length);
+      if (event.key === 'ArrowDown') setActiveSuggestion(index => (index + 1) % suggestions.length);
+      else setActiveSuggestion(index => (index <= 0 ? suggestions.length - 1 : index - 1));
     } else if (event.key === 'Enter' && activeSuggestion >= 0) {
       event.preventDefault();
       applySuggestion(suggestions[activeSuggestion]);

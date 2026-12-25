@@ -68,3 +68,12 @@ it('leaves a refreshed code alone when moving on without edits', async () => {
   expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
   expect(screen.getByRole('combobox', { name: 'Code' })).toHaveValue('200');
 });
+
+it('selects the last earlier code on the first ArrowUp', async () => {
+  const user = userEvent.setup();
+  openEntry();
+  const code = screen.getByRole('combobox', { name: 'Code' });
+  await user.clear(code);
+  await user.type(code, '10{ArrowUp}{Enter}');
+  expect(code).toHaveValue('102');
+});

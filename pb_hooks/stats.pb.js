@@ -425,29 +425,24 @@ routerAdd(
         ? Math.round(Number(averages.averageTimeToStartDays) * 10) / 10
         : null;
 
+    const toCompletion = row =>
+      row
+        ? {
+            id: row.id,
+            title: row.title,
+            dateStarted: row.dateStarted || null,
+            dateCompleted: row.dateCompleted || null,
+            days: Number(row.days) || 0,
+          }
+        : null;
+
     return e.json(200, {
       generatedAt: new Date().toISOString(),
       averageCompletionDays,
       averageStashDwellDays,
       averageTimeToStartDays,
-      fastestCompletion: fastest
-        ? {
-            id: fastest.id,
-            title: fastest.title,
-            dateStarted: fastest.dateStarted || null,
-            dateCompleted: fastest.dateCompleted || null,
-            days: Number(fastest.days) || 0,
-          }
-        : null,
-      slowestCompletion: slowest
-        ? {
-            id: slowest.id,
-            title: slowest.title,
-            dateStarted: slowest.dateStarted || null,
-            dateCompleted: slowest.dateCompleted || null,
-            days: Number(slowest.days) || 0,
-          }
-        : null,
+      fastestCompletion: toCompletion(fastest),
+      slowestCompletion: toCompletion(slowest),
       mostProductiveMonth: productive
         ? {
             year: Number(productive.year),
@@ -951,16 +946,14 @@ routerAdd(
       .bind({ userId, start, end })
       .all(additionRows);
 
-    const completedKits = [];
-    for (const row of completedRows) {
-      completedKits.push({
-        id: row.id,
-        title: row.title,
-        date: row.date,
-        company: row.company || null,
-        artist: row.artist || null,
-      });
-    }
+    const toKit = row => ({
+      id: row.id,
+      title: row.title,
+      date: row.date,
+      company: row.company || null,
+      artist: row.artist || null,
+    });
+    const completedKits = Array.from(completedRows).map(toKit);
     const progressNotes = [];
     for (const row of noteRows) {
       progressNotes.push({
@@ -972,16 +965,7 @@ routerAdd(
         hasImage: Boolean(row.hasImage),
       });
     }
-    const newAdditions = [];
-    for (const row of additionRows) {
-      newAdditions.push({
-        id: row.id,
-        title: row.title,
-        date: row.date,
-        company: row.company || null,
-        artist: row.artist || null,
-      });
-    }
+    const newAdditions = Array.from(additionRows).map(toKit);
 
     return e.json(200, {
       generatedAt: new Date().toISOString(),

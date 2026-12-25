@@ -39,20 +39,8 @@ export function useUpdateColoringBook(
   const queryClient = useQueryClient();
   return useMutation<SaveBookWithTagsResult, Error, UpdateColoringBookVariables, Context>({
     meta: { label },
-    mutationFn: ({ bookId, patch, tagIds, onConfirmedSave, expectedRevision }) => {
-      if (expectedRevision !== undefined) {
-        return ColoringService.updateBookWithTags(
-          bookId,
-          patch,
-          tagIds,
-          onConfirmedSave,
-          expectedRevision
-        );
-      }
-      return onConfirmedSave
-        ? ColoringService.updateBookWithTags(bookId, patch, tagIds, onConfirmedSave)
-        : ColoringService.updateBookWithTags(bookId, patch, tagIds);
-    },
+    mutationFn: ({ bookId, patch, tagIds, onConfirmedSave, expectedRevision }) =>
+      ColoringService.updateBookWithTags(bookId, patch, tagIds, onConfirmedSave, expectedRevision),
     onMutate: ({ bookId }) => {
       const previousBook = getCachedColoringBook(queryClient, bookId);
       return { previousBook };

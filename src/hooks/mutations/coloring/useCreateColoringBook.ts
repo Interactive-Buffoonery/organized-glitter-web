@@ -25,9 +25,7 @@ export function useCreateColoringBook() {
   return useMutation<SaveBookWithTagsResult, Error, CreateColoringBookVariables>({
     meta: { label: 'coloring_book_create' },
     mutationFn: ({ input, tagIds, onConfirmedSave }) =>
-      onConfirmedSave
-        ? ColoringService.createBookWithTags(input, tagIds, onConfirmedSave)
-        : ColoringService.createBookWithTags(input, tagIds),
+      ColoringService.createBookWithTags(input, tagIds, onConfirmedSave),
     onSuccess: ({ book }) => {
       runPostWriteEffect(logger, 'Coloring book Stats refresh failed after creation', () => {
         invalidateStatsQueries(queryClient, 'coloring');

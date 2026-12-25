@@ -16,70 +16,20 @@ vi.mock('@/lib/pocketbase', () => ({
   },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
-
-const createStorageMock = () => {
-  const storageMock: Storage = {
-    get length() {
-      return Object.keys(storageMock).filter(key => typeof storageMock[key] === 'string').length;
-    },
-    clear: vi.fn(() => {
-      Object.keys(storageMock).forEach(key => {
-        if (typeof storageMock[key] === 'string') {
-          delete storageMock[key];
-        }
-      });
-    }),
-    getItem: vi.fn((key: string) => {
-      return typeof storageMock[key] === 'string' ? storageMock[key] : null;
-    }),
-    key: vi.fn((index: number) => {
-      return (
-        Object.keys(storageMock).filter(key => typeof storageMock[key] === 'string')[index] ?? null
-      );
-    }),
-    removeItem: vi.fn((key: string) => {
-      delete storageMock[key];
-    }),
-    setItem: vi.fn((key: string, value: string) => {
-      storageMock[key] = String(value);
-    }),
-  };
-
-  return storageMock;
-};
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 describe('auth storage cleanup', () => {
-  const originalLocalStorage = Object.getOwnPropertyDescriptor(window, 'localStorage');
-  const originalSessionStorage = Object.getOwnPropertyDescriptor(window, 'sessionStorage');
-
   beforeEach(() => {
     vi.clearAllMocks();
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      value: createStorageMock(),
-    });
-    Object.defineProperty(window, 'sessionStorage', {
-      configurable: true,
-      value: createStorageMock(),
-    });
+    localStorage.clear();
+    sessionStorage.clear();
     delete (window as Window & { clearOrganizedGlitterAuth?: () => void })
       .clearOrganizedGlitterAuth;
   });
 
   afterEach(() => {
-    if (originalLocalStorage) {
-      Object.defineProperty(window, 'localStorage', originalLocalStorage);
-    }
-    if (originalSessionStorage) {
-      Object.defineProperty(window, 'sessionStorage', originalSessionStorage);
-    }
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('clears PocketBase auth and known browser auth keys', async () => {

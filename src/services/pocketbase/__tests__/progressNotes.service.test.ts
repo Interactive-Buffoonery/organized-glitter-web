@@ -2,19 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pbMock = vi.hoisted(() => {
   const collectionMethods = {
-    getOne: vi.fn(),
-    getList: vi.fn().mockResolvedValue({
-      page: 1,
-      perPage: 20,
-      totalItems: 0,
-      totalPages: 0,
-      items: [],
-    }),
-    getFullList: vi.fn().mockResolvedValue([]),
-    getFirstListItem: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    delete: vi.fn().mockResolvedValue(true),
+    getList: vi.fn(),
   };
 
   return {
@@ -25,20 +13,9 @@ const pbMock = vi.hoisted(() => {
     collectionMethods,
     reset: () => {
       Object.values(collectionMethods).forEach(m => m.mockReset());
-      collectionMethods.getFullList.mockResolvedValue([]);
-      collectionMethods.getList.mockResolvedValue({
-        page: 1,
-        perPage: 20,
-        totalItems: 0,
-        totalPages: 0,
-        items: [],
-      });
-      collectionMethods.delete.mockResolvedValue(true);
     },
   };
 });
-
-vi.mock('../base/latestNotes', () => ({ fetchLatestNotes: vi.fn().mockResolvedValue(null) }));
 
 vi.mock('@/lib/pocketbase', () => ({
   pb: pbMock.pb,
@@ -46,14 +23,7 @@ vi.mock('@/lib/pocketbase', () => ({
     record.id && filename ? `https://files.test/${record.id}/${filename}` : ''
   ),
 }));
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 import { ProgressNotesService } from '../progressNotes.service';
 

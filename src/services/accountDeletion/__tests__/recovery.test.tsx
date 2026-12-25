@@ -27,7 +27,6 @@ vi.mock('@/lib/pocketbase', () => ({
       get record() {
         return mocks.accountId ? { id: mocks.accountId } : null;
       },
-      onChange: vi.fn(),
       clear: mocks.clear,
     },
   },
@@ -55,7 +54,6 @@ describe('durable deletion recovery', () => {
     mocks.accountId = 'account-a';
     mocks.current = true;
     mocks.list.mockResolvedValue([]);
-    mocks.get.mockResolvedValue(undefined);
     mocks.unowned.mockReturnValue({ checking: false, orphan: false, waitMs: 0 });
     mocks.get.mockResolvedValue({
       kind: 'signed_out',

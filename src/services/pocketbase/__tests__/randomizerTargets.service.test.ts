@@ -3,13 +3,10 @@ import { RandomizerTargetsService } from '../randomizerTargets.service';
 
 const { getFullListMock, collectionMock } = vi.hoisted(() => {
   const getFullList = vi.fn();
-  const getList = vi.fn();
   return {
     getFullListMock: getFullList,
-    getListMock: getList,
     collectionMock: vi.fn(() => ({
       getFullList,
-      getList,
     })),
   };
 });
@@ -45,14 +42,9 @@ describe('RandomizerTargetsService', () => {
   it('scopes coloring page targets to a selected book without dropping user ownership', async () => {
     getFullListMock.mockResolvedValue([]);
 
-    await RandomizerTargetsService.listColoringPageTargets(
-      'user-123',
-      {
-        ...eligibility,
-        pageStatuses: ['palette_chosen', 'in_progress'],
-      },
-      { bookId: 'book-12345678901' }
-    );
+    await RandomizerTargetsService.listColoringPageTargets('user-123', eligibility, {
+      bookId: 'book-12345678901',
+    });
 
     expect(getFullListMock).toHaveBeenCalledWith(
       expect.objectContaining({

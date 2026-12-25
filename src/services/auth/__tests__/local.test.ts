@@ -4,42 +4,39 @@ import { AccountDeletionError } from '@/services/accountDeletion/types';
 import { ClientResponseError } from 'pocketbase';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { authStore, authWithPasswordMock, createMock, requestVerificationMock, resetAuthStore } =
-  vi.hoisted(() => {
-    type AuthRecord = { id: string; email?: string; verified?: boolean };
-    const listeners: Array<(token: string, record: AuthRecord | null) => void> = [];
-    let token = '';
-    let record: AuthRecord | null = null;
+const { authStore, authWithPasswordMock, resetAuthStore } = vi.hoisted(() => {
+  type AuthRecord = { id: string; email?: string; verified?: boolean };
+  const listeners: Array<(token: string, record: AuthRecord | null) => void> = [];
+  let token = '';
+  let record: AuthRecord | null = null;
 
-    const updateAuthStore = (nextToken: string, nextRecord: AuthRecord | null) => {
-      token = nextToken;
-      record = nextRecord;
-      listeners.forEach(listener => listener(token, record));
-    };
+  const updateAuthStore = (nextToken: string, nextRecord: AuthRecord | null) => {
+    token = nextToken;
+    record = nextRecord;
+    listeners.forEach(listener => listener(token, record));
+  };
 
-    return {
-      authStore: {
-        get token() {
-          return token;
-        },
-        get record() {
-          return record;
-        },
-        get isValid() {
-          return Boolean(token && record);
-        },
-        onChange: vi.fn((listener: (token: string, record: AuthRecord | null) => void) => {
-          listeners.push(listener);
-        }),
-        save: vi.fn(updateAuthStore),
-        clear: vi.fn(() => updateAuthStore('', null)),
+  return {
+    authStore: {
+      get token() {
+        return token;
       },
-      authWithPasswordMock: vi.fn(),
-      createMock: vi.fn(),
-      requestVerificationMock: vi.fn(),
-      resetAuthStore: () => updateAuthStore('', null),
-    };
-  });
+      get record() {
+        return record;
+      },
+      get isValid() {
+        return Boolean(token && record);
+      },
+      onChange: vi.fn((listener: (token: string, record: AuthRecord | null) => void) => {
+        listeners.push(listener);
+      }),
+      save: vi.fn(updateAuthStore),
+      clear: vi.fn(() => updateAuthStore('', null)),
+    },
+    authWithPasswordMock: vi.fn(),
+    resetAuthStore: () => updateAuthStore('', null),
+  };
+});
 
 vi.mock('pocketbase', async importOriginal => {
   const actual = await importOriginal<typeof import('pocketbase')>();
@@ -64,21 +61,11 @@ vi.mock('@/lib/pocketbase', () => ({
   pb: {
     baseURL: 'http://127.0.0.1:8090',
     authStore,
-    collection: vi.fn(() => ({
-      authWithPassword: authWithPasswordMock,
-      create: createMock,
-      requestVerification: requestVerificationMock,
-    })),
+    collection: vi.fn(() => ({ authWithPassword: authWithPasswordMock })),
   },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 describe('local auth service', () => {
   beforeEach(() => {
@@ -144,12 +131,8 @@ describe('local auth service', () => {
   });
 
   it('does not dispatch a password login after the initiating session changes', async () => {
-    let resolveHealthCheck!: (response: { ok: boolean }) => void;
-    vi.mocked(fetch).mockReturnValue(
-      new Promise(resolve => {
-        resolveHealthCheck = resolve;
-      }) as Promise<Response>
-    );
+    const { promise, resolve: resolveHealthCheck } = Promise.withResolvers<{ ok: boolean }>();
+    vi.mocked(fetch).mockReturnValue(promise as Promise<Response>);
 
     const login = loginWithPassword({
       email: 'sarah@example.test',
@@ -169,12 +152,8 @@ describe('local auth service', () => {
   });
 
   it('does not clear a newer session when an earlier password login is rejected', async () => {
-    let rejectLogin!: (error: unknown) => void;
-    authWithPasswordMock.mockReturnValue(
-      new Promise((_, reject) => {
-        rejectLogin = reject;
-      })
-    );
+    const { promise, reject: rejectLogin } = Promise.withResolvers<never>();
+    authWithPasswordMock.mockReturnValue(promise);
 
     const login = loginWithPassword({
       email: 'sarah@example.test',

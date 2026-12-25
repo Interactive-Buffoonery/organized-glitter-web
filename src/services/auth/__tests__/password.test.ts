@@ -2,38 +2,26 @@ import { changePassword } from '@/services/auth';
 import { ClientResponseError } from 'pocketbase';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { requestPasswordResetMock, confirmPasswordResetMock, updateMock, authStore } = vi.hoisted(
-  () => ({
-    requestPasswordResetMock: vi.fn(),
-    confirmPasswordResetMock: vi.fn(),
-    updateMock: vi.fn(),
-    authStore: {
-      isValid: true,
-      token: 'mock-token',
-      record: { id: 'user-1' } as { id: string } | null,
-      onChange: vi.fn(() => () => undefined),
-    },
-  })
-);
+const { updateMock, authStore } = vi.hoisted(() => ({
+  updateMock: vi.fn(),
+  authStore: {
+    isValid: true,
+    token: 'mock-token',
+    record: { id: 'user-1' } as { id: string } | null,
+    onChange: vi.fn(() => () => undefined),
+  },
+}));
 
 vi.mock('@/lib/pocketbase', () => ({
   pb: {
     authStore,
     collection: vi.fn(() => ({
-      requestPasswordReset: requestPasswordResetMock,
-      confirmPasswordReset: confirmPasswordResetMock,
       update: updateMock,
     })),
   },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 describe('password auth service', () => {
   beforeEach(() => {

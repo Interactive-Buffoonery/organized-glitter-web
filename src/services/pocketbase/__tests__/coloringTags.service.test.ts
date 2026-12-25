@@ -6,16 +6,13 @@ const pbMock = vi.hoisted(() => {
     getList: vi.fn(),
     getFullList: vi.fn(),
     getOne: vi.fn(),
-    create: vi.fn(),
     update: vi.fn(),
-    delete: vi.fn(),
   };
 
   return {
     pb: {
       collection: vi.fn(() => collectionMethods),
       filter: vi.fn((expr: string) => expr),
-      send: vi.fn(),
     },
     collectionMethods,
     createListResult: (items: unknown[] = []) => ({
@@ -27,7 +24,6 @@ const pbMock = vi.hoisted(() => {
     }),
     reset: () => {
       Object.values(collectionMethods).forEach(method => method.mockReset());
-      pbMock.pb.send.mockReset();
     },
   };
 });
@@ -37,14 +33,7 @@ vi.mock('@/services/auth', () => ({
   isAuthenticated: vi.fn(() => true),
   getCurrentUserId: vi.fn(() => 'user-123'),
 }));
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 import { ColoringTagService } from '../coloringTags.service';
 

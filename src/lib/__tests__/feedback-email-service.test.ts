@@ -39,6 +39,16 @@ const { sendFeedbackEmail } = await import('../feedback-email-service');
 const { clearSessionDrafts, takeCompletedSessionFeedback } =
   await import('@/services/auth/sessionRecovery');
 
+function stubFeedbackWindow() {
+  const open = vi.fn();
+  vi.stubGlobal('window', {
+    ...window,
+    location: { ...window.location, hostname: 'app.example.test' },
+    open,
+  });
+  return open;
+}
+
 describe('sendFeedbackEmail', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -61,13 +71,7 @@ describe('sendFeedbackEmail', () => {
       json: () => Promise.resolve({ success: true }),
     });
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal('window', {
-      ...window,
-      location: {
-        ...window.location,
-        hostname: 'app.example.test',
-      },
-    });
+    stubFeedbackWindow();
 
     const result = await sendFeedbackEmail({
       message: 'This message is long enough to submit.',
@@ -108,13 +112,8 @@ describe('sendFeedbackEmail', () => {
         }
         return new Response(JSON.stringify({ success: true }), { status: 200 });
       });
-      const openMock = vi.fn();
       vi.stubGlobal('fetch', fetchMock);
-      vi.stubGlobal('window', {
-        ...window,
-        location: { ...window.location, hostname: 'app.example.test' },
-        open: openMock,
-      });
+      const openMock = stubFeedbackWindow();
       const feedback = {
         draftId: 'feedback-draft-a',
         message: 'Accepted feedback from the original account.',
@@ -138,12 +137,7 @@ describe('sendFeedbackEmail', () => {
   it('blocks feedback before dispatch when deletion is pending without opening a mail app', async () => {
     vi.mocked(deletionIntents.get).mockResolvedValue({ phase: 'pending' } as DeletionIntent);
     const fetchMock = vi.fn();
-    const openMock = vi.fn();
-    vi.stubGlobal('window', {
-      ...window,
-      location: { ...window.location, hostname: 'app.example.test' },
-      open: openMock,
-    });
+    const openMock = stubFeedbackWindow();
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(
@@ -164,12 +158,7 @@ describe('sendFeedbackEmail', () => {
         return new Response(JSON.stringify({ error: 'Rejected' }), { status: 403 });
       })
     );
-    const openMock = vi.fn();
-    vi.stubGlobal('window', {
-      ...window,
-      location: { ...window.location, hostname: 'app.example.test' },
-      open: openMock,
-    });
+    const openMock = stubFeedbackWindow();
 
     await expect(
       sendFeedbackEmail({ message: 'A valid feedback message.' })
@@ -196,22 +185,12 @@ describe('sendFeedbackEmail', () => {
   });
 
   it('suppresses response errors after the originating session changes', async () => {
-    let resolveResponse!: (response: Response) => void;
+    const { promise, resolve: resolveResponse } = Promise.withResolvers<Response>();
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        () =>
-          new Promise<Response>(resolve => {
-            resolveResponse = resolve;
-          })
-      )
+      vi.fn(() => promise)
     );
-    const openMock = vi.fn();
-    vi.stubGlobal('window', {
-      ...window,
-      location: { ...window.location, hostname: 'app.example.test' },
-      open: openMock,
-    });
+    const openMock = stubFeedbackWindow();
 
     const resultPromise = sendFeedbackEmail({
       draftId: 'feedback-draft-a',

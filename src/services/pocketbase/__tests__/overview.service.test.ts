@@ -14,9 +14,6 @@ const pbMock = vi.hoisted(() => {
       getFullList: vi.fn(),
       getList: vi.fn(),
     },
-    coloring_books: {
-      getFullList: vi.fn(),
-    },
     coloring_pages: {
       getFullList: vi.fn(),
       getList: vi.fn(),
@@ -43,7 +40,6 @@ const pbMock = vi.hoisted(() => {
       });
       collections.projects.getFullList.mockResolvedValue([]);
       collections.projects.getList.mockResolvedValue(createListResult());
-      collections.coloring_books.getFullList.mockResolvedValue([]);
       collections.coloring_pages.getFullList.mockResolvedValue([]);
       collections.coloring_pages.getList.mockResolvedValue(createListResult());
     },
@@ -76,31 +72,6 @@ vi.mock('@/utils/logger', () => ({
 
 import { OverviewService } from '../overview.service';
 
-const bookRecord = (overrides: Record<string, unknown> = {}) => ({
-  id: 'book-1',
-  user: 'user-1',
-  title: 'Mythical Botanicals',
-  publisher: 'publisher-1',
-  illustrator: 'illustrator-1',
-  series: '',
-  theme: '',
-  isbn: '',
-  cover_image: 'cover.jpg',
-  is_mystery: false,
-  status: 'in_progress',
-  total_pages: 50,
-  completed_pages: 18,
-  completion_percentage: 36,
-  last_activity_at: '2026-04-24T00:00:00.000Z',
-  created: '2026-04-01T00:00:00.000Z',
-  updated: '2026-04-24T00:00:00.000Z',
-  expand: {
-    publisher: { name: 'Prism Press' },
-    illustrator: { name: 'Ari Morrow' },
-  },
-  ...overrides,
-});
-
 const pageRecord = (overrides: Record<string, unknown> = {}) => ({
   id: 'page-1',
   book: 'book-1',
@@ -115,11 +86,7 @@ const pageRecord = (overrides: Record<string, unknown> = {}) => ({
   created: '2026-04-01T00:00:00.000Z',
   updated: '2026-04-26T00:00:00.000Z',
   expand: {
-    book: bookRecord({
-      title: 'Woodland Windows',
-      completion_percentage: 42,
-      cover_image: 'woodland-cover.jpg',
-    }),
+    book: { id: 'book-1', title: 'Woodland Windows', cover_image: 'woodland-cover.jpg' },
   },
   ...overrides,
 });

@@ -71,15 +71,10 @@ describe('session identity across queued storage events', () => {
   });
 
   it('does not let an old feedback 401 clear a same-token replacement session', async () => {
-    let resolveResponse!: (response: Response) => void;
+    const { promise, resolve: resolveResponse } = Promise.withResolvers<Response>();
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        () =>
-          new Promise<Response>(resolve => {
-            resolveResponse = resolve;
-          })
-      )
+      vi.fn(() => promise)
     );
     const onInvalidSession = vi.fn();
     const unsubscribe = subscribeToInvalidSession(onInvalidSession);

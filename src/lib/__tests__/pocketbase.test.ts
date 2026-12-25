@@ -12,19 +12,19 @@ vi.mock('@/services/accountDeletion/intentStore', () => ({
   deletionIntents: { get: vi.fn().mockResolvedValue(undefined) },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 vi.mock('@/services/analytics-escape-hatch', () => ({
   capture: mockCapture,
   captureException: vi.fn(),
 }));
+
+function stubPendingFetch() {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const fetchMock = vi.fn(() => promise);
+  vi.stubGlobal('fetch', fetchMock);
+  return { fetchMock, finishRequest: resolve };
+}
 
 const buildGetOptions = (): SendOptions => ({ method: 'GET', headers: {} });
 
@@ -101,19 +101,10 @@ describe('src/lib/pocketbase', () => {
       Object.defineProperty(pb.authStore, 'isValid', { configurable: true, get: () => true });
       const otherTabStore = new LocalAuthStore();
       createSessionIdentityTracker(otherTabStore, localStorage);
-      let finishRequest: ((response: Response) => void) | undefined;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(
-          () =>
-            new Promise<Response>(resolve => {
-              finishRequest = resolve;
-            })
-        )
-      );
+      const { fetchMock, finishRequest } = stubPendingFetch();
 
       const request = pb.collection('users').authRefresh();
-      await vi.waitFor(() => expect(finishRequest).toBeTypeOf('function'));
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
       otherTabStore.clear();
       otherTabStore.save('reused-token', account);
       const response = new Response(
@@ -123,7 +114,7 @@ describe('src/lib/pocketbase', () => {
       Object.defineProperty(response, 'url', {
         value: 'https://data.organizedglitter.app/api/collections/users/auth-refresh',
       });
-      finishRequest?.(response);
+      finishRequest(response);
 
       try {
         await expect(request).rejects.toSatisfy(isSessionChangedError);
@@ -145,22 +136,13 @@ describe('src/lib/pocketbase', () => {
       createSessionIdentityTracker(otherTabStore, localStorage);
       const invalidSessionListener = vi.fn();
       const unsubscribe = subscribeToInvalidSession(invalidSessionListener);
-      let finishRequest: ((response: Response) => void) | undefined;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(
-          () =>
-            new Promise<Response>(resolve => {
-              finishRequest = resolve;
-            })
-        )
-      );
+      const { fetchMock, finishRequest } = stubPendingFetch();
 
       const request = pb.send('/api/collections/projects/records', { method: 'GET' });
-      await vi.waitFor(() => expect(finishRequest).toBeTypeOf('function'));
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
       otherTabStore.clear();
       otherTabStore.save('reused-token', account);
-      finishRequest?.(new Response('{}', { status: 401 }));
+      finishRequest(new Response('{}', { status: 401 }));
 
       try {
         await expect(request).rejects.toMatchObject({ status: 401 });

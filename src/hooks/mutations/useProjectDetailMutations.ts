@@ -313,12 +313,7 @@ export const useDeleteProjectMutation = () => {
     mutationFn: async ({ projectId, title }: { projectId: string; title?: string }) => {
       logger.debug('Deleting project:', { projectId, title });
 
-      // Get project status before deletion for stats update
-      const project = await projectsService.getOne(projectId, { fields: 'status' });
-
       await projectsService.deleteProject(projectId);
-
-      return { deletedProject: project, projectId, title };
     },
     onSuccess: async (_, { projectId, title }) => {
       logger.info('Project deleted successfully:', { projectId, title });

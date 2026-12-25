@@ -212,6 +212,7 @@ export const useCreateSpin = () => {
         );
       }
 
+      // Rollback count update
       queryClient.setQueryData(
         randomizerQueryKeys.count(variables.user),
         (old: number | undefined) => Math.max((old || 1) - 1, 0)

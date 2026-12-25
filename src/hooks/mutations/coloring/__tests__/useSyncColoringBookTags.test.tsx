@@ -1,5 +1,6 @@
-import { makeClient, makeWrapper } from '@/hooks/mutations/__tests__/coloringQueryClient';
+import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { queryKeys } from '@/hooks/queries/queryKeys';
@@ -10,6 +11,18 @@ const { syncBookTagsMock } = vi.hoisted(() => ({ syncBookTagsMock: vi.fn() }));
 vi.mock('@/services/pocketbase/coloringTags.service', () => ({
   ColoringTagService: { syncBookTags: syncBookTagsMock },
 }));
+
+function makeClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+}
+
+function makeWrapper(client: QueryClient) {
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return React.createElement(QueryClientProvider, { client }, children);
+  };
+}
 
 describe('useSyncColoringBookTags', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -35,7 +48,6 @@ describe('useSyncColoringBookTags', () => {
     });
 
     expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', []);
-    expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
     for (const queryKey of [
       queryKeys.coloring.books.all,
       queryKeys.coloring.tags.book('book-1'),
@@ -43,6 +55,7 @@ describe('useSyncColoringBookTags', () => {
     ]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey });
     }
+    expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(overviewKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(coloringKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(diamondKey)?.isInvalidated).toBe(false);

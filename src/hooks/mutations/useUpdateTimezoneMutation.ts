@@ -1,5 +1,11 @@
 import { notify } from '@/lib/notifications';
 
+/**
+ * Mutation hook for updating user timezone preference
+ * @author @serabi
+ * @created 2025-01-13
+ */
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { UsersService } from '@/services/pocketbase/users.service';
 import { UserDTO } from '@/services/types';

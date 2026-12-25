@@ -28,12 +28,7 @@ import { OfflinePage } from '@/components/OfflinePage.tsx';
 import { getLegacyResetHashPath } from '@/utils/auth/resetLink';
 import { scheduleAfterAppReady } from '@/utils/pwa/scheduleAfterAppReady';
 
-/**
- * Main App component
- * Handles application layout, initialization, and routing
- */
 const App: React.FC = () => {
-  // Initialize global services and error handlers
   useAppInitialization();
 
   const { state: connectionState, checkConnection } = useConnectionRecovery();

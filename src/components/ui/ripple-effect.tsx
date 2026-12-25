@@ -1,17 +1,6 @@
-/**
- * @fileoverview Ripple Effect Component for Enhanced Touch Feedback
- *
- * Provides visual ripple effects for touch interactions, enhancing the mobile
- * user experience with immediate visual feedback on touch events.
- *
- * @author @serabi
- * @created 2025-07-20
- */
-
 import React, { useState, useCallback, useRef } from 'react';
 import { createLogger } from '@/utils/logger';
 
-// CSS-in-JS for ripple animation keyframes
 const rippleStyles = `
   @keyframes ripple-expand {
     0% {
@@ -25,7 +14,6 @@ const rippleStyles = `
   }
 `;
 
-// Inject styles into document head if not already present
 if (typeof document !== 'undefined' && !document.getElementById('ripple-styles')) {
   const styleElement = document.createElement('style');
   styleElement.id = 'ripple-styles';
@@ -45,40 +33,16 @@ interface RippleInfo {
 interface RippleEffectProps {
   /** Duration of ripple animation in milliseconds */
   duration?: number;
-  /** Color of the ripple effect */
   color?: string;
   /** Maximum number of concurrent ripples */
   maxRipples?: number;
-  /** Whether ripple is disabled */
   disabled?: boolean;
-  /** Children to render */
   children: React.ReactNode;
-  /** Additional className for the container */
   className?: string;
   /** Click handler that triggers ripple */
   onClick?: (event: React.MouseEvent | React.TouchEvent) => void;
 }
 
-/**
- * Ripple effect component for enhanced touch feedback
- *
- * Creates animated ripple effects at the point of touch/click, providing
- * immediate visual feedback for user interactions on mobile devices.
- *
- * @param props - Component props
- * @returns JSX element with ripple effect capability
- *
- * @example
- * ```tsx
- * <RippleEffect
- *   duration={600}
- *   color="rgba(168, 85, 247, 0.3)"
- *   onClick={handleClick}
- * >
- *   <button>Click me!</button>
- * </RippleEffect>
- * ```
- */
 export const RippleEffect: React.FC<RippleEffectProps> = ({
   duration = 600,
   color = 'hsl(var(--primary) / 0.25)',
@@ -99,7 +63,6 @@ export const RippleEffect: React.FC<RippleEffectProps> = ({
       const container = containerRef.current;
       const rect = container.getBoundingClientRect();
 
-      // Calculate position relative to container
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
 
@@ -123,13 +86,11 @@ export const RippleEffect: React.FC<RippleEffectProps> = ({
         containerHeight: rect.height,
       });
 
-      // Add new ripple and limit concurrent ripples
       setRipples(prev => {
         const updated = [...prev, newRipple];
         return updated.slice(-maxRipples);
       });
 
-      // Remove ripple after animation completes
       setTimeout(() => {
         setRipples(prev => prev.filter(ripple => ripple.id !== rippleId));
       }, duration);
@@ -155,7 +116,6 @@ export const RippleEffect: React.FC<RippleEffectProps> = ({
     >
       {children}
 
-      {/* Ripple animations */}
       {ripples.map(ripple => (
         <span
           key={ripple.id}

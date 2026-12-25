@@ -27,12 +27,6 @@ export const useFeedbackDialog = create<FeedbackDialogState>(set => ({
   resetDialog: () => set({ isOpen: false, options: {} }),
 }));
 
-/**
- * Opens the user report dialog with the given options
- * This function replaces the old showUserReportDialog from user-feedback.ts
- *
- * @param options Configuration options for the dialog
- */
 export const showUserReportDialog = (options: UserReportOptions = {}) => {
   useFeedbackDialog.getState().openDialog(options);
 };

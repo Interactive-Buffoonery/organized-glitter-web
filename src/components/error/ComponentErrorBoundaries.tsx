@@ -5,12 +5,6 @@ import { Button } from '@/components/ui/button';
 import FallbackImage from '@/components/projects/FallbackImage';
 import { getContactEmail } from '@/lib/contactConfig';
 
-// ── Shared Helpers ──────────────────────────────────────────────────────────────
-
-/**
- * Logs an error caught by a component error boundary with standardized context,
- * and safely invokes an optional onError callback.
- */
 function logBoundaryError(
   message: string,
   context: Record<string, unknown>,
@@ -39,10 +33,6 @@ function logBoundaryError(
   }
 }
 
-/**
- * Opens a pre-filled mailto link for reporting an error, including diagnostic
- * fields and the current URL.
- */
 function openReportIssueEmail(
   subject: string,
   fields: Record<string, string | undefined>,
@@ -94,12 +84,6 @@ function replaceImageSrc(children: React.ReactNode, src: string): React.ReactNod
   });
 }
 
-// ── ProjectContentErrorBoundary ─────────────────────────────────────────────────
-
-/**
- * Error boundary specifically for project content sections.
- * Isolates errors in project displays from affecting the rest of the UI.
- */
 interface ProjectContentErrorBoundaryProps {
   children: React.ReactNode;
   projectId?: string;
@@ -177,12 +161,6 @@ export const ProjectContentErrorBoundary: React.FC<ProjectContentErrorBoundaryPr
   );
 };
 
-// ── ImageErrorBoundary ──────────────────────────────────────────────────────────
-
-/**
- * Error boundary for image components.
- * Handles image loading failures gracefully with a fallback placeholder.
- */
 interface ImageErrorBoundaryProps {
   children: React.ReactNode;
   alt?: string;
@@ -244,12 +222,6 @@ export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
   );
 };
 
-// ── OverviewErrorBoundary ───────────────────────────────────────────────────────
-
-/**
- * Overview-specific error boundary with cache refresh capability.
- * Provides graceful degradation for overview page component errors.
- */
 interface OverviewErrorBoundaryProps {
   children: React.ReactNode;
   onCacheRefresh?: () => void;

@@ -5,7 +5,6 @@
 @import './styles/palettes.css';
 
 /* Share the Latin font with the standalone 404 page and cache it once. */
-/* karla-latin-ext-wght-normal */
 @font-face {
   font-family: 'Karla Variable';
   font-style: normal;
@@ -19,7 +18,6 @@
     U+A720-A7FF;
 }
 
-/* karla-latin-wght-normal */
 @font-face {
   font-family: 'Karla Variable';
   font-style: normal;
@@ -222,7 +220,6 @@
     --aurora-pink: 336 62% 53%;
     --aurora-blue: 228 64% 64%;
 
-    /* Glass surface tokens */
     --glass-bg: 338 67% 98% / 0.85;
     --glass-border: 324 17% 24% / 0.1;
     --glass-highlight: 0 0% 100% / 0.6;
@@ -468,12 +465,10 @@
     }
   }
 
-  /* Universal mobile browser optimizations */
   @media (hover: none) and (pointer: coarse) {
     body {
       /* Prevent elastic scrolling on all mobile browsers */
       overscroll-behavior: none;
-      /* Better touch interaction */
       touch-action: manipulation;
     }
 
@@ -488,7 +483,6 @@
     select:not([data-radix-collection-item]) {
       /* Prevent zoom on input focus across mobile browsers */
       font-size: 16px !important;
-      /* Better mobile touch handling */
       touch-action: manipulation;
     }
 
@@ -524,7 +518,6 @@
 }
 
 @layer components {
-  /* Universal mobile-friendly touch behavior */
   .touch-manipulation {
     touch-action: manipulation;
   }
@@ -637,7 +630,6 @@
     box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.25);
   }
 
-  /* Glow hover effect for cards */
   .glow-hover {
     transition: all 0.3s ease;
   }

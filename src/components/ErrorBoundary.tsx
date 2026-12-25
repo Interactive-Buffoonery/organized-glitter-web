@@ -6,9 +6,6 @@ import { captureException } from '@/services/analytics-escape-hatch';
 import { buildExceptionContext, truncateComponentStack } from '@/utils/error/exceptionContext';
 import { sanitizeSensitivePath } from '@/utils/auth/sensitivePath';
 
-/**
- * Data provided to the fallback render function
- */
 interface ErrorBoundaryStateData {
   error: Error;
   errorInfo: ErrorInfo | null;
@@ -19,11 +16,7 @@ interface ErrorBoundaryStateData {
 
 type FallbackRender = (props: ErrorBoundaryStateData) => ReactNode;
 
-/**
- * Props for the ErrorBoundary component
- */
 interface ErrorBoundaryProps {
-  /** The child components to be wrapped by the error boundary */
   children: ReactNode;
 
   /**
@@ -33,17 +26,8 @@ interface ErrorBoundaryProps {
    */
   fallback?: ReactNode | FallbackRender;
 
-  /**
-   * Callback function called when an error is caught
-   * @param error - The error that was caught
-   * @param errorInfo - Additional error information including component stack
-   */
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
 
-  /**
-   * Additional context to include in error logs
-   * Useful for debugging and error tracking
-   */
   errorContext?: Record<string, unknown>;
 
   /**
@@ -118,28 +102,6 @@ const DefaultFallback = ({
   </Alert>
 );
 
-/**
- * A reusable error boundary component that catches JavaScript errors in its child component tree.
- *
- * @example
- * ```tsx
- * <ErrorBoundary
- *   fallback={({ error, resetErrorBoundary }) => (
- *     <div>
- *       <p>Something went wrong: {error.message}</p>
- *       <button onClick={resetErrorBoundary}>Try again</button>
- *     </div>
- *   )}
- *   onError={(error, errorInfo) => {
- *     logger.error('Error caught by boundary', error, errorInfo);
- *   }}
- *   errorContext={{ component: 'MyComponent' }}
- *   showReloadButton={true}
- * >
- *   <MyComponent />
- * </ErrorBoundary>
- * ```
- */
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
@@ -205,7 +167,6 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       onReset();
     }
 
-    // Reset the error state
     this.setState({
       hasError: false,
       error: null,
@@ -215,9 +176,6 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     });
   };
 
-  /**
-   * Renders the fallback UI when an error occurs
-   */
   private renderFallback(): ReactNode {
     const { error, errorInfo, errorId, errorTime } = this.state;
     const { fallback, showReloadButton = true } = this.props;

@@ -37,10 +37,6 @@ import './index.css';
 // Self-hosted fonts to avoid third-party font blockers
 import '@fontsource-variable/caveat/index.css';
 
-/**
- * Main application bootstrap and initialization
- */
-
 const shouldEnableReactQueryDevtools = import.meta.env.DEV && __APP_TEST_ENV__ !== 'test';
 
 if (__APP_TEST_ENV__ === 'test') {
@@ -62,7 +58,6 @@ const markAppLive = (): void => {
   window.removeEventListener('app-loaded', markAppLive);
 };
 
-// Initialize application services
 const initializeApp = (): void => {
   initializeUser();
   setupGlobalErrorHandlers();
@@ -71,13 +66,11 @@ const initializeApp = (): void => {
   initializeChunkLoadingRetry();
   initializeResourceErrorTracking();
 
-  // Enable overview performance diagnostics in development
   if (import.meta.env.DEV) {
     import('./utils/overviewDiagnostics').then(m => m.enableDiagnosticConsoleAccess());
   }
 };
 
-// Get root element with error handling
 const getRootElement = (): HTMLElement => {
   const rootElement = document.getElementById('root');
   if (!rootElement) {
@@ -86,7 +79,6 @@ const getRootElement = (): HTMLElement => {
   return rootElement;
 };
 
-// Render the React application
 const renderApp = async (): Promise<void> => {
   try {
     logger.info('🚀 Starting Organized Glitter application...');
@@ -94,7 +86,6 @@ const renderApp = async (): Promise<void> => {
     const rootElement = getRootElement();
     const root = createRoot(rootElement);
 
-    // Conditionally define ReactQueryDevtools only in development
     let DevTools: ComponentType<{ initialIsOpen?: boolean }> | null = null;
     if (shouldEnableReactQueryDevtools) {
       const ReactQueryDevtools = lazy(() =>
@@ -105,7 +96,6 @@ const renderApp = async (): Promise<void> => {
       DevTools = ReactQueryDevtools;
     }
 
-    // Render React app
     root.render(
       <StrictMode>
         <QueryClientProvider client={queryClient}>
@@ -144,13 +134,11 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Bootstrap the application
 const bootstrap = async (): Promise<void> => {
   initializeApp();
   await renderApp();
 };
 
-// Start the application
 bootstrap().catch(error => {
   handleFatalError(
     error instanceof Error ? error : new Error(String(error)),

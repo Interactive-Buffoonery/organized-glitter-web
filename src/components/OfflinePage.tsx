@@ -1,9 +1,3 @@
-/**
- * Offline page component that displays when user is offline
- * @author @serabi
- * @created 2025-08-02
- */
-
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { hideOthers } from 'aria-hidden';
@@ -63,10 +57,6 @@ interface OfflinePageProps {
   error: string | null;
 }
 
-/**
- * Full-page overlay component shown when user is offline
- * @param onCheckConnection - Callback that verifies server connectivity
- */
 export const OfflinePage: React.FC<OfflinePageProps> = ({
   onCheckConnection,
   isChecking,
@@ -214,17 +204,14 @@ export const OfflinePage: React.FC<OfflinePageProps> = ({
     >
       <div className="flex min-h-full w-full">
         <div className="m-auto flex w-full max-w-md flex-col items-center text-center">
-          {/* Offline Icon */}
           <div className="bg-muted mb-6 rounded-full p-6">
             <WifiOff className="text-muted-foreground size-12" aria-hidden="true" />
           </div>
 
-          {/* Title */}
           <h1 id="offline-title" className="text-foreground mb-4 text-2xl font-semibold">
             You're offline
           </h1>
 
-          {/* Description */}
           <p id="offline-description" className="text-muted-foreground mb-8 text-base">
             Reconnect to save changes. Unsaved changes may be lost if you refresh or close the app
             or page.

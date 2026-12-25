@@ -7,12 +7,7 @@ import { hasSessionDraft } from '@/services/auth/sessionRecovery';
 
 const FeedbackDialog = lazy(() => import('./FeedbackDialog'));
 
-/**
- * Provider component that renders the feedback dialog when needed
- * This should be placed near the root of the application
- */
 function FeedbackDialogProvider() {
-  // Get dialog state from the store
   const isOpen = useFeedbackDialog(state => state.isOpen);
   const options = useFeedbackDialog(state => state.options);
   const closeDialog = useFeedbackDialog(state => state.closeDialog);
@@ -45,7 +40,6 @@ function FeedbackDialogProvider() {
     }
   }, [user, initialCheckComplete, isOpen, closeDialog, openDialog, options, resetDialog]);
 
-  // Handle dialog open/close
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (!open) {

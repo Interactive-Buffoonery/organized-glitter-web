@@ -105,12 +105,10 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
       let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
       const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
 
-      // Adjust startPage if we're near the end
       if (endPage - startPage < maxVisiblePages - 1) {
         startPage = Math.max(1, endPage - maxVisiblePages + 1);
       }
 
-      // First page and ellipsis
       if (startPage > 1) {
         pages.push(
           <PaginationItem key={1}>
@@ -135,7 +133,6 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
         }
       }
 
-      // Visible page numbers
       for (let pageNumber = startPage; pageNumber <= endPage; pageNumber++) {
         pages.push(
           <PaginationItem key={pageNumber}>
@@ -153,7 +150,6 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
         );
       }
 
-      // Last page and ellipsis
       if (endPage < totalPages) {
         if (endPage < totalPages - 1) {
           pages.push(
@@ -220,7 +216,6 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
           className
         )}
       >
-        {/* Status text - full width on mobile, left side on desktop */}
         <div
           className="text-muted-foreground text-center text-sm sm:text-left"
           role="status"
@@ -232,11 +227,9 @@ const LibraryPagination: React.FC<LibraryPaginationProps> = React.memo(
             : `Showing ${startItem}-${endItem} of ${totalItems} ${itemsLabel}`}
         </div>
 
-        {/* Controls container - stacked on mobile, row on desktop */}
         <div className="flex flex-col gap-y-3 sm:flex-row sm:items-center sm:gap-x-4 sm:gap-y-0">
           {pageSizeSelector}
 
-          {/* Pagination controls */}
           <div className="flex justify-center sm:justify-end">
             <Pagination aria-label={`${itemsLabel} pagination`} aria-busy={isLoading}>
               <PaginationContent className="flex-wrap justify-center gap-1">

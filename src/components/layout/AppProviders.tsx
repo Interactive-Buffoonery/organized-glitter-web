@@ -26,9 +26,6 @@ interface AppProvidersProps {
   children: React.ReactNode;
 }
 
-/**
- * Cache cleaning component that sets up automatic cleanup on navigation
- */
 const CacheCleanupHandler: React.FC = () => {
   useEffect(() => {
     const cleanup = setupAutomaticCacheCleaning(queryClient);
@@ -72,10 +69,6 @@ const router = createBrowserRouter([
   { path: '*', element: <AppProviderContents />, errorElement: <AppRouterError /> },
 ]);
 
-/**
- * Centralized provider wrapper for the entire application
- * Router is isolated from provider re-renders to prevent reconciliation interruption
- */
 export const AppProviders: React.FC<AppProvidersProps> = ({ children }) => {
   return (
     <ThemeProvider

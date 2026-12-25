@@ -220,9 +220,9 @@ try {
   });
   const secondBookTwo = await createColoringBook(admin, secondUser, {
     title: 'Second coloring book two',
-    totalPages: 1,
+    totalPages: 2,
     completedPages: 1,
-    completionPercentage: 100,
+    completionPercentage: 50,
     datePurchased: '2026-03-01 00:00:00.000Z',
     dateStarted: '2026-03-04 00:00:00.000Z',
   });
@@ -326,6 +326,13 @@ try {
   assert.equal(firstColoringCompletions.total, 1);
   assert.equal(firstColoringCompletions.months[0].count, 1);
   assert.equal(firstColoringCompletions.months[0].averageCompletionDays, 4);
+
+  await createColoringPage(admin, secondBookTwo, { pageNumber: 2, status: 'not_started' });
+  const secondColoringCompletionTimes = await getStats(
+    secondClient,
+    '/api/stats/coloring/completion-times'
+  );
+  assert.equal(secondColoringCompletionTimes.averageBookDwellDays, 2.5);
 
   const firstColoringCompletionTimes = await getStats(
     firstClient,

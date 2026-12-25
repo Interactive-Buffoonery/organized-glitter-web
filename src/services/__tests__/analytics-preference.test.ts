@@ -77,10 +77,31 @@ describe('analytics preference privacy and recovery', () => {
     mocks.get.mockResolvedValue(true);
     mocks.update.mockResolvedValueOnce(false);
     const service = await initialize();
+    const reread = Promise.withResolvers<boolean>();
+    mocks.get.mockReturnValueOnce(reread.promise);
     const save = service.setAnalyticsEnabled(true);
     mocks.subscribe.mock.calls[0][1](true);
     await save;
     expect(service.getAnalyticsEnabled()).toBe(false);
+    expect(mocks.get).toHaveBeenNthCalledWith(2, 'account-a');
+    reread.resolve(true);
+  });
+
+  it('discards a stale recovery read after a realtime opt-out', async () => {
+    mocks.get.mockResolvedValue(true);
+    const service = await initialize();
+    const recovery = Promise.withResolvers<boolean>();
+    const reread = Promise.withResolvers<boolean>();
+    mocks.get.mockReturnValueOnce(recovery.promise).mockReturnValue(reread.promise);
+    mocks.update.mockRejectedValueOnce(new Error('Offline'));
+    const save = service.setAnalyticsEnabled(true);
+    await Promise.resolve();
+    mocks.subscribe.mock.calls[0][1](true);
+    recovery.resolve(false);
+    await expect(save).rejects.toThrow('Offline');
+    expect(service.getAnalyticsEnabled()).toBe(false);
+    expect(mocks.get).toHaveBeenNthCalledWith(3, 'account-a');
+    reread.resolve(true);
   });
 
   it('refreshes missed opt-outs on realtime reconnect and ignores old account callbacks', async () => {

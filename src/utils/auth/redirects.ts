@@ -60,12 +60,9 @@ function sanitizeAuthRedirectLocation(state: unknown): SanitizedAuthRedirectLoca
   };
 }
 
-export function resolveAuthRedirectDestination(
-  state: unknown,
-  fallback: string = DEFAULT_AUTH_REDIRECT
-): string {
+export function resolveAuthRedirectDestination(state: unknown): string {
   const destination = sanitizeAuthRedirectLocation(state);
-  return destination ? createPath(destination) : fallback;
+  return destination ? createPath(destination) : DEFAULT_AUTH_REDIRECT;
 }
 
 export function extractAuthRedirectState(state: unknown): AuthRedirectState | undefined {

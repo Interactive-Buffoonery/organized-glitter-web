@@ -6,7 +6,7 @@ import { PrivateFileTokenProvider } from '@/contexts/PrivateFileTokenContext';
 const mocks = vi.hoisted(() => ({
   userId: 'owner',
   record: { id: 'owner' } as { id: string } | null,
-  getToken: vi.fn<() => Promise<string>>(),
+  getToken: vi.fn<(options?: { signal?: AbortSignal }) => Promise<string>>(),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -43,7 +43,10 @@ describe('private file URLs', () => {
     mocks.getToken.mockReset();
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   it('never shows an old account token after an account switch', async () => {
     let resolveOldToken: (value: string) => void = () => {};
@@ -71,6 +74,30 @@ describe('private file URLs', () => {
     await act(async () => {});
     expect(screen.getByRole('img', { name: 'Private photo' }).getAttribute('src')).toBe(
       `${fileUrl}&token=new-account-token`
+    );
+  });
+
+  it('gives up on a stalled token request and retries it', async () => {
+    // Fake timers do not drive the browser's own AbortSignal.timeout clock.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), ms);
+      return controller.signal;
+    });
+    mocks.getToken
+      .mockImplementationOnce(
+        options =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () => reject(options.signal?.reason));
+          })
+      )
+      .mockResolvedValueOnce('recovered-token');
+    renderImage();
+
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    expect(screen.getByRole('img', { name: 'Private photo' })).toHaveAttribute(
+      'src',
+      `${fileUrl}&token=recovered-token`
     );
   });
 

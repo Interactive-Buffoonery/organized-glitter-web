@@ -1116,8 +1116,7 @@ export async function importArchiveBundle(
         ? { id: archiveRestore.bookId, title: book.title }
         : existingBook
           ? existingBook
-          : await adapter.createColoringBook?.(book, coverFile);
-      if (!createdBook) throw new Error('Coloring book restore is unavailable.');
+          : await adapter.createColoringBook!(book, coverFile);
       const wasCreated = archiveRestore ? archiveRestore.created : !existingBook;
 
       if (recoveryStore && recoveryCheckpoint?.bookId === '' && !existingBook) {

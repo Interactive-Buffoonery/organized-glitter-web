@@ -126,39 +126,20 @@ test.describe('Full project edit field clearing', () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect
-      .poll(
-        async () => {
-          const record = await pb.collection('projects').getOne<ProjectRecord>(projectId!);
-          return {
-            company: record.company,
-            artist: record.artist,
-            sourceUrl: record.source_url,
-            generalNotes: record.general_notes,
-            datePurchased: record.date_purchased,
-            dateReceived: record.date_received,
-            dateStarted: record.date_started,
-            dateCompleted: record.date_completed,
-            width: record.width,
-            height: record.height,
-            totalDiamonds: record.total_diamonds,
-            colorCount: record.color_count,
-          };
-        },
-        { timeout: 15_000 }
-      )
-      .toEqual({
+      .poll(() => pb.collection('projects').getOne<ProjectRecord>(projectId!), { timeout: 15_000 })
+      .toMatchObject({
         company: '',
         artist: '',
-        sourceUrl: '',
-        generalNotes: '',
-        datePurchased: '',
-        dateReceived: '',
-        dateStarted: '',
-        dateCompleted: '',
+        source_url: '',
+        general_notes: '',
+        date_purchased: '',
+        date_received: '',
+        date_started: '',
+        date_completed: '',
         width: 0,
         height: 0,
-        totalDiamonds: 0,
-        colorCount: 0,
+        total_diamonds: 0,
+        color_count: 0,
       });
   });
 });

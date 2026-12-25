@@ -14,18 +14,15 @@ type ResourceRequest = {
   method: string;
   type: string;
   at: number;
-  injectedStatus?: number | 'network';
+  injectedStatus?: number;
   status?: number;
 };
 
 type ResourceFault = {
   path: string;
-  status: 429 | 503 | 404 | 'network';
-  requestType?: string;
+  status: 429 | 404;
   failures?: number;
   retryAfter?: string;
-  blockedUntil?: number;
-  retryAfterDateMs?: number;
 };
 
 export const RECOVERY_TIMEOUT = 45_000;
@@ -58,11 +55,10 @@ async function readAppAssets() {
   };
   for (const key of app.imports || []) visit(key);
 
-  const dependencies = [...graph].map(file => `/${file}`);
   const css = [...styles].map(file => `/${file}`);
   expect(css.length, 'built app must have an initial stylesheet to fault').toBeGreaterThan(0);
 
-  return { entry: `/${app.file}`, dependency: dependencies[0], dependencies, css };
+  return { entry: `/${app.file}` };
 }
 
 export class ColdLoad {
@@ -70,7 +66,6 @@ export class ColdLoad {
   readonly requestRecords = new WeakMap<Request, ResourceRequest>();
   readonly assets: Awaited<ReturnType<typeof readAppAssets>>;
   fault: ResourceFault | undefined;
-  blockAppModules = false;
 
   constructor(assets: Awaited<ReturnType<typeof readAppAssets>>) {
     this.assets = assets;
@@ -82,11 +77,6 @@ export class ColdLoad {
 
   get documents() {
     return this.requests.filter(request => request.type === 'document');
-  }
-
-  get appModules() {
-    const paths = new Set([this.assets.entry, ...this.assets.dependencies]);
-    return this.requests.filter(request => paths.has(request.path));
   }
 
   async install(context: BrowserContext, baseURL: string) {
@@ -111,34 +101,18 @@ export class ColdLoad {
       this.requests.push(recorded);
       this.requestRecords.set(request, recorded);
       const fault = this.fault;
-      if (fault?.path === url.pathname && fault.retryAfterDateMs && !fault.blockedUntil) {
-        fault.blockedUntil = Math.ceil(Date.now() / 1000) * 1000 + fault.retryAfterDateMs;
-        fault.retryAfter = new Date(fault.blockedUntil).toUTCString();
-      }
-      const shouldFault =
+      if (
         fault?.path === url.pathname &&
-        (!fault.requestType || request.resourceType() === fault.requestType) &&
-        (fault.blockedUntil !== undefined
-          ? Date.now() < fault.blockedUntil
-          : this.requestsFor(fault.path).filter(
-              record => !fault.requestType || record.type === fault.requestType
-            ).length <= (fault.failures ?? Infinity));
-      const appModuleBlocked =
-        this.blockAppModules &&
-        [this.assets.entry, ...this.assets.dependencies].includes(url.pathname);
-      if (shouldFault || appModuleBlocked) {
-        const status = shouldFault ? fault!.status : 429;
+        this.requestsFor(fault.path).length <= (fault.failures ?? Infinity)
+      ) {
+        const status = fault.status;
         recorded.injectedStatus = status;
-        if (status === 'network') {
-          await route.abort('failed');
-          return;
-        }
         await route.fulfill({
           status,
           contentType: 'text/plain; charset=utf-8',
           headers: {
             'Cache-Control': 'no-store',
-            ...(shouldFault && fault!.retryAfter ? { 'Retry-After': fault!.retryAfter } : {}),
+            ...(fault.retryAfter ? { 'Retry-After': fault.retryAfter } : {}),
           },
           body: status === 429 ? 'Test resource rate limit' : 'Test missing resource',
         });

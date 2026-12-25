@@ -1,13 +1,3 @@
-/**
- * @fileoverview CSV import validation and normalization utilities
- *
- * Provides validation and data cleaning functions for CSV import to ensure
- * data meets PocketBase schema constraints and validation rules.
- *
- * @version 1.0.0
- * @since 2025-07-01
- */
-
 import {
   ProjectsDrillShapeOptions,
   ProjectsStatusOptions,
@@ -26,7 +16,6 @@ const FIELD_LIMITS = {
   SOURCE_URL_MAX_LENGTH: 500,
 } as const;
 
-// Validation error types
 export interface ValidationIssue {
   row?: number;
   field: string;
@@ -67,10 +56,6 @@ const DRILL_SHAPE_MAPPING: Record<string, ProjectsDrillShapeOptions> = {
   s: ProjectsDrillShapeOptions.square,
 };
 
-/**
- * Lowercase-keyed mapping for project status values.
- * Input is lowercased before lookup, so only lowercase keys are needed.
- */
 const STATUS_MAPPING: Record<string, ProjectsStatusOptions> = {
   wishlist: ProjectsStatusOptions.wishlist,
   purchased: ProjectsStatusOptions.purchased,
@@ -100,10 +85,6 @@ const STATUS_MAPPING: Record<string, ProjectsStatusOptions> = {
   owned: ProjectsStatusOptions.stash,
 };
 
-/**
- * Lowercase-keyed mapping for kit category values.
- * Input is lowercased before lookup, so only lowercase keys are needed.
- */
 const KIT_CATEGORY_MAPPING: Record<string, ProjectsKitCategoryOptions> = {
   full: ProjectsKitCategoryOptions.full,
   mini: ProjectsKitCategoryOptions.mini,
@@ -273,9 +254,6 @@ export function normalizeKitCategory(value: string | null | undefined): {
   };
 }
 
-/**
- * Validate and potentially truncate tag name
- */
 function validateTagName(value: string | null | undefined): {
   normalized: string;
   issue?: ValidationIssue;
@@ -290,7 +268,6 @@ function validateTagName(value: string | null | undefined): {
     return { normalized: trimmed };
   }
 
-  // Truncate at word boundary if possible
   const truncated = truncateAtWordBoundary(trimmed, FIELD_LIMITS.TAG_NAME_MAX_LENGTH);
 
   return {
@@ -305,9 +282,6 @@ function validateTagName(value: string | null | undefined): {
   };
 }
 
-/**
- * Validate and potentially truncate project title
- */
 function validateProjectTitle(value: string | null | undefined): {
   normalized: string;
   issue?: ValidationIssue;
@@ -336,9 +310,6 @@ function validateProjectTitle(value: string | null | undefined): {
   };
 }
 
-/**
- * Validate and correct date format
- */
 function validateDate(
   value: string | null | undefined,
   fieldName: string
@@ -352,7 +323,6 @@ function validateDate(
 
   const trimmed = value.trim();
 
-  // Handle common date format issues
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     // Check for invalid years like "0242"
     const year = parseInt(trimmed.substring(0, 4));
@@ -377,7 +347,6 @@ function validateDate(
     }
   }
 
-  // Invalid date format
   return {
     normalized: null,
     issue: {
@@ -389,13 +358,9 @@ function validateDate(
   };
 }
 
-/**
- * Helper function to truncate text at word boundary
- */
 function truncateAtWordBoundary(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text;
 
-  // Try to find last space before the limit
   const truncated = text.substring(0, maxLength);
   const lastSpace = truncated.lastIndexOf(' ');
 
@@ -438,7 +403,6 @@ function fixCommonYearTypos(year: number, options: YearCorrectionOptions = {}): 
 
   const yearStr = year.toString();
 
-  // Helper function to check if a year is within reasonable bounds
   const isReasonableYear = (candidate: number): boolean => {
     return (
       candidate >= minValidYear &&
@@ -447,7 +411,6 @@ function fixCommonYearTypos(year: number, options: YearCorrectionOptions = {}): 
     );
   };
 
-  // Helper function to find the closest reasonable year to current year
   const findClosestReasonableYear = (candidates: number[]): number | null => {
     const validCandidates = candidates.filter(isReasonableYear);
     if (validCandidates.length === 0) return null;
@@ -525,27 +488,22 @@ export function validateProjectData(data: Record<string, unknown>): ValidationRe
   const issues: ValidationIssue[] = [];
   const correctedData: CorrectedProjectData = { ...data } as CorrectedProjectData;
 
-  // Validate title
   const titleResult = validateProjectTitle(data.title as string);
   correctedData.title = titleResult.normalized;
   if (titleResult.issue) issues.push(titleResult.issue);
 
-  // Validate drill shape
   const drillShapeResult = normalizeDrillShape((data.drillShape || data.drill_shape) as string);
   correctedData.drillShape = drillShapeResult.normalized;
   if (drillShapeResult.issue) issues.push(drillShapeResult.issue);
 
-  // Validate status
   const statusResult = normalizeStatus(data.status as string);
   correctedData.status = statusResult.normalized;
   if (statusResult.issue) issues.push(statusResult.issue);
 
-  // Validate kit category
   const kitCategoryResult = normalizeKitCategory((data.kitCategory ?? data.kit_category) as string);
   correctedData.kitCategory = kitCategoryResult.normalized;
   if (kitCategoryResult.issue) issues.push(kitCategoryResult.issue);
 
-  // Validate dates
   const dateFields = ['datePurchased', 'dateReceived', 'dateStarted', 'dateCompleted'] as const;
   for (const field of dateFields) {
     const dateResult = validateDate(data[field] as string, field);
@@ -553,7 +511,6 @@ export function validateProjectData(data: Record<string, unknown>): ValidationRe
     if (dateResult.issue) issues.push(dateResult.issue);
   }
 
-  // Validate general notes length
   const generalNotes = data.generalNotes as string;
   if (generalNotes && typeof generalNotes === 'string') {
     if (generalNotes.length > FIELD_LIMITS.GENERAL_NOTES_MAX_LENGTH) {
@@ -609,9 +566,6 @@ export function validateProjectData(data: Record<string, unknown>): ValidationRe
   };
 }
 
-/**
- * Validate tag names from CSV and return normalized versions
- */
 export function validateTagNames(tagNames: string[]): {
   validatedTags: Array<{ original: string; normalized: string }>;
   issues: ValidationIssue[];

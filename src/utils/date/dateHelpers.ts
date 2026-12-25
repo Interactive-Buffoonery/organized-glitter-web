@@ -1,9 +1,3 @@
-/**
- * Helper functions for date operations with timezone awareness
- * @author @serabi
- * @created 2025-01-13
- */
-
 import { toUserDateString } from '@/utils/date/timezoneUtils';
 
 /**

@@ -65,9 +65,6 @@ export function isPocketBaseImageMime(type: string | undefined | null): boolean 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 const DEFAULT_QUALITY = 0.9;
 
-/**
- * Validate image file type and size
- */
 export function validateImageFile(file: File): ValidationResult {
   if (!file) {
     return {
@@ -76,7 +73,6 @@ export function validateImageFile(file: File): ValidationResult {
     };
   }
 
-  // Check file type
   if (!isSupportedImageMime(file.type)) {
     return {
       isValid: false,
@@ -268,9 +264,6 @@ export function createCroppedImageFile(
   });
 }
 
-/**
- * Generate a preview URL for a file
- */
 export function createFilePreviewUrl(file: File): string {
   if (!file || !(file instanceof File)) {
     throw new Error('Invalid file: must be a File object');
@@ -288,9 +281,6 @@ export function createFilePreviewUrl(file: File): string {
   }
 }
 
-/**
- * Clean up preview URL
- */
 export function revokePreviewUrl(url: string): void {
   if (!url || typeof url !== 'string') {
     return;
@@ -305,13 +295,9 @@ export function revokePreviewUrl(url: string): void {
   }
 }
 
-/**
- * Check if an image URL is a placeholder image
- */
 export function isPlaceholderImage(url: string): boolean {
   if (!url) return true;
 
-  // Check for common placeholder patterns
   const placeholderPatterns = [
     /placeholder/i,
     /via\.placeholder/i,

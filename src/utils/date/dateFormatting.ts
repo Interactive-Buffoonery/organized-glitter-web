@@ -1,10 +1,3 @@
-/**
- * Utility functions for date formatting and storage
- * Extracted from field-mapping.ts and useProgressNotes.ts to eliminate duplication
- * @author @serabi
- * @created 2025-08-03
- */
-
 import { toUserDateString } from '@/utils/date/timezoneUtils';
 import { createLogger } from '@/utils/logger';
 
@@ -45,7 +38,6 @@ export const formatDateForStorage = (
     return value; // Return as-is for date-only values
   }
 
-  // For other date formats, use the timezone conversion utilities
   const result = toUserDateString(value, userTimezone);
 
   logger.debug('📅 Date formatting during save', {

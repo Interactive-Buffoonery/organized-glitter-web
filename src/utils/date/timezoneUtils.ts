@@ -1,9 +1,3 @@
-/**
- * Timezone-safe date utilities for handling date-only fields
- * @author @serabi
- * @created 2025-07-13
- */
-
 import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('TimezoneUtils');
@@ -78,9 +72,6 @@ function toWallClockDate(date: Date, timeZone: string): Date {
   return new Date(get('year'), get('month') - 1, get('day'));
 }
 
-/**
- * Common timezone options for user selection
- */
 export interface TimezoneOption {
   value: string;
   label: string;
@@ -95,10 +86,8 @@ export const TIMEZONE_REGIONS = {
 } as const;
 
 const COMMON_TIMEZONES: TimezoneOption[] = [
-  // UTC
   { value: 'UTC', label: 'UTC (Coordinated Universal Time)', region: 'UTC' },
 
-  // Americas
   { value: 'America/New_York', label: 'Eastern Time (New York)', region: 'America' },
   { value: 'America/Chicago', label: 'Central Time (Chicago)', region: 'America' },
   { value: 'America/Denver', label: 'Mountain Time (Denver)', region: 'America' },
@@ -106,14 +95,12 @@ const COMMON_TIMEZONES: TimezoneOption[] = [
   { value: 'America/Toronto', label: 'Eastern Time (Toronto)', region: 'America' },
   { value: 'America/Vancouver', label: 'Pacific Time (Vancouver)', region: 'America' },
 
-  // Europe & Africa
   { value: 'Europe/London', label: 'British Time (London)', region: 'Europe' },
   { value: 'Europe/Paris', label: 'Central European Time (Paris)', region: 'Europe' },
   { value: 'Europe/Berlin', label: 'Central European Time (Berlin)', region: 'Europe' },
   { value: 'Europe/Rome', label: 'Central European Time (Rome)', region: 'Europe' },
   { value: 'Europe/Madrid', label: 'Central European Time (Madrid)', region: 'Europe' },
 
-  // Asia & Pacific
   { value: 'Asia/Tokyo', label: 'Japan Time (Tokyo)', region: 'Asia' },
   { value: 'Asia/Shanghai', label: 'China Time (Shanghai)', region: 'Asia' },
   { value: 'Asia/Kolkata', label: 'India Time (Kolkata)', region: 'Asia' },
@@ -121,9 +108,6 @@ const COMMON_TIMEZONES: TimezoneOption[] = [
   { value: 'Australia/Melbourne', label: 'Australian Eastern Time (Melbourne)', region: 'Asia' },
 ];
 
-/**
- * Groups timezones by region for organized display
- */
 export function getTimezonesByRegion(): Record<string, TimezoneOption[]> {
   return COMMON_TIMEZONES.reduce(
     (acc, tz) => {
@@ -135,9 +119,6 @@ export function getTimezonesByRegion(): Record<string, TimezoneOption[]> {
   );
 }
 
-/**
- * Detects the user's browser timezone using Intl API
- */
 export function detectUserTimezone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -150,9 +131,6 @@ export function detectUserTimezone(): string {
 /**
  * Safely converts any date input to YYYY-MM-DD string in the specified timezone
  * This prevents timezone shifts that occur with naive date conversion
- *
- * @param input - Date string, Date object, or null/undefined
- * @param userTimezone - User's preferred timezone (defaults to UTC)
  * @returns YYYY-MM-DD string or null if input is invalid
  */
 export function toUserDateString(
@@ -185,7 +163,6 @@ export function toUserDateString(
       return null;
     }
 
-    // Convert to user's timezone and format as YYYY-MM-DD
     return formatLocalDate(toWallClockDate(date, userTimezone), 'yyyy-MM-dd');
   } catch (error) {
     logger.error('Error converting date to user timezone', { input, userTimezone, error });
@@ -254,10 +231,6 @@ export function parseNoteDate(value: string | null | undefined): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-/**
- * Formats a progress-note date value using `formatLocalDate`, returning an
- * empty string when the date is missing or invalid.
- */
 export function formatNoteDate(value: string | null | undefined, formatString: string): string {
   const parsed = parseNoteDate(value);
   if (!parsed) return '';
@@ -288,14 +261,6 @@ export function isFutureDateOnly(value: string | Date | null | undefined, today:
   return !!parseDateOnlyAsLocalDate(dateOnly) && dateOnly > today;
 }
 
-/**
- * Formats a date for display in the user's timezone
- *
- * @param date - Date to format
- * @param userTimezone - User's preferred timezone
- * @param formatString - Date format pattern (defaults to 'PPP' for readable format)
- * @returns Formatted date string
- */
 export function formatDateInUserTimezone(
   date: Date | string | null | undefined,
   userTimezone: string,
@@ -349,20 +314,11 @@ export function dateOnlyToNoonInUserTimezone(value: string, userTimezone: string
 /**
  * Gets the current date as YYYY-MM-DD string in user's timezone
  * Useful for setting default values in date inputs
- *
- * @param userTimezone - User's preferred timezone (defaults to UTC)
- * @returns Current date in YYYY-MM-DD format
  */
 export function getCurrentDateInUserTimezone(userTimezone: string = 'UTC'): string {
   return toUserDateString(new Date(), userTimezone) ?? '';
 }
 
-/**
- * Validates if a timezone string is supported
- *
- * @param timezone - Timezone string to validate
- * @returns True if timezone is valid
- */
 export function isValidTimezone(timezone: string): boolean {
   try {
     Intl.DateTimeFormat(undefined, { timeZone: timezone });

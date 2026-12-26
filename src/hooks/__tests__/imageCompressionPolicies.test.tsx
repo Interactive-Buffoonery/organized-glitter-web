@@ -41,6 +41,7 @@ describe('interactive compression policies', () => {
         maxSizeMB: expect.any(Number),
         fileType: 'image/jpeg',
         preserveExif: false,
+        libURL: expect.stringContaining(`${window.location.origin}/`),
       })
     );
   });

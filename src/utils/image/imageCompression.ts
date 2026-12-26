@@ -1,4 +1,5 @@
 import imageCompression from 'browser-image-compression';
+import libraryUrl from 'browser-image-compression/dist/browser-image-compression.js?url';
 import { hasSupportedImageExtension, isSupportedImageMime } from '@/utils/image/imagePolicy';
 import { logger } from '@/utils/logger';
 
@@ -7,6 +8,13 @@ interface ValidationResult {
   error?: string;
   warnings?: string[];
 }
+
+// The worker loads its own copy of the library. The default is a CDN our CSP blocks, which
+// silently moves the work onto the main thread. Blob workers need an absolute URL.
+export const webWorkerOptions = {
+  useWebWorker: true,
+  libURL: new URL(libraryUrl, window.location.href).href,
+};
 
 export type ProgressCallback = (progress: number) => void;
 
@@ -82,7 +90,7 @@ export function createImageCompressor(config: CompressionConfig) {
       const options = {
         maxSizeMB: adaptive.maxSizeMB,
         maxWidthOrHeight: config.maxWidthOrHeight,
-        useWebWorker: true,
+        ...webWorkerOptions,
         fileType: adaptive.fileType,
         initialQuality: adaptive.initialQuality,
         alwaysKeepResolution: false,

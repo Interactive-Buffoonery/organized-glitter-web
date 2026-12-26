@@ -249,7 +249,7 @@ html[data-palette] .site-header-safe-area[data-scrolled='false'] + main .palette
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 
-    > :first-child {
+    > :is(div, nav):first-child {
       padding-top: 0.25rem;
     }
 

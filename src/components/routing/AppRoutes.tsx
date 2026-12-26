@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 
@@ -13,8 +13,9 @@ import { APP_ROUTES, type RouteDef, type RouteMetadata } from './routeDefinition
 
 export const VerticalRouteGate: React.FC<{
   children: React.ReactNode;
+  preload?: () => void;
   requiredVertical: 'diamond_painting' | 'coloring_books';
-}> = ({ children, requiredVertical }) => {
+}> = ({ children, preload, requiredVertical }) => {
   const { user } = useAuth();
   const location = useLocation();
   const { diamond_painting, coloring_books, isLoading } = useEnabledVerticals(user?.id);
@@ -33,6 +34,9 @@ export const VerticalRouteGate: React.FC<{
   // Hide splash while vertical access resolves, but do not complete the 30s
   // failsafe. Children (the lazy page) have not mounted yet on this branch.
   useHideSplash();
+
+  // Load the page's file while the tracker check runs.
+  useEffect(() => preload?.(), [preload]);
 
   if (alreadyAdmitted) {
     return <>{children}</>;
@@ -102,7 +106,7 @@ const AppRouteElement: React.FC<{ route: RouteDef }> = ({ route }) => {
           errorBoundaryLabel={route.errorBoundaryLabel}
           suspense={route.suspense}
         >
-          <VerticalRouteGate requiredVertical="diamond_painting">
+          <VerticalRouteGate requiredVertical="diamond_painting" preload={Element.preload}>
             <Element />
           </VerticalRouteGate>
         </ProtectedLazyRoute>
@@ -120,7 +124,7 @@ const AppRouteElement: React.FC<{ route: RouteDef }> = ({ route }) => {
           errorBoundaryLabel={route.errorBoundaryLabel}
           suspense={route.suspense}
         >
-          <VerticalRouteGate requiredVertical="coloring_books">
+          <VerticalRouteGate requiredVertical="coloring_books" preload={Element.preload}>
             <Element />
           </VerticalRouteGate>
         </ProtectedLazyRoute>

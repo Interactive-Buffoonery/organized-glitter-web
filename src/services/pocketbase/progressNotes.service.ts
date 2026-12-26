@@ -7,6 +7,7 @@
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
+import { isSessionChangedError } from '@/services/auth/sessionRecovery';
 import { createLogger } from '@/utils/logger';
 import { deleteBatch } from './base/batchDelete';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
@@ -330,6 +331,8 @@ export class ProgressNotesService {
   /** Create a progress note (supports image file upload via FormData) */
   static async create(data: {
     archiveId?: string;
+    /** Unlike archiveId, a failed create resolves to this kit's note already saved under this id. */
+    submissionId?: string;
     project: string;
     content: MarkdownString;
     date: string;
@@ -342,13 +345,21 @@ export class ProgressNotesService {
         date: data.date,
       };
 
-      if (data.archiveId) payload.id = data.archiveId;
+      const { submissionId } = data;
+      const id = submissionId ?? data.archiveId;
+      if (id) payload.id = id;
       if (data.imageFile) {
         payload.image = data.imageFile;
       }
 
       logger.debug('Creating progress note', { project: data.project, date: data.date });
-      const record = await pb.collection(Collections.ProgressNotes).create(payload);
+      const notes = pb.collection(Collections.ProgressNotes);
+      const record = await notes.create(payload).catch(async (error: unknown) => {
+        if (!submissionId || isSessionChangedError(error)) throw error;
+        const saved = await notes.getOne(submissionId).catch(() => null);
+        if (saved?.project !== data.project) throw error;
+        return saved;
+      });
       return record as unknown as ProgressNoteRecord;
     }, 'ProgressNotes.create');
   }

@@ -21,6 +21,7 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
           checkTableColumns: params.checkTableColumns === true && !mobile,
           sort: { field: params.sortField, direction: params.sortDirection },
           page,
+          skipTotal: mobile,
           pageSize: mobile ? 100 : params.pageSize,
           expand: { tags: false, company: false, artist: false, user: false },
         });
@@ -37,7 +38,6 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
         projects: [...items.values()],
         totalPages: 1,
         totalItems: items.size,
-        totalItemsIsEstimate: false,
       };
     },
   });

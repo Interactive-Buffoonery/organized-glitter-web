@@ -13,7 +13,7 @@ import { ProjectRelationLookupError } from './projectSaveError';
  * @param artistName - Artist name to resolve (can be empty)
  * @param userId - Current user ID for filtering
  * @returns Promise with resolved IDs or null if not found
- * @throws ProjectRelationLookupError when a lookup fails
+ * @throws ProjectRelationLookupError when a lookup fails, naming company if both fail
  */
 export async function resolveCompanyAndArtistIds(
   companyName: string | undefined,
@@ -22,28 +22,20 @@ export async function resolveCompanyAndArtistIds(
 ): Promise<{ companyId: string | null; artistId: string | null }> {
   const logger = createLogger('resolveCompanyAndArtistIds');
 
-  let companyId: string | null = null;
-  let artistId: string | null = null;
-
-  if (companyName && companyName !== '') {
-    try {
-      const companyRecord = await CompaniesService.findByName(companyName, userId);
-      companyId = companyRecord?.id || null;
-      logger.debug('Resolved company name to ID', { companyName, companyId });
-    } catch (error) {
-      throw new ProjectRelationLookupError('company', error);
-    }
+  const [company, artist] = await Promise.allSettled([
+    companyName ? CompaniesService.findByName(companyName, userId) : null,
+    artistName ? ArtistsService.findByName(artistName, userId) : null,
+  ]);
+  if (company.status === 'rejected') {
+    throw new ProjectRelationLookupError('company', company.reason);
+  }
+  if (artist.status === 'rejected') {
+    throw new ProjectRelationLookupError('artist', artist.reason);
   }
 
-  if (artistName && artistName !== '') {
-    try {
-      const artistRecord = await ArtistsService.findByName(artistName, userId);
-      artistId = artistRecord?.id || null;
-      logger.debug('Resolved artist name to ID', { artistName, artistId });
-    } catch (error) {
-      throw new ProjectRelationLookupError('artist', error);
-    }
-  }
+  const companyId = company.value?.id || null;
+  const artistId = artist.value?.id || null;
+  logger.debug('Resolved relation names to IDs', { companyName, companyId, artistName, artistId });
 
   return { companyId, artistId };
 }

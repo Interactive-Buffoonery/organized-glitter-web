@@ -15,22 +15,15 @@ interface RawPocketBaseError {
   retryAfter?: number;
 }
 
-// Type guard for raw PocketBase errors (must have a numeric status or a string message)
 function isRawPocketBaseError(error: unknown): error is RawPocketBaseError {
   if (error === null || typeof error !== 'object') return false;
   const candidate = error as Record<string, unknown>;
   return typeof candidate.status === 'number' || typeof candidate.message === 'string';
 }
 
-/**
- * Handles rate limit errors from PocketBase
- * @param error The error object from a PocketBase query
- * @returns Rate limit information if it's a rate limit error
- */
 export function handleRateLimitError(error: unknown): RateLimitInfo | null {
   if (!error) return null;
 
-  // Check for 429 status code (Too Many Requests) or rate limit messages
   if (isRawPocketBaseError(error)) {
     const errorObj = error;
 
@@ -39,7 +32,6 @@ export function handleRateLimitError(error: unknown): RateLimitInfo | null {
       (typeof errorObj.message === 'string' &&
         (errorObj.message.includes('rate limit') || errorObj.message.includes('too many requests')))
     ) {
-      // Extract retry-after from error or default to 60 seconds
       const retryAfter = errorObj.retryAfter || 60;
       return {
         isRateLimited: true,
@@ -52,11 +44,6 @@ export function handleRateLimitError(error: unknown): RateLimitInfo | null {
   return null;
 }
 
-/**
- * Creates a delay promise
- * @param ms Milliseconds to delay
- * @returns A promise that resolves after the specified time
- */
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
@@ -108,13 +95,6 @@ class RequestQueue {
 // Global request queue - limit to 2 concurrent requests to PocketHost
 const requestQueue = new RequestQueue(2);
 
-/**
- * Retries a function with exponential backoff when rate limited
- * @param fn The function to retry
- * @param maxRetries Maximum number of retry attempts
- * @param initialDelay Initial delay in milliseconds
- * @returns The result of the function or throws an error if max retries are exceeded
- */
 async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, initialDelay = 2000): Promise<T> {
   let lastError: unknown;
 
@@ -124,7 +104,6 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, initialDelay =
     } catch (error: unknown) {
       lastError = error;
 
-      // Check for rate limit or network errors
       const isRateLimited = handleRateLimitError(error);
       const isNetworkError =
         isRawPocketBaseError(error) &&
@@ -149,9 +128,6 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, initialDelay =
   throw lastError; // If we've exhausted all retries, throw the last error
 }
 
-/**
- * Wrapper that combines request queuing and retry logic
- */
 export async function queuedPbRequest<T>(operation: () => Promise<T>): Promise<T> {
   return requestQueue.add(() => withRetry(operation));
 }

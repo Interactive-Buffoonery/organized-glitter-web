@@ -1,10 +1,3 @@
-/**
- * Overview Performance Diagnostics
- *
- * This utility helps diagnose why the Overview page startedQuery is taking 4648ms
- * despite optimizations and database indexes.
- */
-
 import { getCurrentUserId } from '@/services/auth';
 import { OverviewDiagnosticsService } from '@/services/pocketbase/overviewDiagnostics.service';
 import { logger } from '@/utils/logger';
@@ -53,24 +46,14 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
 
   logger.log('[Diagnostics] Starting comprehensive Overview performance analysis...');
 
-  let allProjects: Array<{
-    id: string;
-    date_started: string | null;
-    created: string;
-    updated: string;
-  }> = [];
-  const actualProjectCount = () => allProjects.length;
-
   try {
-    // Test 1: Basic user query timing with full pagination
     logger.log('[Diagnostics] Test 1: Basic user query with pagination...');
     const basicStart = performance.now();
 
-    // First, get the total count and first batch
     const projectList = await OverviewDiagnosticsService.listProjectsForUser(userId);
 
     diagnostics.totalProjects = projectList.totalItems;
-    allProjects = projectList.items;
+    const allProjects = projectList.items;
 
     diagnostics.queryTiming.basicUserQuery = performance.now() - basicStart;
 
@@ -78,7 +61,6 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
       `[Diagnostics] Found ${diagnostics.totalProjects} total projects (retrieved ${allProjects.length}) in ${diagnostics.queryTiming.basicUserQuery.toFixed(0)}ms`
     );
 
-    // Verify data integrity
     if (allProjects.length !== diagnostics.totalProjects) {
       logger.warn(
         `[Diagnostics] Warning: Retrieved ${allProjects.length} projects but totalItems was ${diagnostics.totalProjects}`
@@ -88,11 +70,8 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
       );
     }
 
-    // Test 2: Analyze date data quality
     logger.log('[Diagnostics] Test 2: Analyzing date data quality...');
-    const projects = allProjects;
-
-    projects.forEach(project => {
+    allProjects.forEach(project => {
       const dateStarted = project.date_started;
 
       if (dateStarted === null || dateStarted === undefined) {
@@ -100,7 +79,6 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
       } else if (dateStarted === '' || dateStarted.trim() === '') {
         diagnostics.dateDataQuality.emptyStrings++;
       } else {
-        // Try to parse the date
         try {
           const parsed = new Date(dateStarted);
           if (isNaN(parsed.getTime())) {
@@ -119,7 +97,6 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
 
     diagnostics.projectsWithDates = diagnostics.dateDataQuality.validDates;
 
-    // Test 3: Date-filtered query timing (the problematic one)
     logger.log('[Diagnostics] Test 3: Date-filtered query timing...');
     const dateStart = performance.now();
     const dateFilteredCount = await OverviewDiagnosticsService.countProjectsStartedAfter(
@@ -132,7 +109,6 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
       `[Diagnostics] Date-filtered query found ${dateFilteredCount} projects in ${diagnostics.queryTiming.dateFilteredQuery.toFixed(0)}ms`
     );
 
-    // Test 4: Optimized query timing
     logger.log('[Diagnostics] Test 4: Optimized query timing...');
     const optStart = performance.now();
     const optimizedCount = await OverviewDiagnosticsService.countProjectsStartedAfterOptimized(
@@ -145,7 +121,6 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
       `[Diagnostics] Optimized query found ${optimizedCount} projects in ${diagnostics.queryTiming.optimizedQuery.toFixed(0)}ms`
     );
 
-    // Generate recommendations
     logger.log('[Diagnostics] Generating recommendations...');
 
     if (diagnostics.totalProjects === 0) {
@@ -183,7 +158,7 @@ async function runOverviewDiagnostics(userId: string): Promise<DiagnosticResult>
     }
 
     // Use actual retrieved count for accurate data quality analysis
-    const retrievedCount = actualProjectCount();
+    const retrievedCount = allProjects.length;
     const dataQualityRatio = diagnostics.dateDataQuality.validDates / Math.max(1, retrievedCount);
     if (dataQualityRatio < 0.1 && retrievedCount > 10) {
       diagnostics.recommendations.push(

@@ -1,10 +1,3 @@
-/**
- * Unified logging system with security, performance monitoring, and specialized loggers
- * Consolidates all logging functionality into a single, secure system
- * @author @serabi
- * @created 2025-08-01
- */
-
 const isDevelopment = import.meta.env.DEV;
 
 interface LoggerMethods {
@@ -21,16 +14,13 @@ interface LoggerMethods {
   table: (data: unknown) => void;
 }
 
-const noOp = () => {
-  /* No operation */
-};
+const noOp = () => {};
 
 /**
  * Redacts sensitive data from objects, arrays, and strings
  * Handles circular references to prevent stack overflow
  */
 const redactSensitiveData = (data: unknown, visited?: WeakSet<object>): unknown => {
-  // Ensure visited is always a WeakSet
   const visitedSet = visited || new WeakSet<object>();
 
   if (typeof data === 'string') {
@@ -92,16 +82,13 @@ const redactSensitiveData = (data: unknown, visited?: WeakSet<object>): unknown 
   }
 
   if (data && typeof data === 'object') {
-    // Check for circular references
     if (visitedSet.has(data)) {
       return '[Circular Reference]';
     }
 
-    // Mark this object as visited
     visitedSet.add(data);
 
     try {
-      // Handle arrays
       if (Array.isArray(data)) {
         return data.map(item => redactSensitiveData(item, visitedSet));
       }
@@ -118,7 +105,6 @@ const redactSensitiveData = (data: unknown, visited?: WeakSet<object>): unknown 
         return data; // Return as-is for built-in types
       }
 
-      // Handle regular objects
       const redacted = { ...(data as Record<string, unknown>) };
 
       // Redact sensitive keys - be more specific to avoid false positives
@@ -149,7 +135,6 @@ const redactSensitiveData = (data: unknown, visited?: WeakSet<object>): unknown 
       for (const [key, value] of Object.entries(redacted)) {
         const lowerKey = key.toLowerCase();
         const isSensitive = sensitiveKeys.some(sensitiveKey => {
-          // Exact match
           if (lowerKey === sensitiveKey) return true;
 
           // Special handling for 'secret' with Unicode variants FIRST
@@ -192,7 +177,6 @@ const redactSensitiveData = (data: unknown, visited?: WeakSet<object>): unknown 
         if (isSensitive && !isBorderline) {
           // Always redact clearly sensitive keys, regardless of value (including null/undefined)
           if (typeof value === 'string' && value.length === 0) {
-            // Don't redact empty strings
             redacted[key] = value;
           } else {
             // Redact all other values including null, undefined, numbers, booleans
@@ -223,7 +207,6 @@ const redactSensitiveData = (data: unknown, visited?: WeakSet<object>): unknown 
 
       return redacted;
     } finally {
-      // Remove from visited set when done processing this branch
       visitedSet.delete(data);
     }
   }
@@ -254,10 +237,7 @@ const createLogger = (prefix?: string): LoggerMethods => {
         const visited = new WeakSet();
         console.warn(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
       },
-      error: (...args: unknown[]) => {
-        const visited = new WeakSet();
-        console.error(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
-      },
+      error: criticalError,
       debug: (...args: unknown[]) => {
         const visited = new WeakSet();
         console.debug(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
@@ -288,10 +268,7 @@ const createLogger = (prefix?: string): LoggerMethods => {
       log: noOp,
       info: noOp,
       warn: noOp,
-      error: (...args: unknown[]) => {
-        const visited = new WeakSet();
-        console.error(getPrefix(), ...args.map(arg => redactSensitiveData(arg, visited)));
-      },
+      error: criticalError,
       debug: noOp,
       secureInfo: noOp,
       group: noOp,
@@ -358,22 +335,7 @@ const batchApiLogger = (() => {
     );
   };
 
-  const logOptimization = (before: number, after: number, description: string) => {
-    if (!isDevelopment) return;
-
-    const improvement = ((before - after) / before) * 100;
-    const color = improvement > 50 ? '#4caf50' : improvement > 25 ? '#ff9800' : '#f44336';
-
-    console.log(
-      `%cOPTIMIZATION%c %c${description}%c - ${before.toFixed(0)}ms → ${after.toFixed(0)}ms (${improvement.toFixed(1)}% improvement)`,
-      'background-color: #9c27b0; color: white; padding: 2px 4px; border-radius: 3px;',
-      '',
-      `color: ${color}; font-weight: bold;`,
-      'color: inherit;'
-    );
-  };
-
-  return { startBatchOperation, endBatchOperation, logOptimization };
+  return { startBatchOperation, endBatchOperation };
 })();
 
 const logger = createLogger();
@@ -387,15 +349,4 @@ export const truncateUserId = (userId: string): string => {
   return `${userId.slice(0, 3)}${'*'.repeat(Math.max(3, userId.length - 6))}${userId.slice(-3)}`;
 };
 
-// Export all logging functionality from a single source
-export {
-  // Core logger functions
-  createLogger,
-  logger,
-
-  // Performance and batch logging
-  batchApiLogger,
-
-  // Utility functions
-  redactSensitiveData,
-};
+export { createLogger, logger, batchApiLogger, redactSensitiveData };

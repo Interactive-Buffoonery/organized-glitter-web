@@ -1,7 +1,3 @@
-/**
- * Shared project status types
- */
-
 export type ProjectStatus =
   | 'wishlist'
   | 'purchased'

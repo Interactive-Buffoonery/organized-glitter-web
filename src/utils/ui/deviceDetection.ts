@@ -1,12 +1,3 @@
-/**
- * Device and browser detection utilities for PWA functionality
- * @author @serabi
- * @created 2025-01-04
- */
-
-/**
- * Detects if the current device is running iOS
- */
 export const isIOS = (): boolean => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
     return false;
@@ -24,9 +15,6 @@ export const isIOS = (): boolean => {
   return isiOSByUA || isModernIPad;
 };
 
-/**
- * Detects if the current browser is Safari
- */
 export const isSafari = (): boolean => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
     return false;
@@ -36,9 +24,6 @@ export const isSafari = (): boolean => {
   return /Safari/.test(userAgent) && !/Chrome|CriOS|FxiOS|EdgiOS/.test(userAgent);
 };
 
-/**
- * Detects if the app is currently running as a standalone PWA
- */
 export const isStandalone = (): boolean => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
     return false;
@@ -57,32 +42,14 @@ export const isStandalone = (): boolean => {
   return false;
 };
 
-/**
- * Detects if the current device is macOS Safari
- */
 export const isMacOSSafari = (): boolean => {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
-    return false;
-  }
-
-  const userAgent = navigator.userAgent;
-  const platform = navigator.platform;
-
-  return (
-    /Safari/.test(userAgent) && /Mac/.test(platform) && !/Chrome|CriOS|FxiOS|EdgiOS/.test(userAgent)
-  );
+  return isSafari() && /Mac/.test(navigator.platform);
 };
 
-/**
- * Detects if the current device is iOS Safari and not already installed as PWA
- */
 export const shouldShowIOSInstallPrompt = (): boolean => {
   return isIOS() && isSafari() && !isStandalone();
 };
 
-/**
- * Detects if the current device is macOS Safari and not already installed as PWA
- */
 export const shouldShowMacOSInstallPrompt = (): boolean => {
   return isMacOSSafari() && !isStandalone();
 };

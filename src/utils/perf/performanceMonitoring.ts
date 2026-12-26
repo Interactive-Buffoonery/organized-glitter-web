@@ -1,19 +1,10 @@
 import { logger } from '@/utils/logger';
 
-/**
- * Performance monitoring utilities for development environment
- */
-
-/**
- * Initialize performance monitoring tools (development only)
- * Monitors long tasks and memory usage
- */
 export const initializePerformanceMonitoring = (): void => {
   if (!import.meta.env.DEV) {
     return;
   }
 
-  // Monitor long tasks
   if ('PerformanceObserver' in window) {
     try {
       const observer = new PerformanceObserver(list => {
@@ -23,7 +14,6 @@ export const initializePerformanceMonitoring = (): void => {
           }
         });
       });
-      // Safari/Firefox don't support 'longtask' — silently ignore
       observer.observe({ entryTypes: ['longtask'] });
     } catch {
       // PerformanceObserver might not be supported in some browsers
@@ -31,13 +21,9 @@ export const initializePerformanceMonitoring = (): void => {
     }
   }
 
-  // Log memory usage
   logMemoryUsage();
 };
 
-/**
- * Log current memory usage information (development only)
- */
 const logMemoryUsage = (): void => {
   if (!('memory' in performance)) {
     return;

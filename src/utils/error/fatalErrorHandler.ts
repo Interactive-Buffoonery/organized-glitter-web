@@ -1,8 +1,3 @@
-/**
- * Fatal error handler for application startup errors
- * Provides user-friendly error display when the app fails to load
- */
-
 import { logger } from '@/utils/logger';
 import { captureException } from '@/services/analytics-escape-hatch';
 import { buildExceptionContext, classifyExternalError } from '@/utils/error/exceptionContext';
@@ -58,14 +53,11 @@ export const handleFatalError = (
     return;
   }
 
-  // Clear existing content
   rootElement.innerHTML = '';
 
-  // Create error display
   const errorContainer = createErrorContainer();
   const errorCard = createErrorCard();
 
-  // Add components to card
   errorCard.appendChild(createErrorIcon());
   errorCard.appendChild(createErrorTitle(options.title));
   errorCard.appendChild(createErrorDescription(options.description));
@@ -86,18 +78,12 @@ export const handleFatalError = (
   rootElement.appendChild(errorContainer);
 };
 
-/**
- * Dispatch app-loaded event to hide loading screens
- */
 const dispatchAppLoadedEvent = (): void => {
   const event = new CustomEvent('app-loaded');
   window.dispatchEvent(event);
   logger.log('✅ App loaded event dispatched');
 };
 
-/**
- * Set up global error handlers for unhandled errors and promise rejections
- */
 export const setupGlobalErrorHandlers = (): void => {
   window.addEventListener('error', event => {
     const originalError =
@@ -169,8 +155,6 @@ const normalizeRejection = (
     summary: { rejection_reason_type: thrownValueType(reason) },
   };
 };
-
-// Private helper functions
 
 const createErrorContainer = (): HTMLDivElement => {
   const container = document.createElement('div');

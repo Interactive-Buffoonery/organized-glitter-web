@@ -199,6 +199,9 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
         ),
       }),
       'import.meta.env.OG_BLOG_ENABLED': JSON.stringify(String(env.BLOG_ENABLED === 'true')),
+      'import.meta.env.OG_EVENTS_ENABLED': JSON.stringify(
+        String(env.BLOG_ENABLED === 'true' && Boolean(env.WORDPRESS_EVENTS_PARENT_ID))
+      ),
       'import.meta.env.OG_BETA_FEATURES': JSON.stringify(features.join(',')),
       'import.meta.env.OG_COLLECTIONS_PREVIEW': JSON.stringify(String(collectionsPreview)),
       'import.meta.env.OG_BETA_SITE': JSON.stringify(String(betaSite)),
@@ -212,7 +215,9 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
       ),
       // Public routes need their own initial HTML, including with an active service worker.
       __SW_NAVIGATION_DENYLIST__: JSON.stringify(
-        PUBLIC_PAGE_PATHS.map(route => `^${route}/?(?:\\?.*)?$`).concat('^/updates(?:/|\\?|$)')
+        PUBLIC_PAGE_PATHS.map(route => `^${route}/?(?:\\?.*)?$`).concat(
+          '^/(?:updates|events)(?:/|\\?|$)'
+        )
       ),
     },
     plugins: [

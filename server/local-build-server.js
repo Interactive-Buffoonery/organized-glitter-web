@@ -724,7 +724,9 @@ export function createLocalBuildRequestHandler({
       .catch(() => ({}))
       .then(config => ({
         config,
-        live: config.api ? createLiveBlog(config) : null,
+        live: config.api
+          ? createLiveBlog(config, { 'Content-Security-Policy': buildContentSecurityPolicy() })
+          : null,
       })));
   const feedbackLimiterConfig = getFeedbackLimiterConfig();
   const feedbackRateLimiter = createFeedbackRateLimiter(feedbackLimiterConfig);
@@ -791,6 +793,8 @@ export function createLocalBuildRequestHandler({
 
       if (
         url.pathname === '/sitemap.xml' ||
+        url.pathname === '/events' ||
+        url.pathname.startsWith('/events/') ||
         url.pathname === '/updates' ||
         url.pathname.startsWith('/updates/')
       ) {

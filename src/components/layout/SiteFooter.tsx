@@ -54,6 +54,11 @@ export function SiteFooter({ currentPage = '' }: SiteFooterProps) {
             )
           )}
           <FooterContactLink />
+          {import.meta.env.OG_EVENTS_ENABLED === 'true' && (
+            <a href="/events/" className="hover:text-foreground inline-flex min-h-11 items-center">
+              Events
+            </a>
+          )}
           {UPDATES_URL && (
             <a
               href={UPDATES_URL}

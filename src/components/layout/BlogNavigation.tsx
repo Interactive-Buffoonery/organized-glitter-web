@@ -28,7 +28,7 @@ export function BlogNavigation() {
 
   return (
     <>
-      <SiteHeader currentPage="Updates" />
+      <SiteHeader currentPage={location.pathname.startsWith('/events/') ? 'Events' : 'Updates'} />
       {user && <BottomNavigation />}
     </>
   );

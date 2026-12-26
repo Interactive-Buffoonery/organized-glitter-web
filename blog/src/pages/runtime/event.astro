@@ -1,0 +1,13 @@
+---
+import Events from './events.astro';
+import ReaderForm from '../../components/ReaderForm.astro';
+import { optionalServiceUrl } from '../../lib/deployment.mjs';
+const contactUrl = optionalServiceUrl(process.env.WORDPRESS_CONTACT_URL);
+---
+
+<Events>
+  <details class="event-update">
+    <summary id="update-title">Update this event</summary>
+    <ReaderForm contactUrl={contactUrl} eventUpdate />
+  </details>
+</Events>

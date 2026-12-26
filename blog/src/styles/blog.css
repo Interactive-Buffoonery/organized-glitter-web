@@ -687,7 +687,7 @@ button:focus-visible {
   font-weight: 700;
   min-width: 0;
 }
-.reader :is(input, textarea) {
+.reader :is(input, textarea, select) {
   display: block;
   width: 100%;
   margin-top: 0.35rem;
@@ -701,7 +701,7 @@ button:focus-visible {
     sans-serif;
   resize: vertical;
 }
-.reader :is(input, textarea):focus-visible {
+.reader :is(input, textarea, select):focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
@@ -1150,4 +1150,36 @@ body.has-bottom-nav .site-footer {
 
 .support-paper .post-content > :last-child {
   margin-bottom: 0;
+}
+
+#submit-event {
+  scroll-margin-top: 10rem;
+}
+
+#submit-event:not(:target),
+.support-page:not(:has(#submit-event:target)) .event-return,
+#submit-event:target ~ :is(.back-link, #contact) {
+  display: none;
+}
+#submit-event .event-section {
+  margin-top: 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid hsl(var(--border));
+}
+#submit-event h2 {
+  font-size: 2rem;
+}
+#submit-event .event-section p {
+  margin-top: 0.35rem;
+}
+#submit-event small {
+  font-weight: 400;
+  color: hsl(var(--muted-foreground));
+}
+#submit-event :is(input, select) {
+  min-width: 0;
+  height: 3rem;
+}
+#submit-event .identity {
+  align-items: end;
 }

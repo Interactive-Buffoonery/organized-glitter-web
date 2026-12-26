@@ -1,12 +1,19 @@
 ---
 import BlogLayout from '../layouts/BlogLayout.astro';
 import ReaderForm from '../components/ReaderForm.astro';
+import '../styles/events.css';
 import { optionalServiceUrl } from '../lib/deployment.mjs';
 const contactUrl = optionalServiceUrl(process.env.WORDPRESS_CONTACT_URL);
 ---
 
 <BlogLayout title="Contact" description="Contact Organized Glitter with a question or feedback." canonicalPath="/contact">
   <div class="post-page support-page">
+    {contactUrl && process.env.WORDPRESS_EVENTS_PARENT_ID && process.env.EVENT_SUGGESTIONS_ENABLED === 'true' && (
+      <>
+        <a class="back-link event-return" href="/events/">All events</a>
+        <ReaderForm contactUrl={contactUrl} eventSubmission />
+      </>
+    )}
     <a class="back-link" href="/updates/">All updates</a>
     {contactUrl ? <ReaderForm contactUrl={contactUrl} /> : <p>Contact is not configured for this instance.</p>}
   </div>

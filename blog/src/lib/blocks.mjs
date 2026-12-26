@@ -57,6 +57,26 @@ export const blockClasses = {
   hr: ['is-style-dots', 'is-style-wide'],
 };
 
+export function youtubeVideoId(source) {
+  let url;
+  try {
+    url = new URL(source);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return null;
+  const host = url.hostname.replace(/^www\./, '');
+  if (host === 'youtu.be') return /^\/([\w-]{11})\/?$/.exec(url.pathname)?.[1] ?? null;
+  if (host === 'youtube-nocookie.com')
+    return /^\/embed\/([\w-]{11})\/?$/.exec(url.pathname)?.[1] ?? null;
+  if (host !== 'youtube.com' && host !== 'm.youtube.com') return null;
+  if (url.pathname === '/watch') {
+    const id = url.searchParams.get('v');
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  }
+  return /^\/(?:embed|shorts|live)\/([\w-]{11})\/?$/.exec(url.pathname)?.[1] ?? null;
+}
+
 export function youtubeFrame(_name, { src, title }) {
   const id = /^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})(?:[?#].*)?$/.exec(
     src
@@ -79,12 +99,8 @@ export function expandYouTubeBlocks(html) {
   return html.replace(
     /(<div class="wp-block-embed__wrapper">)\s*(https:\/\/(?:youtu\.be\/|(?:www\.)?youtube\.com\/(?:watch\?|shorts\/))[^\s<>]+)\s*(<\/div>)/gi,
     (block, open, source, close) => {
-      const url = new URL(decode(source));
-      const id =
-        url.pathname === '/watch'
-          ? url.searchParams.get('v')
-          : url.pathname.replace(/^\/(?:shorts\/)?/, '');
-      if (!id || !/^[\w-]{11}$/.test(id)) return block;
+      const id = youtubeVideoId(decode(source));
+      if (!id) return block;
       return open + '<iframe src="https://www.youtube.com/embed/' + id + '"></iframe>' + close;
     }
   );

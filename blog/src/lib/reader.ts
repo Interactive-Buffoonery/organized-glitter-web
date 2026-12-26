@@ -1,3 +1,4 @@
+import { eventSubmission, eventUpdate } from './event-submission';
 import { decode } from 'html-entities';
 
 interface CommentRow {
@@ -9,6 +10,7 @@ interface CommentRow {
 
 function init(root: HTMLElement) {
   const post = root.dataset.post;
+  const submittingEvent = root.id === 'submit-event';
   const form = root.querySelector('form');
   const result = root.querySelector<HTMLElement>('[data-result]')!;
   const cancel = root.querySelector<HTMLButtonElement>('[data-cancel]');
@@ -121,6 +123,12 @@ function init(root: HTMLElement) {
     event.preventDefault();
     if (submit.disabled) return;
     const values = new FormData(form);
+    const payload = root.dataset.eventKey
+      ? eventUpdate(form, values, root.dataset.eventKey)
+      : submittingEvent
+        ? eventSubmission(form, values)
+        : Object.fromEntries(values);
+    if (!payload) return;
     const headers = new Headers({ 'Content-Type': 'application/json' });
     if (post && values.has('account')) {
       const login = form.querySelector<HTMLElement & { commentToken?: () => string | null }>(
@@ -135,6 +143,8 @@ function init(root: HTMLElement) {
       headers.set('Authorization', 'Bearer ' + token);
     }
     const fields = form.querySelectorAll('input,textarea');
+    const craft = form.querySelector('select');
+    if (craft) craft.disabled = true;
     for (const field of fields) field.setAttribute('readonly', '');
     submit.disabled = true;
     if (fallback) fallback.hidden = true;
@@ -145,7 +155,7 @@ function init(root: HTMLElement) {
         headers,
         redirect: 'error',
         body: JSON.stringify({
-          ...Object.fromEntries(values),
+          ...payload,
           parent,
           duration: Math.round((performance.now() - started) / 1000),
         }),
@@ -155,7 +165,9 @@ function init(root: HTMLElement) {
         return;
       }
       if (response.status === 400) {
-        result.textContent = 'Please check your name, email and message.';
+        result.textContent = submittingEvent
+          ? 'Please check your contact and event details.'
+          : 'Please check your name, email and message.';
         return;
       }
       if (response.status === 429 || response.status === 409) {
@@ -173,19 +185,23 @@ function init(root: HTMLElement) {
         replyTo(0);
         result.textContent = 'Thanks! Your comment may need approval before it appears.';
         void load(true);
+      } else if (root.dataset.eventKey) {
+        result.textContent = 'Thanks! I’ll review your update.';
       } else {
-        result.textContent = 'Thanks! Your message was sent.';
+        result.textContent = submittingEvent
+          ? 'Thanks! I’ll review your event before it appears on the calendar.'
+          : 'Thanks! Your message was sent.';
       }
     } catch {
       result.textContent =
         'I couldn’t confirm that went through. Your text is still here. Please try again later.';
       if (fallback) fallback.hidden = false;
     } finally {
+      if (craft) craft.disabled = false;
       for (const field of fields) field.removeAttribute('readonly');
       submit.disabled = false;
       result.focus();
     }
   };
 }
-const root = document.querySelector<HTMLElement>('.reader');
-if (root) init(root);
+document.querySelectorAll<HTMLElement>('.reader').forEach(init);

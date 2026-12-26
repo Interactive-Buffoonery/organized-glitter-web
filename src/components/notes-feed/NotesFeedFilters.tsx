@@ -191,6 +191,17 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
     </Button>
   );
 
+  const fields = (
+    <NotesFeedFilterFields
+      {...filters}
+      onClearFilters={() => {
+        filters.onClearFilters();
+        setOpen(false);
+      }}
+      idPrefix={isMobile ? 'mobile-notes' : 'desktop-notes'}
+    />
+  );
+
   return (
     <div className="border-border flex flex-wrap items-center justify-between gap-1 border-b">
       {showCraftFilter ? (
@@ -245,22 +256,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
                       <div className="mb-4">
                         <NotesSearch {...filters} />
                       </div>
-                      <NotesFeedFilterFields
-                        journal={filters.journal}
-                        year={filters.year}
-                        sourceKey={filters.sourceKey}
-                        photosOnly={filters.photosOnly}
-                        sources={filters.sources}
-                        hasActiveFilters={filters.hasActiveFilters}
-                        onYearChange={filters.onYearChange}
-                        onSourceChange={filters.onSourceChange}
-                        onPhotosOnlyChange={filters.onPhotosOnlyChange}
-                        onClearFilters={() => {
-                          filters.onClearFilters();
-                          setOpen(false);
-                        }}
-                        idPrefix="mobile-notes"
-                      />
+                      {fields}
                       <MonthIndex
                         groups={filters.groups}
                         onJump={key => {
@@ -277,22 +273,7 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>{filterTrigger}</PopoverTrigger>
               <PopoverContent align="end" className="max-h-[75dvh] w-72 overflow-y-auto">
-                <NotesFeedFilterFields
-                  journal={filters.journal}
-                  year={filters.year}
-                  sourceKey={filters.sourceKey}
-                  photosOnly={filters.photosOnly}
-                  sources={filters.sources}
-                  hasActiveFilters={filters.hasActiveFilters}
-                  onYearChange={filters.onYearChange}
-                  onSourceChange={filters.onSourceChange}
-                  onPhotosOnlyChange={filters.onPhotosOnlyChange}
-                  onClearFilters={() => {
-                    filters.onClearFilters();
-                    setOpen(false);
-                  }}
-                  idPrefix="desktop-notes"
-                />
+                {fields}
               </PopoverContent>
             </Popover>
           ))}

@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 
 interface EditConflictPanelProps {
-  itemName: string;
   detailPath: string;
   onUseLatest: () => Promise<boolean>;
   focusOnMount?: boolean;
@@ -51,14 +50,13 @@ export function ConflictNotice({
 }
 
 export function EditConflictPanel({
-  itemName,
   detailPath,
   onUseLatest,
   focusOnMount = false,
 }: EditConflictPanelProps) {
   return (
     <ConflictNotice focusOnMount={focusOnMount}>
-      <p className="text-foreground text-sm font-medium">This {itemName} changed elsewhere.</p>
+      <p className="text-foreground text-sm font-medium">This project changed elsewhere.</p>
       <p className="text-muted-foreground text-sm">
         Your edits are still here. Review the latest version before saving again. Keeping your edits
         will replace newer details in this form.

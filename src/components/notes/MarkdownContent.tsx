@@ -47,12 +47,10 @@ const MarkdownContent = ({ content, className }: MarkdownContentProps) => {
           h3: ({ children }) => (
             <h3 className="text-foreground mt-3 text-xl leading-snug font-semibold">{children}</h3>
           ),
-          p: ({ children }) => <p>{children}</p>,
           ul: ({ children }) => <ul className="list-disc space-y-1 pl-5">{children}</ul>,
           ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
           li: ({ children }) => <li className="pl-1">{children}</li>,
           strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-          em: ({ children }) => <em>{children}</em>,
           del: ({ children }) => <del className="text-muted-foreground">{children}</del>,
         }}
       >

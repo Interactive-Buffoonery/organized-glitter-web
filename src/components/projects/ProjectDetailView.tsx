@@ -248,7 +248,7 @@ const ProjectDetailView = ({
   }
 
   const note = (
-    <section className="group/notes min-w-0">
+    <section className="min-w-0">
       <SectionHeading className="mb-3 pr-14">Notes about this kit</SectionHeading>
       <ProjectNotes
         notes={project.generalNotes || ''}
@@ -256,7 +256,6 @@ const ProjectDetailView = ({
         accountId={user?.id}
         onSave={onUpdateNotes}
         readOnly={isSubmitting}
-        variant="pinned"
         placeholder="Add a note about this kit…"
       />
     </section>
@@ -264,7 +263,6 @@ const ProjectDetailView = ({
 
   return (
     <div className="text-foreground">
-      {/* Top bar: back link + edit + overflow */}
       <div className="palette-sticky-row detail-toolbar bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
         <div
           className={cn(

@@ -19,7 +19,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Plus, Loader2 } from 'lucide-react';
-import { logger } from '@/utils/logger';
 import FormField from './FormField';
 
 interface EntitySelectExtraField {
@@ -33,24 +32,17 @@ const NO_SELECTION_VALUE = '__none__';
 const EMPTY_OPTIONS: string[] = [];
 const EMPTY_EXTRA_FIELDS: EntitySelectExtraField[] = [];
 
-interface EntitySelectPreset {
-  value: string;
-  label: string;
-}
-
 export interface EntitySelectProps<TCreateData, TResult extends { name: string }> {
   value: string;
   onChange: (value: string) => void;
   options?: string[];
   disabled?: boolean;
   error?: string;
-  onEntityAdded?: (newName: string) => Promise<void> | void;
   createDraft?: (data: TCreateData) => void;
 
   entityName: string;
   entityLabel: string;
   placeholder: string;
-  presets: EntitySelectPreset[];
   emptyOptionLabel: string;
   triggerButtonSize?: 'sm' | 'icon';
 
@@ -69,12 +61,10 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
   options = EMPTY_OPTIONS,
   disabled = false,
   error,
-  onEntityAdded,
   createDraft,
   entityName,
   entityLabel,
   placeholder,
-  presets,
   emptyOptionLabel,
   triggerButtonSize = 'sm',
   dialogTitle,
@@ -100,19 +90,6 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
   }, [options]);
 
   const isDisabled = useMemo(() => disabled || mutation.isPending, [disabled, mutation.isPending]);
-
-  const normalizedOptions = useMemo(() => {
-    if (!Array.isArray(options)) {
-      logger.warn(`${entityLabel}Select received invalid options list:`, { options });
-      return [];
-    }
-    return [...options, ...createdOptions].reduce<string[]>((normalized, option) => {
-      if (option && typeof option === 'string') {
-        normalized.push(option.toLowerCase().trim());
-      }
-      return normalized;
-    }, []);
-  }, [options, createdOptions, entityLabel]);
 
   const deduplicatedOptions = useMemo(() => {
     if (!Array.isArray(options)) return [];
@@ -145,7 +122,8 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
       const name = newName.trim();
       if (!name) return;
 
-      if (normalizedOptions.includes(name.toLowerCase())) return;
+      if (deduplicatedOptions.some(option => option.toLowerCase().trim() === name.toLowerCase()))
+        return;
 
       const payload = buildCreatePayload(name, extras);
       if (createDraft) {
@@ -161,7 +139,6 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
         onSuccess: created => {
           setCreatedOptions(current => [...current, created.name]);
           onChange(created.name);
-          if (onEntityAdded) onEntityAdded(created.name);
           resetForm();
           setIsDialogOpen(false);
         },
@@ -172,9 +149,8 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
       createDraft,
       newName,
       extras,
-      normalizedOptions,
+      deduplicatedOptions,
       onChange,
-      onEntityAdded,
       buildCreatePayload,
       resetForm,
     ]
@@ -202,11 +178,6 @@ function EntitySelectInner<TCreateData, TResult extends { name: string }>({
               </SelectTrigger>
               <SelectContent className="bg-popover text-popover-foreground">
                 <SelectItem value={NO_SELECTION_VALUE}>{placeholder}</SelectItem>
-                {presets.map(p => (
-                  <SelectItem key={p.value} value={p.value}>
-                    {p.label}
-                  </SelectItem>
-                ))}
                 {deduplicatedOptions.length > 0 ? (
                   deduplicatedOptions.map(o => (
                     <SelectItem key={o} value={o}>

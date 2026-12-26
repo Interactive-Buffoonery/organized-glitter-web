@@ -73,7 +73,6 @@ const ProjectFormSections = ({
   const imageUploadHook = useImageUpload('project-images', 'project-image');
   const { preview, applyProcessedImage } = imageUploadHook;
   const cropSourceUrl = usePrivateFileUrl(preview || formData.imageUrl);
-  const [projectTags, setProjectTags] = useState<Tag[]>(formData.tags || []);
   const [imageState, setImageState] = useState(() => ({
     ...initialProjectImageState,
     change: imageChangeFromFields(formData),
@@ -120,10 +119,6 @@ const ProjectFormSections = ({
     isSubmitting,
     transitionImage,
   ]);
-
-  useEffect(() => {
-    setProjectTags(formData.tags || []);
-  }, [formData.tags]);
 
   const handleInputChange = useCallback(
     (field: keyof ProjectFormValues, value: ProjectFormValues[keyof ProjectFormValues]) => {
@@ -221,7 +216,6 @@ const ProjectFormSections = ({
 
   const handleTagsChange = useCallback(
     (tags: Tag[]) => {
-      setProjectTags(tags);
       onChange(previous => ({ ...previous, tags }));
     },
     [onChange]
@@ -333,7 +327,7 @@ const ProjectFormSections = ({
         {statusSection}
         <Section label="Tags">
           <InlineTagManager
-            initialTags={projectTags}
+            initialTags={formData.tags}
             onTagsChange={handleTagsChange}
             className={`[&_button]:min-h-11 ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
           />

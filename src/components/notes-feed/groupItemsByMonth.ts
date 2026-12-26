@@ -13,10 +13,6 @@ export function getNotesMonthAnchorId(monthKey: string): string {
   return `notes-month-${monthKey}`;
 }
 
-function monthKey(date: string): string {
-  return formatNoteDate(date, 'yyyy-MM');
-}
-
 function monthLabel(key: string): string {
   const [year, month] = key.split('-').map(Number);
   if (!year || !month) return key;
@@ -50,7 +46,7 @@ export function groupItemsByMonth<T extends { date: string }>(
   const groups: NotesFeedMonthGroup<T>[] = [];
 
   for (const item of items) {
-    const key = monthKey(item.date);
+    const key = formatNoteDate(item.date, 'yyyy-MM');
     const lastGroup = groups[groups.length - 1];
 
     if (lastGroup?.key === key) {

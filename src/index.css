@@ -812,7 +812,7 @@
     }
   }
 
-  .prose-note-content > * + * {
+  .prose-note-content > :where(:not(:first-child)) {
     margin-top: 0.5rem;
   }
 

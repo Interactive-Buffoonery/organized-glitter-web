@@ -247,7 +247,7 @@ body.has-detail-toolbar:not(.has-project-pane) .site-header-safe-area[data-scrol
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 
-    > :first-child {
+    > :is(div, nav):first-child {
       padding-top: 0.25rem;
     }
 

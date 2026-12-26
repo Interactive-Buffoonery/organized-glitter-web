@@ -32,13 +32,12 @@ describe('insertCreatedCompanyIntoCompanyQueriesCache', () => {
   // Regression: previously bumped totalItems without recomputing totalPages,
   // leaving inconsistent pagination metadata until invalidation refetched.
   it('recomputes totalPages and trims an over-full multi-page cache', () => {
-    // 2 pages of 2: page one is full with [Alpha, Charlie], one row on page two.
     const data = {
       companies: [
         { id: 'a', name: 'Alpha', website_url: '' },
         { id: 'c', name: 'Charlie', website_url: '' },
       ] as CompanyListItem[],
-      totalItems: 3,
+      totalItems: 4,
       totalPages: 2,
     };
     const next = insertCreatedCompanyIntoCompanyQueriesCache(
@@ -52,8 +51,8 @@ describe('insertCreatedCompanyIntoCompanyQueriesCache', () => {
     ) as typeof data;
 
     expect(next).not.toBe(data);
-    expect(next.totalItems).toBe(4);
-    expect(next.totalPages).toBe(2);
+    expect(next.totalItems).toBe(5);
+    expect(next.totalPages).toBe(3);
     expect(next.companies).toHaveLength(2);
     expect(next.companies.map(company => company.name)).toEqual(['Alpha', 'Bravo']);
   });

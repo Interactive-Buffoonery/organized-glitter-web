@@ -126,14 +126,7 @@ test('recovers a lost real backend response after tab closure without login', as
   await expect(recovered.getByRole('status')).toContainText('Account deleted');
   await expect(recovered.getByRole('status')).toContainText('Additional cleanup');
   await expect(recovered).not.toHaveURL(/\/login$/);
-  const exists = await admin
-    .collection('users')
-    .getOne(accountId)
-    .then(
-      () => true,
-      () => false
-    );
-  expect(exists).toBe(false);
+  await expect(admin.collection('users').getOne(accountId)).rejects.toMatchObject({ status: 404 });
 });
 
 test('keeps an unknown proof uncertain after a failed initial dispatch and reload', async ({

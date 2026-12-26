@@ -1,7 +1,7 @@
 import { useContext, useLayoutEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
 import { PrivateFilesService } from '@/services/pocketbase/privateFiles.service';
-import { PrivateFileTokenContext } from '@/contexts/privateFileTokenState';
+import { loadedPhotoUrls, PrivateFileTokenContext } from '@/contexts/privateFileTokenState';
 
 /** Keeps PocketBase file URLs current without refetching their parent records. */
 export function PrivateFileImage({
@@ -45,6 +45,7 @@ export function PrivateFileImage({
       onLoad={event => {
         if (!isShowingFallback && candidateSrc && src) {
           setLoaded({ fileUrl: src, userId, resolvedSrc: candidateSrc });
+          loadedPhotoUrls.add(src);
           setFailedSrc(null);
           recovery.current = {
             fileUrl: src,

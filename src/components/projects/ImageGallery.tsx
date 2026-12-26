@@ -21,6 +21,8 @@ import { VisuallyHidden } from '@/components/ui/visually-hidden';
 import FallbackImage from './FallbackImage';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
+import { loadedPhotoUrls } from '@/contexts/privateFileTokenState';
+import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 
 type PreviewFit = 'cover' | 'contain';
 type ImageContentMode = 'preview' | 'modal';
@@ -124,6 +126,13 @@ const ImageGalleryBody = ({
   const [previewStatus, setPreviewStatus] = useState<RenderedImageLoadStatus>('loading');
   const [modalStatus, setModalStatus] = useState<RenderedImageLoadStatus>('loading');
   const [photoRatio, setPhotoRatio] = useState(1);
+  // Only a copy that already loaded, such as a grid tile, so opening a photo directly adds no download.
+  const [placeholderUrl] = useState(() => {
+    const thumbnail = photoThumbnailUrl(imageUrl);
+    return previewUrl && previewUrl !== thumbnail && loadedPhotoUrls.has(thumbnail)
+      ? thumbnail
+      : undefined;
+  });
   const previewRatio = naturalPreview ? Math.max(4 / 5, photoRatio) : instagramStyle ? 1 : 4 / 3;
 
   const shouldUseFallback =
@@ -138,6 +147,11 @@ const ImageGalleryBody = ({
     large: 'max-w-[500px]',
     full: 'max-w-none',
   }[size];
+
+  const handlePreviewSize = ({ currentTarget }: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth, naturalHeight } = currentTarget;
+    if (naturalPreview && naturalHeight) setPhotoRatio(naturalWidth / naturalHeight);
+  };
 
   const handleImageError = (mode: ImageContentMode) => {
     logger.error('Image render error:', { imageUrl });
@@ -164,6 +178,8 @@ const ImageGalleryBody = ({
                   <div className="relative size-full">
                     <ImageContent
                       imageUrl={previewUrl ?? imageUrl}
+                      placeholderUrl={placeholderUrl}
+                      onPlaceholderLoad={handlePreviewSize}
                       alt={alt}
                       previewFit={previewFit}
                       retryNonce={retryNonce}
@@ -172,9 +188,7 @@ const ImageGalleryBody = ({
                       status={previewImageLoadStatus}
                       onRetry={onRetry}
                       onLoad={event => {
-                        const { naturalWidth, naturalHeight } = event.currentTarget;
-                        if (naturalPreview && naturalHeight)
-                          setPhotoRatio(naturalWidth / naturalHeight);
+                        handlePreviewSize(event);
                         setPreviewStatus('loaded');
                       }}
                       onError={() => handleImageError('preview')}
@@ -298,6 +312,9 @@ interface ImageContentProps {
   imageUrl: string;
   /** Already loaded smaller file, shown until `imageUrl` arrives. */
   previewUrl?: string;
+  /** Already loaded thumbnail, shown in the preview box until `imageUrl` arrives. */
+  placeholderUrl?: string;
+  onPlaceholderLoad?: React.ReactEventHandler<HTMLImageElement>;
   alt: string;
   previewFit: PreviewFit;
   retryNonce: number;
@@ -312,6 +329,8 @@ interface ImageContentProps {
 const ImageContent = ({
   imageUrl,
   previewUrl,
+  placeholderUrl,
+  onPlaceholderLoad,
   alt,
   previewFit,
   retryNonce,
@@ -334,7 +353,8 @@ const ImageContent = ({
     src: imageUrl,
     alt,
     loading: 'lazy' as const,
-    decoding: 'async' as const,
+    // Decode with the swap so the photo never blinks out as the thumbnail goes away.
+    decoding: placeholderUrl ? ('sync' as const) : ('async' as const),
     onLoad,
     onError,
   };
@@ -399,6 +419,17 @@ const ImageContent = ({
       {status === 'loading' && (
         <div className="bg-secondary/50 absolute inset-0 flex items-center justify-center">
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
+          {placeholderUrl && (
+            <PrivateFileImage
+              src={placeholderUrl}
+              alt=""
+              onLoad={onPlaceholderLoad}
+              className={cn(
+                'absolute inset-0 size-full',
+                previewFit === 'contain' ? 'object-contain' : 'object-cover'
+              )}
+            />
+          )}
         </div>
       )}
       {pinOverlay ? (

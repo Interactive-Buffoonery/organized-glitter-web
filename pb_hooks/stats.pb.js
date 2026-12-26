@@ -1268,8 +1268,6 @@ routerAdd(
     const averages = new DynamicModel({
       averagePageCompletionDays: -0,
       averagePageCompletionCount: 0,
-      averageBookDwellDays: -0,
-      averageBookDwellCount: 0,
     });
 
     $app
@@ -1294,7 +1292,25 @@ routerAdd(
             AND cp.completed_at IS NOT NULL
             AND cp.completed_at != ''
             AND julianday(cp.completed_at) >= julianday(cp.started_at)
-          THEN 1 ELSE 0 END), 0) AS averagePageCompletionCount,
+          THEN 1 ELSE 0 END), 0) AS averagePageCompletionCount
+      FROM coloring_books cb
+      LEFT JOIN coloring_pages cp ON cp.book = cb.id
+      WHERE cb.user = {:userId}
+    `
+      )
+      .bind({ userId })
+      .one(averages);
+
+    const bookAverages = new DynamicModel({
+      averageBookDwellDays: -0,
+      averageBookDwellCount: 0,
+    });
+
+    $app
+      .db()
+      .newQuery(
+        `
+      SELECT
         COALESCE(AVG(CASE
           WHEN cb.date_started IS NOT NULL
             AND cb.date_started != ''
@@ -1310,12 +1326,11 @@ routerAdd(
             AND julianday(cb.date_started) >= julianday(COALESCE(NULLIF(cb.date_purchased, ''), NULLIF(cb.date_received, '')))
           THEN 1 ELSE 0 END), 0) AS averageBookDwellCount
       FROM coloring_books cb
-      LEFT JOIN coloring_pages cp ON cp.book = cb.id
       WHERE cb.user = {:userId}
     `
       )
       .bind({ userId })
-      .one(averages);
+      .one(bookAverages);
 
     const completionRows = arrayOf(
       new DynamicModel({
@@ -1387,8 +1402,8 @@ routerAdd(
         ? Math.round(Number(averages.averagePageCompletionDays) * 10) / 10
         : null;
     const averageBookDwellDays =
-      Number(averages.averageBookDwellCount) > 0
-        ? Math.round(Number(averages.averageBookDwellDays) * 10) / 10
+      Number(bookAverages.averageBookDwellCount) > 0
+        ? Math.round(Number(bookAverages.averageBookDwellDays) * 10) / 10
         : null;
 
     const toPageCompletion = row =>

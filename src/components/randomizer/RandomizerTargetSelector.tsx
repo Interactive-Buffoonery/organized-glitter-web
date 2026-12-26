@@ -146,7 +146,12 @@ export function RandomizerTargetSelector({
             </span>
             <span className="bg-muted relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md">
               {target.imageUrl ? (
-                <PrivateFileImage src={target.imageUrl} alt="" className="size-full object-cover" />
+                <PrivateFileImage
+                  src={target.imageUrl}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover"
+                />
               ) : (
                 <ImageIcon className="text-muted-foreground size-5" aria-hidden="true" />
               )}

@@ -42,6 +42,9 @@ For every React HTML entry, the HTML build transform must:
    static JS/CSS dependencies. This is metadata only; the loader does not
    fetch dynamic chunks at startup. Chromium can name a healthy dynamic entry
    when a dependency fails, so checking only that entry would miss a 404.
+   `home` lists the Home page's files that are not startup resources. The
+   startup loader ignores it. The sign-in page preloads those files at low
+   priority once its form is showing, except on data-saver connections.
 2. Remove every executable app module tag, including the vendor module tags
    Vite emits, and remove their `modulepreload` links. Leaving one behind can
    poison the document's module map before the loader checks the graph.
@@ -63,7 +66,8 @@ For every React HTML entry, the HTML build transform must:
     "resources": ["/assets/vendor-example.js", "/assets/main-example.css"],
     "graphs": {
       "/assets/page-example.js": ["/assets/vendor-example.js", "/assets/page-example.css"]
-    }
+    },
+    "home": ["/assets/home-example.js", "/assets/home-example.css"]
   }
 </script>
 ```

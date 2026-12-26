@@ -18,6 +18,7 @@ import { GlassPanel } from '@/components/ui/glass-panel';
 
 import { useAuth } from '@/hooks/useAuth';
 import { loginWithPassword, loginWithOAuth2, type OAuthProvider } from '@/services/auth';
+import { preloadHome } from '@/utils/preloadHome';
 import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import { createLogger } from '@/utils/logger';
 import { useAppReady, useHideSplash } from '@/hooks/useAppReady';
@@ -66,6 +67,10 @@ const Login = () => {
       return focusWhenRootInteractive(headingRef.current);
     }
   }, [authRedirectState?.sessionExpired, showAuthForm]);
+
+  useEffect(() => {
+    if (showAuthForm && redirectTo === '/overview') preloadHome();
+  }, [showAuthForm, redirectTo]);
 
   useEffect(() => {
     if (!isLoading && initialCheckComplete && isAuthenticated) {

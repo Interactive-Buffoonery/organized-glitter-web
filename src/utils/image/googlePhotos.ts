@@ -1,3 +1,5 @@
+import { abortableWait } from '@/utils/abortableWait';
+
 import { IMAGE_MAX_FILE_SIZE_BYTES, isSupportedImageMime } from './imagePolicy';
 
 export const pickerWindowMs = 15 * 60 * 1000;
@@ -108,21 +110,6 @@ function duration(value: string | undefined, fallback: number) {
   return value && /^\d+(\.\d+)?s$/.test(value) ? Number.parseFloat(value) * 1000 : fallback;
 }
 
-function wait(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    signal.throwIfAborted();
-    const cancel = () => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', cancel);
-      resolve();
-    }, ms);
-    signal.addEventListener('abort', cancel, { once: true });
-  });
-}
-
 export class PhotoError extends Error {}
 export class PhotosAccessExpired extends PhotoError {}
 
@@ -193,7 +180,7 @@ export async function pickPhotos(
         Date.parse(session.expireTime ?? '') || Infinity
       );
       const interval = Math.max(1000, duration(config?.pollInterval, 5000));
-      await wait(Math.min(interval, deadline - Date.now()), signal);
+      await abortableWait(Math.min(interval, deadline - Date.now()), signal);
       if (Date.now() >= deadline)
         throw new PhotoError('Google Photos timed out. Please try again.');
       session = await (await request(url)).json();

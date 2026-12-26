@@ -124,6 +124,37 @@ it('explains how to finish registration when verification delivery failed', asyn
   expect(await screen.findByText('Check your email')).toBeInTheDocument();
 });
 
+it('stays on sign-in when a pending resend succeeds after leaving', async () => {
+  let finish!: (sent: boolean) => void;
+  vi.spyOn(users, 'requestVerification').mockReturnValue(
+    new Promise<boolean>(resolve => {
+      finish = resolve;
+    })
+  );
+  const user = userEvent.setup();
+  renderWithProviders(
+    <AuthContext.Provider value={{ ...session, user: null, isAuthenticated: false }}>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <Navigate
+              to="/email-confirmation"
+              state={{ resend: true, email: 'new@example.test' }}
+            />
+          }
+        />
+        <Route path="/email-confirmation" element={<EmailConfirmation />} />
+        <Route path="/login" element={<p>Sign in here</p>} />
+      </Routes>
+    </AuthContext.Provider>
+  );
+  await user.click(await screen.findByRole('button', { name: 'Resend' }));
+  await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
+  await act(async () => finish(true));
+  expect(screen.getByText('Sign in here')).toBeInTheDocument();
+});
+
 it('stays on the chosen page after leaving a confirmed email change', async () => {
   vi.spyOn(users, 'confirmEmailChange').mockResolvedValue(true);
   const user = userEvent.setup();

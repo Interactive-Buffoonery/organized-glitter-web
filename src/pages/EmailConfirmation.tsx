@@ -1,7 +1,7 @@
 import { mobile } from '@/preview/mobile';
 import { EntryShell } from '@/preview/AccountEntry';
 import { notify } from '@/lib/notifications';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
@@ -50,6 +50,7 @@ const EmailConfirmation = () => {
   const [resending, setResending] = useState(false);
   const routeLocation = useLocation();
   const resend = routeLocation.state?.resend;
+  const signupRecovery = resend ? getResolvedEmail(routeLocation.state?.email) : null;
   const title = resend ? 'Resend verification email' : 'Check your email';
   useNoIndexPage(title);
   const navigate = useNavigate();
@@ -72,21 +73,30 @@ const EmailConfirmation = () => {
     setEmail(null);
   }, [routeLocation.state]);
 
+  const activeLocation = useRef<string | null>(null);
+  useEffect(() => {
+    activeLocation.current = routeLocation.key;
+    return () => {
+      activeLocation.current = null;
+    };
+  }, [routeLocation.key]);
+
   const handleResendEmail = async () => {
     if (!email) return;
 
     setResending(true);
     try {
       const result = await requestVerification(email);
+      if (activeLocation.current !== routeLocation.key) return;
       if (!result.success) {
         reportResendFailure(result.error);
         return;
       }
 
-      if (resend && (!mobile || routeLocation.state?.email)) {
+      if (signupRecovery) {
         navigate(routeLocation.pathname, {
           replace: true,
-          state: { ...routeLocation.state, email, resend: false },
+          state: { ...routeLocation.state, resend: false },
         });
       }
       notify({
@@ -95,7 +105,7 @@ const EmailConfirmation = () => {
         description: 'Please check your inbox (and spam folder) for the confirmation email.',
       });
     } catch {
-      reportResendFailure();
+      if (activeLocation.current === routeLocation.key) reportResendFailure();
     } finally {
       setResending(false);
     }
@@ -113,7 +123,6 @@ const EmailConfirmation = () => {
   const displayEmail = email ?? 'your email address';
   const canResendEmail = email !== null;
 
-  const signupRecovery = resend ? getResolvedEmail(routeLocation.state?.email) : null;
   const contact = signupRecovery && (
     <Button asChild variant="outline" className="w-full">
       <a href={verificationSupportLink(signupRecovery)}>Contact for help</a>
@@ -146,7 +155,7 @@ const EmailConfirmation = () => {
                 autoComplete="email"
                 placeholder="you@example.com"
                 value={email ?? ''}
-                readOnly={resending}
+                readOnly={resending || Boolean(signupRecovery)}
                 onChange={e => setEmail(e.target.value)}
               />
             </label>

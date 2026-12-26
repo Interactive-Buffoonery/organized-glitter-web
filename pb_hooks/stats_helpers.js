@@ -66,4 +66,83 @@ function countsById(rows) {
   return counts;
 }
 
-module.exports = { yearBounds, completionMonths, countsById };
+function coloringBreakdowns(bookRows, pageRows) {
+  const bookStatusBreakdown = {
+    wishlist: 0,
+    purchased: 0,
+    in_stash: 0,
+    in_progress: 0,
+    completed: 0,
+    archived: 0,
+    destashed: 0,
+  };
+  const pageStatusBreakdown = {
+    not_started: 0,
+    palette_chosen: 0,
+    in_progress: 0,
+    on_hold: 0,
+    completed: 0,
+  };
+
+  for (const row of bookRows) {
+    if (Object.prototype.hasOwnProperty.call(bookStatusBreakdown, row.status)) {
+      bookStatusBreakdown[row.status] = Number(row.total) || 0;
+    }
+  }
+
+  for (const row of pageRows) {
+    if (Object.prototype.hasOwnProperty.call(pageStatusBreakdown, row.status)) {
+      pageStatusBreakdown[row.status] = Number(row.total) || 0;
+    }
+  }
+
+  return { bookStatusBreakdown, pageStatusBreakdown };
+}
+
+function topListItems(rows) {
+  return Array.from(rows).map(row => ({
+    id: row.id,
+    label: row.label,
+    count: Number(row.total) || 0,
+  }));
+}
+
+function yearlyCompletions(rows) {
+  let cumulativeCount = 0;
+  const years = [];
+  for (const row of rows) {
+    const count = Number(row.total) || 0;
+    cumulativeCount += count;
+    years.push({
+      year: Number(row.year),
+      count,
+      cumulativeCount,
+    });
+  }
+
+  return {
+    generatedAt: new Date().toISOString(),
+    total: cumulativeCount,
+    years: years.reverse(),
+  };
+}
+
+const toTopListGroup = (items, total) => {
+  const normalizedTotal = Number(total) || 0;
+  const visibleTotal = items.reduce((sum, item) => sum + item.count, 0);
+  return {
+    total: normalizedTotal,
+    items,
+    otherCount: Math.max(0, normalizedTotal - visibleTotal),
+  };
+};
+
+module.exports = {
+  toTopListGroup,
+  yearlyCompletions,
+  topListItems,
+  coloringBreakdowns,
+  yearBounds,
+  completionMonths,
+  countsById,
+};

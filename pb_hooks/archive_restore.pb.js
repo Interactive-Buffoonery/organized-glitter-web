@@ -100,8 +100,7 @@ routerAdd(
       const metadataMatches = function (current, expected) {
         return (
           current.status === expected.status &&
-          normalizeIds(current.mediumIds).join('\0') ===
-            normalizeIds(expected.mediumIds).join('\0') &&
+          current.mediumIds.join('\0') === normalizeIds(expected.mediumIds).join('\0') &&
           current.revealedSubject === expected.revealedSubject &&
           current.revealedAt === expected.revealedAt &&
           current.startedAt === expected.startedAt &&

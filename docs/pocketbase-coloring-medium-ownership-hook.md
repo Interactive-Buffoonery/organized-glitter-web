@@ -32,7 +32,7 @@ If the hook breaks `coloring_pages` writes:
 1. SFTP to the PocketBase host (`hooks/` directory).
 2. Rename `pb_hooks/coloring_medium_ownership.pb.js` to
    `coloring_medium_ownership.pb.js.disabled` (the same disable pattern used for
-   `dashboard_settings.pb.js.disabled`).
+   `dashboard_settings.pb.js.disabled`). `medium_ownership.js` can stay in place.
 3. Confirm PocketBase restarts, or restart it from the host UI.
 4. Verify a normal page save with an owned medium succeeds again.
 
@@ -53,6 +53,9 @@ Verify against local/staging PocketBase, then re-confirm on production:
   does not include foreign mediums.
 
 ## Deploy note
+
+Upload `pb_hooks/medium_ownership.js` before `pb_hooks/coloring_medium_ownership.pb.js`.
+The hook loads the helper, so page saves fail if it is missing.
 
 `pb_hooks/*.pb.js` files are committed to git, but git does not deploy them. Each hook
 change must be uploaded to PikaPod over SFTP separately (see

@@ -234,23 +234,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    let cumulativeCount = 0;
-    const years = [];
-    for (const row of rows) {
-      const count = Number(row.total) || 0;
-      cumulativeCount += count;
-      years.push({
-        year: Number(row.year),
-        count,
-        cumulativeCount,
-      });
-    }
-
-    return e.json(200, {
-      generatedAt: new Date().toISOString(),
-      total: cumulativeCount,
-      years: years.reverse(),
-    });
+    const { yearlyCompletions } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, yearlyCompletions(rows));
   },
   $apis.requireAuth()
 );
@@ -425,29 +410,24 @@ routerAdd(
         ? Math.round(Number(averages.averageTimeToStartDays) * 10) / 10
         : null;
 
+    const toCompletion = row =>
+      row
+        ? {
+            id: row.id,
+            title: row.title,
+            dateStarted: row.dateStarted || null,
+            dateCompleted: row.dateCompleted || null,
+            days: Number(row.days) || 0,
+          }
+        : null;
+
     return e.json(200, {
       generatedAt: new Date().toISOString(),
       averageCompletionDays,
       averageStashDwellDays,
       averageTimeToStartDays,
-      fastestCompletion: fastest
-        ? {
-            id: fastest.id,
-            title: fastest.title,
-            dateStarted: fastest.dateStarted || null,
-            dateCompleted: fastest.dateCompleted || null,
-            days: Number(fastest.days) || 0,
-          }
-        : null,
-      slowestCompletion: slowest
-        ? {
-            id: slowest.id,
-            title: slowest.title,
-            dateStarted: slowest.dateStarted || null,
-            dateCompleted: slowest.dateCompleted || null,
-            days: Number(slowest.days) || 0,
-          }
-        : null,
+      fastestCompletion: toCompletion(fastest),
+      slowestCompletion: toCompletion(slowest),
       mostProductiveMonth: productive
         ? {
             year: Number(productive.year),
@@ -756,27 +736,10 @@ routerAdd(
       .bind({ userId })
       .all(sizeRows);
 
-    const topCompanyItems = [];
-    for (const row of topCompanies) {
-      topCompanyItems.push({ id: row.id, label: row.label, count: Number(row.total) || 0 });
-    }
-    const topArtistItems = [];
-    for (const row of topArtists) {
-      topArtistItems.push({ id: row.id, label: row.label, count: Number(row.total) || 0 });
-    }
-    const topTagItems = [];
-    for (const row of topTags) {
-      topTagItems.push({ id: row.id, label: row.label, count: Number(row.total) || 0 });
-    }
-    const toTopListGroup = (items, total) => {
-      const normalizedTotal = Number(total) || 0;
-      const visibleTotal = items.reduce((sum, item) => sum + item.count, 0);
-      return {
-        total: normalizedTotal,
-        items,
-        otherCount: Math.max(0, normalizedTotal - visibleTotal),
-      };
-    };
+    const { topListItems, toTopListGroup } = require(`${__hooks}/stats_helpers.js`);
+    const topCompanyItems = topListItems(topCompanies);
+    const topArtistItems = topListItems(topArtists);
+    const topTagItems = topListItems(topTags);
     const drillShapeSplit = [];
     for (const row of drillShapeRows) {
       drillShapeSplit.push({ key: row.key, label: row.label, count: Number(row.total) || 0 });
@@ -833,13 +796,9 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const now = new Date();
-    const requestedYear = Number(e.request.url.query().get('year'));
+    const { yearBounds } = require(`${__hooks}/stats_helpers.js`);
     const requestedMonth = Number(e.request.url.query().get('month'));
-    const year =
-      Number.isInteger(requestedYear) && requestedYear >= 1900 && requestedYear <= 2100
-        ? requestedYear
-        : new Date().getFullYear();
+    const { year } = yearBounds(e.request.url.query().get('year'));
     const month =
       Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12
         ? requestedMonth
@@ -952,16 +911,14 @@ routerAdd(
       .bind({ userId, start, end })
       .all(additionRows);
 
-    const completedKits = [];
-    for (const row of completedRows) {
-      completedKits.push({
-        id: row.id,
-        title: row.title,
-        date: row.date,
-        company: row.company || null,
-        artist: row.artist || null,
-      });
-    }
+    const toKit = row => ({
+      id: row.id,
+      title: row.title,
+      date: row.date,
+      company: row.company || null,
+      artist: row.artist || null,
+    });
+    const completedKits = Array.from(completedRows).map(toKit);
     const progressNotes = [];
     for (const row of noteRows) {
       progressNotes.push({
@@ -973,16 +930,7 @@ routerAdd(
         hasImage: Boolean(row.hasImage),
       });
     }
-    const newAdditions = [];
-    for (const row of additionRows) {
-      newAdditions.push({
-        id: row.id,
-        title: row.title,
-        date: row.date,
-        company: row.company || null,
-        artist: row.artist || null,
-      });
-    }
+    const newAdditions = Array.from(additionRows).map(toKit);
 
     return e.json(200, {
       generatedAt: new Date().toISOString(),
@@ -1006,24 +954,8 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const { yearBounds } = require(`${__hooks}/stats_helpers.js`);
+    const { yearBounds, coloringBreakdowns } = require(`${__hooks}/stats_helpers.js`);
     const { year, yearStart, nextYearStart } = yearBounds(e.request.url.query().get('year'));
-    const bookStatusBreakdown = {
-      wishlist: 0,
-      purchased: 0,
-      in_stash: 0,
-      in_progress: 0,
-      completed: 0,
-      archived: 0,
-      destashed: 0,
-    };
-    const pageStatusBreakdown = {
-      not_started: 0,
-      palette_chosen: 0,
-      in_progress: 0,
-      on_hold: 0,
-      completed: 0,
-    };
 
     const summary = new DynamicModel({
       totalBooks: 0,
@@ -1071,12 +1003,6 @@ routerAdd(
       .bind({ userId })
       .all(bookRows);
 
-    for (const row of bookRows) {
-      if (Object.prototype.hasOwnProperty.call(bookStatusBreakdown, row.status)) {
-        bookStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
-
     const pageRows = arrayOf(new DynamicModel({ status: '', total: 0 }));
     $app
       .db()
@@ -1092,11 +1018,7 @@ routerAdd(
       .bind({ userId })
       .all(pageRows);
 
-    for (const row of pageRows) {
-      if (Object.prototype.hasOwnProperty.call(pageStatusBreakdown, row.status)) {
-        pageStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
+    const { bookStatusBreakdown, pageStatusBreakdown } = coloringBreakdowns(bookRows, pageRows);
 
     return e.json(200, {
       generatedAt: new Date().toISOString(),
@@ -1234,23 +1156,8 @@ routerAdd(
       .bind({ userId })
       .all(rows);
 
-    let cumulativeCount = 0;
-    const years = [];
-    for (const row of rows) {
-      const count = Number(row.total) || 0;
-      cumulativeCount += count;
-      years.push({
-        year: Number(row.year),
-        count,
-        cumulativeCount,
-      });
-    }
-
-    return e.json(200, {
-      generatedAt: new Date().toISOString(),
-      total: cumulativeCount,
-      years: years.reverse(),
-    });
+    const { yearlyCompletions } = require(`${__hooks}/stats_helpers.js`);
+    return e.json(200, yearlyCompletions(rows));
   },
   $apis.requireAuth()
 );
@@ -1433,22 +1340,7 @@ routerAdd(
     }
 
     const userId = e.auth.getString('id');
-    const bookStatusBreakdown = {
-      wishlist: 0,
-      purchased: 0,
-      in_stash: 0,
-      in_progress: 0,
-      completed: 0,
-      archived: 0,
-      destashed: 0,
-    };
-    const pageStatusBreakdown = {
-      not_started: 0,
-      palette_chosen: 0,
-      in_progress: 0,
-      on_hold: 0,
-      completed: 0,
-    };
+    const { coloringBreakdowns } = require(`${__hooks}/stats_helpers.js`);
     const bookStatusLabels = {
       wishlist: 'Wishlist',
       purchased: 'Purchased',
@@ -1620,12 +1512,6 @@ routerAdd(
       .bind({ userId })
       .all(bookRows);
 
-    for (const row of bookRows) {
-      if (Object.prototype.hasOwnProperty.call(bookStatusBreakdown, row.status)) {
-        bookStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
-
     $app
       .db()
       .newQuery(
@@ -1640,11 +1526,7 @@ routerAdd(
       .bind({ userId })
       .all(pageRows);
 
-    for (const row of pageRows) {
-      if (Object.prototype.hasOwnProperty.call(pageStatusBreakdown, row.status)) {
-        pageStatusBreakdown[row.status] = Number(row.total) || 0;
-      }
-    }
+    const { bookStatusBreakdown, pageStatusBreakdown } = coloringBreakdowns(bookRows, pageRows);
 
     $app
       .db()
@@ -1674,35 +1556,11 @@ routerAdd(
       if (bucket) bucket.count++;
     }
 
-    const toTopListGroup = (items, total) => {
-      const normalizedTotal = Number(total) || 0;
-      const visibleTotal = items.reduce((sum, item) => sum + item.count, 0);
-      return {
-        total: normalizedTotal,
-        items,
-        otherCount: Math.max(0, normalizedTotal - visibleTotal),
-      };
-    };
-    const topPublisherItems = Array.from(topPublishers).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
-    const topIllustratorItems = Array.from(topIllustrators).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
-    const topTagItems = Array.from(topTags).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
-    const topMediumItems = Array.from(topMediums).map(row => ({
-      id: row.id,
-      label: row.label,
-      count: Number(row.total) || 0,
-    }));
+    const { topListItems, toTopListGroup } = require(`${__hooks}/stats_helpers.js`);
+    const topPublisherItems = topListItems(topPublishers);
+    const topIllustratorItems = topListItems(topIllustrators);
+    const topTagItems = topListItems(topTags);
+    const topMediumItems = topListItems(topMediums);
 
     return e.json(200, {
       generatedAt: new Date().toISOString(),

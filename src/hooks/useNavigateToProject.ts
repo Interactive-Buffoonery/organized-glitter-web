@@ -85,8 +85,12 @@ export const useNavigateToProject = () => {
           timestamp: Date.now(),
         };
 
-        // Force navigation by using window.location if replace is true and we're coming from /projects/new
-        if (replace && window.location.pathname === '/projects/new') {
+        // Without an offline copy, a release may have removed the kit page's old file, so load fresh.
+        if (
+          replace &&
+          window.location.pathname === '/projects/new' &&
+          !navigator.serviceWorker?.controller
+        ) {
           logger.debug('🔄 Using window.location.replace for reliable navigation from form');
           window.location.replace(`/projects/${projectId}`);
           // Return immediately since window.location.replace will reload the page

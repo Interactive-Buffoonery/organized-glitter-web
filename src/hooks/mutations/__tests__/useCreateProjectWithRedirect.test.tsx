@@ -121,6 +121,7 @@ describe('useCreateProject redirect flow', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('navigates after the redirect-enabled create mutation succeeds', async () => {
@@ -141,6 +142,8 @@ describe('useCreateProject redirect flow', () => {
         })
       );
     });
+    // The saved record has no tags yet, so the kit page must load its own copy.
+    expect(mockNavigateToProject.mock.calls[0][1]).not.toHaveProperty('projectData');
 
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -151,8 +154,13 @@ describe('useCreateProject redirect flow', () => {
     expect(mockCapture).toHaveBeenCalled();
   });
 
-  it('refreshes Stats immediately and defers navigation caches', async () => {
+  // Without an offline copy the kit page reloads, so the message needs time to be seen first.
+  it.each([
+    { copy: 'without an offline copy', controller: null, openBefore250: 0 },
+    { copy: 'with an offline copy', controller: {}, openBefore250: 1 },
+  ])('opens the kit $copy, then refreshes the lists', async ({ controller, openBefore250 }) => {
     vi.useFakeTimers();
+    vi.stubGlobal('navigator', { serviceWorker: { controller } });
 
     const queryClient = createTestQueryClient();
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
@@ -167,11 +175,15 @@ describe('useCreateProject redirect flow', () => {
     });
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(300);
-      await mutatePromise;
+      await vi.advanceTimersByTimeAsync(249);
+    });
+    expect(mockNavigateToProject).toHaveBeenCalledTimes(openBefore250);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
     });
 
-    expect(mockNavigateToProject).toHaveBeenCalled();
+    expect(mockNavigateToProject).toHaveBeenCalledTimes(1);
+    await mutatePromise;
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['stats'],
       predicate: expect.any(Function),
@@ -183,9 +195,8 @@ describe('useCreateProject redirect flow', () => {
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['projects', 'list'] });
-    expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ['projects', 'detail', 'project-123'],
-    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['noteTargets'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['randomizer-targets'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['tags', 'stats'] });
   });
 });

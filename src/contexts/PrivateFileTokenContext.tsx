@@ -2,7 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { PrivateFilesService } from '@/services/pocketbase/privateFiles.service';
 import { useAuth } from '@/hooks/useAuth';
 import { createLogger } from '@/utils/logger';
-import { PrivateFileTokenContext, type FileToken } from './privateFileTokenState';
+import {
+  forgetAllLoadedPhotos,
+  PrivateFileTokenContext,
+  type FileToken,
+} from './privateFileTokenState';
 
 const logger = createLogger('PrivateFileToken');
 const REFRESH_AFTER_MS = 90_000;
@@ -86,6 +90,7 @@ export function PrivateFileTokenProvider({ children }: { children: ReactNode }) 
     return () => {
       active = false;
       setToken(null);
+      forgetAllLoadedPhotos();
       clearTimeout(timer);
       clearTimeout(expiryTimer);
       document.removeEventListener('visibilitychange', refreshOnReturn);

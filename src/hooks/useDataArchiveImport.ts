@@ -232,7 +232,11 @@ export function useDataArchiveImport() {
           const success = legacy?.success ?? v3!.success;
           notify({
             kind: success ? 'success' : 'warning',
-            title: success ? 'Archive import complete' : 'Archive import completed with issues',
+            title: v3?.stoppedAtPart
+              ? `Archive import stopped at Part ${v3.stoppedAtPart}`
+              : success
+                ? 'Archive import complete'
+                : 'Archive import completed with issues',
             description: legacy ? legacyDescription(legacy) : v3Description(v3!),
           });
         }

@@ -31,7 +31,7 @@
  */
 
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
-import { getErrorMessage } from '@/services/errors';
+import { getErrorMessage, hasErrorStatus } from '@/services/errors';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useState } from 'react';
 import { usePostHog } from '@posthog/react';
@@ -124,11 +124,11 @@ const ProjectDetail = () => {
     Boolean(user?.id) &&
     navigationState.projectData.userId === user?.id;
 
-  const { data: project, isLoading: loading } = useProjectDetailQuery(
-    projectId,
-    isAuthenticated,
-    initialCheckComplete
-  );
+  const {
+    data: project,
+    isLoading: loading,
+    error: loadError,
+  } = useProjectDetailQuery(projectId, isAuthenticated, initialCheckComplete);
   const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation();
   const updateStatusMutation = useUpdateProjectStatus();
   const updateNotesMutation = useUpdateProjectNotesSectionMutation();
@@ -231,9 +231,11 @@ const ProjectDetail = () => {
   // Use optimistic data while loading if available
   const effectiveProject = project || (hasOptimisticData ? navigationState?.projectData : null);
   const effectiveLoading = loading && !hasOptimisticData;
+  // Status 0 means no answer from the server, so we can't know whether the kit exists.
+  const connected = navigator.onLine && !hasErrorStatus(loadError, 0);
   const pageTitle = effectiveProject
     ? `${effectiveProject.title || 'Untitled project'} | Organized Glitter`
-    : !effectiveLoading && isAuthenticated && initialCheckComplete
+    : !effectiveLoading && isAuthenticated && initialCheckComplete && connected
       ? 'Project not found | Organized Glitter'
       : 'Project details | Organized Glitter';
   usePageMetadata({ title: pageTitle });
@@ -252,7 +254,8 @@ const ProjectDetail = () => {
     !loading &&
     !hasOptimisticData &&
     isAuthenticated &&
-    initialCheckComplete
+    initialCheckComplete &&
+    connected
   ) {
     return (
       <MainLayout>

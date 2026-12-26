@@ -10,7 +10,7 @@ import ProjectDetail from '../ProjectDetail';
 const { notifyMock, captureMock, projectQueryState, progressNotesState } = vi.hoisted(() => ({
   notifyMock: vi.fn(),
   captureMock: vi.fn(),
-  projectQueryState: { available: true },
+  projectQueryState: { available: true, error: null as { status: number } | null },
   progressNotesState: { isLoading: false, error: null as Error | null },
 }));
 
@@ -41,7 +41,7 @@ vi.mock('@/hooks/queries/useProjectDetailQuery', () => ({
     data: projectQueryState.available ? project : undefined,
     isLoading: false,
     isError: false,
-    error: null,
+    error: projectQueryState.error,
   }),
 }));
 
@@ -100,6 +100,7 @@ function renderDetail(state?: unknown) {
 beforeEach(() => {
   vi.clearAllMocks();
   projectQueryState.available = true;
+  projectQueryState.error = null;
   progressNotesState.isLoading = false;
   progressNotesState.error = null;
 });
@@ -152,6 +153,19 @@ describe('ProjectDetail behavior', () => {
     await user.keyboard('{Enter}');
     expect(composer).toHaveFocus();
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+  });
+
+  it.each([
+    { connection: 'the device is offline', online: false, error: null },
+    { connection: 'the server cannot be reached', online: true, error: { status: 0 } },
+  ])('keeps loading instead of reporting a missing kit when $connection', async state => {
+    projectQueryState.available = false;
+    projectQueryState.error = state.error;
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(state.online);
+    renderDetail();
+    expect(await screen.findByRole('status', { name: 'Loading page content' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Project not found' })).not.toBeInTheDocument();
+    onLine.mockRestore();
   });
 
   it('does not display navigation data belonging to another account', async () => {

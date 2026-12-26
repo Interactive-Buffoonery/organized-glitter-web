@@ -199,12 +199,14 @@ export const useCreateProject = ({
           });
         }
 
-        await new Promise(resolve => setTimeout(resolve, POST_SUCCESS_TOAST_SETTLE_MS));
+        // Without an offline copy the kit page reloads, which would wipe the message at once.
+        if (!navigator.serviceWorker?.controller) {
+          await new Promise(resolve => setTimeout(resolve, POST_SUCCESS_TOAST_SETTLE_MS));
 
-        if (!isCurrentSessionIdentity(sessionIdentity)) return;
+          if (!isCurrentSessionIdentity(sessionIdentity)) return;
+        }
 
         const navigationResult = navigateToProject(data.id, {
-          projectData: data,
           replace: true,
         });
 
@@ -230,7 +232,8 @@ export const useCreateProject = ({
           if (!isCurrentSessionIdentity(sessionIdentity)) return;
           const invalidations = [
             queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(data.id) }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.noteTargets.all }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.randomizerTargets.all }),
             queryClient.invalidateQueries({ queryKey: queryKeys.tags.stats() }),
           ];
 

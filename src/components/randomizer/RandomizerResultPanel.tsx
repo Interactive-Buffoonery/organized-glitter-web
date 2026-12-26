@@ -11,12 +11,6 @@ import {
   type RandomizerTarget,
 } from '@/types/randomizer';
 
-type ProgressNoteAction = {
-  onSave: (content: string) => Promise<void>;
-  getDefault: () => string;
-  isSaving?: boolean;
-};
-
 type RandomizerNoteAction = {
   onSave: (content: string) => Promise<void>;
   getDefault: () => string;
@@ -40,7 +34,7 @@ interface RandomizerResultPanelProps {
   target: RandomizerTarget | null;
   section: RandomizerSection | null;
   onSectionChange: (section: RandomizerSection) => void | Promise<void>;
-  progressNote: ProgressNoteAction;
+  progressNote: RandomizerNoteAction;
   randomizerNote?: RandomizerNoteAction;
   pagePicker?: PagePickerAction;
   nextUp?: NextUpAction;

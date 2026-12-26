@@ -1,16 +1,5 @@
+import { useCompanyUrl } from './useCompanyUrl';
 import { notify } from '@/lib/notifications';
-
-/**
- * @fileoverview Add Company Dialog Component
- *
- * Modal dialog for adding new companies to the user's collection.
- * Features secure duplicate validation and URL validation with user-friendly
- * error handling. Uses parameterized PocketBase queries.
- *
- * @author serabi
- * @version 1.0.0
- * @since 2024-06-29
- */
 
 import React, { useState } from 'react';
 import {
@@ -29,74 +18,11 @@ import { Loader2, Plus } from 'lucide-react';
 import { useCreateCompany } from '@/hooks/mutations/useCompanyMutations';
 import FormField from '@/components/projects/form/FormField';
 
-/**
- * Props interface for the AddCompanyDialog component
- *
- * @interface AddCompanyDialogProps
- * @property {() => void} onCompanyAdded - Callback function triggered when a company is successfully added
- */
-interface AddCompanyDialogProps {
-  onCompanyAdded: () => void;
-}
-
-/**
- * AddCompanyDialog Component
- *
- * Modal dialog component for adding new companies to the user's account.
- * Provides form validation, duplicate checking, and secure data submission.
- *
- * Key Features:
- * - Company name and optional URL input fields
- * - Real-time URL validation with user feedback
- * - Secure duplicate company name validation
- * - User-friendly error handling and loading states
- * - Automatic dialog closure on successful submission
- *
- * Security Features:
- * - Uses parameterized PocketBase queries
- * - Prevents SQL injection through parameterized filtering
- * - User-scoped duplicate validation (only checks user's companies)
- *
- * @component
- * @param {AddCompanyDialogProps} props - Component properties
- * @returns {JSX.Element} Rendered add company modal dialog
- *
- * @example
- * ```tsx
- * <AddCompanyDialog
- *   onCompanyAdded={() => {
- *     // Refresh companies list
- *     refetchCompanies();
- *   }}
- * />
- * ```
- */
-const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
+const AddCompanyDialog = () => {
   const [newCompanyName, setNewCompanyName] = useState('');
-  const [newCompanyUrl, setNewCompanyUrl] = useState('');
-  const [urlError, setUrlError] = useState('');
+  const { companyUrl, urlError, validateUrl, handleUrlChange, resetUrl } = useCompanyUrl();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const createCompanyMutation = useCreateCompany();
-
-  const validateUrl = (url: string) => {
-    if (!url) return true; // Empty URL is valid (optional field)
-
-    try {
-      new URL(url);
-      setUrlError('');
-      return true;
-    } catch {
-      setUrlError('Please enter a valid URL (e.g., https://example.com)');
-      return false;
-    }
-  };
-
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const url = e.target.value;
-    setNewCompanyUrl(url);
-    if (url) validateUrl(url);
-    else setUrlError('');
-  };
 
   const handleAddCompany = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,21 +38,19 @@ const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
       return;
     }
 
-    if (newCompanyUrl && !validateUrl(newCompanyUrl)) {
+    if (companyUrl && !validateUrl(companyUrl)) {
       return;
     }
 
     try {
       await createCompanyMutation.mutateAsync({
         name: newCompanyName.trim(),
-        website_url: newCompanyUrl.trim() || undefined,
+        website_url: companyUrl.trim() || undefined,
       });
 
       setNewCompanyName('');
-      setNewCompanyUrl('');
-      setUrlError('');
+      resetUrl();
       setIsDialogOpen(false);
-      onCompanyAdded();
     } catch {
       // Error toast is handled by the mutation hook's onError
     }
@@ -165,7 +89,7 @@ const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
               <Input
                 id="company-url"
                 placeholder="https://www.example.com"
-                value={newCompanyUrl}
+                value={companyUrl}
                 onChange={handleUrlChange}
                 disabled={createCompanyMutation.isPending}
                 type="url"

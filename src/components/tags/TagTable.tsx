@@ -1,9 +1,3 @@
-/**
- * Tag Management Table Component
- * @author @serabi
- * @created 2025-01-09
- */
-
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   Table,
@@ -37,9 +31,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-/**
- * Props interface for the TagTable component
- */
 interface TagTableProps {
   tags: Tag[];
   coloringTags?: Tag[];
@@ -59,9 +50,6 @@ const getDeleteDescription = ({ tag, vocabulary }: TagTableEntry) =>
     ? `This permanently deletes the coloring tag "${tag.name}". A tag that is still used by a coloring book cannot be deleted; remove it from those books first.`
     : `This permanently deletes the tag "${tag.name}". A tag that is still used by a diamond project cannot be deleted; remove it from those projects first.`;
 
-/**
- * Skeleton component for the usage column while loading
- */
 const ProjectCountSkeleton = () => (
   <div className="flex items-center gap-x-2">
     <Skeleton className="size-4 rounded" />
@@ -69,9 +57,6 @@ const ProjectCountSkeleton = () => (
   </div>
 );
 
-/**
- * Skeleton row for the entire table while loading
- */
 const TagTableRowSkeleton = () => (
   <TableRow>
     <TableCell>
@@ -122,12 +107,6 @@ const UsageErrorAlert = ({ message, retryLabel, onRetry }: UsageErrorAlertProps)
   </div>
 );
 
-/**
- * TagTable Component
- *
- * Renders a data table displaying user tags with management functionality.
- * Features include project count display, editing capabilities, and secure deletion.
- */
 const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTableProps) => {
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
   const [tagToDelete, setTagToDelete] = useState<TagTableEntry | null>(null);
@@ -135,7 +114,6 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
   const deleteTagMutation = useDeleteTag();
   const deleteColoringTagMutation = useDeleteColoringTag();
 
-  // Use the optimized tag stats hook with memoized tagIds
   const tagIds = useMemo(() => tags.map(tag => tag.id), [tags]);
   const coloringTagIds = useMemo(() => coloringTags.map(tag => tag.id), [coloringTags]);
   const rows = useMemo<TagTableEntry[]>(
@@ -203,23 +181,28 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
     );
   }, [closeDeleteDialog, deleteColoringTagMutation, deleteTagMutation, tagToDelete]);
 
-  // Show skeleton loading for table structure while loading tags
+  const tableHeader = (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Tag name</TableHead>
+        <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
+        <TableHead className="hidden sm:table-cell">Color</TableHead>
+        <TableHead className="hidden sm:table-cell">Usage</TableHead>
+        <TableHead className="hidden sm:table-cell">Created date</TableHead>
+        <TableHead className="w-16 sm:w-24">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+  const isDeleting =
+    tagToDelete?.vocabulary === 'coloring'
+      ? deleteColoringTagMutation.isPending
+      : deleteTagMutation.isPending;
   if (loading) {
     return (
       <>
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Tag name</TableHead>
-              <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
-              <TableHead className="hidden sm:table-cell">Color</TableHead>
-              <TableHead className="hidden sm:table-cell">Usage</TableHead>
-              <TableHead className="hidden sm:table-cell">Created date</TableHead>
-              <TableHead className="w-16 sm:w-24">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
+          {tableHeader}
           <TableBody>
-            {/* Show 5 skeleton rows while loading */}
             {Array.from({ length: 5 }).map((_, index) => (
               <TagTableRowSkeleton key={`skeleton-${index}`} />
             ))}
@@ -254,16 +237,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
         />
       ) : null}
       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Tag name</TableHead>
-            <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
-            <TableHead className="hidden sm:table-cell">Color</TableHead>
-            <TableHead className="hidden sm:table-cell">Usage</TableHead>
-            <TableHead className="hidden sm:table-cell">Created date</TableHead>
-            <TableHead className="w-16 sm:w-24">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
+        {tableHeader}
         <TableBody>
           {rows.map(({ tag, vocabulary }) => {
             const diamondProjectCount = projectCounts[tag.id] ?? 0;
@@ -371,27 +345,9 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel
-                onClick={() => {
-                  setTagToDelete(null);
-                  setShowDeleteConfirmDialog(false);
-                }}
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmDeleteTag}
-                disabled={
-                  tagToDelete.vocabulary === 'coloring'
-                    ? deleteColoringTagMutation.isPending
-                    : deleteTagMutation.isPending
-                }
-              >
-                {(tagToDelete.vocabulary === 'coloring'
-                  ? deleteColoringTagMutation.isPending
-                  : deleteTagMutation.isPending) && (
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                )}
+              <AlertDialogCancel onClick={closeDeleteDialog}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDeleteTag} disabled={isDeleting}>
+                {isDeleting && <Loader2 className="mr-2 size-4 animate-spin" />}
                 Delete
               </AlertDialogAction>
             </AlertDialogFooter>

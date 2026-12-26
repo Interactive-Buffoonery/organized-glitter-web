@@ -18,6 +18,16 @@ const tagServiceMock = vi.hoisted(() => ({
 }));
 
 vi.mock('@/services/pocketbase/tags.service', () => ({ TagService: tagServiceMock }));
+async function openCreate(query: string) {
+  const onTagsChange = vi.fn();
+  const user = userEvent.setup();
+  renderWithProviders(<InlineTagManager onTagsChange={onTagsChange} />);
+
+  await user.click(screen.getByRole('button', { name: /Add tag/ }));
+  await user.type(screen.getByPlaceholderText('Search or create tags...'), query);
+  const create = await screen.findByText(`Create "${query}"`);
+  return { user, onTagsChange, create };
+}
 
 describe('InlineTagManager', () => {
   it('reuses an existing tag that differs only by case instead of creating one', async () => {
@@ -28,13 +38,7 @@ describe('InlineTagManager', () => {
       status: 'success',
       data: serverTags,
     }));
-    const onTagsChange = vi.fn();
-    const user = userEvent.setup();
-    renderWithProviders(<InlineTagManager onTagsChange={onTagsChange} />);
-
-    await user.click(screen.getByRole('button', { name: /Add tag/ }));
-    await user.type(screen.getByPlaceholderText('Search or create tags...'), 'CATS');
-    const create = await screen.findByText(/Create "CATS"/);
+    const { user, onTagsChange, create } = await openCreate('CATS');
     serverTags = [cats];
     await user.click(create);
 
@@ -53,13 +57,7 @@ describe('InlineTagManager', () => {
         : serverTags,
     }));
     tagServiceMock.createTag.mockClear();
-    const onTagsChange = vi.fn();
-    const user = userEvent.setup();
-    renderWithProviders(<InlineTagManager onTagsChange={onTagsChange} />);
-
-    await user.click(screen.getByRole('button', { name: /Add tag/ }));
-    await user.type(screen.getByPlaceholderText('Search or create tags...'), 'étoiles');
-    const create = await screen.findByText(/Create "étoiles"/);
+    const { user, onTagsChange, create } = await openCreate('étoiles');
     serverTags = [etoiles];
     await user.click(create);
 
@@ -82,13 +80,8 @@ describe('InlineTagManager', () => {
         error: new Error('A tag named "cats" already exists.'),
       };
     });
-    const onTagsChange = vi.fn();
-    const user = userEvent.setup();
-    renderWithProviders(<InlineTagManager onTagsChange={onTagsChange} />);
-
-    await user.click(screen.getByRole('button', { name: /Add tag/ }));
-    await user.type(screen.getByPlaceholderText('Search or create tags...'), 'CATS');
-    await user.click(await screen.findByText(/Create "CATS"/));
+    const { user, onTagsChange, create } = await openCreate('CATS');
+    await user.click(create);
 
     await waitFor(() => expect(onTagsChange).toHaveBeenLastCalledWith([cats]));
   });

@@ -35,7 +35,6 @@ const isIOSSafari = (): boolean => {
 
 interface UploadState {
   previewUrl?: string;
-  uploadedFile?: File;
   croppedImageUrl?: string;
 }
 
@@ -58,7 +57,6 @@ export function AvatarManager({
   onAvatarUpdate,
   onClose,
   isOpen,
-  userEmail: _userEmail,
 }: AvatarManagerProps): React.JSX.Element {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isProcessingRef = useRef<boolean>(false);
@@ -323,7 +321,6 @@ export function AvatarManager({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Preview Section */}
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-1 items-center gap-4">
             <Label htmlFor="avatar-preview" className="sr-only text-center">
@@ -356,7 +353,6 @@ export function AvatarManager({
           </div>
         </div>
 
-        {/* Upload Section */}
         <div className="space-y-4 rounded-md border p-4 text-center">
           <div>
             <PhotoSourceMenu inputRef={fileInputRef} disabled={isProcessing || showCropModal}>
@@ -407,7 +403,6 @@ export function AvatarManager({
           )}
         </div>
 
-        {/* Error Display */}
         {processingError && (
           <div className="border-destructive/50 bg-destructive/10 text-destructive-text mt-4 flex items-center rounded-md border p-3 text-sm">
             <AlertCircle className="mr-2 size-5 flex-shrink-0" />
@@ -418,7 +413,6 @@ export function AvatarManager({
           </div>
         )}
 
-        {/* Success Display */}
         {finalCompressedFile && !processingError && (
           <Alert variant="success" className="mt-4">
             <CheckCircle className="size-5" />

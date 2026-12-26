@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { cn } from '@/lib/utils';
 import { ProjectType } from '@/types/project';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
@@ -9,32 +9,19 @@ import ProjectThumbnail from './ProjectThumbnail';
 
 interface ProjectGridCardProps {
   project: ProjectType;
-  onClick?: () => void;
-  onNavigate?: (projectId: string) => void;
+  onNavigate: (projectId: string) => void;
   compactColumns?: number;
   sortField?: DashboardValidSortField;
-  skipImageLoading?: boolean;
   isRecentlyEdited?: boolean;
 }
 
 const ProjectGridCardComponent = ({
   project,
-  onClick,
   onNavigate,
   compactColumns,
   sortField,
-  skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectGridCardProps) => {
-  const handleClick = useCallback(() => {
-    if (onNavigate) {
-      onNavigate(project.id);
-      return;
-    }
-
-    onClick?.();
-  }, [onClick, onNavigate, project.id]);
-
   const cardDate = formatKitCardDate(project);
   const sortDate = getSortDate(project, sortField);
 
@@ -42,7 +29,7 @@ const ProjectGridCardComponent = ({
     <button
       id={`library-item-kit-card-${project.id}`}
       type="button"
-      onClick={handleClick}
+      onClick={() => onNavigate(project.id)}
       className={cn(
         'text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
         isRecentlyEdited
@@ -52,11 +39,7 @@ const ProjectGridCardComponent = ({
     >
       <span className="sr-only">Open project </span>
       <div className="bg-muted relative aspect-[4/3] min-h-0 w-full">
-        <ProjectThumbnail
-          imageUrl={project.imageUrl}
-          title={project.title}
-          skipImageLoading={skipImageLoading}
-        />
+        <ProjectThumbnail imageUrl={project.imageUrl} title={project.title} />
       </div>
 
       <div

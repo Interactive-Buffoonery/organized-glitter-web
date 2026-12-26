@@ -13,21 +13,11 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { SectionHeading } from '@/components/shared/Section';
 
 interface DashboardFiltersProps {
-  /**
-   * Skip the outer card styling and the "Filters" heading. Used when the
-   * component is embedded inside a sheet or drawer that already provides
-   * its own frame and title.
-   */
-  hideHeader?: boolean;
-  /**
-   * Skip the in-panel "Reset all filters" button. Used when the surrounding
-   * container provides its own reset control (e.g. the mobile drawer footer).
-   */
-  hideResetButton?: boolean;
+  embedded?: boolean;
 }
 
 const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
-  ({ hideHeader = false, hideResetButton = false }) => {
+  ({ embedded = false }) => {
     const isMobile = useIsMobile();
     const { filters, companies, artists, tags: allTags, setFilters } = useFilters();
     const {
@@ -77,7 +67,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
 
     const content = (
       <>
-        {!hideHeader && (
+        {!embedded && (
           <div className="mb-4 flex items-center justify-between">
             <SectionHeading className="m-0">Filters</SectionHeading>
             {filterPanelSummary.count > 0 && (
@@ -178,7 +168,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
             </div>
           </div>
 
-          {!hideResetButton && filterPanelSummary.count > 0 && (
+          {!embedded && filterPanelSummary.count > 0 && (
             <Button
               type="button"
               variant="outline"
@@ -193,7 +183,7 @@ const DashboardFiltersComponent: React.FC<DashboardFiltersProps> = React.memo(
       </>
     );
 
-    if (hideHeader) {
+    if (embedded) {
       return <div data-testid="dashboard-filters">{content}</div>;
     }
 

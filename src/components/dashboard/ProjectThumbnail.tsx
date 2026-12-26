@@ -8,19 +8,10 @@ import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 interface ProjectThumbnailProps {
   imageUrl?: string;
   title: string;
-  skipImageLoading?: boolean;
 }
 
-const ProjectThumbnail = ({ imageUrl, title, skipImageLoading = false }: ProjectThumbnailProps) => {
+const ProjectThumbnail = ({ imageUrl, title }: ProjectThumbnailProps) => {
   if (!imageUrl) return <LibraryArtworkPlaceholder kind="kit" />;
-
-  if (skipImageLoading) {
-    return (
-      <div className="bg-muted flex size-full items-center justify-center">
-        <ImageIcon className="text-muted-foreground size-12" />
-      </div>
-    );
-  }
 
   return <ProjectThumbnailImage key={imageUrl} imageUrl={imageUrl} title={title} />;
 };
@@ -54,7 +45,6 @@ const ProjectThumbnailImage = ({
       onLoad={() => setIsImageLoaded(true)}
       onError={() => {
         logger.error('Image render error:', { imageUrl });
-        setIsImageLoaded(true);
         setHasImageError(true);
       }}
     />

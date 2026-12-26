@@ -95,37 +95,20 @@ describe('TagTable dashboard link', () => {
     deleteColoringTagMutateMock.mockClear();
     refetchTagStatsMock.mockClear();
     refetchColoringTagStatsMock.mockClear();
-    Object.assign(tagStatsState, {
-      data: { 'tag-id-xyz': 3 },
-      isLoading: false,
-      error: null,
-    });
-    Object.assign(coloringTagStatsState, {
-      data: { 'coloring-tag-id-abc': 2 },
-      isLoading: false,
-      error: null,
-    });
-  });
-
-  it('links "N projects" to /dashboard with the tag ID, not the tag name', () => {
     render(
       <MemoryRouter>
         <TagTable tags={[mockTag]} coloringTags={[mockColoringTag]} loading={false} />
       </MemoryRouter>
     );
+  });
 
+  it('links "N projects" to /dashboard with the tag ID, not the tag name', () => {
     for (const link of screen.getAllByRole('link', { name: /projects?$/i })) {
       expect(link).toHaveAttribute('href', '/dashboard?tag=tag-id-xyz');
     }
   });
 
   it('allows deleting coloring tags that are assigned to books after warning', () => {
-    render(
-      <MemoryRouter>
-        <TagTable tags={[mockTag]} coloringTags={[mockColoringTag]} loading={false} />
-      </MemoryRouter>
-    );
-
     fireEvent.click(screen.getByRole('button', { name: 'Delete cozy' }));
 
     expect(screen.getByText(/remove it from those books first/i)).toBeInTheDocument();
@@ -140,12 +123,6 @@ describe('TagTable dashboard link', () => {
   });
 
   it('offers editing for coloring tags with the coloring vocabulary', () => {
-    render(
-      <MemoryRouter>
-        <TagTable tags={[mockTag]} coloringTags={[mockColoringTag]} loading={false} />
-      </MemoryRouter>
-    );
-
     expect(screen.getByRole('button', { name: 'Edit landscape' })).toHaveAttribute(
       'data-vocabulary',
       'diamond'

@@ -6,23 +6,14 @@ export type ImportStep = 1 | 2 | 3;
 
 interface ImportStepRailProps {
   currentStep: ImportStep;
-  labels?: [string, string, string];
-  className?: string;
 }
 
-const DEFAULT_LABELS: [string, string, string] = ['Select', 'Review', 'Import'];
+const LABELS = ['Select', 'Review', 'Import'];
 
-export function ImportStepRail({
-  currentStep,
-  labels = DEFAULT_LABELS,
-  className,
-}: ImportStepRailProps) {
+export function ImportStepRail({ currentStep }: ImportStepRailProps) {
   return (
-    <ol
-      aria-label="Import progress"
-      className={cn('flex items-center gap-2 text-xs sm:gap-3', className)}
-    >
-      {labels.map((label, index) => {
+    <ol aria-label="Import progress" className="flex items-center gap-2 pt-1 text-xs sm:gap-3">
+      {LABELS.map((label, index) => {
         const stepNumber = (index + 1) as ImportStep;
         const isComplete = stepNumber < currentStep;
         const isCurrent = stepNumber === currentStep;
@@ -61,7 +52,7 @@ export function ImportStepRail({
                 {label}
               </span>
             </li>
-            {index < labels.length - 1 && (
+            {index < LABELS.length - 1 && (
               <span
                 aria-hidden
                 className={cn(

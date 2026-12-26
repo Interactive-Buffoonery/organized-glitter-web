@@ -1,19 +1,8 @@
 import * as React from 'react';
-import { cn } from '@/lib/utils';
 
-type FormatChipProps = React.HTMLAttributes<HTMLSpanElement>;
-
-export function FormatChip({ className, children, ...props }: FormatChipProps) {
+export function FormatChip({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      className={cn(
-        'border-border/60 bg-muted/60 text-foreground',
-        'inline-flex items-center rounded-sm border px-1.5 py-0.5',
-        'font-mono text-[10px] leading-none tracking-tight',
-        className
-      )}
-      {...props}
-    >
+    <span className="border-border/60 bg-muted/60 text-foreground inline-flex items-center rounded-sm border px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-tight">
       {children}
     </span>
   );

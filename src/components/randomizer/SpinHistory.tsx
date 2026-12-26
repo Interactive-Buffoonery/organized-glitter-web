@@ -1,21 +1,9 @@
-/**
- * @fileoverview Spin History Display Component
- *
- * Displays a chronological list of randomizer wheel spin results with pagination,
- * navigation to selected projects, and history management features. Includes
- * responsive design and comprehensive error handling.
- *
- * @author serabi
- * @version 1.0.0
- * @since 2025-06-28
- */
-
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { ExternalLink, History, Trash2, ChevronDown } from 'lucide-react';
+import { ExternalLink, History, ChevronDown } from 'lucide-react';
 import { useSpinHistory } from '@/hooks/queries/useSpinHistory';
 import { useSpinHistoryCount } from '@/hooks/queries/useSpinHistoryCount';
 import { RANDOMIZER_MODE_LABELS, RANDOMIZER_TARGET_TYPE_LABELS } from '@/types/randomizer';
@@ -27,11 +15,6 @@ import type {
 } from '@/types/randomizer';
 
 const logger = createLogger('SpinHistory');
-
-function getSpinMetadataTarget(metadata: RandomizerSpinMetadata | null | undefined) {
-  if (!metadata?.target) return null;
-  return metadata.target;
-}
 
 const HISTORY_MODE_FILTERS: Array<{ value: 'all' | RandomizerMode; label: string }> = [
   { value: 'all', label: 'All' },
@@ -58,75 +41,24 @@ function getSpinMode(metadata: RandomizerSpinMetadata | null | undefined): Rando
   return modeFromTargetType(metadata?.target?.targetType);
 }
 
-/**
- * Props interface for the SpinHistory component
- * @interface SpinHistoryProps
- */
 interface SpinHistoryProps {
-  /** User ID to fetch spin history for */
   userId: string | undefined;
-  /** Whether diamond painting history is visible for this user */
   canUseDiamond: boolean;
-  /** Whether coloring history is visible for this user */
   canUseColoring: boolean;
-  /** Optional callback function to clear all history */
-  onClearHistory?: () => void;
-  /** Render the history list inline instead of inside a scroll area */
   disableScrollArea?: boolean;
-  /** Hide the internal heading when the parent surface already labels the region */
-  hideHeader?: boolean;
 }
 
-/**
- * Displays chronological spin history with pagination and management features
- *
- * Shows a scrollable list of past randomizer wheel spins with relative timestamps,
- * project navigation links, and optional history clearing. Uses dynamic pagination
- * to show 8 recent spins by default with option to load up to 50 total spins.
- *
- * @param {SpinHistoryProps} props - Component props
- * @param {string|undefined} props.userId - User ID to fetch history for
- * @param {function} [props.onClearHistory] - Optional callback to clear all history
- *
- * @returns {JSX.Element} The rendered spin history component
- *
- * @example
- * ```tsx
- * <SpinHistory userId={user?.id} />
- * ```
- *
- * @features
- * - Chronological display with newest spins first
- * - Relative timestamps (e.g., "2h ago", "3d ago")
- * - Project navigation links with external link icons
- * - Pagination: 8 recent → expand to 50 total
- * - Loading skeletons during data fetch
- * - Empty state with helpful messaging
- * - History clearing with confirmation
- * - Responsive scrollable design
- * - Latest spin badge highlighting
- *
- * @performance
- * - Single React Query hook with dynamic limit
- * - Efficient re-rendering with optimized state management
- * - Minimal network requests through pagination strategy
- */
 export const SpinHistory: React.FC<SpinHistoryProps> = ({
   userId,
   canUseDiamond,
   canUseColoring,
-  onClearHistory,
   disableScrollArea = false,
-  hideHeader = false,
 }) => {
-  /** Whether to show all history (50 items) or just recent (8 items) */
   const [showAll, setShowAll] = useState(false);
   const [modeFilter, setModeFilter] = useState<'all' | RandomizerMode>('all');
 
-  /** Dynamic limit based on pagination state - 8 recent or 50 total */
   const dynamicLimit = showAll ? 50 : 8;
 
-  /** Spin history data with loading state from React Query */
   const { data: history = [], isLoading } = useSpinHistory({
     userId,
     limit: dynamicLimit,
@@ -154,39 +86,10 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
       ? visibleHistory
       : visibleHistory.filter(spin => getSpinMode(spin.metadata) === activeModeFilter);
 
-  // Debug logging - summary information only (no sensitive data)
-  React.useEffect(() => {
-    if (history.length > 0) {
-      logger.debug('Spin history data summary', {
-        showAll,
-        dynamicLimit,
-        historyLength: history.length,
-        hasRecords: history.length > 0,
-      });
-    }
-  }, [history, showAll, dynamicLimit]);
-
-  /**
-   * Handles the "Show More" button click to expand history to 50 items
-   * Updates the showAll state which triggers a new query with higher limit
-   */
-  const handleShowMore = () => {
-    logger.debug('Show more history clicked');
-    setShowAll(true);
-    // Data should already be prefetched, so this will be instant
-  };
-
-  /**
-   * Formats a date string into a human-readable relative time
-   *
-   * @param {string} dateString - ISO date string to format
-   * @returns {string} Formatted relative time (e.g., "2h ago", "3d ago")
-   */
   const formatDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
 
-      // Check if the date is invalid
       if (isNaN(date.getTime())) {
         logger.error('Invalid date string', { dateString });
         return 'Unknown';
@@ -220,11 +123,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
   if (isLoading) {
     return (
       <div className="space-y-4">
-        {!hideHeader && (
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Spin history</h3>
-          </div>
-        )}
         <div className="space-y-2">
           {Array.from({ length: 3 }).map((_, i) => (
             <div
@@ -245,7 +143,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
     <div className="border-border/60 divide-border/60 divide-y border-y pr-4">
       {filteredHistory.map((spin, index) => {
         const metadata = spin.metadata;
-        const metadataTarget = getSpinMetadataTarget(metadata);
+        const metadataTarget = metadata?.target ?? null;
         const spinMode = getSpinMode(metadata);
         const targetTitle = metadataTarget?.title || spin.project_title;
         const targetSubtitle =
@@ -292,16 +190,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
               {targetHref && (
                 <div className="flex-shrink-0">
                   <Button type="button" variant="ghost" size="sm" asChild className="h-auto p-1">
-                    <Link
-                      to={targetHref}
-                      onClick={() => {
-                        logger.debug('Target link clicked from history', {
-                          targetHref,
-                          targetTitle,
-                        });
-                      }}
-                      aria-label={`Go to ${targetTitle}`}
-                    >
+                    <Link to={targetHref} aria-label={`Go to ${targetTitle}`}>
                       <ExternalLink className="size-4" />
                     </Link>
                   </Button>
@@ -316,28 +205,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      {(!hideHeader || (history.length > 0 && onClearHistory)) && (
-        <div className="flex items-center justify-between">
-          {!hideHeader && <h3 className="text-lg font-semibold">Spin history</h3>}
-          {history.length > 0 && onClearHistory && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                logger.debug('Clear history button clicked');
-                onClearHistory();
-              }}
-              className="text-destructive-text hover:text-destructive-text"
-              aria-label="Clear spin history"
-            >
-              <Trash2 className="mr-1 size-4" />
-              Clear
-            </Button>
-          )}
-        </div>
-      )}
-
       {visibleHistory.length > 0 && visibleModeFilters.length > 1 && (
         <div role="group" className="flex flex-wrap gap-2" aria-label="Filter spin history by mode">
           {visibleModeFilters.map(filter => (
@@ -356,7 +223,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         </div>
       )}
 
-      {/* History list */}
       {visibleHistory.length === 0 ? (
         <div className="text-muted-foreground py-8 text-center">
           <History className="mx-auto mb-3 size-12 opacity-50" />
@@ -375,19 +241,17 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         <ScrollArea className="min-h-0 flex-1">{historyList}</ScrollArea>
       )}
 
-      {/* Show More Button */}
       {hasMoreHistory && (
         <div className="border-t pt-3 text-center">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={handleShowMore}
-            disabled={isLoading}
+            onClick={() => setShowAll(true)}
             className="text-sm"
           >
             <ChevronDown className="mr-1 size-4" />
-            {isLoading ? 'Loading…' : 'Show more history'}
+            Show more history
           </Button>
         </div>
       )}

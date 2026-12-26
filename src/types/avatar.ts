@@ -13,7 +13,6 @@ export interface AvatarManagerProps {
   onAvatarUpdate: (config: AvatarConfig) => Promise<void>;
   onClose: () => void;
   isOpen: boolean;
-  userEmail?: string;
 }
 
 export interface CropModalProps {
@@ -30,7 +29,6 @@ export interface AvatarDisplayProps {
   fallbackInitials?: string;
 }
 
-// Color palette for colored circle avatars
 export const AVATAR_COLORS = [
   '#ff6b6b', // Red
   '#4ecdc4', // Teal

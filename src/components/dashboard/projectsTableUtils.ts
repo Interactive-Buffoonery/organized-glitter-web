@@ -54,8 +54,6 @@ export const getLifecycleDate = (
   switch (project.status) {
     case 'wishlist':
       return firstAvailable([added]);
-    case 'purchased':
-      return firstAvailable([purchased, added]);
     case 'stash':
     case 'kitted':
       return firstAvailable([received, purchased, added]);
@@ -63,11 +61,10 @@ export const getLifecycleDate = (
     case 'onhold':
       return firstAvailable([started, received, purchased, added]);
     case 'completed':
-      return firstAvailable([finished, started, received, purchased, added]);
-    case 'destashed':
-      return firstAvailable([purchased, added]);
     case 'archived':
       return firstAvailable([finished, started, received, purchased, added]);
+    case 'purchased':
+    case 'destashed':
     default:
       return firstAvailable([purchased, added]);
   }

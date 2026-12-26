@@ -4,7 +4,6 @@ import { Check, Image as ImageIcon } from 'lucide-react';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import type { RandomizerTarget } from '@/types/randomizer';
 
@@ -16,7 +15,6 @@ interface RandomizerTargetSelectorProps {
   onSelectAll: () => void;
   onSelectNone: () => void;
   isLoading?: boolean;
-  disableScrollArea?: boolean;
   compact?: boolean;
 }
 
@@ -28,7 +26,6 @@ export function RandomizerTargetSelector({
   onSelectAll,
   onSelectNone,
   isLoading = false,
-  disableScrollArea = false,
   compact = false,
 }: RandomizerTargetSelectorProps) {
   const searchId = useId();
@@ -238,8 +235,7 @@ export function RandomizerTargetSelector({
           No items match your search.
         </p>
       )}
-      {visibleTargets.length > 0 &&
-        (disableScrollArea ? list : <ScrollArea className="min-h-0 flex-1">{list}</ScrollArea>)}
+      {visibleTargets.length > 0 && list}
     </div>
   );
 }

@@ -1,15 +1,4 @@
 import { countUnit } from '@/utils/countUnit';
-/**
- * @fileoverview Interactive Randomizer Wheel Component
- *
- * An accessible spinning wheel component that randomly selects from a list of items.
- * Features smooth animations, comprehensive accessibility support, responsive design, and
- * integration with the Organized Glitter brand color palette.
- *
- * @author @serabi
- * @version 1.0.0
- * @since 2025-06-28
- */
 
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { createLogger } from '@/utils/logger';
@@ -29,57 +18,21 @@ import {
   WheelGraphic,
   WheelScreenReaderContent,
 } from '@/components/randomizer/RandomizerWheelDisplay';
-import { getRandomizerWheelLabelMode } from '@/components/randomizer/randomizerWheelGeometry';
-import {
-  getResponsiveWheelSize,
-  getResponsiveWheelTextProps,
-  type WheelLabelMode,
-} from '@/components/randomizer/randomizerWheelSizing';
+import { getResponsiveWheelSize } from '@/components/randomizer/randomizerWheelSizing';
 
 const logger = createLogger('RandomizerWheel');
 
-/**
- * Props interface for the RandomizerWheel component
- * @interface RandomizerWheelProps
- */
 interface RandomizerWheelProps {
-  /** Array of targets to display on the wheel */
   targets: RandomizerTarget[];
-  /** Callback function called when a spin completes with the selected target */
   onSpinComplete: (selectedTarget: RandomizerTarget) => void;
   beforeSpin?: () => Promise<boolean>;
   compact?: boolean;
-  /** Whether the wheel should be disabled (optional) */
   disabled?: boolean;
-  /** Label for the primary wheel action */
   spinLabel?: string;
-  labelMode?: WheelLabelMode;
   sessionKey?: string;
 }
 
 /**
- * Interactive randomizer wheel component with accessibility and animations
- *
- * Creates a spinning wheel that displays targets as colored segments and randomly
- * selects one when spun. Includes comprehensive accessibility features, responsive
- * design, reduced motion support, and smooth animations.
- *
- * @param {RandomizerWheelProps} props - Component props
- * @param {RandomizerTarget[]} props.targets - Targets to display on the wheel
- * @param {function} props.onSpinComplete - Callback for when spin completes
- * @param {boolean} [props.disabled=false] - Whether the wheel is disabled
- *
- * @returns {JSX.Element} The rendered randomizer wheel component
- *
- * @accessibility
- * - WCAG 2.1 AA compliant
- * - Keyboard navigation (Enter/Space to spin, Escape to exit, H/F1 for help, R to read state)
- * - Screen reader announcements for spin state and results
- * - Alternative content listing all targets
- * - Proper ARIA labels and descriptions
- * - Focus management and visual focus indicators
- * - Color accessibility with patterns for colorblind users
- *
  * @mathematics
  * The wheel selection uses precise angle calculations:
  * - Each segment spans 360 degrees / targetCount
@@ -101,7 +54,6 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   compact = false,
   disabled = false,
   spinLabel = 'Spin',
-  labelMode: preferredLabelMode,
 }) => {
   const itemCount = targets.length;
 
@@ -109,21 +61,15 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     spinLabel === 'Spin'
       ? `Spin the wheel to randomly select from ${itemCount} ${countUnit(itemCount, 'item')}`
       : `${spinLabel} from ${itemCount} ${countUnit(itemCount, 'item')}`;
-  /** Whether the wheel is currently spinning */
   const [isSpinning, setIsSpinning] = useState(false);
-  /** Current rotation angle in degrees */
   const [rotation, setRotation] = useState(0);
-  /** Reference to the wheel DOM element for focus management */
   const wheelRef = useRef<HTMLDivElement>(null);
   /** Active spin completion listener cleanup so it can be cleared on unmount */
   const spinCompletionCleanupRef = useRef<(() => void) | null>(null);
   const spinCheckRef = useRef<object | null>(null);
 
-  // Single source of truth for device/viewport info. Replaces useIsMobile() +
-  // useIsTouchDevice() + manual windowSize state, collapsing 3 resize listeners to 1.
-  const { width, height, isMobile, isTouchDevice } = useMobileDevice();
+  const { width, isMobile, isTouchDevice } = useMobileDevice();
 
-  // Accessibility and focus support
   const {
     announce,
     announceSpinStart,
@@ -159,20 +105,15 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
       }
     }
 
-    logger.debug('Starting wheel spin', { targetCount: itemCount });
     setIsSpinning(true);
-    // Announce spin start with accessibility support
     announceSpinStart(itemCount);
 
-    // Check for reduced motion preference
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Calculate random rotation (multiple full rotations + random angle)
     const baseRotation = prefersReducedMotion ? 0 : 1800; // No spin if reduced motion
     const randomRotation = Math.random() * 360;
     const totalRotation = rotation + baseRotation + randomRotation;
 
-    // Calculate which target was selected
     const segAngle = 360 / itemCount;
     // The wheel rotates clockwise, and the arrow points down (at 270 degrees from 0)
     // We need to find which segment the arrow (fixed at top) points to after rotation
@@ -182,16 +123,6 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     const arrowPointsAt = (270 - finalRotation + 360) % 360;
     const selectedIndex = Math.floor(arrowPointsAt / segAngle);
     const selectedTarget = targets[selectedIndex];
-
-    logger.debug('Wheel spin calculation', {
-      totalRotation,
-      finalRotation,
-      arrowPointsAt,
-      segAngle,
-      selectedIndex,
-      selectedTargetId: selectedTarget?.id,
-      selectedTargetTitle: selectedTarget?.title,
-    });
 
     const completeSpin = () => {
       setIsSpinning(false);
@@ -244,7 +175,6 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     };
   }, []);
 
-  // Keyboard navigation handler
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
       if (isSpinning) return;
@@ -316,22 +246,8 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   );
 
   const segmentAngle = 360 / itemCount;
-  const wheelSize = useMemo(
-    () => Math.min(320, getResponsiveWheelSize(width, height)),
-    [width, height]
-  );
-  const textProps = useMemo(
-    () =>
-      preferredLabelMode === 'number'
-        ? { fontSize: 22, strokeWidth: 3, maxChars: 3 }
-        : getResponsiveWheelTextProps({ projectCount: itemCount, width, height, isMobile }),
-    [width, height, itemCount, isMobile, preferredLabelMode]
-  );
-
-  const labelMode = useMemo(
-    () => preferredLabelMode ?? getRandomizerWheelLabelMode(itemCount, isMobile),
-    [itemCount, isMobile, preferredLabelMode]
-  );
+  const wheelSize = getResponsiveWheelSize(width);
+  const textProps = { fontSize: 22, strokeWidth: 3 };
 
   const targetList = useMemo(() => targets.map(p => p.title).join(', '), [targets]);
 
@@ -346,7 +262,6 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     isTouchDevice,
     isSpinning,
     isDisabled: disabled,
-    usesNumberLabels: labelMode === 'number',
   };
 
   return (
@@ -391,7 +306,6 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
             wheelSize={wheelSize}
             rotation={rotation}
             segmentAngle={segmentAngle}
-            labelMode={labelMode}
             textProps={textProps}
           />
         </div>
@@ -408,7 +322,6 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
 
       <WheelActionRow
         targets={targets}
-        labelMode={labelMode}
         spinLabel={spinLabel}
         actionAriaLabel={actionAriaLabel}
         state={wheelState}

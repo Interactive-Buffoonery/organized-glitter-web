@@ -1,5 +1,5 @@
 import { notify } from '@/lib/notifications';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatLocalDate, parseTimestamp } from '@/utils/date/timezoneUtils';
 import { ArrowRight, Settings } from 'lucide-react';
@@ -29,7 +29,6 @@ import { createAvatarConfig, getUserInitials } from '@/utils/image/avatarUtils';
 import type { AvatarConfig } from '@/types/avatar';
 
 interface AccountSettingsProps {
-  loading: boolean;
   email?: string;
   name: string;
   setName: React.Dispatch<React.SetStateAction<string>>;
@@ -41,12 +40,6 @@ interface AccountSettingsProps {
 }
 
 /**
- * Field row used inside the Identity / Security sections.
- *
- * Layout: caps label on top, plain-text value below, optional inline badge
- * to the right of the label, and a text-style "Change →" affordance pinned
- * to the right on `sm`+ (stacks below the value on phones).
- *
  * The right-hand action is intentionally a quiet text link rather than a
  * button; the only saturated control on this card lives in the Danger
  * Zone, so destructive actions don't visually compete with mundane ones.
@@ -123,7 +116,6 @@ function VerifiedBadge() {
 }
 
 const AccountSettings = ({
-  loading: profileLoading,
   email,
   name,
   setName,
@@ -145,29 +137,12 @@ const AccountSettings = ({
     [avatarUrl, email, name]
   );
 
-  const handleAvatarUpdate = useCallback(
-    async (config: AvatarConfig) => {
-      if (onAvatarUpdate) {
-        await onAvatarUpdate(config);
-      }
-    },
-    [onAvatarUpdate]
-  );
-
   const handleUsernameDialogOpenChange = (open: boolean) => {
     if (open) {
       setNewUsername(name);
     }
     setIsUsernameDialogOpen(open);
   };
-
-  if (profileLoading) {
-    return (
-      <GlassPanel className="p-6 text-center">
-        <p className="text-muted-foreground text-sm">Loading account details…</p>
-      </GlassPanel>
-    );
-  }
 
   const handleUpdateUsername = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,7 +211,6 @@ const AccountSettings = ({
 
   return (
     <GlassPanel className="divide-border/60 divide-y overflow-hidden">
-      {/* Identity header: portrait + name + email + member-since + manage-avatar action. */}
       <header className="flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:items-center sm:gap-6 sm:p-8 sm:text-left">
         <div className="border-background ring-border/60 relative size-20 shrink-0 overflow-hidden rounded-full border-4 ring-1 sm:size-24">
           <AvatarDisplay
@@ -277,7 +251,6 @@ const AccountSettings = ({
             emphasis={!hasUsername}
             changeLabel={usernameChangeLabel}
             onClick={() => {
-              setNewUsername(hasUsername ? trimmedName : '');
               handleUsernameDialogOpenChange(true);
             }}
           />
@@ -327,7 +300,6 @@ const AccountSettings = ({
         </div>
       </SettingsSection>
 
-      {/* Username dialog, opened from the Identity section. */}
       <Dialog open={isUsernameDialogOpen} onOpenChange={handleUsernameDialogOpenChange}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
@@ -365,11 +337,7 @@ const AccountSettings = ({
           onClose={() => setIsAvatarManagerOpen(false)}
           currentAvatar={avatarUrl || undefined}
           currentConfig={currentAvatarConfig}
-          onAvatarUpdate={async config => {
-            await handleAvatarUpdate(config);
-            setIsAvatarManagerOpen(false);
-          }}
-          userEmail={email ?? ''}
+          onAvatarUpdate={onAvatarUpdate}
         />
       )}
     </GlassPanel>

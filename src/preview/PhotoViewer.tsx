@@ -37,8 +37,9 @@ export function PhotoViewer({
   const start = useRef<{ at: ReturnType<typeof point>; pose: typeof initial } | null>(null);
   const tap = useRef({ time: 0, x: 0, y: 0 });
   const zoomed = pose.scale > 1;
-  const transform = `translate3d(${pose.x}px,${pose.y}px,0) scale(${pose.scale})`;
   const count = album.urls.length;
+  const preview = index === album.index ? previewUrl : undefined;
+  const transform = `translate3d(${pose.x}px,${pose.y}px,0) scale(${pose.scale})`;
   function step(direction: number) {
     if (count < 2) return;
     setIndex(i => (i + direction + count) % count);
@@ -107,13 +108,13 @@ export function PhotoViewer({
           start.current = null;
         }}
       >
-        {previewUrl && index === album.index && !loaded && (
-          <PrivateFileImage src={previewUrl} alt="" draggable={false} style={{ transform }} />
+        {preview && !loaded && (
+          <PrivateFileImage src={preview} alt="" draggable={false} style={{ transform }} />
         )}
         {error ? (
           <button
             type="button"
-            className="relative rounded-full bg-black/70 px-4 py-2"
+            className={preview ? 'relative rounded-full bg-black/70 px-4 py-2' : undefined}
             onClick={() => {
               setError(false);
               setRetry(n => n + 1);
@@ -127,7 +128,7 @@ export function PhotoViewer({
             src={album.urls[index]}
             alt={alt}
             draggable={false}
-            decoding="sync"
+            decoding={preview ? 'sync' : undefined}
             onLoad={() => setLoaded(true)}
             onError={() => setError(true)}
             style={{ transform }}

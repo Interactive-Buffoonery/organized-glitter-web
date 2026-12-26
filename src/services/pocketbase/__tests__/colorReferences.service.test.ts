@@ -35,12 +35,50 @@ describe('color reference restore results', () => {
 });
 
 describe('color reference kinds', () => {
-  it.each(['strip', 'swatch'] as const)('reads only the %s reference for a page', async kind => {
-    mocks.getList.mockResolvedValue({ items: [] });
-    await ColorReferencesService.get('page', 'owner', kind);
-    expect(mocks.getList).toHaveBeenCalledWith(1, 1, {
-      filter: `page = 'page' && user = 'owner' && kind = '${kind}'`,
-    });
+  it('loads both kinds for a page in one request without mixing kinds or pages', async () => {
+    mocks.getList.mockImplementation(async (_page, _perPage, { filter }: { filter: string }) => ({
+      items: filter.includes("'page-1'")
+        ? [
+            { id: 'swatch-1', kind: 'swatch' },
+            { id: 'strip-1', kind: 'strip' },
+          ]
+        : [{ id: 'swatch-2', kind: 'swatch' }],
+    }));
+    const found = await Promise.all([
+      ColorReferencesService.get('page-1', 'owner', 'strip'),
+      ColorReferencesService.get('page-1', 'owner', 'swatch'),
+      ColorReferencesService.get('page-2', 'owner', 'strip'),
+      ColorReferencesService.get('page-2', 'owner', 'swatch'),
+    ]);
+    expect(found.map(reference => reference?.id)).toStrictEqual([
+      'strip-1',
+      'swatch-1',
+      undefined,
+      'swatch-2',
+    ]);
+    expect(mocks.getList.mock.calls).toStrictEqual([
+      [1, 2, { filter: "page = 'page-1' && user = 'owner'" }],
+      [1, 2, { filter: "page = 'page-2' && user = 'owner'" }],
+    ]);
+  });
+
+  it('asks again after a change, even while an earlier request is still loading', async () => {
+    let finishEarlier = (_result: { items: unknown[] }) => {};
+    mocks.getList
+      .mockReturnValueOnce(new Promise(resolve => (finishEarlier = resolve)))
+      .mockResolvedValueOnce({ items: [{ id: 'saved', kind: 'strip' }] });
+    const earlier = ColorReferencesService.get('page', 'owner', 'strip');
+    mocks.send.mockResolvedValue({ reference: { id: 'saved' } });
+    await ColorReferencesService.save(
+      'page',
+      'owner',
+      { action: 'notes', notes: 'new', baselineNotes: '' },
+      'strip'
+    );
+    const later = await ColorReferencesService.get('page', 'owner', 'strip');
+    expect(later?.id).toBe('saved');
+    finishEarlier({ items: [] });
+    await expect(earlier).resolves.toBeNull();
   });
 
   it.each(['strip', 'swatch'] as const)('sends the %s kind with every change', async kind => {

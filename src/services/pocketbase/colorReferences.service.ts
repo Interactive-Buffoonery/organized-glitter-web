@@ -51,6 +51,25 @@ async function submitChange(
   return result;
 }
 
+const startingRequests = new Map<string, Promise<ColorReference[]>>();
+
+/** Callers asking in the same tick share one request. It is never reused after that. */
+function getForPage(pageId: string, userId: string) {
+  const key = `${userId}:${pageId}`;
+  let request = startingRequests.get(key);
+  if (!request) {
+    request = pb
+      .collection('coloring_page_color_references')
+      .getList(1, 2, {
+        filter: pb.filter('page = {:page} && user = {:user}', { page: pageId, user: userId }),
+      })
+      .then(records => records.items);
+    startingRequests.set(key, request);
+    queueMicrotask(() => startingRequests.delete(key));
+  }
+  return request;
+}
+
 export const ColorReferencesService = {
   async get(
     pageId: string,
@@ -58,15 +77,9 @@ export const ColorReferencesService = {
     kind: ColorReferenceKind
   ): Promise<ColorReference | null> {
     requireOwner(userId);
-    const records = await pb.collection('coloring_page_color_references').getList(1, 1, {
-      filter: pb.filter('page = {:page} && user = {:user} && kind = {:kind}', {
-        page: pageId,
-        user: userId,
-        kind,
-      }),
-    });
+    const references = await getForPage(pageId, userId);
     requireOwner(userId);
-    return records.items[0] ?? null;
+    return references.find(reference => reference.kind === kind) ?? null;
   },
   async list(userId: string): Promise<ColorReference[]> {
     requireOwner(userId);

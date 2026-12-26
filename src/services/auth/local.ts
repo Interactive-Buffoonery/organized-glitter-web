@@ -67,13 +67,6 @@ export const loginWithPassword = async (data: LoginData): Promise<AuthResult> =>
     };
   }
 
-  const connectivity = await checkNetworkConnectivity();
-  const connectivityWarning = getConnectivityWarning(connectivity);
-
-  if (connectivityWarning) {
-    authLogger.warn('Proceeding with password login despite a connectivity warning');
-  }
-
   if (!isCurrentSessionIdentity(initiatingSession)) {
     authLogger.warn('Skipping password login because the session changed');
     return {
@@ -142,7 +135,7 @@ export const loginWithPassword = async (data: LoginData): Promise<AuthResult> =>
         } else {
           errorMessage = 'Sign in failed. Please check your email and password and try again.';
         }
-      } else if (connectivityWarning) {
+      } else if (getConnectivityWarning(await checkNetworkConnectivity())) {
         errorMessage = 'Connection error. Please check your internet connection and try again.';
       } else {
         errorMessage = 'An unexpected error occurred. Please try again.';

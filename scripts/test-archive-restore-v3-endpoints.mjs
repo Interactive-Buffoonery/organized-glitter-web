@@ -1129,6 +1129,47 @@ try {
   );
   assert.equal(expectStatus(await restore(digestAsset), 200).outcome, 'created');
 
+  // Every byte value, including nulls and invalid UTF-8, across the 64 KB read size.
+  const binaryPhoto = Buffer.alloc(600_000, Buffer.from(Array.from({ length: 256 }, (_, i) => i)));
+  bytes.copy(binaryPhoto);
+  const binaryCover = complete(project('binary-cover'), [
+    {
+      ...asset('binary-cover', 'project-cover', 'image'),
+      digest: createHash('sha256').update(binaryPhoto).digest('hex'),
+      byteLength: binaryPhoto.length,
+    },
+  ]);
+  const flippedPhoto = Buffer.from(binaryPhoto);
+  flippedPhoto[300_000] ^= 1;
+  const timed = async fileBytes => {
+    const start = performance.now();
+    return { result: await restore(binaryCover, { fileBytes }), ms: performance.now() - start };
+  };
+  const flipped = await timed(flippedPhoto);
+  assert.equal(
+    expectStatus(flipped.result, 400).data?.reason?.code,
+    'archive_asset_digest_mismatch'
+  );
+  const intact = await timed(binaryPhoto);
+  const binaryRecordId = expectStatus(intact.result, 200).targetRecordId;
+  // A mismatch is hashed byte by byte, so it sets the pace a native match must beat.
+  assert.ok(
+    intact.ms < flipped.ms / 4,
+    `matching photo took ${intact.ms} ms, mismatch ${flipped.ms} ms`
+  );
+  const binaryRecord = expectStatus(await getRecord('projects', binaryRecordId), 200);
+  const { token: binaryToken } = expectStatus(
+    await json(fetch(`${baseUrl}/api/files/token`, { method: 'POST', headers: authHeaders })),
+    200
+  );
+  const storedCover = await fetch(
+    `${baseUrl}/api/files/projects/${binaryRecord.id}/${binaryRecord.image}?token=${binaryToken}`
+  );
+  assert.ok(
+    binaryPhoto.equals(Buffer.from(await storedCover.arrayBuffer())),
+    'restore stores the photo bytes unchanged'
+  );
+
   const untampered = complete(project('digest-metadata'));
   const tampered = { ...untampered, metadata: { ...untampered.metadata, title: 'Changed title' } };
   assert.equal((await restore(tampered)).response.status, 400);

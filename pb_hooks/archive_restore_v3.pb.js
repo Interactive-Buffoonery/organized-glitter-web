@@ -241,7 +241,7 @@ routerAdd(
     // SHA-256 compression/update/finalization adapted without algorithm changes
     // from fast-sha256 1.3.0 (Dmitry Chestnykh, public domain, no warranty):
     // https://github.com/dchest/fast-sha256-js/tree/v1.3.0
-    // PocketBase's $security.sha256 accepts text, so it cannot hash arbitrary bytes.
+    // Decides every digest the native check below cannot confirm.
     const createBinarySha256 = () => {
       const constants = new Uint32Array([
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
@@ -351,6 +351,18 @@ routerAdd(
         },
       };
     };
+    // toString returns a Go string that keeps the raw bytes when passed straight back
+    // to Go. Only a match is trusted, so a mismatch still gets the byte-by-byte hash.
+    // The whole photo is held in memory, so photos over 10 MB skip it.
+    const nativeDigestMatches = (file, digest) => {
+      if (file.size > 10 * 1024 * 1024) return false;
+      const reader = file.reader.open();
+      try {
+        return $security.sha256(toString(reader, file.size)) === digest;
+      } finally {
+        reader.close();
+      }
+    };
     const uploadedDigest = file => {
       const hasher = createBinarySha256();
       const reader = file.reader.open();
@@ -458,8 +470,10 @@ routerAdd(
       if (files.length !== 1 || files[0].size !== asset.byteLength) {
         throw new BadRequestError('Archive asset is missing or has the wrong size.');
       }
-      const actualDigest = uploadedDigest(files[0]);
-      if (actualDigest !== asset.digest) {
+      if (
+        !nativeDigestMatches(files[0], asset.digest) &&
+        uploadedDigest(files[0]) !== asset.digest
+      ) {
         throw new ApiError(400, 'Archive asset content does not match its digest.', {
           reason: new ValidationError(
             'archive_asset_digest_mismatch',

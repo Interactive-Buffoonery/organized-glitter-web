@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createFileTokenSession,
@@ -6,18 +6,10 @@ import {
 } from '@/features/import-export/archive/fileTokenSession';
 
 describe('createFileTokenSession', () => {
-  const requestToken = vi.fn();
-  let nowMs = 0;
-
-  beforeEach(() => {
-    nowMs = 1_000;
-    requestToken.mockReset();
-    requestToken.mockResolvedValue('next-token');
-  });
-
   it('refreshes once when concurrent callers observe an expired token', async () => {
     let resolveRefresh: (token: string) => void = () => {};
-    requestToken.mockImplementation(
+    let nowMs = 1_000;
+    const requestToken = vi.fn(
       () =>
         new Promise<string>(resolve => {
           resolveRefresh = resolve;

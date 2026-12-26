@@ -2,8 +2,7 @@ import Papa from 'papaparse';
 
 import type { ProjectCreateDTO } from '@/types/project';
 import { getCsvCalendarDay, readCsvText } from '@/utils/csv/csvImport';
-import { safeDateString } from '@/utils/date/dateHelpers';
-import { parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
+import { parseDateOnlyAsLocalDate, toUserDateString } from '@/utils/date/timezoneUtils';
 
 const DAC_PRODUCTS_HEADER = 'Products';
 const DAC_DATE_HEADER = 'Date';
@@ -70,7 +69,7 @@ function parseOrderDate(value: string): string | undefined {
   if (!day || !parseDateOnlyAsLocalDate(day)) return undefined;
 
   // Only convert timestamps to UTC after checking the original calendar day.
-  return value.includes(':') ? safeDateString(value) || undefined : day;
+  return value.includes(':') ? toUserDateString(value) || undefined : day;
 }
 
 export function parseDacCsvContent(csvContent: string): DacCsvPreview {

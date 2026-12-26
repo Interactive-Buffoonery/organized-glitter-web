@@ -31,7 +31,6 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   // Map values to project object using flexible header matching
   const title = getTextFieldValue(row, EXPECTED_COLUMNS.title.aliases);
   if (!title) {
-    // Skip projects without a title (required field)
     return null;
   }
   project.title = title;
@@ -52,7 +51,6 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   }
 
   // Handle dimensions - support both separate width/height and combined dimensions
-  // Also support legacy "Length" header for backward compatibility
   const width = getFieldValue(row, EXPECTED_COLUMNS.width.aliases);
   if (width) {
     const widthValue = parseLength(width);
@@ -158,10 +156,8 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
     project.dateReceived = getCsvCalendarDay(dateReceived);
   }
 
-  // Handle tags - parse semicolon-separated tag names
   const tagsString = getTextFieldValue(row, EXPECTED_COLUMNS.tags.aliases);
   if (tagsString) {
-    // Split by semicolon and clean up tag names
     const tagNames = tagsString
       .split(';')
       .map(tag => tag.trim())
@@ -176,12 +172,6 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   return project;
 };
 
-/**
- * Parse CSV data into an array of project objects using Papa Parse
- * @param csvContent The CSV content as a string
- * @param onProgress Optional progress callback for large files
- * @returns Promise that resolves to an object containing projects and all unique tag names
- */
 export const parseCsvToProjects = (
   csvContent: string,
   onProgress?: (progress: number) => void
@@ -272,9 +262,6 @@ export const parseCsvFileToProjects = async (
   return parseCsvToProjects(csvContent, onProgress);
 };
 
-/**
- * Get field value using flexible header matching
- */
 const getFieldValue = (
   row: Record<string, string>,
   possibleHeaders: readonly string[]

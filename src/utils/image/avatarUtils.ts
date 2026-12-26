@@ -1,8 +1,5 @@
 import { AvatarConfig, AVATAR_COLORS } from '@/types/avatar';
 
-/**
- * Get user initials from name or email
- */
 export function getUserInitials(name?: string, email?: string): string {
   if (name && name.trim()) {
     const words = name.trim().split(' ');
@@ -23,9 +20,6 @@ export function getUserInitials(name?: string, email?: string): string {
   return 'U'; // Ultimate fallback
 }
 
-/**
- * Get consistent color index based on string
- */
 function getColorIndex(seed: string): number {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
@@ -36,31 +30,23 @@ function getColorIndex(seed: string): number {
   return Math.abs(hash) % AVATAR_COLORS.length;
 }
 
-/**
- * Create avatar config from profile data
- */
 const avatarConfigCache = new Map<string, AvatarConfig>();
 
 export function createAvatarConfig(profile: {
   avatar_url?: string | null;
-  avatar_type?: string | null;
   email?: string | null;
   username?: string | null;
 }): AvatarConfig {
-  // Create a cache key based on the profile data
   const cacheKey = JSON.stringify({
     url: profile.avatar_url,
-    type: profile.avatar_type,
     email: profile.email,
     username: profile.username,
   });
 
-  // Return cached config if available
   if (avatarConfigCache.has(cacheKey)) {
     return avatarConfigCache.get(cacheKey)!;
   }
 
-  // Auto-detect avatar type based on whether avatar_url exists and is valid
   const hasValidAvatarUrl = profile.avatar_url && profile.avatar_url.trim() !== '';
   let config: AvatarConfig;
 
@@ -70,7 +56,6 @@ export function createAvatarConfig(profile: {
       uploadUrl: profile.avatar_url!,
     };
   } else {
-    // Default to initials avatar
     const initials = getUserInitials(profile.username ?? undefined, profile.email ?? undefined);
     const colorIndex = getColorIndex(profile.email || profile.username || 'user');
     config = {
@@ -80,7 +65,6 @@ export function createAvatarConfig(profile: {
     };
   }
 
-  // Cache the config
   avatarConfigCache.set(cacheKey, config);
 
   // Clean cache if it gets too large (prevent memory leaks)

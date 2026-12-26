@@ -25,24 +25,18 @@ const { serviceMocks, mockCaptureException } = vi.hoisted(() => ({
     },
     pocketbase: {
       collection: vi.fn(),
-      resolveFileUrl: vi.fn(
-        (collectionName: string, recordId: string, filename: string) =>
-          `https://pb.example/api/files/${collectionName}/${recordId}/${filename}`
-      ),
+      resolveFileUrl: vi.fn(),
     },
     projectsService: {
       getAllForUser: vi.fn(),
       create: vi.fn(),
     },
     progressNotesService: {
-      listForUser: vi.fn(),
       listAllForUser: vi.fn(),
       create: vi.fn(),
     },
     coloringService: {
-      listBooks: vi.fn(),
       listAllBooks: vi.fn(),
-      listPages: vi.fn(),
       listAllPages: vi.fn(),
       listAllPagesByBook: vi.fn(),
       createBook: vi.fn(),
@@ -53,7 +47,6 @@ const { serviceMocks, mockCaptureException } = vi.hoisted(() => ({
       createColoringMedium: vi.fn(),
     },
     coloringPageProgressNotesService: {
-      listForUser: vi.fn(),
       listAllForUser: vi.fn(),
       listByPage: vi.fn(),
       create: vi.fn(),
@@ -304,7 +297,6 @@ function makeImportAdapter(overrides: Partial<ArchiveImportAdapter> = {}): Archi
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockCaptureException.mockClear();
   serviceMocks.auth.isAuthenticated.mockReturnValue(true);
   serviceMocks.auth.getCurrentUser.mockReturnValue({ id: 'user-1' });
   serviceMocks.auth.getCurrentUserId.mockReturnValue('user-1');
@@ -316,27 +308,8 @@ beforeEach(() => {
       `https://pb.example/api/files/${collectionName}/${recordId}/${filename}`
   );
   serviceMocks.projectsService.getAllForUser.mockResolvedValue([]);
-  serviceMocks.progressNotesService.listForUser.mockResolvedValue({
-    items: [],
-    totalItems: 0,
-    totalPages: 0,
-  });
   serviceMocks.progressNotesService.listAllForUser.mockResolvedValue([]);
-  serviceMocks.coloringService.listBooks.mockResolvedValue({
-    items: [],
-    totalItems: 0,
-    totalPages: 0,
-    page: 1,
-    perPage: 5000,
-  });
   serviceMocks.coloringService.listAllBooks.mockResolvedValue([]);
-  serviceMocks.coloringService.listPages.mockResolvedValue({
-    items: [],
-    totalItems: 0,
-    totalPages: 0,
-    page: 1,
-    perPage: 1000,
-  });
   serviceMocks.coloringService.listAllPages.mockResolvedValue([]);
   serviceMocks.coloringService.listAllPagesByBook.mockResolvedValue({});
   serviceMocks.coloringMediumsService.listColoringMediums.mockResolvedValue({
@@ -355,13 +328,6 @@ beforeEach(() => {
     createdAt: '',
     updatedAt: '',
   });
-  serviceMocks.coloringPageProgressNotesService.listForUser.mockResolvedValue({
-    items: [],
-    totalItems: 0,
-    totalPages: 0,
-    page: 1,
-    perPage: 5000,
-  });
   serviceMocks.coloringPageProgressNotesService.listAllForUser.mockResolvedValue([]);
   serviceMocks.coloringPageProgressNotesService.listByPage.mockResolvedValue([]);
   serviceMocks.bookPublishersService.createIfNotExists.mockResolvedValue({ id: 'publisher-1' });
@@ -371,52 +337,18 @@ beforeEach(() => {
 });
 
 describe('archive manifest', () => {
-  it('rejects unsafe paths', () => {
-    expect(() =>
-      validateArchiveManifest(
-        validManifest({
-          files: [
-            {
-              path: '../secret.jpg',
-              role: 'project-cover',
-              recordRef: 'project:old-1',
-              field: 'image',
-            },
-          ],
-        })
-      )
-    ).toThrow(/unsafe file path/i);
-
-    expect(() =>
-      validateArchiveManifest(
-        validManifest({
-          files: [
-            {
-              path: 'photos/%2e%2e/secret.jpg',
-              role: 'project-cover',
-              recordRef: 'project:old-1',
-              field: 'image',
-            },
-          ],
-        })
-      )
-    ).toThrow(/unsafe file path/i);
-
-    expect(() =>
-      validateArchiveManifest(
-        validManifest({
-          files: [
-            {
-              path: 'photos/%00secret.jpg',
-              role: 'project-cover',
-              recordRef: 'project:old-1',
-              field: 'image',
-            },
-          ],
-        })
-      )
-    ).toThrow(/unsafe file path/i);
-  });
+  it.each(['../secret.jpg', 'photos/%2e%2e/secret.jpg', 'photos/%00secret.jpg'])(
+    'rejects unsafe path %s',
+    path => {
+      expect(() =>
+        validateArchiveManifest(
+          validManifest({
+            files: [{ path, role: 'project-cover', recordRef: 'project:old-1', field: 'image' }],
+          })
+        )
+      ).toThrow(/unsafe file path/i);
+    }
+  );
 });
 
 describe('archive export', () => {
@@ -645,8 +577,7 @@ describe('archive import', () => {
     zip.file('photos/projects/old-project/progress-notes/old-note.jpg', new Blob(['note']));
     zip.file('photos/coloring-books/old-book/pages/1/1.jpg', new Blob(['page']));
     const calls: string[] = [];
-    const adapter: ArchiveImportAdapter = {
-      listExistingProjects: vi.fn().mockResolvedValue([]),
+    const adapter = makeImportAdapter({
       createDiamondProject: vi.fn().mockImplementation(async () => {
         calls.push('create-project');
         return { id: 'new-project' };
@@ -654,18 +585,14 @@ describe('archive import', () => {
       addDiamondTags: vi.fn().mockImplementation(async projectId => {
         calls.push(`tags:${projectId}`);
       }),
-      listDiamondProgressNotes: vi.fn().mockResolvedValue([]),
       createDiamondProgressNote: vi.fn().mockImplementation(async projectId => {
         calls.push(`project-note:${projectId}`);
         return { id: 'new-project-note' };
       }),
-      listExistingColoringBooks: vi.fn().mockResolvedValue([]),
       createColoringBook: vi.fn().mockImplementation(async () => {
         calls.push('create-book');
         return { id: 'new-book' };
       }),
-      addColoringBookTags: vi.fn().mockResolvedValue(undefined),
-      listColoringMediums: vi.fn().mockResolvedValue([]),
       createColoringMedium: vi.fn().mockImplementation(async () => {
         calls.push('create-medium');
         return {
@@ -680,62 +607,32 @@ describe('archive import', () => {
           updatedAt: '',
         };
       }),
-      listColoringPages: vi.fn().mockResolvedValue([
-        {
-          id: 'new-page',
-          bookId: 'new-book',
-          pageNumber: 1,
-          status: 'not_started',
-          photos: [],
-          mediumIds: [],
-          revealedSubject: '',
-          revealedAt: '',
-          startedAt: '',
-          completedAt: '',
-          createdAt: '',
-          updatedAt: '',
-        },
-      ]),
+      listColoringPages: vi
+        .fn()
+        .mockResolvedValue([makeColoringPage({ id: 'new-page', bookId: 'new-book' })]),
       restoreColoringPageMetadata: vi.fn().mockImplementation(async input => {
         calls.push(`page-metadata:${input.pageId}`);
-        return {
+        return makeColoringPage({
           id: input.pageId,
           bookId: 'new-book',
-          pageNumber: 1,
           status: 'in_progress',
           photos: ['1.jpg'],
-          mediumIds: [],
-          revealedSubject: '',
-          revealedAt: '',
-          startedAt: '',
-          completedAt: '',
-          createdAt: '',
-          updatedAt: '',
-        };
+        });
       }),
       appendColoringPagePhotos: vi.fn().mockImplementation(async pageId => {
         calls.push(`page-photos:${pageId}`);
-        return {
+        return makeColoringPage({
           id: pageId,
           bookId: 'new-book',
-          pageNumber: 1,
           status: 'in_progress',
           photos: ['1.jpg'],
-          mediumIds: [],
-          revealedSubject: '',
-          revealedAt: '',
-          startedAt: '',
-          completedAt: '',
-          createdAt: '',
-          updatedAt: '',
-        };
+        });
       }),
-      listColoringPageProgressNotes: vi.fn().mockResolvedValue([]),
       createColoringPageProgressNote: vi.fn().mockImplementation(async pageId => {
         calls.push(`page-note:${pageId}`);
         return { id: 'new-page-note' };
       }),
-    };
+    });
 
     const result = await importArchiveBundle({ zip, manifest, warnings: [] }, adapter);
 
@@ -921,57 +818,31 @@ describe('archive import', () => {
     const zip = new JSZip();
     zip.file('photos/coloring-books/old-book/pages/1/1.jpg', new Blob(['first']));
     zip.file('photos/coloring-books/old-book/pages/1/2.jpg', new Blob(['second']));
-    const appendColoringPagePhotos = vi.fn().mockResolvedValue({
-      id: 'current-page',
-      bookId: 'current-book',
-      pageNumber: 1,
-      status: 'completed',
-      photos: ['existing.jpg', '2.jpg'],
-      mediumIds: [],
-      revealedSubject: '',
-      revealedAt: '',
-      startedAt: '',
-      completedAt: '',
-      createdAt: '',
-      updatedAt: '',
-    });
-    const adapter: ArchiveImportAdapter = {
-      listExistingProjects: vi.fn().mockResolvedValue([]),
-      createDiamondProject: vi.fn(),
-      addDiamondTags: vi.fn(),
-      listDiamondProgressNotes: vi.fn(),
-      createDiamondProgressNote: vi.fn(),
+    const appendColoringPagePhotos = vi.fn().mockResolvedValue(
+      makeColoringPage({
+        id: 'current-page',
+        bookId: 'current-book',
+        status: 'completed',
+        photos: ['existing.jpg', '2.jpg'],
+      })
+    );
+    const adapter = makeImportAdapter({
       listExistingColoringBooks: vi.fn().mockResolvedValue([
         {
           id: 'current-book',
           title: 'Retry Book',
         },
       ]),
-      createColoringBook: vi.fn(),
-      addColoringBookTags: vi.fn(),
-      listColoringMediums: vi.fn().mockResolvedValue([]),
-      createColoringMedium: vi.fn(),
       listColoringPages: vi.fn().mockResolvedValue([
-        {
+        makeColoringPage({
           id: 'current-page',
           bookId: 'current-book',
-          pageNumber: 1,
           status: 'completed',
           photos: ['existing.jpg'],
-          mediumIds: [],
-          revealedSubject: '',
-          revealedAt: '',
-          startedAt: '',
-          completedAt: '',
-          createdAt: '',
-          updatedAt: '',
-        },
+        }),
       ]),
-      restoreColoringPageMetadata: vi.fn(),
       appendColoringPagePhotos,
-      listColoringPageProgressNotes: vi.fn().mockResolvedValue([]),
-      createColoringPageProgressNote: vi.fn(),
-    };
+    });
 
     const result = await importArchiveBundle({ zip, manifest, warnings: [] }, adapter);
 
@@ -1567,7 +1438,6 @@ describe('archive import', () => {
         },
       },
     });
-    const events: string[] = [];
     const adapter = makeImportAdapter({
       listExistingColoringBooks: vi.fn().mockResolvedValue([]),
       getArchiveColoringBookId: vi.fn().mockResolvedValue('archive-book'),
@@ -1575,9 +1445,6 @@ describe('archive import', () => {
         bookId: 'archive-book',
         created: false,
         pages: [firstPage, secondPage],
-      }),
-      reconcileColoringBookMetrics: vi.fn().mockImplementation(async bookId => {
-        events.push(`reconcile:${bookId}`);
       }),
     });
 
@@ -1598,17 +1465,13 @@ describe('archive import', () => {
     );
     expect(adapter.reconcileColoringBookMetrics).toHaveBeenCalledOnce();
     expect(adapter.reconcileColoringBookMetrics).toHaveBeenCalledWith('archive-book');
-    expect(events).toEqual(['reconcile:archive-book']);
     expect(recoveryStore.getBook('coloring-book:metrics')).toMatchObject({
       bookId: 'archive-book',
     });
   });
 });
 
-function colorReferenceExportData(
-  page: ColoringPageDTO,
-  references: Array<Pick<ColorReference, 'id' | 'kind' | 'notes' | 'photos'>>
-): ArchiveExportSourceData {
+function swatchExportData(pages: ColoringPageDTO[]): ArchiveExportSourceData {
   return {
     projects: [],
     projectProgressNotes: [],
@@ -1636,12 +1499,21 @@ function colorReferenceExportData(
         coverImage: '',
         isMystery: false,
         status: 'in_stash',
-        totalPages: 1,
+        totalPages: pages.length,
         createdAt: '',
         updatedAt: '',
       },
     ],
-    coloringPagesByBookId: { 'book-1': [page] },
+    coloringPagesByBookId: { 'book-1': pages },
+  };
+}
+
+function colorReferenceExportData(
+  page: ColoringPageDTO,
+  references: Array<Pick<ColorReference, 'id' | 'kind' | 'notes' | 'photos'>>
+): ArchiveExportSourceData {
+  return {
+    ...swatchExportData([page]),
     colorReferences: references.map(reference => ({
       user: 'user-1',
       page: page.id,
@@ -1723,13 +1595,7 @@ describe('color reference archive round trips', () => {
       expect(restoredPhotoPaths).toHaveLength(photos.length);
       for (const path of restoredPhotoPaths) {
         const file = await loadPhoto(path);
-        expect(
-          await new Promise<string>(resolve => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.readAsText(file);
-          })
-        ).toBe('sheet bytes');
+        expect(await file.text()).toBe('sheet bytes');
       }
       expect(adapter.appendColoringPagePhotos).not.toHaveBeenCalled();
       expect(adapter.createColoringPageProgressNote).not.toHaveBeenCalled();
@@ -1839,38 +1705,7 @@ describe('color key archives', () => {
 
   const source = (pages = [makeColoringPage()]): ArchiveExportSourceData => {
     return {
-      projects: [],
-      projectProgressNotes: [],
-      coloringMediums: [],
-      coloringPageProgressNotes: [],
-      coloringBooks: [
-        {
-          id: 'book-1',
-          userId: 'user-1',
-          title: 'Swatch fixture',
-          publisherId: '',
-          illustratorId: '',
-          series: '',
-          theme: '',
-          isbn: '',
-          edition: '',
-          language: '',
-          sourceUrl: '',
-          datePurchased: '',
-          dateReceived: '',
-          dateStarted: '',
-          dateCompleted: '',
-          bookFormat: '',
-          notes: '',
-          coverImage: '',
-          isMystery: false,
-          status: 'in_stash',
-          totalPages: pages.length,
-          createdAt: '',
-          updatedAt: '',
-        },
-      ],
-      coloringPagesByBookId: { 'book-1': pages },
+      ...swatchExportData(pages),
       colorKeys: pages.map((page, index) => ({ ...key, id: `key${index}`, page: page.id })),
     };
   };
@@ -1894,8 +1729,9 @@ describe('color key archives', () => {
       outcome: 'created',
       refMap: { 'coloring-color-key:key000000000001': 'restored-key' },
     });
+    const createColoringBook = vi.fn().mockResolvedValue({ id: 'new-book' });
     const adapter = makeImportAdapter({
-      createColoringBook: vi.fn().mockResolvedValue({ id: 'new-book' }),
+      createColoringBook,
       listColoringPages: vi
         .fn()
         .mockResolvedValue([makeColoringPage({ id: 'new-page', bookId: 'new-book' })]),
@@ -1968,11 +1804,11 @@ describe('color key archives', () => {
     delete parsed.coloringBooks[0].pages[0].colorKeys;
     parsed.schemaVersion = 2;
     restore.mockClear();
-    vi.mocked(adapter.createColoringBook).mockClear();
+    createColoringBook.mockClear();
     const oldResult = await importArchiveBundle(bundle, adapter);
     expect(oldResult.errors).toEqual([]);
     expect(oldResult.createdColoringBookCount).toBe(1);
-    expect(adapter.createColoringBook).toHaveBeenCalledOnce();
+    expect(createColoringBook).toHaveBeenCalledOnce();
     expect(oldResult.refMap[parsed.coloringBooks[0].pages[0].ref]).toBe('new-page');
     expect(restore).not.toHaveBeenCalled();
   });

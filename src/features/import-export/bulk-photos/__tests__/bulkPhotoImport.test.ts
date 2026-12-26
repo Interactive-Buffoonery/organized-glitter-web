@@ -335,34 +335,19 @@ describe('bulk photo import', () => {
   });
 
   it('serializes coloring page photo appends for the same page', async () => {
-    const rows: BulkPhotoReviewRow[] = [
-      {
-        id: 'row-1',
-        file: imageFile('page-12-a.jpg'),
-        path: 'Forest Animals/page-12-a.jpg',
-        targetType: 'coloring-page-photo',
-        targetId: 'page-1',
-        targetLabel: 'Forest Animals, page 12',
-        confidence: 'high',
-        reason: 'test',
-        confirmed: true,
-        excluded: false,
-        overwrite: false,
-      },
-      {
-        id: 'row-2',
-        file: imageFile('page-12-b.jpg'),
-        path: 'Forest Animals/page-12-b.jpg',
-        targetType: 'coloring-page-photo',
-        targetId: 'page-1',
-        targetLabel: 'Forest Animals, page 12',
-        confidence: 'high',
-        reason: 'test',
-        confirmed: true,
-        excluded: false,
-        overwrite: false,
-      },
-    ];
+    const rows = ['a', 'b'].map((suffix, index): BulkPhotoReviewRow => ({
+      id: `row-${index + 1}`,
+      file: imageFile(`page-12-${suffix}.jpg`),
+      path: `Forest Animals/page-12-${suffix}.jpg`,
+      targetType: 'coloring-page-photo',
+      targetId: 'page-1',
+      targetLabel: 'Forest Animals, page 12',
+      confidence: 'high',
+      reason: 'test',
+      confirmed: true,
+      excluded: false,
+      overwrite: false,
+    }));
     const appendColoringPagePhoto = vi
       .fn()
       .mockResolvedValueOnce({ ...library.coloringPages[0], photos: ['a.jpg'] })

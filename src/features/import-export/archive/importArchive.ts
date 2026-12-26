@@ -247,7 +247,7 @@ export interface ArchiveImportAdapter {
   listExistingColoringBooks(): Promise<
     Array<{ id: string; title: string; publisher?: string; illustrator?: string; tags?: string[] }>
   >;
-  createColoringBook(book: ArchiveColoringBook, coverFile?: File): Promise<ColoringBookDTO>;
+  createColoringBook?(book: ArchiveColoringBook, coverFile?: File): Promise<ColoringBookDTO>;
   getArchiveColoringBookId?(
     archiveFingerprint: string,
     archiveBookRef: ArchiveColoringBook['ref']
@@ -578,38 +578,6 @@ function createDefaultArchiveImportAdapter(
         illustrator: book.illustratorName,
         tags: book.tags?.map(tag => tag.name) ?? [],
       }));
-    },
-    async createColoringBook(book, coverFile) {
-      const [publisher, illustrator] = await Promise.all([
-        resolveBookTaxonomyId(BookPublishersService, book.publisher, userId, assertSession),
-        resolveBookTaxonomyId(BookIllustratorsService, book.illustrator, userId, assertSession),
-      ]);
-      assertSession();
-      return ColoringService.createBook({
-        title: book.title,
-        publisher,
-        illustrator,
-        series: book.series,
-        theme: book.theme,
-        isbn: book.isbn,
-        publication_year: book.publicationYear,
-        edition: book.edition,
-        language: book.language || undefined,
-        source_url: book.sourceUrl,
-        date_purchased: book.datePurchased,
-        date_received: book.dateReceived,
-        date_started: book.dateStarted,
-        date_completed: book.dateCompleted,
-        book_format: book.bookFormat || undefined,
-        notes: book.notes,
-        cover_image: coverFile,
-        is_mystery: book.isMystery,
-        status: book.status,
-        total_pages: book.totalPages,
-        completed_pages: book.completedPages,
-        completion_percentage: book.completionPercentage,
-        last_activity_at: book.lastActivityAt,
-      });
     },
     getArchiveColoringBookId(archiveFingerprint, archiveBookRef) {
       return deriveArchiveRecordId(userId, archiveFingerprint, archiveBookRef);
@@ -985,7 +953,6 @@ export async function importArchiveBundle(
           tagsRestored: true,
         };
         projectCheckpoints.set(project.ref, checkpoint);
-        reservedArchiveProjectIds.add(checkpoint.projectId);
         recoveryStore?.saveProject(project.ref, checkpoint);
       }
       if (!checkpoint) {
@@ -996,7 +963,6 @@ export async function importArchiveBundle(
           tagsRestored: false,
         };
         projectCheckpoints.set(project.ref, checkpoint);
-        if (checkpoint.projectId) reservedArchiveProjectIds.add(checkpoint.projectId);
         recoveryStore?.saveProject(project.ref, checkpoint);
       }
 
@@ -1150,7 +1116,7 @@ export async function importArchiveBundle(
         ? { id: archiveRestore.bookId, title: book.title }
         : existingBook
           ? existingBook
-          : await adapter.createColoringBook(book, coverFile);
+          : await adapter.createColoringBook!(book, coverFile);
       const wasCreated = archiveRestore ? archiveRestore.created : !existingBook;
 
       if (recoveryStore && recoveryCheckpoint?.bookId === '' && !existingBook) {

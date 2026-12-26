@@ -74,8 +74,9 @@ The pre-React shells in `index.html` and `about.html` use a versioned
 
 `#root` having children is not enough: Suspense fallbacks also render there.
 The startup timeout in `loading.js` re-reads `#root[data-app-ready="true"]` when
-it fires at 30 seconds. Setting the marker earlier does not cancel that timer;
-at fire time a ready root no-ops and an unmarked root shows `#app-error`.
+it fires, 30 seconds after the startup files finish loading. Setting the marker
+earlier does not cancel that timer; at fire time a ready root no-ops and an
+unmarked root shows `#app-error`.
 `handleFatalError` still sets `data-app-ready` before dispatching `app-loaded`.
 Splash dismiss via `app-loaded` does not complete the failsafe.
 
@@ -93,9 +94,10 @@ spinning splash that never yields Sign in.
 Pages live under [`src/pages/`](../../src/pages/). Feature-specific UI is grouped under [`src/components/`](../../src/components/) (dashboard, projects, coloring, randomizer, layout, `ui/` for shadcn-style primitives).
 
 A required app-module resource failure shows the existing error and Retry
-controls. If `#root` lacks `data-app-ready="true"` at 30 seconds, the shell
-shows recovery UI even if splash already dismissed. `ProtectedLazyRoute` wraps
-innermost-first: ProtectedRoute, then Suspense, then RouteErrorBoundary.
+controls. If `#root` lacks `data-app-ready="true"` 30 seconds after the startup
+files finish loading, the shell shows recovery UI even if splash already
+dismissed. The loader's own limits cover the download before that.
+`ProtectedLazyRoute` wraps innermost-first: ProtectedRoute, then Suspense, then RouteErrorBoundary.
 ProtectedRoute stays inside Suspense so a hung chunk cannot mark ready. The
 error boundary stays outside Suspense so a rejected lazy chunk reaches the
 chunk-load UI and marks the app ready (so Try again is not covered by

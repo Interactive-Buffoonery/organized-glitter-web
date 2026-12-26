@@ -68,21 +68,43 @@ For every React HTML entry, the HTML build transform must:
 </script>
 ```
 
-The loader adds `entry` to the unique resource list automatically. Resources
-are fetched serially to avoid another preload burst. The complete static
-graph must be covered; retrying a cache-busted entry cannot invalidate a failed
-dependency in the browser's ESM module map. No other loader should import or
-append the entry. Static public content must not set `data-app-ready`; that
-marker belongs to the interactive app.
+The loader adds `entry` to the unique resource list automatically. The first
+load fetches at most four resources at a time. The first refusal, dropped
+connection or wrong file type ends that: requests already open finish, the
+longest observed wait passes, and the failed and remaining resources load one
+at a time. After a refusal or a wrong file type the loader also pauses for 3s
+before it runs the app, because the app requests its own page files straight
+away. Graph and chunk recovery are always serial. Keep this fallback: embedded
+previews have returned 429s for bursts of startup files, which left people on
+the error card. The complete static graph must be covered; retrying a
+cache-busted entry cannot invalidate a failed dependency in the browser's ESM
+module map. No other loader should import or append the entry. Static public
+content must not set `data-app-ready`; that marker belongs to the interactive
+app.
 
 ## Recovery and limits
 
 - Each resource gets at most three requests, with 1s and 2s exponential
-  backoff plus up to 249ms of jitter. Only network failures, 408, 429, and 5xx
-  are retryable. Other statuses and incorrect MIME types fail immediately.
+  backoff plus up to 249ms of jitter. A refusal while loading in parallel does
+  not use one of the three, so such a resource can be requested four times.
+  Only network failures, 408, 429, and 5xx are retryable. Other statuses fail
+  immediately and cancel the open startup requests.
+- An incorrect MIME type also fails immediately, with two exceptions, because
+  some rate limiters send a web page with a 200. While loading in parallel,
+  and in chunk recovery, that file is fetched once more, bypassing the browser
+  cache. If the type is still wrong, loading fails. Serial startup and graph
+  loads have no exception.
 - Observable `Retry-After` delta seconds and HTTP dates are minimum waits.
-  If a wait cannot fit the 25s recovery window, recovery stops instead of
-  retrying early. Requests, including their bodies, time out after at most 8s.
+  If a wait cannot fit the window, recovery stops instead of retrying early.
+  The first load has 60s, and later graph or chunk recovery has 25s.
+- Stylesheets are applied after every resource has arrived, and each gets 8s
+  regardless of the 60s window. Otherwise a pause that ends after the window
+  would cause a needless reload.
+- A request is dropped once 8s pass without 4 KB of new data. A slow file that
+  is still arriving is kept until the window ends, while a server that only
+  trickles bytes is treated as stalled.
+- The 30s startup check in `loading.js` leaves the first load to these limits.
+  Once every resource has arrived, the app gets a full 30s to become ready.
 - Successful fetches warm the HTTP cache without executing ESM. The browser
   still owns module resolution and stylesheet application. If native graph
   loading fails after warming, the loader rechecks the graph, then uses a
@@ -101,7 +123,13 @@ marker belongs to the interactive app.
 `initializeChunkLoadingRetry` delegates Vite preload errors and unhandled
 module rejections to `window.__OG_RESOURCE_RECOVERY__.recoverChunk(error)`.
 Only recognized module/CSS load messages with a safe asset URL qualify.
-Known JavaScript graphs are checked completely before reload. Without graph
+Known JavaScript graphs are checked completely before reload. Recovery then
+loads every other file the page has asked for, one at a time within the same
+25s, and reloads once. It reads these from the links Vite adds to the document,
+so there is no route map to maintain. This matters under a rate limit: a page
+requests many files at once, the browser names only one failure, and repairing
+one file per reload would run out of reloads. A file that stays unavailable in
+this second pass does not block the reload. Without graph
 metadata, a healthy JS entry does not trigger reload; an observed transient
 status or network failure must recover first. This preserves manual recovery
 when the status of an unnamed dependency is unknowable.

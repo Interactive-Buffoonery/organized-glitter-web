@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { Search, X, ChevronRight } from 'lucide-react';
@@ -12,13 +12,76 @@ import { ColoringService } from '@/services/pocketbase/coloring.service';
 import MainLayout from '@/components/layout/MainLayout';
 import ProjectThumbnail from '@/components/dashboard/ProjectThumbnail';
 
+const ROW_BATCH = 200;
+
+interface SearchResult {
+  href?: string;
+  title: string;
+  subtitle: string;
+  thumbnailUrl: string | null;
+}
+
+function SearchResults({
+  results,
+  initialCount,
+  onOpen,
+}: {
+  results: SearchResult[];
+  initialCount: number;
+  onOpen: (drawnCount: number) => void;
+}) {
+  const [drawnCount, setDrawnCount] = useState(initialCount);
+  const endRef = useRef<HTMLDivElement>(null);
+  const hasMore = drawnCount < results.length;
+  useEffect(() => {
+    if (!hasMore || !endRef.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setDrawnCount(count => count + ROW_BATCH);
+      },
+      { rootMargin: '0px 0px 3000px' }
+    );
+    observer.observe(endRef.current);
+    return () => observer.disconnect();
+  }, [drawnCount, hasMore]);
+  return (
+    <>
+      {results.slice(0, drawnCount).map(
+        row =>
+          row.href && (
+            <Link
+              className="preview-result flex items-center gap-3 border-b py-3"
+              to={row.href}
+              key={row.href}
+              state={{ from: 'search' }}
+              onClick={() => onOpen(drawnCount)}
+            >
+              <div className="size-14 overflow-hidden rounded-xl">
+                <ProjectThumbnail title="" imageUrl={row.thumbnailUrl ?? undefined} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-semibold">{row.title}</div>
+                <div className="text-muted-foreground truncate text-sm">{row.subtitle}</div>
+              </div>
+              <ChevronRight size={17} aria-hidden />
+            </Link>
+          )
+      )}
+      {hasMore && <div ref={endRef} aria-hidden />}
+    </>
+  );
+}
+
 export default function SearchLibrary() {
   useAppReady();
   const { user } = useAuth();
   const verticals = useEnabledVerticals(user?.id);
   const cache = useQueryClient();
   const searchKey = ['preview-search', user?.id, useLocation().key];
-  const [draft, setDraft] = useState(() => cache.getQueryData<string>(searchKey) ?? '');
+  const [saved] = useState(() =>
+    cache.getQueryData<{ draft: string; drawnCount: number }>(searchKey)
+  );
+  const [draft, setDraft] = useState(saved?.draft ?? '');
   const [term, setTerm] = useState(draft.trim());
   useEffect(() => {
     const timer = setTimeout(() => setTerm(draft.trim()), 220);
@@ -95,29 +158,13 @@ export default function SearchLibrary() {
                     ? 'Results'
                     : 'No matches'}
         </h2>
-        {ready &&
-          !busy &&
-          results.map(
-            row =>
-              row.href && (
-                <Link
-                  className="preview-result flex items-center gap-3 border-b py-3"
-                  to={row.href}
-                  key={row.href}
-                  state={{ from: 'search' }}
-                  onClick={() => cache.setQueryData(searchKey, draft)}
-                >
-                  <div className="size-14 overflow-hidden rounded-xl">
-                    <ProjectThumbnail title="" imageUrl={row.thumbnailUrl ?? undefined} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{row.title}</div>
-                    <div className="text-muted-foreground truncate text-sm">{row.subtitle}</div>
-                  </div>
-                  <ChevronRight size={17} aria-hidden />
-                </Link>
-              )
-          )}
+        {ready && !busy && (
+          <SearchResults
+            results={results}
+            initialCount={saved?.draft === draft ? saved.drawnCount : ROW_BATCH}
+            onOpen={drawnCount => cache.setQueryData(searchKey, { draft, drawnCount })}
+          />
+        )}
       </div>
     </MainLayout>
   );

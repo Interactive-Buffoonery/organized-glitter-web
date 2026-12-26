@@ -53,7 +53,6 @@ export const DASHBOARD_QUICK_VIEWS: DashboardQuickView[] = [
     label: 'Finished this year',
     patch: {
       activeStatus: 'completed',
-      selectedYearFinished: new Date().getFullYear().toString(),
       sortField: 'date_finished',
       sortDirection: 'desc',
     },
@@ -84,6 +83,9 @@ export const getDashboardQuickViewPatch = (
 ): Partial<FilterState> => ({
   ...getDashboardQuickViewResetPatch(),
   ...quickView.patch,
+  ...(quickView.id === 'finished-this-year'
+    ? { selectedYearFinished: new Date().getFullYear().toString() }
+    : {}),
 });
 
 export const getActiveDashboardQuickView = (filters: FilterState): DashboardQuickView | null => {

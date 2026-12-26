@@ -267,6 +267,7 @@ export const ColoringFilterProvider: React.FC<ColoringFilterProviderProps> = ({
       current => {
         const next = new URLSearchParams(current);
 
+        next.delete('ownership');
         next.delete('status');
         selectedStatuses.filter(Boolean).forEach(status => next.append('status', status));
 

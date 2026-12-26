@@ -252,7 +252,7 @@ export function DiamondSectionSizePicker({
                   {section.widthCm} x {section.heightCm} cm
                 </p>
               </div>
-              {section.estimatedDiamonds && (
+              {section.estimatedDiamonds !== undefined && (
                 <p className="text-muted-foreground mt-1 text-sm">
                   Estimated diamonds (approx.): {section.estimatedDiamonds.toLocaleString()}
                 </p>

@@ -74,7 +74,6 @@ const safeLocalStorage = {
  */
 export const usePWAInstall = (): PWAInstallHook => {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isPromptDismissed, setIsPromptDismissed] = useState(false);
   const [canShowPrompt, setCanShowPrompt] = useState(false);
@@ -117,7 +116,6 @@ export const usePWAInstall = (): PWAInstallHook => {
       const promptEvent = event as BeforeInstallPromptEvent;
 
       setPromptEvent(promptEvent);
-      setIsInstallable(true);
 
       logger.debug('BeforeInstallPrompt event captured', {
         platforms: promptEvent.platforms,
@@ -132,7 +130,6 @@ export const usePWAInstall = (): PWAInstallHook => {
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
-      setIsInstallable(false);
       setPromptEvent(null);
       setCanShowPrompt(false);
       logger.info('PWA installed successfully');
@@ -183,6 +180,9 @@ export const usePWAInstall = (): PWAInstallHook => {
       return;
     }
 
+    // Consume this single-use event before another one can arrive.
+    setPromptEvent(null);
+    setCanShowPrompt(false);
     try {
       await promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
@@ -192,12 +192,9 @@ export const usePWAInstall = (): PWAInstallHook => {
       if (outcome === 'dismissed') {
         dismissPrompt();
       }
-
-      // Clear the prompt event as it can only be used once
-      setPromptEvent(null);
-      setCanShowPrompt(false);
     } catch (error) {
       logger.error('Error showing install prompt', error);
+      throw error;
     }
   }, [promptEvent, dismissPrompt]);
 
@@ -209,7 +206,7 @@ export const usePWAInstall = (): PWAInstallHook => {
   }, []);
 
   return {
-    isInstallable,
+    isInstallable: promptEvent !== null,
     isInstalled,
     isPromptDismissed,
     canShowPrompt: canShowPrompt && !isInstalled && !isPromptDismissed,

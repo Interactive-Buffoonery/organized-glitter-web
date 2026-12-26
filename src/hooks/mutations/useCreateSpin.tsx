@@ -308,6 +308,11 @@ export const useCreateSpin = () => {
           randomizerQueryKeys.history(variables.user, 8),
           context.previousHistory
         );
+      } else if (context) {
+        void queryClient.resetQueries({
+          queryKey: randomizerQueryKeys.history(variables.user, 8),
+          exact: true,
+        });
       }
 
       // Rollback count update

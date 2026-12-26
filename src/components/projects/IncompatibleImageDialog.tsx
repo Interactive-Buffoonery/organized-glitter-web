@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { POCKETBASE_IMAGE_MIME_TYPES } from '@/utils/image/imageUtils';
-import { getContactEmail } from '@/lib/contactConfig';
+import { getSupportMailto } from '@/lib/contactConfig';
 
 export interface IncompatibleImageDetails {
   fileName: string;
@@ -30,7 +30,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
 }
 
-function buildMailto(details: IncompatibleImageDetails): string {
+function buildMailto(details: IncompatibleImageDetails): string | null {
   const subject = 'Image upload rejected: incompatible format';
   const bodyLines = [
     "The app wouldn't let me upload this image. Details below:",
@@ -44,8 +44,8 @@ function buildMailto(details: IncompatibleImageDetails): string {
     'Anything else to note?:',
   ];
   const body = bodyLines.join('\n');
-  const recipient = getContactEmail() || 'support@example.test';
-  return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const mailto = getSupportMailto(subject);
+  return mailto ? `${mailto}&body=${encodeURIComponent(body)}` : null;
 }
 
 export function IncompatibleImageDialog({
@@ -55,6 +55,7 @@ export function IncompatibleImageDialog({
 }: IncompatibleImageDialogProps) {
   if (!details) return null;
 
+  const mailto = buildMailto(details);
   const acceptedList = POCKETBASE_IMAGE_MIME_TYPES.map(t =>
     t.replace('image/', '').toUpperCase()
   ).join(', ');
@@ -85,15 +86,18 @@ export function IncompatibleImageDialog({
         </div>
 
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              window.open(buildMailto(details), '_blank', 'noopener,noreferrer');
-            }}
-          >
-            Email the error
-          </Button>
-          <Button onClick={() => onOpenChange(false)} variant="glass">
+          {mailto && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                window.open(mailto, '_blank', 'noopener,noreferrer');
+              }}
+            >
+              Email the error
+            </Button>
+          )}
+          <Button type="button" onClick={() => onOpenChange(false)} variant="glass">
             Pick a different file
           </Button>
         </DialogFooter>

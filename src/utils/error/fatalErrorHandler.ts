@@ -72,7 +72,8 @@ export const handleFatalError = (
 
   const buttonContainer = createButtonContainer();
   buttonContainer.appendChild(createReloadButton());
-  buttonContainer.appendChild(createContactButton());
+  const mailto = getSupportMailto('App Loading Error');
+  if (mailto) buttonContainer.appendChild(createContactButton(mailto));
   errorCard.appendChild(buttonContainer);
 
   if (
@@ -280,7 +281,7 @@ const createReloadButton = (): HTMLButtonElement => {
   return button;
 };
 
-const createContactButton = (): HTMLButtonElement => {
+const createContactButton = (mailto: string): HTMLButtonElement => {
   const button = document.createElement('button');
   button.style.cssText = `
     background: transparent;
@@ -295,8 +296,7 @@ const createContactButton = (): HTMLButtonElement => {
   `;
   button.textContent = 'Contact support';
   button.onclick = () => {
-    const mailto = getSupportMailto('App Loading Error');
-    if (mailto) window.open(mailto, '_blank');
+    window.open(mailto, '_blank');
   };
   button.onmouseover = () => (button.style.background = '#f9fafb');
   button.onmouseout = () => (button.style.background = 'transparent');

@@ -34,5 +34,5 @@ const TAB_DISPLAY_NAMES: Record<ProjectFilterStatus, string> = {
  * @returns True if status has a valid display name
  */
 export const isValidTabStatus = (status: string): status is ProjectFilterStatus => {
-  return status in TAB_DISPLAY_NAMES;
+  return Object.hasOwn(TAB_DISPLAY_NAMES, status);
 };

@@ -106,19 +106,17 @@ export const useProjectImageCompression = () => {
     } catch (error) {
       logger.error('[useProjectImageCompression] Compression failed:', error);
 
-      if (isCurrentCompression()) {
-        notify({
-          kind: 'error',
-          title: 'Compression failed',
-          description: 'Unable to optimize image. Using original file.',
-        });
-      }
-
       // Preserve the interactive 6MiB fallback, below PocketBase
       // projects.image maxSize of 10MiB (collections.schema.json).
       // This client cutoff is not the backend limit.
       if (file.size <= 6 * 1024 * 1024) {
-        // 6MB fallback limit
+        if (isCurrentCompression()) {
+          notify({
+            kind: 'error',
+            title: 'Compression failed',
+            description: 'Unable to optimize image. Using original file.',
+          });
+        }
         logger.log('[useProjectImageCompression] Using original file as fallback (under 6MB)');
         return file;
       }

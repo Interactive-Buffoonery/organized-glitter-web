@@ -17,6 +17,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase, POCKETBASE_VERSION } from './install-pocketbase.mjs';
 import './test-archive-restore-v3-sha256.mjs';
 import './test-archive-restore-v3-migration.mjs';
@@ -44,7 +45,8 @@ const freePort = async () => {
 
 const waitForHealth = async (url, handle) => {
   for (let attempts = 0; attempts < 200; attempts += 1) {
-    if (handle.exitCode !== null) throw new Error(`PocketBase exited with ${handle.exitCode}.`);
+    if (hasExited(handle))
+      throw new Error(`PocketBase exited with ${handle.exitCode ?? handle.signalCode}.`);
     try {
       if ((await fetch(`${url}/api/health`)).ok) return;
     } catch {}
@@ -52,17 +54,6 @@ const waitForHealth = async (url, handle) => {
   }
   throw new Error('PocketBase did not become ready.');
 };
-
-const stop = handle =>
-  new Promise(resolve => {
-    if (!handle || handle.exitCode !== null) return resolve();
-    const timeout = setTimeout(() => handle.kill('SIGKILL'), 5_000);
-    handle.once('exit', () => {
-      clearTimeout(timeout);
-      resolve();
-    });
-    handle.kill('SIGTERM');
-  });
 
 try {
   mkdirSync(hooksDir, { recursive: true });
@@ -173,7 +164,7 @@ try {
   succeeded = true;
   console.log('archive restore v3 disposable PocketBase checks passed');
 } finally {
-  await stop(server);
+  await stopPocketBase(server, 5_000);
   if (stdout !== undefined) closeSync(stdout);
   if (stderr !== undefined) closeSync(stderr);
   if (succeeded) {

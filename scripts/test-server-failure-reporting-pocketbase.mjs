@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase, POCKETBASE_VERSION } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -99,7 +100,7 @@ try {
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
   for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
+    if (hasExited(server) || i > 100) throw new Error(`PocketBase stopped: ${output}`);
     try {
       await admin.health.check();
       break;
@@ -208,11 +209,6 @@ try {
     console.log(`${label}: one server_request_failed report without user data`);
   }
 } finally {
-  if (server.exitCode === null) {
-    await new Promise(resolve => {
-      server.once('exit', resolve);
-      server.kill('SIGTERM');
-    });
-  }
+  await stopPocketBase(server);
   await new Promise(resolve => capture.close(resolve));
 }

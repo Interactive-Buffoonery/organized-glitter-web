@@ -60,7 +60,10 @@ for file in "${importers[@]}"; do
   # Extract full import statements for '@/lib/pocketbase' (handles multiline).
   # Use perl to grab everything from 'import' to the line containing the from clause.
   import_block=$(perl -0777 -ne '
-    while (/import\s+(.*?from\s+['\''"]@\/lib\/pocketbase['\''"])/sg) {
+    while (/\bimport(?!\s*['\''"])\s+((?:(?!\bfrom\s+['\''"]).)*?\bfrom\s+['\''"]@\/lib\/pocketbase['\''"])/sg) {
+      print "$1\n---\n";
+    }
+    while (/\bexport\s*(?:type\s*)?(\{[^}]*\}\s*from\s+['\''"]@\/lib\/pocketbase['\''"])/g) {
       print "$1\n---\n";
     }
   ' "$file")
@@ -73,8 +76,8 @@ for file in "${importers[@]}"; do
     continue
   fi
 
-  # Also catch namespace imports which give access to everything
-  if grep -qE "import\s+\*\s+as\s+\w+\s+from\s+['\"]@/lib/pocketbase['\"]" "$file"; then
+  # Also catch namespace imports and re-exports which give access to everything
+  if grep -qE "(import\s+\*\s+as\s+\w+|export\s+\*(\s+as\s+\w+)?)\s+from\s+['\"]@/lib/pocketbase['\"]" "$file"; then
     violators+=("$file")
     continue
   fi

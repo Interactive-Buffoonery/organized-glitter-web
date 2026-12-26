@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -58,7 +59,7 @@ try {
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
   for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
+    if (hasExited(server) || i > 100) throw new Error(`PocketBase stopped: ${output}`);
     try {
       await admin.health.check();
       break;
@@ -131,10 +132,5 @@ try {
     console.log(`${collection}: case-insensitive tag names enforced`);
   }
 } finally {
-  if (server.exitCode === null) {
-    await new Promise(resolve => {
-      server.once('exit', resolve);
-      server.kill('SIGTERM');
-    });
-  }
+  await stopPocketBase(server);
 }

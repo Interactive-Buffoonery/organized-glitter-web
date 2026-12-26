@@ -1,10 +1,3 @@
-/**
- * Tests for useCreateSpin hook
- * Tests actual hook behavior with real implementation
- * @author @serabi
- * @created 2025-07-29
- */
-
 import {
   describe,
   it,
@@ -15,7 +8,6 @@ import {
 } from '@/test-utils';
 import { vi } from 'vitest';
 
-// Mock the dependencies
 const { mockCreateSpinEnhanced, mockToast, mockCapture } = vi.hoisted(() => ({
   mockCreateSpinEnhanced: vi.fn(),
   mockToast: vi.fn(),
@@ -28,25 +20,12 @@ vi.doMock('@/services/pocketbase/randomizerService', () => ({
 
 vi.doMock('@/lib/notifications', () => ({
   notify: mockToast,
-  notifySuccess: mockToast,
-  notifyWarning: mockToast,
-  notifyError: mockToast,
-  notifyInfo: mockToast,
-}));
-
-vi.doMock('@/hooks/queries/useSpinHistory', () => ({
-  randomizerQueryKeys: {
-    all: ['randomizer'],
-    history: vi.fn((userId: string, limit?: number) => ['randomizer', 'history', userId, limit]),
-    count: vi.fn((userId: string) => ['randomizer', 'count', userId]),
-  },
 }));
 
 vi.doMock('@/services/analytics-escape-hatch', () => ({
   capture: mockCapture,
 }));
 
-// Import after mocking
 const { useCreateSpin } = await import('../useCreateSpin');
 
 describe('useCreateSpin hook', () => {

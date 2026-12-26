@@ -1,8 +1,10 @@
+import { mergeSortedRows } from './mergeSortedRows';
 import { notify } from '@/lib/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TagService } from '@/services/pocketbase/tags.service';
 import type { Tag, TagFormValues } from '@/types/tag';
 import { queryKeys } from '../queries/queryKeys';
+import { invalidateTagQueries } from './tagCache';
 import { useAuth } from '@/hooks/useAuth';
 
 import { isServiceResponseError } from '@/types/shared';
@@ -30,7 +32,6 @@ async function updateTag(data: UpdateTagData): Promise<Tag> {
 /**
  * Merges an updated tag into cached `Tag[]` queries so the table reflects the new
  * name/color before the background refetch resolves (same class as #108).
- * Exported for unit tests.
  */
 export function mergeUpdatedTagIntoTagQueriesCache(
   data: unknown,
@@ -39,16 +40,7 @@ export function mergeUpdatedTagIntoTagQueriesCache(
 ): unknown {
   if (!Array.isArray(data)) return data;
 
-  let changed = false;
-  const next = (data as Tag[]).map(item => {
-    if (item.id === id) {
-      changed = true;
-      return { ...item, ...patch };
-    }
-    return item;
-  });
-  if (!changed) return data;
-  return next.sort((a, b) => a.name.localeCompare(b.name));
+  return mergeSortedRows(data as Tag[], id, patch);
 }
 
 export function useUpdateTag() {
@@ -75,20 +67,7 @@ export function useUpdateTag() {
         })
       );
 
-      // Invalidate and refetch tags list
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.lists(),
-      });
-
-      // Also invalidate specific tag detail if it exists
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.detail(variables.id),
-      });
-
-      // Invalidate project queries since tags might be displayed there
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.projects.lists(),
-      });
+      invalidateTagQueries(queryClient, variables.id);
 
       notify({
         kind: 'success',
@@ -98,7 +77,6 @@ export function useUpdateTag() {
     onError: (error: unknown) => {
       logger.error('Error updating tag:', error);
 
-      // Handle specific error cases
       const errorMessage = error instanceof Error ? error.message : String(error);
 
       if (errorMessage.includes('already exists')) {

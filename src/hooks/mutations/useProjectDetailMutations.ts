@@ -9,7 +9,7 @@ import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { createLogger } from '@/utils/logger';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import { toUserDateString } from '@/utils/date/timezoneUtils';
+import { toProgressNoteDate } from '@/utils/date/timezoneUtils';
 import type { MarkdownString } from '@/types/markdown';
 import { capture } from '@/services/analytics-escape-hatch';
 import { AnalyticsEvent } from '@/services/analytics-events';
@@ -59,7 +59,6 @@ const buildSectionFormData = async (
   return formData;
 };
 
-// Constants for project status values
 const PROJECT_STATUS = {
   ARCHIVED: 'archived' as const,
 } satisfies Record<string, ProjectStatus>;
@@ -129,9 +128,6 @@ export const useUpdateProjectNotesSectionMutation = () =>
     },
   });
 
-/**
- * Mutation hook for adding a progress note
- */
 export const useAddProgressNoteMutation = () => {
   const queryClient = useQueryClient();
   const userTimezone = useUserTimezone();
@@ -145,12 +141,7 @@ export const useAddProgressNoteMutation = () => {
       projectId: string;
       noteData: { date: string; content: MarkdownString; imageFile?: File };
     }) => {
-      // Convert date: YYYY-MM-DD strings are kept as-is to avoid double timezone conversion
-      const convertedDate = (() => {
-        if (!noteData.date || noteData.date === '') return '';
-        if (/^\d{4}-\d{2}-\d{2}$/.test(noteData.date)) return noteData.date;
-        return toUserDateString(noteData.date, userTimezone) || '';
-      })();
+      const convertedDate = toProgressNoteDate(noteData.date, userTimezone);
 
       return await ProgressNotesService.create({
         project: projectId,
@@ -189,9 +180,6 @@ export const useAddProgressNoteMutation = () => {
   });
 };
 
-/**
- * Mutation hook for updating a progress note
- */
 export const useUpdateProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
@@ -220,34 +208,18 @@ export const useUpdateProgressNoteMutation = () => {
   });
 };
 
-/**
- * Mutation hook for deleting a progress note
- */
 export const useDeleteProgressNoteMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     meta: { label: 'progress_note_delete' },
-    mutationFn: async ({ noteId, projectId }: { noteId: string; projectId?: string }) => {
+    mutationFn: async ({ noteId, projectId }: { noteId: string; projectId: string }) => {
       logger.debug('Deleting progress note:', { noteId, projectId });
       return await ProgressNotesService.delete(noteId);
     },
     onSuccess: async (_, { projectId }) => {
       invalidateStatsQueries(queryClient, 'overview');
-      if (projectId) {
-        await invalidateProjectDetailAndProgressNotes(queryClient, projectId);
-      } else {
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.progressNotes.all,
-            exact: true,
-          }),
-          invalidateNotesFeedQueries(queryClient),
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.projects.details(),
-          }),
-        ]);
-      }
+      await invalidateProjectDetailAndProgressNotes(queryClient, projectId);
 
       notify({
         kind: 'success',
@@ -262,9 +234,6 @@ export const useDeleteProgressNoteMutation = () => {
   });
 };
 
-/**
- * Mutation hook for removing image from a progress note
- */
 export const useDeleteProgressNoteImageMutation = () => {
   const queryClient = useQueryClient();
 
@@ -287,9 +256,6 @@ export const useDeleteProgressNoteImageMutation = () => {
   });
 };
 
-/**
- * Mutation hook for archiving a project
- */
 export const useArchiveProjectMutation = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -333,9 +299,6 @@ export const useArchiveProjectMutation = () => {
   });
 };
 
-/**
- * Mutation hook for deleting a project
- */
 export const useDeleteProjectMutation = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -345,12 +308,7 @@ export const useDeleteProjectMutation = () => {
     mutationFn: async ({ projectId, title }: { projectId: string; title?: string }) => {
       logger.debug('Deleting project:', { projectId, title });
 
-      // Get project status before deletion for stats update
-      const project = await projectsService.getOne(projectId, { fields: 'status' });
-
       await projectsService.deleteProject(projectId);
-
-      return { deletedProject: project, projectId, title };
     },
     onSuccess: async (_, { projectId, title }) => {
       logger.info('Project deleted successfully:', { projectId, title });

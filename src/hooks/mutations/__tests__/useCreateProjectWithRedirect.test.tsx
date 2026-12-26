@@ -13,36 +13,25 @@ import { vi } from 'vitest';
 
 const {
   mockCreate,
-  mockRecordCompletedCreate,
   mockBuildFormData,
   mockAddTagToProject,
   mockNavigateToProject,
   mockToast,
   mockCapture,
-  mockIsValidationError,
-  mockNormalizeError,
 } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
-  mockRecordCompletedCreate: vi.fn(),
   mockBuildFormData: vi.fn(),
   mockAddTagToProject: vi.fn(),
   mockNavigateToProject: vi.fn(),
   mockToast: vi.fn(),
   mockCapture: vi.fn(),
-  mockIsValidationError: vi.fn(() => false),
-  mockNormalizeError: vi.fn(),
 }));
 
 vi.doMock('@/services/auth', () => ({ getAuthToken: () => 'original-token' }));
-vi.doMock('@/services/auth/sessionRecovery', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/services/auth/sessionRecovery')>()),
-  recordCompletedSessionCreate: mockRecordCompletedCreate,
-}));
 
 vi.doMock('@/services/pocketbase/projects.service', () => ({
   projectsService: {
     create: mockCreate,
-    update: vi.fn(),
   },
 }));
 
@@ -60,31 +49,13 @@ vi.doMock('@/hooks/useNavigateToProject', () => ({
   useNavigateToProject: () => mockNavigateToProject,
 }));
 
-vi.doMock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 'user-123' } }),
-}));
-
 vi.doMock('@/lib/notifications', () => ({
   notify: mockToast,
-  notifySuccess: mockToast,
-  notifyWarning: mockToast,
-  notifyError: mockToast,
-  notifyInfo: mockToast,
 }));
 
 vi.doMock('@/services/analytics-escape-hatch', () => ({
   capture: mockCapture,
 }));
-
-vi.doMock('@/services/errors', async importOriginal => {
-  const actual = await importOriginal<typeof import('../../../services/errors')>();
-  return {
-    ...actual,
-    isValidationError: mockIsValidationError,
-    isNonRetryableError: vi.fn(() => true),
-    normalizeError: mockNormalizeError,
-  };
-});
 
 let sessionGeneration = 0;
 let sessionAccountId: string | null = 'user-123';
@@ -111,12 +82,6 @@ describe('useCreateProject redirect flow', () => {
       image: 'cover.jpg',
     });
     mockAddTagToProject.mockResolvedValue({ status: 'success' });
-    mockIsValidationError.mockReturnValue(false);
-    mockNormalizeError.mockReturnValue({
-      type: 'unknown',
-      message: 'normalized error',
-      retryable: false,
-    });
   });
 
   afterEach(() => {

@@ -21,17 +21,12 @@ interface UpdateTimezoneParams {
   timezone: string;
 }
 
-/**
- * Mutation hook for updating user timezone preference
- * Includes optimistic updates and proper error handling
- */
 export const useUpdateTimezoneMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     meta: { label: 'timezone_update' },
     mutationFn: async ({ userId, timezone }: UpdateTimezoneParams) => {
-      // Validate timezone before sending to server
       if (!isValidTimezone(timezone)) {
         throw new Error(`Invalid timezone: ${timezone}`);
       }
@@ -44,10 +39,8 @@ export const useUpdateTimezoneMutation = () => {
       // Cancel any outgoing refetches to prevent race conditions
       await queryClient.cancelQueries({ queryKey: queryKeys.user.profile(userId) });
 
-      // Snapshot the previous user data
       const previousUser = queryClient.getQueryData(queryKeys.user.profile(userId));
 
-      // Optimistically update the user data with new timezone
       queryClient.setQueryData(queryKeys.user.profile(userId), (old: UserDTO | undefined) => {
         if (!old) return old;
         return {
@@ -62,16 +55,12 @@ export const useUpdateTimezoneMutation = () => {
     onSuccess: (_, { userId, timezone }) => {
       logger.info('Successfully updated timezone', { userId, timezone });
 
-      // Invalidate user profile to ensure fresh data
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.profile(userId) });
-
       // Also invalidate any auth-related queries that might cache user data
       queryClient.invalidateQueries({ queryKey: ['auth'] });
     },
     onError: (error, { userId, timezone }, context) => {
       logger.error('Failed to update timezone', { userId, timezone, error });
 
-      // Rollback optimistic update if we have previous data
       if (context?.previousUser) {
         queryClient.setQueryData(queryKeys.user.profile(userId), context.previousUser);
       }

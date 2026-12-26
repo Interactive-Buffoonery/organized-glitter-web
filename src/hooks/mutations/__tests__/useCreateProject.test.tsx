@@ -11,15 +11,10 @@ import {
 import { vi } from 'vitest';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 
-const { mockCreate, mockUpdate, mockAddTagToProject, mockCapture } = vi.hoisted(() => ({
+const { mockCreate, mockAddTagToProject, mockCapture } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
-  mockUpdate: vi.fn(),
   mockAddTagToProject: vi.fn(),
   mockCapture: vi.fn(),
-}));
-
-vi.doMock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 'user-123' } }),
 }));
 
 vi.doMock('@/hooks/useNavigateToProject', () => ({
@@ -29,7 +24,6 @@ vi.doMock('@/hooks/useNavigateToProject', () => ({
 vi.doMock('@/services/pocketbase/projects.service', () => ({
   projectsService: {
     create: mockCreate,
-    update: mockUpdate,
   },
 }));
 
@@ -44,14 +38,7 @@ vi.doMock('@/services/analytics-escape-hatch', () => ({
 }));
 
 vi.doMock('../projectMutationAdapters', () => ({
-  buildCreateProjectFormData: vi.fn(async (input: { imageFile?: File | null }) => {
-    const formData = new FormData();
-    formData.append('title', 'Galaxy Garden');
-    if (input.imageFile) {
-      formData.append('image', input.imageFile);
-    }
-    return formData;
-  }),
+  buildCreateProjectFormData: vi.fn(async () => new FormData()),
 }));
 
 vi.doMock('@/services/auth/sessionIdentity', () => ({

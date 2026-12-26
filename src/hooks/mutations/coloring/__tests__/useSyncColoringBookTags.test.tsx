@@ -30,6 +30,8 @@ describe('useSyncColoringBookTags', () => {
   it('refreshes book, tag, and coloring Stats queries after a successful sync', async () => {
     const client = makeClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const detailKey = queryKeys.coloring.books.detail('book-1');
+    client.setQueryData(detailKey, { id: 'book-1' });
     const overviewKey = queryKeys.stats.overview('user-1');
     const coloringKey = queryKeys.stats.coloringCollection('user-1');
     const diamondKey = queryKeys.stats.summary('user-1', 2026);
@@ -48,12 +50,12 @@ describe('useSyncColoringBookTags', () => {
     expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', []);
     for (const queryKey of [
       queryKeys.coloring.books.all,
-      queryKeys.coloring.books.detail('book-1'),
       queryKeys.coloring.tags.book('book-1'),
       queryKeys.coloring.tags.stats(),
     ]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey });
     }
+    expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(overviewKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(coloringKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(diamondKey)?.isInvalidated).toBe(false);

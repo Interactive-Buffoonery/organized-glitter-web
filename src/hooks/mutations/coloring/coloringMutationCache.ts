@@ -61,19 +61,15 @@ export const cacheUpdatedColoringBook = (queryClient: QueryClient, book: Colorin
   });
   deferInvalidations(
     queryClient,
-    [queryKeys.coloring.books.all, queryKeys.coloring.books.detail(book.id)],
+    [queryKeys.coloring.books.all],
     'Coloring book cache refresh failed after update'
   );
 };
 
-export const refreshFailedColoringBookUpdate = (queryClient: QueryClient, bookId: string): void => {
+export const refreshFailedColoringBookUpdate = (queryClient: QueryClient): void => {
   void settleInvalidations(
     queryClient,
-    [
-      queryKeys.coloring.books.all,
-      queryKeys.coloring.books.detail(bookId),
-      queryKeys.coloring.pages.all,
-    ],
+    [queryKeys.coloring.books.all, queryKeys.coloring.pages.all],
     'Coloring book cache refresh failed after update error'
   );
 };
@@ -145,7 +141,6 @@ export const clearDeletedColoringBook = async (
 
 export const refreshColoringBookAfterFormSave = (
   queryClient: QueryClient,
-  bookId: string,
   operation: 'create' | 'update'
 ): Promise<void> =>
   settleInvalidations(
@@ -153,7 +148,6 @@ export const refreshColoringBookAfterFormSave = (
     [
       queryKeys.coloring.books.all,
       queryKeys.coloring.pages.all,
-      queryKeys.coloring.books.detail(bookId),
       queryKeys.coloring.tags.stats(),
       queryKeys.randomizerTargets.all,
     ],
@@ -168,7 +162,6 @@ export const refreshColoringBookTags = (queryClient: QueryClient, bookId: string
     queryClient,
     [
       queryKeys.coloring.books.all,
-      queryKeys.coloring.books.detail(bookId),
       queryKeys.coloring.tags.book(bookId),
       queryKeys.coloring.tags.stats(),
     ],

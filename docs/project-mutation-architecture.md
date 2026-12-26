@@ -183,9 +183,8 @@ the fields they own, leaving everything else `undefined` (omitted).
 1. Add or update the field in `ProjectFormValues` and `ProjectFormSchema`
    (`src/schemas/project.schema.ts`).
 2. Add the field to `ProjectCommandFields` in `projectCommands.ts`.
-3. Update `mapCreateProjectFormFields` and `mapUpdateProjectFormFields` with
-   the correct normalization (create omits blanks; update preserves the
-   three-intent contract).
+3. Update `mapProjectFormFields` with the correct normalization. Create omits
+   blanks and update preserves the three-intent contract.
 4. Update the adapter's FormData builder to append the new field.
 5. If the field is clearable, add it to the `clearFieldMap` array in
    `buildUpdateProjectFormData`.

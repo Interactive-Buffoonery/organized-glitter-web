@@ -46,15 +46,8 @@ describe('private file URLs', () => {
   afterEach(() => vi.useRealTimers());
 
   it('never shows an old account token after an account switch', async () => {
-    let resolveOldToken: (value: string) => void = () => {};
-    mocks.getToken
-      .mockImplementationOnce(
-        () =>
-          new Promise(resolve => {
-            resolveOldToken = resolve;
-          })
-      )
-      .mockResolvedValueOnce('new-account-token');
+    const { promise, resolve: resolveOldToken } = Promise.withResolvers<string>();
+    mocks.getToken.mockReturnValueOnce(promise).mockResolvedValueOnce('new-account-token');
 
     const view = renderImage();
     mocks.userId = 'second-account';
@@ -101,16 +94,11 @@ describe('private file URLs', () => {
   });
 
   it('uses a replacement from a pending scheduled refresh without fetching again', async () => {
-    let resolvePending: (value: string) => void = () => {};
+    const { promise, resolve: resolvePending } = Promise.withResolvers<string>();
     const onError = vi.fn();
     mocks.getToken
       .mockResolvedValueOnce('revoked-token')
-      .mockImplementationOnce(
-        () =>
-          new Promise(resolve => {
-            resolvePending = resolve;
-          })
-      )
+      .mockReturnValueOnce(promise)
       .mockRejectedValueOnce(new Error('unnecessary refresh failed'));
     render(
       <PrivateFileTokenProvider>

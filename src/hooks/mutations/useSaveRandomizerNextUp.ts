@@ -19,13 +19,8 @@ const saveRandomizerNextUp = async ({
     throw new Error('User ID is required');
   }
 
-  try {
-    await DashboardSettingsService.saveRandomizerNextUp(userId, preferences);
-    return preferences;
-  } catch (error) {
-    logger.error('Error saving randomizer next-up preferences:', error);
-    throw error;
-  }
+  await DashboardSettingsService.saveRandomizerNextUp(userId, preferences);
+  return preferences;
 };
 
 export const useSaveRandomizerNextUp = (userId: string | undefined) => {

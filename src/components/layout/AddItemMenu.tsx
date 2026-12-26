@@ -1,5 +1,5 @@
 import { betaFeature } from '@/lib/releaseFeatures';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import RouteErrorBoundary from '@/components/error/RouteErrorBoundary';
@@ -14,8 +14,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { UseEnabledVerticalsResult } from '@/hooks/useEnabledVerticals';
+import { lazyPanel } from '@/utils/perf/lazyPanel';
 
-const NoteTargetPicker = lazy(() =>
+const NoteTargetPicker = lazyPanel('NoteTargetPicker', () =>
   import('@/components/notes-feed/NoteTargetPicker').then(module => ({
     default: module.NoteTargetPicker,
   }))
@@ -80,7 +81,7 @@ export function AddItemMenu({
   return (
     <>
       {showTrigger && (
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={open => open && NoteTargetPicker.preload()}>
           <DropdownMenuTrigger asChild ref={addButton}>
             {placement === 'header' ? (
               <Button
@@ -142,7 +143,7 @@ export function AddItemMenu({
               className="min-h-12 text-base"
               onSelect={() => {
                 onNavigate?.(location.pathname, 'Add -> Add a progress note');
-                setPickerOpen(true);
+                NoteTargetPicker.open(() => setPickerOpen(true));
               }}
             >
               Add a progress note

@@ -334,8 +334,7 @@ const ImageContent = ({
     src: imageUrl,
     alt,
     loading: 'lazy' as const,
-    // Decode with the swap so the preview never blinks out before the photo paints.
-    decoding: previewUrl ? ('sync' as const) : ('async' as const),
+    decoding: 'async' as const,
     onLoad,
     onError,
   };
@@ -354,17 +353,50 @@ const ImageContent = ({
     );
   }
 
-  return (
-    <>
-      {previewUrl && (
-        // Stays in place to hold the size, so the photo swaps in without moving anything.
+  if (previewUrl) {
+    // The preview stays in place to hold the size, so the photo swaps in without moving anything.
+    return (
+      <>
         <PrivateFileImage
           src={previewUrl}
           alt=""
           className={cn(imageClasses, status === 'loaded' && 'invisible')}
         />
-      )}
-      {status === 'loading' && !previewUrl && (
+        <PrivateFileImage
+          key={retryNonce}
+          {...imageProps}
+          // Decode with the swap so the preview never blinks out before the photo paints.
+          decoding="sync"
+          className={cn(
+            imageClasses,
+            'absolute inset-0 h-full',
+            status !== 'loaded' && 'opacity-0'
+          )}
+        />
+        {status === 'error' && (
+          <div className="bg-muted text-muted-foreground relative flex flex-col items-center p-2">
+            <p role="status" className="text-center text-sm">
+              Image failed to load
+            </p>
+            <Button
+              type="button"
+              onClick={onRetry}
+              variant="link"
+              size="sm"
+              className="mt-2 h-auto gap-1 p-0 text-xs [&_svg]:size-3"
+            >
+              <RefreshCw />
+              Try again
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {status === 'loading' && (
         <div className="bg-secondary/50 absolute inset-0 flex items-center justify-center">
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
         </div>
@@ -382,29 +414,13 @@ const ImageContent = ({
           </div>
         </div>
       ) : (
-        <PrivateFileImage
-          key={retryNonce}
-          {...imageProps}
-          className={cn(
-            imageClasses,
-            previewUrl && 'absolute inset-0 h-full',
-            previewUrl && status !== 'loaded' && 'opacity-0'
-          )}
-        />
+        <PrivateFileImage key={retryNonce} {...imageProps} className={imageClasses} />
       )}
       {status === 'error' && (
-        <div
-          className={cn(
-            'bg-muted text-muted-foreground flex flex-col items-center justify-center',
-            // Below the preview when there is one, so the photo stays in view.
-            previewUrl ? 'relative p-2' : 'absolute inset-0 p-4'
-          )}
-        >
-          {!previewUrl && (
-            <div className="text-muted-foreground mb-2">
-              <ImageIcon className="mx-auto size-12" />
-            </div>
-          )}
+        <div className="bg-muted text-muted-foreground absolute inset-0 flex size-full flex-col items-center justify-center p-4">
+          <div className="text-muted-foreground mb-2">
+            <ImageIcon className="mx-auto size-12" />
+          </div>
           <p role="status" className="text-center text-sm">
             Image failed to load
           </p>

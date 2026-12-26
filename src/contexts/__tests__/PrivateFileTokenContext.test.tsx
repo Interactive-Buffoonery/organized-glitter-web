@@ -146,7 +146,7 @@ describe('private file URLs', () => {
       larger: ['960x1200f'],
     },
   ])(
-    'fits the photo to $device when larger copies $loads',
+    'fits the photo to $device when larger copies $loads, and shows it at once on return',
     async ({ loads, pixelRatio, shown, larger }) => {
       const requested: (string | null)[] = [];
       const original = 'https://pb.example/api/files/projects/project-1/photo.jpg';
@@ -172,12 +172,13 @@ describe('private file URLs', () => {
           disconnect = () => {};
         }
       );
-      mocks.getToken.mockResolvedValue('token');
+      mocks.getToken.mockResolvedValueOnce('token').mockResolvedValue('newer-token');
       const onLoad = vi.fn();
       const onError = vi.fn();
-      render(
+      const visit = (key: string) => (
         <PrivateFileTokenProvider>
           <PrivateFileImage
+            key={key}
             src={`${original}?thumb=480x600f`}
             alt="Private photo"
             style={{ objectFit: 'cover' }}
@@ -186,6 +187,7 @@ describe('private file URLs', () => {
           />
         </PrivateFileTokenProvider>
       );
+      const view = render(visit('first'));
       await act(async () => {});
       const image = screen.getByRole('img', { name: 'Private photo' });
       expect(image).toHaveAttribute('src', `${original}?thumb=480x600f&token=token`);
@@ -197,7 +199,90 @@ describe('private file URLs', () => {
       expect(image).toHaveAttribute('src', `${original}?${shown}token=token`);
       expect(requested).toEqual(larger);
       expect(onLoad).toHaveBeenCalledTimes(1);
+
+      await act(async () => vi.advanceTimersByTimeAsync(90_000));
+      requested.length = 0;
+      view.rerender(visit('return'));
+      const returned = screen.getByRole('img', { name: 'Private photo' });
+      expect(returned).toHaveAttribute('src', `${original}?${shown}token=token`);
+      fireEvent.load(returned);
+      await act(async () => {});
+      expect(requested).toEqual(loads === 'load' ? [] : larger);
+      expect(onLoad).toHaveBeenCalledTimes(2);
       expect(onError).not.toHaveBeenCalled();
     }
   );
+
+  it('reuses the loaded address after a remount and waits for a token if it is refused', async () => {
+    mocks.getToken
+      .mockResolvedValueOnce('first-token')
+      .mockResolvedValueOnce('second-token')
+      .mockRejectedValue(new Error('token service down'));
+    const onError = vi.fn();
+    const photo = (key: string) => (
+      <PrivateFileTokenProvider>
+        <PrivateFileImage key={key} src={fileUrl} alt="Private photo" onError={onError} />
+      </PrivateFileTokenProvider>
+    );
+    const image = () => screen.getByRole('img', { name: 'Private photo' });
+    const view = render(photo('first visit'));
+    await act(async () => {});
+    fireEvent.load(image());
+
+    await act(async () => vi.advanceTimersByTimeAsync(90_000));
+    view.rerender(photo('second visit'));
+    expect(image()).toHaveAttribute('src', `${fileUrl}&token=first-token`);
+
+    // The next refresh fails, so no token is ready when the browser refuses the address.
+    await act(async () => vi.advanceTimersByTimeAsync(90_000));
+    view.rerender(photo('third visit'));
+    expect(image()).toHaveAttribute('src', `${fileUrl}&token=first-token`);
+    fireEvent.error(image());
+    expect(image()).not.toHaveAttribute('src');
+    expect(onError).not.toHaveBeenCalled();
+
+    mocks.getToken.mockResolvedValueOnce('third-token').mockResolvedValueOnce('fourth-token');
+    await act(async () => vi.advanceTimersByTimeAsync(10_000));
+    expect(image()).toHaveAttribute('src', `${fileUrl}&token=third-token`);
+
+    // The usual single retry is still available, and a missing photo still reports once.
+    fireEvent.error(image());
+    await act(async () => {});
+    expect(image()).toHaveAttribute('src', `${fileUrl}&token=fourth-token`);
+    expect(onError).not.toHaveBeenCalled();
+    fireEvent.error(image());
+    expect(onError).toHaveBeenCalledTimes(1);
+
+    view.rerender(photo('fourth visit'));
+    expect(image()).toHaveAttribute('src', `${fileUrl}&token=fourth-token`);
+  });
+
+  it('forgets loaded addresses when the account changes', async () => {
+    mocks.getToken
+      .mockResolvedValueOnce('owner-token')
+      .mockResolvedValueOnce('second-account-token')
+      .mockResolvedValueOnce('owner-new-token');
+    const visit = async (userId: string) => {
+      mocks.userId = userId;
+      mocks.record = { id: userId };
+      view.rerender(
+        <PrivateFileTokenProvider>
+          <PrivateFileImage key={userId} src={fileUrl} alt="Private photo" />
+        </PrivateFileTokenProvider>
+      );
+      const firstSrc = screen.getByRole('img', { name: 'Private photo' }).getAttribute('src');
+      await act(async () => {});
+      return firstSrc;
+    };
+    const view = renderImage();
+    await act(async () => {});
+    fireEvent.load(screen.getByRole('img', { name: 'Private photo' }));
+
+    expect(await visit('second-account')).toBeNull();
+    expect(await visit('owner')).toBeNull();
+    expect(screen.getByRole('img', { name: 'Private photo' })).toHaveAttribute(
+      'src',
+      `${fileUrl}&token=owner-new-token`
+    );
+  });
 });

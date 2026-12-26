@@ -21,7 +21,7 @@ import { VisuallyHidden } from '@/components/ui/visually-hidden';
 import FallbackImage from './FallbackImage';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
-import { loadedPhotoUrls } from '@/contexts/privateFileTokenState';
+import { loadedPhotos } from '@/contexts/privateFileTokenState';
 import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 
 type PreviewFit = 'cover' | 'contain';
@@ -126,7 +126,7 @@ const ImageGalleryBody = ({
   // Only a copy that already loaded, such as a grid tile, so opening a photo directly adds no download.
   const [placeholderUrl] = useState(() => {
     const thumbnail = photoThumbnailUrl(imageUrl);
-    return previewUrl && previewUrl !== thumbnail && loadedPhotoUrls.has(thumbnail)
+    return previewUrl && previewUrl !== thumbnail && loadedPhotos.has(thumbnail)
       ? thumbnail
       : undefined;
   });

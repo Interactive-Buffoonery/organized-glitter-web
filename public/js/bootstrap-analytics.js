@@ -54,11 +54,6 @@
     return { key: key, host: host, release: raw.release, environment: raw.environment };
   }
 
-  function resolveIngestBase(host) {
-    if (host) return host.replace(/\/$/, '');
-    return '/glimmer';
-  }
-
   function createAnonId() {
     try {
       if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -72,14 +67,6 @@
 
   function resolveDistinctId(storage, apiKey, isSignedIn) {
     var store = storage;
-    if (!store) {
-      try {
-        store = typeof localStorage !== 'undefined' ? localStorage : null;
-      } catch (_) {
-        store = null;
-      }
-    }
-    if (!store) return createAnonId();
 
     if (apiKey && !isSignedIn) {
       try {
@@ -230,8 +217,7 @@
     var config = options.config || readPublicConfig(options.root || global);
     if (!config.key || !config.host) return false;
 
-    var ingestBase = resolveIngestBase(config.host);
-    var url = ingestBase + '/e/';
+    var url = config.host.replace(/\/$/, '') + '/e/';
     var distinctId = resolveDistinctId(preferenceStorage, config.key, Boolean(authRaw));
     var body = JSON.stringify(
       buildCapturePayload(
@@ -294,7 +280,6 @@
     isAllowedReason: isAllowedReason,
     isDoNotTrackEnabled: isDoNotTrackEnabled,
     readPublicConfig: readPublicConfig,
-    resolveIngestBase: resolveIngestBase,
     buildCapturePayload: buildCapturePayload,
     captureBootstrapFailureShown: captureBootstrapFailureShown,
     captureBootstrapRecovery: captureBootstrapRecovery,

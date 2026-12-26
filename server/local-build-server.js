@@ -94,82 +94,31 @@ function getPositiveIntegerEnv(name, fallback) {
   return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 }
 
-function getPositiveIntegerConfig(name, fallback, { allowZero = false } = {}) {
+function readFeedbackInteger(name, fallback, minimum = 1) {
   const rawValue = process.env[name];
-  if (rawValue === undefined) {
-    return { value: fallback, usedFallback: true, rawValue };
-  }
-
+  if (rawValue === undefined) return fallback;
   const value = Number(rawValue);
-  const isValid = Number.isSafeInteger(value) && (allowZero ? value >= 0 : value > 0);
-  if (isValid) {
-    return { value, usedFallback: false, rawValue };
-  }
-
-  return { value: fallback, usedFallback: true, rawValue };
-}
-
-function warnInvalidFeedbackConfig(configEntries) {
-  for (const { name, config, fallback } of configEntries) {
-    if (config.rawValue === undefined || !config.usedFallback) {
-      continue;
-    }
-
-    console.warn('Invalid feedback limiter config; using default:', {
-      name,
-      fallback,
-      rawValue: config.rawValue,
-    });
-  }
+  if (Number.isSafeInteger(value) && value >= minimum) return value;
+  console.warn('Invalid feedback limiter config; using default:', { name, fallback, rawValue });
+  return fallback;
 }
 
 function getFeedbackLimiterConfig() {
-  const maxRequests = getPositiveIntegerConfig(
-    'FEEDBACK_RATE_LIMIT_MAX',
-    DEFAULT_FEEDBACK_RATE_LIMIT_MAX
-  );
-  const windowMs = getPositiveIntegerConfig(
-    'FEEDBACK_RATE_LIMIT_WINDOW_MS',
-    DEFAULT_FEEDBACK_RATE_LIMIT_WINDOW_MS
-  );
-  const maxWindows = getPositiveIntegerConfig(
-    'FEEDBACK_RATE_LIMIT_MAX_WINDOWS',
-    DEFAULT_FEEDBACK_RATE_LIMIT_MAX_WINDOWS
-  );
-  const trustedProxyHops = getPositiveIntegerConfig(
-    'FEEDBACK_TRUSTED_PROXY_HOPS',
-    DEFAULT_FEEDBACK_TRUSTED_PROXY_HOPS,
-    { allowZero: true }
-  );
-
-  warnInvalidFeedbackConfig([
-    {
-      name: 'FEEDBACK_RATE_LIMIT_MAX',
-      config: maxRequests,
-      fallback: DEFAULT_FEEDBACK_RATE_LIMIT_MAX,
-    },
-    {
-      name: 'FEEDBACK_RATE_LIMIT_WINDOW_MS',
-      config: windowMs,
-      fallback: DEFAULT_FEEDBACK_RATE_LIMIT_WINDOW_MS,
-    },
-    {
-      name: 'FEEDBACK_RATE_LIMIT_MAX_WINDOWS',
-      config: maxWindows,
-      fallback: DEFAULT_FEEDBACK_RATE_LIMIT_MAX_WINDOWS,
-    },
-    {
-      name: 'FEEDBACK_TRUSTED_PROXY_HOPS',
-      config: trustedProxyHops,
-      fallback: DEFAULT_FEEDBACK_TRUSTED_PROXY_HOPS,
-    },
-  ]);
-
   return {
-    maxRequests: maxRequests.value,
-    windowMs: windowMs.value,
-    maxWindows: maxWindows.value,
-    trustedProxyHops: trustedProxyHops.value,
+    maxRequests: readFeedbackInteger('FEEDBACK_RATE_LIMIT_MAX', DEFAULT_FEEDBACK_RATE_LIMIT_MAX),
+    windowMs: readFeedbackInteger(
+      'FEEDBACK_RATE_LIMIT_WINDOW_MS',
+      DEFAULT_FEEDBACK_RATE_LIMIT_WINDOW_MS
+    ),
+    maxWindows: readFeedbackInteger(
+      'FEEDBACK_RATE_LIMIT_MAX_WINDOWS',
+      DEFAULT_FEEDBACK_RATE_LIMIT_MAX_WINDOWS
+    ),
+    trustedProxyHops: readFeedbackInteger(
+      'FEEDBACK_TRUSTED_PROXY_HOPS',
+      DEFAULT_FEEDBACK_TRUSTED_PROXY_HOPS,
+      0
+    ),
   };
 }
 
@@ -592,13 +541,6 @@ async function proxyPostHog(req, res, url) {
         error: error instanceof Error ? error.message : String(error),
       });
 
-      if (!res.headersSent) {
-        applySecurityHeaders(res);
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-
       res.destroy(error instanceof Error ? error : undefined);
     }
   } finally {
@@ -778,9 +720,7 @@ export function createLocalBuildRequestHandler({
       }
 
       if (url.pathname.startsWith('/api/')) {
-        applySecurityHeaders(res);
-        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ error: 'Not found' }));
+        sendJson(res, 404, { error: 'Not found' });
         return;
       }
 
@@ -880,9 +820,7 @@ export function createLocalBuildRequestHandler({
         'Local build server error:',
         error instanceof Error ? error.message : String(error)
       );
-      applySecurityHeaders(res);
-      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: 'Internal server error' }));
+      sendJson(res, 500, { error: 'Internal server error' });
     }
   };
 }

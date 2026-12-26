@@ -37,7 +37,6 @@ async function archivePart(input: {
   partCount: number;
   items: ArchiveItemV3[];
   files?: Map<string, Buffer>;
-  name?: string;
 }): Promise<ZipInput> {
   const unsigned = {
     schemaVersion: 3 as const,
@@ -58,7 +57,7 @@ async function archivePart(input: {
   zip.file('manifest.json', JSON.stringify(manifest));
   for (const [filePath, bytes] of input.files ?? []) zip.file(filePath, bytes);
   return {
-    name: input.name ?? `v3-part-${input.partNumber}.zip`,
+    name: `v3-part-${input.partNumber}.zip`,
     mimeType: 'application/zip',
     buffer: await zip.generateAsync({ type: 'nodebuffer' }),
   };
@@ -118,31 +117,6 @@ test.describe('local v3 archive restore', () => {
       for (const note of notes) await admin.collection('progress_notes').delete(note.id);
       await admin.collection('projects').delete(projectRecord.id);
     }
-    const books = await admin.collection('coloring_books').getFullList<{ id: string }>({
-      filter: admin.filter('title ~ {:prefix}', { prefix: titlePrefix }),
-    });
-    for (const bookRecord of books) {
-      const pages = await admin.collection('coloring_pages').getFullList<{ id: string }>({
-        filter: admin.filter('book = {:bookId}', { bookId: bookRecord.id }),
-      });
-      for (const pageRecord of pages) {
-        for (const collection of [
-          'coloring_page_progress_notes',
-          'coloring_page_color_references',
-        ]) {
-          const children = await admin.collection(collection).getFullList({
-            filter: admin.filter('page = {:pageId}', { pageId: pageRecord.id }),
-          });
-          for (const child of children) await admin.collection(collection).delete(child.id);
-        }
-        await admin.collection('coloring_pages').delete(pageRecord.id);
-      }
-      await admin.collection('coloring_books').delete(bookRecord.id);
-    }
-    const mediums = await admin.collection('coloring_mediums').getFullList({
-      filter: admin.filter('name ~ {:prefix}', { prefix: titlePrefix }),
-    });
-    for (const medium of mediums) await admin.collection('coloring_mediums').delete(medium.id);
   });
 
   test('rejects a mixed backup and a corrupt asset before writing', async ({ page }) => {

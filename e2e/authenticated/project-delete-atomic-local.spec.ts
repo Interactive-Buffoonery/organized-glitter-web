@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
 import { randomUUID } from 'node:crypto';
 
+import { createClient, deleteRecord as safeDelete } from '../fixtures/local-client';
 import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
 
 type FixtureIds = {
@@ -13,34 +15,11 @@ type FixtureIds = {
 
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
-const email = process.env.E2E_TEST_EMAIL;
-const password = process.env.E2E_TEST_PASSWORD;
 const runId = randomUUID();
 const projectTitle = `E2E Atomic Delete ${runId}`;
 
 const isNotFoundError = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'status' in error && error.status === 404;
-
-const createClient = async () => {
-  if (!email || !password) {
-    throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for project delete E2E test.');
-  }
-
-  const pb = new PocketBase(pocketBaseUrl);
-  await pb.collection('users').authWithPassword(email, password);
-  if (!pb.authStore.record?.id) {
-    throw new Error('PocketBase did not return an authenticated E2E user.');
-  }
-  return pb;
-};
-
-const safeDelete = async (pb: PocketBase, collection: string, id: string) => {
-  try {
-    await pb.collection(collection).delete(id);
-  } catch (error) {
-    if (!isNotFoundError(error)) throw error;
-  }
-};
 
 const createFixture = async (
   pb: PocketBase,
@@ -123,7 +102,7 @@ test.describe('local atomic project deletion', () => {
 
   test.beforeAll(async () => {
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Local atomic project deletion' });
-    pb = await createClient();
+    pb = await createClient(pocketBaseUrl, 'project delete E2E test');
   });
 
   test.afterEach(async () => {
@@ -140,7 +119,6 @@ test.describe('local atomic project deletion', () => {
   }) => {
     fixture = {};
     const created = await createFixture(pb, fixture);
-    fixture = created;
     const projectDeletePath = `/api/collections/projects/records/${created.projectId}`;
 
     await page.route(`**${projectDeletePath}`, async route => {

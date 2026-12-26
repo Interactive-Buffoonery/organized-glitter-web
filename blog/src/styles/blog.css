@@ -427,10 +427,6 @@ button:focus-visible {
   margin: 0 auto;
 }
 
-.pagination a {
-  color: hsl(var(--link));
-}
-
 .featured-panel,
 .post-list {
   border: 1px solid hsl(var(--paper-edge));
@@ -611,7 +607,6 @@ button:focus-visible {
   margin-bottom: 0.75rem;
   color: hsl(var(--paper-muted));
   font-size: 0.78rem;
-  font-weight: 700;
 }
 
 .post-paper :is(h1, h2, h3, h4, h5, h6),
@@ -646,9 +641,6 @@ button:focus-visible {
 }
 
 .post-content {
-  padding-top: 1.2rem;
-  font-size: 1.125rem;
-  line-height: 1.58;
   overflow-wrap: anywhere;
 }
 
@@ -869,7 +861,6 @@ button:focus-visible {
 }
 
 .post-content blockquote {
-  margin-left: 0;
   padding-left: 1rem;
   border-left: 3px solid hsl(var(--paper-link));
 }
@@ -1045,11 +1036,6 @@ button:focus-visible {
 
   .post-summary p {
     -webkit-line-clamp: 5;
-  }
-
-  .post-content {
-    font-size: 1rem;
-    line-height: 1.65;
   }
 
   .site-footer-inner {

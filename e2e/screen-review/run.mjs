@@ -32,14 +32,10 @@ const run = (command, args) =>
     stdio: 'inherit',
   });
 
-const resetResult = run(process.execPath, ['e2e/screen-review/reset-artifacts.mjs']);
-if (resetResult.error) {
-  console.error(resetResult.error.message);
-  process.exit(1);
-}
-if (resetResult.status !== 0) {
-  process.exit(resetResult.status ?? 1);
-}
+fs.rmSync(path.join(rootDir, 'playwright-artifacts', 'screen-review'), {
+  recursive: true,
+  force: true,
+});
 
 if (!hasWebKit) {
   const installCommand = 'pnpm exec playwright install chromium webkit';

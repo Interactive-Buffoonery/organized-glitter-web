@@ -1,16 +1,9 @@
-/**
- * Full project edit clearing contract.
- *
- * Creates disposable related records and a populated project directly through
- * PocketBase, clears every optional full-form field through the browser, then
- * reads the record back from PocketBase. The shared fixture project is never
- * mutated.
- */
-
 import { expect, test } from '@playwright/test';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
 import { randomUUID } from 'node:crypto';
 
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 type ProjectRecord = {
@@ -40,31 +33,11 @@ type RelatedRecord = {
 
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
-const email = process.env.E2E_TEST_EMAIL;
-const password = process.env.E2E_TEST_PASSWORD;
-
-const createClient = async () => {
-  if (!email || !password) {
-    throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for project clearing E2E test.');
-  }
-
-  const pb = new PocketBase(pocketBaseUrl);
-  await pb.collection('users').authWithPassword(email, password);
-  if (!pb.authStore.record?.id) {
-    throw new Error('PocketBase did not return an authenticated E2E user.');
-  }
-  return pb;
-};
 
 const deleteIfPresent = async (pb: PocketBase, collection: string, recordId: string | null) => {
   if (!recordId) return;
 
-  try {
-    await pb.collection(collection).delete(recordId);
-  } catch (error) {
-    const status = typeof error === 'object' && error && 'status' in error ? error.status : null;
-    if (status !== 404) throw error;
-  }
+  await deleteRecord(pb, collection, recordId);
 };
 
 test.describe('Full project edit field clearing', () => {
@@ -79,9 +52,10 @@ test.describe('Full project edit field clearing', () => {
       pocketBaseUrl,
       specName: 'Full project edit field clearing',
     });
-    pb = await createClient();
+    pb = await createClient(pocketBaseUrl, 'project clearing E2E test');
   });
 
+  // Other specs rely on the shared fixture project keeping its fields intact.
   test.beforeEach(async () => {
     const userId = pb.authStore.record!.id;
     const suffix = randomUUID().slice(0, 8);
@@ -152,39 +126,20 @@ test.describe('Full project edit field clearing', () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect
-      .poll(
-        async () => {
-          const record = await pb.collection('projects').getOne<ProjectRecord>(projectId!);
-          return {
-            company: record.company,
-            artist: record.artist,
-            sourceUrl: record.source_url,
-            generalNotes: record.general_notes,
-            datePurchased: record.date_purchased,
-            dateReceived: record.date_received,
-            dateStarted: record.date_started,
-            dateCompleted: record.date_completed,
-            width: record.width,
-            height: record.height,
-            totalDiamonds: record.total_diamonds,
-            colorCount: record.color_count,
-          };
-        },
-        { timeout: 15_000 }
-      )
-      .toEqual({
+      .poll(() => pb.collection('projects').getOne<ProjectRecord>(projectId!), { timeout: 15_000 })
+      .toMatchObject({
         company: '',
         artist: '',
-        sourceUrl: '',
-        generalNotes: '',
-        datePurchased: '',
-        dateReceived: '',
-        dateStarted: '',
-        dateCompleted: '',
+        source_url: '',
+        general_notes: '',
+        date_purchased: '',
+        date_received: '',
+        date_started: '',
+        date_completed: '',
         width: 0,
         height: 0,
-        totalDiamonds: 0,
-        colorCount: 0,
+        total_diamonds: 0,
+        color_count: 0,
       });
   });
 });

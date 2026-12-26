@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
 
 type ProjectRecord = {
@@ -35,8 +37,6 @@ const portraitFixture = path.join(rootDir, 'e2e', 'fixtures', 'portrait-cover.jp
 const testEnv = process.env;
 const pocketBaseUrl = testEnv.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = testEnv.E2E_APP_URL ?? 'http://localhost:3000';
-const email = testEnv.E2E_TEST_EMAIL;
-const password = testEnv.E2E_TEST_PASSWORD;
 const runPrefix = `E2E Import Export ${Date.now()}`;
 const runSlug = runPrefix.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -76,19 +76,6 @@ const makeTestFiles = async (dir: string): Promise<TestFiles> => {
   return { organizedCsvPath, dacCsvPath, photoZipPath };
 };
 
-const createClient = async () => {
-  if (!email || !password) {
-    throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for import/export E2E tests.');
-  }
-
-  const pb = new PocketBase(pocketBaseUrl);
-  await pb.collection('users').authWithPassword(email, password);
-  if (!pb.authStore.record?.id) {
-    throw new Error('PocketBase did not return an authenticated E2E user.');
-  }
-  return pb;
-};
-
 const listAll = async <T extends { id: string }>(
   pb: PocketBase,
   collection: string,
@@ -97,39 +84,11 @@ const listAll = async <T extends { id: string }>(
   return pb.collection(collection).getFullList<T>({ filter });
 };
 
-const deleteRecord = async (pb: PocketBase, collection: string, id: string) => {
-  try {
-    await pb.collection(collection).delete(id);
-  } catch (error) {
-    const status = typeof error === 'object' && error && 'status' in error ? error.status : null;
-    if (status !== 404) throw error;
-  }
-};
-
 const cleanupRunRecords = async (pb: PocketBase) => {
   const userId = pb.authStore.record?.id;
   if (!userId) return;
 
-  const titleFilter = pb.filter('user = {:userId} && title ~ {:prefix}', {
-    userId,
-    prefix: runPrefix,
-  });
-  const projects = await listAll<ProjectRecord>(pb, 'projects', titleFilter);
-  const projectIds = projects.map(project => project.id);
-
-  if (projectIds.length > 0) {
-    const projectIdFilter = projectIds
-      .map(projectId => pb.filter('project = {:projectId}', { projectId }))
-      .join(' || ');
-    const [progressNotes, projectTags] = await Promise.all([
-      listAll<ProgressNoteRecord>(pb, 'progress_notes', projectIdFilter),
-      listAll<{ id: string }>(pb, 'project_tags', projectIdFilter),
-    ]);
-
-    for (const note of progressNotes) await deleteRecord(pb, 'progress_notes', note.id);
-    for (const projectTag of projectTags) await deleteRecord(pb, 'project_tags', projectTag.id);
-    for (const project of projects) await deleteRecord(pb, 'projects', project.id);
-  }
+  await deleteRunProjectsOnly(pb);
 
   const namedCollections = ['tags', 'companies', 'artists'];
   for (const collection of namedCollections) {
@@ -196,10 +155,6 @@ const openDataSettings = async (page: Page) => {
   await expect(page.getByRole('region', { name: 'Export' })).toBeVisible();
 };
 
-const uploadFile = async (page: Page, label: string, filePath: string) => {
-  await page.getByLabel(label).setInputFiles(filePath);
-};
-
 const expectDownloadedArchiveContents = async (archivePath: string) => {
   const zip = await JSZip.loadAsync(await readFile(archivePath));
   const files = Object.keys(zip.files);
@@ -242,7 +197,6 @@ test.describe('local import/export workflows', () => {
 
   let pb: PocketBase;
   let tempDir: string;
-  let files: TestFiles;
 
   test.beforeAll(async () => {
     assertLocalE2ETargets({
@@ -250,12 +204,11 @@ test.describe('local import/export workflows', () => {
       pocketBaseUrl,
       specName: 'Local import/export workflows',
     });
-    pb = await createClient();
+    pb = await createClient(pocketBaseUrl, 'import/export E2E tests');
   });
 
   test.beforeEach(async () => {
     tempDir = await mkdtemp(path.join(os.tmpdir(), 'og-import-export-e2e-'));
-    files = await makeTestFiles(tempDir);
     await cleanupRunRecords(pb);
   });
 
@@ -268,17 +221,18 @@ test.describe('local import/export workflows', () => {
     browser,
     page,
   }) => {
+    const files = await makeTestFiles(tempDir);
     await page.goto('/import');
     await expect(page).toHaveURL(/\/profile\?tab=data/);
     await openDataSettings(page);
 
-    await uploadFile(page, 'Organized Glitter CSV file', files.organizedCsvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(files.organizedCsvPath);
     await expect(page.getByText('organized-projects.csv')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Import CSV$/ })).toBeEnabled();
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
     await expect(page.getByText(/Imported 1, failed 0/i)).toBeVisible({ timeout: 30_000 });
 
-    await uploadFile(page, 'Diamond Art Club CSV file', files.dacCsvPath);
+    await page.getByLabel('Diamond Art Club CSV file').setInputFiles(files.dacCsvPath);
     await expect(page.getByText('dac-orders.csv')).toBeVisible();
     await expect(page.getByText(/2 projects parsed/i)).toBeVisible();
     await expect(page.getByText(dacFoxTitle)).toBeVisible();
@@ -288,7 +242,7 @@ test.describe('local import/export workflows', () => {
     });
     await expect(page.getByText(/Imported 2, failed 0/i)).toBeVisible();
 
-    await uploadFile(page, 'Bulk photo ZIP file', files.photoZipPath);
+    await page.getByLabel('Bulk photo ZIP file').setInputFiles(files.photoZipPath);
     await expect(page.getByText(/3 photos ready for review/i)).toBeVisible({ timeout: 30_000 });
     // Desktop uses a table; phones use review cards.
     for (const filename of ['cover.jpg', 'progress.jpg', 'unmatched.jpg']) {
@@ -320,7 +274,7 @@ test.describe('local import/export workflows', () => {
     await expectDownloadedArchiveContents(archivePath);
     const authenticatedStorageState = await page.context().storageState();
 
-    await uploadFile(page, 'Archive ZIP file', archivePath);
+    await page.getByLabel('Archive ZIP file').setInputFiles(archivePath);
     await expect(page.getByText('organized-glitter-export.zip')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Import archive$/ })).toBeEnabled();
     await page.getByRole('button', { name: /^Import archive$/ }).click();
@@ -337,7 +291,7 @@ test.describe('local import/export workflows', () => {
     try {
       const restorePage = await restoreContext.newPage();
       await openDataSettings(restorePage);
-      await uploadFile(restorePage, 'Archive ZIP file', archivePath);
+      await restorePage.getByLabel('Archive ZIP file').setInputFiles(archivePath);
       await restorePage.getByRole('button', { name: /^Import archive$/ }).click();
       await expect(
         restorePage.getByRole('heading', { name: 'Archive import summary' })
@@ -453,7 +407,7 @@ test.describe('local import/export workflows', () => {
     const partialArchive = path.join(tempDir, 'incomplete.zip');
     await writeFile(partialArchive, await incomplete.generateAsync({ type: 'nodebuffer' }));
     const restore = async (target: Page, file: string) => {
-      await uploadFile(target, 'Archive ZIP file', file);
+      await target.getByLabel('Archive ZIP file').setInputFiles(file);
       await target.getByRole('button', { name: 'Import archive' }).click();
       await expect(target.getByRole('heading', { name: 'Archive import summary' })).toBeVisible({
         timeout: 45_000,
@@ -540,7 +494,7 @@ test.describe('local import/export workflows', () => {
     await writeFile(csvPath, `Title,Status,Date Purchased\n"${title}",stash,2/30/26\n`);
 
     await openDataSettings(page);
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
 
     await expect(page.getByText(/Imported 1, failed 0/i)).toBeVisible({ timeout: 30_000 });
@@ -556,11 +510,11 @@ test.describe('local import/export workflows', () => {
     await writeFile(csvPath, `Title,Company\n"${title}",Acme\n`);
 
     await openDataSettings(page);
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
     await expect(page.getByText(/Imported 1, failed 0/i)).toBeVisible({ timeout: 30_000 });
 
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
     await expect(page.getByText(/Imported 0, failed 0.*skipped 1/i)).toBeVisible({
       timeout: 30_000,
@@ -575,7 +529,7 @@ test.describe('local import/export workflows', () => {
     await writeFile(csvPath, `Title\n"${longTitle}"\n`);
 
     await openDataSettings(page);
-    await uploadFile(page, 'Organized Glitter CSV file', csvPath);
+    await page.getByLabel('Organized Glitter CSV file').setInputFiles(csvPath);
     await page.getByRole('button', { name: /^Import CSV$/ }).click();
 
     await expect(page.getByText(/Imported 1, failed 0, validation issues 1/i)).toBeVisible({

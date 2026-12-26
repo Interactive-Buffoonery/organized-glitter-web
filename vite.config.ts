@@ -225,6 +225,17 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
         },
       },
       staticPages(),
+      {
+        name: 'og-html-fragments',
+        transformIndexHtml: {
+          order: 'pre',
+          handler(html) {
+            return html.replace(/<!-- og-(theme|startup-error|social) -->/g, (_, name) =>
+              readFileSync(new URL(`./src/html/${name}.html`, import.meta.url), 'utf8').trimEnd()
+            );
+          },
+        },
+      },
       deploymentOutput(env, betaSite),
       { name: 'og-app-icon-links', transformIndexHtml: injectAppIconLinks },
       injectPublicAnalyticsConfig(env, buildId),

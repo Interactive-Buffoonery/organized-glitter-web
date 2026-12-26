@@ -1,4 +1,3 @@
-// Elements
 const loadingEl = document.getElementById('app-loading');
 const errorEl = document.getElementById('app-error');
 const retryButton = document.getElementById('retry-button');
@@ -11,7 +10,6 @@ const isRootReady = () => {
   return Boolean(root && root.getAttribute('data-app-ready') === 'true');
 };
 
-// Global state
 let isAppLoaded = false;
 let hasError = false;
 let loadingHideTimer = null;
@@ -131,7 +129,6 @@ const hideLoadingShell = ({ remove = false, afterHide } = {}) => {
   }
 
   loadingEl.addEventListener('transitionend', handleTransitionEnd);
-  loadingEl.classList.add('is-fading');
   loadingEl.style.pointerEvents = 'none';
   loadingEl.style.opacity = '0';
   loadingEl.setAttribute('aria-hidden', 'true');
@@ -194,23 +191,19 @@ const slowLoadTimeout = setTimeout(() => {
   ) {
     if (slowLoadWarning) {
       slowLoadWarning.style.display = 'block';
-      console.log('Slow load warning displayed');
     }
   }
 }, 5000);
 
-// Handle retry button click
 for (const button of [retryButton, slowLoadRetryButton]) {
   if (!button) continue;
   button.addEventListener('click', () => {
-    console.log('Retry button clicked');
     if (errorEl) {
       errorEl.style.display = 'none';
       errorEl.setAttribute('aria-hidden', 'true');
     }
     if (loadingEl) {
       clearLoadingHideTimer();
-      loadingEl.classList.remove('is-fading');
       loadingEl.style.pointerEvents = '';
       loadingEl.style.opacity = '1';
       loadingEl.style.display = 'flex';
@@ -288,7 +281,6 @@ window.addEventListener(
   true
 );
 
-// Global error handler — only active before the app loads
 window.addEventListener('error', function (event) {
   // ResizeObserver loop errors are benign browser noise — always ignore
   var msg = event.message || (event.error && event.error.message) || '';
@@ -301,7 +293,6 @@ window.addEventListener('error', function (event) {
   }
 });
 
-// Handle unhandled promise rejections
 window.addEventListener('unhandledrejection', function (event) {
   if (isExternalStartupError(event.reason)) return;
   // Once React is ready, its error boundaries own recovery.
@@ -363,7 +354,6 @@ window.addEventListener('app-loaded', function () {
   if (reactReady) {
     clearTimeout(slowLoadTimeout);
   }
-  console.log('App loaded event received, hiding loading screen');
 
   hideLoadingShell({
     remove: true,
@@ -375,7 +365,6 @@ window.addEventListener('app-loaded', function () {
         removeStartupError();
       }
       revealRoot();
-      console.log('Loading screen hidden successfully');
     },
   });
 });
@@ -404,12 +393,3 @@ setTimeout(() => {
 if (!hasError && isRootReady() && !isAppLoaded) {
   window.dispatchEvent(new CustomEvent('app-loaded'));
 }
-
-// Debug logging
-console.log('Loading script initialized', {
-  loadingEl: !!loadingEl,
-  errorEl: !!errorEl,
-  retryButton: !!retryButton,
-  slowLoadWarning: !!slowLoadWarning,
-  bootstrapAnalytics: !!bootstrapAnalytics,
-});

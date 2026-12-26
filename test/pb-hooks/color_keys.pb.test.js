@@ -14,12 +14,6 @@ function helpers(env = {}) {
         this.status = status;
       }
     },
-    MailerMessage: class {
-      constructor(value) {
-        Object.assign(this, value);
-      }
-    },
-    $os: { getenv: () => env.recipient ?? '' },
   });
   return module.exports;
 }

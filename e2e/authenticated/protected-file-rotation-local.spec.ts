@@ -15,21 +15,13 @@ type BrowserGate = {
 const gatePath = process.env.PROTECTED_FILE_BROWSER_GATE;
 const gate: BrowserGate | null = gatePath ? JSON.parse(readFileSync(gatePath, 'utf8')) : null;
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
-test.use(
-  process.env.E2E_IMAGE_BROWSER === 'webkit'
-    ? {
-        ...devices['iPhone 13'],
-        browserName: 'webkit',
-        serviceWorkers: 'block',
-        trace: 'retain-on-failure',
-      }
-    : {
-        ...devices['Desktop Chrome'],
-        browserName: 'chromium',
-        serviceWorkers: 'block',
-        trace: 'retain-on-failure',
-      }
-);
+const isMobileWebKit = process.env.E2E_IMAGE_BROWSER === 'webkit';
+test.use({
+  ...devices[isMobileWebKit ? 'iPhone 13' : 'Desktop Chrome'],
+  browserName: isMobileWebKit ? 'webkit' : 'chromium',
+  serviceWorkers: 'block',
+  trace: 'retain-on-failure',
+});
 
 test.describe('active session through protected file token rotation', () => {
   test.describe.configure({ retries: 0 });
@@ -54,7 +46,6 @@ test.describe('active session through protected file token rotation', () => {
     const project = await pb
       .collection('projects')
       .getFirstListItem<{ id: string; title: string }>('title = "Existing project"');
-    const isMobileWebKit = process.env.E2E_IMAGE_BROWSER === 'webkit';
 
     let tokenRequests = 0;
     let documentRequests = 0;
@@ -75,10 +66,7 @@ test.describe('active session through protected file token rotation', () => {
         imageResponses.projects.push(response.status());
       if (pathname.startsWith('/api/files/users/')) imageResponses.users.push(response.status());
     });
-    let releaseHeld: () => void = () => {};
-    const held = new Promise<void>(resolve => {
-      releaseHeld = resolve;
-    });
+    const { promise: held, resolve: releaseHeld } = Promise.withResolvers<void>();
     let holdInitial = true;
     await page.route('**/api/files/**', async route => {
       const pathname = new URL(route.request().url()).pathname;
@@ -180,10 +168,7 @@ test.describe('active session through protected file token rotation', () => {
     );
     await missingPage.goto('/overview', { waitUntil: 'domcontentloaded' });
     await (await earlierMissingStartup).finished();
-    let releaseDeferredImage: () => void = () => {};
-    const deferredImage = new Promise<void>(resolve => {
-      releaseDeferredImage = resolve;
-    });
+    const { promise: deferredImage, resolve: releaseDeferredImage } = Promise.withResolvers<void>();
     await missingPage.route('**/__e2e_deferred_image__', async route => {
       await deferredImage;
       await route.fulfill({ status: 404, body: '' });

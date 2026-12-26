@@ -10,7 +10,6 @@ expect.extend(axeMatchers);
 vi.stubGlobal('__APP_BUILD_ID__', 'dev-build');
 vi.stubGlobal('__APP_TEST_ENV__', 'test');
 
-// Cleanup after each test
 afterEach(() => {
   cleanup();
 });
@@ -38,7 +37,6 @@ if (typeof window !== 'undefined' && !window.localStorage) {
   });
 }
 
-// Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation((query: string) => ({
@@ -92,6 +90,3 @@ Range.prototype.getBoundingClientRect = vi.fn(
       toJSON: () => ({}),
     }) as DOMRect
 );
-
-// Suppress console errors in tests (optional - comment out for debugging)
-// vi.spyOn(console, 'error').mockImplementation(() => {});

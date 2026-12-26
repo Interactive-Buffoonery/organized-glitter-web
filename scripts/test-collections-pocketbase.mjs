@@ -86,6 +86,22 @@ const reject = (promise, status) =>
 const admin = newClient();
 let server = await serve();
 try {
+  const preflight = await fetch(`${url}/api/collections/projects/records`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://app.example.test',
+      'Access-Control-Request-Method': 'PATCH',
+      'Access-Control-Request-Headers': 'authorization,content-type',
+    },
+  });
+  assert.deepEqual(
+    ['max-age', 'allow-origin', 'allow-methods', 'allow-headers'].map(name =>
+      preflight.headers.get(`access-control-${name}`)
+    ),
+    ['7200', '*', 'GET,HEAD,PUT,PATCH,POST,DELETE', 'authorization,content-type'],
+    'browsers can reuse a preflight answer that still allows the app'
+  );
+
   await admin.collection('_superusers').authWithPassword(adminEmail, password);
   await admin.collections.import(
     schema.filter(collection => !collectionNames.includes(collection.name)),

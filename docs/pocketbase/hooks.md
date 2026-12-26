@@ -107,6 +107,18 @@ compatibility.
 
 See [`../stats-spec.md`](../stats-spec.md) for the full contract.
 
+## Preflight Caching
+
+`pb_hooks/preflight_cache.pb.js` adds `Access-Control-Max-Age: 7200` to `OPTIONS`
+answers under `/api/`. The web app and PocketBase are on different origins, so
+browsers otherwise ask permission before almost every request. PocketBase still
+decides the allowed origins, methods, and headers.
+
+Browsers remember an answer per URL: up to 2 hours in Chrome and Firefox, and 10
+minutes in Safari. If allowed origins, methods, or headers become stricter,
+browsers can act on the old answer for that long. The server still checks every
+request.
+
 ## Coloring Main-Photo Endpoint
 
 `pb_hooks/coloring.pb.js` provides `POST /api/coloring/pages/{pageId}/main-photo`,

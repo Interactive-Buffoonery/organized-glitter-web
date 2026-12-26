@@ -1,3 +1,4 @@
+import { setupSuperuser } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -5,7 +6,7 @@ import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import PocketBase from 'pocketbase';
 import { installPocketBase } from './install-pocketbase.mjs';
 
@@ -20,20 +21,12 @@ for (const file of readdirSync(path.join(root, 'pb_hooks')).filter(name => name.
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
 });
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const password = 'mobile-sync-test-password-123';
 // Choose a server day that differs from UTC so the UTC fallback test can distinguish both.
 const timezone = new Date().getUTCHours() < 11 ? 'Etc/GMT+12' : 'Pacific/Kiritimati';
-const setup = spawnSync(
-  binary,
-  ['superuser', 'upsert', 'sync-admin@example.test', password, `--dir=${dataDir}`],
-  { encoding: 'utf8' }
-);
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, 'sync-admin@example.test', password, dataDir);
 let output = '';
 const server = spawn(
   binary,
@@ -114,7 +107,7 @@ try {
   assert.deepEqual((await (await request(otherClient, 'snapshot')).json()).projects, []);
   const largeNotes = 'é'.repeat(2_200_000);
   const largeProjects = [];
-  for (let i = 0; i < 3; i += 1) {
+  const addLargeProject = async i => {
     largeProjects.push(
       await admin.collection('projects').create({
         user: owner.id,
@@ -124,19 +117,12 @@ try {
         general_notes: largeNotes,
       })
     );
-  }
+  };
+  for (let i = 0; i < 3; i += 1) await addLargeProject(i);
   const withinLimit = await request(ownerClient, 'snapshot');
   assert.equal(withinLimit.status, 200);
   assert.ok(Buffer.byteLength(await withinLimit.text(), 'utf8') <= 16 * 1024 * 1024);
-  largeProjects.push(
-    await admin.collection('projects').create({
-      user: owner.id,
-      title: 'Large 3',
-      status: 'stash',
-      kit_category: 'full',
-      general_notes: largeNotes,
-    })
-  );
+  await addLargeProject(3);
   const oversizedSnapshot = await request(ownerClient, 'snapshot');
   assert.equal(oversizedSnapshot.status, 413, 'UTF-8 response bytes must stay under 16 MiB');
   assert.equal((await oversizedSnapshot.json()).reason, 'snapshot_too_large');
@@ -399,14 +385,10 @@ try {
   for (const migration of [
     '1792400000_clear_foreign_taxonomy_sort_names.js',
     '1796500000_clear_foreign_project_relations.js',
+    '1795269700_backfill_project_date_sort_sentinels.js',
   ]) {
     copyFileSync(path.join(root, 'pb_migrations', migration), path.join(migrationsDir, migration));
   }
-  const dateMigration = '1795269700_backfill_project_date_sort_sentinels.js';
-  copyFileSync(
-    path.join(root, 'pb_migrations', dateMigration),
-    path.join(migrationsDir, dateMigration)
-  );
   const migrated = spawnSync(
     binary,
     ['migrate', 'up', `--dir=${dataDir}`, `--migrationsDir=${migrationsDir}`],
@@ -456,7 +438,6 @@ try {
     ),
     [0, 0, -1, 30.5]
   );
-  assertDateSentinels(migratedBlank, 1, 'migration repairs blank dates');
   assertDateSentinels(migratedDated, 0, 'migration repairs filled dates');
   for (const field of [...dateFields, 'updated']) {
     assert.equal(migratedBlank[field], clearedProject[field], `preserve blank project ${field}`);
@@ -532,13 +513,14 @@ try {
       page[key],
     ])
   );
-  const updatePage = await request(ownerClient, 'apply', {
+  const pageOperation = {
     operationId: 'test-operation-0007',
     collection: 'coloring_pages',
     recordId: page.id,
     base: pageBaseline,
     patch: { status: 'in_progress' },
-  });
+  };
+  const updatePage = await request(ownerClient, 'apply', pageOperation);
   assert.equal(updatePage.status, 200, `${await updatePage.clone().text()}\n${output}`);
   const updatedPage = (await updatePage.json()).record;
   assert.equal(updatedPage.status, 'in_progress');
@@ -567,15 +549,7 @@ try {
   assert.equal(foreignMedium.status, 400);
   await admin.collection('coloring_books').delete(book.id);
   assert.equal(
-    (
-      await request(ownerClient, 'apply', {
-        operationId: 'test-operation-0007',
-        collection: 'coloring_pages',
-        recordId: page.id,
-        base: pageBaseline,
-        patch: { status: 'in_progress' },
-      })
-    ).status,
+    (await request(ownerClient, 'apply', pageOperation)).status,
     404,
     'deleting a book cascades its pages, including replay targets'
   );

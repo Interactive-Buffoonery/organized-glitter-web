@@ -28,9 +28,9 @@ export const removeSetupTargets = async ({ targets = SETUP_TARGETS, remove = rm 
   }
 };
 
-const runPnpmInstall = ({ spawnCommand = spawn } = {}) =>
+const runPnpmInstall = () =>
   new Promise((resolve, reject) => {
-    const child = spawnCommand('pnpm', ['install'], { stdio: 'inherit' });
+    const child = spawn('pnpm', ['install'], { stdio: 'inherit' });
 
     child.on('error', reject);
     child.on('close', code => {

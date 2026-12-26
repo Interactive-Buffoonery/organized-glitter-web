@@ -23,8 +23,7 @@
 
 import { pathToFileURL } from 'node:url';
 
-import PocketBase from 'pocketbase';
-import { testBackend } from './e2e-targets.mjs';
+import { loginForFixture } from './e2e-fixture-login.mjs';
 
 const FIXTURE_COUNT = 8;
 const FIXTURE_TITLE_PREFIX = 'E2E Fixture Randomizer';
@@ -57,24 +56,7 @@ export const collectFixtureProjects = async (count, findOrCreate, logError = con
 const fixtureTitle = index => `${FIXTURE_TITLE_PREFIX} ${String(index).padStart(2, '0')}`;
 
 const runSeed = async () => {
-  const pocketBaseUrl = testBackend(process.env.VITE_POCKETBASE_URL ?? '');
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-
-  if (!email || !password) {
-    console.error(
-      'Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD. Load the matching test account first.'
-    );
-    process.exit(1);
-  }
-
-  const pb = new PocketBase(pocketBaseUrl);
-  await pb.collection('users').authWithPassword(email, password);
-  const userId = pb.authStore.record?.id;
-  if (!userId) {
-    console.error('PocketBase did not return an authenticated E2E user.');
-    process.exit(1);
-  }
+  const { pb, userId } = await loginForFixture();
 
   const findOrCreateFixtureProject = async index => {
     const title = fixtureTitle(index);

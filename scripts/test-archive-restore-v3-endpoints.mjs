@@ -102,7 +102,7 @@ const page = (id, parent, metadata = {}) =>
   descriptor({
     itemId: `coloring-page:${id}`,
     kind: 'coloring-page',
-    parent: descriptor(parent),
+    parent,
     metadata: { pageNumber: 3, status: 'in_progress', mediumItemIds: [], ...metadata },
   });
 const complete = (item, assets = []) => {
@@ -121,9 +121,9 @@ async function restore(item, options = {}) {
   form.set(
     'request',
     JSON.stringify({
-      backupId: options.backupId ?? backupId,
-      partNumber: options.partNumber ?? 1,
-      partCount: options.partCount ?? 8,
+      backupId,
+      partNumber: 1,
+      partCount: 8,
       inventoryDigest: digest('9'),
       item,
     })
@@ -135,11 +135,7 @@ async function restore(item, options = {}) {
       descriptor.originalFilename
     );
   for (const extra of options.extraFiles ?? [])
-    form.append(
-      extra.field,
-      new Blob([extra.bytes ?? bytes], { type: 'image/png' }),
-      extra.name ?? 'extra.png'
-    );
+    form.append(extra.field, new Blob([extra.bytes ?? bytes], { type: 'image/png' }), 'extra.png');
   for (const missing of options.missingFiles ?? []) form.delete(`asset:${missing}`);
   return json(
     fetch(`${baseUrl}/api/archive/v3/restore-item`, {
@@ -208,7 +204,6 @@ try {
   const mediumItem = complete({
     itemId: 'coloring-medium:all-kinds',
     kind: 'coloring-medium',
-    digest: digest('4'),
     metadata: {
       name: 'Prismacolor Premier',
       type: 'colored_pencil',
@@ -245,7 +240,6 @@ try {
     {
       itemId: 'diamond-project-note:all-kinds',
       kind: 'diamond-project-note',
-      digest: digest('5'),
       parent: projectItem,
       metadata: { content: 'Same note text', date: '2026-09-20' },
     },
@@ -257,7 +251,6 @@ try {
   const sameNameNote = complete({
     ...projectNote,
     itemId: 'diamond-project-note:same-name-distinct',
-    digest: digest('6'),
   });
   const sameNameResult = await created(sameNameNote, 'progress_notes');
   assert.notEqual(sameNameResult.record.id, projectNoteResult.record.id);
@@ -576,7 +569,6 @@ try {
     {
       itemId: 'coloring-page-note:all-kinds',
       kind: 'coloring-page-note',
-      digest: digest('7'),
       parent: pageItem,
       metadata: { content: 'Same note text', date: '2026-09-21' },
     },
@@ -589,7 +581,6 @@ try {
   const reference = complete({
     itemId: 'coloring-color-reference:all-kinds',
     kind: 'coloring-color-reference',
-    digest: digest('8'),
     parent: pageItem,
     metadata: { notes: 'Skin palette' },
   });
@@ -747,7 +738,6 @@ try {
   assert.deepEqual(afterDeletion.refMap, surviving);
   expectStatus(await getRecord('coloring_page_color_keys', manyCreated.refMap[deletedRef]), 404);
   // Restoring an export into its source account or a second export must not duplicate saved keys.
-  const before = (await list('coloring_page_color_keys', `page = "${legacyPageId}"`)).length;
   const sourceRows = await list('coloring_page_color_keys', `page = "${legacyPageId}"`);
   const sourceExport = sourceRows.map(row => ({
     ...keyMetadata,
@@ -768,7 +758,10 @@ try {
     ).outcome,
     'skipped'
   );
-  assert.equal((await list('coloring_page_color_keys', `page = "${legacyPageId}"`)).length, before);
+  assert.equal(
+    (await list('coloring_page_color_keys', `page = "${legacyPageId}"`)).length,
+    sourceRows.length
+  );
   expectStatus(await restoreLegacyKeys(legacyPageId, pageKeys, { headers: outsider.headers }), 403);
   expectStatus(await restoreLegacyKeys('missing00000000', pageKeys), 404);
   const emptyPage = await created(
@@ -889,7 +882,6 @@ try {
     {
       itemId: 'asset:gallery',
       kind: 'asset',
-      digest: digest('a'),
       parent: pageItem,
       metadata: { position: 0 },
     },
@@ -1026,7 +1018,6 @@ try {
     {
       itemId: 'asset:swatch',
       kind: 'asset',
-      digest: digest('b'),
       parent: pageItem,
       metadata: { position: 0, ownerItemId: reference.itemId },
     },
@@ -1039,7 +1030,6 @@ try {
   const swatchSheet = complete({
     itemId: 'coloring-color-reference:all-kinds-swatch',
     kind: 'coloring-color-reference',
-    digest: digest('d'),
     parent: pageItem,
     metadata: { notes: 'Picked codes', kind: 'swatch' },
   });
@@ -1050,7 +1040,6 @@ try {
     {
       itemId: 'asset:swatch-sheet',
       kind: 'asset',
-      digest: digest('e'),
       parent: pageItem,
       metadata: { position: 0, ownerItemId: swatchSheet.itemId },
     },
@@ -1067,7 +1056,6 @@ try {
   const invalidKind = complete({
     itemId: 'coloring-color-reference:all-kinds-invalid',
     kind: 'coloring-color-reference',
-    digest: digest('f'),
     parent: pageItem,
     metadata: { notes: '', kind: 'marker' },
   });
@@ -1114,7 +1102,6 @@ try {
     {
       itemId: 'asset:digest-retry',
       kind: 'asset',
-      digest: digest('d'),
       parent: digestPage,
       metadata: { position: 0 },
     },
@@ -1197,7 +1184,6 @@ try {
     {
       itemId: 'asset:concurrent',
       kind: 'asset',
-      digest: digest('e'),
       parent: concurrentPage,
       metadata: { position: 0 },
     },
@@ -1229,7 +1215,6 @@ try {
   const childNote = complete({
     itemId: 'diamond-project-note:child-first',
     kind: 'diamond-project-note',
-    digest: digest('f'),
     parent: childParent,
     metadata: { content: 'Child arrived first', date: '2026-09-22' },
   });
@@ -1324,7 +1309,6 @@ try {
     complete({
       itemId: 'diamond-project-note:scaffold-delete',
       kind: 'diamond-project-note',
-      digest: digest('a'),
       parent: scaffoldParent,
       metadata: { content: 'Creates scaffold', date: '2026-09-22' },
     }),
@@ -1346,7 +1330,6 @@ try {
     {
       itemId: 'asset:rollback-new-file',
       kind: 'asset',
-      digest: digest('b'),
       parent: rollbackPage,
       metadata: { position: 0 },
     },
@@ -1371,7 +1354,6 @@ try {
     {
       itemId: 'asset:rollback-gallery',
       kind: 'asset',
-      digest: digest('c'),
       parent: pageItem,
       metadata: { position: 1 },
     },

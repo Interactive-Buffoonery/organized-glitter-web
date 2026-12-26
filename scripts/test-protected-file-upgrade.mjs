@@ -13,7 +13,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
+import { serveArgs } from './test-support/pocketbase.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PocketBase from 'pocketbase';
@@ -84,10 +85,7 @@ const tokenExpirySeconds = token => {
 };
 // Last committed schema before INT-1081; keep this fixture stable after merge.
 
-const portServer = net.createServer();
-await new Promise(resolve => portServer.listen(0, '127.0.0.1', resolve));
-const port = portServer.address().port;
-await new Promise(resolve => portServer.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 let server;
 let stage = 'setup';
@@ -99,17 +97,10 @@ const run = (binary, args, logName) => {
 };
 const start = async binary => {
   writeFileSync(path.join(runDir, `${stage}-serve.log`), '');
-  server = spawn(
-    binary,
-    [
-      'serve',
-      `--http=127.0.0.1:${port}`,
-      `--dir=${dataDir}`,
-      `--hooksDir=${emptyHooksDir}`,
-      `--migrationsDir=${migrationDir}`,
-    ],
-    { cwd: runDir, stdio: ['ignore', 'ignore', 'pipe'] }
-  );
+  server = spawn(binary, serveArgs(port, dataDir, emptyHooksDir, migrationDir), {
+    cwd: runDir,
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
   server.stderr.on('data', chunk => {
     try {
       writeFileSync(path.join(runDir, `${stage}-serve.log`), chunk, { flag: 'a' });

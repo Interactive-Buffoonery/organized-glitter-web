@@ -1,8 +1,9 @@
+import { accountFactory, loginWhenReady } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import PocketBase from 'pocketbase';
 import { installPocketBase } from './install-pocketbase.mjs';
 
@@ -58,10 +59,7 @@ routerAdd('POST', '/api/test/color-keys/restore-placeholder', e => {
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
 });
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const password = 'color-keys-smoke-password-123';
 const adminEmail = 'color-keys-admin@example.test';
@@ -95,16 +93,10 @@ server.stderr.on('data', chunk => (output += chunk.toString()));
 try {
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
-  for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
-    try {
-      await admin.health.check();
-      break;
-    } catch {
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-  }
-  await admin.collection('_superusers').authWithPassword(adminEmail, password);
+  await loginWhenReady(admin, server, () => output, adminEmail, password, {
+    attempts: 101,
+    timeoutMessage: 'PocketBase stopped',
+  });
   await admin.collections.import(
     JSON.parse(readFileSync('docs/pocketbase/collections.schema.json', 'utf8')),
     false
@@ -126,17 +118,9 @@ try {
       .filter(line => line.startsWith('COLOR_KEYS_MAIL:'))
       .map(line => JSON.parse(line.slice('COLOR_KEYS_MAIL:'.length)))
       .filter(mail => mail.to === email);
+  const createAccount = accountFactory(admin, url, password);
   const account = async name => {
-    const user = await admin.collection('users').create({
-      email: `${name}@example.test`,
-      username: name,
-      password,
-      passwordConfirm: password,
-      verified: true,
-    });
-    const client = new PocketBase(url);
-    client.autoCancellation(false);
-    await client.collection('users').authWithPassword(user.email, password);
+    const { user, client } = await createAccount(name);
     const book = await admin
       .collection('coloring_books')
       .create({ user: user.id, title: name, total_pages: 2, status: 'in_progress' });

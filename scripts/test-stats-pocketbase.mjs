@@ -1,7 +1,8 @@
+import { setupSuperuser, serveArgs, loginWhenReady } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -23,46 +24,18 @@ for (const file of ['stats.pb.js', 'stats_helpers.js']) {
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
 });
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const password = 'stats-smoke-password-123';
 const adminEmail = 'stats-admin@example.test';
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 
 let output = '';
-const server = spawn(
-  binary,
-  [
-    'serve',
-    `--http=127.0.0.1:${port}`,
-    `--dir=${dataDir}`,
-    `--hooksDir=${hooksDir}`,
-    `--migrationsDir=${migrationsDir}`,
-  ],
-  { stdio: ['ignore', 'pipe', 'pipe'] }
-);
+const server = spawn(binary, serveArgs(port, dataDir, hooksDir, migrationsDir), {
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
 server.stdout.on('data', chunk => (output += chunk.toString()));
 server.stderr.on('data', chunk => (output += chunk.toString()));
-
-async function waitForPocketBase(admin) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    if (server.exitCode !== null) throw new Error(`PocketBase stopped: ${output}`);
-    try {
-      await admin.health.check();
-      return;
-    } catch {
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-  }
-
-  throw new Error(`PocketBase did not become ready: ${output}`);
-}
 
 async function createUser(admin, suffix) {
   return admin.collection('users').create({
@@ -125,8 +98,7 @@ async function getStats(client, endpoint, query = '') {
 
 try {
   const admin = new PocketBase(url);
-  await waitForPocketBase(admin);
-  await admin.collection('_superusers').authWithPassword(adminEmail, password);
+  await loginWhenReady(admin, server, () => output, adminEmail, password);
   const schema = JSON.parse(
     readFileSync(path.join(root, 'docs/pocketbase/collections.schema.json'), 'utf8')
   );
@@ -393,9 +365,7 @@ try {
   const usedArtist = await admin
     .collection('artists')
     .create({ user: firstUser.id, name: 'Counted artist' });
-  const unusedArtist = await admin
-    .collection('artists')
-    .create({ user: firstUser.id, name: 'Unused artist' });
+  await admin.collection('artists').create({ user: firstUser.id, name: 'Unused artist' });
   const otherUserArtist = await admin
     .collection('artists')
     .create({ user: secondUser.id, name: 'Other user artist' });
@@ -416,7 +386,6 @@ try {
 
   const firstArtistCounts = await getStats(firstClient, '/api/stats/artist-project-counts');
   assert.deepEqual(firstArtistCounts, { counts: { [usedArtist.id]: 2 } });
-  assert.equal(firstArtistCounts.counts[unusedArtist.id], undefined);
   const secondArtistCounts = await getStats(secondClient, '/api/stats/artist-project-counts');
   assert.deepEqual(secondArtistCounts, { counts: { [otherUserArtist.id]: 1 } });
 

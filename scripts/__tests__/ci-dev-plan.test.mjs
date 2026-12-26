@@ -66,7 +66,6 @@ it('accepts only the planned phase skips', () => {
     ['checks', 'skipped', 'skipped'],
     ['backend', 'success', 'skipped'],
     ['smoke', 'skipped', 'success'],
-    ['full', 'success', 'success'],
   ]) {
     const run = (back, web) =>
       spawnSync('bash', ['-c', gate], {

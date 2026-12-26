@@ -1,19 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
-import { installPocketBase, POCKETBASE_VERSION } from './install-pocketbase.mjs';
+import { migrationBaseline } from './test-support/migration-baseline.mjs';
 
 const MIGRATION = '1797600000_verification_email_ignore_note.js';
 const NOTE = "<p><i>If you didn't sign up, you can ignore this email.</i></p>\n";
@@ -31,7 +22,6 @@ const editedBody = previousBody.replace('Hello,', 'Hi there,');
 
 mkdirSync(path.join(root, '.tmp'), { recursive: true });
 const runDir = mkdtempSync(path.join(root, '.tmp', 'verification-email-'));
-const migrationsDir = path.join(runDir, 'migrations');
 
 const withDatabase = (dataDir, action) => {
   const db = new DatabaseSync(path.join(dataDir, 'data.db'));
@@ -43,26 +33,7 @@ const withDatabase = (dataDir, action) => {
 };
 
 try {
-  mkdirSync(migrationsDir);
-  writeFileSync(
-    path.join(migrationsDir, '1700000000_import_canonical_schema.js'),
-    `migrate(app => app.importCollectionsByMarshaledJSON(${JSON.stringify(schemaJson)}, false));`
-  );
-  const binary = await installPocketBase({
-    destination: path.join(root, '.tmp', 'pocketbase-cache', POCKETBASE_VERSION, 'pocketbase'),
-  });
-  const migrateUp = dataDir => {
-    const result = spawnSync(
-      binary,
-      ['migrate', 'up', `--dir=${dataDir}`, `--migrationsDir=${migrationsDir}`],
-      { encoding: 'utf8' }
-    );
-    assert.equal(result.status, 0, result.stderr || result.stdout);
-  };
-
-  const baseDir = path.join(runDir, 'base');
-  migrateUp(baseDir);
-  copyFileSync(path.join(root, 'pb_migrations', MIGRATION), path.join(migrationsDir, MIGRATION));
+  const { baseDir, migrateUp } = await migrationBaseline(root, runDir, schemaJson, MIGRATION);
 
   for (const [label, liveBody, expectedBody] of [
     ['adds the line to the expected email', previousBody, canonicalBody],

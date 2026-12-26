@@ -4,7 +4,7 @@ import PocketBase from 'pocketbase';
 import { seedExampleLibrary } from './seed-example-library.mjs';
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -138,8 +138,6 @@ function ensureLocalFiles() {
       ].join('\n')
     );
   }
-
-  mkdirSync(localDir, { recursive: true });
 }
 
 async function request(url, options = {}) {
@@ -191,15 +189,6 @@ async function waitForServer(localUrl) {
   }
 
   throw new Error(`PocketBase did not become ready at ${localUrl}`);
-}
-
-function upsertSuperuser(email, password) {
-  upsertLocalPocketBaseSuperuser({
-    pocketbaseBinary,
-    localDir,
-    email,
-    password,
-  });
 }
 
 function startPocketBase(localUrl) {
@@ -528,7 +517,12 @@ async function main() {
     if (await isServerReady(localUrl)) {
       console.log(`Using existing PocketBase server at ${localUrl}.`);
     } else {
-      upsertSuperuser(adminEmail, adminPassword);
+      upsertLocalPocketBaseSuperuser({
+        pocketbaseBinary,
+        localDir,
+        email: adminEmail,
+        password: adminPassword,
+      });
       serverProcess = startPocketBase(localUrl);
       await waitForServer(localUrl);
     }

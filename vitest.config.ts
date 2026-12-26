@@ -28,8 +28,6 @@ const nodeTestFiles = [
   'test/pb-hooks/**/*.test.js',
 ];
 
-const scriptDomTestFiles: string[] = [];
-
 const nodeTestsUnderDomRoots = ['test/pb-hooks/**/*.test.js'];
 
 export default defineConfig({
@@ -67,20 +65,7 @@ export default defineConfig({
       },
     },
 
-    exclude: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/.tmp/**',
-      '**/coverage/**',
-      '**/playwright-report/**',
-      '**/test-results/**',
-      '**/.worktrees/**',
-      '**/cypress/**',
-      '**/.{idea,git,cache,output,temp}/**',
-      '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build}.config.*',
-      'e2e/**',
-      'blog/test/**',
-    ],
+    exclude: generatedTestArtifacts,
     projects: [
       {
         extends: true,
@@ -88,7 +73,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: nodeTestFiles,
-          exclude: [...generatedTestArtifacts, ...scriptDomTestFiles],
+          exclude: generatedTestArtifacts,
         },
       },
       {
@@ -109,7 +94,6 @@ export default defineConfig({
           include: [
             'src/**/*.{test,spec}.{js,jsx,ts,tsx}',
             'test/**/*.{test,spec}.{js,jsx,ts,tsx}',
-            ...scriptDomTestFiles,
           ],
           exclude: [...generatedTestArtifacts, ...nodeTestsUnderDomRoots, ...nodeLogicTestFiles],
         },

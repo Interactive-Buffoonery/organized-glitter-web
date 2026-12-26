@@ -13,7 +13,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
+import { getFreePort as freePort } from './loopback-port.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,14 +33,6 @@ let server;
 let stdout;
 let stderr;
 let succeeded = false;
-
-const freePort = async () => {
-  const socket = net.createServer();
-  await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-  const { port } = socket.address();
-  await new Promise(resolve => socket.close(resolve));
-  return port;
-};
 
 const waitForHealth = async (url, handle) => {
   for (let attempts = 0; attempts < 200; attempts += 1) {
@@ -71,11 +63,8 @@ try {
   });
   copyFileSync(cached, binary);
   chmodSync(binary, 0o755);
-  copyFileSync(
-    path.join(root, 'pb_hooks', 'archive_restore_v3.pb.js'),
-    path.join(hooksDir, 'archive_restore_v3.pb.js')
-  );
   for (const name of [
+    'archive_restore_v3.pb.js',
     'archive_restore.pb.js',
     'color_keys.pb.js',
     'color_keys.js',

@@ -1,19 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { installPocketBase, POCKETBASE_VERSION } from './install-pocketbase.mjs';
+import { migrationBaseline } from './test-support/migration-baseline.mjs';
 
 const MIGRATION = '1792500000_restore_verified_rules.js';
 const RULE_FIELDS = ['listRule', 'viewRule', 'createRule', 'updateRule', 'deleteRule'];
@@ -34,7 +25,6 @@ const canonical = name => schema.find(collection => collection.name === name);
 
 mkdirSync(path.join(root, '.tmp'), { recursive: true });
 const runDir = mkdtempSync(path.join(root, '.tmp', 'restore-verified-rules-'));
-const migrationsDir = path.join(runDir, 'migrations');
 
 const readRules = dataDir => {
   const db = new DatabaseSync(path.join(dataDir, 'data.db'), { readOnly: true });
@@ -63,26 +53,7 @@ const setRules = (dataDir, name, rules) => {
 };
 
 try {
-  mkdirSync(migrationsDir);
-  writeFileSync(
-    path.join(migrationsDir, '1700000000_import_canonical_schema.js'),
-    `migrate(app => app.importCollectionsByMarshaledJSON(${JSON.stringify(schemaJson)}, false));`
-  );
-  const binary = await installPocketBase({
-    destination: path.join(root, '.tmp', 'pocketbase-cache', POCKETBASE_VERSION, 'pocketbase'),
-  });
-  const migrateUp = dataDir => {
-    const result = spawnSync(
-      binary,
-      ['migrate', 'up', `--dir=${dataDir}`, `--migrationsDir=${migrationsDir}`],
-      { encoding: 'utf8' }
-    );
-    assert.equal(result.status, 0, result.stderr || result.stdout);
-  };
-
-  const baseDir = path.join(runDir, 'base');
-  migrateUp(baseDir);
-  copyFileSync(path.join(root, 'pb_migrations', MIGRATION), path.join(migrationsDir, MIGRATION));
+  const { baseDir, migrateUp } = await migrationBaseline(root, runDir, schemaJson, MIGRATION);
 
   const notes = canonical('coloring_page_progress_notes');
   const spins = canonical('randomizer_spins');
@@ -114,20 +85,15 @@ try {
 
   scenario('canonical', () => {}, expected);
 
+  const productionNoteRules = Object.fromEntries(RULE_FIELDS.map(f => [f, PRODUCTION_NOTE_RULE]));
   scenario(
     'custom',
     dataDir => {
-      setRules(
-        dataDir,
-        'coloring_page_progress_notes',
-        Object.fromEntries(RULE_FIELDS.map(f => [f, PRODUCTION_NOTE_RULE]))
-      );
+      setRules(dataDir, 'coloring_page_progress_notes', productionNoteRules);
       setRules(dataDir, 'randomizer_spins', { updateRule: CUSTOM_RULE });
     },
     {
-      coloring_page_progress_notes: Object.fromEntries(
-        RULE_FIELDS.map(f => [f, PRODUCTION_NOTE_RULE])
-      ),
+      coloring_page_progress_notes: productionNoteRules,
       randomizer_spins: { ...expected.randomizer_spins, updateRule: CUSTOM_RULE },
     }
   );

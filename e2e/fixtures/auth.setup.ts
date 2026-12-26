@@ -16,13 +16,9 @@
  */
 
 import { test as setup, expect } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
+import { storageStatePath } from '../hosted/storage-state';
 
-const rootDir = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-export const STORAGE_STATE = process.env.E2E_STORAGE_STATE
-  ? path.resolve(rootDir, process.env.E2E_STORAGE_STATE)
-  : path.join(rootDir, 'e2e', '.auth', 'user.json');
+export const STORAGE_STATE = storageStatePath();
 
 setup('authenticate via real login form', async ({ page }) => {
   const { E2E_TEST_EMAIL: email, E2E_TEST_PASSWORD: password } = process.env;

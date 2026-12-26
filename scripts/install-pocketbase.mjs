@@ -65,32 +65,8 @@ export const POCKETBASE_ARCHIVES = {
   },
 };
 
-const LEGACY_ARCHIVES = {
-  'darwin-arm64': {
-    archive: 'pocketbase_0.40.5_darwin_arm64.zip',
-    sha256: 'd9a176e0491bc825fff88c2a4edffb07307f785ac2bd9710e82c5d223669fc17',
-    binarySha256: '420d4c192368646c2209ba67c6b741de4a47b2550576dd6676228f6d5c97374c',
-  },
-  'darwin-x64': {
-    archive: 'pocketbase_0.40.5_darwin_amd64.zip',
-    sha256: '3640f0c4d9e0e5a47e321f10ddf6698508d4f20721bcf5dfb7c4192835e5105f',
-    binarySha256: '918b098e28965613b47645458611fa38a394b8ba4313d9c3c85eacd19399bd10',
-  },
-  'linux-arm64': {
-    archive: 'pocketbase_0.40.5_linux_arm64.zip',
-    sha256: '570baa1c45d2fb92fc0073582b945ca0ece03cbf9837ccabf49a222f99dd02e3',
-    binarySha256: '86e6a863386091b502068a58edd0f3c3b95f8fd5bd97dc00ec9c7199ec70835e',
-  },
-  'linux-x64': {
-    archive: 'pocketbase_0.40.5_linux_amd64.zip',
-    sha256: '1dbea1b01eb3dfe64953513859d01e759c96650c4e3264fa4eecd54b769382e4',
-    binarySha256: '6c213b3673c74e08dce6c4c5920ebc33584b53df1edafd04591ddfa3acee76cf',
-  },
-};
-
 const RELEASES = {
   '0.40.1': BASELINE_ARCHIVES,
-  '0.40.5': LEGACY_ARCHIVES,
   '0.43.3': POCKETBASE_ARCHIVES,
 };
 

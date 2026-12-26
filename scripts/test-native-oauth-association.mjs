@@ -1,3 +1,4 @@
+import { serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import {
@@ -11,7 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { installPocketBase } from './install-pocketbase.mjs';
 
 // Exercise the actual HTTP route: a mock cannot catch static-route precedence,
@@ -23,7 +24,6 @@ const mode = ['--unconfigured', '--file', '--unsafe-file'].find(flag =>
 );
 const configured = mode === undefined || mode === '--file';
 const directory = mkdtempSync(path.join(tmpdir(), 'og-native-association-'));
-let socket;
 let server;
 try {
   const hooks = path.join(directory, 'hooks');
@@ -44,31 +44,15 @@ try {
   const binary = await installPocketBase({
     destination: path.resolve('.tmp/test-tools/pocketbase'),
   });
-  socket = net.createServer();
-  await new Promise((resolve, reject) => {
-    socket.once('error', reject);
-    socket.listen(0, '127.0.0.1', resolve);
-  });
-  const port = socket.address().port;
-  await new Promise(resolve => socket.close(resolve));
+  const port = await getFreePort();
   const baseURL = `http://127.0.0.1:${port}`;
-  server = spawn(
-    binary,
-    [
-      'serve',
-      `--http=127.0.0.1:${port}`,
-      `--dir=${directory}/data`,
-      `--hooksDir=${hooks}`,
-      `--migrationsDir=${migrations}`,
-    ],
-    {
-      stdio: 'ignore',
-      env: {
-        ...process.env,
-        APPLE_APP_IDS: mode === undefined ? 'AAAAAAAAAA.test.example.app,invalid' : '',
-      },
-    }
-  );
+  server = spawn(binary, serveArgs(port, `${directory}/data`, hooks, migrations), {
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      APPLE_APP_IDS: mode === undefined ? 'AAAAAAAAAA.test.example.app,invalid' : '',
+    },
+  });
   let startupError;
   server.once('error', error => {
     startupError = error;
@@ -101,7 +85,6 @@ try {
   assert.equal(callback.status, 400);
   console.log(`Native association HTTP checks passed (${mode ?? 'environment'})`);
 } finally {
-  if (socket?.listening) await new Promise(resolve => socket.close(resolve));
   if (server?.pid && server.exitCode === null && server.signalCode === null) {
     const stopped = new Promise(resolve => server.once('close', resolve));
     server.kill('SIGTERM');

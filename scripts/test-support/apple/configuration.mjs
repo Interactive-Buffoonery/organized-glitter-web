@@ -53,7 +53,6 @@ export async function testAppleConfiguration(fixture, request, adminHeaders) {
       writeFileSync(configPath, invalid);
       await unavailable();
     }
-    writeFileSync(configPath, original);
     writeFileSync(configPath, `${original.toString()}${' '.repeat(16385)}`);
     await unavailable();
     writeFileSync(configPath, original);
@@ -67,14 +66,10 @@ export async function testAppleConfiguration(fixture, request, adminHeaders) {
     symlinkSync(`${configPath}.held`, configPath);
     await unavailable();
     unlinkSync(configPath);
-    renameSync(`${configPath}.held`, configPath);
-    renameSync(configPath, `${configPath}.held`);
     chmodSync(`${configPath}.held`, 0o644);
     symlinkSync(`${configPath}.held`, configPath);
     await unavailable();
     unlinkSync(configPath);
-    renameSync(`${configPath}.held`, configPath);
-    chmodSync(configPath, 0o600);
   } finally {
     if (existsSync(`${configPath}.held`)) renameSync(`${configPath}.held`, configPath);
     writeFileSync(configPath, original);

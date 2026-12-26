@@ -1,9 +1,10 @@
+import { serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -30,11 +31,7 @@ upsertLocalPocketBaseSuperuser({
   password,
 });
 
-const socket = net.createServer();
-socket.listen(0, '127.0.0.1');
-await once(socket, 'listening');
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const newClient = () => {
   const client = new PocketBase(url);
@@ -44,13 +41,7 @@ const newClient = () => {
 async function serve() {
   const server = spawn(
     binary,
-    [
-      'serve',
-      `--http=127.0.0.1:${port}`,
-      `--dir=${dataDir}`,
-      `--hooksDir=${path.join(root, 'pb_hooks')}`,
-      `--migrationsDir=${migrationsDir}`,
-    ],
+    serveArgs(port, dataDir, path.join(root, 'pb_hooks'), migrationsDir),
     { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, POSTHOG_PROJECT_KEY: '' } }
   );
   let output = '';

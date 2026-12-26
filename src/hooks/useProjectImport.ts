@@ -61,6 +61,9 @@ interface ImportStats {
   currentProject?: string;
 }
 
+// The server allows 20 new records every 5 seconds. Starting kits this far apart stays under that.
+const KIT_INTERVAL_MS = 260;
+
 const emptyStats: ImportStats = {
   successful: 0,
   failed: 0,
@@ -414,6 +417,7 @@ export const useProjectImport = () => {
       for (let i = 0; i < projectsToImport.length; i++) {
         assertImportSession(sessionIdentity);
         const project = projectsToImport[i];
+        const startedKitAt = performance.now();
 
         setImportStats(prev => ({ ...prev, currentProject: project.title }));
 
@@ -466,7 +470,8 @@ export const useProjectImport = () => {
         });
 
         if (i < projectsToImport.length - 1) {
-          await new Promise(resolve => setTimeout(resolve, 200)); // Reduced delay, as tag creation is batched
+          const wait = KIT_INTERVAL_MS - (performance.now() - startedKitAt);
+          await new Promise(resolve => setTimeout(resolve, wait));
         }
       }
 

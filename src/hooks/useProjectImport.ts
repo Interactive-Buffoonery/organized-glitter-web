@@ -95,7 +95,6 @@ export const useProjectImport = () => {
       return false;
     }
 
-    // Check file type
     if (!file.name.toLowerCase().endsWith('.csv')) {
       notify({
         kind: 'error',
@@ -105,7 +104,6 @@ export const useProjectImport = () => {
       return false;
     }
 
-    // Check file size
     const MAX_SIZE = PROJECT_IMAGE_MAX_FILE_SIZE;
     const MAX_SIZE_MB = MAX_SIZE / (1024 * 1024);
     if (file.size > MAX_SIZE) {
@@ -117,7 +115,6 @@ export const useProjectImport = () => {
       return false;
     }
 
-    // Get current user first
     if (!isAuthenticated()) {
       notify({
         kind: 'error',
@@ -148,12 +145,10 @@ export const useProjectImport = () => {
     captureImportExportEvent(AnalyticsEvent.IMPORT_STARTED, { source: 'organized_csv' });
 
     try {
-      // Step 1: Analyze CSV columns before parsing
       logger.debug('Analyzing CSV column structure...');
       const columnAnalysis = await request(() => analyzeCSVFile(file));
       const validationMessage = generateColumnValidationMessage(columnAnalysis);
 
-      // Log column analysis results
       logger.debug('CSV column analysis complete', {
         detectedColumns: columnAnalysis.detectedColumns.length,
         missingRequired: columnAnalysis.missingRequired.length,
@@ -163,7 +158,6 @@ export const useProjectImport = () => {
         canProceed: validationMessage.canProceed,
       });
 
-      // Check if we can proceed with import
       if (!validationMessage.canProceed) {
         captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {
           source: 'organized_csv',
@@ -177,11 +171,9 @@ export const useProjectImport = () => {
           title: 'CSV validation failed',
           description: validationMessage.message,
         });
-        setLoading(false);
         return false;
       }
 
-      // Show column validation feedback
       if (validationMessage.severity === 'warning') {
         notify({
           kind: 'info',
@@ -196,14 +188,8 @@ export const useProjectImport = () => {
         });
       }
 
-      // Update import stats with column analysis
       setImportStats(prev => ({ ...prev, columnAnalysis }));
 
-      // Debug CSV tag parsing (ORG-36)
-      logger.debug('Running CSV tag debug analysis...');
-      // logCSVTagDebugInfo removed for PocketBase migration
-
-      // Step 2: Parse CSV file directly using Papa Parse with progress callback
       const { projects: parsedCsvProjects }: ParsedCsvData = await request(() =>
         parseCsvFileToProjects(file, parseProgress => {
           // Papa Parse progress is for parsing, we'll map it to ~10% of total progress initially
@@ -225,15 +211,12 @@ export const useProjectImport = () => {
           title: 'No valid projects found',
           description: 'Please check your CSV format and try again',
         });
-        setLoading(false);
         return false;
       }
 
-      // Convert parsed projects to ProjectCreateDTO format with validation
       let allValidationIssues: ValidationIssue[] = [];
       const projectsToCreate: ProjectCreateDTO[] = parsedCsvProjects.map(
         (parsedProject): ProjectCreateDTO => {
-          // Validate and normalize project data
           const projectValidation = validateProjectData({
             title: parsedProject.title,
             drillShape: parsedProject.drillShape,
@@ -247,7 +230,6 @@ export const useProjectImport = () => {
             sourceUrl: parsedProject.sourceUrl,
           });
 
-          // Add validation issues to our tracking
           allValidationIssues.push(
             ...projectValidation.issues.map(issue => ({ ...issue, row: parsedProject.csvRow }))
           );
@@ -297,7 +279,6 @@ export const useProjectImport = () => {
       );
       const skipped = skippedRows.length;
 
-      // --- BEGIN BATCH TAG PROCESSING ---
       logger.debug('Starting batch tag processing...', {
         attemptedTagNamesCount: attemptedTagNames.length,
       });
@@ -309,14 +290,11 @@ export const useProjectImport = () => {
           ? await request(() => ImportTagsService.listUserTags(user.id))
           : [];
 
-      // Combine CSV tag names with existing tag names for validation
       const allTagNamesForValidation = [...attemptedTagNames, ...existingUserTags.map(t => t.name)];
 
-      // Validate all tag names (CSV + existing)
       const tagValidationResult = validateTagNames(allTagNamesForValidation);
       allValidationIssues.push(...tagValidationResult.issues);
 
-      // Use validated tag names
       const validatedTagNamesMap = new Map(
         tagValidationResult.validatedTags.map(({ original, normalized }) => [original, normalized])
       );
@@ -339,13 +317,11 @@ export const useProjectImport = () => {
           newTagNamesToCreate,
         });
 
-        // Update progress after fetching existing tags (e.g., to 15%)
         setProgress(15);
 
         let createdTagsCount = 0;
         for (const tagName of newTagNamesToCreate) {
           try {
-            // Create a function to check if slug exists for this user
             const checkSlugExists = async (slug: string): Promise<boolean> => {
               try {
                 return await request(() => ImportTagsService.slugExists(user.id, slug));
@@ -362,7 +338,6 @@ export const useProjectImport = () => {
               }
             };
 
-            // Generate unique slug for this user
             const uniqueSlug = await generateUniqueSlug(tagName, checkSlugExists);
 
             const newTagData = {
@@ -399,7 +374,6 @@ export const useProjectImport = () => {
               `Failed to pre-create tag: ${tagName} (${tagCreateError instanceof Error ? tagCreateError.message : 'Unknown error'})`
             );
           }
-          // Update progress during new tag creation (e.g., 15% to 25%)
           setProgress(Math.round(15 + (createdTagsCount / (newTagNamesToCreate.length || 1)) * 10));
         }
         logger.debug('Finished creating new tags and updated map.', {
@@ -411,9 +385,7 @@ export const useProjectImport = () => {
         currentTagWarnings.push(
           `Critical error during batch tag processing: ${batchTagError instanceof Error ? batchTagError.message : 'Unknown error'}`
         );
-        // Decide if to proceed or halt; for now, we'll add to warnings and proceed
       }
-      // --- END BATCH TAG PROCESSING ---
 
       const projectsToImport: ProjectCreateDTO[] = projectsToCreate
         .filter((_, index) => !libraryMatches[index])
@@ -427,11 +399,9 @@ export const useProjectImport = () => {
       const totalProjects = projectsToCreate.length;
       setImportStats(prev => ({ ...prev, total: totalProjects, skipped, skippedRows }));
 
-      // Import each project
       let successCount = 0;
       let failedCount = 0;
       const errors: string[] = [];
-      // Initialize tagWarnings with any from the batch processing phase
       let tagWarnings: string[] = [...currentTagWarnings];
 
       // Start project import progress from ~25% (10% parsing, 15% tag batching)
@@ -441,14 +411,12 @@ export const useProjectImport = () => {
         assertImportSession(sessionIdentity);
         const project = projectsToImport[i];
 
-        // Update current project being imported
         setImportStats(prev => ({ ...prev, currentProject: project.title }));
 
         try {
           const result = await request(() => createProject(project, sessionIdentity));
           successCount++;
 
-          // Check for tag linking issues from createProject
           if (result.tagImportResult && result.tagImportResult.failedTags > 0) {
             const tagWarning = `Project "${project.title}": ${result.tagImportResult.failedTags} out of ${result.tagImportResult.totalTags} tags failed to link`;
             tagWarnings = [...tagWarnings, tagWarning];
@@ -601,7 +569,6 @@ export const useProjectImport = () => {
 
         tagWarnings: [],
         validationIssues: [],
-        columnAnalysis: prev.columnAnalysis, // Preserve column analysis if it was completed
         currentProject: undefined, // Clear current project on error
       }));
 

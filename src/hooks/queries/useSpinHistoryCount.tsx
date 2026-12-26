@@ -1,7 +1,3 @@
-/**
- * React Query hook for the total spin count.
- */
-
 import { useQuery } from '@tanstack/react-query';
 import { getSpinHistoryCountEnhanced } from '@/services/pocketbase/randomizerService';
 import { randomizerQueryKeys } from '@/hooks/queries/useSpinHistory';

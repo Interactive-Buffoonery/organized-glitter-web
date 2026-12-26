@@ -1,10 +1,3 @@
-/**
- * Integration tests for useAuth hook with AuthProvider
- * Tests real hook behavior within provider context for comprehensive coverage
- * @author @serabi
- * @created 2025-07-30
- */
-
 import { vi } from 'vitest';
 import { ClientResponseError } from 'pocketbase';
 
@@ -84,18 +77,10 @@ const pocketBaseMock = vi.hoisted(() => {
   return {
     pb,
     authStore,
-    createListResult,
-    getCollection: (name: string) => {
-      if (!collections.has(name)) {
-        collections.set(name, createCollectionMock());
-      }
-      return collections.get(name)!;
-    },
     reset,
   };
 });
 
-// Mock PocketBase module before any imports
 vi.mock('@/lib/pocketbase', () => ({
   pb: pocketBaseMock.pb,
 }));
@@ -138,7 +123,6 @@ const renderUseAuthHook = () =>
     wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
   });
 
-// Helper to create controlled PocketBase auth states
 const setupMockAuthState = (
   isValid: boolean,
   user: PocketBaseUser | null = null,
@@ -157,10 +141,7 @@ const setupMockAuthState = (
   if (onChange) {
     mockAuthStore.onChange = onChange;
   } else {
-    mockAuthStore.onChange = vi.fn((_callback: (token: string | null, record: unknown) => void) => {
-      // Store callback for later use if needed
-      return vi.fn(); // Return cleanup function
-    });
+    mockAuthStore.onChange = vi.fn(() => vi.fn());
   }
 };
 
@@ -172,7 +153,6 @@ describe('useAuth Integration Tests', () => {
     pocketBaseMock.reset();
     queryClient.clear();
     clearSessionDrafts();
-    // Reset to default unauthenticated state
     setupMockAuthState(false, null);
   });
 
@@ -438,13 +418,11 @@ describe('useAuth Integration Tests', () => {
 
       const { result } = renderUseAuthHook();
 
-      // Wait for initial auth check
       await waitFor(() => {
         expect(result.current.initialCheckComplete).toBe(true);
         expect(result.current.isAuthenticated).toBe(true);
       });
 
-      // Call signOut
       let signOutResult: Awaited<ReturnType<typeof result.current.signOut>> | undefined;
       await act(async () => {
         signOutResult = await result.current.signOut();

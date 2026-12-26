@@ -1,22 +1,5 @@
 import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
 import { useProjectFormState, type ProjectFormUpdate } from '@/hooks/useProjectFormState';
-/**
- * @fileoverview React Query-based project editing hook with proper authentication dependencies
- *
- * This hook provides complete project editing functionality using React Query patterns:
- * - Proper authentication state dependencies to prevent race conditions
- * - Consistent data fetching with useProjectDetailQuery
- * - Form state management with dirty tracking
- * - Field name mapping (camelCase ↔ snake_case)
- * - File upload handling
- * - Tag synchronization
- * - Navigation protection
- * - CRUD operations with confirmations
- *
- * @author @serabi
- * @since 2.0.0 - Migrated to React Query patterns to fix 404 authentication race conditions
- */
-
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectType, ProjectFormValues } from '@/types/project';
@@ -62,12 +45,6 @@ type EditProjectSessionDraft = {
 
 const logger = createLogger('useEditProject');
 
-/**
- * Prepare initial form data from project
- *
- * @param project - Project data from useProjectDetailQuery
- * @returns Form data prepared for editing
- */
 const prepareFormInitialData = (project: ProjectType): ProjectFormValues => {
   return {
     title: project.title || '',
@@ -182,45 +159,32 @@ interface UseEditProjectOptions {
   navigateOnSubmit?: boolean;
 }
 
-/**
- * Enhanced project editing hook using React Query patterns
- *
- * @param projectId - ID of the project to edit
- * @param options - Optional behavior flags (e.g. `navigateOnSubmit`)
- * @returns Complete editing state and handlers
- */
 export const useEditProject = (
   projectId: string | undefined,
   options: UseEditProjectOptions = {}
 ) => {
   const { navigateOnSubmit = true } = options;
-  // Authentication state
   const { user, isAuthenticated, initialCheckComplete, isLoading: authLoading } = useAuth();
   const draftKey = projectId
     ? sessionDraftKeys.projectEdit(projectId, navigateOnSubmit ? 'page' : 'drawer')
     : null;
 
-  // User timezone for date conversion
   const userTimezone = useUserTimezone();
 
-  // Data fetching
   const {
     data: fetchedProject,
     isLoading: projectLoading,
     error: projectError,
     refetch: refetchProject,
-  } = useProjectDetailQuery(projectId, isAuthenticated, initialCheckComplete, userTimezone);
+  } = useProjectDetailQuery(projectId, isAuthenticated, initialCheckComplete);
   const project = fetchedProject?.userId === user?.id ? fetchedProject : null;
 
-  // Mutations for project operations
   const updateProjectMutation = useProjectUpdateUnified();
   const deleteProjectMutation = useDeleteProjectMutation();
   const archiveProjectMutation = useArchiveProjectMutation();
 
-  // Metadata for dropdowns
   const { companies, artists } = useMetadata();
 
-  // Form state
   const restoredSessionDraft = useSessionDraft<EditProjectSessionDraft>(
     draftKey,
     user?.id,
@@ -343,10 +307,8 @@ export const useEditProject = (
   const navigateToProject = useNavigateToProject();
   const navigate = useNavigate();
 
-  // Combined loading state
   const loading = authLoading || projectLoading;
 
-  // Prepare companies and artists arrays
   const companiesList = useMemo(() => {
     return Array.isArray(companies) ? companies.map(c => c.name) : [];
   }, [companies]);
@@ -355,7 +317,6 @@ export const useEditProject = (
     return Array.isArray(artists) ? artists.map(a => a.name) : [];
   }, [artists]);
 
-  // Initialize form data when project loads
   useEffect(() => {
     if (initialFormData && !formData) {
       setFormData(initialFormData);
@@ -389,7 +350,6 @@ export const useEditProject = (
 
   const { fieldsRef, focusInvalidField } = useInvalidFieldFocus<HTMLDivElement>();
 
-  // Submit handler with unified mutation
   const handleSubmit = useCallback(
     async (data: ProjectFormValues) => {
       if (draft.pending || photoChoicePending) return false;
@@ -421,13 +381,7 @@ export const useEditProject = (
       let saveSettled = false;
       try {
         setSubmitting(true);
-        logger.debug('🚀 Starting project update', {
-          projectId: project.id,
-          hasImageFile: !!data.imageFile,
-          mutationState: updateProjectMutation.status,
-        });
 
-        // Use unified mutation with proper typing
         const formWithFile = toUpdateProjectInput(project.id, data);
         const selectedTagIds = (data.tags ?? []).map(tag => tag.id);
         const openingTagIds = (initial?.data.tags ?? []).map(tag => tag.id);
@@ -438,11 +392,6 @@ export const useEditProject = (
           formWithFile.tagIds = selectedTagIds;
           hasTagChange = true;
         }
-        logger.debug('🔄 Calling mutation with data', {
-          projectId: project.id,
-          formDataKeys: Object.keys(formWithFile),
-          hasImageFile: !!formWithFile.imageFile,
-        });
 
         const result = await updateProjectMutation.mutateAsync({
           ...formWithFile,
@@ -467,17 +416,7 @@ export const useEditProject = (
           return true;
         }
 
-        // Navigate back to project detail
-        logger.debug('🧭 Attempting navigation to project detail', {
-          projectId: project.id,
-        });
-
         const navigationResult = navigateToProject(project.id);
-        logger.debug('🧭 Navigation result', {
-          projectId: project.id,
-          success: navigationResult.success,
-          error: navigationResult.error,
-        });
 
         if (!navigationResult.success) {
           logger.error('🚫 Navigation failed after successful mutation', {
@@ -532,9 +471,6 @@ export const useEditProject = (
         return false;
       } finally {
         setSubmitting(false);
-        logger.debug('🏁 Submit handler completed', {
-          projectId: project.id,
-        });
       }
     },
     [
@@ -554,14 +490,10 @@ export const useEditProject = (
     ]
   );
 
-  // Archive handler
   const handleArchive = useCallback(async () => {
     if (!project) return;
 
-    const confirmed = await confirmArchive(
-      'Archive project',
-      'Are you sure you want to archive this project?'
-    );
+    const confirmed = await confirmArchive('Are you sure you want to archive this project?');
 
     if (confirmed) {
       try {
@@ -577,7 +509,6 @@ export const useEditProject = (
     }
   }, [project, archiveProjectMutation, confirmArchive, navigate, draft, allowLeave]);
 
-  // Delete handler
   const handleDelete = useCallback(async () => {
     if (!project) return;
 
@@ -600,7 +531,6 @@ export const useEditProject = (
   }, [project, deleteProjectMutation, confirmDelete, navigate, draft, allowLeave]);
 
   return {
-    // Data
     project,
     loading,
     submitting,
@@ -616,10 +546,8 @@ export const useEditProject = (
     setStatusBeforeDateChange,
     continueWithoutPhoto: () => setMissingPhoto(false),
 
-    // State
     imageCompatError,
 
-    // Handlers
     handleFormDataChange,
     handleSubmit,
     useLatestRevision,
@@ -627,12 +555,9 @@ export const useEditProject = (
     handleDelete,
     confirmDiscard,
     clearImageCompatError: () => setImageCompatError(null),
-    refetchProject,
 
-    // Components
     ConfirmationDialog,
 
-    // Error state
     error: projectError,
   };
 };

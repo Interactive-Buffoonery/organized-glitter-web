@@ -108,15 +108,6 @@ const coloringPageTarget: RandomizerTarget = {
   },
 };
 
-const createDeferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(resolvePromise => {
-    resolve = resolvePromise;
-  });
-
-  return { promise, resolve };
-};
-
 describe('useRandomizer', () => {
   const createSpinMutateAsync = vi.fn();
   const saveRandomizerNextUpMutateAsync = vi.fn();
@@ -229,7 +220,6 @@ describe('useRandomizer', () => {
     expect(result.current.getDefaultDiamondProgressNote()).toBe(
       'The randomizer picked this diamond art project: Aurora Wolves'
     );
-    expect(result.current.getDefaultDiamondProgressNote()).not.toContain('Source: Randomizer');
 
     await act(async () => {
       await result.current.saveDiamondProgressNote(result.current.getDefaultDiamondProgressNote());
@@ -285,7 +275,7 @@ describe('useRandomizer', () => {
   });
 
   it('does not restore or record a pending page pick after the mode changes', async () => {
-    const pages = createDeferred<RandomizerTarget[]>();
+    const pages = Promise.withResolvers<RandomizerTarget[]>();
     mocks.listColoringPageTargets.mockReturnValue(pages.promise);
     const { result } = renderHookWithProviders(() => useRandomizer());
 

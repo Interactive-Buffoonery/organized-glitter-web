@@ -25,7 +25,6 @@ const {
     },
     coloringService: {
       listAllBooks: vi.fn(),
-      listAllPages: vi.fn(),
       listAllPagesByBook: vi.fn(),
     },
   },
@@ -87,25 +86,24 @@ function expectCapturedPropertiesToExclude(values: string[]): void {
   }
 }
 
+const starryFox = {
+  id: 'project-1',
+  userId: 'user-1',
+  title: 'Starry Fox',
+  status: 'purchased',
+  imageUrl: undefined,
+  createdAt: '',
+  updatedAt: '',
+};
+
 describe('bulk photo import analytics', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvalidate.mockResolvedValue(undefined);
     serviceMocks.auth.isAuthenticated.mockReturnValue(true);
     serviceMocks.auth.getCurrentUser.mockReturnValue({ id: 'user-1' });
-    serviceMocks.projectsService.getAllForUser.mockResolvedValue([
-      {
-        id: 'project-1',
-        userId: 'user-1',
-        title: 'Starry Fox',
-        status: 'purchased',
-        imageUrl: undefined,
-        createdAt: '',
-        updatedAt: '',
-      },
-    ]);
+    serviceMocks.projectsService.getAllForUser.mockResolvedValue([{ ...starryFox }]);
     serviceMocks.coloringService.listAllBooks.mockResolvedValue([]);
-    serviceMocks.coloringService.listAllPages.mockResolvedValue([]);
     serviceMocks.coloringService.listAllPagesByBook.mockResolvedValue({});
   });
 
@@ -235,22 +233,10 @@ describe('bulk photo import analytics', () => {
   });
 
   it('ignores an older analysis that finishes after a newer selection', async () => {
-    let releaseFirst = () => {};
+    const { promise, resolve: releaseFirst } = Promise.withResolvers<void>();
     serviceMocks.projectsService.getAllForUser.mockImplementationOnce(async () => {
-      await new Promise<void>(resolve => {
-        releaseFirst = resolve;
-      });
-      return [
-        {
-          id: 'project-1',
-          userId: 'user-1',
-          title: 'Starry Fox',
-          status: 'purchased',
-          imageUrl: undefined,
-          createdAt: '',
-          updatedAt: '',
-        },
-      ];
+      await promise;
+      return [{ ...starryFox }];
     });
     const { result } = renderHookWithProviders(() => useBulkPhotoImport());
 
@@ -306,13 +292,8 @@ describe('bulk photo import analytics', () => {
   });
   it('accepts row edits only while reviewing, including after a failed import', async () => {
     const { result } = renderHookWithProviders(() => useBulkPhotoImport());
-    let rejectImport!: (error: Error) => void;
-    mockImportBulkPhotos.mockImplementationOnce(
-      () =>
-        new Promise((_resolve, reject) => {
-          rejectImport = reject;
-        })
-    );
+    const { promise, reject: rejectImport } = Promise.withResolvers<never>();
+    mockImportBulkPhotos.mockReturnValueOnce(promise);
     await act(async () => {
       await result.current.analyzeFileList([fileWithPath('photo.jpg', 'Starry Fox/photo.jpg')]);
     });

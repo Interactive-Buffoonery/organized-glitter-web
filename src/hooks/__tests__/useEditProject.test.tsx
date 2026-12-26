@@ -16,11 +16,6 @@ const {
   notifyErrorMock,
   confirmArchiveMock,
   confirmDeleteMock,
-  confirmUnsavedChangesMock,
-  handleImageChangeMock,
-  applyProcessedImageMock,
-  imageUploadState,
-  cropOutputState,
   navigationWarningState,
   refetchProjectMock,
   captureMock,
@@ -34,19 +29,6 @@ const {
   notifyErrorMock: vi.fn(),
   confirmArchiveMock: vi.fn(),
   confirmDeleteMock: vi.fn(),
-  confirmUnsavedChangesMock: vi.fn(),
-  handleImageChangeMock: vi.fn(),
-  applyProcessedImageMock: vi.fn(),
-  imageUploadState: {
-    preview: null as string | null,
-    file: null as File | null,
-    processedFile: null as File | null,
-    uploading: false,
-    error: null as string | null,
-  },
-  cropOutputState: {
-    file: null as File | null,
-  },
   navigationWarningState: {
     isDirty: false,
   },
@@ -101,7 +83,6 @@ vi.mock('@/hooks/useConfirmationDialog', () => ({
     ConfirmationDialog: () => null,
     confirmDelete: confirmDeleteMock,
     confirmArchive: confirmArchiveMock,
-    confirmUnsavedChanges: confirmUnsavedChangesMock,
   }),
 }));
 
@@ -145,51 +126,6 @@ vi.mock('@/lib/notifications', () => ({
   notifyError: notifyErrorMock,
 }));
 
-vi.mock('@/hooks/useImageUpload', () => ({
-  useImageUpload: () => ({
-    ...imageUploadState,
-    handleImageChange: handleImageChangeMock,
-    handleImageRemove: vi.fn(),
-    applyProcessedImage: applyProcessedImageMock,
-  }),
-}));
-
-vi.mock('@/components/image/ImageCropDialog', () => ({
-  ImageCropDialog: ({
-    open,
-    file,
-    onCropComplete,
-    onOpenChange,
-  }: {
-    open: boolean;
-    file: File | null;
-    onCropComplete: (file: File) => void;
-    onOpenChange: (open: boolean) => void;
-  }) =>
-    open ? (
-      <dialog open aria-label="Crop project image">
-        <p>{file?.name}</p>
-        <button
-          type="button"
-          onClick={() => cropOutputState.file && onCropComplete(cropOutputState.file)}
-        >
-          Use crop
-        </button>
-        <button type="button" onClick={() => onOpenChange(false)}>
-          Skip crop
-        </button>
-      </dialog>
-    ) : null,
-}));
-
-vi.mock('@/components/tags/InlineTagManager', () => ({
-  InlineTagManager: () => <div data-testid="inline-tag-manager" />,
-}));
-
-vi.mock('@/components/projects/form/EntitySelect', () => ({
-  EntitySelect: ({ entityLabel }: { entityLabel: string }) => <div>{entityLabel}</div>,
-}));
-
 import RichTextEditor from '@/components/notes/RichTextEditor';
 
 import { useEditProject } from '../useEditProject';
@@ -220,14 +156,6 @@ describe('useEditProject', () => {
     notifyErrorMock.mockReset();
     confirmArchiveMock.mockReset().mockResolvedValue(true);
     confirmDeleteMock.mockReset().mockResolvedValue(true);
-    handleImageChangeMock.mockReset();
-    applyProcessedImageMock.mockReset();
-    imageUploadState.preview = null;
-    imageUploadState.file = null;
-    imageUploadState.processedFile = null;
-    imageUploadState.uploading = false;
-    imageUploadState.error = null;
-    cropOutputState.file = null;
     navigationWarningState.isDirty = false;
     refetchProjectMock.mockReset();
     captureMock.mockReset();

@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import type { ColoringPageCommand } from '@/features/coloring-progress/coloringProgressCommands';
 import type { UseColoringPageCommandExecutorResult } from '@/hooks/coloring/useColoringPageCommandExecutor';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
@@ -24,20 +23,17 @@ export type RunColoringPageCommand = (
 export function useColoringPageCommand(
   commandExecutor: UseColoringPageCommandExecutorResult
 ): RunColoringPageCommand {
-  return useCallback(
-    async (page, command, { failureTitle, onSuccess, onFailure }) => {
-      if (!page) return null;
+  return async (page, command, { failureTitle, onSuccess, onFailure }) => {
+    if (!page) return null;
 
-      const updatedPage = await commandExecutor.execute(page.id, command, { failureTitle });
+    const updatedPage = await commandExecutor.execute(page.id, command, { failureTitle });
 
-      if (updatedPage) {
-        onSuccess?.(updatedPage);
-      } else {
-        onFailure?.();
-      }
+    if (updatedPage) {
+      onSuccess?.(updatedPage);
+    } else {
+      onFailure?.();
+    }
 
-      return updatedPage;
-    },
-    [commandExecutor]
-  );
+    return updatedPage;
+  };
 }

@@ -1,9 +1,3 @@
-/**
- * TanStack Query v5 queryOptions factories for improved type inference
- * @author @serabi
- * @created 2025-07-19
- */
-
 import { TagService } from '@/services/pocketbase/tags.service';
 import { CompaniesService, CompanyListItem } from '@/services/pocketbase/companies.service';
 import { ArtistsService, ArtistListItem } from '@/services/pocketbase/artists.service';
@@ -60,7 +54,6 @@ async function fetchTags(userId: string): Promise<Tag[]> {
     const result = await TagService.getUserTags({}, userId);
 
     if (result.status === 'error') {
-      logger.error('Tags fetch failed', result.error);
       throw result.error;
     }
 

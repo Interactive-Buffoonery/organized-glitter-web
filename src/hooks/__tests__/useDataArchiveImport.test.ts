@@ -70,12 +70,10 @@ beforeEach(() => {
 
 describe('useDataArchiveImport', () => {
   it('retains partial confirmed writes after cancellation and refreshes the cache', async () => {
-    let resolve!: (value: unknown) => void;
+    const { promise, resolve } = Promise.withResolvers<unknown>();
     m.dispatch.mockImplementation((_files, options) => {
       options.onV3Progress({ phase: 'restore', completed: 1, total: 2 });
-      return new Promise(done => {
-        resolve = done;
-      });
+      return promise;
     });
     const { result } = renderHook(() => useDataArchiveImport());
     let importPromise!: Promise<unknown>;
@@ -100,13 +98,11 @@ describe('useDataArchiveImport', () => {
   });
 
   it('aborts on account change and never refreshes or notifies the new account', async () => {
-    let resolve!: (value: unknown) => void;
+    const { promise, resolve } = Promise.withResolvers<unknown>();
     let signal!: AbortSignal;
     m.dispatch.mockImplementation((_files, options) => {
       signal = options.signal;
-      return new Promise(done => {
-        resolve = done;
-      });
+      return promise;
     });
     const { result } = renderHook(() => useDataArchiveImport());
     let importPromise!: Promise<unknown>;

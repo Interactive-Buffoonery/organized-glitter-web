@@ -184,7 +184,6 @@ export const useImageUpload = (
       if (file) {
         logger.log('File selected:', { name: file.name, type: file.type, size: file.size });
 
-        // Clear any previous errors when a new file is selected
         setState(prev => ({ ...prev, error: null }));
 
         if (
@@ -502,7 +501,6 @@ export const useImageUpload = (
     [replacePreviewUrl]
   );
 
-  // Return state and handlers
   return {
     ...state,
     handleImageChange,

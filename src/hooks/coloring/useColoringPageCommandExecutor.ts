@@ -10,7 +10,6 @@ import { notify } from '@/lib/notifications';
 
 interface ColoringPageCommandFailureOptions {
   failureTitle: string;
-  fallbackDescription?: string;
 }
 
 export interface UseColoringPageCommandExecutorResult {
@@ -32,7 +31,7 @@ export function useColoringPageCommandExecutor(
     async (
       pageId: string,
       command: ColoringPageCommand,
-      { failureTitle, fallbackDescription = 'Please try again.' }: ColoringPageCommandFailureOptions
+      { failureTitle }: ColoringPageCommandFailureOptions
     ) => {
       try {
         return await mutateAsync({ pageId, command });
@@ -47,7 +46,7 @@ export function useColoringPageCommandExecutor(
               ? 'This page changed since you set the status. Your newer edits were kept.'
               : error instanceof Error
                 ? error.message
-                : fallbackDescription,
+                : 'Please try again.',
         });
         return null;
       }

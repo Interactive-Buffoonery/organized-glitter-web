@@ -18,7 +18,6 @@ export function useAvatar() {
       try {
         setIsUpdating(true);
 
-        // Use React Query mutation for avatar upload with optimistic updates
         await uploadAvatarMutation.mutateAsync({
           userId: user.id,
           avatarFile,
@@ -43,7 +42,6 @@ export function useAvatar() {
     try {
       setIsUpdating(true);
 
-      // Use React Query mutation for avatar removal with optimistic updates
       await removeAvatarMutation.mutateAsync({
         userId: user.id,
       });

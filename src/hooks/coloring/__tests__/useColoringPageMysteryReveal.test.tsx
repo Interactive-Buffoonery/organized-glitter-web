@@ -1,45 +1,24 @@
 import { Suspense, startTransition, useState, useLayoutEffect } from 'react';
 import { render } from '@testing-library/react';
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makePage } from './coloringPageFixture';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 
-const { executeMock, isPendingMock } = vi.hoisted(() => ({
+const { executeMock } = vi.hoisted(() => ({
   executeMock: vi.fn(),
-  isPendingMock: { current: false },
 }));
 
 import { useColoringPageMysteryReveal } from '../useColoringPageMysteryReveal';
 
-const makePage = (overrides: Partial<ColoringPageDTO> = {}): ColoringPageDTO => ({
-  id: 'page-1',
-  bookId: 'book-1',
-  pageNumber: 1,
-  status: 'not_started',
-  photos: [],
-  mediumIds: [],
-  revealedSubject: '',
-  revealedAt: '',
-  startedAt: '',
-  completedAt: '',
-  createdAt: '2026-01-01',
-  updatedAt: '2026-01-01',
-  ...overrides,
-});
-
 const makeCommandExecutor = () => ({
   execute: executeMock,
-  isPending: isPendingMock.current,
+  isPending: false,
 });
 
 describe('useColoringPageMysteryReveal', () => {
   beforeEach(() => {
     executeMock.mockReset().mockResolvedValue(makePage({ revealedSubject: 'Dragon' }));
-    isPendingMock.current = false;
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('submits the visible page draft while a different page render is suspended', async () => {

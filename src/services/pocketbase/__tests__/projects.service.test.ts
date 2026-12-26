@@ -182,6 +182,11 @@ describe('ProjectsService', () => {
         });
 
         expect(result.totalPages).toBe(totalPages);
+        expect(pbMock.collectionMethods.getList).toHaveBeenCalledWith(
+          2,
+          100,
+          expect.objectContaining({ skipTotal: true })
+        );
       }
     );
   });

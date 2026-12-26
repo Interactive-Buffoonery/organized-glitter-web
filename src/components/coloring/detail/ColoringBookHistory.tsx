@@ -18,6 +18,7 @@ import {
   ColoringPageProgressNotesService,
   type ColoringPageProgressNoteDTO,
 } from '@/services/pocketbase/coloringPageProgressNotes.service';
+import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
 
 interface BookHistoryProps {
@@ -302,7 +303,7 @@ export function ColoringBookHistoryEntries({
                       }}
                     >
                       <PrivateFileImage
-                        src={note.imageUrl!}
+                        src={photoThumbnailUrl(note.imageUrl!)}
                         alt=""
                         loading="lazy"
                         className="size-full object-cover"

@@ -146,6 +146,13 @@ export default function ColoringMediumList() {
         <div className="flex items-center justify-center py-8">
           <Loader2 className="text-primary size-8 animate-spin" />
         </div>
+      ) : mediumsQuery.isError && !mediumsQuery.data ? (
+        <p role="alert">
+          Couldn’t load this list.{' '}
+          <Button type="button" onClick={() => void mediumsQuery.refetch()}>
+            Try again
+          </Button>
+        </p>
       ) : mediumsQuery.data?.items.length ? (
         <Table>
           <TableHeader>

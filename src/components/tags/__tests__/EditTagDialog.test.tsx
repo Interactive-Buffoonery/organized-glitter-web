@@ -74,7 +74,7 @@ describe('EditTagDialog vocabulary routing', () => {
     renameTo('snug');
 
     expect(updateDiamondTagMock).toHaveBeenCalledWith(
-      { id: 'tag-1', updates: { name: 'snug', color: '#3B82F6' } },
+      { id: 'tag-1', updates: { name: 'snug' } },
       expect.any(Object)
     );
     expect(updateColoringTagMock).not.toHaveBeenCalled();

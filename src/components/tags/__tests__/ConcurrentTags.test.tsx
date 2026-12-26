@@ -1,0 +1,103 @@
+import type { ComponentProps } from 'react';
+import { AuthContext } from '@/contexts/AuthContext';
+import EditTagDialog from '../EditTagDialog';
+import { afterEach, expect, it, renderWithProviders, screen, userEvent, vi } from '@/test-utils';
+// pb-boundary-ignore: stubs the client so the test covers the real service code
+import { pb } from '@/lib/pocketbase';
+import { signInForTest, clearTestSession } from '@/services/auth/__tests__/testSession';
+import { InlineTagManager } from '../InlineTagManager';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  clearTestSession();
+});
+
+it('restores only the failed removal when another tag was removed meanwhile', async () => {
+  signInForTest('owner');
+  const tags = ['Fox', 'Owl'].map(name => ({
+    name,
+    id: name,
+    slug: name,
+    color: '#123456',
+    userId: 'owner',
+    createdAt: '',
+    updatedAt: '',
+  }));
+  // Hold the first PocketBase delete until the second succeeds.
+  const first = Promise.withResolvers<boolean>();
+  const second = Promise.withResolvers<void>();
+  const links = ['fox', 'owl'];
+  vi.spyOn(pb, 'send').mockImplementation(async (path, options) => {
+    if (options?.method === 'DELETE') {
+      if (path.endsWith('/fox')) return first.promise;
+      second.resolve();
+      return true;
+    }
+    if (path.endsWith('/records'))
+      return { items: [{ id: links.shift() }], totalItems: 1, totalPages: 1, page: 1, perPage: 1 };
+    return { user: 'owner' };
+  });
+  const user = userEvent.setup();
+  renderWithProviders(<InlineTagManager initialTags={tags} projectId="kit" />);
+  for (const tag of tags)
+    await user.click(screen.getByRole('button', { name: 'Remove ' + tag.name + ' tag' }));
+  await second.promise;
+  first.reject(new Error('Delete failed'));
+  expect(await screen.findByText('Fox')).toBeVisible();
+  expect(screen.queryByText('Owl')).toBeNull();
+});
+
+it('keeps a cancelled tag removal in the local selection', async () => {
+  signInForTest('owner');
+  const tag = {
+    id: 'fox',
+    name: 'Fox',
+    slug: 'fox',
+    color: '#123456',
+    userId: 'owner',
+    createdAt: '',
+    updatedAt: '',
+  };
+  // Cancel PocketBase's delete after it has confirmed ownership and found the link.
+  vi.spyOn(pb, 'send').mockImplementation(async (path, options) => {
+    if (options?.method === 'DELETE') throw new DOMException('Cancelled', 'AbortError');
+    if (path.endsWith('/records'))
+      return { items: [{ id: 'link' }], totalItems: 1, totalPages: 1, page: 1, perPage: 1 };
+    return { user: 'owner' };
+  });
+  const user = userEvent.setup();
+  renderWithProviders(<InlineTagManager initialTags={[tag]} projectId="kit" />);
+  await user.click(screen.getByRole('button', { name: 'Remove Fox tag' }));
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: /Add tag/ })).toBeEnabled());
+  expect(screen.queryByText('Fox')).toBeNull();
+});
+
+it('preserves a concurrent diamond tag rename when saving only the color', async () => {
+  signInForTest('owner');
+  const auth = { user: { id: 'owner' } } as ComponentProps<typeof AuthContext.Provider>['value'];
+  const tag = {
+    name: 'Fox',
+    id: 'tag',
+    slug: 'fox',
+    color: '#123456',
+    userId: 'owner',
+    createdAt: '',
+    updatedAt: '',
+  };
+  // PocketBase already holds the other editor’s rename when this dialog writes.
+  let saved = { ...tag, user: 'owner', name: 'Owl', slug: 'owl' };
+  vi.spyOn(pb, 'send').mockImplementation(async (_, options) => {
+    if (options?.method === 'PATCH') saved = { ...saved, ...(options.body as object) };
+    return saved;
+  });
+  const user = userEvent.setup();
+  renderWithProviders(
+    <AuthContext.Provider value={auth}>
+      <EditTagDialog tag={tag} />
+    </AuthContext.Provider>
+  );
+  for (const name of ['Edit Fox', 'Select color #EF4444', 'Update tag'])
+    await user.click(screen.getByRole('button', { name }));
+  await vi.waitFor(() => expect(saved.color).toBe('#EF4444'));
+  expect(saved.name).toBe('Owl');
+});

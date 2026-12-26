@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useMatch } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import { SectionHeading } from '@/components/shared/Section';
@@ -58,7 +58,7 @@ export function ManageListHeader({ title, action }: ManageListHeaderProps) {
 }
 
 export function ManageListsLayout({ children }: { children?: ReactNode }) {
-  const isIndex = useLocation().pathname === MANAGE_LISTS_PATH;
+  const isIndex = useMatch(MANAGE_LISTS_PATH) !== null;
 
   return (
     <MainLayout>

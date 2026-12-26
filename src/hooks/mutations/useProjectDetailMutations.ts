@@ -143,7 +143,12 @@ export const useAddProgressNoteMutation = () => {
       noteData,
     }: {
       projectId: string;
-      noteData: { date: string; content: MarkdownString; imageFile?: File };
+      noteData: {
+        date: string;
+        content: MarkdownString;
+        imageFile?: File;
+        submissionId?: string;
+      };
     }) => {
       // Convert date: YYYY-MM-DD strings are kept as-is to avoid double timezone conversion
       const convertedDate = (() => {
@@ -157,6 +162,7 @@ export const useAddProgressNoteMutation = () => {
         content: noteData.content,
         date: convertedDate,
         imageFile: noteData.imageFile,
+        submissionId: noteData.submissionId,
       });
     },
     onSuccess: async (_, { projectId, noteData }) => {

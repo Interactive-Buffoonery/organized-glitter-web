@@ -19,6 +19,7 @@ import { ALBUM_LIMIT } from '@/features/project-cover-album/coverAlbumCommands';
 import { resolveFileUrl } from '@/lib/pocketbase';
 import { cn } from '@/lib/utils';
 import { notifyError, notifySuccess } from '@/lib/notifications/notify';
+import { photoPreviewUrl } from '@/services/pocketbase/coloringThumbnails';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
 import { DetailSheet } from './DetailSheet';
 
@@ -108,6 +109,8 @@ export function ArtworkPhotos({
     p => p.filename === choice?.filename && p.noteId === choice?.noteId
   );
   const preview = selected ?? savedPhotos.find(p => p.current);
+  // Kit albums have no preview size, so keep the address the page already loaded.
+  const inKitAlbum = kind === 'kit' && !preview?.current && !preview?.noteId;
   const full = kind === 'kit' ? saved.length > ALBUM_LIMIT : saved.length >= 99;
   const atLimit = full && !!selected?.noteId;
   const showGrid = () => {
@@ -287,7 +290,7 @@ export function ArtworkPhotos({
             <>
               <div key={preview.filename} className="min-h-0 flex-1 overflow-y-auto py-4">
                 <PrivateFileImage
-                  src={preview.url}
+                  src={inKitAlbum ? preview.url : photoPreviewUrl(preview.url)}
                   alt={preview.label}
                   className="mx-auto max-h-[40dvh] w-full rounded-xl object-contain sm:max-h-[58dvh]"
                 />

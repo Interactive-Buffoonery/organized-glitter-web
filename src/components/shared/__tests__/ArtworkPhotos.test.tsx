@@ -93,3 +93,35 @@ it('closes the album and moves focus to the progress note instead of the opener'
   await waitFor(() => expect(screen.getByRole('textbox', { name: 'Progress note' })).toHaveFocus());
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+it.each([
+  ['kit', 'Current cover', '/api/files/projects/art/cover.jpg?thumb=960x1200f'],
+  ['kit', 'Progress photo, May 17, 2026', '/api/files/notes/entry/note.jpg?thumb=960x1200f'],
+  ['kit', 'Saved photo 2', '/api/files/projects/art/saved.jpg'],
+  ['page', 'Saved photo 2', '/api/files/projects/art/saved.jpg?thumb=960x1200f'],
+] as const)('previews a %s photo, %s, from %s', (kind, label, src) => {
+  render(
+    <ArtworkPhotos
+      kind={kind}
+      saved={[
+        { filename: 'cover.jpg', url: '/api/files/projects/art/cover.jpg', current: true },
+        { filename: 'saved.jpg', url: '/api/files/projects/art/saved.jpg', current: false },
+      ]}
+      notes={[
+        {
+          id: 'entry',
+          date: '2026-05-17',
+          content: '',
+          imageFilename: 'note.jpg',
+          imageUrl: '/api/files/notes/entry/note.jpg',
+        },
+      ]}
+      onChoose={async () => false}
+      onDelete={async () => false}
+      onClose={() => {}}
+      addPhoto={null}
+    />
+  );
+  fireEvent.click(screen.getByRole('button', { name: label }));
+  expect(screen.getByRole('img', { name: label })).toHaveAttribute('src', src);
+});

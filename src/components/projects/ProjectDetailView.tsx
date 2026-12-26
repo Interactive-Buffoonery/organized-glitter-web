@@ -330,7 +330,7 @@ const ProjectDetailView = ({
           isMobile ? 'px-5 pb-16' : 'grid-cols-[minmax(0,1fr)_320px] gap-x-14 px-7 pt-4 pb-20'
         )}
       >
-        <div className={isMobile ? '-mx-5 -mb-2' : 'col-start-1 row-start-2 min-w-0'}>
+        <div className={isMobile ? '-mx-5 -mb-2 min-w-0' : 'col-start-1 row-start-2 min-w-0'}>
           <ProjectHeroImage project={project} onOpen={setPhotos} />
         </div>
         <header className={cn('min-w-0', !isMobile && 'col-span-2 row-start-1')}>

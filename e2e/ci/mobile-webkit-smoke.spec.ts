@@ -27,6 +27,25 @@ test.describe('mobile WebKit critical interactions', () => {
     await expect.poll(scrollY).toBe(460);
   });
 
+  test('keeps the kit cover on screen beside many previous covers', async ({ page }) => {
+    const covers = 20;
+    await page.route(/\/collections\/projects\/records\/[^/?]+(\?|$)/, async route => {
+      const response = await route.fetch();
+      const album = Array.from({ length: covers }, (_, index) => `previous-${index}.jpg`);
+      await route.fulfill({ response, json: { ...(await response.json()), album } });
+    });
+    await page.goto(`/projects/${process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003'}`);
+
+    // These arrows sit on the left and right edges of the cover.
+    for (const name of ['Previous photo', 'Next photo']) {
+      await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    const last = page.getByRole('button', { name: `Show previous cover ${covers}`, exact: true });
+    await last.tap();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(last).toHaveAttribute('aria-current', 'true');
+  });
+
   test('opens the Home add menu accessibly', async ({ page }) => {
     await page.goto('/overview');
     await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible({

@@ -1,4 +1,4 @@
-// src/utils/csvTemplateGenerator.ts
+import { downloadBlob } from '@/features/import-export/archive/download';
 
 // Defines the order and names of columns for the CSV template.
 const headers = [
@@ -121,16 +121,5 @@ const generateCSVTemplate = (): string => {
 export const downloadCSVTemplate = (): void => {
   const csvContent = generateCSVTemplate();
   const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-
-  // Standard way to trigger file download.
-  if (link.download !== undefined) {
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'diamond_painting_template.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
+  downloadBlob(blob, 'diamond_painting_template.csv');
 };

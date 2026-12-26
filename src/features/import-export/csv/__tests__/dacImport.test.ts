@@ -67,3 +67,16 @@ describe('DAC CSV import', () => {
     });
   });
 });
+
+it.each([
+  ['Second Kit', '', ['Third Kit'], [2]],
+  ['', ',', ['First Kit', 'Third Kit'], []],
+  ['   ', ',   ', ['First Kit', 'Third Kit'], []],
+] as const)('checks trailing DAC fields containing "%s"', (extra, suffix, titles, warnings) => {
+  const preview = parseDacCsvContent(
+    `Date,Products\n2024-05-10,First Kit,${extra}\n2024-05-11,Third Kit${suffix}\n`
+  );
+  expect(preview.warnings.map(w => w.row)).toStrictEqual(warnings);
+  expect(preview.firstTitles).toStrictEqual(titles);
+  expect(preview.skippedRowCount).toBe(warnings.length);
+});

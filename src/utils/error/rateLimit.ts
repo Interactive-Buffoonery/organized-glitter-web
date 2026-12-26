@@ -116,13 +116,11 @@ const requestQueue = new RequestQueue(2);
  * @returns The result of the function or throws an error if max retries are exceeded
  */
 async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, initialDelay = 2000): Promise<T> {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+  for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
     } catch (error: unknown) {
-      lastError = error;
+      if (attempt + 1 >= maxRetries) throw error;
 
       // Check for rate limit or network errors
       const isRateLimited = handleRateLimitError(error);
@@ -145,8 +143,6 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, initialDelay =
       await delay(delayMs);
     }
   }
-
-  throw lastError; // If we've exhausted all retries, throw the last error
 }
 
 /**

@@ -210,4 +210,60 @@ describe('Organized Glitter CSV import', () => {
     );
     expect(stats).toMatchObject({ skipped: 1, errors: [] });
   });
+
+  it('reports the current file’s mapped columns on the first import', async () => {
+    await importCsv('Title,Company,Artist\nSky,Acme,Lee');
+    expect(mocks.notify).toHaveBeenLastCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('Mapped 3 CSV columns') })
+    );
+  });
+
+  it('reports failed links separately from corrections', async () => {
+    mocks.listUserTags.mockResolvedValue([{ id: 'tag-blue', name: 'Blue' }]);
+    mocks.createProject.mockResolvedValue({
+      tagImportResult: { failedTags: 1, totalTags: 1, errors: ['offline'] },
+    });
+    const stats = await importCsv('Title,Tags\nSky,Blue');
+    expect(stats.tagWarnings).toStrictEqual(['Project "Sky": offline']);
+    const { description } = mocks.notify.mock.lastCall![0];
+    expect(description).toMatch(/tag warnings/i);
+    expect(description).not.toContain('corrected');
+  });
+
+  it('returns failure for retry when all writes fail', async () => {
+    mocks.createProject.mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(() => useProjectImport(), { wrapper });
+    await act(async () => {
+      expect(
+        await result.current.importProjectsFromCSV(
+          new File(['Title,Company\nSky,Acme'], 'projects.csv', { type: 'text/csv' })
+        )
+      ).toBe(false);
+    });
+    expect(mocks.notify).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'error' }));
+  });
+
+  it('reports both invalid values on their source row', async () => {
+    const stats = await importCsv('Title,Status,Type of Kit\nSky,unknown,medium');
+    expect(
+      stats.validationIssues.map(({ field, originalValue, row }) => [field, originalValue, row])
+    ).toStrictEqual([
+      ['status', 'unknown', 2],
+      ['kit_category', 'medium', 2],
+    ]);
+  });
+
+  it('keeps full-length notes and reports the materials that did not fit', async () => {
+    const notes = 'x'.repeat(1000);
+    const stats = await importCsv(
+      `Title,General Notes,Canvas Type,Drill Type\nSky,${notes},Cotton,Resin`
+    );
+    expect(mocks.createProject).toHaveBeenCalledWith(
+      expect.objectContaining({ generalNotes: notes }),
+      expect.objectContaining({ accountId: 'user-1' })
+    );
+    expect(stats.validationIssues).toMatchObject([
+      { row: 2, field: 'generalNotes', message: expect.stringMatching(/Cotton.*Resin/) },
+    ]);
+  });
 });

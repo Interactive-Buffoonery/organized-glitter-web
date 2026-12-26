@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
 import { PrivateFilesService } from '@/services/pocketbase/privateFiles.service';
-import { PrivateFileTokenContext } from '@/contexts/privateFileTokenState';
+import { loadedPhotoUrls, PrivateFileTokenContext } from '@/contexts/privateFileTokenState';
 import { largerPhotoUrl } from '@/services/pocketbase/coloringThumbnails';
 
 /** Whether the screen can show more detail than the loaded file has. */
@@ -158,6 +158,7 @@ export function PrivateFileImage({
             width,
             height,
           });
+          loadedPhotoUrls.add(src);
           setFailedSrc(null);
           recovery.current = {
             fileUrl: src,

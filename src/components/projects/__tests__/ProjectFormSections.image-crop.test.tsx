@@ -543,7 +543,6 @@ describe('ProjectFormSections project image cropping', () => {
     renderProjectForm({ ...baseFormData, imageUrl: 'https://example.test/project.jpg' });
 
     await user.click(screen.getByRole('button', { name: 'Remove image' }));
-    await user.click(await screen.findByRole('button', { name: 'Keep in album' }));
     imageUploadState.preview = 'blob:replacement';
     await user.upload(screen.getByLabelText('Project image'), file);
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));
@@ -565,7 +564,6 @@ describe('ProjectFormSections project image cropping', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crop image' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep in album' }));
     expect(onChangeMock).toHaveBeenLastCalledWith(expect.objectContaining({ imageRemoved: true }));
 
     await act(async () => {

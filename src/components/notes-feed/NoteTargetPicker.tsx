@@ -321,7 +321,13 @@ export function NoteTargetPicker({
     <>
       {isMobile ? (
         <Drawer open={listOpen} onOpenChange={value => !value && closeAll()}>
-          <DrawerContent className="h-[70dvh]" onCloseAutoFocus={onListCloseAutoFocus}>
+          <DrawerContent
+            className="h-[70dvh]"
+            // Drawers leave focus behind the overlay. Focus the drawer, not the search field, so the
+            // phone keyboard stays closed.
+            onOpenAutoFocus={event => (event.currentTarget as HTMLElement).focus()}
+            onCloseAutoFocus={onListCloseAutoFocus}
+          >
             <DrawerTitle className="sr-only">{copy.heading}</DrawerTitle>
             <div className="flex h-full flex-col">
               <header className="space-y-3 px-4 pt-2 pb-3">

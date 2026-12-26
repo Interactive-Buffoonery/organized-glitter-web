@@ -15,6 +15,7 @@ import type { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
 import { feedback } from '@/preview/mobile';
 import { collectionsEnabled } from '@/features/collections/flags';
 import { QuickLog } from '@/preview/QuickLog';
+import { lazyPanel } from '@/utils/perf/lazyPanel';
 import { transitions, type LibraryItem, type Shortcut } from './shortcuts';
 const ItemCollectionEditor = lazy(() => import('@/features/collections/ItemCollectionEditor'));
 const BookCollectionEditor = lazy(() =>
@@ -22,8 +23,17 @@ const BookCollectionEditor = lazy(() =>
     default: module.BookCollectionEditor,
   }))
 );
-const ProjectEditDrawer = lazy(() => import('@/components/projects/ProjectEditDrawer'));
-const ColoringBookEditDrawer = lazy(() => import('@/components/coloring/ColoringBookEditDrawer'));
+const ProjectEditDrawer = lazyPanel(
+  'ProjectEditDrawer',
+  () => import('@/components/projects/ProjectEditDrawer')
+);
+const ColoringBookEditDrawer = lazyPanel(
+  'ColoringBookEditDrawer',
+  () => import('@/components/coloring/ColoringBookEditDrawer')
+);
+const editorFor = (kind: LibraryItem['kind']) =>
+  kind === 'kit' ? ProjectEditDrawer : ColoringBookEditDrawer;
+const preloadEditor = (kind: LibraryItem['kind']) => editorFor(kind).preload();
 
 type Selection = { item: LibraryItem; action: Shortcut };
 export function LibraryActions({ userId, children }: { userId: string; children: ReactNode }) {
@@ -134,7 +144,8 @@ export function LibraryActions({ userId, children }: { userId: string; children:
       changeKit(item.data, transitions[action as keyof typeof transitions], trigger);
       return;
     }
-    setSelection({ item, action });
+    if (action === 'Edit') editorFor(item.kind).open(() => setSelection({ item, action }));
+    else setSelection({ item, action });
   }
   function changeKit(
     data: Extract<LibraryItem, { kind: 'kit' }>['data'],
@@ -186,6 +197,7 @@ export function LibraryActions({ userId, children }: { userId: string; children:
         compact: !!compact,
         busy: status.isPending,
         select,
+        preloadEditor,
       }}
     >
       {children}

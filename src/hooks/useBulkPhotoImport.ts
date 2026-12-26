@@ -43,6 +43,7 @@ import {
 } from '@/features/import-export/archive/archiveZipRead';
 import { IMAGE_MAX_FILE_SIZE_BYTES } from '@/utils/image/imagePolicy';
 import { createLogger } from '@/utils/logger';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 
 import { initialBulkPhotoState, transitionBulkPhoto } from './bulkPhotoState';
 
@@ -167,6 +168,7 @@ export function useBulkPhotoImport() {
   const library = 'library' in state ? state.library : null;
   const lastResult = 'lastResult' in state ? state.lastResult : null;
   const loading = state.phase === 'analyzing' || state.phase === 'importing';
+  useAutomaticReloadBlocker(loading);
   const beginAnalysis = useCallback(() => transition({ type: 'analyze' }).id, [transition]);
 
   const analyzeInputs = useCallback(

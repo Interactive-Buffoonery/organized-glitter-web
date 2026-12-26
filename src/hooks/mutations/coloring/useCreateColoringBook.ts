@@ -26,16 +26,16 @@ export function useCreateColoringBook() {
     meta: { label: 'coloring_book_create' },
     mutationFn: ({ input, tagIds, onConfirmedSave }) =>
       ColoringService.createBookWithTags(input, tagIds, onConfirmedSave),
-    onSuccess: ({ book }) => {
+    onSuccess: result => {
       runPostWriteEffect(logger, 'Coloring book Stats refresh failed after creation', () => {
         invalidateStatsQueries(queryClient, 'coloring');
       });
-      cacheCreatedColoringBook(queryClient, book);
+      cacheCreatedColoringBook(queryClient, result);
 
       runPostWriteEffect(logger, 'Coloring book create analytics failed after creation', () => {
         capture(
           AnalyticsEvent.COLORING_BOOK_CREATED,
-          getColoringBookAnalyticsProperties(book, { surface: 'new_coloring_book' })
+          getColoringBookAnalyticsProperties(result.book, { surface: 'new_coloring_book' })
         );
       });
     },

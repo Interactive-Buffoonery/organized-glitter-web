@@ -139,6 +139,8 @@ export type UpdateColoringBookInput = Partial<
 export interface SaveBookWithTagsResult {
   book: ColoringBookDTO;
   tagSyncError?: Error;
+  /** The tags changed but could not be read back, so `book.tags` may be out of date. */
+  tagsUnconfirmed?: true;
 }
 
 interface ColoringBookPageReductionResponse {
@@ -177,6 +179,8 @@ export interface ListResult<T> {
   page: number;
   perPage: number;
 }
+
+const BOOK_EXPAND = 'publisher,illustrator,coloring_book_tags_via_book.tag';
 
 function normalizePublicationYear(value?: number): number | undefined {
   return value && value >= 1000 ? value : undefined;
@@ -324,12 +328,13 @@ export class ColoringService {
     }
   }
 
-  private static async getExpandedBookOrFallback(book: ColoringBookDTO): Promise<ColoringBookDTO> {
+  // An update reply is built before the server saves changed tags, so read them back.
+  private static async readBackTags(book: ColoringBookDTO): Promise<SaveBookWithTagsResult> {
     try {
-      return await this.getBookById(book.id);
+      return { book: await this.getBookById(book.id) };
     } catch (error) {
       coloringLogger.warn('Could not refresh coloring book after tag sync', error);
-      return book;
+      return { book, tagsUnconfirmed: true };
     }
   }
 
@@ -378,7 +383,7 @@ export class ColoringService {
   static async getBookById(id: string): Promise<ColoringBookDTO> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.ColoringBooks).getOne(id, {
-        expand: 'publisher,illustrator,coloring_book_tags_via_book.tag',
+        expand: BOOK_EXPAND,
       });
       return toBookDTO(record);
     }, 'Coloring.getBookById');
@@ -448,12 +453,10 @@ export class ColoringService {
         if (payload instanceof FormData) payload.set('og_tag_ids', encodedTags);
         else payload.og_tag_ids = encodedTags;
       }
-      const record =
-        expectedRevision === undefined
-          ? await pb.collection(Collections.ColoringBooks).update(id, payload)
-          : await pb
-              .collection(Collections.ColoringBooks)
-              .update(id, payload, expectedRevisionOptions(expectedRevision));
+      const record = await pb.collection(Collections.ColoringBooks).update(id, payload, {
+        expand: BOOK_EXPAND,
+        ...expectedRevisionOptions(expectedRevision),
+      });
       return toBookDTO(record);
     }, 'Coloring.updateBook');
   }
@@ -478,9 +481,9 @@ export class ColoringService {
           tagSyncError: tagSync.error ?? new Error('Could not save coloring book tags'),
         };
       }
-      const expandedBook = await this.getExpandedBookOrFallback(book);
+      const result = await this.readBackTags(book);
       ensureCurrentSessionAfterCreate(createToken, 'coloring_books', book.id);
-      return { book: expandedBook };
+      return result;
     } catch (error) {
       if (isSessionChangedError(error))
         recordCompletedSessionCreate(createToken, 'coloring_books', book.id);
@@ -503,7 +506,7 @@ export class ColoringService {
     );
     runPrimarySaveCallback(onPrimarySave);
     if (expectedRevision !== undefined) {
-      return { book: tagIds === undefined ? book : await this.getExpandedBookOrFallback(book) };
+      return tagIds === undefined ? { book } : this.readBackTags(book);
     }
     if (tagIds === undefined) return { book };
     const tagSync = await ColoringTagService.syncBookTags(book.id, tagIds);
@@ -513,7 +516,7 @@ export class ColoringService {
         tagSyncError: tagSync.error ?? new Error('Could not save coloring book tags'),
       };
     }
-    return { book: await this.getExpandedBookOrFallback(book) };
+    return this.readBackTags(book);
   }
 
   static async deleteBook(id: string): Promise<void> {

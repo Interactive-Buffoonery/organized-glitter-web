@@ -45,11 +45,11 @@ export function useUpdateColoringBook(
       const previousBook = getCachedColoringBook(queryClient, bookId);
       return { previousBook };
     },
-    onSuccess: async ({ book }, { patch }) => {
+    onSuccess: async (result, { patch }) => {
       runPostWriteEffect(logger, 'Coloring book Stats refresh failed after update', () => {
         invalidateStatsQueries(queryClient, 'coloring');
       });
-      cacheUpdatedColoringBook(queryClient, book);
+      cacheUpdatedColoringBook(queryClient, result);
       if (patch.status !== undefined || patch.is_mystery !== undefined) {
         await Promise.allSettled([
           invalidateNotesFeedQueries(queryClient),

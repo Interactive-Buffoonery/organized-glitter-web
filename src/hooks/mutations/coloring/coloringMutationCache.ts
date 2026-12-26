@@ -11,6 +11,7 @@ import type {
   ColoringBookDTO,
   ColoringPageDTO,
   ColoringPagesListOptions,
+  SaveBookWithTagsResult,
   UpdateColoringPageInput,
 } from '@/services/pocketbase/coloring.service';
 import { createLogger } from '@/utils/logger';
@@ -44,9 +45,23 @@ const deferInvalidations = (
 export const getCachedColoringBook = (queryClient: QueryClient, bookId: string) =>
   queryClient.getQueryData<ColoringBookDTO>(queryKeys.coloring.books.detail(bookId));
 
-export const cacheCreatedColoringBook = (queryClient: QueryClient, book: ColoringBookDTO): void => {
+// The edit form saves the full tag list it starts from, so caching tags that may be
+// wrong would delete the real ones on the next edit. Load the book again instead.
+const cacheSavedBook = (
+  queryClient: QueryClient,
+  { book, tagSyncError, tagsUnconfirmed }: SaveBookWithTagsResult
+): void => {
+  const queryKey = queryKeys.coloring.books.detail(book.id);
+  if (tagSyncError || tagsUnconfirmed) void queryClient.resetQueries({ queryKey });
+  else queryClient.setQueryData(queryKey, book);
+};
+
+export const cacheCreatedColoringBook = (
+  queryClient: QueryClient,
+  result: SaveBookWithTagsResult
+): void => {
   runPostWriteEffect(logger, 'Coloring book cache write failed after creation', () => {
-    queryClient.setQueryData(queryKeys.coloring.books.detail(book.id), book);
+    cacheSavedBook(queryClient, result);
   });
   deferInvalidations(
     queryClient,
@@ -55,9 +70,12 @@ export const cacheCreatedColoringBook = (queryClient: QueryClient, book: Colorin
   );
 };
 
-export const cacheUpdatedColoringBook = (queryClient: QueryClient, book: ColoringBookDTO): void => {
+export const cacheUpdatedColoringBook = (
+  queryClient: QueryClient,
+  result: SaveBookWithTagsResult
+): void => {
   runPostWriteEffect(logger, 'Coloring book cache write failed after update', () => {
-    queryClient.setQueryData(queryKeys.coloring.books.detail(book.id), book);
+    cacheSavedBook(queryClient, result);
   });
   deferInvalidations(
     queryClient,

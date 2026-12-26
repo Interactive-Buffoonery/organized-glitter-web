@@ -751,15 +751,15 @@ test('keeps Add in place while the progress picker loads', async ({ page }) => {
     await expect(page.getByRole('link', { name: /Local Garden Coloring Book/ })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const before = await add.boundingBox();
-    await add.click();
-    const note = page.getByRole('menuitem', { name: 'Add a progress note' });
+    // Opening the menu starts the download, so hold it first.
     const download = Promise.withResolvers<void>();
     await page.route('**/*', async route => {
       if (route.request().resourceType() === 'script') await download.promise;
       await route.continue();
     });
     try {
-      await note.click();
+      await add.click();
+      await page.getByRole('menuitem', { name: 'Add a progress note' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeVisible();
       expect.soft(await add.boundingBox(), `Add at ${width}px`).toStrictEqual(before);
     } finally {

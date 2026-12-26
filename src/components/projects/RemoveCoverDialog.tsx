@@ -12,14 +12,14 @@ import { Button } from '@/components/ui/button';
 interface RemoveCoverDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRemove: (keepInAlbum: boolean) => void;
+  onDelete: () => void;
   getReturnFocus: () => HTMLElement | null;
 }
 
 export function RemoveCoverDialog({
   open,
   onOpenChange,
-  onRemove,
+  onDelete,
   getReturnFocus,
 }: RemoveCoverDialogProps) {
   return (
@@ -33,18 +33,15 @@ export function RemoveCoverDialog({
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>Remove cover photo?</AlertDialogTitle>
+          <AlertDialogTitle>Album full</AlertDialogTitle>
           <AlertDialogDescription>
-            You can keep it in this kit&apos;s album or delete it for good.
+            To keep this cover photo, free up space in the album first.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button type="button" variant="destructive" onClick={() => onRemove(false)}>
+          <Button type="button" variant="destructive" onClick={onDelete}>
             Delete photo
-          </Button>
-          <Button type="button" onClick={() => onRemove(true)}>
-            Keep in album
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -154,6 +154,7 @@ const ForgotPassword = () => {
                         type="email"
                         placeholder="Enter your email"
                         value={email}
+                        readOnly={loading}
                         onChange={e => setEmail(e.target.value)}
                         className="pl-10"
                         required

@@ -51,6 +51,13 @@ describe('SignInMethods', () => {
     ]);
   });
 
+  it('does not claim providers are absent after a failed lookup', async () => {
+    listAccountSignInMethodsMock.mockRejectedValueOnce(new Error('Offline'));
+    render(<SignInMethods userId="user-1" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(screen.queryByText(/No social sign-in methods/)).toBeNull();
+  });
+
   it('requires password verification and a second click before connecting', async () => {
     const user = userEvent.setup();
     const linkProof = proof('link', 'apple');

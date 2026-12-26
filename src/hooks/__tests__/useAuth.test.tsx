@@ -363,6 +363,25 @@ describe('useAuth Integration Tests', () => {
   });
 
   describe('SignOut Function', () => {
+    it('clears the previous account when another tab signs out during the claim', async () => {
+      let onChange: ((token: string, record: null) => void) | undefined;
+      setupMockAuthState(true, createMockUser(), callback => {
+        onChange = callback;
+        return () => {};
+      });
+      const { result } = renderUseAuthHook();
+      await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+      queryClient.setQueryData(['account-cache'], 'private');
+      await act(async () => {
+        const pending = result.current.signOut();
+        setupMockAuthState(false);
+        onChange?.('', null);
+        expect((await pending).success).toBe(false);
+      });
+      expect(result.current.user).toBeNull();
+      expect(queryClient.getQueryData(['account-cache'])).toBeUndefined();
+    });
+
     it('preserves local drafts when clearing the auth store fails', async () => {
       const mockUser = createMockUser({ id: 'draft-signout-user' });
       setupMockAuthState(true, mockUser);

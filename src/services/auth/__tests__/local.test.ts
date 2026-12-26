@@ -1,4 +1,4 @@
-import { loginWithPassword } from '@/services/auth';
+import { loginWithPassword, registerWithPassword } from '@/services/auth';
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import { AccountDeletionError } from '@/services/accountDeletion/types';
 import { ClientResponseError } from 'pocketbase';
@@ -79,6 +79,18 @@ vi.mock('@/utils/logger', () => ({
     error: vi.fn(),
   }),
 }));
+
+it('offers verification recovery when sending fails after registration', async () => {
+  createMock.mockResolvedValueOnce({ id: 'new-user' });
+  requestVerificationMock.mockRejectedValueOnce(new Error('Offline'));
+  const result = await registerWithPassword({
+    username: 'crafter',
+    email: 'crafter@example.test',
+    password: 'example-password',
+    confirmPassword: 'example-password',
+  });
+  expect(result).toMatchObject({ success: true, reason: 'verification_request_failed' });
+});
 
 describe('local auth service', () => {
   beforeEach(() => {

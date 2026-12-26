@@ -194,9 +194,12 @@ function SignInMethodsForUser({ userId }: SignInMethodsProps) {
         )}
 
         {methods.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No social sign-in methods are configured. You can still sign in with email and password.
-          </p>
+          !error && (
+            <p className="text-muted-foreground text-sm">
+              No social sign-in methods are configured. You can still sign in with email and
+              password.
+            </p>
+          )
         ) : (
           <ul className="divide-border/60 divide-y">
             {methods.map(method => {

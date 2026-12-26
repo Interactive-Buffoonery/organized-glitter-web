@@ -16,11 +16,17 @@ import { Label } from '@/components/ui/label';
 
 import { useAuth } from '@/hooks/useAuth';
 import { requestEmailChange } from '@/services/auth';
-import { hasErrorStatus, getErrorMessage } from '@/services/errors';
 import { Mail, ArrowLeft, CheckCircle, Shield } from 'lucide-react';
-import { logger } from '@/utils/logger';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useNoIndexPage } from '@/hooks/usePageMetadata';
+
+function notifyChangeFailure(message?: string) {
+  notify({
+    kind: 'error',
+    title: 'Email change request failed',
+    description: message || 'We couldn’t send the confirmation email. Please try again.',
+  });
+}
 
 /**
  * ChangeEmail component for securely changing user email address
@@ -96,8 +102,11 @@ const ChangeEmail = () => {
     setLoading(true);
 
     try {
-      // Request email change through the auth service
-      await requestEmailChange(newEmail);
+      const result = await requestEmailChange(newEmail);
+      if (!result.success) {
+        notifyChangeFailure(result.error);
+        return;
+      }
 
       setSubmitted(true);
       notify({
@@ -105,20 +114,8 @@ const ChangeEmail = () => {
         title: 'Email change request sent',
         description: 'Check your new email for a confirmation link',
       });
-    } catch (error: unknown) {
-      logger.error('Email change request error', error);
-
-      let errorMessage = 'Failed to request email change. Please try again.';
-
-      if (hasErrorStatus(error, 400)) {
-        errorMessage = 'Invalid email address or email already in use.';
-      } else if (hasErrorStatus(error, 429)) {
-        errorMessage = 'Too many requests. Please try again later.';
-      } else {
-        errorMessage = getErrorMessage(error);
-      }
-
-      notify({ kind: 'error', title: 'Email change request failed', description: errorMessage });
+    } catch {
+      notifyChangeFailure();
     } finally {
       setLoading(false);
     }
@@ -171,6 +168,7 @@ const ChangeEmail = () => {
                           type="email"
                           placeholder="Enter your new email"
                           value={newEmail}
+                          readOnly={loading}
                           onChange={e => setNewEmail(e.target.value)}
                           className="pl-10"
                           required

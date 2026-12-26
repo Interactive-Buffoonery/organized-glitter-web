@@ -72,13 +72,7 @@ vi.mock('@/lib/pocketbase', () => ({
   },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 describe('local auth service', () => {
   beforeEach(() => {
@@ -144,12 +138,8 @@ describe('local auth service', () => {
   });
 
   it('does not dispatch a password login after the initiating session changes', async () => {
-    let resolveHealthCheck!: (response: { ok: boolean }) => void;
-    vi.mocked(fetch).mockReturnValue(
-      new Promise(resolve => {
-        resolveHealthCheck = resolve;
-      }) as Promise<Response>
-    );
+    const { promise, resolve: resolveHealthCheck } = Promise.withResolvers<{ ok: boolean }>();
+    vi.mocked(fetch).mockReturnValue(promise as Promise<Response>);
 
     const login = loginWithPassword({
       email: 'sarah@example.test',
@@ -169,12 +159,8 @@ describe('local auth service', () => {
   });
 
   it('does not clear a newer session when an earlier password login is rejected', async () => {
-    let rejectLogin!: (error: unknown) => void;
-    authWithPasswordMock.mockReturnValue(
-      new Promise((_, reject) => {
-        rejectLogin = reject;
-      })
-    );
+    const { promise, reject: rejectLogin } = Promise.withResolvers<never>();
+    authWithPasswordMock.mockReturnValue(promise);
 
     const login = loginWithPassword({
       email: 'sarah@example.test',

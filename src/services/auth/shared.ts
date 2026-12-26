@@ -12,14 +12,6 @@ export type AuthConnectivity = {
   canReachServer: boolean;
 };
 
-export const getConnectivityWarning = (
-  connectivity: AuthConnectivity
-): 'offline' | 'unreachable' | null => {
-  if (!connectivity.online) return 'offline';
-  if (!connectivity.canReachServer) return 'unreachable';
-  return null;
-};
-
 export const checkNetworkConnectivity = async (): Promise<AuthConnectivity> => {
   const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
 

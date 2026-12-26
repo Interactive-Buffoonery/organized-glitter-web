@@ -1,8 +1,5 @@
 import type { ProgressNoteChanges } from '@/types/project';
-/**
- * Coloring page progress notes service.
- * Mirrors diamond progress notes, but scopes records to a coloring page.
- */
+// Mirrors diamond progress notes, but scopes records to a coloring page.
 
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';
@@ -16,7 +13,7 @@ import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 import { mapWithConcurrency } from './base/mapWithConcurrency';
 import { fetchLatestNotes } from './base/latestNotes';
 import { noteFeedFilters, type NoteFeedScope } from './base/noteFeedScope';
-import type { NoteListCursor } from './base/noteListCursor';
+import { noteCursorFilter, type NoteListCursor } from './base/noteListCursor';
 
 const logger = createLogger('ColoringPageProgressNotesService');
 const LATEST_NOTE_QUERY_CONCURRENCY = 6;
@@ -168,36 +165,30 @@ function toColoringPageProgressNoteListItem(
   };
 }
 
+function buildNoteFilters(options: Omit<ColoringPageProgressNotesListOptions, 'page' | 'perPage'>) {
+  const filters = [
+    pb.filter('user = {:userId} && page.book.user = {:userId}', { userId: options.userId }),
+  ];
+
+  if (options.sourceId) {
+    filters.push(pb.filter('page.book = {:sourceId}', { sourceId: options.sourceId }));
+  }
+
+  filters.push(...noteFeedFilters('page', options));
+  if (options.collectionIds !== undefined && options.hasImage) {
+    filters.push('(page.book.is_mystery = false || page.revealed_subject != "")');
+  }
+  return filters;
+}
+
 export class ColoringPageProgressNotesService {
   static async listForUser(
     options: ColoringPageProgressNotesListOptions
   ): Promise<ColoringPageProgressNotesListResult> {
     return ErrorHandler.handleAsync(async () => {
-      const filters = [
-        pb.filter('user = {:userId} && page.book.user = {:userId}', { userId: options.userId }),
-      ];
+      const filters = buildNoteFilters(options);
 
-      if (options.sourceId) {
-        filters.push(pb.filter('page.book = {:sourceId}', { sourceId: options.sourceId }));
-      }
-
-      filters.push(...noteFeedFilters('page', options));
-      if (options.collectionIds !== undefined && options.hasImage) {
-        filters.push('(page.book.is_mystery = false || page.revealed_subject != "")');
-      }
-
-      if (options.cursor) {
-        filters.push(
-          pb.filter(
-            '(date < {:cursorDate} || (date = {:cursorDate} && created < {:cursorCreated}) || (date = {:cursorDate} && created = {:cursorCreated} && id < {:cursorId}))',
-            {
-              cursorDate: options.cursor.date,
-              cursorCreated: options.cursor.createdAt,
-              cursorId: options.cursor.id,
-            }
-          )
-        );
-      }
+      if (options.cursor) filters.push(noteCursorFilter(options.cursor));
 
       const result = await pb
         .collection(Collections.ColoringPageProgressNotes)
@@ -228,18 +219,7 @@ export class ColoringPageProgressNotesService {
     options: Omit<ColoringPageProgressNotesListOptions, 'page' | 'perPage'> & { feedOnly?: boolean }
   ): Promise<ColoringPageProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
-      const filters = [
-        pb.filter('user = {:userId} && page.book.user = {:userId}', { userId: options.userId }),
-      ];
-
-      if (options.sourceId) {
-        filters.push(pb.filter('page.book = {:sourceId}', { sourceId: options.sourceId }));
-      }
-
-      filters.push(...noteFeedFilters('page', options));
-      if (options.collectionIds !== undefined && options.hasImage) {
-        filters.push('(page.book.is_mystery = false || page.revealed_subject != "")');
-      }
+      const filters = buildNoteFilters(options);
 
       const notes = await pb
         .collection(Collections.ColoringPageProgressNotes)

@@ -1,17 +1,3 @@
-/**
- * Core type definitions for PocketBase service layer
- * @author @serabi
- * @created 2025-07-16
- */
-
-export interface ListResult<T> {
-  page: number;
-  perPage: number;
-  totalItems: number;
-  totalPages: number;
-  items: T[];
-}
-
 // Error types, aligned with ServiceError contract (see src/services/types.ts)
 export const POCKETBASE_ERROR_TYPES = [
   'network',

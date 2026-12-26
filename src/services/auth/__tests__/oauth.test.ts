@@ -43,13 +43,7 @@ vi.mock('@/lib/pocketbase', () => ({
   },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 describe('OAuth auth service', () => {
   beforeEach(() => {
@@ -66,12 +60,8 @@ describe('OAuth auth service', () => {
         beta_tester: true,
       },
     };
-    let resolveAuth!: (value: typeof authData) => void;
-    authWithOAuth2Mock.mockReturnValue(
-      new Promise(resolve => {
-        resolveAuth = resolve;
-      })
-    );
+    const { promise, resolve: resolveAuth } = Promise.withResolvers<typeof authData>();
+    authWithOAuth2Mock.mockReturnValue(promise);
 
     const loginPromise = loginWithOAuth2('discord');
 

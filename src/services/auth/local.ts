@@ -6,12 +6,7 @@ import { captureSessionIdentity, isCurrentSessionIdentity } from './sessionIdent
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import type { AuthResult, LoginData, RegisterData } from './types';
-import {
-  authLogger,
-  checkNetworkConnectivity,
-  getConnectivityWarning,
-  normalizeEmail,
-} from './shared';
+import { authLogger, checkNetworkConnectivity, normalizeEmail } from './shared';
 
 const emailVerificationRequired = (email: string): AuthResult => ({
   success: false,
@@ -68,7 +63,7 @@ export const loginWithPassword = async (data: LoginData): Promise<AuthResult> =>
   }
 
   const connectivity = await checkNetworkConnectivity();
-  const connectivityWarning = getConnectivityWarning(connectivity);
+  const connectivityWarning = !connectivity.online || !connectivity.canReachServer;
 
   if (connectivityWarning) {
     authLogger.warn('Proceeding with password login despite a connectivity warning');

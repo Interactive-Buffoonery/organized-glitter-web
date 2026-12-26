@@ -1,22 +1,14 @@
-/**
- * Progress notes service: CRUD operations for project progress notes
- * Returns note models ready for UI consumption where needed.
- * @author @serabi
- */
-
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
 import { createLogger } from '@/utils/logger';
-import { deleteBatch } from './base/batchDelete';
-import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 import type { MarkdownString } from '@/types/markdown';
 import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 import { mapWithConcurrency } from './base/mapWithConcurrency';
 import { fetchLatestNotes } from './base/latestNotes';
 import { noteFeedFilters, type NoteFeedScope } from './base/noteFeedScope';
-import type { NoteListCursor } from './base/noteListCursor';
+import { noteCursorFilter, type NoteListCursor } from './base/noteListCursor';
 
 const logger = createLogger('ProgressNotesService');
 const LATEST_NOTE_QUERY_CONCURRENCY = 6;
@@ -105,13 +97,6 @@ type ProgressNoteRecordWithExpand = ProgressNoteRecord & {
   expand?: ProgressNoteExpand;
 };
 
-function toDateOnlyString(value: Date): string {
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, '0');
-  const day = String(value.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 function toProgressNoteListItem(record: ProgressNoteRecordWithExpand): ProgressNoteListItem {
   const expandedProject = record.expand?.project;
 
@@ -148,7 +133,6 @@ export class ProgressNotesService {
     return record.project;
   }
 
-  /** List all progress notes for a project */
   static async listByProject(projectId: string): Promise<ProgressNoteListItem[]> {
     return ErrorHandler.handleAsync(async () => {
       const filter = pb.filter('project = {:projectId}', { projectId });
@@ -161,7 +145,6 @@ export class ProgressNotesService {
     }, 'ProgressNotes.listByProject');
   }
 
-  /** List the latest progress note for each requested project. */
   static async listLatestForProjects(
     options: ProgressNotesLatestOptions
   ): Promise<Record<string, ProgressNoteLatestSummary>> {
@@ -220,33 +203,6 @@ export class ProgressNotesService {
     }, 'ProgressNotes.listLatestForProjects');
   }
 
-  /** List progress notes across projects within a date range for a user. */
-  static async listByDateRange(
-    userId: string,
-    start: Date,
-    end: Date
-  ): Promise<ProgressNoteListItem[]> {
-    return ErrorHandler.handleAsync(async () => {
-      const dateFilter = createFilter()
-        .dateRange('date', {
-          startDate: toDateOnlyString(start),
-          endDate: toDateOnlyString(end),
-        })
-        .build();
-      const userFilter = pb.filter('project.user = {:userId}', { userId });
-      const filter = [userFilter, dateFilter].filter(Boolean).join(' && ');
-
-      const notes = await pb.collection(Collections.ProgressNotes).getFullList<ProgressNoteRecord>({
-        filter,
-        sort: '-date,-created',
-        expand: 'project,project.company,project.artist',
-      });
-
-      return notes.map(note => toProgressNoteListItem(note as ProgressNoteRecordWithExpand));
-    }, 'ProgressNotes.listByDateRange');
-  }
-
-  /** Paginated progress notes feed for a user, with optional filters. */
   static async listForUser(options: ProgressNotesListOptions): Promise<ProgressNotesListResult> {
     return ErrorHandler.handleAsync(async () => {
       const filters = [pb.filter('project.user = {:userId}', { userId: options.userId })];
@@ -257,18 +213,7 @@ export class ProgressNotesService {
 
       filters.push(...noteFeedFilters('project', options));
 
-      if (options.cursor) {
-        filters.push(
-          pb.filter(
-            '(date < {:cursorDate} || (date = {:cursorDate} && created < {:cursorCreated}) || (date = {:cursorDate} && created = {:cursorCreated} && id < {:cursorId}))',
-            {
-              cursorDate: options.cursor.date,
-              cursorCreated: options.cursor.createdAt,
-              cursorId: options.cursor.id,
-            }
-          )
-        );
-      }
+      if (options.cursor) filters.push(noteCursorFilter(options.cursor));
 
       const result = await pb
         .collection(Collections.ProgressNotes)
@@ -353,11 +298,6 @@ export class ProgressNotesService {
     }, 'ProgressNotes.create');
   }
 
-  /** Update a progress note's content */
-  static async updateContent(noteId: string, content: MarkdownString): Promise<ProgressNoteRecord> {
-    return this.update(noteId, { content });
-  }
-
   static async update(
     noteId: string,
     { imageFile, ...fields }: ProgressNoteChanges
@@ -369,33 +309,16 @@ export class ProgressNotesService {
     }, 'ProgressNotes.update');
   }
 
-  /** Delete a progress note */
   static async delete(noteId: string): Promise<void> {
     return ErrorHandler.handleAsync(async () => {
       await pb.collection(Collections.ProgressNotes).delete(noteId);
     }, 'ProgressNotes.delete');
   }
 
-  /** Remove image from a progress note */
   static async removeImage(noteId: string): Promise<ProgressNoteRecord> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.ProgressNotes).update(noteId, { image: null });
       return record as unknown as ProgressNoteRecord;
     }, 'ProgressNotes.removeImage');
-  }
-
-  /** Delete all progress notes for a project (used during project deletion) */
-  static async deleteAllForProject(projectId: string): Promise<void> {
-    return ErrorHandler.handleAsync(async () => {
-      const notes = await pb.collection(Collections.ProgressNotes).getFullList({
-        filter: pb.filter('project = {:projectId}', { projectId }),
-        fields: 'id',
-      });
-      await deleteBatch(
-        notes.map(n => n.id),
-        id => pb.collection(Collections.ProgressNotes).delete(id)
-      );
-      logger.info(`Deleted ${notes.length} progress notes for project ${projectId}`);
-    }, 'ProgressNotes.deleteAllForProject');
   }
 }

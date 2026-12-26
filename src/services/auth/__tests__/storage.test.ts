@@ -16,13 +16,7 @@ vi.mock('@/lib/pocketbase', () => ({
   },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 const createStorageMock = () => {
   const storageMock: Storage = {

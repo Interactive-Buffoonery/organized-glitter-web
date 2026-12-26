@@ -1,33 +1,22 @@
 import { pb } from '@/lib/pocketbase';
 import { authLogger } from './shared';
 
+function clearAuthKeys(storage: Storage) {
+  const keys = Object.keys(storage).filter(
+    key =>
+      key.startsWith('pocketbase_auth') ||
+      key.startsWith('pb_') ||
+      key.startsWith('diamond-art-auth-token')
+  );
+  keys.forEach(key => storage.removeItem(key));
+}
+
 const clearAllAuthData = async (): Promise<void> => {
   try {
     pb.authStore.clear();
 
-    const localStorageKeysToRemove = Object.keys(localStorage).filter(
-      key =>
-        key.startsWith('pocketbase_auth') ||
-        key.startsWith('pb_') ||
-        key.startsWith('diamond-art-auth-token') ||
-        key === 'pocketbase_auth_token'
-    );
-
-    localStorageKeysToRemove.forEach(key => {
-      localStorage.removeItem(key);
-    });
-
-    const sessionStorageKeysToRemove = Object.keys(sessionStorage).filter(
-      key =>
-        key.startsWith('pocketbase_auth') ||
-        key.startsWith('pb_') ||
-        key.startsWith('diamond-art-auth-token') ||
-        key === 'pocketbase_auth_token'
-    );
-
-    sessionStorageKeysToRemove.forEach(key => {
-      sessionStorage.removeItem(key);
-    });
+    clearAuthKeys(localStorage);
+    clearAuthKeys(sessionStorage);
 
     authLogger.debug('Successfully cleared all auth data');
   } catch (error) {

@@ -8,8 +8,8 @@
 # else must go through a typed service.
 #
 # Notes:
-# - Importing the pure helpers `getFileUrl`, `resolveFileUrl`, or
-#   `getPocketBaseConfig` from '@/lib/pocketbase' is fine — they don't
+# - Importing the pure helpers `getFileUrl` or `resolveFileUrl`
+#   from '@/lib/pocketbase' is fine because they don't
 #   touch client state. Only the `pb` named import is restricted.
 # - Exceptions for genuinely pb-needing non-service files (dev tools,
 #   migration scripts, low-level init) are allowlisted with a

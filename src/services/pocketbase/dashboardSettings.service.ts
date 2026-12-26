@@ -32,14 +32,6 @@ export const DEFAULT_VERTICAL_TOGGLES: VerticalToggles = {
   coloring_books: false,
 };
 
-type SettingsRowWithVerticals = UserDashboardSettingsResponse & {
-  vertical_enabled?: VerticalToggles | null;
-};
-
-type SettingsRowWithRandomizerNextUp = UserDashboardSettingsResponse & {
-  randomizer_next_up?: unknown | null;
-};
-
 const RANDOMIZER_MODES: RandomizerMode[] = ['diamond', 'coloring-book', 'coloring-page'];
 const RANDOMIZER_TARGET_TYPES: RandomizerTargetType[] = [
   'diamond_project',
@@ -282,9 +274,9 @@ export class DashboardSettingsService {
   static async getVerticalToggles(userId: string): Promise<VerticalToggles> {
     return ErrorHandler.handleAsync(async () => {
       try {
-        const record = (await pb
+        const record = await pb
           .collection('user_dashboard_settings')
-          .getFirstListItem(pb.filter('user = {:userId}', { userId }))) as SettingsRowWithVerticals;
+          .getFirstListItem(pb.filter('user = {:userId}', { userId }));
         return normalizeVerticalToggles(record.vertical_enabled);
       } catch (error) {
         const handled = ErrorHandler.handleError(error, 'DashboardSettings.getVerticalToggles');
@@ -339,11 +331,9 @@ export class DashboardSettingsService {
   static async getRandomizerNextUp(userId: string): Promise<RandomizerNextUpPreferences> {
     return ErrorHandler.handleAsync(async () => {
       try {
-        const record = (await pb
+        const record = await pb
           .collection('user_dashboard_settings')
-          .getFirstListItem(
-            pb.filter('user = {:userId}', { userId })
-          )) as SettingsRowWithRandomizerNextUp;
+          .getFirstListItem(pb.filter('user = {:userId}', { userId }));
         return normalizeRandomizerNextUp(record.randomizer_next_up);
       } catch (error) {
         const handled = ErrorHandler.handleError(error, 'DashboardSettings.getRandomizerNextUp');
@@ -371,9 +361,6 @@ export class DashboardSettingsService {
     );
   }
 
-  /**
-   * Save vertical-toggle preferences (upsert).
-   */
   static async saveVerticalToggles(userId: string, verticals: VerticalToggles): Promise<string> {
     assertAtLeastOneVerticalEnabled(verticals);
 

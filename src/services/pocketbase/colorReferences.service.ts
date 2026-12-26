@@ -1,5 +1,5 @@
 import { pb } from '@/lib/pocketbase';
-import { getCurrentUserId } from '@/services/auth';
+import { requireOwner } from './base/requireOwner';
 import { colorReferenceNotesSchema } from '@/schemas/colorReferenceSchema';
 import type {
   ColoringPageColorReferencesKindOptions,
@@ -14,11 +14,6 @@ export type ColorReferenceChange =
   | { action: 'photos'; files: File[]; requestId: string }
   | { action: 'remove'; filename: string }
   | { action: 'restore'; notes: string; files: File[]; restoreKey: string; restoreOffset?: number };
-
-function requireOwner(userId: string) {
-  if (!userId || getCurrentUserId() !== userId)
-    throw new Error('Your account changed. Reopen this page.');
-}
 
 export type ColorReferenceRestoreResult = { referenceId: string; addedPhotoCount: number };
 

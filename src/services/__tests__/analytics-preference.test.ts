@@ -107,13 +107,8 @@ describe('analytics preference privacy and recovery', () => {
     'discards a queued refresh on %s before the save settles',
     async transition => {
       const service = await initialize();
-      let resolveSave!: (optOut: boolean) => void;
-      mocks.update.mockImplementationOnce(
-        () =>
-          new Promise<boolean>(resolve => {
-            resolveSave = resolve;
-          })
-      );
+      const { promise, resolve: resolveSave } = Promise.withResolvers<boolean>();
+      mocks.update.mockReturnValueOnce(promise);
       const save = service.setAnalyticsEnabled(true);
       mocks.connectCallback?.();
       if (transition === 'sign-out') signOut();
@@ -133,13 +128,8 @@ describe('analytics preference privacy and recovery', () => {
   );
 
   it('preserves an opt-out when sign-out precedes the save response', async () => {
-    let resolveSave!: (optOut: boolean) => void;
-    mocks.update.mockImplementation(
-      () =>
-        new Promise<boolean>(resolve => {
-          resolveSave = resolve;
-        })
-    );
+    const { promise, resolve: resolveSave } = Promise.withResolvers<boolean>();
+    mocks.update.mockReturnValue(promise);
     const service = await initialize();
     const save = service.setAnalyticsEnabled(false);
     signOut();

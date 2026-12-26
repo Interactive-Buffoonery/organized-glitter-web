@@ -1,16 +1,10 @@
 import { betaFeature } from '@/lib/releaseFeatures';
-/**
- * Modern projects service with structured filters and performance optimizations
- * @author @serabi
- * @created 2025-01-16
- */
-
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { monthDateRange } from '@/utils/stats';
 import { normalizeDateOnlyValue, parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
 import { createLogger, batchApiLogger } from '@/utils/logger';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
-import { isAuthenticated, getCurrentUserId } from '@/services/auth';
+import { requireUserId } from './base/requireUserId';
 import { ProjectsResponse } from '@/types/pocketbase.types';
 import { Project, ProjectStatus } from '@/types/project';
 import { statusOrderFor } from '@/features/dashboard/status-order';
@@ -47,21 +41,8 @@ import {
 
 const logger = createLogger('ProjectsService');
 
-// ── Auth helpers (fail-closed ownership pattern) ───────────────────────
-
-function requireCurrentUserId(): string {
-  if (!isAuthenticated()) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  const userId = getCurrentUserId();
-  if (!userId) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  return userId;
-}
-
 function verifyOwnership(record: { user: string }, action: string): void {
-  const currentUserId = requireCurrentUserId();
+  const currentUserId = requireUserId();
   if (record.user !== currentUserId) {
     throw ErrorHandler.createError(
       'permission',
@@ -159,9 +140,6 @@ function withStatusOrder<T extends FormData | Record<string, unknown>>(data: T):
   return data;
 }
 
-/**
- * projects service with structured filters and optimized queries
- */
 export class ProjectsService {
   private readonly enablePerformanceLogging: boolean;
 
@@ -169,9 +147,6 @@ export class ProjectsService {
     this.enablePerformanceLogging = enablePerformanceLogging;
   }
 
-  /**
-   * Get projects with optimized query patterns
-   */
   async getProjects(options: ProjectQueryOptions): Promise<ProjectQueryResult> {
     const startTime = this.enablePerformanceLogging ? performance.now() : 0;
 
@@ -183,7 +158,6 @@ export class ProjectsService {
       const { page, pageSize } = options;
       const fields = DASHBOARD_PROJECT_FIELDS;
 
-      // Enhanced dev logging for Dashboard performance monitoring
       if (import.meta.env.DEV) {
         logger.info('🚀 [DASHBOARD] ProjectsService: Starting project query', {
           filter,
@@ -242,7 +216,6 @@ export class ProjectsService {
         const endTime = performance.now();
         const totalDuration = endTime - startTime;
 
-        // Enhanced dev logging for Dashboard performance monitoring
         if (import.meta.env.DEV) {
           logger.info('✅ [DASHBOARD] ProjectsService: Query completed', {
             totalDuration: `${Math.round(totalDuration)}ms`,
@@ -307,16 +280,12 @@ export class ProjectsService {
   }
 
   /**
-   * Get batch status counts using single optimized query approach
-   * Uses getList with page size instead of getFullList for better performance control
    * Avoids parallel queries that proved slower due to network overhead
-   * Note: This method is designed to work with moderate caching (30 seconds - 2 minutes)
    */
   async getBatchStatusCounts(
     baseFilters: ProjectFilters,
     options?: { skipStatusExclusionCheckboxes?: boolean }
   ): Promise<BatchStatusCountResult> {
-    const startTime = this.enablePerformanceLogging ? performance.now() : 0;
     const batchId = batchApiLogger.startBatchOperation(
       'status-counts-single-optimized',
       1,
@@ -324,20 +293,11 @@ export class ProjectsService {
     );
 
     try {
-      logger.debug('🔍 Starting single optimized status count query');
-
       // Build base filter excluding status (we'll get all statuses in one query)
       const baseFilter = buildProjectFilter(baseFilters, {
         skipStatusExclusionCheckboxes: options?.skipStatusExclusionCheckboxes === true,
       });
-      logger.debug('📋 Generated base filter:', {
-        filterString: baseFilter,
-        originalFilters: baseFilters,
-        filterLength: baseFilter.length,
-      });
-
       // Use getFullList to ensure we count ALL matching projects regardless of dataset size
-      logger.debug('🚀 Executing getFullList query for status counting...');
       const queryStartTime = performance.now();
 
       const items = await pb.collection('projects').getFullList({
@@ -350,7 +310,6 @@ export class ProjectsService {
       const queryEndTime = performance.now();
       const queryDuration = queryEndTime - queryStartTime;
 
-      // Fast in-memory counting (should be <10ms for 672 projects)
       const countingStartTime = performance.now();
       const counts: StatusBreakdown = {
         wishlist: 0,
@@ -391,7 +350,6 @@ export class ProjectsService {
       });
 
       if (this.enablePerformanceLogging) {
-        const endTime = performance.now();
         batchApiLogger.endBatchOperation(batchId, total, {
           totalCounts: total,
           statusBreakdown: counts,
@@ -401,15 +359,8 @@ export class ProjectsService {
           queryDuration: Math.round(queryDuration),
           countingDuration: Math.round(countingDuration),
         });
-        logger.debug(`✅ Status counts completed in ${Math.round(endTime - startTime)}ms`, {
-          totalCounts: total,
-          statusBreakdown: counts,
-          projectsProcessed: total,
-          unrecognizedStatuses,
-        });
       }
 
-      logger.debug('🎯 Returning optimized status count results:', { counts, total });
       return { counts, total };
     } catch (error) {
       logger.error('❌ Failed to fetch optimized status counts', {
@@ -422,9 +373,6 @@ export class ProjectsService {
     }
   }
 
-  // ── Simple CRUD methods ──────────────────────────────────────────────
-
-  /** Get a single project by ID */
   async getOne(
     projectId: string,
     options?: { expand?: string; fields?: string }
@@ -585,7 +533,6 @@ export class ProjectsService {
     }, 'Projects.delete');
   }
 
-  /** Get distinct years with completed projects for a user */
   /**
    * Count projects whose has_value sentinel for a given date/width field is 1;
    * i.e. projects missing that value. Respects the user's active filters so
@@ -722,21 +669,6 @@ export class ProjectsService {
     }, 'Projects.getCompletedInMonth');
   }
 
-  /** Get in-progress projects for a user, with company/artist names resolved */
-  async getInProgress(userId: string): Promise<Project[]> {
-    return ErrorHandler.handleAsync(async () => {
-      const records = await pb.collection('projects').getFullList<ProjectsResponse>({
-        filter: pb.filter('user = {:userId} && status = {:status}', { userId, status: 'progress' }),
-        fields:
-          'id,user,title,image,updated,created,status,company,artist,expand.company.name,expand.artist.name',
-        sort: '-updated',
-        expand: 'company,artist',
-        requestKey: null,
-      });
-      return records.map(r => toExpandedProject(r));
-    }, 'Projects.getInProgress');
-  }
-
   async getAllForUser(
     userId: string,
     purpose: 'export' | 'photo-import' = 'export'
@@ -781,27 +713,6 @@ export class ProjectsService {
       }));
     }, 'Projects.getLibraryMatchFields');
   }
-  /** Check if a project has related records in another collection */
-  async hasRelatedRecords(projectId: string, collection: string): Promise<boolean> {
-    return ErrorHandler.handleAsync(async () => {
-      const result = await pb.collection(collection).getList(1, 1, {
-        filter: pb.filter('project = {:projectId}', { projectId }),
-      });
-      return result.totalItems > 0;
-    }, 'Projects.hasRelatedRecords');
-  }
-
-  /** Delete all project_tags for a project */
-  async deleteProjectTags(projectId: string): Promise<void> {
-    return ErrorHandler.handleAsync(async () => {
-      const tags = await pb.collection('project_tags').getFullList({
-        filter: pb.filter('project = {:projectId}', { projectId }),
-        fields: 'id',
-      });
-      await Promise.all(tags.map(t => pb.collection('project_tags').delete(t.id)));
-    }, 'Projects.deleteProjectTags');
-  }
 }
 
-// Create and export default service instance
 export const projectsService = new ProjectsService();

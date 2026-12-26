@@ -435,19 +435,11 @@ export class OverviewService {
       const canUseDiamond = verticals?.diamond_painting ?? true;
       const canUseColoring = verticals?.coloring_books ?? true;
       const monthRange = getCurrentMonthRange(timezone);
-      const activeProjectFilter = pb.filter('user = {:userId} && status = {:progress}', {
-        userId,
-        progress: 'progress',
-      });
-      const activePagesFilter = pb.filter('book.user = {:userId} && status = {:status}', {
-        userId,
-        status: ColoringPagesStatusOptions.in_progress,
-      });
 
       const [projectRecords, activePages, completedProjects, completedPages] = await Promise.all([
         canUseDiamond
           ? pb.collection(Collections.Projects).getFullList<ProjectsResponse>({
-              filter: activeProjectFilter,
+              filter: buildProjectNoteTargetFilter(userId, ''),
               fields:
                 'id,user,title,image,updated,created,status,company,artist,expand.company.name,expand.artist.name',
               sort: '-updated',
@@ -457,7 +449,7 @@ export class OverviewService {
           : Promise.resolve([]),
         canUseColoring
           ? pb.collection(Collections.ColoringPages).getFullList<ExpandedColoringPageRecord>({
-              filter: activePagesFilter,
+              filter: buildPageNoteTargetFilter(userId, ''),
               sort: '-updated',
               expand: 'book,book.publisher,book.illustrator',
               requestKey: null,

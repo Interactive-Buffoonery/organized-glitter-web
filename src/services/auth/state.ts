@@ -3,11 +3,9 @@ import type { PocketBaseUser } from '@/contexts/AuthContext';
 import { authLogger } from './shared';
 import { reportInvalidSession } from './sessionRecovery';
 
-const AUTH_ERROR_MESSAGE = 'User not authenticated.';
-
 class AuthenticationError extends Error {
-  constructor(message: string = AUTH_ERROR_MESSAGE) {
-    super(message);
+  constructor() {
+    super('User not authenticated.');
     this.name = 'AuthenticationError';
   }
 }

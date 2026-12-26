@@ -1,8 +1,3 @@
-/**
- * Book publishers service: CRUD for the coloring book publishers taxonomy
- * @author @serabi
- */
-
 import { bookNameResolver } from './bookTaxonomy';
 import { pb } from '@/lib/pocketbase';
 import { Collections, BookPublishersResponse } from '@/types/pocketbase.types';

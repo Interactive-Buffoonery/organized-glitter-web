@@ -1,7 +1,3 @@
-/**
- * Tests for bounded-concurrency batch delete utility
- * Covers: concurrency limiting, partial failure handling, empty input, throwOnFailure
- */
 import { describe, expect, it, vi } from 'vitest';
 import { deleteBatch } from '../base/batchDelete';
 
@@ -11,7 +7,6 @@ describe('deleteBatch', () => {
       if (id === 'bad') throw new Error('delete failed');
     });
 
-    // Should NOT throw
     await deleteBatch(['good1', 'bad', 'good2'], deleteFn);
     expect(deleteFn).toHaveBeenCalledTimes(3);
   });

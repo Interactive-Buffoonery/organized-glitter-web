@@ -240,10 +240,6 @@ const COLLECTION_FIELDS = {
   ]),
 } as const;
 
-// ---------------------------------------------------------------------------
-// Field validation
-// ---------------------------------------------------------------------------
-
 /**
  * Validate a field name against the whitelist.
  * Throws in dev; returns false in prod (fail-closed, the filter is skipped).
@@ -266,34 +262,23 @@ function validateFieldName(field: string, context?: string): boolean {
   return true;
 }
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 export interface DateRangeOptions {
   year?: number;
   startDate?: string;
   endDate?: string;
-  includeTime?: boolean;
 }
 
 export interface SearchOptions {
   fields: string[];
   term: string;
-  caseSensitive?: boolean;
 }
 
 const getParamKey = (field: string, suffix = ''): string =>
   `${field.replace(/[^A-Za-z0-9_]/g, '_')}${suffix}`;
 
-// ---------------------------------------------------------------------------
-// FilterBuilder
-// ---------------------------------------------------------------------------
-
 export class FilterBuilder {
   private filters: string[] = [];
 
-  /** Add a raw pb.filter() expression. */
   add(filterExpression: string, params: FilterParams = {}): FilterBuilder {
     if (filterExpression.trim()) {
       this.filters.push(pbFilter(filterExpression, params));
@@ -314,12 +299,10 @@ export class FilterBuilder {
     if (!validateFieldName(field, 'dateRange')) return this;
 
     if (options.year) {
-      const t0 = options.includeTime ? ' 00:00:00' : '';
-      const t1 = options.includeTime ? ' 23:59:59' : '';
       this.filters.push(
         pbFilter(`${field} >= {:startDate} && ${field} <= {:endDate}`, {
-          startDate: `${options.year}-01-01${t0}`,
-          endDate: `${options.year}-12-31${t1}`,
+          startDate: `${options.year}-01-01`,
+          endDate: `${options.year}-12-31`,
         })
       );
     } else if (options.startDate && options.endDate) {
@@ -357,7 +340,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Equality check on a whitelisted field. */
   equals(field: string, value: string | number | boolean): FilterBuilder {
     if (!validateFieldName(field, 'equals')) return this;
     const key = getParamKey(field);
@@ -365,7 +347,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Not-equal check on a whitelisted field. */
   notEquals(field: string, value: string | number | boolean): FilterBuilder {
     if (!validateFieldName(field, 'notEquals')) return this;
     const key = getParamKey(field);
@@ -399,7 +380,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Contains (~) check on a whitelisted field. */
   like(field: string, value: string): FilterBuilder {
     if (!validateFieldName(field, 'like') || !value?.trim()) return this;
     const key = getParamKey(field);
@@ -407,7 +387,6 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Greater-than on a whitelisted field. */
   greaterThan(field: string, value: string | number): FilterBuilder {
     if (!validateFieldName(field, 'greaterThan')) return this;
     const key = getParamKey(field);
@@ -415,69 +394,17 @@ export class FilterBuilder {
     return this;
   }
 
-  /** Less-than on a whitelisted field. */
-  lessThan(field: string, value: string | number): FilterBuilder {
-    if (!validateFieldName(field, 'lessThan')) return this;
-    const key = getParamKey(field);
-    this.filters.push(pbFilter(`${field} < {:${key}}`, { [key]: value }));
-    return this;
-  }
-
-  /** Null check on a whitelisted field. */
-  isNull(field: string): FilterBuilder {
-    if (!validateFieldName(field, 'isNull')) return this;
-    this.filters.push(`${field} = null`);
-    return this;
-  }
-
-  /** Not-null check on a whitelisted field. */
   isNotNull(field: string): FilterBuilder {
     if (!validateFieldName(field, 'isNotNull')) return this;
     this.filters.push(`${field} != null`);
     return this;
   }
 
-  /** Combine with another builder via AND. */
-  and(builder: FilterBuilder): FilterBuilder {
-    const sub = builder.build();
-    if (sub) this.filters.push(`(${sub})`);
-    return this;
-  }
-
-  /** Combine with another builder via OR. */
-  or(builder: FilterBuilder): FilterBuilder {
-    const sub = builder.build();
-    if (sub && this.filters.length > 0) {
-      const existing = this.filters.join(' && ');
-      this.filters = [`(${existing}) || (${sub})`];
-    } else if (sub) {
-      this.filters.push(sub);
-    }
-    return this;
-  }
-
-  /** Join all filters with && and return the expression string. */
   build(): PocketBaseFilter {
     return toPocketBaseFilter(this.filters.join(' && '));
   }
-
-  /** Clear all filters. */
-  reset(): FilterBuilder {
-    this.filters = [];
-    return this;
-  }
-
-  /** Number of filter clauses added so far. */
-  count(): number {
-    return this.filters.length;
-  }
 }
 
-// ---------------------------------------------------------------------------
-// Convenience factories
-// ---------------------------------------------------------------------------
-
-/** Create a new FilterBuilder. */
 export function createFilter(): FilterBuilder {
   return new FilterBuilder();
 }

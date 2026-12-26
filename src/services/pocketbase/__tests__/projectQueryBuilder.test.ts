@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { FilterState } from '@/contexts/FilterContext';
-import { buildProjectFilter, toProjectFilters } from '@/services/pocketbase/projectQueryBuilder';
+import {
+  type ProjectFilterInput,
+  buildProjectFilter,
+  toProjectFilters,
+} from '@/services/pocketbase/projectQueryBuilder';
 
 vi.mock('@/lib/pocketbase', () => ({
   pb: {
@@ -16,30 +19,23 @@ vi.mock('@/lib/pocketbase', () => ({
   },
 }));
 
-const makeFilterState = (overrides: Partial<FilterState> = {}): FilterState =>
-  ({
-    activeStatus: 'progress',
-    selectedCompany: 'company-1',
-    selectedArtist: 'artist-1',
-    selectedDrillShape: 'round',
-    selectedYearFinished: '2026',
-    includeMiniKits: true,
-    includeDestashed: false,
-    includeArchived: false,
-    searchTerm: '',
-    searchAllFields: false,
-    selectedTags: ['tag-2', 'tag-1'],
-    sortField: 'last_updated',
-    sortDirection: 'desc',
-    currentPage: 1,
-    pageSize: 24,
-    viewType: 'grid',
-    ...overrides,
-  }) as FilterState;
+const filterState: ProjectFilterInput = {
+  activeStatus: 'progress',
+  selectedCompany: 'company-1',
+  selectedArtist: 'artist-1',
+  selectedDrillShape: 'round',
+  selectedYearFinished: '2026',
+  includeMiniKits: true,
+  includeDestashed: false,
+  includeArchived: false,
+  searchTerm: '',
+  searchAllFields: false,
+  selectedTags: ['tag-2', 'tag-1'],
+};
 
 describe('project query builder adapters', () => {
   it('adds userId only for the full service filter contract', () => {
-    expect(toProjectFilters('user-1', makeFilterState())).toMatchObject({
+    expect(toProjectFilters('user-1', filterState)).toMatchObject({
       userId: 'user-1',
       status: 'progress',
       selectedTags: ['tag-2', 'tag-1'],

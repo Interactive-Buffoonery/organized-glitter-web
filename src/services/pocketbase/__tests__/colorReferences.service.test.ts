@@ -3,14 +3,11 @@ import { ColorReferencesService } from '../colorReferences.service';
 
 const mocks = vi.hoisted(() => ({
   send: vi.fn(),
-  token: vi.fn(),
-  getURL: vi.fn(),
   getList: vi.fn(),
 }));
 vi.mock('@/lib/pocketbase', () => ({
   pb: {
     send: mocks.send,
-    files: { getToken: mocks.token, getURL: mocks.getURL },
     collection: () => ({ getList: mocks.getList }),
     filter: (raw: string, params: Record<string, string>) =>
       raw.replace(/\{:(\w+)\}/g, (_match, name: string) => `'${params[name]}'`),

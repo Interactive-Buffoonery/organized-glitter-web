@@ -1,8 +1,3 @@
-/**
- * Tests for ProjectsService
- * Covers: filter construction, search modes, status counts, pagination,
- * record transformation, ownership checks, CRUD operations
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectsService } from '../projects.service';
 
@@ -19,8 +14,6 @@ const pbMock = vi.hoisted(() => {
     getOne: vi.fn(),
     getList: vi.fn().mockResolvedValue(createListResult()),
     getFullList: vi.fn().mockResolvedValue([]),
-    getFirstListItem: vi.fn(),
-    create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn().mockResolvedValue(true),
   };
@@ -28,7 +21,6 @@ const pbMock = vi.hoisted(() => {
   return {
     pb: {
       collection: vi.fn(() => collectionMethods),
-      send: vi.fn(),
       filter: vi.fn((expr: string, params?: Record<string, unknown>) => {
         // Return a string that embeds param values for testability
         if (!params) return expr;
@@ -46,7 +38,6 @@ const pbMock = vi.hoisted(() => {
       collectionMethods.getList.mockResolvedValue(createListResult());
       collectionMethods.getFullList.mockResolvedValue([]);
       collectionMethods.delete.mockResolvedValue(true);
-      pbMock.pb.send.mockReset();
     },
   };
 });
@@ -78,20 +69,14 @@ describe('ProjectsService', () => {
     service = new ProjectsService({ enablePerformanceLogging: false });
   });
 
-  // ── Status counts ─────────────────────────────────────────────────
-
   describe('getBatchStatusCounts()', () => {
     it('filters by userId', async () => {
-      pbMock.collectionMethods.getFullList.mockResolvedValue([]);
-
       await service.getBatchStatusCounts({ userId: 'user-456' });
 
       const callArgs = pbMock.collectionMethods.getFullList.mock.calls[0][0];
       expect(callArgs.filter).toContain('user-456');
     });
   });
-
-  // ── Record transformation ─────────────────────────────────────────
 
   describe('getProjects(): record transformation', () => {
     it('preserves related company and artist IDs when their names are unavailable', async () => {
@@ -158,8 +143,6 @@ describe('ProjectsService', () => {
 
   describe('getProjects(): filter construction', () => {
     it('groups deep-search OR clauses so user and status filters still apply', async () => {
-      pbMock.collectionMethods.getList.mockResolvedValue(pbMock.createListResult([], 0));
-
       await service.getProjects({
         filters: {
           userId: 'user-123',
@@ -179,8 +162,6 @@ describe('ProjectsService', () => {
       );
     });
   });
-
-  // ── CRUD with ownership checks ────────────────────────────────────
 
   describe('update()', () => {
     it('throws permission error when user does not own the project', async () => {

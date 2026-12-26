@@ -207,6 +207,24 @@ const toColoringFeedItem = (
   };
 };
 
+function latestSummaries(
+  craft: NotesFeedCraft,
+  latestNotes: Record<string, { date: string; createdAt: string }>
+) {
+  return Object.entries(latestNotes).reduce<Record<NotesFeedTargetKey, NotesFeedLatestSummary>>(
+    (summaries, [id, note]) => {
+      const targetKey = targetKeyFor(craft, id);
+      summaries[targetKey] = {
+        targetKey,
+        date: note.date,
+        createdAt: note.createdAt,
+      };
+      return summaries;
+    },
+    {}
+  );
+}
+
 const diamondNotesFeedAdapter: NotesFeedSourceAdapter = {
   craft: 'diamond',
   async listForUser(options) {
@@ -231,18 +249,7 @@ const diamondNotesFeedAdapter: NotesFeedSourceAdapter = {
       projectIds: targetIds,
     });
 
-    return Object.entries(latestNotes).reduce<Record<NotesFeedTargetKey, NotesFeedLatestSummary>>(
-      (summaries, [projectId, note]) => {
-        const targetKey = targetKeyFor('diamond', projectId);
-        summaries[targetKey] = {
-          targetKey,
-          date: note.date,
-          createdAt: note.createdAt,
-        };
-        return summaries;
-      },
-      {}
-    );
+    return latestSummaries('diamond', latestNotes);
   },
 };
 
@@ -271,18 +278,7 @@ const coloringNotesFeedAdapter: NotesFeedSourceAdapter = {
       pageIds: targetIds,
     });
 
-    return Object.entries(latestNotes).reduce<Record<NotesFeedTargetKey, NotesFeedLatestSummary>>(
-      (summaries, [pageId, note]) => {
-        const targetKey = targetKeyFor('coloring', pageId);
-        summaries[targetKey] = {
-          targetKey,
-          date: note.date,
-          createdAt: note.createdAt,
-        };
-        return summaries;
-      },
-      {}
-    );
+    return latestSummaries('coloring', latestNotes);
   },
 };
 
@@ -414,21 +410,15 @@ export class NotesFeedService {
       return listMergedFeed(options, adapters, perPage);
     }
 
-    const results = await Promise.all(
-      adapters.map(adapter => adapter.listForUser({ ...options, page: options.page, perPage }))
-    );
-
-    const items = sortFeedItems(results.flatMap(result => result.items));
-    const totalItems = results.reduce((sum, result) => sum + result.totalItems, 0);
-    const totalPages = Math.ceil(totalItems / perPage);
-
+    const result = await adapters[0]?.listForUser({ ...options, perPage });
+    const totalItems = result?.totalItems ?? 0;
     return {
       page: options.page,
       perPage,
       totalItems,
-      totalPages,
+      totalPages: Math.ceil(totalItems / perPage),
       totalsAreSnapshot: false,
-      items,
+      items: sortFeedItems(result?.items ?? []),
     };
   }
 

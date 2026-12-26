@@ -1,17 +1,7 @@
 /**
  * Bounded-concurrency batch delete utility.
  * Prevents unbounded Promise.all fan-outs that can trigger 429s on large datasets.
- *
- * @param ids       Record IDs to delete
- * @param deleteFn  Function that deletes a single record by ID
- * @param options   concurrency: max parallel deletes (default 10)
- * @returns         Array of { id, error? } for partial-failure reporting
  */
-
-export interface BatchDeleteResult {
-  id: string;
-  error?: Error;
-}
 
 /**
  * Delete records with bounded concurrency.
@@ -26,7 +16,7 @@ export async function deleteBatch(
   const { concurrency = 10, throwOnFailure = false } = options;
   if (ids.length === 0) return;
 
-  const failures: BatchDeleteResult[] = [];
+  const failures: string[] = [];
   let index = 0;
 
   async function worker() {
@@ -35,8 +25,8 @@ export async function deleteBatch(
       const id = ids[currentIndex];
       try {
         await deleteFn(id);
-      } catch (error) {
-        failures.push({ id, error: error instanceof Error ? error : new Error(String(error)) });
+      } catch {
+        failures.push(id);
       }
     }
   }
@@ -46,7 +36,7 @@ export async function deleteBatch(
 
   if (throwOnFailure && failures.length > 0) {
     throw new Error(
-      `Failed to delete ${failures.length}/${ids.length} records: ${failures.map(f => f.id).join(', ')}`
+      `Failed to delete ${failures.length}/${ids.length} records: ${failures.join(', ')}`
     );
   }
 }

@@ -28,7 +28,6 @@ interface CompanyProjectCountsResponse {
   counts: Record<string, number>;
 }
 
-/** Transform PocketBase record to domain DTO */
 function toCompanyDTO(record: CompaniesResponse): CompanyDTO {
   return {
     id: record.id,
@@ -69,7 +68,6 @@ export class CompaniesService {
     }, 'Companies.list');
   }
 
-  /** Get a single company by ID */
   static async getOne(id: string): Promise<CompanyDTO> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.Companies).getOne(id);
@@ -77,7 +75,6 @@ export class CompaniesService {
     }, 'Companies.getOne');
   }
 
-  /** Find a company by name for a user (returns null if not found) */
   static async findByName(name: string, userId?: string): Promise<CompanyDTO | null> {
     const resolvedUserId = userId ?? requireUserId();
 
@@ -105,7 +102,6 @@ export class CompaniesService {
     }
   }
 
-  /** Create a company for the current user */
   static async create(
     data: { name: string; website_url?: string },
     sessionIdentity: SessionIdentity = captureSessionIdentity()
@@ -116,7 +112,6 @@ export class CompaniesService {
     }
 
     try {
-      // Check for duplicates
       const trimmed = data.name.trim();
       const existing = await this.findByName(trimmed, userId);
       if (!isCurrentSessionIdentity(sessionIdentity)) throw new SessionChangedError();
@@ -159,7 +154,6 @@ export class CompaniesService {
         );
       }
 
-      // Check for duplicate name (excluding self)
       if (data.name !== undefined) {
         const trimmed = data.name.trim();
         const fb = new FilterBuilder();
@@ -213,7 +207,6 @@ export class CompaniesService {
     }
   }
 
-  /** Get project count for a specific company */
   static async getProjectCount(companyId: string, userId?: string): Promise<number> {
     const resolvedUserId = userId ?? requireUserId();
 

@@ -18,7 +18,7 @@ import {
   ColoringPageProgressNotesService,
   type ColoringPageProgressNoteDTO,
 } from '@/services/pocketbase/coloringPageProgressNotes.service';
-import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
+import { photoPreviewUrl, photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
 
 interface BookHistoryProps {
@@ -202,6 +202,7 @@ export function ColoringBookHistoryEntries({
       {note.imageUrl && (
         <ImageGallery
           imageUrl={note.imageUrl}
+          previewUrl={photoPreviewUrl(note.imageUrl)}
           alt={`Page ${page.pageNumber} progress from ${formatNoteDate(note.date, 'MMMM d, yyyy')}`}
           naturalPreview
           size="full"

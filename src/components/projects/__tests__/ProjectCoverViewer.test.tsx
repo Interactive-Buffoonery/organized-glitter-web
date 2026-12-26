@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectType } from '@/types/project';
@@ -44,7 +44,7 @@ vi.mock('@/lib/notifications/notify', () => ({ notifyError: vi.fn(), notifySucce
 const project = {
   id: 'p1',
   title: 'Kit',
-  imageUrl: '/files/cover.jpg',
+  imageUrl: '/api/files/cover.jpg',
   album: ['old1.jpg', 'old2.jpg'],
 } as ProjectType;
 
@@ -53,10 +53,12 @@ describe('ProjectCoverViewer', () => {
 
   it('renders the cover first with album thumbnails', () => {
     render(<ProjectCoverViewer project={project} />);
-    expect(screen.getByRole('img', { name: 'Kit' })).toHaveAttribute('src', '/files/cover.jpg');
-    expect(screen.getByRole('button', { name: 'Show cover' })).toHaveAttribute(
-      'aria-current',
-      'true'
+    expect(screen.getByRole('img', { name: 'Kit' })).toHaveAttribute('src', '/api/files/cover.jpg');
+    const cover = screen.getByRole('button', { name: 'Show cover' });
+    expect(cover).toHaveAttribute('aria-current', 'true');
+    expect(within(cover).getByRole('presentation')).toHaveAttribute(
+      'src',
+      '/api/files/cover.jpg?thumb=480x600f'
     );
     expect(screen.getByRole('button', { name: 'Show previous cover 2' })).toBeInTheDocument();
     expect(screen.queryByText('Previous cover')).not.toBeInTheDocument();

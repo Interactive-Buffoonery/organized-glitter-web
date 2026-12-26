@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { buttonVariants, textLinkActionClass } from '@/components/ui/variants';
 import { cn } from '@/lib/utils';
+import { photoPreviewUrl } from '@/services/pocketbase/coloringThumbnails';
 import type { MarkdownString } from '@/types/markdown';
 import type { ProgressNote } from '@/types/project';
 import { createLogger } from '@/utils/logger';
@@ -137,6 +138,7 @@ export function EditableProgressNoteBody({
     >
       <ImageGallery
         imageUrl={imageUrl}
+        previewUrl={photoPreviewUrl(imageUrl)}
         alt={`Progress update from ${formattedDate}`}
         instagramStyle={instagramStyle}
         previewFit={previewFit}

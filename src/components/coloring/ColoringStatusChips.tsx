@@ -1,10 +1,10 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useColoringFilters, useColoringFilterHelpers } from '@/contexts/ColoringFilterContext';
 import { LibraryStatusFilter } from '@/components/shared/LibraryStatusFilter';
 import { COLORING_BOOK_STATUS_LABEL } from '@/utils/statusColors';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import {
-  buildColoringBookListQueryConfig,
+  buildColoringBookListFilter,
   toColoringBookListCriteria,
 } from '@/services/pocketbase/coloringBookQueryBuilder';
 import { queryKeys } from '@/hooks/queries/queryKeys';
@@ -32,37 +32,36 @@ export function ColoringStatusChips({ userId }: { userId: string }) {
       status => switchFor[status] || filters.selectedStatuses.includes(status)
     ),
   ];
-  const counts = useQueries({
-    queries: statuses.map(status => {
-      const config = buildColoringBookListQueryConfig(
-        toColoringBookListCriteria({
-          ...filters,
-          selectedStatuses: status === 'all' ? [] : [status],
-        }),
-        { field: 'date_added', direction: 'desc' }
-      );
-      const options = {
-        userId,
-        page: 1,
-        perPage: 1,
-        filter: config.filter,
-        sort: config.sort,
-      };
-      return {
-        queryKey: queryKeys.coloring.books.list(options),
-        queryFn: () => ColoringService.listBooks(options),
-        enabled: !!userId && isNavigationContextReady,
-        ...queryFreshness('frequent'),
-      };
-    }),
+  const filter = buildColoringBookListFilter(
+    toColoringBookListCriteria({
+      ...filters,
+      selectedStatuses: [],
+      includeArchived: true,
+      includeDestashed: true,
+    })
+  );
+  const { data: counts } = useQuery({
+    queryKey: [...queryKeys.coloring.books.list({ userId, filter }), 'status-counts'],
+    queryFn: () => ColoringService.getBookStatusCounts({ userId, filter }),
+    enabled: !!userId && isNavigationContextReady,
+    ...queryFreshness('frequent'),
   });
+  const countFor = (status: ColoringBooksStatusOptions | 'all') => {
+    if (!counts || switchFor[status] === false) return undefined;
+    if (status !== 'all') return counts[status] ?? 0;
+    return (
+      Object.values(counts).reduce((sum, count) => sum + count, 0) -
+      (filters.includeArchived ? 0 : (counts.archived ?? 0)) -
+      (filters.includeDestashed ? 0 : (counts.destashed ?? 0))
+    );
+  };
   return (
     <LibraryStatusFilter
       value={filters.selectedStatuses.length ? filters.selectedStatuses : ['all']}
-      options={statuses.map((status, index) => ({
+      options={statuses.map(status => ({
         value: status,
         label: status === 'all' ? 'All' : COLORING_BOOK_STATUS_LABEL[status],
-        count: switchFor[status] === false ? undefined : counts[index].data?.totalItems,
+        count: countFor(status),
       }))}
       onChange={status =>
         updateStatuses(

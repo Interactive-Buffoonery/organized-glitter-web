@@ -407,6 +407,35 @@ export class ColoringService {
     }, 'Coloring.listAllBooks');
   }
 
+  // One read instead of one per status: PocketBase delays repeated lookups that match nothing.
+  static async getBookStatusCounts({
+    userId,
+    filter,
+  }: Pick<ColoringBookListOptions, 'userId' | 'filter'>): Promise<Record<string, number>> {
+    if (!userId) throw ErrorHandler.createError('auth', 'User ID is required', false);
+    const baseFilter = pb.filter('user = {:userId}', { userId });
+
+    return ErrorHandler.handleAsync(async () => {
+      const getPage = (page: number) =>
+        pb
+          .collection(Collections.ColoringBooks)
+          .getList<Pick<ColoringBooksResponse, 'status'>>(page, 1000, {
+            filter: filter ? `${baseFilter} && (${filter})` : baseFilter,
+            fields: 'status',
+            sort: 'id',
+          });
+      const first = await getPage(1);
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, index) => getPage(index + 2))
+      );
+      const counts: Record<string, number> = {};
+      for (const { status } of [first, ...rest].flatMap(({ items }) => items)) {
+        counts[status] = (counts[status] ?? 0) + 1;
+      }
+      return counts;
+    }, 'Coloring.getBookStatusCounts');
+  }
+
   static async getBookById(id: string): Promise<ColoringBookDTO> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.ColoringBooks).getOne(id, {

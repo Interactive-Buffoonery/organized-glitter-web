@@ -242,6 +242,35 @@ pb.afterSend = function (
   return data;
 };
 
+// Working reads can take over 20 seconds to start on slow 3G.
+const READ_REPLY_LIMIT_MS = 60_000;
+
+/**
+ * A reply lost to a dropped connection otherwise leaves a read waiting forever.
+ * Fail it like any network error so the usual retry runs. Writes are never limited,
+ * because the server may already have applied them, and a slow download is not cut
+ * off once the reply has started. Browsers without AbortSignal.any stay unlimited.
+ */
+function limitReplyWait(options: SendOptions): void {
+  if (options.method !== 'GET' || !('any' in AbortSignal)) return;
+  const send = options.fetch ?? fetch;
+  options.fetch = async (url, init) => {
+    const limit = new AbortController();
+    const timer = setTimeout(
+      () => limit.abort(new TypeError('Failed to fetch')),
+      READ_REPLY_LIMIT_MS
+    );
+    try {
+      const signals = init?.signal ? [init.signal, limit.signal] : [limit.signal];
+      return await send(url, { ...init, signal: AbortSignal.any(signals) });
+    } catch (error) {
+      throw limit.signal.aborted ? limit.signal.reason : error;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
 // Read IndexedDB at the request boundaries, rather than relying on BroadcastChannel
 // delivery timing. A pending intent in another tab blocks writes and late reads.
 const prepareSessionRequest = pb.beforeSend;
@@ -262,6 +291,7 @@ pb.beforeSend = async function (url: string, options: SessionTrackedOptions) {
   await checkFence();
   const prepared = await prepareSessionRequest!(url, options);
   await checkFence();
+  limitReplyWait(options);
   return prepared;
 };
 const finishSessionRequest = pb.afterSend;

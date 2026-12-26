@@ -103,3 +103,18 @@ it('keeps the loaded preview in the opened photo until the original arrives or f
   expect(dialog.getByRole('button', { name: 'Try again' })).toBeVisible();
   expect(preview).toBeVisible();
 });
+
+it('shows the copy already loaded in the grid until the larger photo arrives', async () => {
+  const user = userEvent.setup();
+  const original = '/api/files/progress_notes/photo/leaf.jpg';
+  render(<DetailProgressFeed progressNotes={[{ ...photo, imageUrl: original }]} />);
+  await user.click(screen.getByRole('button', { name: 'Grid' }));
+  fireEvent.load(screen.getByRole('img'));
+  await user.click(screen.getByRole('button', { name: 'Feed' }));
+
+  expect(screen.getByRole('presentation')).toHaveAttribute('src', `${original}?thumb=480x600f`);
+  expect(screen.getByRole('img')).toHaveAttribute('src', `${original}?thumb=960x1200f`);
+
+  fireEvent.load(screen.getByRole('img'));
+  expect(screen.queryByRole('presentation')).not.toBeInTheDocument();
+});

@@ -154,6 +154,15 @@ describe('ProjectDetail behavior', () => {
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
   });
 
+  it('keeps loading instead of reporting a missing kit while offline', async () => {
+    projectQueryState.available = false;
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderDetail();
+    expect(await screen.findByRole('status', { name: 'Loading page content' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Project not found' })).not.toBeInTheDocument();
+    onLine.mockRestore();
+  });
+
   it('does not display navigation data belonging to another account', async () => {
     projectQueryState.available = false;
     renderDetail({

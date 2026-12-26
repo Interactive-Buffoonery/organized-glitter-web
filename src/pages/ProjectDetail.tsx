@@ -235,7 +235,7 @@ const ProjectDetail = () => {
   const effectiveLoading = loading && !hasOptimisticData;
   const pageTitle = effectiveProject
     ? `${effectiveProject.title || 'Untitled project'} | Organized Glitter`
-    : !effectiveLoading && isAuthenticated && initialCheckComplete
+    : !effectiveLoading && isAuthenticated && initialCheckComplete && navigator.onLine
       ? 'Project not found | Organized Glitter'
       : 'Project details | Organized Glitter';
   usePageMetadata({ title: pageTitle });
@@ -254,7 +254,9 @@ const ProjectDetail = () => {
     !loading &&
     !hasOptimisticData &&
     isAuthenticated &&
-    initialCheckComplete
+    initialCheckComplete &&
+    // Offline we can't know, so keep loading; the query retries when the connection returns.
+    navigator.onLine
   ) {
     return (
       <MainLayout>

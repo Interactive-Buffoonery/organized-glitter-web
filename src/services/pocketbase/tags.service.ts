@@ -16,6 +16,8 @@
  * @since 2024-06-29
  */
 
+import { ClientResponseError } from 'pocketbase';
+
 import { pb } from '@/lib/pocketbase';
 import { Tag, TagFormValues, TagFilterOptions } from '@/types/tag';
 import { ServiceResponse, createSuccessResponse, createErrorResponse } from '@/types/shared';
@@ -25,9 +27,15 @@ import { isAuthenticated, getCurrentUserId } from '@/services/auth';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import { createLogger } from '@/utils/logger';
 import { generateSlug } from '@/utils/ui/slugify';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import { SessionChangedError } from '@/services/auth/sessionRecovery';
 
 const logger = createLogger('TagService');
+
+// PocketBase allows 20 creates per 5 seconds by default. Refused creates do not count, so
+// a short wait resumes soon after the limit resets, and 12 tries outlast two resets.
+const LINK_TRIES = 12;
+const LINK_RETRY_MS = 1000;
 
 /**
  * Auth wrapper: ensures user is authenticated before executing the operation.
@@ -236,41 +244,34 @@ export class TagService {
   }
 
   /**
-   * Add tag to project with security validation
+   * Add tag to project. PocketBase checks ownership; an existing link counts as success.
    */
   static async addTagToProject(
     projectId: string,
     tagId: string,
     isSessionCurrent?: () => boolean
   ): Promise<ServiceResponse<void>> {
+    const identity = captureSessionIdentity();
     const ensureSessionCurrent = () => {
-      if (isSessionCurrent && !isSessionCurrent()) throw new SessionChangedError();
+      const isCurrent = isSessionCurrent?.() ?? isCurrentSessionIdentity(identity);
+      if (!isCurrent) throw new SessionChangedError();
     };
-    return withAuthentication(async (userId: string) => {
+    return withAuthentication(async () => {
       try {
         ensureSessionCurrent();
-        // Verify both project and tag belong to the current user
-        const [project, tag] = await Promise.all([
-          pb.collection(Collections.Projects).getOne(projectId, { fields: 'id,user' }),
-          pb.collection(Collections.Tags).getOne(tagId, { fields: 'id,user' }),
-        ]);
-
-        ensureSessionCurrent();
-        if (project.user !== userId || tag.user !== userId) {
-          return createErrorResponse(new Error('Unauthorized access'));
-        }
-
-        // Check if relationship already exists
-        const existing = await pb.collection(Collections.ProjectTags).getList(1, 1, {
-          filter: pb.filter('project = {:projectId} && tag = {:tagId}', { projectId, tagId }),
-        });
-
-        ensureSessionCurrent();
-        if (existing.items.length === 0) {
-          await pb.collection(Collections.ProjectTags).create({
-            project: projectId,
-            tag: tagId,
-          });
+        // The create rule checks that both records belong to the user, and a unique index
+        // on (project, tag) rejects repeats.
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await pb.collection(Collections.ProjectTags).create({ project: projectId, tag: tagId });
+            break;
+          } catch (error) {
+            if (!(error instanceof ClientResponseError)) throw error;
+            if (error.response.data?.tag?.code === 'validation_not_unique') break;
+            if (error.status !== 429 || attempt === LINK_TRIES) throw error;
+          }
+          await new Promise(resolve => setTimeout(resolve, LINK_RETRY_MS));
+          ensureSessionCurrent();
         }
 
         ensureSessionCurrent();

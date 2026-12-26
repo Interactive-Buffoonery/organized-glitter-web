@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { createGemsFlowClient } from '@/services/pocketbase/gemsFlowClient';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import {
   captureImportExportEvent,
@@ -55,6 +56,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
   const busy = !!progress || disabled;
+  useAutomaticReloadBlocker(!!progress);
 
   function choose(batch?: string) {
     retryBatch.current = batch;

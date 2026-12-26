@@ -26,6 +26,7 @@ import {
   refreshImportExportQueriesBestEffort,
 } from '@/features/import-export/archive/importInvalidation';
 import { createLogger } from '@/utils/logger';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 
 const logger = createLogger('useDataArchiveImport');
 
@@ -89,6 +90,7 @@ export function useDataArchiveImport() {
   const mounted = useRef(true);
   const active = useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(false);
+  useAutomaticReloadBlocker(loading);
   const [lastResult, setLastResult] = useState<ArchiveImportResult | null>(null);
   const [v3Result, setV3Result] = useState<ArchiveV3ImportResult | null>(null);
   const [progress, setProgress] = useState<ArchiveV3ImportProgress | null>(null);

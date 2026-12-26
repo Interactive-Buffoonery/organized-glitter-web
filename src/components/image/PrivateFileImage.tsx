@@ -1,7 +1,12 @@
 import { useContext, useLayoutEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
 import { PrivateFilesService } from '@/services/pocketbase/privateFiles.service';
-import { PrivateFileTokenContext } from '@/contexts/privateFileTokenState';
+import {
+  forgetLoadedPhoto,
+  PrivateFileTokenContext,
+  recallLoadedPhoto,
+  rememberLoadedPhoto,
+} from '@/contexts/privateFileTokenState';
 
 /** Keeps PocketBase file URLs current without refetching their parent records. */
 export function PrivateFileImage({
@@ -20,7 +25,10 @@ export function PrivateFileImage({
     fileUrl: string;
     userId: string | undefined;
     resolvedSrc: string;
-  } | null>(null);
+  } | null>(() => {
+    const remembered = recallLoadedPhoto(userId, src);
+    return src && remembered ? { fileUrl: src, userId, resolvedSrc: remembered } : null;
+  });
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   // A loaded image can retain its URL when the token rotates. New or still
@@ -46,6 +54,10 @@ export function PrivateFileImage({
         if (!isShowingFallback && candidateSrc && src) {
           setLoaded({ fileUrl: src, userId, resolvedSrc: candidateSrc });
           setFailedSrc(null);
+          // Public, blob and local files keep their address, so there is nothing to remember.
+          if (userId && token?.userId === userId && candidateSrc !== src) {
+            rememberLoadedPhoto(userId, src, candidateSrc);
+          }
           recovery.current = {
             fileUrl: src,
             userId,
@@ -65,6 +77,10 @@ export function PrivateFileImage({
           currentRecovery.pending = false;
         }
         setLoaded(null);
+        forgetLoadedPhoto(userId, src);
+        // The kept address stopped working. Start over with the current token, or
+        // wait for one, without using up the single retry below.
+        if (candidateSrc !== resolvedSrc) return;
 
         if (candidateSrc && token?.refreshOnError && currentRecovery.attempts === 0) {
           let failedToken: string | null;
@@ -72,15 +88,6 @@ export function PrivateFileImage({
             failedToken = new URL(candidateSrc, window.location.href).searchParams.get('token');
           } catch {
             failedToken = null;
-          }
-          if (
-            failedToken &&
-            failedToken !== token.value &&
-            token.userId === userId &&
-            resolvedSrc !== candidateSrc
-          ) {
-            currentRecovery.attempts = 1;
-            return;
           }
           if (failedToken === token.value && token.userId === userId) {
             currentRecovery.attempts = 1;

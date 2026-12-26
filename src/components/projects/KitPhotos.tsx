@@ -4,6 +4,7 @@ import { useProgressNotesQuery } from '@/hooks/queries/useProgressNotes';
 import { useProjectCoverAlbum } from '@/hooks/mutations/useProjectCoverAlbum';
 import { useProgressPhoto } from '@/hooks/mutations/useProgressPhoto';
 import { resolveFileUrl } from '@/lib/pocketbase';
+import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 import type { ProjectType } from '@/types/project';
 import ProjectCoverImageEditor from './ProjectCoverImageEditor';
 
@@ -32,7 +33,7 @@ export default function KitPhotos({
       filename: project.imageFilename ?? '',
       current: true,
       url: project.imageUrl,
-      thumbnail: project.imageUrl,
+      thumbnail: photoThumbnailUrl(project.imageUrl),
     });
   return (
     <ArtworkPhotos

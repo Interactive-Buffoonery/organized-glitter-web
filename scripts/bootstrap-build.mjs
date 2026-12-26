@@ -98,7 +98,8 @@ export function rewriteBootstrapHtml(html, bundle, readPublicFile) {
   const homePage = Object.values(bundle).find(file =>
     file.facadeModuleId?.endsWith('/src/pages/Overview.tsx')
   );
-  const home = homePage ? graphFor(homePage.fileName, true).filter(url => !resources.has(url)) : [];
+  if (!homePage) throw new Error('Missing Home page chunk: src/pages/Overview.tsx');
+  const home = graphFor(homePage.fileName, true).filter(url => !resources.has(url));
   const configuration = JSON.stringify({
     entry,
     resources: [...resources],

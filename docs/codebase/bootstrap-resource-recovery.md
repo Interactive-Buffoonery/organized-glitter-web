@@ -45,6 +45,8 @@ For every React HTML entry, the HTML build transform must:
    `home` lists the Home page's files that are not startup resources. The
    startup loader ignores it. The sign-in page preloads those files at low
    priority once its form is showing, except on data-saver connections.
+   The build fails if it cannot find `src/pages/Overview.tsx`, so renaming
+   that page cannot silently empty the list.
 2. Remove every executable app module tag, including the vendor module tags
    Vite emits, and remove their `modulepreload` links. Leaving one behind can
    poison the document's module map before the loader checks the graph.

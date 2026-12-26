@@ -35,8 +35,7 @@ export function RemoveCoverDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Album full</AlertDialogTitle>
           <AlertDialogDescription>
-            To keep this cover photo, free up space in the album first. If you delete it, it will be
-            gone for good when you save.
+            To keep this cover photo, free up space in the album first.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

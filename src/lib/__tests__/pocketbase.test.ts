@@ -14,7 +14,7 @@
  * @vitest-environment jsdom
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import PocketBase, { LocalAuthStore, type SendOptions } from 'pocketbase';
 
 const { mockCapture } = vi.hoisted(() => ({
@@ -204,6 +204,90 @@ describe('src/lib/pocketbase', () => {
       ).toThrow(expect.objectContaining({ reason: 'session_changed' }));
 
       activateSessionToken('old-token');
+    });
+  });
+  describe('reads whose reply never arrives', () => {
+    let pb: PocketBase;
+    // Some engines reject with a plain AbortError whatever the abort reason was.
+    const lostReply = (_url: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () =>
+          reject(new DOMException('The operation was aborted.', 'AbortError'))
+        );
+      });
+    const settle = (request: Promise<unknown>) => {
+      const outcome = vi.fn();
+      void request.then(
+        value => outcome({ value }),
+        error => outcome({ error })
+      );
+      return outcome;
+    };
+
+    beforeEach(async () => {
+      pb = (await import('@/lib/pocketbase')).pb;
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('fails as a retryable network error after a minute', async () => {
+      const { defaultQueryRetry } = await import('@/lib/queryClient');
+      vi.stubGlobal('fetch', lostReply);
+      const outcome = settle(pb.collection('projects').getList(1, 1));
+
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(outcome).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1_500);
+
+      const { error } = outcome.mock.calls[0][0];
+      expect(error).toMatchObject({ status: 0, isAbort: false });
+      expect(defaultQueryRetry(0, error)).toBe(true);
+    });
+
+    it.each(['POST', 'PATCH', 'PUT', 'DELETE'])('never times out a %s', async method => {
+      vi.stubGlobal('fetch', lostReply);
+      const outcome = settle(pb.send('/api/collections/projects/records', { method }));
+
+      await vi.advanceTimersByTimeAsync(120_000);
+
+      expect(outcome).not.toHaveBeenCalled();
+    });
+
+    it('keeps a cancelled read cancelled, and leaves no timer behind', async () => {
+      vi.stubGlobal('fetch', lostReply);
+      const caller = new AbortController();
+      const outcome = settle(pb.collection('projects').getList(1, 1, { signal: caller.signal }));
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      caller.abort();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(outcome.mock.calls[0][0].error).toMatchObject({ isAbort: true });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('lets a slow download finish once the reply has started', async () => {
+      vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => {
+        const body = new ReadableStream({
+          start(controller) {
+            init?.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
+            setTimeout(() => {
+              controller.enqueue(new TextEncoder().encode('{"items":["slow"]}'));
+              controller.close();
+            }, 120_000);
+          },
+        });
+        return new Response(body, { status: 200 });
+      });
+      const outcome = settle(pb.send('/api/stats/summary', { method: 'GET' }));
+
+      await vi.advanceTimersByTimeAsync(121_000);
+
+      expect(outcome).toHaveBeenCalledWith({ value: { items: ['slow'] } });
     });
   });
   describe('afterSend: api_request_failed', () => {

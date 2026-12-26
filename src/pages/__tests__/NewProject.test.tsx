@@ -1,5 +1,5 @@
+import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
-import React from 'react';
 import { within } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
@@ -69,18 +69,9 @@ const metadataState = {
   },
 };
 
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...actual,
-    useNavigate: () => navigateMock,
-  };
-});
-
-vi.mock('@/components/layout/MainLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="main-layout">{children}</div>
-  ),
+vi.mock('react-router-dom', async importOriginal => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock,
 }));
 
 vi.mock('@/services/auth/sessionIdentity', () => ({
@@ -136,33 +127,16 @@ vi.mock('@/components/projects/ProjectFormSections', () => ({
   default: ({
     formData,
     onChange,
-    fieldErrors,
-    statusBeforeDateChange,
-    onStatusBeforeDateChange,
     onDraftCompany,
     onDraftArtist,
   }: {
     formData: ProjectFormValues;
     onChange: (data: ProjectFormValues) => void;
-    fieldErrors?: Partial<Record<keyof ProjectFormValues, string>>;
-    statusBeforeDateChange?: ProjectFormValues['status'] | null;
-    onStatusBeforeDateChange?: (status: ProjectFormValues['status'] | null) => void;
     onDraftCompany?: (data: { name: string; website_url?: string }) => void;
     onDraftArtist?: (data: { name: string }) => void;
   }) => (
     <div data-testid="project-form-sections">
       <p>Section title: {formData.title || 'empty'}</p>
-      <p>Prior status: {statusBeforeDateChange ?? 'none'}</p>
-      {fieldErrors?.sourceUrl && <p>{fieldErrors.sourceUrl}</p>}
-      <button
-        type="button"
-        onClick={() => {
-          onStatusBeforeDateChange?.('wishlist');
-          onChange({ ...formData, status: 'completed', dateCompleted: '2026-09-20' });
-        }}
-      >
-        Set completion date
-      </button>
       <button
         type="button"
         onClick={() => {
@@ -195,23 +169,19 @@ vi.mock('@/components/projects/ProjectFormSections', () => ({
       <button type="button" onClick={() => onChange({ ...formData, title: '   ' })}>
         Set blank title
       </button>
-      <button
-        type="button"
-        onClick={() =>
-          onChange({
-            ...formData,
-            title: 'Galaxy Garden',
-            sourceUrl: 'not-a-url',
-          })
-        }
-      >
-        Fill invalid source
-      </button>
     </div>
   ),
 }));
 
 import NewProject from '../NewProject';
+
+async function submitFilledProject() {
+  const user = userEvent.setup();
+  renderWithProviders(<NewProject />);
+
+  await user.click(screen.getByRole('button', { name: 'Fill sections' }));
+  await user.click(screen.getByRole('button', { name: 'Create project' }));
+}
 
 describe('NewProject page', () => {
   beforeEach(() => {
@@ -345,11 +315,7 @@ describe('NewProject page', () => {
 
   it('stops project creation when a requested company cannot be created', async () => {
     createCompanyMutateAsync.mockRejectedValueOnce(new Error('Company service unavailable'));
-    const user = userEvent.setup();
-    renderWithProviders(<NewProject />);
-
-    await user.click(screen.getByRole('button', { name: 'Fill sections' }));
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await submitFilledProject();
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(createArtistMutateAsync).not.toHaveBeenCalled();
@@ -358,11 +324,7 @@ describe('NewProject page', () => {
 
   it('keeps a new company after an uncertain artist save', async () => {
     createArtistMutateAsync.mockRejectedValueOnce(new SessionChangedError());
-    const user = userEvent.setup();
-    renderWithProviders(<NewProject />);
-
-    await user.click(screen.getByRole('button', { name: 'Fill sections' }));
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await submitFilledProject();
 
     await waitFor(() => expect(createArtistMutateAsync).toHaveBeenCalledOnce());
     expect(deleteCompany).not.toHaveBeenCalled();
@@ -373,11 +335,7 @@ describe('NewProject page', () => {
 
   it('removes a new company when artist creation fails before the project save', async () => {
     createArtistMutateAsync.mockRejectedValueOnce(new Error('Artist service unavailable'));
-    const user = userEvent.setup();
-    renderWithProviders(<NewProject />);
-
-    await user.click(screen.getByRole('button', { name: 'Fill sections' }));
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await submitFilledProject();
 
     await waitFor(() =>
       expect(deleteCompany).toHaveBeenCalledWith('company-123', {
@@ -392,11 +350,7 @@ describe('NewProject page', () => {
   it('reports a company left behind when rollback fails', async () => {
     createArtistMutateAsync.mockRejectedValueOnce(new Error('Artist service unavailable'));
     deleteCompany.mockRejectedValueOnce(new Error('Company delete unavailable'));
-    const user = userEvent.setup();
-    renderWithProviders(<NewProject />);
-
-    await user.click(screen.getByRole('button', { name: 'Fill sections' }));
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await submitFilledProject();
 
     expect(await screen.findByText(/new company may still exist/)).toBeInTheDocument();
     expect(createProjectMutateAsync).not.toHaveBeenCalled();
@@ -430,11 +384,7 @@ describe('NewProject page', () => {
     deleteArtist.mockImplementationOnce(async () => {
       sessionState.generation += 1;
     });
-    const user = userEvent.setup();
-    renderWithProviders(<NewProject />);
-
-    await user.click(screen.getByRole('button', { name: 'Fill sections' }));
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await submitFilledProject();
 
     await waitFor(() =>
       expect(deleteArtist).toHaveBeenCalledWith('artist-123', {
@@ -484,11 +434,7 @@ describe('NewProject page', () => {
         retryable: false,
       })
     );
-    const user = userEvent.setup();
-    renderWithProviders(<NewProject />);
-
-    await user.click(screen.getByRole('button', { name: 'Fill sections' }));
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await submitFilledProject();
 
     await waitFor(() => {
       expect(deleteArtist).toHaveBeenCalledWith('artist-123', {
@@ -510,11 +456,7 @@ describe('NewProject page', () => {
         retryable: true,
       })
     );
-    const user = userEvent.setup();
-    renderWithProviders(<NewProject />);
-
-    await user.click(screen.getByRole('button', { name: 'Fill sections' }));
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await submitFilledProject();
 
     await waitFor(() => expect(createProjectMutateAsync).toHaveBeenCalledOnce());
     await waitFor(() =>

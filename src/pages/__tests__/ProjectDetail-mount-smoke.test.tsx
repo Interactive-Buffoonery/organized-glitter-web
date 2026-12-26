@@ -1,3 +1,4 @@
+import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
 import { render } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -20,12 +21,6 @@ const project = createMockProject({
   status: 'progress',
   tagNames: [],
 });
-
-vi.mock('@/components/layout/MainLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="main-layout">{children}</div>
-  ),
-}));
 
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({

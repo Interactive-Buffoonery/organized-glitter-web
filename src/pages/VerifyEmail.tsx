@@ -17,7 +17,6 @@ import { getAuthSuccessAnalyticsProperties } from '@/services/auth-analytics';
 const VerifyEmail = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Verify email');
 
   const navigate = useNavigate();

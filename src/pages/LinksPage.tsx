@@ -1,4 +1,5 @@
 import { publicUrl } from '@/lib/publicUrl';
+import { publicPageSocialMetadata } from '@/lib/publicPageSocialMetadata';
 /**
  * Links page - A link-in-bio style page for social media sharing
  * @author @serabi
@@ -19,9 +20,7 @@ const LINKS_PAGE_URL = publicUrl('/links');
 const LINKS_PAGE_TITLE = "Sarah's Links | Organized Glitter";
 const LINKS_PAGE_DESCRIPTION =
   "Sarah's current Organized Glitter links: the free coloring book and diamond art tracker, craft videos, affiliate codes, and Instagram.";
-const SOCIAL_IMAGE_URL = publicUrl('/images/social-preview-2026-12-16.jpg');
-const SOCIAL_IMAGE_ALT =
-  'Track your coloring books and diamond art with Organized Glitter. The diamond art library on desktop and a coloring book on a phone.';
+const social = publicPageSocialMetadata(LINKS_PAGE_TITLE, LINKS_PAGE_DESCRIPTION, LINKS_PAGE_URL);
 
 const linkCardClasses =
   'group block rounded-lg border border-border bg-card p-4 text-card-foreground transition-colors hover:border-primary hover:bg-secondary focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none';
@@ -29,9 +28,7 @@ const linkCardClasses =
 const sectionHeadingClasses =
   'text-muted-foreground text-center text-sm font-semibold tracking-normal';
 
-// Configuration for easy updates
 const profileConfig = {
-  name: 'Sarah | Organized Glitter',
   avatar: '/images/chibi-wave.webp',
   social: {
     instagram: 'https://www.instagram.com/organized_glitter',
@@ -44,7 +41,6 @@ const primaryLinks = [
     description: 'Track your coloring books and diamond art projects with ease',
     url: publicUrl('/'),
     iconSrc: '/images/logo.png',
-    featured: true,
   },
 ];
 
@@ -63,14 +59,12 @@ const affiliateLinks = [
       "Check out ArtDot's new kits - and use my affiliate link to get $10 off your first order!",
     brand: 'ArtDot',
     url: 'https://www.artdot.com?loloyal_referral_code=G7BvKA9xR9rJ&utm_source=loloyal&utm_medium=referral&utm_campaign=loloyal_referrals',
-    featured: true,
   },
   {
     title:
       'Use PAR-F6NP7SF to get 5% off your first order! Great source for the Disney mystery coloring books.',
     brand: 'Lireka',
     url: 'https://www.lireka.com/en',
-    featured: true,
   },
 ];
 
@@ -84,7 +78,7 @@ const structuredData = {
   url: LINKS_PAGE_URL,
   name: LINKS_PAGE_TITLE,
   description: LINKS_PAGE_DESCRIPTION,
-  image: SOCIAL_IMAGE_URL,
+  image: social.openGraph.image,
   isPartOf: {
     '@type': 'WebSite',
     name: 'Organized Glitter',
@@ -108,9 +102,6 @@ const structuredData = {
   },
 };
 
-/**
- * Links page component - Link-in-bio style landing page
- */
 const LinksPage: React.FC = () => {
   useAppReady();
   useEffect(() => {
@@ -124,25 +115,8 @@ const LinksPage: React.FC = () => {
     title: LINKS_PAGE_TITLE,
     description: LINKS_PAGE_DESCRIPTION,
     canonicalUrl: LINKS_PAGE_URL,
-    openGraph: {
-      title: LINKS_PAGE_TITLE,
-      description: LINKS_PAGE_DESCRIPTION,
-      type: 'website',
-      url: LINKS_PAGE_URL,
-      image: SOCIAL_IMAGE_URL,
-      imageAlt: SOCIAL_IMAGE_ALT,
-      imageWidth: '2400',
-      imageHeight: '1260',
-      siteName: 'Organized Glitter',
-      locale: 'en_US',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: LINKS_PAGE_TITLE,
-      description: LINKS_PAGE_DESCRIPTION,
-      image: SOCIAL_IMAGE_URL,
-      imageAlt: SOCIAL_IMAGE_ALT,
-    },
+    openGraph: { ...social.openGraph, imageWidth: '2400', imageHeight: '1260' },
+    twitter: social.twitter,
     structuredData: {
       id: 'links-page-structured-data',
       data: structuredData,
@@ -180,10 +154,7 @@ const LinksPage: React.FC = () => {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(
-                    linkCardClasses,
-                    link.featured && 'border-primary/70 focus-visible:ring-primary'
-                  )}
+                  className={cn(linkCardClasses, 'border-primary/70 focus-visible:ring-primary')}
                   onClick={() => handleLinkClick(link.url, link.title)}
                 >
                   <span className="flex items-center gap-3">
@@ -253,7 +224,7 @@ const LinksPage: React.FC = () => {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(linkCardClasses, link.featured && 'border-accent/70')}
+                  className={cn(linkCardClasses, 'border-accent/70')}
                   onClick={() => handleLinkClick(link.url, link.title)}
                 >
                   <span className="flex items-start gap-3">

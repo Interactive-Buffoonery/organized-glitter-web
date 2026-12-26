@@ -131,10 +131,7 @@ const sampleItems: NotesFeedItem[] = [
 function makeQueryResult(
   items: NotesFeedItem[],
   overrides: Partial<{
-    isLoading: boolean;
-    isError: boolean;
     hasNextPage: boolean;
-    isFetchingNextPage: boolean;
   }> = {}
 ) {
   return {
@@ -150,10 +147,10 @@ function makeQueryResult(
         },
       ],
     },
-    isLoading: overrides.isLoading ?? false,
-    isError: overrides.isError ?? false,
+    isLoading: false,
+    isError: false,
     hasNextPage: overrides.hasNextPage ?? false,
-    isFetchingNextPage: overrides.isFetchingNextPage ?? false,
+    isFetchingNextPage: false,
     fetchNextPage: fetchNextPageMock,
     refetch: refetchMock,
   };
@@ -226,7 +223,6 @@ describe('NotesFeedPage', () => {
       expect(craft).toHaveClass('sr-only');
     }
 
-    // Craft + photo node shapes on articles
     const articles = screen.getAllByRole('article');
     expect(articles[0]).toHaveAttribute('data-node-shape', 'diamond');
     expect(articles[0]).toHaveAttribute('data-node-filled', 'false');
@@ -235,7 +231,6 @@ describe('NotesFeedPage', () => {
     expect(articles[2]).toHaveAttribute('data-node-shape', 'circle');
     expect(articles[2]).toHaveAttribute('data-node-filled', 'false');
 
-    // Same-day entries (May 28) only render one visible date label
     expect(screen.getAllByText('May 28')).toHaveLength(1);
 
     // Photos fill a square tile, like the coloring journal
@@ -348,21 +343,7 @@ describe('NotesFeedPage', () => {
     'treats HTML-only notes with no photo as stubs consistently with MarkdownContent: %s',
     htmlContent => {
       useNotesFeedMock.mockReturnValue(
-        makeQueryResult([
-          {
-            id: 'diamond:html-only',
-            kind: 'diamond',
-            content: htmlContent as MarkdownString,
-            date: '2026-05-30',
-            createdAt: '2026-05-30T10:00:00.000Z',
-            source: {
-              id: 'proj-1',
-              title: 'Midnight Conservatory',
-              detailUrl: '/projects/proj-1',
-            },
-            craftBadgeLabel: 'Diamond Painting',
-          },
-        ])
+        makeQueryResult([{ ...sampleItems[0], content: htmlContent as MarkdownString }])
       );
 
       renderNotesPage();
@@ -379,18 +360,8 @@ describe('NotesFeedPage', () => {
     useNotesFeedMock.mockReturnValue(
       makeQueryResult([
         {
-          id: 'diamond:photo-html',
-          kind: 'diamond',
+          ...sampleItems[1],
           content: '<p>Fake local progress note for app testing.</p>' as MarkdownString,
-          date: '2026-05-30',
-          createdAt: '2026-05-30T10:00:00.000Z',
-          imageUrl: 'https://pb.example/api/files/progress_notes/p1/photo.jpg',
-          source: {
-            id: 'proj-1',
-            title: 'Midnight Conservatory',
-            detailUrl: '/projects/proj-1',
-          },
-          craftBadgeLabel: 'Diamond Painting',
         },
       ])
     );

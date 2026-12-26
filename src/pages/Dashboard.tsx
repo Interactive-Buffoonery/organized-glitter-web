@@ -1,6 +1,4 @@
-/** Dashboard page - displays user projects with filtering, sorting, and search */
-
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePostHog } from '@posthog/react';
 
@@ -81,16 +79,10 @@ const DiamondDashboardPane: React.FC = () => {
   const restoreState = routeLocation.state as {
     fromEdit?: boolean;
     editedProjectId?: string;
-    editedProjectData?: unknown;
-    timestamp?: number;
     navigationContext?: DashboardFilterContext;
-    preservePosition?: boolean;
   } | null;
 
-  // Unified scroll/highlight restoration. Triggers on every back navigation
-  // that carries a navigationContext (plain "back" from project detail OR
-  // edit-return). Scroll restore runs in both cases; the toast and recently
-  // edited highlight only run on edit-return so plain back is silent.
+  // Both returns restore scroll. Only a return from editing highlights the project.
   useEffect(() => {
     if (!restoreState?.navigationContext) return;
 
@@ -165,12 +157,8 @@ interface DiamondDashboardWithProviderProps {
   hydratedNavigationContext?: DashboardFilterContext;
 }
 
-/**
- * Mounts FilterProvider with a one-shot composed initial state. The ref
- * captures `{ ...navContextHydration, ...urlHydration }` exactly once so URL
- * params (the public, shareable surface) override saved-state fields when
- * both are present. Subsequent re-renders never re-evaluate the ref.
- */
+// URL filters override saved fields. Keep the first result so later renders
+// cannot rehydrate filters over user changes.
 const DiamondDashboardWithProvider: React.FC<DiamondDashboardWithProviderProps> = ({
   user,
   hydratedNavigationContext,
@@ -240,12 +228,8 @@ function DiamondDashboardRoute({
     enabled: shouldFetchSavedContext,
   });
 
-  const hydratedNavigationContext = useMemo(() => {
-    if (initialDecisionRef.current.locationStateContext) {
-      return initialDecisionRef.current.locationStateContext;
-    }
-    return savedContextQuery.data ?? undefined;
-  }, [savedContextQuery.data]);
+  const hydratedNavigationContext =
+    initialDecisionRef.current.locationStateContext ?? savedContextQuery.data ?? undefined;
 
   // Brief loading state only while waiting on the cold-mount DB fetch. Other
   // hydration paths (URL or location-state) render the dashboard immediately.

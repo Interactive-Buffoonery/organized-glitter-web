@@ -5,16 +5,15 @@ import { usePageMetadata } from '@/hooks/usePageMetadata';
 import { publicPageSocialMetadata } from '@/lib/publicPageSocialMetadata';
 import { TermsOfService } from '@/components/legal/TermsOfService';
 
+const title = 'Terms of service | Organized Glitter';
+const description =
+  'Review the Organized Glitter terms of service for account responsibilities, acceptable use, content ownership, and service availability.';
+const canonicalUrl = publicUrl('/terms');
 const PAGE_METADATA = {
-  title: 'Terms of service | Organized Glitter',
-  description:
-    'Review the Organized Glitter terms of service for account responsibilities, acceptable use, content ownership, and service availability.',
-  canonicalUrl: publicUrl('/terms'),
-  ...publicPageSocialMetadata(
-    'Terms of service | Organized Glitter',
-    'Review the Organized Glitter terms of service for account responsibilities, acceptable use, content ownership, and service availability.',
-    publicUrl('/terms')
-  ),
+  title,
+  description,
+  canonicalUrl,
+  ...publicPageSocialMetadata(title, description, canonicalUrl),
 };
 
 const Terms = () => {

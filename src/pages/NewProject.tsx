@@ -2,15 +2,10 @@ import { useInvalidFieldFocus } from '@/hooks/useInvalidFieldFocus';
 import { useProjectFormState, type ProjectFormUpdate } from '@/hooks/useProjectFormState';
 import { notify } from '@/lib/notifications';
 
-/**
- * NewProject Component
- *
- * Full-featured form for creating diamond painting projects using EditProject layout
- */
-
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import MainLayout from '@/components/layout/MainLayout';
+import { EditorHeading } from './EditorHeading';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
@@ -30,7 +25,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ChevronLeft, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { ProjectFormValues } from '@/types/project';
 import ProjectFormSections from '@/components/projects/ProjectFormSections';
 import { ProjectFormFooter } from '@/components/projects/form/ProjectFormFooter';
@@ -188,7 +183,6 @@ const NewProject = () => {
     setImageCompatError(null);
   }, [user?.id]);
 
-  // Update userId when user becomes available
   useEffect(() => {
     if (user?.id && formData.userId !== user.id) {
       if (restoredDraft.current?.formData.userId === user.id) return;
@@ -287,8 +281,6 @@ const NewProject = () => {
         hasImage: !!data.imageFile,
       });
 
-      // Create metadata entities first if needed
-      // Create company if needed
       if (data.company && data.company !== 'other' && !companyNames.includes(data.company)) {
         try {
           const existing = await CompaniesService.findByName(data.company, user.id);
@@ -318,7 +310,6 @@ const NewProject = () => {
         }
       }
 
-      // Create artist if needed
       if (
         data.artist &&
         !['other', 'unknown'].includes(data.artist) &&
@@ -448,7 +439,6 @@ const NewProject = () => {
   return (
     <MainLayout>
       <div className="container mx-auto px-4 py-6">
-        {/* Error Alert */}
         {error && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription className="flex items-center justify-between">
@@ -467,27 +457,14 @@ const NewProject = () => {
         )}
 
         <div className="mb-8 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="mb-6">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  draft.checkpoint();
-                  navigate('/dashboard');
-                }}
-                disabled={submitting}
-                className="gap-1.5"
-              >
-                <ChevronLeft className="size-4" />
-                Back
-              </Button>
-            </div>
-            <h1 className="text-foreground mt-3 truncate text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
-              {formData.title?.trim() || 'New project'}
-            </h1>
-          </div>
+          <EditorHeading
+            title={formData.title?.trim() || 'New project'}
+            onBack={() => {
+              draft.checkpoint();
+              navigate('/dashboard');
+            }}
+            disabled={submitting}
+          />
         </div>
 
         {completedCreateDestinations.length > 0 && (

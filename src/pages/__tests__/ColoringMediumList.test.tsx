@@ -1,20 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const {
-  createMediumMutateAsync,
-  deleteMediumMutate,
-  mediumItemsRef,
-  mediumsFetchingRef,
-  updateMediumMutateAsync,
-} = vi.hoisted(() => ({
+const { createMediumMutateAsync, deleteMediumMutate, updateMediumMutateAsync } = vi.hoisted(() => ({
   createMediumMutateAsync: vi.fn(),
   deleteMediumMutate: vi.fn(),
-  mediumItemsRef: { value: [] as Array<Record<string, unknown>> },
-  mediumsFetchingRef: { value: false },
   updateMediumMutateAsync: vi.fn(),
 }));
 
@@ -50,9 +42,9 @@ vi.mock('@/hooks/useAuth', () => ({
 
 vi.mock('@/hooks/queries/coloring/useColoringMediums', () => ({
   useColoringMediums: () => ({
-    data: { items: mediumItemsRef.value },
+    data: { items: [baseMedium] },
     isLoading: false,
-    isFetching: mediumsFetchingRef.value,
+    isFetching: false,
   }),
 }));
 
@@ -72,14 +64,6 @@ const renderColoringMediumList = () =>
   );
 
 describe('ColoringMediumList delete confirmation', () => {
-  beforeEach(() => {
-    createMediumMutateAsync.mockReset();
-    deleteMediumMutate.mockReset();
-    updateMediumMutateAsync.mockReset();
-    mediumItemsRef.value = [baseMedium];
-    mediumsFetchingRef.value = false;
-  });
-
   it('asks for confirmation before deleting a coloring medium', async () => {
     const user = userEvent.setup();
 

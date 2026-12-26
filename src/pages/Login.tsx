@@ -59,7 +59,6 @@ const Login = () => {
   useHideSplash(authPending);
   useAppReady(showAuthForm);
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Login | Organized Glitter');
 
   useEffect(() => {
@@ -68,9 +67,7 @@ const Login = () => {
     }
   }, [authRedirectState?.sessionExpired, showAuthForm]);
 
-  // Check if user is already logged in using auth context
   useEffect(() => {
-    // Only redirect if auth is fully loaded and user is authenticated
     if (!isLoading && initialCheckComplete && isAuthenticated) {
       navigate(postLoginDestination(), { replace: true });
     }
@@ -95,6 +92,26 @@ const Login = () => {
     );
   }
 
+  const finishLogin = (method: 'password' | 'oauth', provider: 'email' | OAuthProvider) => {
+    captureAccountAnalyticsEvent(
+      AnalyticsEvent.AUTH_LOGIN_SUCCEEDED,
+      getAuthSuccessAnalyticsProperties({
+        method,
+        provider,
+        entrypoint: 'login',
+      })
+    );
+
+    notify({
+      kind: 'info',
+      title: 'Login successful',
+      description: 'Welcome back to Organized Glitter!',
+    });
+
+    // PocketBase authStore is already updated when this callback runs
+    navigate(postLoginDestination(), { replace: true });
+  };
+
   const handleLogin = async (data: { email: string; password: string }) => {
     confirmBetaPreference();
     setLoading(true);
@@ -116,32 +133,13 @@ const Login = () => {
       }
 
       loginLogger.debug('Login successful, preparing navigation');
-      captureAccountAnalyticsEvent(
-        AnalyticsEvent.AUTH_LOGIN_SUCCEEDED,
-        getAuthSuccessAnalyticsProperties({
-          method: 'password',
-          provider: 'email',
-          entrypoint: 'login',
-        })
-      );
-
-      notify({
-        kind: 'info',
-        title: 'Login successful',
-        description: 'Welcome back to Organized Glitter!',
-      });
-
-      // Navigate immediately after successful login
-      // PocketBase authStore is already updated when this callback runs
-      navigate(postLoginDestination(), { replace: true });
+      finishLogin('password', 'email');
     } catch (err) {
       loginLogger.error('Unexpected password login error');
 
-      // Provide a user-friendly error message
       let errorMessage = 'An unexpected error occurred. Please try again.';
 
       if (err instanceof Error) {
-        // Check for network-related errors
         if (
           err.message.toLowerCase().includes('network') ||
           err.message.toLowerCase().includes('fetch')
@@ -174,23 +172,7 @@ const Login = () => {
       }
 
       loginLogger.debug('OAuth login successful', { provider });
-      captureAccountAnalyticsEvent(
-        AnalyticsEvent.AUTH_LOGIN_SUCCEEDED,
-        getAuthSuccessAnalyticsProperties({
-          method: 'oauth',
-          provider,
-          entrypoint: 'login',
-        })
-      );
-
-      notify({
-        kind: 'info',
-        title: 'Login successful',
-        description: 'Welcome back to Organized Glitter!',
-      });
-
-      // Navigate immediately after successful OAuth login
-      navigate(postLoginDestination(), { replace: true });
+      finishLogin('oauth', provider);
     } catch {
       loginLogger.error('Unexpected OAuth login error', { provider });
       setError('An unexpected sign-in error occurred. Please try again.');

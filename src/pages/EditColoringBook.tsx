@@ -2,6 +2,7 @@ import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
+import { EditorHeading } from './EditorHeading';
 import { ColoringBookForm } from '@/components/coloring/ColoringBookForm';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -82,24 +83,7 @@ const EditColoringBookSession = () => {
     <MainLayout>
       <div className="container mx-auto px-4 py-6">
         <div className="mb-8 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="mb-6">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleCancel}
-                disabled={saveEdit.isPending}
-                className="gap-1.5"
-              >
-                <ChevronLeft className="size-4" />
-                Back
-              </Button>
-            </div>
-            <h1 className="text-foreground mt-3 truncate text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
-              Edit book
-            </h1>
-          </div>
+          <EditorHeading title="Edit book" onBack={handleCancel} disabled={saveEdit.isPending} />
         </div>
 
         <ColoringBookForm

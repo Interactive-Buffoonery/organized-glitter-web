@@ -198,4 +198,54 @@ describe('OverviewService', () => {
       })
     );
   });
+
+  it('names and pictures searched pages without downloading their notes', async () => {
+    // Trims records the way PocketBase applies `fields` and `expand`.
+    const pick = (record: Record<string, unknown>, paths: string[]): Record<string, unknown> =>
+      Object.fromEntries(
+        [...new Set(paths.map(path => path.split('.')[0]))]
+          .filter(key => key in record)
+          .map(key => {
+            const nested = paths
+              .filter(path => path.startsWith(`${key}.`))
+              .map(path => path.slice(key.length + 1));
+            return [
+              key,
+              nested.length ? pick(record[key] as Record<string, unknown>, nested) : record[key],
+            ];
+          })
+      );
+    const records = [
+      pageRecord({ notes: 'A long private note' }),
+      pageRecord({ id: 'page-2', page_number: 13, photos: [] }),
+    ];
+    let sent: Record<string, unknown>[] = [];
+    pbMock.collections.coloring_pages.getFullList.mockImplementation(
+      async ({ fields }: { fields?: string }) => {
+        sent = fields ? records.map(record => pick(record, fields.split(','))) : records;
+        return sent;
+      }
+    );
+
+    const targets = await OverviewService.getNoteTargets('user-1', {
+      searchTerm: 'woodland',
+      verticals: { diamond_painting: false, coloring_books: true },
+    });
+
+    expect(
+      targets.map(({ id, title, thumbnailUrl }) => ({ id, title, thumbnailUrl }))
+    ).toStrictEqual([
+      {
+        id: 'page-1',
+        title: 'Woodland Windows',
+        thumbnailUrl: 'coloring_pages/page-1/page.jpg?thumb=480x600f',
+      },
+      {
+        id: 'page-2',
+        title: 'Woodland Windows',
+        thumbnailUrl: 'coloring_books/book-1/woodland-cover.jpg?thumb=480x600f',
+      },
+    ]);
+    expect(sent.some(record => 'notes' in record)).toBe(false);
+  });
 });

@@ -19,6 +19,7 @@ import { useRecoverableDraft } from '@/hooks/drafts/useRecoverableDraft';
 import { useDirtyFormGuard } from '@/hooks/useDirtyFormGuard';
 import { useKeyboardSafeViewportStyle } from '@/hooks/useKeyboardSafeViewportStyle';
 import { useProgressNoteForm } from '@/hooks/useProgressNoteForm';
+import { photoPreviewUrl } from '@/services/pocketbase/coloringThumbnails';
 import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 
 import { DateInput } from './ProgressNoteForm/DateInput';
@@ -225,7 +226,7 @@ export function ProgressNoteEditDrawer({
               />
             ) : note.imageUrl ? (
               <PrivateFileImage
-                src={note.imageUrl}
+                src={photoPreviewUrl(note.imageUrl)}
                 alt="Current progress photo"
                 className="bg-muted max-h-72 w-full rounded-lg object-contain"
               />

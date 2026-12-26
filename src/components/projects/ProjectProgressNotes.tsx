@@ -19,6 +19,7 @@ import ProgressNoteForm from './ProgressNoteForm';
 import type { MarkdownString } from '@/types/markdown';
 import { DetailSheet } from '@/components/shared/DetailSheet';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
+import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 
 const logger = createLogger('ProjectProgressNotes');
 
@@ -191,7 +192,7 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
         <div className="mb-4 flex items-center gap-3">
           {project.imageUrl && (
             <PrivateFileImage
-              src={project.imageUrl}
+              src={photoThumbnailUrl(project.imageUrl)}
               alt=""
               className="size-12 shrink-0 rounded-lg object-cover"
             />

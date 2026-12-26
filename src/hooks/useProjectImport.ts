@@ -8,6 +8,7 @@ import { ProjectCreateDTO } from '@/types/project';
 import { isAuthenticated, getCurrentUser } from '@/services/auth';
 import { PROJECT_IMAGE_MAX_FILE_SIZE } from '@/components/projects/ProgressNoteForm/constants';
 import { createLogger } from '@/utils/logger';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import {
   captureImportExportEvent,
@@ -72,6 +73,7 @@ const emptyStats: ImportStats = {
 export const useProjectImport = () => {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
+  useAutomaticReloadBlocker(loading);
   const [progress, setProgress] = useState(0);
   const [importStats, setImportStats] = useState<ImportStats>(emptyStats);
   const stopChangedSession = (error: unknown) => {

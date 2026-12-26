@@ -13,6 +13,7 @@ import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { getCurrentDateInUserTimezone, toUserDateString } from '@/utils/date/timezoneUtils';
 import { formatFileSize } from '@/utils/image/imageCompression';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { batchMiB, batchLimit, preparePhotos, type Journal, type Photo } from './importPhotos';
 import { savePhotos } from './savePhotos';
 
@@ -62,6 +63,7 @@ function Review({
   const [skipped, setSkipped] = useState<string[]>([]);
   const [preparing, setPreparing] = useState('');
   const [saving, setSaving] = useState(false);
+  useAutomaticReloadBlocker(saving);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);

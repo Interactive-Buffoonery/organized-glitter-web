@@ -99,7 +99,7 @@ it('loads the thumbnail in the grid and the original once a photo is opened', as
 
   await user.click(screen.getByRole('button', { name: 'Grid' }));
   const tile = screen.getByRole('button', { name: /^View page 4 progress/ });
-  expect(tile.querySelector('img')).toHaveAttribute('src', `${original}?thumb=480x600f`);
+  expect(screen.getByAltText('')).toHaveAttribute('src', `${original}?thumb=480x600f`);
   await user.click(tile);
   expect(screen.getByRole('img')).toHaveAttribute('src', original);
 });

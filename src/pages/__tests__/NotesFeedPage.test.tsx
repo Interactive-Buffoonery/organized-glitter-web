@@ -206,7 +206,7 @@ describe('NotesFeedPage', () => {
     renderNotesPage();
     await user.click(screen.getByRole('button', { name: 'Grid' }));
     const tile = screen.getByRole('button', { name: /Open note.*Midnight Conservatory/ });
-    expect(tile.querySelector('img')).toHaveAttribute(
+    expect(within(tile).getByAltText('')).toHaveAttribute(
       'src',
       `${sampleItems[1].imageUrl}?thumb=480x600f`
     );

@@ -27,6 +27,15 @@ const getResolvedEmail = (value: unknown): string | null => {
   return email.length > 0 ? email : null;
 };
 
+const recoveryMessage =
+  'Your account was created, but we couldn’t send the verification email. Please click Resend below to receive a new email and finish signing up.';
+
+function verificationSupportLink(email: string) {
+  const subject = encodeURIComponent('Trouble verifying my account');
+  const body = encodeURIComponent(`Email I'm using: ${email.trim()}\r\n\r\nMore Info:\r\n`);
+  return `mailto:support@organizedglitter.app?subject=${subject}&body=${body}`;
+}
+
 const reportResendFailure = (message?: string) => {
   notify({
     kind: 'error',
@@ -74,10 +83,10 @@ const EmailConfirmation = () => {
         return;
       }
 
-      if (resend && !mobile) {
+      if (resend && (!mobile || routeLocation.state?.email)) {
         navigate(routeLocation.pathname, {
           replace: true,
-          state: { ...routeLocation.state, resend: false },
+          state: { ...routeLocation.state, email, resend: false },
         });
       }
       notify({
@@ -104,6 +113,13 @@ const EmailConfirmation = () => {
   const displayEmail = email ?? 'your email address';
   const canResendEmail = email !== null;
 
+  const signupRecovery = resend ? getResolvedEmail(routeLocation.state?.email) : null;
+  const contact = signupRecovery && (
+    <Button asChild variant="outline" className="w-full">
+      <a href={verificationSupportLink(signupRecovery)}>Contact for help</a>
+    </Button>
+  );
+
   if (mobile) {
     const back = () =>
       navigate('/login', {
@@ -113,6 +129,7 @@ const EmailConfirmation = () => {
     return (
       <EntryShell back={back}>
         <h1>{title}</h1>
+        {signupRecovery && <p>{recoveryMessage}</p>}
         {!resend && <p>Follow the link sent to {displayEmail} to verify your account.</p>}
         <form
           onSubmit={e => {
@@ -135,9 +152,10 @@ const EmailConfirmation = () => {
             </label>
           )}
           <button type="submit" disabled={resending}>
-            {resending ? 'Sending…' : 'Resend verification email'}
+            {resending ? 'Sending…' : signupRecovery ? 'Resend' : 'Resend verification email'}
           </button>
         </form>
+        {contact && <div className="mt-3">{contact}</div>}
         <button className="entry-return" onClick={back}>
           Back to sign in
         </button>
@@ -157,7 +175,7 @@ const EmailConfirmation = () => {
             <CardTitle>{title}</CardTitle>
             <CardDescription>
               {resend ? (
-                'Your account was created, but the verification email was not sent. Resend it to finish signing up.'
+                recoveryMessage
               ) : (
                 <>
                   Check <span className="text-foreground font-medium">{displayEmail}</span> for a
@@ -186,10 +204,16 @@ const EmailConfirmation = () => {
               disabled={resending || !canResendEmail}
               className="w-full"
             >
-              {resending ? 'Sending…' : 'Resend confirmation email'}
+              {resending ? 'Sending…' : resend ? 'Resend' : 'Resend confirmation email'}
             </Button>
-            <Button type="button" variant="outline" onClick={handleBackToLogin} className="w-full">
-              Back to login
+            {contact}
+            <Button
+              type="button"
+              variant={resend ? 'link' : 'outline'}
+              onClick={handleBackToLogin}
+              className="w-full"
+            >
+              {resend ? 'Back to sign in' : 'Back to login'}
             </Button>
           </CardFooter>
         </Card>

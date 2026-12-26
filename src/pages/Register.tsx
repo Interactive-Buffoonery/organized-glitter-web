@@ -121,7 +121,7 @@ const Register = () => {
         kind: resend ? 'warning' : 'info',
         title: resend ? 'Account created' : 'Verification email sent',
         description: resend
-          ? 'The verification email was not sent. Resend it to finish signing up.'
+          ? 'We couldn’t send the verification email. Please click Resend below to try again.'
           : 'Your account has been created. Please check your email to verify your account before logging in.',
         durationMs: 10000,
       });

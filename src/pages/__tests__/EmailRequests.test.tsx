@@ -101,7 +101,7 @@ it('explains how to finish registration when verification delivery failed', asyn
           element={
             <Navigate
               to="/email-confirmation"
-              state={{ resend: true, email: 'new@example.test' }}
+              state={{ resend: true, email: 'new+kit@example.test' }}
             />
           }
         />
@@ -111,8 +111,13 @@ it('explains how to finish registration when verification delivery failed', asyn
     </AuthContext.Provider>
   );
   expect(await screen.findByText('Resend verification email')).toBeInTheDocument();
-  expect(screen.getByText(/account was created.*email was not sent/i)).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Resend confirmation email' }));
+  expect(screen.getByText(/account was created.*couldn’t send/i)).toBeInTheDocument();
+  const contact = new URL(
+    screen.getByRole('link', { name: 'Contact for help' }).getAttribute('href')!
+  );
+  expect(contact.protocol).toBe('mailto:');
+  expect(contact.searchParams.get('body')).toContain('new+kit@example.test');
+  await user.click(screen.getByRole('button', { name: 'Resend' }));
   expect(await screen.findByText('Check your email')).toBeInTheDocument();
   await user.click(screen.getByText('Leave confirmation'));
   await user.click(screen.getByRole('button', { name: 'Return' }));

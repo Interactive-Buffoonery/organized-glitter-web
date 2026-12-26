@@ -24,7 +24,7 @@ function notifyChangeFailure(message?: string) {
   notify({
     kind: 'error',
     title: 'Email change request failed',
-    description: message || 'Failed to request email change. Please try again.',
+    description: message || 'We couldn’t send the confirmation email. Please try again.',
   });
 }
 

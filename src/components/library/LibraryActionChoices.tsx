@@ -1,4 +1,4 @@
-import { useContext, type RefObject, type ReactNode } from 'react';
+import { useContext, useEffect, type RefObject, type ReactNode } from 'react';
 import {
   Camera,
   Layers,
@@ -72,6 +72,9 @@ export function StatusChoices({ item, trigger }: Props) {
 }
 export function ActionChoices({ item, trigger, showStatus }: Props & { showStatus?: () => void }) {
   const actions = useContext(LibraryContext)!;
+  const { preloadEditor } = actions;
+  // The choices only mount while a menu is open.
+  useEffect(() => preloadEditor(item.kind), [preloadEditor, item.kind]);
   function select(action: 'Edit' | 'Photo' | 'Log' | 'Pages' | 'Collection') {
     if (trigger.current) actions.select(item, action, trigger.current);
   }

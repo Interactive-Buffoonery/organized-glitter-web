@@ -7,9 +7,7 @@ type SegmentedOptionIcon = React.ComponentType<{ className?: string }>;
 export interface SegmentedControlOption<T extends string> {
   value: T;
   label: string;
-  accessibleLabel?: string;
   icon?: SegmentedOptionIcon;
-  srOnlyLabel?: boolean;
   disabled?: boolean;
 }
 
@@ -62,7 +60,6 @@ function SegmentedControl<T extends string>({
               type="button"
               disabled={disabled || option.disabled}
               aria-pressed={isActive}
-              aria-label={option.accessibleLabel}
               onClick={() => onValueChange(option.value)}
               className={cn(
                 'relative flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 pointer-coarse:min-h-11',
@@ -81,7 +78,7 @@ function SegmentedControl<T extends string>({
               )}
             >
               {Icon ? <Icon className="size-4 shrink-0" /> : null}
-              <span className={cn(option.srOnlyLabel && 'sr-only')}>{option.label}</span>
+              <span>{option.label}</span>
             </button>
           );
         })}
@@ -107,7 +104,6 @@ function SegmentedControl<T extends string>({
             type="button"
             variant={isActive ? 'default' : 'outline'}
             disabled={disabled || option.disabled}
-            aria-label={option.accessibleLabel}
             className={cn(
               'min-w-0 flex-1 gap-2 px-3 py-2 pointer-coarse:min-h-11',
               isActive && 'palette-selected',
@@ -119,7 +115,7 @@ function SegmentedControl<T extends string>({
             onClick={() => onValueChange(option.value)}
           >
             {Icon ? <Icon className="size-4 shrink-0" /> : null}
-            <span className={cn(option.srOnlyLabel && 'sr-only')}>{option.label}</span>
+            <span>{option.label}</span>
           </Button>
         );
       })}

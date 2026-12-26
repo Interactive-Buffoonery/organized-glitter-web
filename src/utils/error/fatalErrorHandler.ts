@@ -5,26 +5,13 @@
 
 import { logger } from '@/utils/logger';
 import { captureException } from '@/services/analytics-escape-hatch';
-import { buildExceptionContext, classifyExternalError } from '@/utils/error/exceptionContext';
+import {
+  buildExceptionContext,
+  classifyExternalError,
+  isAppMounted,
+} from '@/utils/error/exceptionContext';
 import { getSupportMailto } from '@/lib/contactConfig';
 import { inspectException, safeException, thrownValueType } from '@/utils/error/safeException';
-
-/**
- * Flipped to `true` once React has mounted (via `markAppMounted`, called from
- * main.tsx). Before mount, an uncaught error means the app never came up, so we
- * show the full-screen fatal UI. After mount, the app is working: React's error
- * boundaries own render-time UX, so a stray uncaught error (e.g. from a user's
- * broken browser extension) must be captured but must NOT blank a live app.
- */
-let appHasMounted = false;
-
-/**
- * Mark the app as mounted so post-mount uncaught errors no longer trigger the
- * full-screen fatal takeover. Called from main.tsx once React is live.
- */
-export const markAppMounted = (): void => {
-  appHasMounted = true;
-};
 
 interface ErrorDisplayOptions {
   title?: string;
@@ -147,7 +134,7 @@ const maybeShowFatalUi = (error: Error, context: string, suspectedExternal = fal
     return;
   }
 
-  if (appHasMounted) {
+  if (isAppMounted()) {
     logger.warn(
       `Captured post-mount uncaught error in ${context} without blanking app:`,
       error.message

@@ -69,14 +69,6 @@ const badgeVariants = cva(
 interface BadgeProps
   extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof badgeVariants> {}
 
-/**
- * Renders a badge element whose appearance is determined by the supplied variant.
- *
- * @param className - Additional CSS classes to merge with the variant classes.
- * @param variant - Visual variant key that selects predefined styles.
- * @param size - Size variant controlling padding and text size.
- * @returns A React `div` element styled as a badge; any other props are forwarded to the `div`.
- */
 function Badge({ className, variant, size, ...props }: BadgeProps) {
   return <div className={cn(badgeVariants({ variant, size }), className)} {...props} />;
 }

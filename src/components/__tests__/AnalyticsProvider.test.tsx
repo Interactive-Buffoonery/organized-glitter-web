@@ -49,6 +49,16 @@ async function settlePreference() {
 
 import { AnalyticsProvider } from '../AnalyticsProvider';
 
+async function renderProvider() {
+  const view = render(
+    <MemoryRouter>
+      <AnalyticsProvider>App</AnalyticsProvider>
+    </MemoryRouter>
+  );
+  await settlePreference();
+  return view;
+}
+
 describe('AnalyticsProvider lifecycle with the real SDK', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -67,12 +77,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
   });
 
   it('blocks capture immediately in a second tab until every deletion marker is released', async () => {
-    render(
-      <MemoryRouter>
-        <AnalyticsProvider>App</AnalyticsProvider>
-      </MemoryRouter>
-    );
-    await settlePreference();
+    await renderProvider();
     const backend = 'http://localhost:8090';
     const first = armDeletionTransportFence(backend, 'account-a');
     expect(getAnalyticsEnabled()).toBe(false);
@@ -85,12 +90,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
   });
 
   it('blocks capture when deletion markers cannot be read', async () => {
-    render(
-      <MemoryRouter>
-        <AnalyticsProvider>App</AnalyticsProvider>
-      </MemoryRouter>
-    );
-    await settlePreference();
+    await renderProvider();
     expect(getAnalyticsEnabled()).toBe(true);
     // Simulate a browser denying storage enumeration after startup.
     vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
@@ -106,14 +106,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
     document.title = 'My Secret Project | Organized Glitter';
     const capture = vi.spyOn(posthog, 'capture');
     try {
-      render(
-        <MemoryRouter>
-          <AnalyticsProvider>
-            <div />
-          </AnalyticsProvider>
-        </MemoryRouter>
-      );
-      await settlePreference();
+      await renderProvider();
       const index = capture.mock.calls.findIndex(([name]) => name === '$pageview');
       expect(index).toBeGreaterThanOrEqual(0);
       expect(capture.mock.results[index].value).toBeDefined();
@@ -131,14 +124,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
       auth.isAuthenticated = true;
       auth.user = { id: 'consent-account', created: '2026-01-01', analytics_opt_out: optOut };
       const capture = vi.spyOn(posthog, 'capture');
-      render(
-        <MemoryRouter>
-          <AnalyticsProvider>
-            <div />
-          </AnalyticsProvider>
-        </MemoryRouter>
-      );
-      await settlePreference();
+      await renderProvider();
       if (!optOut) {
         const index = capture.mock.calls.findIndex(([name]) => name === '$identify');
         expect(index).toBeGreaterThanOrEqual(0);
@@ -154,14 +140,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
   );
 
   it('does not capture campaign text, including properties saved by the old SDK settings', async () => {
-    render(
-      <MemoryRouter>
-        <AnalyticsProvider>
-          <div />
-        </AnalyticsProvider>
-      </MemoryRouter>
-    );
-    await settlePreference();
+    await renderProvider();
     expect(posthog.config.save_campaign_params).toBe(false);
     posthog.register({
       utm_content: 'private-campaign-text',
@@ -203,14 +182,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
   });
 
   it('preserves DNT and disabled replay/autocapture', async () => {
-    render(
-      <MemoryRouter>
-        <AnalyticsProvider>
-          <div />
-        </AnalyticsProvider>
-      </MemoryRouter>
-    );
-    await settlePreference();
+    await renderProvider();
     expect(posthog.config.respect_dnt).toBe(true);
     expect(posthog.config.disable_session_recording).toBe(true);
     expect(posthog.config.autocapture).toBe(false);
@@ -241,14 +213,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
   });
 
   it('resets a stale account before identifying a different restored account', async () => {
-    const first = render(
-      <MemoryRouter>
-        <AnalyticsProvider>
-          <div />
-        </AnalyticsProvider>
-      </MemoryRouter>
-    );
-    await settlePreference();
+    const first = await renderProvider();
     first.unmount();
     posthog.reset();
     posthog.opt_in_capturing({ captureEventName: false });
@@ -277,14 +242,7 @@ describe('AnalyticsProvider lifecycle with the real SDK', () => {
     auth.initialCheckComplete = true;
     auth.isAuthenticated = true;
     auth.user = { id: 'reset-account', created: '2026-01-01' };
-    render(
-      <MemoryRouter>
-        <AnalyticsProvider>
-          <div />
-        </AnalyticsProvider>
-      </MemoryRouter>
-    );
-    await settlePreference();
+    await renderProvider();
     expect(posthog.get_property('$user_id')).toBe('reset-account');
     const reset = vi.spyOn(posthog, 'reset');
     const optOut = vi.spyOn(posthog, 'opt_out_capturing');

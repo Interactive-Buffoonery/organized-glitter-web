@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { requestPocketBaseHealth } from '@/services/pocketbase/connection.service';
 
 const CONNECTION_CHECK_TIMEOUT_MS = 5_000;
+const RECHECK_DELAYS_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
 
 const CONNECTION_CHECK_ERROR = 'Still unable to connect. Please try again.';
 
@@ -29,6 +30,8 @@ export const useConnectionRecovery = (): ConnectionRecovery => {
   const stateRef = useRef(state);
   const activeCheckRef = useRef<ActiveCheck | null>(null);
   const nextCheckIdRef = useRef(0);
+  const recheckTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const recheckCountRef = useRef(0);
   const mountedRef = useRef(true);
 
   const transition = useCallback((nextState: ConnectionRecoveryState) => {
@@ -38,8 +41,9 @@ export const useConnectionRecovery = (): ConnectionRecovery => {
     }
   }, []);
 
-  const cancelActiveCheck = useCallback(() => {
+  const cancelChecks = useCallback(() => {
     nextCheckIdRef.current += 1;
+    clearTimeout(recheckTimerRef.current);
 
     const activeCheck = activeCheckRef.current;
     if (!activeCheck) {
@@ -51,13 +55,9 @@ export const useConnectionRecovery = (): ConnectionRecovery => {
     activeCheck.controller.abort();
   }, []);
 
-  const checkConnection = useCallback(() => {
-    if (activeCheckRef.current) {
-      return;
-    }
+  const startCheck = useCallback(() => {
+    cancelChecks();
 
-    // navigator.onLine is only a hint; an explicit Check connection should
-    // still make the bounded request so a stale flag cannot wedge recovery.
     const id = ++nextCheckIdRef.current;
     const controller = new AbortController();
     let rejectTimeout: (reason: DOMException) => void = () => undefined;
@@ -70,38 +70,63 @@ export const useConnectionRecovery = (): ConnectionRecovery => {
     }, CONNECTION_CHECK_TIMEOUT_MS);
 
     activeCheckRef.current = { id, controller, timeout };
-    transition({ status: 'checking' });
 
     void Promise.race([requestPocketBaseHealth(controller.signal), timeoutPromise])
-      .then(response => {
-        if (activeCheckRef.current?.id !== id || !mountedRef.current) {
-          return;
-        }
-
-        transition(
-          response.ok ? { status: 'online' } : { status: 'failed', message: CONNECTION_CHECK_ERROR }
-        );
-      })
-      .catch(() => {
-        if (activeCheckRef.current?.id === id && mountedRef.current) {
-          transition({ status: 'failed', message: CONNECTION_CHECK_ERROR });
-        }
-      })
-      .finally(() => {
+      .then(
+        response => response.ok,
+        () => false
+      )
+      .then(connected => {
         if (activeCheckRef.current?.id !== id) {
           return;
         }
 
-        clearTimeout(activeCheckRef.current.timeout);
+        clearTimeout(timeout);
         activeCheckRef.current = null;
+
+        if (connected) {
+          transition({ status: 'online' });
+          return;
+        }
+
+        // An automatic recheck leaves the failed screen as it is.
+        if (stateRef.current.status === 'checking') {
+          transition({ status: 'failed', message: CONNECTION_CHECK_ERROR });
+        }
+
+        const delay =
+          RECHECK_DELAYS_MS[Math.min(recheckCountRef.current, RECHECK_DELAYS_MS.length - 1)];
+        recheckCountRef.current += 1;
+        recheckTimerRef.current = setTimeout(
+          () => {
+            // A hidden tab rechecks when it becomes visible instead.
+            if (!document.hidden) {
+              startCheck();
+            }
+          },
+          // Up to 20% shorter at random, so devices do not all recheck together.
+          delay * (1 - Math.random() * 0.2)
+        );
       });
-  }, [transition]);
+  }, [cancelChecks, transition]);
+
+  const checkConnection = useCallback(() => {
+    if (activeCheckRef.current && stateRef.current.status === 'checking') {
+      return;
+    }
+
+    // navigator.onLine is only a hint; an explicit Check connection should
+    // still make the bounded request so a stale flag cannot wedge recovery.
+    recheckCountRef.current = 0;
+    transition({ status: 'checking' });
+    startCheck();
+  }, [startCheck, transition]);
 
   useEffect(() => {
     mountedRef.current = true;
 
     const handleOffline = () => {
-      cancelActiveCheck();
+      cancelChecks();
       transition({ status: 'offline' });
     };
     const handleOnline = () => {
@@ -109,9 +134,15 @@ export const useConnectionRecovery = (): ConnectionRecovery => {
         checkConnection();
       }
     };
+    const handleVisibilityChange = () => {
+      if (!document.hidden && stateRef.current.status === 'failed') {
+        startCheck();
+      }
+    };
 
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     if (navigator.onLine) {
       handleOnline();
@@ -123,9 +154,10 @@ export const useConnectionRecovery = (): ConnectionRecovery => {
       mountedRef.current = false;
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
-      cancelActiveCheck();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      cancelChecks();
     };
-  }, [cancelActiveCheck, checkConnection, transition]);
+  }, [cancelChecks, checkConnection, startCheck, transition]);
 
   return { state, checkConnection };
 };

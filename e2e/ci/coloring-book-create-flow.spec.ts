@@ -258,8 +258,12 @@ test.describe('coloring book UI creation', () => {
 
       await page.reload();
       const cover = page.getByRole('img', { name: 'Cover of Square garden' });
-      await expect(cover).toHaveJSProperty('naturalWidth', 1200);
-      await expect(cover).toHaveJSProperty('naturalHeight', 1200);
+      await expect(cover).toHaveJSProperty('naturalWidth', 480);
+      await expect(cover).toHaveJSProperty('naturalHeight', 480);
+      await page.getByRole('button', { name: 'Change cover' }).click();
+      const editorCover = editor.locator('img');
+      await expect(editorCover).toHaveJSProperty('naturalWidth', 1200);
+      await expect(editorCover).toHaveJSProperty('naturalHeight', 1200);
     } finally {
       await books.delete(book.id);
     }

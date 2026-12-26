@@ -135,7 +135,7 @@ const ColoringBookDetail = () => {
     );
   }, [book?.illustratorId, book?.illustratorName, illustratorsQuery.data?.items]);
 
-  const coverUrl = book?.coverImage ? ColoringService.getCoverImageUrl(book) : '';
+  const coverUrl = book ? ColoringService.getCoverThumbnailUrl(book) : '';
 
   const handleStatusChange = async (status: ColoringBookStatus) => {
     if (!book || status === book.status) return;

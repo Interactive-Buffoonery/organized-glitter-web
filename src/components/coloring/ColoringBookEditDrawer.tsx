@@ -43,15 +43,9 @@ interface ColoringBookEditDrawerProps {
   bookId: string | undefined;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved?: () => void;
 }
 
-const ColoringBookEditDrawer = ({
-  bookId,
-  isOpen,
-  onOpenChange,
-  onSaved,
-}: ColoringBookEditDrawerProps) => {
+const ColoringBookEditDrawer = ({ bookId, isOpen, onOpenChange }: ColoringBookEditDrawerProps) => {
   const navigate = useNavigate();
   const { user, isLoading: authLoading, initialCheckComplete } = useAuth();
   const { isPhone } = useMobileDevice();
@@ -82,7 +76,6 @@ const ColoringBookEditDrawer = ({
       ? bookQuery.data
       : undefined;
   const saveEdit = useSaveColoringBookEdit(book, bookQuery.refetch, () => {
-    onSaved?.();
     onOpenChange(false);
   });
   const bookUnavailable = authReady && !bookQuery.isLoading && !book;

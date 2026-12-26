@@ -11,7 +11,6 @@ import type { ColorKey, SymbolRequestPreview } from '@/services/pocketbase/color
 import { ColorKeyRowContent } from './ColorKeyRowContent';
 import { colorKeyLabel, requestFor } from './symbolName';
 
-/** "Sort Color Order": a side panel on wide screens, a bottom sheet on phones. */
 export function ColorKeySortPanel({
   order,
   onOrderChange,

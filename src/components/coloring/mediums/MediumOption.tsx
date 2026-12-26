@@ -5,7 +5,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import type { ColoringMediumRecord } from '@/types/coloringMedium';
 
-/** One medium as a toggle chip (inline) or a checkbox row (full list). */
 export function MediumOption({
   medium,
   variant,

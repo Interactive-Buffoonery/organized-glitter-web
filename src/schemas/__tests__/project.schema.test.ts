@@ -28,30 +28,17 @@ describe('BaseProjectFormObjectSchema', () => {
 });
 
 describe('ProjectFormSchema cross-field validation', () => {
-  it('should reject when purchase date is after start date', () => {
+  it.each([
+    ['datePurchased', 'dateStarted'],
+    ['dateStarted', 'dateCompleted'],
+  ])('rejects %s after %s', (earlier, later) => {
     const result = ProjectFormSchema.safeParse({
       ...validBase,
-      datePurchased: '2025-06-01',
-      dateStarted: '2025-01-01',
+      [earlier]: '2025-06-01',
+      [later]: '2025-01-01',
     });
     expect(result.success).toBe(false);
-    if (!result.success) {
-      const paths = result.error.issues.map(i => i.path.join('.'));
-      expect(paths).toContain('dateStarted');
-    }
-  });
-
-  it('should reject when start date is after completion date', () => {
-    const result = ProjectFormSchema.safeParse({
-      ...validBase,
-      dateStarted: '2025-06-01',
-      dateCompleted: '2025-01-01',
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      const paths = result.error.issues.map(i => i.path.join('.'));
-      expect(paths).toContain('dateCompleted');
-    }
+    expect(result.error?.issues.map(issue => issue.path.join('.'))).toContain(later);
   });
 
   it('should accept same day for start and completion', () => {

@@ -10,7 +10,6 @@ import { MediumOption } from './MediumOption';
 import { MANAGE_MEDIUMS_PATH, MediumPickerSheet } from './MediumPickerSheet';
 import { mediumCopy } from './mediumCopy';
 
-/** Chosen and most used mediums as chips, a quick add, and a way into the full list. */
 export function MediumPickerInline({
   mediums,
   isLoading,

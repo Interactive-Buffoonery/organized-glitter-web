@@ -8,9 +8,6 @@ import { Label } from '@/components/ui/label';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import { formatDateInUserTimezone } from '@/utils/date/timezoneUtils';
 
-const formatRevealedDate = (date: string, userTimezone: string) =>
-  formatDateInUserTimezone(date, userTimezone);
-
 interface ColoringPageMysteryRevealSectionProps {
   page: ColoringPageDTO;
   userTimezone: string;
@@ -95,7 +92,7 @@ export function ColoringPageMysteryRevealSection({
           <p className="mt-2 text-lg font-semibold">{page.revealedSubject}</p>
           {page.revealedAt ? (
             <p className="text-muted-foreground mt-1 text-sm">
-              revealed {formatRevealedDate(page.revealedAt, userTimezone)}
+              revealed {formatDateInUserTimezone(page.revealedAt, userTimezone)}
             </p>
           ) : null}
         </div>

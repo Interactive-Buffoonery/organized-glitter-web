@@ -32,7 +32,6 @@ export function ProjectStatusSummary({
         <span className="shrink-0 font-semibold">Kit status</span>
         <StatusPopover
           label="Kit status"
-          align="end"
           options={PROJECT_STATUS_OPTIONS}
           current={getProjectStatusPresentation(project.status)}
           triggerRef={statusTriggerRef}

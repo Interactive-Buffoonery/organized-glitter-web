@@ -92,10 +92,7 @@ function ColoringBooksTableComponent({
         type="button"
         variant="ghost"
         size="sm"
-        className={cn(
-          '-ml-3 h-8 px-3 text-sm font-medium',
-          column.headerClassName === 'text-center' && 'mx-auto'
-        )}
+        className="-ml-3 h-8 px-3 text-sm font-medium"
         onClick={() => onSort(column.sortField!, nextDirection)}
       >
         <span>{column.label}</span>

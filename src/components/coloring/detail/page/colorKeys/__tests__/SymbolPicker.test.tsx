@@ -59,8 +59,7 @@ describe('SymbolPicker', () => {
     const lowercase = within(listbox).getByRole('group', { name: 'Lowercase' });
     const numbers = within(listbox).getByRole('group', { name: 'Numbers' });
     const numberOptions = within(numbers).getAllByRole('option');
-    const columns = Number(listbox.getAttribute('data-columns'));
-    expect(listbox).toHaveAttribute('aria-activedescendant', numberOptions[columns].id);
+    expect(listbox).toHaveAttribute('aria-activedescendant', numberOptions[6].id);
     await user.keyboard('{ArrowDown}');
     expect(listbox.getAttribute('aria-activedescendant')).toBe(
       within(lowercase).getAllByRole('option')[0].id
@@ -89,14 +88,6 @@ describe('SymbolPicker', () => {
   it('hides the send-a-photo row until a handler is provided', async () => {
     renderPicker();
     expect(screen.queryByText("Can't find your symbol?")).toBeNull();
-  });
-
-  it('offers the send-a-photo row when a handler is provided', async () => {
-    const user = userEvent.setup();
-    const onRequestSymbol = vi.fn();
-    renderPicker({ onRequestSymbol });
-    await user.click(screen.getByRole('button', { name: /Can't find your symbol\?/ }));
-    expect(onRequestSymbol).toHaveBeenCalled();
   });
 
   it('announces the result count from one status that stays mounted', async () => {

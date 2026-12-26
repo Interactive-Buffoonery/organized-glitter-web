@@ -24,7 +24,6 @@ interface ColoringBookTagManagerProps {
   disabled?: boolean;
   onTagsChange: (tags: Tag[]) => void;
   withSection?: boolean;
-  emptyText?: string;
 }
 
 export function ColoringBookTagManager({
@@ -32,7 +31,6 @@ export function ColoringBookTagManager({
   disabled = false,
   onTagsChange,
   withSection = true,
-  emptyText,
 }: ColoringBookTagManagerProps) {
   const queryClient = useQueryClient();
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
@@ -147,8 +145,6 @@ export function ColoringBookTagManager({
             />
           ))}
         </div>
-      ) : emptyText ? (
-        <p className="text-muted-foreground text-sm">{emptyText}</p>
       ) : null}
 
       <Popover open={isOpen} onOpenChange={setIsOpen}>

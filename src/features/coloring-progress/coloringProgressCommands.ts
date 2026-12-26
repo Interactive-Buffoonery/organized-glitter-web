@@ -43,6 +43,8 @@ const pageOnlyEffects = {
   shouldTrackMysteryReveal: false,
 } satisfies ColoringPageCommandEffects;
 
+const photoEffects = { ...pageOnlyEffects, shouldTrackPhotoDelta: true };
+
 const commandEffectsByType = {
   'set-status': {
     ...pageOnlyEffects,
@@ -60,18 +62,9 @@ const commandEffectsByType = {
     shouldRefreshBookProgress: true,
     shouldTrackStatusChange: true,
   },
-  'add-photos': {
-    ...pageOnlyEffects,
-    shouldTrackPhotoDelta: true,
-  },
-  'delete-photo': {
-    ...pageOnlyEffects,
-    shouldTrackPhotoDelta: true,
-  },
-  'set-main-photo': {
-    ...pageOnlyEffects,
-    shouldTrackPhotoDelta: true,
-  },
+  'add-photos': photoEffects,
+  'delete-photo': photoEffects,
+  'set-main-photo': photoEffects,
   'set-mediums': {
     ...pageOnlyEffects,
     shouldOptimisticallyUpdateDetail: true,

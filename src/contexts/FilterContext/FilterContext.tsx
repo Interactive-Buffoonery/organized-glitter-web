@@ -54,7 +54,7 @@ const FilterProviderContent: React.FC<{
   children: React.ReactNode;
   user: FilterProviderProps['user'];
 }> = ({ children, user }) => {
-  const metadata = useMetadata();
+  const { companies, artists, tags, isLoading: loading } = useMetadata();
   const { filters, setFilters, activeFilterCount } = useFilterState();
   const [searchDraftResetVersion, resetSearchDraft] = useReducer(version => version + 1, 0);
 
@@ -62,21 +62,15 @@ const FilterProviderContent: React.FC<{
   useFilterViewTypePersistence();
   useFilterAutoSave({ userId: user?.id });
 
-  const isLoading = Boolean(
-    metadata?.isLoading?.companies || metadata?.isLoading?.artists || metadata?.isLoading?.tags
-  );
-
-  const memoizedCompanies = useMemo(() => metadata?.companies || [], [metadata?.companies]);
-  const memoizedArtists = useMemo(() => metadata?.artists || [], [metadata?.artists]);
-  const memoizedTags = useMemo(() => metadata?.tags || [], [metadata?.tags]);
+  const isLoading = loading.companies || loading.artists || loading.tags;
 
   const contextValue: FilterContextType = useMemo(
     () => ({
       filters,
       setFilters,
-      companies: memoizedCompanies,
-      artists: memoizedArtists,
-      tags: memoizedTags,
+      companies,
+      artists,
+      tags,
       isLoading,
       activeFilterCount,
       setPage,
@@ -87,9 +81,9 @@ const FilterProviderContent: React.FC<{
     [
       filters,
       setFilters,
-      memoizedCompanies,
-      memoizedArtists,
-      memoizedTags,
+      companies,
+      artists,
+      tags,
       isLoading,
       activeFilterCount,
       setPage,

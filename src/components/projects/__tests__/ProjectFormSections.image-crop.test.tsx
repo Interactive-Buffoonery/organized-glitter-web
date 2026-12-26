@@ -1,3 +1,4 @@
+import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -228,10 +229,7 @@ describe('ProjectFormSections project image cropping', () => {
   });
 
   beforeEach(() => {
-    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
-    Element.prototype.setPointerCapture ??= vi.fn();
-    Element.prototype.releasePointerCapture ??= vi.fn();
-    Element.prototype.scrollIntoView ??= vi.fn();
+    installPointerAndScrollStubs();
     pendingImageEdits.crop = null;
     pendingImageEdits.tags = null;
     handleImageChangeMock.mockReset();

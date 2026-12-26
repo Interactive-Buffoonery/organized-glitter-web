@@ -14,7 +14,7 @@ import { SYMBOL_REQUEST_LIMITS, symbolRequestInputSchema } from '@/schemas/color
 import { IMAGE_ACCEPT_ATTRIBUTE } from '@/utils/image/imagePolicy';
 import { prepareSymbolRequestPhoto } from '@/utils/image/symbolRequestPhoto';
 import { createLogger } from '@/utils/logger';
-import { ColorKeySheet } from './ColorKeySheet';
+import { DetailSheet as ColorKeySheet } from '@/components/shared/DetailSheet';
 
 const logger = createLogger('SymbolRequestDialog');
 

@@ -1,12 +1,4 @@
 /* eslint-disable react-refresh/only-export-components */
-/**
- * Auth Context
- *
- * Authentication provider component that manages user authentication state.
- *
- * @author @serabi
- * @created 2025-01-01
- */
 
 import React, { createContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { ClientResponseError, isTokenExpired } from 'pocketbase';
@@ -60,18 +52,9 @@ const retireSessionTokens = (tokens: Set<string>, accountId: string | null) => {
   tokens.clear();
 };
 
-// ---------------------------------------------------------------------------
-// Context
-// ---------------------------------------------------------------------------
-
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
-
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  authLogger.debug('AuthProvider component rendering/re-rendering...');
   const [user, setUser] = useState<PocketBaseUser | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -144,27 +127,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     );
 
-    // Create AbortController for proper cleanup
     const abortController = new AbortController();
 
-    // Add timeout protection to prevent infinite loading
-    // Extended timeout for production environments with slower networks
-    const timeoutDuration = import.meta.env.PROD ? 30000 : 15000;
-    const authTimeout = setTimeout(() => {
-      authLogger.warn(`Auth initialization timed out after ${timeoutDuration / 1000} seconds`);
-      authLogger.error(
-        'Auth timeout - this may indicate network issues or slow PocketBase response'
-      );
-      if (!abortController.signal.aborted) {
-        setIsLoading(false);
-        setInitialCheckComplete(true);
-      }
-    }, timeoutDuration);
-
-    // Initialize PocketBase auth state
     const initializeAuth = () => {
       try {
-        // Check if already authenticated
         const isValid = checkIsAuthenticated();
         const currentUser = getCurrentUser();
 
@@ -181,12 +147,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             activeUserIdRef.current = currentUser.id;
             completeSessionRecovery(currentUser.id);
             showCompletedOtherCreate(currentUser.id);
-            authLogger.debug('Setting initial user state:', currentUser.id);
-            authLogger.debug('Initial auth check: User IS valid and present.', {
-              id: currentUser.id,
-              email: currentUser.email,
-              username: currentUser.username,
-            });
             setUser(currentUser);
             setIsAuthenticated(true);
 
@@ -197,7 +157,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             queryClient.prefetchQuery(tagsOptions(currentUser.id));
           } else {
             authLogger.debug('No valid session found');
-            authLogger.debug('Initial auth check: User IS NOT valid or present.');
             setUser(null);
             setIsAuthenticated(false);
           }
@@ -206,7 +165,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setInitialCheckComplete(true);
         }
 
-        // Set up auth store change listener - ALWAYS set this up fresh
         authLogger.debug('Setting up fresh auth onChange listener');
         const removeListener = onAuthChange((token, record) => {
           sessionGenerationRef.current += 1;
@@ -220,12 +178,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             authLogger.debug('Skipping auth change during signout or after unmount');
             return;
           }
-
-          authLogger.debug('Auth state changed:', {
-            hasToken: !!token,
-            hasRecord: !!record,
-            userId: record?.id,
-          });
 
           if (token && record && !checkIsAuthenticated()) {
             reportInvalidSession(token);
@@ -266,8 +218,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setInitialCheckComplete(true);
         }
         return () => {};
-      } finally {
-        clearTimeout(authTimeout);
       }
     };
 
@@ -363,10 +313,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     window.addEventListener('focus', checkVisibleSession);
     checkVisibleSession();
 
-    // Cleanup function
     return () => {
       authLogger.debug('Cleaning up auth listeners - removing PocketBase onChange listener');
-      clearTimeout(authTimeout);
       abortController.abort();
       isInitializedRef.current = false; // Reset initialization flag
       removeListener();
@@ -468,7 +416,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [user?.id]);
 
-  // Memoize the context value to prevent unnecessary re-renders
   const value = useMemo(
     () => ({
       user,

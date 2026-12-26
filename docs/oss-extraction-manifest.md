@@ -36,8 +36,7 @@ Copy tracked files from pinned revisions. Do not copy an unrestricted working
 directory. Fresh public history does not transfer private commits or tags.
 Runtime databases, backups, user uploads, authentication state, environment files,
 private Apple configuration, internal operations history, and private agent
-configuration remain excluded. The [inventory](extraction-inventory.json) records included and rewritten paths,
-provenance and file hashes, plus excluded source counts by directory. The
+configuration remain excluded. The
 [asset inventory](extraction-asset-inventory.json) records publication permissions
 and the removed unconfirmed photo.
 

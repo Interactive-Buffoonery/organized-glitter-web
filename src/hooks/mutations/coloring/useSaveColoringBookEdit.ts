@@ -74,7 +74,7 @@ export function useSaveColoringBookEdit(
         expectedRevision: expectedRevision ?? book.revision ?? 0,
       });
 
-      await refreshColoringBookAfterFormSave(queryClient, 'update');
+      void refreshColoringBookAfterFormSave(queryClient, 'update');
 
       if (result.tagSyncError) {
         notifySafely({

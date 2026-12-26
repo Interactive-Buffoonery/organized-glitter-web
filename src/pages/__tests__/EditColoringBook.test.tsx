@@ -14,6 +14,7 @@ import {
   waitFor,
 } from '@/test-utils';
 import { openControlledPopup, pasteIntoField } from '@/test-utils/scopedInteractions';
+import { queryKeys } from '@/hooks/queries/queryKeys';
 
 const {
   navigateMock,
@@ -339,6 +340,20 @@ describe('EditColoringBook page', () => {
       bookId: 'book-456',
       expectedRevision: 0,
     });
+  });
+
+  it('opens the saved book while the refresh is still loading', async () => {
+    const user = userEvent.setup();
+    const queryClient = createTestQueryClient();
+    const invalidate = vi
+      .spyOn(queryClient, 'invalidateQueries')
+      .mockReturnValue(new Promise(() => {}));
+    const view = renderWithProviders(<EditColoringBook />, { queryClient });
+
+    await user.click(within(view.container).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/coloring/book-123'));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
   });
 
   it('still navigates when post-update cache invalidation fails', async () => {

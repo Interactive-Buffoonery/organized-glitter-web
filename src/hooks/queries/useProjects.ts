@@ -1,5 +1,5 @@
 import { mobile } from '@/preview/mobile';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { getFileUrl } from '@/lib/pocketbase';
 import type { ArtistListItem } from '@/services/pocketbase/artists.service';
@@ -9,37 +9,50 @@ import type { ProjectQueryResult } from '@/types/projectFilters';
 import { queryKeys, type ProjectQueryParams } from './queryKeys';
 import { userScopedQueryOptions } from './shared/queryUtils';
 
+const loadList = async (userId: string, params: ProjectQueryParams) => {
+  const load = (page: number) =>
+    projectsService.getProjects({
+      filters: { ...params.filters, userId },
+      checkTableColumns: params.checkTableColumns === true,
+      sort: { field: params.sortField, direction: params.sortDirection },
+      page,
+      // The first page's total stands in for the kits that are not loaded yet.
+      skipTotal: mobile && (params.allPages === true || page > 1),
+      pageSize: params.pageSize,
+      expand: { tags: false, company: false, artist: false, user: false },
+    });
+  if (!params.allPages) return load(params.currentPage);
+  const first = await load(1);
+  const items = new Map(first.projects.map(item => [item.id, item]));
+  let result = first;
+  for (let page = 2; page <= result.totalPages; page++) {
+    result = await load(page);
+    for (const item of result.projects) items.set(item.id, item);
+  }
+  return {
+    ...first,
+    projects: [...items.values()],
+    totalPages: 1,
+    totalItems: items.size,
+  };
+};
+
 function projectListOptions(userId: string, params: ProjectQueryParams) {
   return userScopedQueryOptions({
     userId,
     queryKey: queryKeys.projects.list(userId, params),
     freshness: 'interactive',
-    queryFn: async () => {
-      const load = (page: number) =>
-        projectsService.getProjects({
-          filters: { ...params.filters, userId },
-          checkTableColumns: params.checkTableColumns === true,
-          sort: { field: params.sortField, direction: params.sortDirection },
-          page,
-          // The first page's total stands in for the kits that are not loaded yet.
-          skipTotal: mobile && (params.allPages === true || page > 1),
-          pageSize: params.pageSize,
-          expand: { tags: false, company: false, artist: false, user: false },
-        });
-      if (!params.allPages) return load(params.currentPage);
-      const first = await load(1);
-      const items = new Map(first.projects.map(item => [item.id, item]));
-      let result = first;
-      for (let page = 2; page <= result.totalPages; page++) {
-        result = await load(page);
-        for (const item of result.projects) items.set(item.id, item);
-      }
-      return {
-        ...first,
-        projects: [...items.values()],
-        totalPages: 1,
-        totalItems: items.size,
-      };
+    queryFn: async ({ client, queryKey }) => {
+      const query = client.getQueryCache().find({ queryKey, exact: true });
+      if (!query || query.state.data !== undefined) return loadList(userId, params);
+      // Refreshing a list that is still on its first request reuses that request, which
+      // can be older than the change behind the refresh. Ask again when that happens.
+      let result: ProjectQueryResult;
+      do {
+        query.setState({ isInvalidated: false });
+        result = await loadList(userId, params);
+      } while (query.state.isInvalidated);
+      return result;
     },
   });
 }
@@ -55,6 +68,15 @@ const combineLaterPages = (results: UseQueryResult<ProjectQueryResult>[]) => {
     },
   };
 };
+
+// Only this width shows the table columns that can be hidden when no kit uses them.
+const WIDE_TABLE = '(min-width: 1024px)';
+
+function subscribeToWideTable(onChange: () => void) {
+  const query = window.matchMedia(WIDE_TABLE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
 
 /** The app keeps one continuous list, so it asks for the first `pages` pages instead of one. */
 export function useProjects(
@@ -76,6 +98,11 @@ export function useProjects(
   artists: ArtistListItem[]
 ) {
   const queryClient = useQueryClient();
+  const wideTable = useSyncExternalStore(
+    subscribeToWideTable,
+    () => window.matchMedia(WIDE_TABLE).matches
+  );
+  const checkColumns = mobile ? (checkTableColumns && wideTable) || undefined : checkTableColumns;
   const params = useMemo(
     () => ({
       filters,
@@ -83,10 +110,10 @@ export function useProjects(
       sortDirection,
       currentPage: mobile ? 1 : currentPage,
       pageSize: mobile ? 100 : pageSize,
-      checkTableColumns: mobile ? undefined : checkTableColumns,
+      checkTableColumns: checkColumns,
       allPages,
     }),
-    [filters, sortField, sortDirection, currentPage, pageSize, checkTableColumns, allPages]
+    [filters, sortField, sortDirection, currentPage, pageSize, checkColumns, allPages]
   );
   const options = projectListOptions(userId ?? '', params);
 
@@ -128,7 +155,11 @@ export function useProjects(
     queries: Array.from(
       { length: mobile ? Math.max(0, Math.min(pages, totalPages ?? pages) - 1) : 0 },
       (_, index) => ({
-        ...projectListOptions(userId ?? '', { ...params, currentPage: index + 2 }),
+        ...projectListOptions(userId ?? '', {
+          ...params,
+          currentPage: index + 2,
+          checkTableColumns: undefined,
+        }),
         select,
       })
     ),
@@ -148,9 +179,8 @@ export function useProjects(
       ...query.data,
       projects: [...projects.values()],
       totalPages: 1,
-      totalItems: hasMore || query.isPlaceholderData ? query.data.totalItems : projects.size,
     };
-  }, [query.data, query.isPlaceholderData, laterPages.pages, hasMore]);
+  }, [query.data, laterPages.pages]);
 
   return {
     data,

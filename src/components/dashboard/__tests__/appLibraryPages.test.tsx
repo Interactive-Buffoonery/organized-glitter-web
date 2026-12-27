@@ -2,11 +2,12 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router-dom';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { AuthContext, type PocketBaseUser } from '@/contexts/AuthContext';
 import { FilterProvider, useFilters } from '@/contexts/FilterContext';
 import { MetadataProvider } from '@/contexts/MetadataContext';
 import { RecentlyEditedProvider } from '@/contexts/RecentlyEditedContext';
+import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { ProjectLibrary } from '@/preview/ProjectLibrary';
 import { createTestQueryClient, renderWithProviders } from '@/test-utils';
@@ -81,22 +82,27 @@ function Kit() {
   );
 }
 
-function openLibrary() {
-  const router = createMemoryRouter([
-    {
-      path: '/',
-      element: (
-        <FilterProvider user={user} initialFilters={{ viewType: 'list' }}>
-          <RecentlyEditedProvider>
-            <Library />
-          </RecentlyEditedProvider>
-        </FilterProvider>
-      ),
-    },
-    { path: '/projects/:id', element: <Kit /> },
-  ]);
+function openLibrary(viewType: 'list' | 'table' = 'list') {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: (
+          <FilterProvider user={user} initialFilters={{ viewType }}>
+            <RecentlyEditedProvider>
+              <Library />
+            </RecentlyEditedProvider>
+          </FilterProvider>
+        ),
+      },
+      { path: '/projects/:id', element: <Kit /> },
+    ],
+    // Each visit remembers how much of the list it had, so every test needs its own.
+    { initialEntries: [{ pathname: '/', key: crypto.randomUUID() }] }
+  );
+  const queryClient = createTestQueryClient();
   render(
-    <QueryClientProvider client={createTestQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={auth}>
         <MetadataProvider>
           <RouterProvider router={router} />
@@ -104,6 +110,7 @@ function openLibrary() {
       </AuthContext.Provider>
     </QueryClientProvider>
   );
+  return queryClient;
 }
 
 const shownKits = () =>
@@ -156,11 +163,36 @@ it('shows a kit once when it moves to a later page between requests', async () =
 
   await screen.findByText('Kit 3');
   expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3']);
+
+  await scrollToEnd();
+  await screen.findByText('Kit 5');
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 5']);
+  expect(screen.getByText('5 projects')).toBeInTheDocument();
+});
+
+it('asks again for a page that was on its way when a kit changed', async () => {
+  let sendOldPage2: (kits: string[]) => void = () => {};
+  getPage.mockImplementation(page =>
+    page === 2 ? new Promise(resolve => (sendOldPage2 = resolve)) : Promise.resolve(PAGES[page])
+  );
+  const queryClient = openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  await scrollToEnd();
+
+  // Kit 1 leaves the list, so every kit after it moves up one place.
+  getPage.mockImplementation(async page => (page === 1 ? ['Kit 2', 'Kit 3'] : ['Kit 4', 'Kit 5']));
+  void queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
+  await screen.findByText('Kit 3');
+  await act(async () => sendOldPage2(PAGES[2]));
+
+  await screen.findByText('Kit 5');
+  expect(shownKits()).toStrictEqual(['Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
 });
 
 it('keeps loading when a fast scroll reports the end leaving and returning together', async () => {
   openLibrary();
   await screen.findByRole('list', { name: 'Projects' });
+  expect(getPage.mock.calls).toStrictEqual([[1]]);
 
   await scrollToEnd(false);
 
@@ -200,6 +232,21 @@ it('brings back every kit that was loaded when returning from a kit', async () =
 
   await screen.findByText('Kit 5');
   expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
+});
+
+it('shows a wide table column whose values are all on later pages', async () => {
+  // The check for each column asks for one kit that has a value, and gets one here.
+  const { matchMedia } = window;
+  onTestFinished(() => void (window.matchMedia = matchMedia));
+  window.matchMedia = query =>
+    Object.assign(new EventTarget(), {
+      matches: query === '(min-width: 1024px)',
+    }) as MediaQueryList;
+  openLibrary('table');
+
+  // The loading table has every heading, so wait for a kit.
+  await screen.findAllByText('Kit 1');
+  expect(screen.getByRole('columnheader', { name: 'Company' })).toBeInTheDocument();
 });
 
 it('lists every kit at once in the iPad sidebar', async () => {

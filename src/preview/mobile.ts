@@ -30,7 +30,8 @@ export function usePreviewRefresh() {
     const host = window as PreviewWindow;
     host.refreshLibrary = async () => {
       if (document.querySelector('[role="dialog"],[role="alertdialog"],[role="menu"]')) return;
-      await client.refetchQueries({ type: 'active' }, { cancelRefetch: false });
+      // Replaces requests already running, such as one that only adds a page to a list.
+      await client.refetchQueries({ type: 'active' });
     };
     return () => {
       delete host.refreshLibrary;

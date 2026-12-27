@@ -9,14 +9,18 @@ import { MetadataProvider } from '@/contexts/MetadataContext';
 import { RecentlyEditedProvider } from '@/contexts/RecentlyEditedContext';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { usePreviewRefresh } from '@/preview/mobile';
 import { ProjectLibrary } from '@/preview/ProjectLibrary';
 import { createTestQueryClient, renderWithProviders } from '@/test-utils';
 import ProjectsSection from '../ProjectsSection';
 
-const { getPage } = vi.hoisted(() => {
+const { getPage, signals } = vi.hoisted(() => {
   // The app build is chosen by mode, which is read when modules load.
   vi.stubEnv('MODE', 'capacitor');
-  return { getPage: vi.fn<(page: number) => Promise<string[]>>() };
+  return {
+    getPage: vi.fn<(page: number) => Promise<string[]>>(),
+    signals: [] as (AbortSignal | undefined)[],
+  };
 });
 
 // The server is the only thing replaced: 5 kits, 2 to a page.
@@ -24,7 +28,12 @@ vi.mock('@/lib/pocketbase', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/pocketbase')>();
   actual.pb.collection = ((collection: string) => ({
     getFullList: async () => [],
-    getList: async (page: number, perPage: number, options: { skipTotal?: boolean }) => {
+    getList: async (
+      page: number,
+      perPage: number,
+      options: { skipTotal?: boolean; signal?: AbortSignal }
+    ) => {
+      if (collection === 'projects') signals.push(options.signal);
       const titles = collection === 'projects' ? await getPage(page) : [];
       const items = titles.map(title => ({
         id: title.replace(' ', ''),
@@ -70,6 +79,7 @@ const auth = {
 };
 
 function Library() {
+  usePreviewRefresh();
   return <ProjectsSection dashboardData={useDashboardData(user.id, useFilters().filters)} />;
 }
 
@@ -126,6 +136,10 @@ const shownKits = () =>
     .getAllByRole('heading')
     .map(heading => heading.textContent);
 
+// The app shell calls this when the list is pulled down.
+const pullToRefresh = () =>
+  act(() => (window as unknown as { refreshLibrary: () => Promise<void> }).refreshLibrary());
+
 const scrollToEnd = (...inView: boolean[]) => act(async () => reportEnd(...inView, true));
 
 const PAGES: Record<number, string[]> = {
@@ -137,6 +151,7 @@ const PAGES: Record<number, string[]> = {
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  signals.length = 0;
   getPage.mockReset().mockImplementation(async page => PAGES[page]);
 });
 
@@ -162,20 +177,51 @@ it('shows the first page and the full total while the next page is still loading
   expect(screen.getByText('5 projects')).toBeInTheDocument();
 });
 
-it('shows a kit once when it moves to a later page between requests', async () => {
-  getPage.mockImplementation(async page => (page === 2 ? ['Kit 2', 'Kit 3'] : PAGES[page]));
+it.each([
+  {
+    change: 'a kit moves to the first page, which pushes another onto the next one',
+    pages: { 1: ['Kit 4', 'Kit 1'], 2: ['Kit 2', 'Kit 3'], 3: ['Kit 5'] },
+    now: ['Kit 4', 'Kit 1', 'Kit 2', 'Kit 3'],
+  },
+  {
+    change: 'kits move between pages that load later',
+    pages: { 1: ['Kit 3', 'Kit 1'], 2: ['Kit 5', 'Kit 4'], 3: ['Kit 2'] },
+    now: ['Kit 3', 'Kit 1', 'Kit 5', 'Kit 4', 'Kit 2'],
+  },
+])('shows every kit once when $change', async ({ pages, now }) => {
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+
+  // Another device changes the order while the first page is on screen.
+  getPage.mockImplementation(async page => (pages as Record<number, string[]>)[page]);
+  await scrollToEnd();
+  await screen.findByText(pages[2][1]);
+  if (now.length === 5) await scrollToEnd();
+
+  await vi.waitFor(() => expect(shownKits()).toStrictEqual(now));
+  expect(screen.getByText('5 projects')).toBeInTheDocument();
+});
+
+it('reads the list again only once when its pages never agree', async () => {
+  // Page 2 always repeats a kit from page 1. Replies take a moment, so each request is seen loading.
+  getPage.mockImplementation(async page => {
+    await new Promise(resolve => setTimeout(resolve, 5));
+    return page === 2 ? ['Kit 2', 'Kit 3'] : PAGES[page];
+  });
   openLibrary();
   await screen.findByRole('list', { name: 'Projects' });
 
   await scrollToEnd();
-
   await screen.findByText('Kit 3');
-  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3']);
-
+  // Long enough for several more reads, if there were any.
+  const settle = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 100)));
+  await settle();
   await scrollToEnd();
   await screen.findByText('Kit 5');
+  await settle();
+
   expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 5']);
-  expect(screen.getByText('5 projects')).toBeInTheDocument();
+  expect(getPage.mock.calls.flat()).toStrictEqual([1, 2, 1, 2, 3]);
 });
 
 it('asks again for a page that was on its way when a kit changed', async () => {
@@ -246,7 +292,7 @@ it('brings back every kit that was loaded when returning from a kit', async () =
 const MOVED_UP: Record<number, string[]> = { 1: ['Kit 2', 'Kit 3'], 2: ['Kit 4', 'Kit 5'] };
 
 it('refreshes later pages that are not on screen when the list is pulled down', async () => {
-  const queryClient = openLibrary();
+  openLibrary();
   await screen.findByRole('list', { name: 'Projects' });
   await scrollToEnd();
   await screen.findByText('Kit 4');
@@ -258,8 +304,21 @@ it('refreshes later pages that are not on screen when the list is pulled down', 
   expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2']);
 
   getPage.mockImplementation(async page => MOVED_UP[page] ?? []);
-  await act(() => queryClient.refetchQueries({ type: 'active' }, { cancelRefetch: false }));
+  await pullToRefresh();
   await scrollToEnd();
+
+  await screen.findByText('Kit 5');
+  expect(shownKits()).toStrictEqual(['Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
+});
+
+it('refreshes the whole list when it is pulled down while a later page is loading', async () => {
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  getPage.mockImplementation(() => new Promise(() => {}));
+  await scrollToEnd();
+
+  getPage.mockImplementation(async page => MOVED_UP[page] ?? []);
+  await pullToRefresh();
 
   await screen.findByText('Kit 5');
   expect(shownKits()).toStrictEqual(['Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
@@ -298,6 +357,7 @@ it('stops asking for pages when the list closes', async () => {
 
   await userEvent.click(screen.getByRole('link', { name: /Kit 4/ }));
   await screen.findByRole('button', { name: 'Back' });
+  expect(signals.at(-1)?.aborted).toBe(true);
   await act(async () => sendPage1(PAGES[1]));
 
   expect(getPage.mock.calls).toStrictEqual([[1]]);

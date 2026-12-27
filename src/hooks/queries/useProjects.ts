@@ -1,5 +1,5 @@
 import { mobile } from '@/preview/mobile';
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import {
   infiniteQueryOptions,
   useInfiniteQuery,
@@ -16,7 +16,7 @@ import { queryFreshness } from './shared/queryUtils';
 
 /** The website loads one page. The app keeps adding pages to one list. */
 function projectListOptions(userId: string, params: ProjectQueryParams) {
-  const load = (page: number) =>
+  const load = (page: number, signal?: AbortSignal) =>
     projectsService.getProjects({
       filters: { ...params.filters, userId },
       // The first page answers this for the whole list.
@@ -26,16 +26,17 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
       // The first page's total stands in for the kits that are not loaded yet.
       skipTotal: mobile && (params.allPages === true || page > 1),
       pageSize: params.pageSize,
+      signal,
       expand: { tags: false, company: false, artist: false, user: false },
     });
 
   const loadAll = async (signal: AbortSignal): Promise<ProjectQueryResult> => {
-    const first = await load(1);
+    const first = await load(1, signal);
     const items = new Map(first.projects.map(item => [item.id, item]));
     let result = first;
     for (let page = 2; page <= result.totalPages; page++) {
       signal.throwIfAborted();
-      result = await load(page);
+      result = await load(page, signal);
       for (const item of result.projects) items.set(item.id, item);
     }
     return { ...first, projects: [...items.values()], totalPages: 1, totalItems: items.size };
@@ -52,7 +53,7 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
       // Reading the signal stops the request when the list closes. A refresh left running
       // there would hide a later change, because its older reply counts as up to date.
       const { signal } = context;
-      const request = () => (params.allPages ? loadAll(signal) : load(pageParam));
+      const request = () => (params.allPages ? loadAll(signal) : load(pageParam, signal));
       const query = client.getQueryCache().find({ queryKey, exact: true });
       if (!query || query.state.data !== undefined) return request();
       // Refreshing a list that is still on its first request reuses that request, which
@@ -128,9 +129,14 @@ export function useProjects(
       const projects = new Map(
         shown.flatMap(page => page.projects).map(project => [project.id, project])
       );
+      const kits = loaded.flatMap(page => page.projects);
+      const unique = new Set(kits.map(kit => kit.id)).size;
+      const allLoaded = loaded.length >= loaded[0].totalPages;
       return {
         ...loaded[0],
         shownPages: shown.length,
+        // A kit that changes place between requests repeats one kit and hides another.
+        pagesDisagree: unique < kits.length || (allLoaded && unique !== loaded[0].totalItems),
         projects: Array.from(projects.values(), project => ({
           ...project,
           company: project.companyId ? companyNames.get(project.companyId) : undefined,
@@ -170,6 +176,18 @@ export function useProjects(
     isFetching,
     isFetchNextPageError,
   } = query;
+  const { refetch } = query;
+  const pagesDisagree = mobile && !!data?.pagesDisagree && !query.isPlaceholderData;
+  const reread = useRef<typeof params>(undefined);
+  useEffect(() => {
+    // Read the list again once. If it still disagrees, wait until it has agreed again.
+    if (!pagesDisagree) reread.current = undefined;
+    else if (!isFetching && !isFetchNextPageError && reread.current !== params) {
+      reread.current = params;
+      void refetch();
+    }
+  }, [pagesDisagree, isFetching, isFetchNextPageError, params, refetch]);
+
   const hasMore = mobile && !!data && !query.isPlaceholderData && data.shownPages < data.totalPages;
   const needsPage = hasMore && data.shownPages < pages;
   const fetchMore = needsPage && canFetchMore && !isFetching && !isFetchNextPageError;
@@ -189,7 +207,7 @@ export function useProjects(
     isLoading: query.isLoading,
     isPlaceholderData: query.isPlaceholderData,
     isSuccess: query.isSuccess || isFetchNextPageError,
-    refetch: query.refetch,
+    refetch,
     more: {
       hasMore,
       isLoading: needsPage && !isFetchNextPageError,

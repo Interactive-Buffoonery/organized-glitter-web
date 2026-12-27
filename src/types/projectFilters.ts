@@ -60,6 +60,8 @@ export interface ProjectSort {
 export interface ProjectQueryOptions {
   checkTableColumns?: boolean;
   skipTotal?: boolean;
+  /** Stops the request when the list no longer needs it */
+  signal?: AbortSignal;
   /** Filter criteria */
   filters: ProjectFilters;
   /** Sort configuration */

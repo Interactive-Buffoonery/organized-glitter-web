@@ -11,7 +11,7 @@ export function LatestPost() {
     <section ref={section} data-latest-post hidden className="relative z-10 px-4 py-6 md:py-10">
       <a
         href="/updates/"
-        className="group mx-auto grid max-w-4xl items-center gap-3 has-[img:not([hidden])]:grid-cols-[31%_1fr] sm:gap-10 sm:has-[img:not([hidden])]:grid-cols-[36%_1fr]"
+        className="group mx-auto grid max-w-4xl items-center gap-3 data-image:grid-cols-[31%_1fr] sm:gap-10 sm:data-image:grid-cols-[36%_1fr]"
       >
         <img
           hidden

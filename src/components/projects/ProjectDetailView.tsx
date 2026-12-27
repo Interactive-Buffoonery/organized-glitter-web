@@ -10,6 +10,7 @@ import { lazy, Suspense, useState, useCallback, useRef, type RefObject } from 'r
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DetailToolbar } from '@/components/ui/detail-toolbar';
 import { ProjectType, ProjectStatus, ProgressNote } from '@/types/project';
 import { ProjectCoverViewer } from '@/components/projects/ProjectCoverViewer';
 import ProjectCoverImageEditor from '@/components/projects/ProjectCoverImageEditor';
@@ -265,7 +266,7 @@ const ProjectDetailView = ({
   return (
     <div className="text-foreground">
       {/* Top bar: back link + edit + overflow */}
-      <div className="palette-sticky-row detail-toolbar bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
+      <DetailToolbar>
         <div
           className={cn(
             'mx-auto flex items-center justify-between gap-4 py-3 max-[360px]:gap-1',
@@ -322,7 +323,7 @@ const ProjectDetailView = ({
             />
           </div>
         </div>
-      </div>
+      </DetailToolbar>
 
       <div
         className={cn(

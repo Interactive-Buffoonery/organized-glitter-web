@@ -3,6 +3,7 @@ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 
 import { cn } from '@/lib/utils';
 import { buttonVariants } from './variants';
+import { useIconPadding } from './useIconPadding';
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -95,8 +96,13 @@ function AlertDialogAction({
   ref,
   ...props
 }: React.ComponentPropsWithRef<typeof AlertDialogPrimitive.Action>) {
+  const iconRef = useIconPadding(ref);
   return (
-    <AlertDialogPrimitive.Action ref={ref} className={cn(buttonVariants(), className)} {...props} />
+    <AlertDialogPrimitive.Action
+      ref={iconRef}
+      className={cn(buttonVariants(), className)}
+      {...props}
+    />
   );
 }
 AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
@@ -106,9 +112,10 @@ function AlertDialogCancel({
   ref,
   ...props
 }: React.ComponentPropsWithRef<typeof AlertDialogPrimitive.Cancel>) {
+  const iconRef = useIconPadding(ref);
   return (
     <AlertDialogPrimitive.Cancel
-      ref={ref}
+      ref={iconRef}
       className={cn(buttonVariants({ variant: 'outline' }), 'mt-2 sm:mt-0', className)}
       {...props}
     />

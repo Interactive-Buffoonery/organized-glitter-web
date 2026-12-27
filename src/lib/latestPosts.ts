@@ -69,9 +69,11 @@ export async function showLatestPost(section: HTMLElement) {
   if (post.image) {
     image.onerror = () => {
       image.hidden = true;
+      link.removeAttribute('data-image');
     };
     image.src = post.image;
     image.hidden = false;
+    link.setAttribute('data-image', '');
   }
   section.hidden = false;
 }

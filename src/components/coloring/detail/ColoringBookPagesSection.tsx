@@ -128,7 +128,6 @@ export const ColoringBookPagesSection = ({
               <ColoringBookHistory
                 bookId={book.id}
                 accountId={accountId}
-                isMystery={book.isMystery}
                 pages={pages}
                 returnTo={returnTo}
               />

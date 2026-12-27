@@ -79,7 +79,11 @@ export function useHomeActions(userId: string) {
         const result = await page.mutateAsync({
           pageId: item.id,
           expectedUpdatedAt: before.updatedAt,
-          command: { type: 'set-status', status: complete ? 'completed' : 'on_hold' },
+          command: {
+            type: 'set-status',
+            status: complete ? 'completed' : 'on_hold',
+            ...(complete && !before.completedAt && { completedAt: '' }),
+          },
         });
         return async () => {
           verify();

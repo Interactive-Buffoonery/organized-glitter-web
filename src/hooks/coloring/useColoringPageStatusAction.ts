@@ -26,7 +26,12 @@ export function useColoringPageStatusAction(
 
       const updated = await runCommand(
         page,
-        { type: 'set-status', status },
+        {
+          type: 'set-status',
+          status,
+          ...(status === 'completed' &&
+            !page.completedAt && { completedAt: '', expectedUpdatedAt: page.updatedAt }),
+        },
         { failureTitle: FAILURE_TITLE }
       );
       if (updated) {

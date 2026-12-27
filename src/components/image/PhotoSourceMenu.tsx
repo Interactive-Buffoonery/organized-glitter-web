@@ -1,4 +1,5 @@
 import { useRef, useState, type ClipboardEvent, type ReactElement, type RefObject } from 'react';
+import { isIOS } from '@/utils/ui/deviceDetection';
 import { Slot } from '@radix-ui/react-slot';
 import {
   DropdownMenu,
@@ -35,7 +36,7 @@ export function PhotoSourceMenu({
   const [reading, setReading] = useState(false);
   const pending = useRef(false);
   const desktop = window.organizedGlitter?.desktop;
-  const nativeMenu = desktop && (!multiple || window.organizedGlitter?.multiplePhotos);
+  const nativeMenu = isIOS() || (desktop && (!multiple || window.organizedGlitter?.multiplePhotos));
 
   function chooseFile() {
     const input = inputRef.current;

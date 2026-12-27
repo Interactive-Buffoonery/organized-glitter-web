@@ -44,7 +44,6 @@ it('builds the grid month list from photo entries and opens the originating page
   renderWithProviders(
     <ColoringBookHistoryEntries
       bookId="book"
-      isMystery={false}
       pages={pages}
       notes={[notes[0], notes[2]]}
       returnTo="/dashboard?craft=coloring"
@@ -71,7 +70,6 @@ it('includes unrevealed progress text and photos from book history', async () =>
   renderWithProviders(
     <ColoringBookHistoryEntries
       bookId="book"
-      isMystery
       pages={pages}
       notes={notes}
       returnTo="/dashboard?craft=coloring"

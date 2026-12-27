@@ -184,22 +184,16 @@ export const refreshColoringBookTags = (
   queryClient: QueryClient,
   bookId: string,
   tags: Tag[],
-  shownTags: Tag[]
+  startRevision: number | undefined
 ): Promise<void> => {
-  // The refresh can fail, and another save may have cached newer tags since this one
-  // started. Apply only this change, as the save itself does.
+  // The refresh can fail, so show the saved tags now. A book cached since the save began
+  // may be the server's newest copy, so changing its tags could undo another device's.
   runPostWriteEffect(logger, 'Coloring book cache write failed after tag sync', () => {
     const queryKey = queryKeys.coloring.books.detail(bookId);
     void queryClient.cancelQueries({ queryKey, exact: true });
-    queryClient.setQueryData<ColoringBookDTO>(queryKey, book => {
-      if (!book) return book;
-      const next = new Set(tags.map(tag => tag.id));
-      const shown = new Set(shownTags.map(tag => tag.id));
-      const kept = (book.tags ?? []).filter(tag => next.has(tag.id) || !shown.has(tag.id));
-      const keptIds = new Set(kept.map(tag => tag.id));
-      const added = tags.filter(tag => !shown.has(tag.id) && !keptIds.has(tag.id));
-      return { ...book, tags: [...kept, ...added] };
-    });
+    queryClient.setQueryData<ColoringBookDTO>(queryKey, book =>
+      book && book.revision === startRevision ? { ...book, tags } : book
+    );
   });
   return settleInvalidations(
     queryClient,

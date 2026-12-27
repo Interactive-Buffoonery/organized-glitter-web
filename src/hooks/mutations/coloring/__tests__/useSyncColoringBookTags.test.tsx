@@ -97,15 +97,15 @@ describe('useSyncColoringBookTags', () => {
     await waitFor(() => expect(result.current.isPending).toBe(false));
   });
 
-  it('keeps newer tags cached by another save while the tag change is pending', async () => {
+  it('leaves a newer cached book alone when the tag change finishes', async () => {
     const client = makeClient();
     const detailKey = queryKeys.coloring.books.detail('book-1');
     const animals = { ...tag, id: 'tag-2', name: 'Animals', slug: 'animals' };
     const flowers = { ...tag, id: 'tag-3', name: 'Flowers', slug: 'flowers' };
-    client.setQueryData(detailKey, { id: 'book-1', tags: [tag] });
+    client.setQueryData(detailKey, { id: 'book-1', revision: 5, tags: [tag] });
     syncBookTagsMock.mockImplementation(async () => {
-      // A note saved meanwhile returns the tags another device changed.
-      client.setQueryData(detailKey, { id: 'book-1', tags: [animals, flowers] });
+      // Another device removed Flowers again, then a note saved here cached that book.
+      client.setQueryData(detailKey, { id: 'book-1', revision: 8, tags: [animals] });
       return { status: 'success', data: undefined, error: null };
     });
     const { result } = renderHook(() => useSyncColoringBookTags(), {
@@ -120,6 +120,10 @@ describe('useSyncColoringBookTags', () => {
       });
     });
 
-    expect(client.getQueryData(detailKey)).toEqual({ id: 'book-1', tags: [animals, flowers] });
+    expect(client.getQueryData(detailKey)).toEqual({
+      id: 'book-1',
+      revision: 8,
+      tags: [animals],
+    });
   });
 });

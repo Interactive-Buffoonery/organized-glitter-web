@@ -76,13 +76,13 @@ describe('ConfirmPasswordReset page', () => {
 
     renderWithProviders(<ConfirmPasswordReset />);
 
-    fireEvent.change(screen.getByLabelText('New Password'), {
+    fireEvent.change(screen.getByLabelText('New password'), {
       target: { value: 'ValidPass123' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm New Password'), {
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
       target: { value: 'ValidPass123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset password' }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
@@ -90,7 +90,7 @@ describe('ConfirmPasswordReset page', () => {
       );
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Request New Reset Link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Request new reset link' }));
     expect(navigateMock).toHaveBeenCalledWith('/forgot-password');
   });
 

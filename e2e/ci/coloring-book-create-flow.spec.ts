@@ -343,7 +343,7 @@ test.describe('coloring book UI creation', () => {
         await changer.click();
         await menu.getByRole('button', { name: 'On hold', exact: true }).click();
         const confirmation = page.getByRole('alertdialog', { name: 'Change from Completed?' });
-        await expect(confirmation.getByRole('button', { name: 'Keep Completed' })).toBeFocused();
+        await expect(confirmation.getByRole('button', { name: 'Keep completed' })).toBeFocused();
         return confirmation;
       };
       const cancelConfirmation = await changeFromCompleted();

@@ -58,9 +58,7 @@ test.describe('mobile WebKit critical interactions', () => {
 
     await page.goto('/overview');
     await expectTouchTarget(page.getByRole('button', { name: /^Sort activity by/ }));
-    await page
-      .getByRole('link', { name: /Local Garden Coloring Book\s*Page 1 · Coloring/ })
-      .click();
+    await page.getByRole('link', { name: /Local Garden Coloring Book\s*Page 1, Coloring/ }).click();
     await page.getByRole('link', { name: 'Track the colors used for this page' }).click();
     await expectTouchTarget(page.getByRole('link', { name: 'Page 1', exact: true }));
     await expectTouchTarget(page.getByRole('tab', { name: 'Color strip', exact: true }));

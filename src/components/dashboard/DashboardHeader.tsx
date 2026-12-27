@@ -120,7 +120,7 @@ const DashboardHeader = ({
             <Button asChild variant="default" size="sm" className="pointer-coarse:min-h-11">
               <Link to="/projects/new">
                 <PlusCircle className="mr-2 size-4" />
-                Add New Project
+                Add new project
               </Link>
             </Button>
           )}

@@ -21,8 +21,8 @@ describe('AuthForm validation with React Hook Form', () => {
     await user.type(screen.getByLabelText('Email'), 'new-user@example.com');
     await user.type(screen.getByLabelText('Username'), 'new_user-1');
     await user.type(screen.getByLabelText('Password', { exact: true }), 'example-password');
-    await user.type(screen.getByLabelText('Confirm Password'), 'example-password');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.type(screen.getByLabelText('Confirm password'), 'example-password');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit).toHaveBeenCalledWith({
       email: 'new-user@example.com',
@@ -37,8 +37,8 @@ describe('AuthForm validation with React Hook Form', () => {
     await user.type(screen.getByLabelText('Email'), 'new-user@example.com');
     await user.type(screen.getByLabelText('Username'), 'new_user');
     await user.type(screen.getByLabelText('Password', { exact: true }), 'abcdefg');
-    await user.type(screen.getByLabelText('Confirm Password'), 'abcdefg');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.type(screen.getByLabelText('Confirm password'), 'abcdefg');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByText('Password must be at least 8 characters')).toBeVisible();
     expect(onSubmit).not.toHaveBeenCalled();
 
@@ -46,11 +46,11 @@ describe('AuthForm validation with React Hook Form', () => {
       initialSelectionStart: 7,
       initialSelectionEnd: 7,
     });
-    await user.type(screen.getByLabelText('Confirm Password'), 'h', {
+    await user.type(screen.getByLabelText('Confirm password'), 'h', {
       initialSelectionStart: 7,
       initialSelectionEnd: 7,
     });
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   });
 
@@ -59,8 +59,8 @@ describe('AuthForm validation with React Hook Form', () => {
     await user.type(screen.getByLabelText('Email'), 'invalid');
     await user.type(screen.getByLabelText('Username'), 'bad name');
     await user.type(screen.getByLabelText('Password', { exact: true }), 'example-password');
-    await user.type(screen.getByLabelText('Confirm Password'), 'different-password');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.type(screen.getByLabelText('Confirm password'), 'different-password');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByText('Valid email is required')).toBeVisible();
     expect(
       screen.getByText('Username can only contain letters, numbers, hyphens, and underscores')
@@ -73,9 +73,9 @@ describe('AuthForm validation with React Hook Form', () => {
     await user.type(screen.getByLabelText('Email'), 'corrected@example.com');
     await user.clear(screen.getByLabelText('Username'));
     await user.type(screen.getByLabelText('Username'), 'corrected_user');
-    await user.clear(screen.getByLabelText('Confirm Password'));
-    await user.type(screen.getByLabelText('Confirm Password'), 'example-password');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.clear(screen.getByLabelText('Confirm password'));
+    await user.type(screen.getByLabelText('Confirm password'), 'example-password');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit).toHaveBeenCalledWith({
       email: 'corrected@example.com',
@@ -90,7 +90,7 @@ describe('AuthForm validation with React Hook Form', () => {
     const { user, onSubmit } = setup('login');
     await user.type(screen.getByLabelText('Email'), 'invalid');
     await user.type(screen.getByLabelText('Password', { exact: true }), 'short');
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Valid email is required')).toBeVisible();
     expect(screen.getByText('Password must be at least 6 characters')).toBeVisible();
     expect(onSubmit).not.toHaveBeenCalled();

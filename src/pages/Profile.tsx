@@ -131,7 +131,6 @@ const Profile = () => {
         notify({
           kind: 'success',
           title: 'Avatar updated',
-          description: 'Your avatar has been updated successfully!',
         });
       } else if (config.type === 'initials') {
         // Use the useAvatar hook for initials handling
@@ -139,8 +138,7 @@ const Profile = () => {
 
         notify({
           kind: 'success',
-          title: 'Avatar reverted',
-          description: 'Avatar reverted to initials successfully!',
+          title: 'Avatar changed to your initials',
         });
       }
     } catch (error) {

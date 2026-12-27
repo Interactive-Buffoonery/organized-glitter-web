@@ -88,7 +88,7 @@ shell scripts now live in `<head>` ahead of the module entry, a post HTML
 transform keeps that order after Vite injects bundles, and `loading.js` hides
 the splash immediately if `#root` is already `data-app-ready` when it boots.
 Without that catch-up, Try again after the 30s failsafe can reload into a
-spinning splash that never yields Sign In.
+spinning splash that never yields Sign in.
 
 Pages live under [`src/pages/`](../../src/pages/). Feature-specific UI is grouped under [`src/components/`](../../src/components/) (dashboard, projects, coloring, randomizer, layout, `ui/` for shadcn-style primitives).
 
@@ -98,7 +98,7 @@ shows recovery UI even if splash already dismissed. `ProtectedLazyRoute` wraps
 innermost-first: ProtectedRoute, then Suspense, then RouteErrorBoundary.
 ProtectedRoute stays inside Suspense so a hung chunk cannot mark ready. The
 error boundary stays outside Suspense so a rejected lazy chunk reaches the
-chunk-load UI and marks the app ready (so Try Again is not covered by
+chunk-load UI and marks the app ready (so Try again is not covered by
 `#app-error`). This still covers a resource that failed before its listener
 was installed. Mounting React does not start a separate success timer.
 Elapsed time is never treated as successful startup. Optional scripts and

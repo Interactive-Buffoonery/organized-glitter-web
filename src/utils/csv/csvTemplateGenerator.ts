@@ -38,7 +38,7 @@ const sampleRow1 = [
   '2023-01-20',
   '2023-02-01',
   '',
-  'Beautiful kit with vibrant colors.',
+  'Bought at a craft fair.',
   'fantasy; nature',
 ];
 const sampleRow2 = [

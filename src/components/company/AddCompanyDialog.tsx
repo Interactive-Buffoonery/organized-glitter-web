@@ -151,7 +151,7 @@ const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
 
         <form onSubmit={handleAddCompany}>
           <div className="space-y-4 py-4">
-            <FormField id="company-name" label="Company Name" required={true}>
+            <FormField id="company-name" label="Company name" required={true}>
               <Input
                 id="company-name"
                 placeholder="Enter company name"

@@ -96,9 +96,7 @@ function FieldRow({
     <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
-            {label}
-          </p>
+          <p className="text-muted-foreground text-xs font-semibold">{label}</p>
           {badge}
         </div>
         <p

@@ -16,5 +16,5 @@ export function summarizeColoringBookDetails(items: DetailFieldItem[]) {
       }
     })
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }

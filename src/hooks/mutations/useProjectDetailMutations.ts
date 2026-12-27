@@ -126,7 +126,6 @@ export const useUpdateProjectNotesSectionMutation = () =>
     optimisticPatch: ({ notes }) => ({ generalNotes: notes }),
     successNotify: {
       title: 'Project notes updated',
-      description: 'Project notes updated successfully',
     },
   });
 
@@ -182,7 +181,6 @@ export const useAddProgressNoteMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note added',
-        description: 'Progress note added successfully',
       });
     },
     onError: error => {
@@ -214,7 +212,6 @@ export const useUpdateProgressNoteMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note updated',
-        description: 'Progress note updated successfully',
       });
     },
     onError: error => {
@@ -255,7 +252,6 @@ export const useDeleteProgressNoteMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note deleted',
-        description: 'Progress note deleted successfully',
       });
 
       logger.info('Progress note deleted successfully');
@@ -283,7 +279,6 @@ export const useDeleteProgressNoteImageMutation = () => {
       notify({
         kind: 'success',
         title: 'Progress note image removed',
-        description: 'Progress note image removed successfully',
       });
     },
     onError: error => {

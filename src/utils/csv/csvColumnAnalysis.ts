@@ -265,7 +265,7 @@ export function generateColumnValidationMessage(analysis: ColumnAnalysisResult):
     duplicateMappings.length === 0
   ) {
     return {
-      message: `All expected columns found and mapped successfully. Ready to import ${summary.mappedColumns} columns.`,
+      message: `All expected columns found. Ready to import ${summary.mappedColumns} columns.`,
       severity: 'success',
       canProceed: true,
     };

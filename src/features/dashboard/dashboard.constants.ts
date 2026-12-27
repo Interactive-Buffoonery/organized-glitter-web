@@ -22,12 +22,12 @@ export const normalizeProjectSearchTerm = (value: string): string => {
 };
 
 export const SORT_FIELD_TO_FRIENDLY_NAME: Partial<Record<DashboardValidSortField, string>> = {
-  date_purchased: 'Purchase Date',
-  date_finished: 'Finished Date',
-  date_started: 'Start Date',
-  date_received: 'Received Date',
-  last_updated: 'Last Updated',
-  kit_name: 'Kit Name',
+  date_purchased: 'Purchase date',
+  date_finished: 'Finished date',
+  date_started: 'Start date',
+  date_received: 'Received date',
+  last_updated: 'Last updated',
+  kit_name: 'Kit name',
   company: 'Company',
   artist: 'Artist',
   status: 'Status',

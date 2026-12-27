@@ -42,7 +42,7 @@ export const ProjectSpecsSection = ({
           value={formData.kitCategory || 'full'}
           onValueChange={value => onFieldChange('kitCategory', value)}
           options={[
-            { value: 'full', label: 'Full Sized' },
+            { value: 'full', label: 'Full sized' },
             { value: 'mini', label: 'Mini' },
           ]}
           disabled={isSubmitting}

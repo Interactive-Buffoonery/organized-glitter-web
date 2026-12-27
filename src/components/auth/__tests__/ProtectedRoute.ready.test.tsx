@@ -58,7 +58,7 @@ describe('ProtectedRoute mount readiness', () => {
       expect(screen.getByRole('banner')).toHaveTextContent('Organized Glitter');
       expect(screen.getByRole('link', { name: 'Organized Glitter home' })).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'Get Started' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Get started' })).not.toBeInTheDocument();
       expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
       expect(screen.getByText('Organized Glitter')).toHaveClass('inline');
       // jsdom resolves the variable to 0px without the app stylesheet.

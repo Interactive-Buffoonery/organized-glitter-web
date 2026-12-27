@@ -118,7 +118,7 @@ const Register = () => {
 
       notify({
         kind: 'info',
-        title: 'Verification Email Sent!',
+        title: 'Verification email sent',
         description:
           'Your account has been created. Please check your email to verify your account before logging in.',
         durationMs: 10000, // Keep message longer
@@ -170,7 +170,7 @@ const Register = () => {
 
       notify({
         kind: 'info',
-        title: 'Registration successful!',
+        title: 'Account created',
         description: 'Welcome to Organized Glitter!',
       });
 

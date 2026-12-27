@@ -45,7 +45,7 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/overview(?:\?|$)/);
 
     const addTag = async (name: string, craft?: string) => {

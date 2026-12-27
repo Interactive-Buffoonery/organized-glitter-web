@@ -74,8 +74,9 @@ export function IncompatibleImageDialog({
           <div className="bg-muted rounded-md p-3">
             <p className="font-mono text-xs break-all">{details.fileName}</p>
             <p className="text-muted-foreground mt-1 text-xs">
-              Detected type: {details.fileType || 'unknown'} · {formatBytes(details.fileSize)}
+              Detected type: {details.fileType || 'unknown'}
             </p>
+            <p className="text-muted-foreground text-xs">Size: {formatBytes(details.fileSize)}</p>
           </div>
           <p className="text-muted-foreground">
             Accepted formats: {acceptedList}. Try exporting or re-saving the image in one of these

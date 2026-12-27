@@ -60,7 +60,7 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
   statsInvalidation?: 'diamond' | 'overview';
 
   /** Toast on success. Default: silent (mutations are silent unless they aren't). */
-  successNotify?: { title: string; description: string };
+  successNotify?: { title: string };
 }
 
 export type ProjectFieldUpdateConfig<TInput extends { projectId: string }> =

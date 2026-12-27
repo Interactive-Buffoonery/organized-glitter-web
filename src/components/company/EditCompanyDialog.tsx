@@ -112,7 +112,7 @@ const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDi
         }}
       >
         <DialogHeader>
-          <DialogTitle>Edit Company</DialogTitle>
+          <DialogTitle>Edit company</DialogTitle>
           <DialogDescription>
             Update the name and website URL of this diamond painting company.
           </DialogDescription>
@@ -120,7 +120,7 @@ const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDi
 
         <form onSubmit={handleUpdateCompany}>
           <div className="space-y-4 py-4">
-            <FormField id="edit-company-name" label="Company Name" required={true}>
+            <FormField id="edit-company-name" label="Company name" required={true}>
               <Input
                 id="edit-company-name"
                 placeholder="Enter company name"
@@ -145,7 +145,7 @@ const EditCompanyDialog = ({ company, onClose, onCloseAutoFocus }: EditCompanyDi
           <DialogFooter>
             <Button type="submit" variant="glass" disabled={isUpdatePending}>
               {isUpdatePending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Update Company
+              Update company
             </Button>
           </DialogFooter>
         </form>

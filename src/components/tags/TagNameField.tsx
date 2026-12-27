@@ -24,7 +24,7 @@ export function TagNameField({
     [describedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
   return (
-    <FormField id={id} label="Tag Name" required>
+    <FormField id={id} label="Tag name" required>
       <div className="relative">
         <Input
           {...props}

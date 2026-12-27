@@ -17,7 +17,7 @@ export function CraftingStreakPreference() {
           <span id="crafting-streak-label" className="text-sm font-medium">
             Crafting streak
           </span>
-          <span className="border-primary/40 text-primary rounded-sm border px-1.5 py-px font-mono text-[10px] leading-4 font-semibold tracking-wider uppercase">
+          <span className="border-primary/40 text-primary rounded-sm border px-1.5 py-px font-mono text-[10px] leading-4 font-semibold">
             Beta
           </span>
         </div>

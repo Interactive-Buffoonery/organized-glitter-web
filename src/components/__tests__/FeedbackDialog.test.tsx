@@ -38,7 +38,7 @@ describe('FeedbackDialog', () => {
 
     const message = 'Please keep this feedback draft available.';
     await user.type(screen.getByLabelText('Message'), message);
-    await user.click(screen.getByRole('button', { name: 'Submit Feedback' }));
+    await user.click(screen.getByRole('button', { name: 'Submit feedback' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "We couldn't send your feedback here. If your email app opened, send the prepared message from there. If it didn't open, email us directly at contact@example.test."
@@ -62,7 +62,7 @@ describe('FeedbackDialog', () => {
 
     render(<FeedbackDialog isOpen onOpenChange={vi.fn()} />);
     await user.type(screen.getByLabelText('Message'), 'A useful feedback message');
-    const form = screen.getByRole('button', { name: 'Submit Feedback' }).closest('form');
+    const form = screen.getByRole('button', { name: 'Submit feedback' }).closest('form');
     expect(form).not.toBeNull();
 
     act(() => {
@@ -102,7 +102,7 @@ describe('FeedbackDialog', () => {
     fireEvent.change(screen.getByLabelText('Message'), {
       target: { value: 'Message from the old session' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit feedback' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open feedback' }));
     fireEvent.change(screen.getByLabelText('Message'), {
@@ -136,14 +136,14 @@ describe('FeedbackDialog', () => {
       target: { value: 'Feedback from the original session' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit feedback' }));
 
     await waitFor(() => expect(sendFeedbackEmailMock).toHaveBeenCalledOnce());
     expect(screen.getByLabelText('Message')).toHaveValue('Feedback from the original session');
     expect(screen.queryByText('Thank you for your message!')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Submit Feedback' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Submit feedback' })).toBeEnabled()
     );
     expect(onOpenChange).not.toHaveBeenCalled();
   });

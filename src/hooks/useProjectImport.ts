@@ -174,7 +174,7 @@ export const useProjectImport = () => {
         });
         notify({
           kind: 'error',
-          title: 'CSV Validation Failed',
+          title: 'CSV validation failed',
           description: validationMessage.message,
         });
         setLoading(false);
@@ -185,13 +185,13 @@ export const useProjectImport = () => {
       if (validationMessage.severity === 'warning') {
         notify({
           kind: 'info',
-          title: 'Column Mapping Notice',
+          title: 'Column mapping notice',
           description: validationMessage.message,
         });
       } else if (validationMessage.severity === 'success') {
         notify({
           kind: 'info',
-          title: 'Column Analysis Complete',
+          title: 'Column analysis complete',
           description: validationMessage.message,
         });
       }
@@ -512,7 +512,7 @@ export const useProjectImport = () => {
       let successMessage =
         projectsToImport.length === 0
           ? skippedMessage
-          : `Successfully imported ${successCount} out of ${projectsToImport.length} projects. View them in your library.`;
+          : `Imported ${successCount} of ${projectsToImport.length} projects. View them in your library.`;
       if (skipped > 0 && projectsToImport.length > 0) {
         successMessage += ` ${skippedMessage}`;
       }
@@ -525,7 +525,7 @@ export const useProjectImport = () => {
       // Add column mapping summary to success message
       const mappedColumns = importStats.columnAnalysis?.detectedColumns.length || 0;
       if (mappedColumns > 0 && projectsToImport.length > 0) {
-        successMessage += ` Mapped ${mappedColumns} CSV columns successfully.`;
+        successMessage += ` Mapped ${mappedColumns} CSV columns.`;
       }
 
       captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {

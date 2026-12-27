@@ -43,11 +43,11 @@ export const PROJECT_STATUS_DOT: Record<ProjectStatus, string> = {
 
 export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   wishlist: 'Wishlist',
-  purchased: 'Purchased - Not Received',
-  stash: 'In Stash',
-  kitted: 'Kitted Up, Not Started',
-  progress: 'In Progress',
-  onhold: 'On Hold',
+  purchased: 'Purchased, not received',
+  stash: 'In stash',
+  kitted: 'Kitted up, not started',
+  progress: 'In progress',
+  onhold: 'On hold',
   completed: 'Completed',
   archived: 'Archived',
   destashed: 'Destashed',

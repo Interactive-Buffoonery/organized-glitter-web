@@ -205,7 +205,7 @@ const LinksPage: React.FC = () => {
               aria-labelledby="things-talked-about-heading"
             >
               <h2 id="things-talked-about-heading" className={sectionHeadingClasses}>
-                Things I've Talked About
+                Things I've talked about
               </h2>
               {thingsIveTalkedAbout.map(item => (
                 <a
@@ -245,7 +245,7 @@ const LinksPage: React.FC = () => {
               aria-labelledby="affiliate-links-heading"
             >
               <h2 id="affiliate-links-heading" className={sectionHeadingClasses}>
-                Affiliate Links
+                Affiliate links
               </h2>
               {affiliateLinks.map(link => (
                 <a

@@ -210,11 +210,11 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tag Name</TableHead>
+              <TableHead>Tag name</TableHead>
               <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
               <TableHead className="hidden sm:table-cell">Color</TableHead>
               <TableHead className="hidden sm:table-cell">Usage</TableHead>
-              <TableHead className="hidden sm:table-cell">Created Date</TableHead>
+              <TableHead className="hidden sm:table-cell">Created date</TableHead>
               <TableHead className="w-16 sm:w-24">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -256,11 +256,11 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Tag Name</TableHead>
+            <TableHead>Tag name</TableHead>
             <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
             <TableHead className="hidden sm:table-cell">Color</TableHead>
             <TableHead className="hidden sm:table-cell">Usage</TableHead>
-            <TableHead className="hidden sm:table-cell">Created Date</TableHead>
+            <TableHead className="hidden sm:table-cell">Created date</TableHead>
             <TableHead className="w-16 sm:w-24">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -316,7 +316,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                   </div>
                   <div className="text-muted-foreground mt-1 space-y-1 text-sm font-normal sm:hidden">
                     <div>
-                      {vocabularyLabel} · <span className="font-mono">{color}</span>
+                      {vocabularyLabel}, <span className="font-mono">{color}</span>
                     </div>
                     <div>{usage}</div>
                     <div>Created {created}</div>

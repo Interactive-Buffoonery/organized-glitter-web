@@ -323,7 +323,7 @@ describe('ProjectFormSections project image cropping', () => {
       );
     const pickOnHold = async (user: ReturnType<typeof userEvent.setup>) => {
       await user.click(screen.getByRole('combobox', { name: 'Status' }));
-      await user.click(screen.getByRole('option', { name: 'On Hold' }));
+      await user.click(screen.getByRole('option', { name: 'On hold' }));
     };
 
     it('asks first, and changes nothing when kept', async () => {
@@ -331,7 +331,7 @@ describe('ProjectFormSections project image cropping', () => {
       renderSavedCompleted('2026-09-20');
       await pickOnHold(user);
       expect(await screen.findByRole('alertdialog')).toHaveTextContent('still counts as finished');
-      await user.click(screen.getByRole('button', { name: 'Keep Completed' }));
+      await user.click(screen.getByRole('button', { name: 'Keep completed' }));
       expect(onChangeMock).not.toHaveBeenCalled();
     });
 

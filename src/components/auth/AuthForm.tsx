@@ -165,7 +165,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
             name="confirmPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-foreground/90 font-medium">Confirm Password</FormLabel>
+                <FormLabel className="text-foreground/90 font-medium">Confirm password</FormLabel>
                 <FormControl>
                   <Input
                     type="password"
@@ -245,7 +245,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
 
         {mobile && type === 'register' && (
           <p className="text-sm">
-            Use at least 8 characters for your password. Usernames can contain 3–20 letters,
+            Use at least 8 characters for your password. Usernames can contain 3 to 20 letters,
             numbers, hyphens, or underscores.
           </p>
         )}
@@ -264,12 +264,12 @@ const AuthForm: React.FC<AuthFormProps> = ({
             mobile ? (
               'Sign in'
             ) : (
-              'Sign In'
+              'Sign in'
             )
           ) : mobile ? (
             'Create account'
           ) : (
-            'Create Account'
+            'Create account'
           )}
         </Button>
 

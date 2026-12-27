@@ -113,8 +113,8 @@ export const getDashboardFilterSummary = (filters: FilterState) => {
 
     return {
       count,
-      activeText: `${tagText} • ${filterText}`,
-      triggerLabel: `Open filters. ${tagText} • ${filterText}`,
+      activeText: `${tagText}, ${filterText}`,
+      triggerLabel: `Open filters. ${tagText}, ${filterText}`,
     };
   }
 

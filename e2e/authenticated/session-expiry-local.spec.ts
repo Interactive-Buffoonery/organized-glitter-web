@@ -17,7 +17,7 @@ const signInAgain = async (page: Page) => {
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Email').fill(process.env.E2E_TEST_EMAIL!);
   await page.getByLabel('Password').fill(process.env.E2E_TEST_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 };
 
 const keepCurrentSessionDraft = async (page: Page) => {

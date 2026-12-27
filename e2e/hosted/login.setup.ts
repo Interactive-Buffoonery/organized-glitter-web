@@ -12,7 +12,7 @@ test('sign in through the real form', async ({ page }) => {
   await visit('/login', page.getByLabel('Email'));
   await page.getByLabel('Email').fill(process.env.E2E_TEST_EMAIL!);
   await page.getByLabel('Password').fill(process.env.E2E_TEST_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
   await expect(page).toHaveURL(/\/overview(?:\?|$)/, { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible();

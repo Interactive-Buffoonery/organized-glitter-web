@@ -40,7 +40,7 @@ type RequestTarget =
 const THANKS = "Thanks for the photo. We'll email you when it's added.";
 const SORT_FAILED = 'Couldn’t save the updated order. Please try again.';
 const SORT_OFFLINE = 'Sorting colors needs a connection. Reconnect and try again.';
-const SORT_LOAD_FAILED = 'Couldn’t open Sort Color Order. Please try again.';
+const SORT_LOAD_FAILED = 'Couldn’t open Sort color order. Please try again.';
 
 // dnd-kit stays off the coloring page's first load; the panel loads when Sort is first used.
 const ColorKeySortPanel = lazy(() =>

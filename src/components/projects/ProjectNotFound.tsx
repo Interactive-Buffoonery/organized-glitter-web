@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 const ProjectNotFound = () => {
   return (
     <div className="container mx-auto px-4 py-8 text-center">
-      <h1 className="mb-4 text-2xl font-semibold">Project Not Found</h1>
+      <h1 className="mb-4 text-2xl font-semibold">Project not found</h1>
       <p className="text-muted-foreground mb-6">
         The project you're looking for doesn't exist or has been removed.
       </p>

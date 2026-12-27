@@ -141,7 +141,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
         <div className="container mx-auto px-4 py-8">
           <div className="mx-auto max-w-2xl text-center">
             <h1 ref={this.headingRef} tabIndex={-1} className="mb-4 text-2xl font-semibold">
-              {isChunkError ? 'Loading Error' : 'Something went wrong'}
+              {isChunkError ? 'Loading error' : 'Something went wrong'}
             </h1>
 
             <div className="bg-muted mb-6 rounded-lg p-4">
@@ -154,7 +154,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
               {import.meta.env.DEV && this.state.error && (
                 <details className="mt-4 text-left">
                   <summary className="cursor-pointer text-sm font-medium">
-                    Error Details (Dev Mode)
+                    Error details (dev mode)
                   </summary>
                   <pre className="bg-background mt-2 overflow-auto rounded p-2 text-xs">
                     {this.state.error.message}
@@ -167,18 +167,18 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
             <div className="gap-x-4">
               {canRetry && (
                 <Button type="button" onClick={this.handleRetry} variant="glass">
-                  Try Again{' '}
+                  Try again{' '}
                   {this.state.retryCount > 0 &&
                     `(${this.maxRetries - this.state.retryCount} attempts left)`}
                 </Button>
               )}
 
               <Button type="button" onClick={this.handleReload} variant="outline">
-                Reload Page
+                Reload page
               </Button>
 
               <Button type="button" onClick={() => window.history.back()} variant="ghost">
-                Go Back
+                Go back
               </Button>
             </div>
 

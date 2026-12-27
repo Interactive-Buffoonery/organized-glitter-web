@@ -27,7 +27,6 @@ function ordinal(day: number): string {
 const PATTERN_FORMATTERS: Record<string, (date: Date) => string> = {
   'yyyy-MM-dd': date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
   'yyyy-MM': date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}`,
-  'M/d/yyyy': date => `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`,
   'MMM yyyy': date => `${monthShort.format(date)} ${date.getFullYear()}`,
   'MMMM yyyy': date => `${monthLong.format(date)} ${date.getFullYear()}`,
   'MMM d, yyyy': date => `${monthShort.format(date)} ${date.getDate()}, ${date.getFullYear()}`,
@@ -219,7 +218,7 @@ export function parseDateOnlyAsLocalDate(value: string): Date | null {
 
 export function formatDateOnlyForDisplay(
   value: string | null | undefined,
-  formatString: string = 'M/d/yyyy'
+  formatString: string = 'MMM d, yyyy'
 ): string {
   if (!value) return '';
 

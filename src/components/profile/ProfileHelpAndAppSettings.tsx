@@ -72,7 +72,7 @@ export function ProfileHelpAndAppSettings({
               <div>
                 <h3 className="flex items-center gap-2 font-medium">
                   <Download className="text-primary size-4" aria-hidden />
-                  Install Web App
+                  Install web app
                 </h3>
                 <p className="text-muted-foreground text-sm">
                   Add Organized Glitter to your home screen or app launcher.
@@ -84,7 +84,7 @@ export function ProfileHelpAndAppSettings({
                 onClick={handleInstallClick}
                 className="sm:shrink-0"
               >
-                Install Web App
+                Install web app
               </Button>
             </div>
           )}

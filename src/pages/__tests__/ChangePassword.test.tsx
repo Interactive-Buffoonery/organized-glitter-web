@@ -95,16 +95,16 @@ describe('ChangePassword page', () => {
     const setTimeoutSpy = vi.spyOn(window, 'setTimeout').mockReturnValue(789 as never);
     const { unmount } = renderWithProviders(<ChangePassword />);
 
-    fireEvent.change(screen.getByLabelText('Current Password'), {
+    fireEvent.change(screen.getByLabelText('Current password'), {
       target: { value: 'CurrentPass123' },
     });
-    fireEvent.change(screen.getByLabelText('New Password'), {
+    fireEvent.change(screen.getByLabelText('New password'), {
       target: { value: 'ValidPass123' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm New Password'), {
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
       target: { value: 'ValidPass123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Change Password' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
 
     await act(async () => {
       await Promise.resolve();
@@ -130,16 +130,16 @@ describe('ChangePassword page', () => {
     });
     renderWithProviders(<ChangePassword />);
 
-    fireEvent.change(screen.getByLabelText('Current Password'), {
+    fireEvent.change(screen.getByLabelText('Current password'), {
       target: { value: 'CurrentPass123' },
     });
-    fireEvent.change(screen.getByLabelText('New Password'), {
+    fireEvent.change(screen.getByLabelText('New password'), {
       target: { value: 'ValidPass123' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm New Password'), {
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
       target: { value: 'ValidPass123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Change Password' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveAttribute('data-reason', 'session_required');

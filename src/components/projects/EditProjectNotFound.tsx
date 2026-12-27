@@ -10,7 +10,7 @@ export const EditProjectNotFound: FC = () => {
     <MainLayout>
       <div className="container mx-auto px-4 py-6">
         <div className="text-center">
-          <h1 className="mb-4 text-2xl font-semibold">Project Not Found</h1>
+          <h1 className="mb-4 text-2xl font-semibold">Project not found</h1>
           <p className="mb-4">
             The project you're looking for doesn't exist or you don't have permission to edit it.
           </p>

@@ -4,12 +4,6 @@ import type { ProjectType } from '@/types/project';
 import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  month: 'numeric',
-  day: 'numeric',
-  year: 'numeric',
-});
-
-const shortMonthFormatter = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
@@ -25,23 +19,17 @@ export interface LifecycleDate {
 
 type LifecycleCandidate = { label: string; date?: string };
 
-const firstAvailable = (
-  candidates: LifecycleCandidate[],
-  month: 'numeric' | 'short'
-): LifecycleDate | null => {
+const firstAvailable = (candidates: LifecycleCandidate[]): LifecycleDate | null => {
   for (const candidate of candidates) {
     if (!candidate.date) continue;
-    const formattedDateOnly = formatDateOnlyForDisplay(
-      candidate.date,
-      month === 'short' ? 'MMM d, yyyy' : undefined
-    );
+    const formattedDateOnly = formatDateOnlyForDisplay(candidate.date);
     if (formattedDateOnly) return { label: candidate.label, value: formattedDateOnly };
 
     const parsed = new Date(candidate.date);
     if (Number.isNaN(parsed.getTime())) continue;
     return {
       label: candidate.label,
-      value: (month === 'short' ? shortMonthFormatter : dateFormatter).format(parsed),
+      value: dateFormatter.format(parsed),
     };
   }
   return null;
@@ -49,14 +37,13 @@ const firstAvailable = (
 
 export const getLifecycleDate = (
   project: ProjectType,
-  sortField?: DashboardValidSortField,
-  month: 'numeric' | 'short' = 'numeric'
+  sortField?: DashboardValidSortField
 ): LifecycleDate | null => {
   const added: LifecycleCandidate = { label: 'Added', date: project.createdAt };
   const purchased: LifecycleCandidate = { label: 'Purchased', date: project.datePurchased };
 
   if (sortField === 'date_purchased') {
-    const purchasedDate = firstAvailable([purchased], month);
+    const purchasedDate = firstAvailable([purchased]);
     if (purchasedDate) return purchasedDate;
   }
 
@@ -66,23 +53,23 @@ export const getLifecycleDate = (
 
   switch (project.status) {
     case 'wishlist':
-      return firstAvailable([added], month);
+      return firstAvailable([added]);
     case 'purchased':
-      return firstAvailable([purchased, added], month);
+      return firstAvailable([purchased, added]);
     case 'stash':
     case 'kitted':
-      return firstAvailable([received, purchased, added], month);
+      return firstAvailable([received, purchased, added]);
     case 'progress':
     case 'onhold':
-      return firstAvailable([started, received, purchased, added], month);
+      return firstAvailable([started, received, purchased, added]);
     case 'completed':
-      return firstAvailable([finished, started, received, purchased, added], month);
+      return firstAvailable([finished, started, received, purchased, added]);
     case 'destashed':
-      return firstAvailable([purchased, added], month);
+      return firstAvailable([purchased, added]);
     case 'archived':
-      return firstAvailable([finished, started, received, purchased, added], month);
+      return firstAvailable([finished, started, received, purchased, added]);
     default:
-      return firstAvailable([purchased, added], month);
+      return firstAvailable([purchased, added]);
   }
 };
 
@@ -99,11 +86,7 @@ export function getSortDate(project: ProjectType, field?: DashboardValidSortFiel
   }
 }
 
-export function getListDate(
-  project: ProjectType,
-  field: DashboardValidSortField | undefined,
-  month: 'numeric' | 'short'
-) {
+export function getListDate(project: ProjectType, field: DashboardValidSortField | undefined) {
   const milestone = getSortDate(project, field);
-  return milestone ? firstAvailable([milestone], month) : null;
+  return milestone ? firstAvailable([milestone]) : null;
 }

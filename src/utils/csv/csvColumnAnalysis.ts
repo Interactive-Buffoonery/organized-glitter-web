@@ -197,7 +197,7 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
         reasonParts.push(`primary alias "${fieldConfig.aliases[bestMapping.aliasIndex]}"`);
       }
 
-      if (potentialMappings.some(m => m.headerIndex < bestMapping.headerIndex)) {
+      if (potentialMappings.every(m => m.headerIndex >= bestMapping.headerIndex)) {
         reasonParts.push('appears first in CSV');
       }
 

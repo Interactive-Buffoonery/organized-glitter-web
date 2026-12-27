@@ -6,7 +6,9 @@ const pbMock = vi.hoisted(() => {
     getList: vi.fn(),
     getFullList: vi.fn(),
     getOne: vi.fn(),
+    create: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
   };
 
   return {
@@ -100,6 +102,30 @@ describe('ColoringTagService', () => {
     await expect(ColoringTagService.syncBookTags('book-1', [])).rejects.toMatchObject({
       reason: 'session_changed',
     });
+  });
+
+  it('changes only the tags the person changed when the shown list is out of date', async () => {
+    pbMock.collectionMethods.getOne.mockImplementation(async (id: string) => ({
+      id,
+      user: 'user-123',
+    }));
+    pbMock.collectionMethods.getFullList.mockResolvedValue([
+      { id: 'link-kept', tag: 'kept' },
+      { id: 'link-removed', tag: 'removed-here' },
+      { id: 'link-elsewhere', tag: 'added-elsewhere' },
+    ]);
+
+    const result = await ColoringTagService.syncBookTags(
+      'book-1',
+      ['kept', 'removed-elsewhere', 'added-here'],
+      ['kept', 'removed-elsewhere', 'removed-here']
+    );
+
+    expect(result.status).toBe('success');
+    expect(pbMock.collectionMethods.create.mock.calls).toEqual([
+      [{ book: 'book-1', tag: 'added-here' }],
+    ]);
+    expect(pbMock.collectionMethods.delete.mock.calls).toEqual([['link-removed']]);
   });
 
   it('updates coloring tags after verifying ownership', async () => {

@@ -13,6 +13,7 @@ const logger = createLogger('useSyncColoringBookTags');
 interface SyncColoringBookTagsVariables {
   bookId: string;
   tags: Tag[];
+  shownTags: Tag[];
 }
 
 export function useSyncColoringBookTags() {
@@ -20,10 +21,11 @@ export function useSyncColoringBookTags() {
 
   return useMutation({
     meta: { label: 'coloring_book_tags_sync' },
-    mutationFn: ({ bookId, tags }: SyncColoringBookTagsVariables) =>
+    mutationFn: ({ bookId, tags, shownTags }: SyncColoringBookTagsVariables) =>
       ColoringTagService.syncBookTags(
         bookId,
-        tags.map(tag => tag.id)
+        tags.map(tag => tag.id),
+        shownTags.map(tag => tag.id)
       ),
     onSuccess: async (response, { bookId, tags }) => {
       if (isServiceResponseError(response)) return;

@@ -181,6 +181,7 @@ const ColoringBookDetail = () => {
       const result = await syncBookTags.mutateAsync({
         bookId: book.id,
         tags: nextTags,
+        shownTags: tags,
       });
       if (isServiceResponseError(result)) {
         notify({

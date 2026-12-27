@@ -12,6 +12,16 @@ vi.mock('@/services/pocketbase/coloringTags.service', () => ({
   ColoringTagService: { syncBookTags: syncBookTagsMock },
 }));
 
+const tag = {
+  id: 'tag-1',
+  userId: 'user-1',
+  name: 'Cozy',
+  slug: 'cozy',
+  color: '#14b8a6',
+  createdAt: '',
+  updatedAt: '',
+};
+
 function makeClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -44,10 +54,10 @@ describe('useSyncColoringBookTags', () => {
     });
 
     await act(async () => {
-      await result.current.mutateAsync({ bookId: 'book-1', tags: [] });
+      await result.current.mutateAsync({ bookId: 'book-1', tags: [], shownTags: [tag] });
     });
 
-    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', []);
+    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', [], ['tag-1']);
     for (const queryKey of [queryKeys.coloring.books.all, queryKeys.coloring.tags.stats()]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey });
     }
@@ -60,15 +70,6 @@ describe('useSyncColoringBookTags', () => {
   it('keeps the saved tags when the book refresh fails', async () => {
     const client = makeClient();
     const detailKey = queryKeys.coloring.books.detail('book-1');
-    const tag = {
-      id: 'tag-1',
-      userId: 'user-1',
-      name: 'Cozy',
-      slug: 'cozy',
-      color: '#14b8a6',
-      createdAt: '',
-      updatedAt: '',
-    };
     client.setQueryData(detailKey, { id: 'book-1', tags: [] });
     const originalInvalidate = client.invalidateQueries.bind(client);
     const invalidate = vi.spyOn(client, 'invalidateQueries').mockImplementation(filters => {
@@ -85,11 +86,11 @@ describe('useSyncColoringBookTags', () => {
 
     let actual;
     await act(async () => {
-      actual = await result.current.mutateAsync({ bookId: 'book-1', tags: [tag] });
+      actual = await result.current.mutateAsync({ bookId: 'book-1', tags: [tag], shownTags: [] });
     });
 
     expect(actual).toBe(response);
-    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', ['tag-1']);
+    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', ['tag-1'], []);
     expect(client.getQueryData(detailKey)).toEqual({ id: 'book-1', tags: [tag] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.tags.stats() });

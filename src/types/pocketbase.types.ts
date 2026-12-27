@@ -293,6 +293,7 @@ export const ColoringBooksLanguageOptions = {
 	"french": "french",
 	"german": "german",
 	"japanese": "japanese",
+	"portuguese": "portuguese",
 	"other": "other",
 	"unknown": "unknown",
 } as const

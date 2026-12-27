@@ -1046,8 +1046,6 @@ routerAdd(
           THEN 1 ELSE 0 END), 0) AS completedPagesThisYear,
         COALESCE(SUM(CASE
           WHEN cp.status = 'completed'
-            AND cp.completed_at IS NOT NULL
-            AND cp.completed_at != ''
           THEN 1 ELSE 0 END), 0) AS allTimeCompletedPages
       FROM coloring_books cb
       LEFT JOIN coloring_pages cp ON cp.book = cb.id

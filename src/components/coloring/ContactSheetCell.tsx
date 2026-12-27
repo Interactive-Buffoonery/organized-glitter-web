@@ -30,10 +30,8 @@ export function ContactSheetCell({
   gridView,
   onOpenPage,
 }: ContactSheetCellProps) {
-  const hidden = isMysteryBook && !page.revealedSubject?.trim();
-  const photo = hidden
-    ? undefined
-    : ColoringService.getPagePhotoUrls(page, '480x600f')[0] || latestPhoto;
+  const unrevealed = isMysteryBook && !page.revealedSubject?.trim();
+  const photo = ColoringService.getPagePhotoUrls(page, '480x600f')[0] || latestPhoto;
   return (
     <Link
       id={id}
@@ -54,7 +52,7 @@ export function ContactSheetCell({
         'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',
         featured ? 'flex min-w-0 items-center gap-2.5' : 'block min-w-11 scroll-mt-24'
       )}
-      aria-label={`${featured ? 'View' : 'Open'} page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${hidden ? '. Mystery unrevealed.' : ''}`}
+      aria-label={`${featured ? 'View' : 'Open'} page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}`}
     >
       <span
         className={cn(

@@ -14,6 +14,7 @@ import type {
   SaveBookWithTagsResult,
   UpdateColoringPageInput,
 } from '@/services/pocketbase/coloring.service';
+import type { Tag } from '@/types/tag';
 import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('coloringMutationCache');
@@ -179,12 +180,23 @@ export const refreshColoringBookAfterFormSave = (
     'reason'
   );
 
-export const refreshColoringBookTags = (queryClient: QueryClient): Promise<void> =>
-  settleInvalidations(
+export const refreshColoringBookTags = (
+  queryClient: QueryClient,
+  bookId: string,
+  tags: Tag[]
+): Promise<void> => {
+  // The next tag change sends the full list, so it can't depend on the refresh working.
+  runPostWriteEffect(logger, 'Coloring book cache write failed after tag sync', () => {
+    const queryKey = queryKeys.coloring.books.detail(bookId);
+    void queryClient.cancelQueries({ queryKey, exact: true });
+    queryClient.setQueryData<ColoringBookDTO>(queryKey, book => book && { ...book, tags });
+  });
+  return settleInvalidations(
     queryClient,
     [queryKeys.coloring.books.all, queryKeys.coloring.tags.stats()],
     'Coloring book tag cache refresh failed'
   );
+};
 
 export const getCachedColoringPage = (queryClient: QueryClient, pageId: string) =>
   queryClient.getQueryData<ColoringPageDTO>(queryKeys.coloring.pages.detail(pageId));

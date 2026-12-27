@@ -4,6 +4,7 @@ import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 import { runPostWriteEffect } from '@/hooks/mutations/runPostWriteEffect';
 import { ColoringTagService } from '@/services/pocketbase/coloringTags.service';
 import { isServiceResponseError } from '@/types/shared';
+import type { Tag } from '@/types/tag';
 import { createLogger } from '@/utils/logger';
 import { refreshColoringBookTags } from './coloringMutationCache';
 
@@ -11,7 +12,7 @@ const logger = createLogger('useSyncColoringBookTags');
 
 interface SyncColoringBookTagsVariables {
   bookId: string;
-  tagIds: string[];
+  tags: Tag[];
 }
 
 export function useSyncColoringBookTags() {
@@ -19,15 +20,18 @@ export function useSyncColoringBookTags() {
 
   return useMutation({
     meta: { label: 'coloring_book_tags_sync' },
-    mutationFn: ({ bookId, tagIds }: SyncColoringBookTagsVariables) =>
-      ColoringTagService.syncBookTags(bookId, tagIds),
-    onSuccess: async response => {
+    mutationFn: ({ bookId, tags }: SyncColoringBookTagsVariables) =>
+      ColoringTagService.syncBookTags(
+        bookId,
+        tags.map(tag => tag.id)
+      ),
+    onSuccess: async (response, { bookId, tags }) => {
       if (isServiceResponseError(response)) return;
 
       runPostWriteEffect(logger, 'Coloring Stats refresh failed after tag sync', () => {
         invalidateStatsQueries(queryClient, 'coloring');
       });
-      await refreshColoringBookTags(queryClient);
+      await refreshColoringBookTags(queryClient, bookId, tags);
     },
   });
 }

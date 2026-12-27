@@ -44,7 +44,7 @@ describe('useSyncColoringBookTags', () => {
     });
 
     await act(async () => {
-      await result.current.mutateAsync({ bookId: 'book-1', tagIds: [] });
+      await result.current.mutateAsync({ bookId: 'book-1', tags: [] });
     });
 
     expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', []);
@@ -57,8 +57,19 @@ describe('useSyncColoringBookTags', () => {
     expect(client.getQueryState(diamondKey)?.isInvalidated).toBe(false);
   });
 
-  it('preserves a successful sync when a cache refresh fails', async () => {
+  it('keeps the saved tags when the book refresh fails', async () => {
     const client = makeClient();
+    const detailKey = queryKeys.coloring.books.detail('book-1');
+    const tag = {
+      id: 'tag-1',
+      userId: 'user-1',
+      name: 'Cozy',
+      slug: 'cozy',
+      color: '#14b8a6',
+      createdAt: '',
+      updatedAt: '',
+    };
+    client.setQueryData(detailKey, { id: 'book-1', tags: [] });
     const originalInvalidate = client.invalidateQueries.bind(client);
     const invalidate = vi.spyOn(client, 'invalidateQueries').mockImplementation(filters => {
       if (hashKey(filters?.queryKey ?? []) === hashKey(queryKeys.coloring.books.all)) {
@@ -74,10 +85,12 @@ describe('useSyncColoringBookTags', () => {
 
     let actual;
     await act(async () => {
-      actual = await result.current.mutateAsync({ bookId: 'book-1', tagIds: ['tag-1'] });
+      actual = await result.current.mutateAsync({ bookId: 'book-1', tags: [tag] });
     });
 
     expect(actual).toBe(response);
+    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', ['tag-1']);
+    expect(client.getQueryData(detailKey)).toEqual({ id: 'book-1', tags: [tag] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.tags.stats() });
     await waitFor(() => expect(result.current.isPending).toBe(false));

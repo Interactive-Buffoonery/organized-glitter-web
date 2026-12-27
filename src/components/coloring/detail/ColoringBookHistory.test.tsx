@@ -66,7 +66,7 @@ it('builds the grid month list from photo entries and opens the originating page
   );
 });
 
-it('omits unrevealed progress text and photos from book history', async () => {
+it('includes unrevealed progress text and photos from book history', async () => {
   const user = userEvent.setup();
   renderWithProviders(
     <ColoringBookHistoryEntries
@@ -78,8 +78,8 @@ it('omits unrevealed progress text and photos from book history', async () => {
     />
   );
 
-  expect(screen.queryByText('Secret subject')).toBeNull();
-  expect(screen.queryByRole('link', { name: 'Page 7' })).toBeNull();
+  expect(screen.getByText('Secret subject')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Page 7' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Grid' }));
-  expect(screen.queryByRole('button', { name: /^View page 7 progress/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /^View page 7 progress/ })).toBeVisible();
 });

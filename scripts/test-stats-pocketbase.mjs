@@ -4,6 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 import PocketBase from 'pocketbase';
 
@@ -527,6 +528,21 @@ try {
     ],
     otherCount: 0,
   });
+  // Bypass relation validation only in the disposable database.
+  const db = new DatabaseSync(path.join(dataDir, 'data.db'));
+  try {
+    const damage = db.prepare(
+      'UPDATE coloring_pages SET mediums = ? WHERE book = ? AND page_number = 3'
+    );
+    for (const invalidList of ['["broken"', JSON.stringify(zebraPens.id)]) {
+      assert.equal(damage.run(invalidList, mediumBook.id).changes, 1);
+      const stats = await getStats(legacyClient, '/api/stats/coloring/collection');
+      assert.deepEqual(stats.topMediumsGroup, mediumStats.topMediumsGroup);
+      assert.equal(stats.pageStatusSplit.find(row => row.key === 'in_progress').count, 3);
+    }
+  } finally {
+    db.close();
+  }
   const legacyLabelsByTitle = rows =>
     Object.fromEntries(rows.map(row => [row.title, [row.company, row.artist]]));
   const expectedLabels = {

@@ -22,7 +22,7 @@ import { ProjectSpecsSection } from '@/components/projects/form-sections/Project
 import { ProjectStatusSection } from '@/components/projects/form-sections/ProjectStatusSection';
 import { ProjectTitleSection } from '@/components/projects/form-sections/ProjectTitleSection';
 import type { ProjectFormFieldErrors } from '@/schemas/project.schema';
-import type { ProjectFormValues } from '@/types/project';
+import type { Project, ProjectFormValues } from '@/types/project';
 import { InlineTagManager } from '@/components/tags/InlineTagManager';
 import type { Tag } from '@/types/tag';
 import type { CreateCompanyData } from '@/hooks/mutations/useCompanyMutations';
@@ -39,6 +39,7 @@ import { Section } from './form-sections/ProjectFormSectionPrimitives';
 const EMPTY_FIELD_ERRORS: ProjectFormFieldErrors = {};
 
 interface ProjectFormSectionsProps {
+  savedProject?: Project;
   formData: ProjectFormValues;
   companies: string[];
   artists: string[];
@@ -54,6 +55,7 @@ interface ProjectFormSectionsProps {
 }
 
 const ProjectFormSections = ({
+  savedProject,
   formData,
   companies,
   artists,

@@ -125,6 +125,7 @@ const ProjectEditDrawer = ({
         {formData ? (
           <div ref={fieldsRef} {...(draft.pending ? { inert: true } : {})} className="space-y-8">
             <ProjectFormSections
+              savedProject={project ?? undefined}
               formData={formData}
               companies={companies}
               artists={artists}

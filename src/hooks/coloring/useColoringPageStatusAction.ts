@@ -35,7 +35,9 @@ export function useColoringPageStatusAction(
         { failureTitle: FAILURE_TITLE }
       );
       if (updated) {
-        const completedAtChanged = updated.completedAt !== page.completedAt;
+        const restoreDate =
+          updated.completedAt !== page.completedAt ||
+          (page.status === 'completed' && !page.completedAt);
         notifyStatusChanged(
           getColoringPageStatusLabel(status),
           () => {
@@ -44,7 +46,7 @@ export function useColoringPageStatusAction(
               {
                 type: 'set-status',
                 status: page.status,
-                ...(completedAtChanged && { completedAt: page.completedAt }),
+                ...(restoreDate && { completedAt: page.completedAt }),
                 undoOf: updated.updatedAt,
               },
               { failureTitle: FAILURE_TITLE }

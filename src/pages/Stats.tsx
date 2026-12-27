@@ -654,7 +654,7 @@ function YearlyTotals({
       ) : yearly.isLoading ? (
         <Skeleton className="mt-3 h-24 w-full rounded-xl" />
       ) : yearly.yearsWithFinishes.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-sm">No finishes yet.</p>
+        <p className="text-muted-foreground py-4 text-sm">No dated finishes yet.</p>
       ) : (
         <StatsDatumList
           rows={yearly.yearsWithFinishes.map(entryYear => ({

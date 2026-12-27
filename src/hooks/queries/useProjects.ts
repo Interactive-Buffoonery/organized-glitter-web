@@ -1,19 +1,26 @@
 import { mobile } from '@/preview/mobile';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  useInfiniteQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { getFileUrl } from '@/lib/pocketbase';
 import type { ArtistListItem } from '@/services/pocketbase/artists.service';
 import type { CompanyListItem } from '@/services/pocketbase/companies.service';
 import { projectsService } from '@/services/pocketbase/projects.service';
 import type { ProjectQueryResult } from '@/types/projectFilters';
 import { queryKeys, type ProjectQueryParams } from './queryKeys';
-import { userScopedQueryOptions } from './shared/queryUtils';
+import { queryFreshness } from './shared/queryUtils';
 
-const loadList = async (userId: string, params: ProjectQueryParams) => {
+/** The website loads one page. The app keeps adding pages to one list. */
+function projectListOptions(userId: string, params: ProjectQueryParams) {
   const load = (page: number) =>
     projectsService.getProjects({
       filters: { ...params.filters, userId },
-      checkTableColumns: params.checkTableColumns === true,
+      // The first page answers this for the whole list.
+      checkTableColumns: params.checkTableColumns === true && page === params.currentPage,
       sort: { field: params.sortField, direction: params.sortDirection },
       page,
       // The first page's total stands in for the kits that are not loaded yet.
@@ -21,53 +28,47 @@ const loadList = async (userId: string, params: ProjectQueryParams) => {
       pageSize: params.pageSize,
       expand: { tags: false, company: false, artist: false, user: false },
     });
-  if (!params.allPages) return load(params.currentPage);
-  const first = await load(1);
-  const items = new Map(first.projects.map(item => [item.id, item]));
-  let result = first;
-  for (let page = 2; page <= result.totalPages; page++) {
-    result = await load(page);
-    for (const item of result.projects) items.set(item.id, item);
-  }
-  return {
-    ...first,
-    projects: [...items.values()],
-    totalPages: 1,
-    totalItems: items.size,
-  };
-};
 
-function projectListOptions(userId: string, params: ProjectQueryParams) {
-  return userScopedQueryOptions({
-    userId,
+  const loadAll = async (signal: AbortSignal): Promise<ProjectQueryResult> => {
+    const first = await load(1);
+    const items = new Map(first.projects.map(item => [item.id, item]));
+    let result = first;
+    for (let page = 2; page <= result.totalPages; page++) {
+      signal.throwIfAborted();
+      result = await load(page);
+      for (const item of result.projects) items.set(item.id, item);
+    }
+    return { ...first, projects: [...items.values()], totalPages: 1, totalItems: items.size };
+  };
+
+  return infiniteQueryOptions({
     queryKey: queryKeys.projects.list(userId, params),
-    freshness: 'interactive',
-    queryFn: async ({ client, queryKey }) => {
+    enabled: !!userId,
+    ...queryFreshness('interactive'),
+    initialPageParam: params.currentPage,
+    queryFn: async (context): Promise<ProjectQueryResult> => {
+      const { client, queryKey, pageParam } = context;
+      if (!mobile) return load(pageParam);
+      // Reading the signal stops the request when the list closes. A refresh left running
+      // there would hide a later change, because its older reply counts as up to date.
+      const { signal } = context;
+      const request = () => (params.allPages ? loadAll(signal) : load(pageParam));
       const query = client.getQueryCache().find({ queryKey, exact: true });
-      if (!query || query.state.data !== undefined) return loadList(userId, params);
+      if (!query || query.state.data !== undefined) return request();
       // Refreshing a list that is still on its first request reuses that request, which
       // can be older than the change behind the refresh. Ask again when that happens.
       let result: ProjectQueryResult;
       do {
+        signal.throwIfAborted();
         query.setState({ isInvalidated: false });
-        result = await loadList(userId, params);
+        result = await request();
       } while (query.state.isInvalidated);
       return result;
     },
+    getNextPageParam: (_last, [first], page) =>
+      mobile && page < first.totalPages ? page + 1 : undefined,
   });
 }
-
-const combineLaterPages = (results: UseQueryResult<ProjectQueryResult>[]) => {
-  const missing = results.findIndex(result => !result.data);
-  const loaded = missing === -1 ? results : results.slice(0, missing);
-  return {
-    pages: loaded.flatMap(result => result.data ?? []),
-    isError: results.some(result => result.isError),
-    retry: () => {
-      for (const result of results) if (result.isError) void result.refetch();
-    },
-  };
-};
 
 // Only this width shows the table columns that can be hidden when no kit uses them.
 const WIDE_TABLE = '(min-width: 1024px)';
@@ -121,20 +122,32 @@ export function useProjects(
   const select = useMemo(() => {
     const companyNames = new Map(companies.map(company => [company.id, company.name]));
     const artistNames = new Map(artists.map(artist => [artist.id, artist.name]));
-    return (page: ProjectQueryResult) => ({
-      ...page,
-      projects: page.projects.map(project => ({
-        ...project,
-        company: project.companyId ? companyNames.get(project.companyId) : undefined,
-        artist: project.artistId ? artistNames.get(project.artistId) : undefined,
-        imageUrl: project.imageUrl
-          ? getFileUrl({ id: project.id, collectionName: 'projects' }, project.imageUrl, '600x400')
-          : undefined,
-      })),
-    });
-  }, [companies, artists]);
+    return ({ pages: loaded }: InfiniteData<ProjectQueryResult>) => {
+      const shown = loaded.slice(0, pages);
+      // A kit can move to another page between requests, so keep only one of each.
+      const projects = new Map(
+        shown.flatMap(page => page.projects).map(project => [project.id, project])
+      );
+      return {
+        ...loaded[0],
+        shownPages: shown.length,
+        projects: Array.from(projects.values(), project => ({
+          ...project,
+          company: project.companyId ? companyNames.get(project.companyId) : undefined,
+          artist: project.artistId ? artistNames.get(project.artistId) : undefined,
+          imageUrl: project.imageUrl
+            ? getFileUrl(
+                { id: project.id, collectionName: 'projects' },
+                project.imageUrl,
+                '600x400'
+              )
+            : undefined,
+        })),
+      };
+    };
+  }, [companies, artists, pages]);
 
-  const query = useQuery({
+  const query = useInfiniteQuery({
     ...options,
     select,
     placeholderData: (previous, previousQuery) =>
@@ -145,57 +158,43 @@ export function useProjects(
   const canPrefetch = hasNextPage && !query.isPlaceholderData && !query.isFetching;
   useEffect(() => {
     if (!userId || !canPrefetch) return;
-    void queryClient.prefetchQuery(
+    void queryClient.prefetchInfiniteQuery(
       projectListOptions(userId, { ...params, currentPage: params.currentPage + 1 })
     );
   }, [queryClient, userId, params, canPrefetch]);
 
-  const totalPages = query.data?.totalPages;
-  const laterPages = useQueries({
-    queries: Array.from(
-      { length: mobile ? Math.max(0, Math.min(pages, totalPages ?? pages) - 1) : 0 },
-      (_, index) => ({
-        ...projectListOptions(userId ?? '', {
-          ...params,
-          currentPage: index + 2,
-          checkTableColumns: undefined,
-        }),
-        select,
-      })
-    ),
-    combine: combineLaterPages,
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage: canFetchMore,
+    isFetching,
+    isFetchNextPageError,
+  } = query;
+  const hasMore = mobile && !!data && !query.isPlaceholderData && data.shownPages < data.totalPages;
+  const needsPage = hasMore && data.shownPages < pages;
+  const fetchMore = needsPage && canFetchMore && !isFetching && !isFetchNextPageError;
+  // Runs after every render: a refresh can start and finish between two renders, which leaves
+  // every value here the same while the page it replaced still has to be asked for.
+  useEffect(() => {
+    // Joining a refresh that has just started keeps it. Replacing it would lose its changes.
+    if (fetchMore) void fetchNextPage({ cancelRefetch: false });
   });
-  const loadedPages = laterPages.pages.length + 1;
-  const hasMore =
-    mobile && !query.isPlaceholderData && totalPages !== undefined && loadedPages < totalPages;
-
-  const data = useMemo(() => {
-    if (!mobile || !query.data) return query.data;
-    // A kit can move to another page between requests, so keep only one of each.
-    const projects = new Map(
-      [query.data, ...laterPages.pages].flatMap(page => page.projects).map(kit => [kit.id, kit])
-    );
-    return {
-      ...query.data,
-      projects: [...projects.values()],
-      totalPages: 1,
-    };
-  }, [query.data, laterPages.pages]);
 
   return {
-    data,
-    error: query.error,
-    isError: query.isError,
-    isFetching: query.isFetching,
+    data: useMemo(() => (mobile && data ? { ...data, totalPages: 1 } : data), [data]),
+    // A failed later page has its own message below the kits already shown.
+    error: isFetchNextPageError ? null : query.error,
+    isError: query.isError && !isFetchNextPageError,
+    isFetching: isFetching && !query.isFetchingNextPage,
     isLoading: query.isLoading,
     isPlaceholderData: query.isPlaceholderData,
-    isSuccess: query.isSuccess,
+    isSuccess: query.isSuccess || isFetchNextPageError,
     refetch: query.refetch,
     more: {
       hasMore,
-      isLoading: hasMore && loadedPages < pages && !laterPages.isError,
-      isError: laterPages.isError,
-      retry: laterPages.retry,
+      isLoading: needsPage && !isFetchNextPageError,
+      isError: isFetchNextPageError,
+      retry: () => void fetchNextPage({ cancelRefetch: false }),
     },
   };
 }

@@ -76,9 +76,14 @@ function Library() {
 function Kit() {
   const navigate = useNavigate();
   return (
-    <button type="button" onClick={() => navigate(-1)}>
-      Back
-    </button>
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        Back
+      </button>
+      <button type="button" onClick={() => navigate('/')}>
+        Library
+      </button>
+    </>
   );
 }
 
@@ -101,6 +106,9 @@ function openLibrary(viewType: 'list' | 'table' = 'list') {
     { initialEntries: [{ pathname: '/', key: crypto.randomUUID() }] }
   );
   const queryClient = createTestQueryClient();
+  // The app keeps a list for a while after it closes.
+  queryClient.setQueryDefaults(queryKeys.projects.lists(), { gcTime: Infinity });
+  onTestFinished(() => queryClient.clear());
   render(
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={auth}>
@@ -232,6 +240,67 @@ it('brings back every kit that was loaded when returning from a kit', async () =
 
   await screen.findByText('Kit 5');
   expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
+});
+
+// Kit 1 leaves the list, so every kit after it moves up one place.
+const MOVED_UP: Record<number, string[]> = { 1: ['Kit 2', 'Kit 3'], 2: ['Kit 4', 'Kit 5'] };
+
+it('refreshes later pages that are not on screen when the list is pulled down', async () => {
+  const queryClient = openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  await scrollToEnd();
+  await screen.findByText('Kit 4');
+  await userEvent.click(screen.getByRole('link', { name: /Kit 4/ }));
+  // A new visit starts with one page on screen.
+  await userEvent.click(await screen.findByRole('button', { name: 'Library' }));
+  await screen.findByText('Kit 2');
+  await act(async () => {});
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2']);
+
+  getPage.mockImplementation(async page => MOVED_UP[page] ?? []);
+  await act(() => queryClient.refetchQueries({ type: 'active' }, { cancelRefetch: false }));
+  await scrollToEnd();
+
+  await screen.findByText('Kit 5');
+  expect(shownKits()).toStrictEqual(['Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
+});
+
+it('shows a change made in a kit while the list behind it was still refreshing', async () => {
+  const queryClient = openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  await scrollToEnd();
+  await screen.findByText('Kit 4');
+  let sendOldPage2: (kits: string[]) => void = () => {};
+  getPage.mockImplementation(page =>
+    page === 2 ? new Promise(resolve => (sendOldPage2 = resolve)) : Promise.resolve(PAGES[page])
+  );
+  await act(async () => void queryClient.refetchQueries({ type: 'active' }));
+  await userEvent.click(screen.getByRole('link', { name: /Kit 4/ }));
+  await screen.findByRole('button', { name: 'Back' });
+
+  getPage.mockImplementation(async page => MOVED_UP[page] ?? []);
+  await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() }));
+  await act(async () => sendOldPage2(PAGES[2]));
+  await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+  await screen.findByText('Kit 5');
+  expect(shownKits()).toStrictEqual(['Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
+});
+
+it('stops asking for pages when the list closes', async () => {
+  const queryClient = openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  await scrollToEnd();
+  await screen.findByText('Kit 4');
+  let sendPage1: (kits: string[]) => void = () => {};
+  getPage.mockClear().mockImplementation(() => new Promise(resolve => (sendPage1 = resolve)));
+  await act(async () => void queryClient.refetchQueries({ type: 'active' }));
+
+  await userEvent.click(screen.getByRole('link', { name: /Kit 4/ }));
+  await screen.findByRole('button', { name: 'Back' });
+  await act(async () => sendPage1(PAGES[1]));
+
+  expect(getPage.mock.calls).toStrictEqual([[1]]);
 });
 
 it('shows a wide table column whose values are all on later pages', async () => {

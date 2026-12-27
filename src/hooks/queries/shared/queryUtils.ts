@@ -1,4 +1,4 @@
-import { queryOptions, type QueryFunction } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 import { createLogger } from '@/utils/logger';
 
 export type QueryFreshness = 'standard' | 'frequent' | 'interactive' | 'activity';
@@ -31,7 +31,7 @@ export const createQueryTimer = (hookName: string, operation: string) => {
 
 interface UserScopedQueryOptionsArgs<TQueryKey extends readonly unknown[], TData> {
   queryKey: TQueryKey;
-  queryFn: QueryFunction<TData, TQueryKey>;
+  queryFn: () => Promise<TData>;
   userId: string | undefined;
   freshness: QueryFreshness;
 }

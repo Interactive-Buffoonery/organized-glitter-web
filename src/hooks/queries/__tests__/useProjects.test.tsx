@@ -9,15 +9,14 @@ it('shows renamed companies and artists on a cached page without fetching projec
   const client = new QueryClient();
   client.setQueryDefaults(queryKeys.projects.lists(), {
     initialData: {
-      projects: [
+      pages: [
         {
-          id: 'kit',
-          companyId: 'company',
-          artistId: 'artist',
+          projects: [{ id: 'kit', companyId: 'company', artistId: 'artist' }],
+          totalItems: 1,
+          totalPages: 1,
         },
       ],
-      totalItems: 1,
-      totalPages: 1,
+      pageParams: [1],
     },
   });
 

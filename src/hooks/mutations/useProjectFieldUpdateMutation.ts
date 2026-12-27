@@ -178,7 +178,7 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
     },
 
     onSettled: (_data, _error, input) => {
-      queryClient.invalidateQueries({
+      return queryClient.invalidateQueries({
         queryKey: queryKeys.projects.detail(input.projectId),
         exact: true,
       });

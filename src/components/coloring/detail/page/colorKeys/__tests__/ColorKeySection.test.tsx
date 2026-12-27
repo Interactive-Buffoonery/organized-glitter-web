@@ -1022,6 +1022,19 @@ describe('Symbol requests', () => {
     );
   });
 
+  it('keeps the photo when the color was deleted elsewhere while editing', async () => {
+    const user = userEvent.setup();
+    state.rows = [key('a', 0, 'u:0031')];
+    state.sendRequest.mockResolvedValue({ id: REQUEST });
+    const { rerender } = render(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
+    await user.click(screen.getByRole('button', { name: /^One,/ }));
+    await user.click(screen.getByRole('button', { name: 'Change symbol' }));
+    state.rows = [];
+    rerender(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
+    await sendPhoto(user);
+    expect(screen.getByRole('form', { name: 'Edit color: Sent symbol' })).toBeInTheDocument();
+  });
+
   it('adds the photo to the setup list', async () => {
     const user = userEvent.setup();
     state.sendRequest.mockResolvedValue({ id: REQUEST });

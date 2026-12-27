@@ -317,9 +317,8 @@ function ColorKeyEditor({
             ...request,
             place: symbol =>
               asked === saveOpenEntry.current &&
-              (!liveEntry.row ||
-                latestRows.current.find(row => row.id === liveEntry.row?.id)?.symbol ===
-                  liveEntry.symbol) &&
+              (latestRows.current.find(row => row.id === liveEntry.row?.id)?.symbol ??
+                liveEntry.symbol) === liveEntry.symbol &&
               request.place(symbol),
           },
         });

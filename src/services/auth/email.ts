@@ -1,4 +1,3 @@
-import { ClientResponseError } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import type { AuthResult } from './types';
@@ -19,19 +18,18 @@ export const confirmEmailVerification = async (token: string): Promise<AuthResul
     authLogger.error('Email verification confirmation failed:', error);
 
     const handledError = ErrorHandler.handleError(error, 'Email verification confirmation');
-    let errorMessage = ErrorHandler.getUserMessage(handledError) || 'Failed to verify email';
-
-    if (error instanceof ClientResponseError && error.data) {
-      const msg = error.data.message?.toLowerCase() || '';
-      if (msg.includes('token') || msg.includes('expired')) {
-        errorMessage =
-          'Verification link has expired or is invalid. Please request a new verification email.';
-      }
+    if (handledError.fieldErrors?.token) {
+      return {
+        success: false,
+        reason: 'invalid_token',
+        error:
+          'Verification link has expired or is invalid. Please request a new verification email.',
+      };
     }
 
     return {
       success: false,
-      error: errorMessage,
+      error: ErrorHandler.getUserMessage(handledError) || 'Failed to verify email',
     };
   }
 };

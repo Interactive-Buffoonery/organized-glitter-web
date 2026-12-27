@@ -42,6 +42,20 @@ describe('useColoringPageStatusAction', () => {
     );
   });
 
+  it('keeps an undated completion undated on undo', async () => {
+    const { execute, changeStatus } = setup(
+      makePage({ status: 'completed', completedAt: '' }),
+      makePage({ status: 'in_progress', completedAt: '' })
+    );
+    await changeStatus('in_progress');
+    undoLastChange();
+    expect(execute).toHaveBeenLastCalledWith(
+      'page-1',
+      { type: 'set-status', status: 'completed', completedAt: '', undoOf: '2026-01-01' },
+      { failureTitle: 'Status update failed' }
+    );
+  });
+
   it('clears a finish date the save filled in when undoing', async () => {
     const { execute, changeStatus } = setup(
       makePage(),

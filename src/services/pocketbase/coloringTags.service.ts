@@ -148,35 +148,6 @@ export class ColoringTagService {
       }
     });
   }
-  static async getBookTags(bookId: string): Promise<ServiceResponse<Tag[]>> {
-    return withAuthentication(async userId => {
-      try {
-        const book = await pb.collection(Collections.ColoringBooks).getOne(bookId, {
-          fields: 'id,user',
-        });
-        if (book.user !== userId) {
-          return createErrorResponse(new Error('Unauthorized access'));
-        }
-
-        const result = await pb
-          .collection(Collections.ColoringBookTags)
-          .getList<ExpandedBookTag>(1, 200, {
-            filter: pb.filter('book = {:bookId}', { bookId }),
-            expand: 'tag',
-          });
-
-        return createSuccessResponse(
-          result.items
-            .map(record => toTag(record.expand?.tag ?? {}))
-            .filter((tag): tag is Tag => Boolean(tag))
-        );
-      } catch (error) {
-        logger.error('Error loading coloring book tags:', { error });
-        return createErrorResponse(error as Error);
-      }
-    });
-  }
-
   static async syncBookTags(bookId: string, tagIds: string[]): Promise<ServiceResponse<void>> {
     return withAuthentication(async userId => {
       try {

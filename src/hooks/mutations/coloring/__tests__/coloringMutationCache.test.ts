@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getColoringPageCommandEffects } from '@/features/coloring-progress/coloringProgressCommands';
 import { queryKeys } from '@/hooks/queries/queryKeys';
-import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import { DEFAULT_RANDOMIZER_ELIGIBILITY } from '@/types/randomizer';
 
 import {
   beginColoringPageMutation,
+  cacheUpdatedColoringBook,
   cacheUpdatedColoringPage,
   clearDeletedColoringBook,
   refreshColoringBookAfterFormSave,
@@ -38,6 +39,28 @@ describe('coloring mutation cache', () => {
     await refreshColoringBookAfterFormSave(client, 'update');
 
     expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
+  it('keeps a saved book when a read from before the save finishes late', async () => {
+    const client = makeClient();
+    const queryKey = queryKeys.coloring.books.detail('book-1');
+    const book = { id: 'book-1', revision: 1, tags: [] } as unknown as ColoringBookDTO;
+    const saved = { ...book, revision: 2 };
+    client.setQueryData(queryKey, book);
+    let finishRead = (_book: ColoringBookDTO) => {};
+    const read = client
+      .fetchQuery({
+        queryKey,
+        queryFn: () => new Promise<ColoringBookDTO>(resolve => (finishRead = resolve)),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+
+    cacheUpdatedColoringBook(client, { book: saved });
+    finishRead(book);
+    await read;
+
+    expect(client.getQueryData(queryKey)).toEqual(saved);
   });
 
   it('restores the prior page after an optimistic update fails', async () => {

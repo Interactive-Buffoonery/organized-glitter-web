@@ -106,7 +106,7 @@ export function ColoringPagePhotoSection({
           ) : (
             <div className="bg-card border-border flex aspect-[5/4] w-full flex-col items-center justify-center gap-4 rounded-2xl border px-5 text-center">
               <p className="text-foreground text-lg font-semibold">No photo yet</p>
-              <PhotoSourceMenu inputRef={emptyUploadInputRef} disabled={disabled}>
+              <PhotoSourceMenu directPhoto inputRef={emptyUploadInputRef} disabled={disabled}>
                 <Button type="button" className="min-h-11" disabled={disabled}>
                   Add a photo
                 </Button>
@@ -149,7 +149,7 @@ export function ColoringPagePhotoSection({
             onDelete={async filename => !!(await onPhotoDelete(filename))}
             addPhoto={
               <>
-                <PhotoSourceMenu inputRef={manageUploadInputRef} disabled={disabled}>
+                <PhotoSourceMenu directPhoto inputRef={manageUploadInputRef} disabled={disabled}>
                   <Button
                     type="button"
                     variant="link"

@@ -4,6 +4,7 @@ import { mobile } from '@/preview/mobile';
 import type { ProjectType } from '@/types/project';
 
 const CHUNK_SIZE = 48;
+const FIRST_PAGE_SIZE = 100;
 const chunkHeights = new Map<string, number>();
 
 /**
@@ -11,8 +12,19 @@ const chunkHeights = new Map<string, number>();
  * restyles every card already in the list. Heights are kept, so going back finds
  * each kit in the same place before it is drawn. CSS can remember them itself
  * (`auto`), but Safari then keeps the old height after a chunk gains kits.
+ *
+ * Measuring and then skipping draws the list twice, so a first visit waits to do
+ * it until there is more than one page of kits.
  */
-function Chunk({ id, children }: { id: string; children: React.ReactNode }) {
+function Chunk({
+  id,
+  isLongList,
+  children,
+}: {
+  id: string;
+  isLongList: boolean;
+  children: React.ReactNode;
+}) {
   const chunk = React.useRef<HTMLDivElement>(null);
   const content = React.useRef<HTMLDivElement>(null);
 
@@ -20,19 +32,23 @@ function Chunk({ id, children }: { id: string; children: React.ReactNode }) {
     if (!chunk.current || !content.current) return;
     const { style } = chunk.current;
     const element = content.current;
+    const knownHeight = chunkHeights.get(id);
+    const canSkip = isLongList || knownHeight !== undefined;
     const keepHeight = (height: number) => {
       // Skipped content measures as zero.
       if (!height) return;
       chunkHeights.set(id, height);
-      style.containIntrinsicBlockSize = `${height}px`;
+      if (canSkip) style.containIntrinsicBlockSize = `${height}px`;
     };
     style.contentVisibility = 'visible';
-    keepHeight(chunkHeights.get(id) ?? element.getBoundingClientRect().height);
-    style.contentVisibility = 'auto';
-    const observer = new ResizeObserver(() => keepHeight(element.getBoundingClientRect().height));
+    if (canSkip) {
+      keepHeight(knownHeight ?? element.getBoundingClientRect().height);
+      style.contentVisibility = 'auto';
+    }
+    const observer = new ResizeObserver(([entry]) => keepHeight(entry.borderBoxSize[0].blockSize));
     observer.observe(element);
     return () => observer.disconnect();
-  }, [id]);
+  }, [id, isLongList]);
 
   // Off-screen skipping clips at the edge, so the padding leaves room for focus rings.
   return (
@@ -109,6 +125,7 @@ export function ProjectsWithDividers({
           projects[end].id,
           elements.length,
         ].join()}
+        isLongList={projects.length > FIRST_PAGE_SIZE}
       >
         {content}
       </Chunk>

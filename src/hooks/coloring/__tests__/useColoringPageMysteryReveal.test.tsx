@@ -85,6 +85,22 @@ describe('useColoringPageMysteryReveal', () => {
     return () => current;
   };
 
+  it('saves the subject without guessing a reveal date', async () => {
+    const reveal = renderReveal(makePage({ revealedAt: '' }));
+    act(() => {
+      reveal().startRevealEditing();
+      reveal().setRevealedSubject('Owl');
+    });
+    await act(async () => {
+      await reveal().submitReveal();
+    });
+    expect(executeMock).toHaveBeenCalledWith(
+      'page-1',
+      { type: 'reveal-mystery', revealedSubject: 'Owl', revealedAt: '' },
+      { failureTitle: 'Reveal failed' }
+    );
+  });
+
   it('saves an edited reveal date', async () => {
     const reveal = renderReveal(
       makePage({ revealedSubject: 'Elf', revealedAt: '2026-12-05T10:00:00.000Z' })

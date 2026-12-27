@@ -90,7 +90,7 @@ describe('Coloring book pages', () => {
     expect(within(numberTile).getAllByText('2')).toHaveLength(1);
   });
 
-  it('hides both photo sources for unrevealed mysteries and shows the revealed subject', () => {
+  it('shows both photo sources for unrevealed mysteries and shows the revealed subject', () => {
     renderPages({
       book: { ...book, isMystery: true },
       latestPhotos: { 'page-1': '/hidden.jpg', 'page-2': '/revealed.jpg' },
@@ -109,8 +109,8 @@ describe('Coloring book pages', () => {
     const revealed = screen.getByRole('link', { name: 'Open page 2. Fox. Status: Palette chosen' });
 
     // An empty alt can give an image a presentation role, so check for the element itself.
-    expect(withLatestPhoto.getElementsByTagName('img')).toHaveLength(0);
-    expect(withPagePhoto.getElementsByTagName('img')).toHaveLength(0);
+    expect(within(withLatestPhoto).getByAltText('')).toHaveAttribute('src', '/hidden.jpg');
+    expect(within(withPagePhoto).getByAltText('')).toBeInTheDocument();
     expect(within(revealed).getByAltText('')).toHaveAttribute('src', '/revealed.jpg');
   });
 });

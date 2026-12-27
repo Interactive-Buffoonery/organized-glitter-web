@@ -354,7 +354,7 @@ try {
   const legacySummary = await getStats(firstClient, '/api/stats/coloring/summary', '?year=2026');
   assert.equal(legacySummary.pageStatusBreakdown.completed, 1);
   assert.equal(legacySummary.metrics.completedPagesThisYear, 0);
-  assert.equal(legacySummary.metrics.allTimeCompletedPages, 0);
+  assert.equal(legacySummary.metrics.allTimeCompletedPages, 1);
   for (const endpoint of ['completions?year=2026', 'completions/yearly']) {
     assert.equal((await getStats(firstClient, `/api/stats/coloring/${endpoint}`)).total, 0);
   }

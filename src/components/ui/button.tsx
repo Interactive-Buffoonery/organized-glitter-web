@@ -14,7 +14,7 @@ export interface ButtonProps
 
 function Button({ className, variant, size, asChild = false, ref, ...props }: ButtonProps) {
   const Comp = asChild ? Slot : 'button';
-  const iconRef = useIconPadding(ref);
+  const icon = useIconPadding(ref, props.children, asChild);
 
   return (
     <Comp
@@ -27,7 +27,7 @@ function Button({ className, variant, size, asChild = false, ref, ...props }: Bu
         className
       )}
       {...props}
-      ref={iconRef}
+      {...icon}
     />
   );
 }

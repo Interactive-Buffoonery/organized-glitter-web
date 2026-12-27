@@ -32,11 +32,10 @@ const ToggleGroupItem = React.forwardRef<
     VariantProps<typeof buttonVariants>
 >(({ className, children, variant, size, ...props }, ref) => {
   const context = React.useContext(ToggleGroupContext);
-  const iconRef = useIconPadding(ref);
+  const icon = useIconPadding(ref, children, props.asChild);
 
   return (
     <ToggleGroupPrimitive.Item
-      ref={iconRef}
       className={cn(
         buttonVariants({
           variant: variant ?? context.variant,
@@ -46,6 +45,7 @@ const ToggleGroupItem = React.forwardRef<
         className
       )}
       {...props}
+      {...icon}
     >
       {children}
     </ToggleGroupPrimitive.Item>

@@ -98,6 +98,9 @@ import type { ArchiveV3ImportSession } from '@/features/import-export/archive/v3
 
 const DEFAULT_TAG_COLOR_HEX = TAG_COLOR_PALETTE[0].hex;
 const ARCHIVE_PAGE_PHOTO_BATCH_SIZE = 4;
+const RATE_LIMIT_WAIT_MS = 2000;
+const RATE_LIMIT_RETRIES = 9;
+const SESSION_CHECK_MS = 250;
 const archiveImportQueues = new Map<string, Promise<unknown>>();
 const AMBIGUOUS_PROJECT_MATCH = Symbol('ambiguous-project-match');
 
@@ -116,6 +119,34 @@ function assertArchiveImportSession(session: ArchiveV3ImportSession): void {
       'The signed-in account changed during archive import. Import was stopped.'
     );
   }
+}
+
+/** The server refuses a rate-limited request before saving anything, so it is safe to send again. */
+function waitOutRateLimit<Args extends unknown[], Result>(
+  send: (...args: Args) => Promise<Result>,
+  assertSession: () => void
+): (...args: Args) => Promise<Result> {
+  // Once the waits run out, later records get one attempt until a request succeeds again.
+  let exhausted = false;
+  return async (...args) => {
+    for (let retries = exhausted ? 0 : RATE_LIMIT_RETRIES; ; retries -= 1) {
+      try {
+        const result = await send(...args);
+        exhausted = false;
+        return result;
+      } catch (error) {
+        if ((error as { status?: number } | null)?.status !== 429) throw error;
+        if (retries === 0) {
+          exhausted = true;
+          throw error;
+        }
+      }
+      for (let waited = 0; waited < RATE_LIMIT_WAIT_MS; waited += SESSION_CHECK_MS) {
+        await new Promise(resolve => setTimeout(resolve, SESSION_CHECK_MS));
+        assertSession();
+      }
+    }
+  };
 }
 
 function captureRecoverableImportError(
@@ -490,7 +521,9 @@ function createDefaultArchiveImportAdapter(
   assertSession: () => void
 ): ArchiveImportAdapter {
   let tokens: FileTokenSession | undefined;
-  async function loadImage(collectionName: string, recordId: string, filename: string) {
+  const retried = <Args extends unknown[], Result>(send: (...args: Args) => Promise<Result>) =>
+    waitOutRateLimit(send, assertSession);
+  const loadImage = retried(async (collectionName: string, recordId: string, filename: string) => {
     assertSession();
     tokens ??= createFileTokenSession(await ArchiveFilesService.getPrivateFileToken());
     const response = await requestPocketBaseFile({
@@ -502,9 +535,22 @@ function createDefaultArchiveImportAdapter(
     });
     assertSession();
     if (!response.ok)
-      throw new Error('Could not compare a saved progress photo. Retry the import.');
+      throw Object.assign(
+        new Error('Could not compare a saved progress photo. Retry the import.'),
+        { status: response.status }
+      );
     return response.blob();
-  }
+  });
+
+  // A kit's or book's notes are restored after its tags, so a refused tag loses them too.
+  const getDiamondTagIds = retried((tagNames: string[]) =>
+    getOrCreateDiamondTagIds(tagNames, assertSession)
+  );
+  const addDiamondTag = retried(async (projectId: string, tagId: string) => {
+    assertSession();
+    const response = await TagService.addTagToProject(projectId, tagId);
+    if (isServiceResponseError(response)) throw response.error;
+  });
 
   function savedNote(
     collection: Collections,
@@ -521,10 +567,10 @@ function createDefaultArchiveImportAdapter(
 
   return {
     getArchiveProgressNoteId: ref => deriveArchiveRecordId(userId, archiveFingerprint, ref),
-    getProjectForNote(noteId) {
+    getProjectForNote: retried(async (noteId: string) => {
       assertSession();
       return ProgressNotesService.getProjectForNote(userId, noteId);
-    },
+    }),
     async listExistingProjects() {
       return (await projectsService.getAllForUser(userId)).map(project => ({
         id: project.id,
@@ -542,30 +588,26 @@ function createDefaultArchiveImportAdapter(
       );
     },
     async addDiamondTags(projectId, tagNames) {
-      const tagIds = await getOrCreateDiamondTagIds(tagNames, assertSession);
-      assertSession();
-      await Promise.all(
-        tagIds.map(async tagId => {
-          const response = await TagService.addTagToProject(projectId, tagId);
-          if (isServiceResponseError(response)) throw response.error;
-        })
-      );
+      const tagIds = await getDiamondTagIds(tagNames);
+      await Promise.all(tagIds.map(tagId => addDiamondTag(projectId, tagId)));
     },
-    async listDiamondProgressNotes(projectId) {
+    listDiamondProgressNotes: retried(async (projectId: string) => {
       assertSession();
       const notes = await ProgressNotesService.listByProject(projectId);
       return notes.map(note => savedNote(Collections.ProgressNotes, note));
-    },
-    async createDiamondProgressNote(projectId, note, imageFile) {
-      assertSession();
-      return ProgressNotesService.create({
-        archiveId: note.archiveId,
-        project: projectId,
-        content: note.content as MarkdownString,
-        date: note.date,
-        imageFile,
-      });
-    },
+    }),
+    createDiamondProgressNote: retried<Parameters<CreateProgressNote>, { id: string }>(
+      async (projectId, note, imageFile) => {
+        assertSession();
+        return ProgressNotesService.create({
+          archiveId: note.archiveId,
+          project: projectId,
+          content: note.content as MarkdownString,
+          date: note.date,
+          imageFile,
+        });
+      }
+    ),
     async listExistingColoringBooks() {
       const books = await ColoringService.listAllBooks({
         userId,
@@ -592,12 +634,12 @@ function createDefaultArchiveImportAdapter(
         assertSession
       );
     },
-    async addColoringBookTags(bookId, tagNames) {
+    addColoringBookTags: retried(async (bookId: string, tagNames: string[]) => {
       const tagIds = await getOrCreateColoringTagIds(tagNames, assertSession);
       assertSession();
       const response = await ColoringTagService.syncBookTags(bookId, tagIds);
       if (isServiceResponseError(response)) throw response.error;
-    },
+    }),
     async listColoringMediums() {
       return (await ColoringMediumsService.listColoringMediums(userId)).items;
     },
@@ -644,21 +686,23 @@ function createDefaultArchiveImportAdapter(
         'photos+': photoFiles,
       });
     },
-    async listColoringPageProgressNotes(pageId) {
+    listColoringPageProgressNotes: retried(async (pageId: string) => {
       assertSession();
       const notes = await ColoringPageProgressNotesService.listByPage(pageId);
       return notes.map(note => savedNote(Collections.ColoringPageProgressNotes, note));
-    },
-    async createColoringPageProgressNote(pageId, note, imageFile) {
-      assertSession();
-      return ColoringPageProgressNotesService.create({
-        archiveId: note.archiveId,
-        page: pageId,
-        content: note.content as MarkdownString,
-        date: note.date,
-        imageFile,
-      });
-    },
+    }),
+    createColoringPageProgressNote: retried<Parameters<CreateProgressNote>, { id: string }>(
+      async (pageId, note, imageFile) => {
+        assertSession();
+        return ColoringPageProgressNotesService.create({
+          archiveId: note.archiveId,
+          page: pageId,
+          content: note.content as MarkdownString,
+          date: note.date,
+          imageFile,
+        });
+      }
+    ),
   };
 }
 

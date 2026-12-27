@@ -220,10 +220,7 @@ function EntryForm({
     code,
     color_name: colorName,
     swatch: tidyHex(swatch),
-    tried:
-      draft && !tried.includes(draft) && tried.length < COLOR_KEY_LIMITS.tried
-        ? [...tried, draft]
-        : tried,
+    tried: draft && !tried.includes(draft) ? [...tried, draft] : tried,
     note,
   };
   const patch = {
@@ -514,7 +511,7 @@ function EntryForm({
             spellCheck={false}
             className="h-11 font-mono"
             maxLength={COLOR_KEY_LIMITS.code}
-            disabled={tried.length >= COLOR_KEY_LIMITS.tried}
+            disabled={!triedDraft && tried.length >= COLOR_KEY_LIMITS.tried}
             readOnly={locked}
             value={triedDraft}
             onChange={event => setTriedDraft(event.target.value)}

@@ -1,6 +1,6 @@
 import { mobile } from '@/preview/mobile';
 import { useEffect, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { getFileUrl } from '@/lib/pocketbase';
 import type { ArtistListItem } from '@/services/pocketbase/artists.service';
 import type { CompanyListItem } from '@/services/pocketbase/companies.service';
@@ -18,14 +18,15 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
       const load = (page: number) =>
         projectsService.getProjects({
           filters: { ...params.filters, userId },
-          checkTableColumns: params.checkTableColumns === true && !mobile,
+          checkTableColumns: params.checkTableColumns === true,
           sort: { field: params.sortField, direction: params.sortDirection },
           page,
-          skipTotal: mobile,
-          pageSize: mobile ? 100 : params.pageSize,
+          // The first page's total stands in for the kits that are not loaded yet.
+          skipTotal: mobile && (params.allPages === true || page > 1),
+          pageSize: params.pageSize,
           expand: { tags: false, company: false, artist: false, user: false },
         });
-      if (!mobile) return load(params.currentPage);
+      if (!params.allPages) return load(params.currentPage);
       const first = await load(1);
       const items = new Map(first.projects.map(item => [item.id, item]));
       let result = first;
@@ -43,6 +44,19 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
   });
 }
 
+const combineLaterPages = (results: UseQueryResult<ProjectQueryResult>[]) => {
+  const missing = results.findIndex(result => !result.data);
+  const loaded = missing === -1 ? results : results.slice(0, missing);
+  return {
+    pages: loaded.flatMap(result => result.data ?? []),
+    isError: results.some(result => result.isError),
+    retry: () => {
+      for (const result of results) if (result.isError) void result.refetch();
+    },
+  };
+};
+
+/** The app keeps one continuous list, so it asks for the first `pages` pages instead of one. */
 export function useProjects(
   {
     userId,
@@ -52,16 +66,27 @@ export function useProjects(
     currentPage,
     checkTableColumns,
     pageSize,
+    allPages,
+    pages = 1,
   }: ProjectQueryParams & {
     userId: string | undefined;
+    pages?: number;
   },
   companies: CompanyListItem[],
   artists: ArtistListItem[]
 ) {
   const queryClient = useQueryClient();
   const params = useMemo(
-    () => ({ filters, sortField, sortDirection, currentPage, pageSize, checkTableColumns }),
-    [filters, sortField, sortDirection, currentPage, pageSize, checkTableColumns]
+    () => ({
+      filters,
+      sortField,
+      sortDirection,
+      currentPage: mobile ? 1 : currentPage,
+      pageSize: mobile ? 100 : pageSize,
+      checkTableColumns: mobile ? undefined : checkTableColumns,
+      allPages,
+    }),
+    [filters, sortField, sortDirection, currentPage, pageSize, checkTableColumns, allPages]
   );
   const options = projectListOptions(userId ?? '', params);
 
@@ -89,7 +114,7 @@ export function useProjects(
       previousQuery?.queryKey[2] === options.queryKey[2] ? previous : undefined,
   });
 
-  const hasNextPage = currentPage < (query.data?.totalPages ?? 0);
+  const hasNextPage = !mobile && currentPage < (query.data?.totalPages ?? 0);
   const canPrefetch = hasNextPage && !query.isPlaceholderData && !query.isFetching;
   useEffect(() => {
     if (!userId || !canPrefetch) return;
@@ -98,5 +123,49 @@ export function useProjects(
     );
   }, [queryClient, userId, params, canPrefetch]);
 
-  return query;
+  const totalPages = query.data?.totalPages;
+  const laterPages = useQueries({
+    queries: Array.from(
+      { length: mobile ? Math.max(0, Math.min(pages, totalPages ?? pages) - 1) : 0 },
+      (_, index) => ({
+        ...projectListOptions(userId ?? '', { ...params, currentPage: index + 2 }),
+        select,
+      })
+    ),
+    combine: combineLaterPages,
+  });
+  const loadedPages = laterPages.pages.length + 1;
+  const hasMore =
+    mobile && !query.isPlaceholderData && totalPages !== undefined && loadedPages < totalPages;
+
+  const data = useMemo(() => {
+    if (!mobile || !query.data) return query.data;
+    // A kit can move to another page between requests, so keep only one of each.
+    const projects = new Map(
+      [query.data, ...laterPages.pages].flatMap(page => page.projects).map(kit => [kit.id, kit])
+    );
+    return {
+      ...query.data,
+      projects: [...projects.values()],
+      totalPages: 1,
+      totalItems: hasMore || query.isPlaceholderData ? query.data.totalItems : projects.size,
+    };
+  }, [query.data, query.isPlaceholderData, laterPages.pages, hasMore]);
+
+  return {
+    data,
+    error: query.error,
+    isError: query.isError,
+    isFetching: query.isFetching,
+    isLoading: query.isLoading,
+    isPlaceholderData: query.isPlaceholderData,
+    isSuccess: query.isSuccess,
+    refetch: query.refetch,
+    more: {
+      hasMore,
+      isLoading: hasMore && loadedPages < pages && !laterPages.isError,
+      isError: laterPages.isError,
+      retry: laterPages.retry,
+    },
+  };
 }

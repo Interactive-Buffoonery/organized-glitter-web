@@ -1,0 +1,214 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router-dom';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { AuthContext, type PocketBaseUser } from '@/contexts/AuthContext';
+import { FilterProvider, useFilters } from '@/contexts/FilterContext';
+import { MetadataProvider } from '@/contexts/MetadataContext';
+import { RecentlyEditedProvider } from '@/contexts/RecentlyEditedContext';
+import { useDashboardData } from '@/hooks/useDashboardData';
+import { ProjectLibrary } from '@/preview/ProjectLibrary';
+import { createTestQueryClient, renderWithProviders } from '@/test-utils';
+import ProjectsSection from '../ProjectsSection';
+
+const { getPage } = vi.hoisted(() => {
+  // The app build is chosen by mode, which is read when modules load.
+  vi.stubEnv('MODE', 'capacitor');
+  return { getPage: vi.fn<(page: number) => Promise<string[]>>() };
+});
+
+// The server is the only thing replaced: 5 kits, 2 to a page.
+vi.mock('@/lib/pocketbase', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/pocketbase')>();
+  actual.pb.collection = ((collection: string) => ({
+    getFullList: async () => [],
+    getList: async (page: number, perPage: number, options: { skipTotal?: boolean }) => {
+      const titles = collection === 'projects' ? await getPage(page) : [];
+      const items = titles.map(title => ({
+        id: title.replace(' ', ''),
+        collectionName: 'projects',
+        title,
+        status: 'stash',
+        created: '2026-01-01 00:00:00.000Z',
+        updated: '2026-01-01 00:00:00.000Z',
+      }));
+      const totals = options.skipTotal
+        ? { totalItems: -1, totalPages: -1 }
+        : { totalItems: 5, totalPages: 3 };
+      return { page, perPage, items, ...totals };
+    },
+  })) as unknown as typeof actual.pb.collection;
+  return actual;
+});
+
+// jsdom has no layout, so each test says when the end of the list is in view.
+let reportEnd: (...inView: boolean[]) => void = () => {};
+class FakeIntersectionObserver {
+  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+    reportEnd = (...inView) => callback(inView.map(isIntersecting => ({ isIntersecting })));
+  }
+  observe() {}
+  disconnect() {
+    reportEnd = () => {};
+  }
+}
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+const user = { id: 'owner' } as PocketBaseUser;
+const auth = {
+  user,
+  isAuthenticated: true,
+  isLoading: false,
+  initialCheckComplete: true,
+  signOut: async () => ({ success: true, error: null }),
+};
+
+function Library() {
+  return <ProjectsSection dashboardData={useDashboardData(user.id, useFilters().filters)} />;
+}
+
+function Kit() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Back
+    </button>
+  );
+}
+
+function openLibrary() {
+  const router = createMemoryRouter([
+    {
+      path: '/',
+      element: (
+        <FilterProvider user={user} initialFilters={{ viewType: 'list' }}>
+          <RecentlyEditedProvider>
+            <Library />
+          </RecentlyEditedProvider>
+        </FilterProvider>
+      ),
+    },
+    { path: '/projects/:id', element: <Kit /> },
+  ]);
+  render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <AuthContext.Provider value={auth}>
+        <MetadataProvider>
+          <RouterProvider router={router} />
+        </MetadataProvider>
+      </AuthContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
+const shownKits = () =>
+  within(screen.getByRole('list', { name: 'Projects' }))
+    .getAllByRole('heading')
+    .map(heading => heading.textContent);
+
+const scrollToEnd = (...inView: boolean[]) => act(async () => reportEnd(...inView, true));
+
+const PAGES: Record<number, string[]> = {
+  1: ['Kit 1', 'Kit 2'],
+  2: ['Kit 3', 'Kit 4'],
+  3: ['Kit 5'],
+};
+
+beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  getPage.mockReset().mockImplementation(async page => PAGES[page]);
+});
+
+it('shows the first page and the full total while the next page is still loading', async () => {
+  let sendPage2: (kits: string[]) => void = () => {};
+  getPage.mockImplementation(page =>
+    page === 2 ? new Promise(resolve => (sendPage2 = resolve)) : Promise.resolve(PAGES[page])
+  );
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  expect(getPage.mock.calls).toStrictEqual([[1]]);
+
+  await scrollToEnd();
+  await scrollToEnd();
+  expect(screen.getByText('Loading projects…')).toBeVisible();
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2']);
+  expect(screen.getByText('5 projects')).toBeInTheDocument();
+  expect(getPage.mock.calls).toStrictEqual([[1], [2]]);
+
+  sendPage2(PAGES[2]);
+  await screen.findByText('Kit 4');
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4']);
+  expect(screen.getByText('5 projects')).toBeInTheDocument();
+});
+
+it('shows a kit once when it moves to a later page between requests', async () => {
+  getPage.mockImplementation(async page => (page === 2 ? ['Kit 2', 'Kit 3'] : PAGES[page]));
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+
+  await scrollToEnd();
+
+  await screen.findByText('Kit 3');
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3']);
+});
+
+it('keeps loading when a fast scroll reports the end leaving and returning together', async () => {
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+
+  await scrollToEnd(false);
+
+  await screen.findByText('Kit 4');
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4']);
+});
+
+it('keeps the shown kits when a later page fails and loads it on retry', async () => {
+  getPage.mockImplementation(async page => {
+    if (page === 2) throw new Error('The connection dropped');
+    return PAGES[page];
+  });
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  await scrollToEnd();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load your projects');
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2']);
+
+  getPage.mockClear().mockImplementation(async page => PAGES[page]);
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+  expect(await screen.findByText('Kit 3')).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(getPage.mock.calls).toStrictEqual([[2]]);
+});
+
+it('brings back every kit that was loaded when returning from a kit', async () => {
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  await scrollToEnd();
+  await screen.findByText('Kit 4');
+  await scrollToEnd();
+  await screen.findByText('Kit 5');
+
+  await userEvent.click(screen.getByRole('link', { name: /Kit 5/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+
+  await screen.findByText('Kit 5');
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
+});
+
+it('lists every kit at once in the iPad sidebar', async () => {
+  // jsdom does not scroll.
+  Element.prototype.scrollIntoView = () => {};
+  const fullPage = Array.from({ length: 100 }, (_, index) => `Kit ${index + 1}`);
+  getPage.mockImplementation(async page => (page === 1 ? fullPage : ['Kit 101']));
+  renderWithProviders(<ProjectLibrary userId="owner" projectId="Kit101" />);
+
+  expect(await screen.findByRole('link', { current: 'page' })).toHaveAccessibleName(/Kit 101/);
+  expect(screen.getAllByRole('link')).toHaveLength(101);
+});

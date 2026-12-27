@@ -18,6 +18,7 @@ export function ProjectLibrary({ userId, projectId }: { userId: string; projectI
       sortDirection: 'asc',
       currentPage: 1,
       pageSize: 100,
+      allPages: true,
     },
     emptyRelations,
     emptyRelations

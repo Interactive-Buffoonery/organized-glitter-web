@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import ProjectGridCard from '@/components/dashboard/ProjectGridCard';
 import ProjectListRow from '@/components/dashboard/ProjectListRow';
 import ProjectsTable from '@/components/dashboard/ProjectsTable';
+import { ProjectsWithDividers } from '@/components/dashboard/ProjectsWithDividers';
 import { ProjectType } from '@/types/project';
 import { useFilters, useFilterHelpers } from '@/contexts/FilterContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -35,45 +36,74 @@ interface ProjectsGridProps {
     isLoadingProjects: boolean;
     isFetchingProjects: boolean;
     isPlaceholderProjects?: boolean;
+    moreProjects?: MoreProjects;
   };
 }
 
-interface ProjectsWithDividersProps {
-  projects: ProjectType[];
-  dividers: ReturnType<typeof useSortDividers>['dividers'];
-  renderProject: (project: ProjectType) => React.ReactElement;
-  fullWidthClassName: string;
+interface MoreProjects {
+  hasMore: boolean;
+  isLoading: boolean;
+  isError: boolean;
+  loadMore: () => void;
+  retry: () => void;
 }
 
-function ProjectsWithDividers({
-  projects,
-  dividers,
-  renderProject,
-  fullWidthClassName,
-}: ProjectsWithDividersProps) {
-  const elements: React.ReactElement[] = [];
-  const dividerByIndex = new Map(dividers.map(d => [d.insertBeforeIndex, d]));
+function LoadMoreProjects({
+  more: { hasMore, isLoading, isError, loadMore, retry },
+  lastProjectId,
+}: {
+  more: MoreProjects;
+  lastProjectId: string;
+}) {
+  const end = React.useRef<HTMLDivElement>(null);
+  const canLoad = hasMore && !isLoading && !isError;
 
-  projects.forEach((project, index) => {
-    const divider = dividerByIndex.get(index);
-    if (divider) {
-      elements.push(
-        <div
-          key={`divider-${divider.label}`}
-          className={cn(
-            fullWidthClassName,
-            'bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-sm font-semibold'
-          )}
+  React.useEffect(() => {
+    if (!end.current || !canLoad) return;
+    const observer = new IntersectionObserver(
+      entries => {
+        // Fast scrolling can report "out of view" and "in view" together.
+        if (entries.some(entry => entry.isIntersecting)) loadMore();
+      },
+      { rootMargin: '0px 0px 2000px' }
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [canLoad, loadMore]);
+
+  if (isError) {
+    return (
+      <div role="alert" className="border-border space-y-3 rounded-xl border p-5">
+        <p className="text-foreground font-medium">Could not load your projects</p>
+        <p className="text-muted-foreground text-sm">
+          Please try again. Your library is still here.
+        </p>
+        <Button
+          type="button"
+          variant="glass"
+          onClick={() => {
+            // This button goes away, so continue from the last kit shown.
+            document
+              .querySelectorAll<HTMLElement>(`[id^="library-item-"][id$="-${lastProjectId}"]`)
+              .forEach(item => item.focus({ preventScroll: true }));
+            retry();
+          }}
         >
-          {divider.label}
-        </div>
-      );
-    }
-    elements.push(renderProject(project));
-  });
-
-  return <>{elements}</>;
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  if (!hasMore) return null;
+  return (
+    <div ref={end} role="status" className="text-muted-foreground min-h-11 text-center text-sm">
+      {isLoading && 'Loading projects…'}
+    </div>
+  );
 }
+
+const DIVIDER_CLASS =
+  'bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-sm font-semibold';
 
 const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   dashboardData,
@@ -95,6 +125,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
     isPlaceholderProjects = false,
     totalItems,
     totalPages,
+    moreProjects,
   } = dashboardData;
   const compact = useCompactLibrary();
   const viewType = compact?.layout ?? filters.viewType;
@@ -116,6 +147,7 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   const { count: undatedCount } = useUndatedProjectCount(user?.id, sortField, filters);
   const dividerConfig = useSortDividers(rowsSortField, projects, {
     totalUndatedCount: isPlaceholderProjects ? null : undatedCount,
+    isPartial: moreProjects?.hasMore,
   });
 
   const handleProjectNavigate = React.useCallback(
@@ -330,16 +362,11 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
   }
 
   const renderGridBranch = () => (
-    <div
-      className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
-      style={
-        compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
-      }
-    >
+    <div className="flex flex-col gap-4">
       <ProjectsWithDividers
         projects={projects}
         dividers={dividerConfig.dividers}
-        fullWidthClassName={compact ? 'col-span-full' : 'col-span-full my-4'}
+        dividerClassName={cn('col-span-full', !compact && 'my-4', DIVIDER_CLASS)}
         renderProject={project => (
           <LibraryRow grid key={project.id} item={{ kind: 'kit', data: project }}>
             <ProjectGridCard
@@ -351,6 +378,12 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
             />
           </LibraryRow>
         )}
+        className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4"
+        style={
+          compact ? { gridTemplateColumns: `repeat(${compact.columns},minmax(0,1fr))` } : undefined
+        }
+        columns={compact?.columns ?? 12}
+        layoutKey={`grid-${compact?.columns}-${rowsSortField}`}
       />
     </div>
   );
@@ -371,11 +404,11 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
           <span className="w-28">Status</span>
         </div>
       )}
-      <div role="list" aria-label="Projects" className="space-y-4 lg:space-y-2.5">
+      <div role="list" aria-label="Projects" className="flex flex-col gap-4 lg:gap-2.5">
         <ProjectsWithDividers
           projects={projects}
           dividers={dividerConfig.dividers}
-          fullWidthClassName="my-4"
+          dividerClassName={cn('my-4', DIVIDER_CLASS)}
           renderProject={project => (
             <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
               <ProjectListRow
@@ -386,6 +419,9 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
               />
             </LibraryRow>
           )}
+          className="space-y-4 lg:space-y-2.5"
+          columns={1}
+          layoutKey={`list-${rowsSortField}`}
         />
       </div>
     </>
@@ -409,6 +445,10 @@ const ProjectsGridComponent: React.FC<ProjectsGridProps> = ({
         renderListBranch()
       ) : (
         renderGridBranch()
+      )}
+
+      {moreProjects && (
+        <LoadMoreProjects more={moreProjects} lastProjectId={projects[projects.length - 1].id} />
       )}
 
       {totalItems > 0 && (

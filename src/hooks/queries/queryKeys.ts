@@ -61,6 +61,8 @@ const createStableIdListKey = (ids: string[]): string => createStableKey(ids);
 
 export interface ProjectQueryParams {
   checkTableColumns?: boolean;
+  /** App only: load the whole library in one query */
+  allPages?: boolean;
   filters: ProjectFilterCriteria;
   sortField: DashboardValidSortField;
   sortDirection: 'asc' | 'desc';

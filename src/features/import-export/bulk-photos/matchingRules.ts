@@ -15,7 +15,9 @@ import {
 const PROGRESS_TOKENS = new Set(['progress', 'wip', 'note', 'notes']);
 
 function normalizeText(value: string): string {
+  // NFKC would turn marks such as ™ and ½ into letters and digits.
   const words = value
+    .replace(/[\p{S}\p{No}]/gu, ' ')
     .normalize('NFKC')
     .toLowerCase()
     .match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu);

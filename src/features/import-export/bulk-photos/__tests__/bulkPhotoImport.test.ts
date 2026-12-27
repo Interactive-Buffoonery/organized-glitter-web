@@ -118,6 +118,8 @@ describe('bulk photo import', () => {
     ['Ｃａｆé 東京', ' cafe\u0301-東京 ', true],
     ['Café', 'Caf', false],
     ['किताब', 'कतब', false],
+    ['Care Bears™', 'Care Bears', true],
+    ['Fox ½', 'Fox', true],
   ] as const)('matches manifest title %s against %s', (title, saved, confirmed) => {
     const [row] = analyzePhotoFiles(
       [{ file: imageFile('cover.jpg') }],

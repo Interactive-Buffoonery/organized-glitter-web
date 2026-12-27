@@ -183,13 +183,23 @@ export const refreshColoringBookAfterFormSave = (
 export const refreshColoringBookTags = (
   queryClient: QueryClient,
   bookId: string,
-  tags: Tag[]
+  tags: Tag[],
+  shownTags: Tag[]
 ): Promise<void> => {
-  // The next tag change sends the full list, so it can't depend on the refresh working.
+  // The refresh can fail, and another save may have cached newer tags since this one
+  // started. Apply only this change, as the save itself does.
   runPostWriteEffect(logger, 'Coloring book cache write failed after tag sync', () => {
     const queryKey = queryKeys.coloring.books.detail(bookId);
     void queryClient.cancelQueries({ queryKey, exact: true });
-    queryClient.setQueryData<ColoringBookDTO>(queryKey, book => book && { ...book, tags });
+    queryClient.setQueryData<ColoringBookDTO>(queryKey, book => {
+      if (!book) return book;
+      const next = new Set(tags.map(tag => tag.id));
+      const shown = new Set(shownTags.map(tag => tag.id));
+      const kept = (book.tags ?? []).filter(tag => next.has(tag.id) || !shown.has(tag.id));
+      const keptIds = new Set(kept.map(tag => tag.id));
+      const added = tags.filter(tag => !shown.has(tag.id) && !keptIds.has(tag.id));
+      return { ...book, tags: [...kept, ...added] };
+    });
   });
   return settleInvalidations(
     queryClient,

@@ -96,4 +96,30 @@ describe('useSyncColoringBookTags', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.tags.stats() });
     await waitFor(() => expect(result.current.isPending).toBe(false));
   });
+
+  it('keeps newer tags cached by another save while the tag change is pending', async () => {
+    const client = makeClient();
+    const detailKey = queryKeys.coloring.books.detail('book-1');
+    const animals = { ...tag, id: 'tag-2', name: 'Animals', slug: 'animals' };
+    const flowers = { ...tag, id: 'tag-3', name: 'Flowers', slug: 'flowers' };
+    client.setQueryData(detailKey, { id: 'book-1', tags: [tag] });
+    syncBookTagsMock.mockImplementation(async () => {
+      // A note saved meanwhile returns the tags another device changed.
+      client.setQueryData(detailKey, { id: 'book-1', tags: [animals, flowers] });
+      return { status: 'success', data: undefined, error: null };
+    });
+    const { result } = renderHook(() => useSyncColoringBookTags(), {
+      wrapper: makeWrapper(client),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        bookId: 'book-1',
+        tags: [tag, flowers],
+        shownTags: [tag],
+      });
+    });
+
+    expect(client.getQueryData(detailKey)).toEqual({ id: 'book-1', tags: [animals, flowers] });
+  });
 });

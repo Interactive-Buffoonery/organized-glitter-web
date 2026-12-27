@@ -27,13 +27,13 @@ export function useSyncColoringBookTags() {
         tags.map(tag => tag.id),
         shownTags.map(tag => tag.id)
       ),
-    onSuccess: async (response, { bookId, tags }) => {
+    onSuccess: async (response, { bookId, tags, shownTags }) => {
       if (isServiceResponseError(response)) return;
 
       runPostWriteEffect(logger, 'Coloring Stats refresh failed after tag sync', () => {
         invalidateStatsQueries(queryClient, 'coloring');
       });
-      await refreshColoringBookTags(queryClient, bookId, tags);
+      await refreshColoringBookTags(queryClient, bookId, tags, shownTags);
     },
   });
 }

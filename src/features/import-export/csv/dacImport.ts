@@ -99,7 +99,7 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
       warnings.push({
         row: rowNumber,
         message:
-          'Skipped this order because it has extra fields. Put quotes around values containing commas.',
+          'We skipped importing this order because it has extra fields. Please put quotes around values containing commas then re-upload this CSV.',
       });
       return;
     }

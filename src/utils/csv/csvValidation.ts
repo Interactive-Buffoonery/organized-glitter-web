@@ -555,6 +555,12 @@ export function validateProjectData(data: Record<string, unknown>): ValidationRe
     const combined = [generalNotes, ...materials].filter(Boolean).join('\n');
     if (combined.length <= FIELD_LIMITS.GENERAL_NOTES_MAX_LENGTH) {
       correctedData.generalNotes = combined;
+      issues.push({
+        field: 'generalNotes',
+        originalValue: materials.join('\n'),
+        severity: 'info',
+        message: `These details imported into your general note field, as they aren't options in Organized Glitter: ${materials.join(', ')}`,
+      });
     } else {
       issues.push({
         field: 'generalNotes',

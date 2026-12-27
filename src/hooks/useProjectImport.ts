@@ -429,6 +429,11 @@ export const useProjectImport = () => {
           if (isSessionChangedError(error)) throw error;
           logger.error(`Error importing project at index ${i}:`, error);
           failedCount++;
+          // Info notes describe saved data, so they are untrue for a failed row
+          const failedRow = attemptedRows[i].csvRow;
+          allValidationIssues = allValidationIssues.filter(
+            issue => issue.severity !== 'info' || issue.row !== failedRow
+          );
 
           const errorMessage =
             error instanceof Error

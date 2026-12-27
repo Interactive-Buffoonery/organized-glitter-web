@@ -293,7 +293,23 @@ describe('Organized Glitter CSV import', () => {
       expect.objectContaining({ accountId: 'user-1' })
     );
     expect(stats.validationIssues).toMatchObject([
-      { row: 2, field: 'generalNotes', message: expect.stringMatching(/Cotton.*Resin/) },
+      {
+        row: 2,
+        field: 'generalNotes',
+        message: expect.stringMatching(/did not fit.*Cotton.*Resin/),
+      },
+    ]);
+  });
+
+  it('says materials were added to notes only for projects that saved', async () => {
+    mocks.createProject.mockRejectedValueOnce(new Error('Save failed'));
+    const stats = await importCsv('Title,Canvas Type\nSky,Cotton\nSea,Linen');
+    expect(mocks.createProject).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Sea', generalNotes: 'Canvas type: Linen' }),
+      expect.anything()
+    );
+    expect(stats.validationIssues).toMatchObject([
+      { row: 3, message: expect.stringMatching(/imported into your general note field.*Linen/) },
     ]);
   });
 });

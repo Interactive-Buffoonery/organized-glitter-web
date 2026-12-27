@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import { AuthContext } from '@/contexts/AuthContext';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/test-utils';
+import { isSessionChangedError } from '@/services/auth/sessionRecovery';
 import { ProgressNotesService } from '@/services/pocketbase/progressNotes.service';
 import type { MarkdownString } from '@/types/markdown';
 import type { ProjectType } from '@/types/project';
@@ -12,6 +13,8 @@ import ProjectProgressNotes from '../ProjectProgressNotes';
 const server = vi.hoisted(() => ({
   notes: [] as Record<string, unknown>[],
   online: true,
+  account: 'user-1',
+  onLookup: () => {},
 }));
 
 // Network boundary: a real backend cannot save a note and then drop its response on demand.
@@ -20,7 +23,9 @@ vi.mock('@/lib/pocketbase', () => ({
     authStore: {
       isValid: true,
       token: 'token',
-      record: { id: 'user-1' },
+      get record() {
+        return { id: server.account };
+      },
       onChange: () => () => {},
     },
     filter: (expression: string) => expression,
@@ -41,6 +46,7 @@ vi.mock('@/lib/pocketbase', () => ({
       },
       getOne: async (id: string) => {
         if (!server.online) throw new ClientResponseError({ status: 0 });
+        server.onLookup();
         const note = server.notes.find(row => row.id === id);
         if (!note) throw new ClientResponseError({ status: 404 });
         return note;
@@ -54,6 +60,8 @@ vi.mock('@/lib/pocketbase', () => ({
 beforeEach(() => {
   server.notes = [];
   server.online = true;
+  server.account = 'user-1';
+  server.onLookup = () => {};
 });
 
 it.each([
@@ -99,4 +107,20 @@ it('rejects a save whose id belongs to another kit', async () => {
       date: '2026-12-01',
     })
   ).rejects.toMatchObject({ status: 400 });
+});
+
+it('does not report a recovered note to an account signed in during the check', async () => {
+  server.notes = [{ id: 'note00000000001', project: 'kit-1' }];
+  server.onLookup = () => {
+    server.account = 'user-2';
+  };
+
+  const error = await ProgressNotesService.create({
+    submissionId: 'note00000000001',
+    project: 'kit-1',
+    content: 'Finished the sky' as MarkdownString,
+    date: '2026-12-01',
+  }).catch((reason: unknown) => reason);
+
+  expect(isSessionChangedError(error)).toBe(true);
 });

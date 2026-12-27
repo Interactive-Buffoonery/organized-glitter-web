@@ -1,7 +1,8 @@
 import { getFileUrl, pb } from '@/lib/pocketbase';
 import { Collections } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
-import { isSessionChangedError } from '@/services/auth/sessionRecovery';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
+import { SessionChangedError, isSessionChangedError } from '@/services/auth/sessionRecovery';
 import { createLogger } from '@/utils/logger';
 import type { ProgressNote, ProgressNoteChanges } from '@/types/project';
 import type { MarkdownString } from '@/types/markdown';
@@ -299,9 +300,11 @@ export class ProgressNotesService {
 
       logger.debug('Creating progress note', { project: data.project, date: data.date });
       const notes = pb.collection(Collections.ProgressNotes);
+      const session = captureSessionIdentity();
       const record = await notes.create(payload).catch(async (error: unknown) => {
         if (!submissionId || isSessionChangedError(error)) throw error;
         const saved = await notes.getOne(submissionId).catch(() => null);
+        if (!isCurrentSessionIdentity(session)) throw new SessionChangedError();
         if (saved?.project !== data.project) throw error;
         return saved;
       });

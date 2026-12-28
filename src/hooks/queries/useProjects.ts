@@ -65,8 +65,8 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
       } while (query.state.isInvalidated);
       return result;
     },
-    getNextPageParam: (_last, [first], page) =>
-      mobile && page < first.totalPages ? page + 1 : undefined,
+    getNextPageParam: (last, _pages, page) =>
+      mobile && page < last.totalPages ? page + 1 : undefined,
   });
 }
 
@@ -130,10 +130,13 @@ export function useProjects(
       );
       const kits = loaded.flatMap(page => page.projects);
       const unique = new Set(kits.map(kit => kit.id)).size;
-      const { totalItems, totalPages } = loaded[0];
+      // Kits can be added while the list loads, so the newest page knows the total best.
+      const { totalItems, totalPages } = loaded[loaded.length - 1];
       const allLoaded = loaded.length >= totalPages;
       return {
         ...loaded[0],
+        totalItems,
+        totalPages,
         shownPages: shown.length,
         // A kit that is added or changes place between requests repeats one kit or hides another.
         pagesDisagree:

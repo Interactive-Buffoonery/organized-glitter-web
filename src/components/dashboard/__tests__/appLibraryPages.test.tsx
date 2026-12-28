@@ -219,6 +219,29 @@ it('shows a kit added after the last page when the pages before it were full', a
   expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
 });
 
+it('shows a kit that needs a new page when it is added during the second reading', async () => {
+  const pages: typeof PAGES = { ...PAGES, 3: ['Kit 5', 'Kit 6'], 4: ['Kit 7'] };
+  let page2Requests = 0;
+  getPage.mockImplementation(async page => {
+    // The first page of the second reading has already said there are 6.
+    if (page === 2 && ++page2Requests === 2) server.kits = 7;
+    return pages[page];
+  });
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+
+  server.kits = 6;
+  await scrollToEnd();
+  await screen.findByText('7 projects');
+  await scrollToEnd();
+  await screen.findByText('Kit 6');
+  await scrollToEnd();
+
+  await screen.findByText('Kit 7');
+  expect(shownKits()).toHaveLength(7);
+  expect(getPage.mock.calls.flat()).toStrictEqual([1, 2, 1, 2, 3, 4]);
+});
+
 it('reads the list again only once when its pages never agree', async () => {
   // Page 2 always repeats a kit from page 1. Replies take a moment, so each request is seen loading.
   getPage.mockImplementation(async page => {

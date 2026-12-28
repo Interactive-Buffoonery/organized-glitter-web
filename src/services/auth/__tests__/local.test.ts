@@ -155,27 +155,81 @@ describe('local auth service', () => {
     expect(authStore.clear).not.toHaveBeenCalled();
   });
 
-  it('does not dispatch a password login after the initiating session changes', async () => {
-    let resolveHealthCheck!: (response: { ok: boolean }) => void;
-    vi.mocked(fetch).mockReturnValue(
+  it('reports a wrong password without a connection check', async () => {
+    authWithPasswordMock.mockRejectedValue(
+      new ClientResponseError({
+        url: 'http://127.0.0.1:8090/api/collections/users/auth-with-password',
+        status: 400,
+        response: { message: 'Failed to authenticate.' },
+      })
+    );
+
+    await expect(
+      loginWithPassword({ email: 'sarah@example.test', password: 'wrong-password' })
+    ).resolves.toStrictEqual({
+      success: false,
+      error:
+        'The email or password you entered is incorrect. Please check your credentials and try again.',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('reports a connection error when a generic login failure is followed by an unreachable server', async () => {
+    authWithPasswordMock.mockRejectedValueOnce(new Error());
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      loginWithPassword({ email: 'crafter@example.test', password: 'example-password' })
+    ).resolves.toStrictEqual({
+      success: false,
+      error: 'Connection error. Please check your internet connection and try again.',
+    });
+    expect(fetch).toHaveBeenCalledWith('http://127.0.0.1:8090/api/health', expect.any(Object));
+  });
+
+  it('does not dispatch a password login when the session cannot be tracked', async () => {
+    localStorage.clear();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage is blocked', 'SecurityError');
+    });
+
+    try {
+      await expect(
+        loginWithPassword({ email: 'sarah@example.test', password: 'password-123' })
+      ).resolves.toStrictEqual({
+        success: false,
+        error: 'Your session changed. Please try signing in again.',
+      });
+    } finally {
+      setItem.mockRestore();
+    }
+    expect(authWithPasswordMock).not.toHaveBeenCalled();
+  });
+
+  it('does not replace a newer session when an earlier password login succeeds', async () => {
+    let resolveLogin!: (authData: unknown) => void;
+    authWithPasswordMock.mockReturnValue(
       new Promise(resolve => {
-        resolveHealthCheck = resolve;
-      }) as Promise<Response>
+        resolveLogin = resolve;
+      })
     );
 
     const login = loginWithPassword({
       email: 'sarah@example.test',
       password: 'password-123',
     });
+    await vi.waitFor(() => expect(authWithPasswordMock).toHaveBeenCalledOnce());
     authStore.save('new-session-token', {
       id: 'user-2',
       email: 'newer@example.test',
       verified: true,
     });
-    resolveHealthCheck({ ok: true });
+    resolveLogin({ token: 'earlier-token', record: { id: 'user-1', verified: true } });
 
-    await expect(login).resolves.toMatchObject({ success: false });
-    expect(authWithPasswordMock).not.toHaveBeenCalled();
+    await expect(login).resolves.toStrictEqual({
+      success: false,
+      error: 'Your session changed. Please try signing in again.',
+    });
     expect(authStore.token).toBe('new-session-token');
     expect(authStore.record?.id).toBe('user-2');
   });

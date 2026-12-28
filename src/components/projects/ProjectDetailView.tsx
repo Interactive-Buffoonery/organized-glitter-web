@@ -1,3 +1,5 @@
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
+import { useProgressNotesQuery } from '@/hooks/queries/useProgressNotes';
 import { ItemCollectionsSection } from '@/features/collections/ItemCollectionsSection';
 import { useCollectionReturn } from '@/features/collections/useCollectionReturn';
 import { collectionsEnabled } from '@/features/collections/flags';
@@ -134,6 +136,25 @@ const ProjectDeleteDialog = ({
   </AlertDialog>
 );
 
+function EmptyKitCover({
+  project,
+  onOpen,
+}: {
+  project: ProjectType;
+  onOpen: (request: PhotoRequest) => void;
+}) {
+  const notes = useProgressNotesQuery(project.id);
+  const hasProgressPhoto = notes.data?.some(note => note.imageUrl && note.imageFilename);
+  return (
+    <ProjectCoverImageEditor
+      project={project}
+      sourceList={{
+        chooseProgress: hasProgressPhoto ? () => onOpen({ mode: 'choose' }) : undefined,
+      }}
+    />
+  );
+}
+
 const ProjectHeroImage = ({
   project,
   onOpen,
@@ -144,10 +165,14 @@ const ProjectHeroImage = ({
   <div className="relative mx-auto w-full sm:max-w-[490px]">
     {!project.imageUrl && !project.album?.length && (
       <div className="bg-card border-border mb-3 flex aspect-[5/4] items-center justify-center rounded-2xl border px-5">
-        <div className="flex max-w-[280px] flex-col items-center gap-4 text-center">
-          <p className="text-foreground text-lg font-semibold">No cover photo yet</p>
-          <ProjectCoverImageEditor project={project} />
-        </div>
+        {prefersPhotoSourceList() ? (
+          <EmptyKitCover project={project} onOpen={onOpen} />
+        ) : (
+          <div className="flex max-w-[280px] flex-col items-center gap-4 text-center">
+            <p className="text-foreground text-lg font-semibold">No cover photo yet</p>
+            <ProjectCoverImageEditor project={project} />
+          </div>
+        )}
       </div>
     )}
     <ProjectCoverViewer key={project.imageUrl} project={project} />

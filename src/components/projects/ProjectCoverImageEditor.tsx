@@ -1,3 +1,4 @@
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { useCallback, useRef, useState } from 'react';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { ImagePlus, Loader2, Upload } from 'lucide-react';
@@ -21,10 +22,15 @@ import { initialProjectImageState, transitionProjectImage } from './projectImage
 interface ProjectCoverImageEditorProps {
   project: ProjectType;
   /** `album` adds a photo to the album without changing the cover. */
+  sourceList?: { chooseProgress?: () => void };
   mode?: 'cover' | 'album';
 }
 
-const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageEditorProps) => {
+const ProjectCoverImageEditor = ({
+  project,
+  mode = 'cover',
+  sourceList,
+}: ProjectCoverImageEditorProps) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isProcessingRef = useRef(false);
   const [imageState, setImageState] = useState(initialProjectImageState);
@@ -34,6 +40,7 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
   const coverAlbum = useProjectCoverAlbum(project.id);
   const { compressImage } = useProjectImageCompression();
 
+  const mobile = prefersPhotoSourceList();
   const hasImage = Boolean(project.imageUrl);
   const isSubmitting = isProcessing || coverAlbum.isPending;
   const isAlbum = mode === 'album';
@@ -110,41 +117,53 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
 
   return (
     <>
-      <PhotoSourceMenu
-        googleCompression={isAlbum ? undefined : 'cover'}
-        inputRef={fileInputRef}
-        disabled={isSubmitting}
-      >
-        {isAlbum ? (
-          <button
-            type="button"
-            className="text-primary focus-visible:ring-ring flex min-h-11 items-center gap-1 text-sm font-medium focus-visible:ring-2 disabled:opacity-50"
-            aria-label={buttonLabel}
-            title={buttonLabel}
-            disabled={isSubmitting}
+      <div className={mobile ? 'relative mx-auto w-full max-w-xs' : 'contents'}>
+        <PhotoSourceMenu
+          sourceList={mobile ? (sourceList ?? {}) : undefined}
+          googleCompression={isAlbum ? undefined : 'cover'}
+          inputRef={fileInputRef}
+          disabled={isSubmitting}
+        >
+          {isAlbum ? (
+            <button
+              type="button"
+              className="text-primary focus-visible:ring-ring flex min-h-11 items-center gap-1 text-sm font-medium focus-visible:ring-2 disabled:opacity-50"
+              aria-label={buttonLabel}
+              title={buttonLabel}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <Loader2 className="size-5 animate-spin" />
+              ) : (
+                <ImagePlus className="size-5" />
+              )}
+              Add photo
+            </button>
+          ) : (
+            <Button
+              type="button"
+              variant={hasImage ? 'glass' : 'default'}
+              size={hasImage ? 'icon-sm' : 'default'}
+              className={hasImage ? undefined : 'min-h-11'}
+              aria-label={hasImage ? buttonLabel : undefined}
+              title={hasImage ? buttonLabel : undefined}
+              disabled={isSubmitting}
+            >
+              {isSubmitting && <Loader2 className="animate-spin" />}
+              {hasImage ? !isSubmitting && <Upload /> : buttonLabel}
+            </Button>
+          )}
+        </PhotoSourceMenu>
+        {mobile && isSubmitting && (
+          <div
+            role="status"
+            className="bg-background/70 absolute inset-0 flex items-center justify-center gap-2 rounded-xl backdrop-blur-sm"
           >
-            {isSubmitting ? (
-              <Loader2 className="size-5 animate-spin" />
-            ) : (
-              <ImagePlus className="size-5" />
-            )}
-            Add photo
-          </button>
-        ) : (
-          <Button
-            type="button"
-            variant={hasImage ? 'glass' : 'default'}
-            size={hasImage ? 'icon-sm' : 'default'}
-            className={hasImage ? undefined : 'min-h-11'}
-            aria-label={hasImage ? buttonLabel : undefined}
-            title={hasImage ? buttonLabel : undefined}
-            disabled={isSubmitting}
-          >
-            {isSubmitting && <Loader2 className="animate-spin" />}
-            {hasImage ? !isSubmitting && <Upload /> : buttonLabel}
-          </Button>
+            <Loader2 aria-hidden="true" className="size-5 animate-spin" />
+            Uploading…
+          </div>
         )}
-      </PhotoSourceMenu>
+      </div>
       <input
         ref={fileInputRef}
         type="file"

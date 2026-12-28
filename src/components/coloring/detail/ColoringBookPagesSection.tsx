@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { BookPageView, useBookPageView } from './BookPageView';
+import { BookPageView } from './BookPageView';
+import { useBookPageView } from './useBookPageView';
 import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -73,11 +74,10 @@ export const ColoringBookPagesSection = ({
   latestPhotos = {},
   returnTo,
 }: ColoringBookPagesSectionProps) => {
-  const hasPhotos = pages.some(page => page.photos.length || latestPhotos[page.id]);
   const layout = useBookPageView(
     book.id,
     accountId,
-    pages.every(page => page.photos.length || latestPhotos[page.id])
+    pages.length ? pages.every(page => page.photos.length || latestPhotos[page.id]) : undefined
   );
   const failure = error ? ErrorHandler.handleError(error) : null;
   const accessFailed = ErrorHandler.isAccessFailure(failure?.type);
@@ -239,9 +239,6 @@ export const ColoringBookPagesSection = ({
       ) : (
         <div
           ref={layout.container}
-          onFocus={event => {
-            layout.lastPage.current = event.target.id;
-          }}
           className={!list ? 'grid gap-2' : 'divide-border divide-y'}
           style={
             !list ? { gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` } : undefined
@@ -253,7 +250,10 @@ export const ColoringBookPagesSection = ({
                 key={page.id}
                 id={`book-grid-page-${page.id}`}
                 list={list}
-                numbersOnly={!hasPhotos || layout.layout === 'tens'}
+                square={layout.layout === 'tens' || layout.columns === 5}
+                onFocus={id => {
+                  layout.lastPage.current = id;
+                }}
                 gridView={{ filter }}
                 onOpenPage={pageId => rememberGrid(entry, { filter, pageId })}
                 bookId={book.id}

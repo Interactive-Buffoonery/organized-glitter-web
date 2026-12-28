@@ -15,8 +15,9 @@ interface ContactSheetCellProps {
   latestPhoto?: string;
   featured?: boolean;
   list?: boolean;
-  numbersOnly?: boolean;
+  square?: boolean;
   id?: string;
+  onFocus?: (id: string) => void;
   onOpenPage?: (pageId: string) => void;
   gridView?: { filter: string };
 }
@@ -29,10 +30,11 @@ export function ContactSheetCell({
   latestPhoto,
   featured = false,
   list = false,
-  numbersOnly = false,
+  square = false,
   id,
   gridView,
   onOpenPage,
+  onFocus,
 }: ContactSheetCellProps) {
   const unrevealed = isMysteryBook && !page.revealedSubject?.trim();
   const photo = ColoringService.getPagePhotoUrls(page, '480x600f')[0] || latestPhoto;
@@ -53,6 +55,7 @@ export function ContactSheetCell({
   return (
     <Link
       id={id}
+      onFocus={event => onFocus?.(event.currentTarget.id)}
       onClick={event => {
         if (
           event.button === 0 &&
@@ -95,7 +98,7 @@ export function ContactSheetCell({
           className={cn(
             'border-border/60 bg-card relative block aspect-[3/4] min-h-11 overflow-hidden rounded-lg border',
             featured && 'w-9 shrink-0',
-            numbersOnly && 'aspect-square'
+            square && 'aspect-square'
           )}
         >
           {photo ? (

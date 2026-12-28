@@ -88,7 +88,7 @@ function renderBook() {
   return { user, tile, back, complete };
 }
 
-it('returns to the page beyond the initial grid even after a second visit', async () => {
+it('returns to the chosen page even after a second visit', async () => {
   const { user, tile, back } = renderBook();
   await user.click(screen.getByRole('button', { name: 'Done 1' }));
   await user.selectOptions(screen.getByRole('combobox', { name: 'Go to page' }), 'page-24');
@@ -128,7 +128,7 @@ it.each(['Back to book', 'Browser Forward', 'Browser Back'])(
 it('keeps the list and filtered page when returning from page details', async () => {
   const { user, tile, back } = renderBook();
   await user.click(screen.getByRole('button', { name: 'Not started 23' }));
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Page view' }), 'List');
+  await user.click(screen.getByRole('button', { name: 'List' }));
   await user.click(tile());
   await back();
   await waitFor(() => expect(tile()).toHaveFocus());
@@ -137,4 +137,14 @@ it('keeps the list and filtered page when returning from page details', async ()
     'aria-pressed',
     'true'
   );
+});
+
+it('groups filtered pages by their original numbers including the last partial group', async () => {
+  const { user, tile } = renderBook();
+  await user.click(screen.getByRole('button', { name: 'By tens' }));
+  await user.click(screen.getByRole('button', { name: 'Not started 23' }));
+  expect(screen.getByRole('heading', { name: 'Pages 21–24' })).toBeVisible();
+  expect(tile()).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Done 1' }));
+  expect(screen.queryByRole('heading', { name: 'Pages 21–24' })).toBeNull();
 });

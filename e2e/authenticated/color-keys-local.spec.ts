@@ -384,7 +384,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     ).toBeVisible();
     await expect(
       page.getByRole('button', {
-        name: browserName === 'webkit' ? 'Take a photo' : 'Add a photo',
+        name: browserName === 'webkit' ? 'Choose photo from device' : 'Add a photo',
         exact: true,
       })
     ).toBeVisible();

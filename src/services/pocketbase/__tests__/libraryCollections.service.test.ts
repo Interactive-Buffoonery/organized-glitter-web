@@ -78,6 +78,16 @@ describe('saveLibraryMembership adds', () => {
     expect(methods.create).toHaveBeenCalledTimes(2);
   });
 
+  it('leaves the item unsaved when the retry timer wakes after the deadline', async () => {
+    methods.create.mockRejectedValueOnce(refusal(429));
+    const saving = save();
+    await vi.advanceTimersByTimeAsync(500);
+    vi.setSystemTime(Date.now() + 60_000);
+    await vi.runAllTimersAsync();
+    expect(await saving).toStrictEqual([change]);
+    expect(methods.create).toHaveBeenCalledOnce();
+  });
+
   it('gives up within a minute when every try is refused', async () => {
     methods.create.mockRejectedValue(refusal(429));
     const saving = save();

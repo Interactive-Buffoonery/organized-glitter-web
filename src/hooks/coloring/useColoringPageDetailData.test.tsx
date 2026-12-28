@@ -4,7 +4,7 @@ import { AuthContext } from '@/contexts/AuthContext';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useColoringPageDetailData } from './useColoringPageDetailData';
 
-it('navigates past page 500 in a restored book', () => {
+it('preloads the next page past 500 without replacing a denied detail', async () => {
   const queryClient = createTestQueryClient();
   const keys = queryKeys.coloring;
   const pages = Array.from({ length: 501 }, (_, index) => ({
@@ -14,6 +14,10 @@ it('navigates past page 500 in a restored book', () => {
   }));
   queryClient.setQueryData(keys.books.detail('book'), { id: 'book' });
   queryClient.setQueryData(keys.pages.detail('500'), pages[499]);
+  const deniedKey = keys.pages.detail('499');
+  await queryClient
+    .fetchQuery({ queryKey: deniedKey, queryFn: () => Promise.reject(new Error('Denied')) })
+    .catch(() => undefined);
   queryClient.setQueryData(keys.pages.book('book'), pages);
   queryClient.setQueryData(keys.pages.list({ bookId: 'book', sort: 'page_number', perPage: 500 }), {
     items: pages.slice(0, 500),
@@ -30,4 +34,6 @@ it('navigates past page 500 in a restored book', () => {
     { queryClient }
   );
   expect(screen.getByText('501')).toBeVisible();
+  expect(queryClient.getQueryData(keys.pages.detail('501'))).toStrictEqual(pages[500]);
+  expect(queryClient.getQueryState(deniedKey)?.status).toBe('error');
 });

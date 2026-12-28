@@ -1,16 +1,14 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { hashKey, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// pb-boundary-ignore: stubs the client so the test covers the real service code
+import { pb } from '@/lib/pocketbase';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useSyncColoringBookTags } from '../useSyncColoringBookTags';
 
-const { syncBookTagsMock } = vi.hoisted(() => ({ syncBookTagsMock: vi.fn() }));
-
-vi.mock('@/services/pocketbase/coloringTags.service', () => ({
-  ColoringTagService: { syncBookTags: syncBookTagsMock },
-}));
+const LINKS_PATH = '/api/collections/coloring_book_tags/records';
 
 const tag = {
   id: 'tag-1',
@@ -34,8 +32,39 @@ function makeWrapper(client: QueryClient) {
   };
 }
 
+// Runs the real tag service against an authenticated PocketBase holding these tag links.
+function stubPocketBase(linkedTagIds: string[], onAddLink?: () => void) {
+  const items = linkedTagIds.map(tagId => ({ id: `link-${tagId}`, book: 'book-1', tag: tagId }));
+  return vi.spyOn(pb, 'send').mockImplementation(async (path, options) => {
+    const [, collection, id] = /collections\/(\w+)\/records\/?(.*)$/.exec(path) ?? [];
+    if (collection === 'coloring_books' || collection === 'coloring_tags') {
+      return { id, user: 'user-1' };
+    }
+    if (path === LINKS_PATH && options.method === 'GET') {
+      return { page: 1, perPage: 1000, totalItems: items.length, totalPages: 1, items };
+    }
+    if (path === LINKS_PATH && options.method === 'POST') {
+      onAddLink?.();
+      return { id: 'new-link' };
+    }
+    if (collection === 'coloring_book_tags' && options.method === 'DELETE') return true;
+    throw new Error(`Unexpected request: ${options.method} ${path}`);
+  });
+}
+
 describe('useSyncColoringBookTags', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.spyOn(pb.authStore, 'isValid', 'get').mockReturnValue(true);
+    vi.spyOn(pb.authStore, 'token', 'get').mockReturnValue('test-token');
+    vi.spyOn(pb.authStore, 'record', 'get').mockReturnValue({
+      id: 'user-1',
+      collectionId: '_pb_users_auth_',
+      collectionName: 'users',
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('refreshes book, tag, and coloring Stats queries after a successful sync', async () => {
     const client = makeClient();
@@ -48,7 +77,7 @@ describe('useSyncColoringBookTags', () => {
     for (const key of [overviewKey, coloringKey, diamondKey]) {
       client.setQueryData(key, { total: 1 });
     }
-    syncBookTagsMock.mockResolvedValue({ status: 'success', data: undefined, error: null });
+    const send = stubPocketBase(['tag-1']);
     const { result } = renderHook(() => useSyncColoringBookTags(), {
       wrapper: makeWrapper(client),
     });
@@ -57,7 +86,10 @@ describe('useSyncColoringBookTags', () => {
       await result.current.mutateAsync({ bookId: 'book-1', tags: [], shownTags: [tag] });
     });
 
-    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', [], ['tag-1']);
+    expect(send).toHaveBeenCalledWith(
+      `${LINKS_PATH}/link-tag-1`,
+      expect.objectContaining({ method: 'DELETE' })
+    );
     for (const queryKey of [queryKeys.coloring.books.all, queryKeys.coloring.tags.stats()]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey });
     }
@@ -71,15 +103,15 @@ describe('useSyncColoringBookTags', () => {
     const client = makeClient();
     const detailKey = queryKeys.coloring.books.detail('book-1');
     client.setQueryData(detailKey, { id: 'book-1', tags: [] });
+    const refreshError = new Error('Refresh failed');
     const originalInvalidate = client.invalidateQueries.bind(client);
     const invalidate = vi.spyOn(client, 'invalidateQueries').mockImplementation(filters => {
       if (hashKey(filters?.queryKey ?? []) === hashKey(queryKeys.coloring.books.all)) {
-        return Promise.reject(new Error('Refresh failed'));
+        return Promise.reject(refreshError);
       }
       return originalInvalidate(filters);
     });
-    const response = { status: 'success', data: undefined, error: null };
-    syncBookTagsMock.mockResolvedValue(response);
+    const send = stubPocketBase([]);
     const { result } = renderHook(() => useSyncColoringBookTags(), {
       wrapper: makeWrapper(client),
     });
@@ -89,8 +121,15 @@ describe('useSyncColoringBookTags', () => {
       actual = await result.current.mutateAsync({ bookId: 'book-1', tags: [tag], shownTags: [] });
     });
 
-    expect(actual).toBe(response);
-    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', ['tag-1'], []);
+    expect(actual).toStrictEqual({ status: 'success', data: undefined, error: null });
+    expect(send).toHaveBeenCalledWith(
+      LINKS_PATH,
+      expect.objectContaining({ method: 'POST', body: { book: 'book-1', tag: 'tag-1' } })
+    );
+    expect(invalidate.mock.settledResults).toContainEqual({
+      type: 'rejected',
+      value: refreshError,
+    });
     expect(client.getQueryData(detailKey)).toEqual({ id: 'book-1', tags: [tag] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.tags.stats() });
@@ -103,10 +142,9 @@ describe('useSyncColoringBookTags', () => {
     const animals = { ...tag, id: 'tag-2', name: 'Animals', slug: 'animals' };
     const flowers = { ...tag, id: 'tag-3', name: 'Flowers', slug: 'flowers' };
     client.setQueryData(detailKey, { id: 'book-1', revision: 5, tags: [tag] });
-    syncBookTagsMock.mockImplementation(async () => {
+    stubPocketBase(['tag-1'], () => {
       // Another device removed Flowers again, then a note saved here cached that book.
       client.setQueryData(detailKey, { id: 'book-1', revision: 8, tags: [animals] });
-      return { status: 'success', data: undefined, error: null };
     });
     const { result } = renderHook(() => useSyncColoringBookTags(), {
       wrapper: makeWrapper(client),

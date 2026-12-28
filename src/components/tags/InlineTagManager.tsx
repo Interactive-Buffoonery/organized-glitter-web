@@ -24,6 +24,11 @@ import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
 
+interface TagChanges {
+  confirmed: boolean;
+  pending: { present: boolean }[];
+}
+
 interface InlineTagManagerProps {
   projectId?: string | null | undefined;
   initialTags?: Tag[];
@@ -95,7 +100,7 @@ export function InlineTagManager({
   }, [onTagsChange]);
 
   const currentTags = useRef(initialTags);
-  const pendingRollbacks = useRef(new Map<string, () => void>());
+  const tagChanges = useRef(new Map<string, TagChanges>());
   const updateProjectTags = useCallback((nextTags: Tag[]) => {
     currentTags.current = nextTags;
     setProjectTags(nextTags);
@@ -135,14 +140,30 @@ export function InlineTagManager({
     tagId: string,
     rollback: () => void
   ) => {
-    const pending = pendingRollbacks.current;
-    pending.set(tagId, rollback);
+    const edit = { present: action === 'add' };
+    const changes: TagChanges = tagChanges.current.get(tagId) ?? {
+      confirmed: !edit.present,
+      pending: [],
+    };
+    changes.pending.push(edit);
+    tagChanges.current.set(tagId, changes);
     try {
       const response = await changeTag({ action, tagId });
       if (response.status === 'error') throw response.error;
+      // A successful write supersedes earlier edits, even if they are still in flight.
+      const index = changes.pending.indexOf(edit);
+      if (index >= 0) {
+        changes.confirmed = edit.present;
+        changes.pending.splice(0, index + 1);
+      }
       invalidateStatsQueries(queryClient, 'diamond');
     } catch (error) {
-      if (pending.get(tagId) !== rollback) return;
+      const index = changes.pending.indexOf(edit);
+      if (index < 0) return;
+      changes.pending.splice(index, 1);
+      if (index < changes.pending.length) return;
+      const present = changes.pending.at(-1)?.present ?? changes.confirmed;
+      if (present === edit.present) return;
       logger.error('Error updating project tag:', { action, error });
       rollback();
       notify({
@@ -154,7 +175,9 @@ export function InlineTagManager({
             : 'The tag was not removed. Please try again.',
       });
     } finally {
-      if (pending.get(tagId) === rollback) pending.delete(tagId);
+      if (!changes.pending.length && tagChanges.current.get(tagId) === changes) {
+        tagChanges.current.delete(tagId);
+      }
     }
   };
 

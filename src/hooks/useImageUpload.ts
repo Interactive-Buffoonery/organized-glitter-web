@@ -186,20 +186,22 @@ export const useImageUpload = (
 
         setState(prev => ({ ...prev, error: null }));
 
+        const rejectSelection = (error: string) => {
+          if (uploadContext === 'project-image') {
+            setState(prev => ({ ...prev, error }));
+            return;
+          }
+          replacePreviewUrl(null);
+          setState(prev => ({ ...prev, error, file: null, preview: null, processedFile: null }));
+        };
+
         if (
           !isSupportedImageMime(file.type.toLowerCase()) &&
           !hasSupportedImageExtension(file.name)
         ) {
           logger.error('Invalid file type:', file.type);
           const errorMsg = `Invalid file type "${file.type || 'unknown'}". Please select a JPG, PNG, GIF, WebP, or HEIC image.`;
-          replacePreviewUrl(null);
-          setState(prev => ({
-            ...prev,
-            error: errorMsg,
-            file: null,
-            preview: null,
-            processedFile: null,
-          }));
+          rejectSelection(errorMsg);
 
           notify({ kind: 'error', title: 'Invalid file type', description: errorMsg });
 
@@ -240,14 +242,7 @@ export const useImageUpload = (
           const fileSizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100; // Round to 2 decimal places
           logger.error('File too large:', file.size, 'bytes (', fileSizeMB, 'MB)');
           const errorMsg = `File size is ${fileSizeMB}MB, which exceeds the ${maxSizeMB}MB upload limit for ${imageType} images.`;
-          replacePreviewUrl(null);
-          setState(prev => ({
-            ...prev,
-            error: errorMsg,
-            file: null,
-            preview: null,
-            processedFile: null,
-          }));
+          rejectSelection(errorMsg);
 
           notify({ kind: 'error', title: 'File too large', description: errorMsg });
 

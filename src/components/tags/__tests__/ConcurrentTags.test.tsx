@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { toast } from 'sonner';
 import { onTestFinished } from 'vitest';
 import { AuthContext } from '@/contexts/AuthContext';
 import EditTagDialog from '../EditTagDialog';
@@ -62,7 +63,10 @@ async function startAddingFox(failRemovalLookup = false) {
     return { user: 'owner' };
   });
   const user = userEvent.setup();
-  renderWithProviders(<InlineTagManager projectId="kit" />, { queryClient });
+  const onTagsChange = vi.fn();
+  renderWithProviders(<InlineTagManager projectId="kit" onTagsChange={onTagsChange} />, {
+    queryClient,
+  });
   const add = async () => {
     await user.click(screen.getByRole('button', { name: 'Add tag' }));
     await user.click(await screen.findByRole('option', { name: 'Fox' }));
@@ -76,6 +80,7 @@ async function startAddingFox(failRemovalLookup = false) {
   await waitFor(() => expect(creates).toBe(1));
   const settled = () => waitFor(() => expect(queryClient.isMutating()).toBe(0));
   return {
+    onTagsChange,
     first,
     removal,
     user,
@@ -136,6 +141,38 @@ it('allows a successful re-add after both queued changes fail', async () => {
   await fox.settled();
   expect(fox.linked()).toBe(true);
   expect(screen.getByRole('button', { name: 'Remove Fox tag' })).toBeVisible();
+});
+
+it('does not notify or roll back an add after switching accounts', async () => {
+  const fox = await startAddingFox();
+  const error = vi.spyOn(toast, 'error');
+  signInForTest('other');
+  fox.first.resolve();
+  await fox.settled();
+  expect(error).not.toHaveBeenCalled();
+  expect(fox.onTagsChange).toHaveBeenCalledTimes(1);
+});
+
+it('stops creating a tag when the account changes during the name lookup', async () => {
+  const fox = await startAddingFox();
+  fox.first.resolve();
+  await fox.settled();
+  await fox.user.click(screen.getByRole('button', { name: 'Add tag' }));
+  await fox.user.type(screen.getByPlaceholderText('Search or create tags...'), 'Owl');
+  const lookup = Promise.withResolvers<void>();
+  const writes: string[] = [];
+  vi.mocked(pb.send).mockImplementation(async (path, options) => {
+    if (options?.method === 'POST') writes.push(path);
+    await lookup.promise;
+    return { items: [], totalPages: 1 };
+  });
+  const create = screen.getByRole('option', { name: 'Create "Owl"' });
+  await fox.user.click(create);
+  expect(create).toHaveAttribute('aria-disabled', 'true');
+  signInForTest('other');
+  lookup.resolve();
+  await waitFor(() => expect(create).not.toHaveAttribute('aria-disabled', 'true'));
+  expect(writes).toEqual([]);
 });
 
 it('does not run a queued removal in another session', async () => {

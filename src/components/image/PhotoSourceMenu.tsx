@@ -1,5 +1,5 @@
 import { useRef, useState, type ClipboardEvent, type ReactElement, type RefObject } from 'react';
-import { Ellipsis } from 'lucide-react';
+import { Camera, Clipboard, Ellipsis, Image, NotebookPen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { isIOS } from '@/utils/ui/deviceDetection';
 import { Slot } from '@radix-ui/react-slot';
@@ -15,6 +15,7 @@ import { clipboardPhotos, readClipboardPhotos } from '@/utils/image/clipboardPho
 type Props = {
   initiallyOpen?: boolean;
   directPhoto?: boolean;
+  sourceList?: { takePhoto: () => void; chooseProgress?: () => void };
   inputRef: RefObject<HTMLInputElement | null>;
   children: ReactElement;
   disabled?: boolean;
@@ -24,6 +25,7 @@ type Props = {
 export function PhotoSourceMenu({
   initiallyOpen = false,
   directPhoto = false,
+  sourceList,
   inputRef,
   children,
   disabled,
@@ -112,6 +114,38 @@ export function PhotoSourceMenu({
     </Slot>
   );
   const canPaste = typeof navigator.clipboard?.read === 'function';
+  if (sourceList) {
+    const actions = [
+      { label: 'Take a photo', icon: Camera, run: sourceList.takePhoto },
+      { label: 'Choose from phone', icon: Image, run: chooseFile },
+      { label: 'Choose from progress notes', icon: NotebookPen, run: sourceList.chooseProgress },
+      { label: 'Paste from clipboard', icon: Clipboard, run: canPaste ? read : undefined },
+    ];
+    return (
+      <div
+        role="group"
+        aria-label="Add a photo"
+        className="bg-background divide-border border-border w-full max-w-xs divide-y overflow-hidden rounded-xl border"
+        onPaste={paste}
+      >
+        {actions.map(({ label, icon: Icon, run }) =>
+          run ? (
+            <Button
+              key={label}
+              type="button"
+              variant="ghost"
+              className="text-primary h-auto min-h-11 w-full justify-start gap-3 rounded-none py-3 text-left whitespace-normal focus-visible:ring-inset"
+              disabled={disabled || reading}
+              onClick={() => void run()}
+            >
+              <Icon aria-hidden="true" className="size-5" />
+              {label}
+            </Button>
+          ) : null
+        )}
+      </div>
+    );
+  }
   if (direct && !canPaste) return picker;
   const options = (
     <DropdownMenu

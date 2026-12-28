@@ -382,7 +382,12 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await expect(
       page.getByRole('button', { name: 'Edit page details', exact: true })
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add a photo', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: browserName === 'webkit' ? 'Take a photo' : 'Add a photo',
+        exact: true,
+      })
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'add start date', exact: true }).click();
     const dates = page.getByRole('dialog', { name: 'Page dates' });

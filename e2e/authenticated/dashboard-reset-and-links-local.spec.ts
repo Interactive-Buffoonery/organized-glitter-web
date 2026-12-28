@@ -1218,3 +1218,24 @@ test('All time keeps the chart and retries an incomplete coloring total', async 
   await page.getByRole('button', { name: 'Retry', exact: true }).first().click();
   await expect(totals).toContainText('coloring page');
 });
+
+test('All time retries the chart and missing coloring total together', async ({ page }) => {
+  const summary = '**/api/stats/coloring/summary?*';
+  const yearly = '**/api/stats/coloring/completions/yearly*';
+  const firstSummary = page.waitForRequest(summary);
+  await page.route(summary, route => route.abort('failed'));
+  await page.route(yearly, async route => {
+    await firstSummary;
+    await route.abort('failed');
+  });
+  await page.goto('/stats');
+  await page.getByRole('combobox', { name: 'Completion period' }).selectOption('all');
+  await expect(page.getByText('Completion chart did not load')).toBeVisible({ timeout: 15000 });
+  await page.unroute(summary);
+  await page.unroute(yearly);
+  await page.getByRole('button', { name: 'Retry', exact: true }).first().click();
+  await expect(page.getByRole('group', { name: 'Completions by year' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Completed totals' })).toContainText(
+    'coloring page'
+  );
+});

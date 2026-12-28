@@ -21,12 +21,15 @@ afterEach(() => {
 
 it('reports only failures when every membership write and verification fails', async () => {
   signInForTest('owner');
-  // PocketBase finds no existing links, then fails both creates and their verification reads.
-  const send = vi
-    .spyOn(pb, 'send')
-    .mockResolvedValueOnce({ items: [], page: 1, perPage: 1, totalItems: 0, totalPages: 0 })
-    .mockResolvedValueOnce({ items: [], page: 1, perPage: 1, totalItems: 0, totalPages: 0 })
-    .mockRejectedValue(new Error('Server unavailable'));
+  // Allow preflight reads, then fail all writes and their verification reads.
+  let attemptedWrite = false;
+  const send = vi.spyOn(pb, 'send').mockImplementation(async (_, options) => {
+    if (options?.method === 'POST') attemptedWrite = true;
+    if (!attemptedWrite && options?.method === 'GET') {
+      return { items: [], page: 1, perPage: 1, totalItems: 0, totalPages: 0 };
+    }
+    throw new Error('Server unavailable');
+  });
   const { result } = renderHookWithProviders(() => useMembershipDraft('owner', () => {}));
   for (const label of ['Fox', 'Owl']) {
     act(() =>

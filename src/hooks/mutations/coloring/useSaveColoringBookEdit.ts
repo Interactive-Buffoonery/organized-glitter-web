@@ -74,7 +74,9 @@ export function useSaveColoringBookEdit(
         expectedRevision: expectedRevision ?? book.revision ?? 0,
       });
 
-      void refreshColoringBookAfterFormSave(queryClient, 'update');
+      const refreshed = refreshColoringBookAfterFormSave(queryClient, 'update');
+      // Lowering the page count deletes pages, which the cached page list would still offer.
+      if (values.totalPages !== book.totalPages) await refreshed;
 
       if (result.tagSyncError) {
         notifySafely({

@@ -1,6 +1,6 @@
 import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import '@testing-library/jest-dom/vitest';
-import { within } from '@testing-library/react';
+import { act, within } from '@testing-library/react';
 import './mockMainLayout';
 import { vi } from 'vitest';
 import {
@@ -354,6 +354,28 @@ describe('EditColoringBook page', () => {
 
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/coloring/book-123'));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
+  });
+
+  it('refreshes the page list before opening a book whose page count changed', async () => {
+    const user = userEvent.setup();
+    const queryClient = createTestQueryClient();
+    const refresh = Promise.withResolvers<void>();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(refresh.promise);
+    const view = renderWithProviders(<EditColoringBook />, { queryClient });
+    const form = within(view.container);
+
+    await user.clear(form.getByLabelText('Pages *'));
+    await user.type(form.getByLabelText('Pages *'), '90');
+    await user.click(form.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.pages.all })
+    );
+    await act(async () => {});
+    expect(navigateMock).not.toHaveBeenCalled();
+
+    refresh.resolve();
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/coloring/book-123'));
   });
 
   it('still navigates when post-update cache invalidation fails', async () => {

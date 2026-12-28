@@ -48,13 +48,14 @@ turn the user flow into a failed create.
 | Post-create cache invalidation rejects | Log `Post-create coloring book cache invalidation failed`, keep the success path. |
 | Success or warning notification throws | Log `Notification failed after coloring book save`, keep navigation.              |
 
-Edit saves use the same `SaveBookWithTagsResult` service contract for tag sync.
-They retire their local draft at the primary write, and open the saved book
-without waiting for cache invalidations. If changed tags cannot be read back, the
-cached book shows the saved fields but keeps its earlier tags and revision, so
-the server refuses an edit that starts from a wrong tag list. The shared form
-returns explicit success or failure so a caught error does not clear the user's
-inputs. Interrupted create responses warn users to check their library before
+Edit saves use the same `SaveBookWithTagsResult` service contract for tag sync. They
+retire their local draft at the primary write, and open the saved book without
+waiting for cache invalidations, unless the page count changed: then they wait, so
+the book does not open with pages the save removed. If changed tags cannot be read
+back, the cached book shows the saved fields but keeps its earlier tags and
+revision, so the server refuses an edit that starts from a wrong tag list. The
+shared form returns explicit success or failure so a caught error does not clear the
+user's inputs. Interrupted create responses warn users to check their library before
 retrying.
 
 `ColoringBookForm` checkpoints JSON-safe fields on this device for both page

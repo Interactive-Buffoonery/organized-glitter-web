@@ -1,17 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { queryKeys, type NotesFeedQueryParams } from '@/hooks/queries/queryKeys';
-
-type NotesFeedInvalidationOptions = NotesFeedQueryParams & {
-  userId?: string;
-};
+import { queryKeys } from '@/hooks/queries/queryKeys';
 
 export const invalidateNotesFeedQueries = (
   queryClient: QueryClient,
-  options: NotesFeedInvalidationOptions = {}
+  { userId }: { userId?: string } = {}
 ) => {
-  const { userId } = options;
-
   if (userId) {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.notesFeed.forUser(userId) }),

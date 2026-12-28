@@ -20,6 +20,7 @@ import { createTagOrReuseMatch, findTagByName } from '@/utils/tagNames';
 
 import { cn } from '@/lib/utils';
 import { logger } from '@/utils/logger';
+import { useProjectTagMutation } from '@/hooks/mutations/useProjectTagMutation';
 import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
@@ -48,6 +49,7 @@ export function InlineTagManager({
   maxTags = 10,
 }: InlineTagManagerProps) {
   const queryClient = useQueryClient();
+  const { mutateAsync: changeTag } = useProjectTagMutation(projectId);
   const [projectTags, setProjectTags] = useState<Tag[]>(initialTags);
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -154,7 +156,7 @@ export function InlineTagManager({
     // Only call service if projectId is valid (i.e., for existing projects)
     if (projectId) {
       try {
-        const response = await TagService.addTagToProject(projectId, tag.id);
+        const response = await changeTag({ action: 'add', tagId: tag.id });
 
         if (response.status === 'error') throw response.error;
         invalidateStatsQueries(queryClient, 'diamond');
@@ -268,7 +270,7 @@ export function InlineTagManager({
     // Only call service if projectId is valid
     if (projectId) {
       try {
-        const response = await TagService.removeTagFromProject(projectId, tagToRemove.id);
+        const response = await changeTag({ action: 'remove', tagId: tagToRemove.id });
 
         if (response.status === 'error') throw response.error;
         invalidateStatsQueries(queryClient, 'diamond');

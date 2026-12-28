@@ -14,16 +14,10 @@ import { cn } from '@/lib/utils';
 
 interface DashboardFilterSheetProps {
   totalItems: number;
-  /** When true, totalItems is a lower bound (PocketBase's skipTotal path). Render a "+" suffix. */
-  totalItemsIsEstimate?: boolean;
   isLoadingProjects: boolean;
 }
 
-const DashboardFilterSheet = ({
-  totalItems,
-  totalItemsIsEstimate = false,
-  isLoadingProjects,
-}: DashboardFilterSheetProps) => {
+const DashboardFilterSheet = ({ totalItems, isLoadingProjects }: DashboardFilterSheetProps) => {
   const isMobile = useIsMobile();
   const { filters } = useFilters();
   const { clearPanelFilters } = useFilterHelpers();
@@ -47,7 +41,7 @@ const DashboardFilterSheet = ({
 
   const countLabel = isLoadingProjects
     ? 'Loading…'
-    : `${totalItems.toLocaleString()}${totalItemsIsEstimate ? '+' : ''} ${totalItems === 1 ? 'project' : 'projects'}`;
+    : `${totalItems.toLocaleString()} ${totalItems === 1 ? 'project' : 'projects'}`;
 
   return (
     <>

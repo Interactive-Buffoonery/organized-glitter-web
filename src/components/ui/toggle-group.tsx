@@ -3,6 +3,7 @@ import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group';
 import { type VariantProps } from 'class-variance-authority';
 
 import { buttonVariants } from '@/components/ui/variants';
+import { useIconPadding } from '@/components/ui/useIconPadding';
 import { cn } from '@/lib/utils';
 
 const ToggleGroupContext = React.createContext<VariantProps<typeof buttonVariants>>({
@@ -31,10 +32,10 @@ const ToggleGroupItem = React.forwardRef<
     VariantProps<typeof buttonVariants>
 >(({ className, children, variant, size, ...props }, ref) => {
   const context = React.useContext(ToggleGroupContext);
+  const icon = useIconPadding(ref, children, props.asChild);
 
   return (
     <ToggleGroupPrimitive.Item
-      ref={ref}
       className={cn(
         buttonVariants({
           variant: variant ?? context.variant,
@@ -44,6 +45,7 @@ const ToggleGroupItem = React.forwardRef<
         className
       )}
       {...props}
+      {...icon}
     >
       {children}
     </ToggleGroupPrimitive.Item>

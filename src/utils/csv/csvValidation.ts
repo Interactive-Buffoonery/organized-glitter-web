@@ -86,6 +86,8 @@ const STATUS_MAPPING: Record<string, ProjectsStatusOptions> = {
   'kitted up': ProjectsStatusOptions.kitted,
   'kitted up, not started': ProjectsStatusOptions.kitted,
   'ready to start': ProjectsStatusOptions.kitted,
+  'in stash': ProjectsStatusOptions.stash,
+  in_stash: ProjectsStatusOptions.stash,
   'in progress': ProjectsStatusOptions.progress,
   in_progress: ProjectsStatusOptions.progress,
   'on hold': ProjectsStatusOptions.onhold,
@@ -173,7 +175,7 @@ function normalizeDrillShape(value: string | null | undefined): {
  * Normalize a project status string to a canonical ProjectsStatusOptions value.
  *
  * @param value - The input status string (may be null or undefined)
- * @returns An object with `normalized` set to the canonical ProjectsStatusOptions value (defaults to `wishlist` when the input is missing or unrecognized). If the input was changed or invalid, `issue` contains a ValidationIssue describing the correction or warning.
+ * @returns An object with `normalized` set to the canonical ProjectsStatusOptions value (defaults to `wishlist` when the input is missing or unrecognized). If the input was unrecognized, `issue` contains a warning.
  */
 export function normalizeStatus(value: string | null | undefined): {
   normalized: ProjectsStatusOptions;
@@ -187,20 +189,7 @@ export function normalizeStatus(value: string | null | undefined): {
   const key = trimmed.toLowerCase();
   const normalized = Object.hasOwn(STATUS_MAPPING, key) ? STATUS_MAPPING[key] : undefined;
 
-  if (normalized) {
-    const issue =
-      trimmed !== normalized
-        ? {
-            field: 'status',
-            originalValue: value,
-            correctedValue: normalized,
-            severity: 'info' as const,
-            message: `Normalized "${value}" to "${normalized}"`,
-          }
-        : undefined;
-
-    return { normalized, issue };
-  }
+  if (normalized) return { normalized };
 
   return {
     normalized: ProjectsStatusOptions.wishlist,
@@ -234,7 +223,7 @@ export function validateKitCategoryValue(
  *
  * Returns `ProjectsKitCategoryOptions.full` when the input is missing or unrecognized.
  *
- * @returns An object with `normalized` set to the canonical kit category (`full` or `mini`). If the input was transformed or defaulted, `issue` contains a `ValidationIssue` describing the normalization or warning.
+ * @returns An object with `normalized` set to the canonical kit category (`full` or `mini`). If the input was unrecognized, `issue` contains a warning.
  */
 export function normalizeKitCategory(value: string | null | undefined): {
   normalized: ProjectsKitCategoryOptions;
@@ -246,20 +235,7 @@ export function normalizeKitCategory(value: string | null | undefined): {
 
   const normalized = validateKitCategoryValue(value);
 
-  if (normalized) {
-    const issue =
-      value.trim() !== normalized
-        ? {
-            field: 'kit_category',
-            originalValue: value,
-            correctedValue: normalized,
-            severity: 'info' as const,
-            message: `Normalized "${value}" to "${normalized}"`,
-          }
-        : undefined;
-
-    return { normalized: normalized as ProjectsKitCategoryOptions, issue };
-  }
+  if (normalized) return { normalized: normalized as ProjectsKitCategoryOptions };
 
   return {
     normalized: ProjectsKitCategoryOptions.full,
@@ -571,6 +547,30 @@ export function validateProjectData(data: Record<string, unknown>): ValidationRe
     }
   } else {
     correctedData.generalNotes = null;
+  }
+
+  const materials = [
+    data.canvasType && `Canvas type: ${data.canvasType}`,
+    data.drillType && `Drill type: ${data.drillType}`,
+  ].filter(Boolean);
+  if (materials.length) {
+    const combined = [generalNotes, ...materials].filter(Boolean).join('\n');
+    if (combined.length <= FIELD_LIMITS.GENERAL_NOTES_MAX_LENGTH) {
+      correctedData.generalNotes = combined;
+      issues.push({
+        field: 'generalNotes',
+        originalValue: materials.join('\n'),
+        severity: 'info',
+        message: `These details imported into your general note field, as they aren't options in Organized Glitter: ${materials.join(', ')}`,
+      });
+    } else {
+      issues.push({
+        field: 'generalNotes',
+        originalValue: materials.join('\n'),
+        severity: 'warning',
+        message: `These details did not fit in general notes: ${materials.join(', ')}.`,
+      });
+    }
   }
 
   // Validate source URL length

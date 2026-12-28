@@ -230,6 +230,7 @@ const expectImportExportData = async (pb: PocketBase) => {
     notes.some(note => note.image),
     'bulk photo import added a progress note image'
   ).toBe(true);
+  return projects.map(project => project.id).sort();
 };
 
 test.describe('local import/export workflows', () => {
@@ -307,7 +308,7 @@ test.describe('local import/export workflows', () => {
       page.getByText('2 imported, 1 skipped, 0 failed, 1 progress notes created, 0 overwrites.')
     ).toBeVisible();
 
-    await expectImportExportData(pb);
+    const originalIds = await expectImportExportData(pb);
 
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export full archive' }).click();
@@ -327,7 +328,9 @@ test.describe('local import/export workflows', () => {
     await expect(page.getByRole('heading', { name: 'Archive import summary' })).toBeVisible({
       timeout: 45_000,
     });
-    await expect(page.getByText('Records skipped', { exact: true })).toBeVisible();
+    expect((await getProjectsByPrefix(pb)).map(project => project.id).sort()).toStrictEqual(
+      originalIds
+    );
 
     await deleteRunProjectsOnly(pb);
     const restoreContext = await browser.newContext({

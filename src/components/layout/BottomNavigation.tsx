@@ -6,8 +6,9 @@ import { mobile } from '@/preview/mobile';
  */
 
 import { TabBar } from '@/preview/TabBar';
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import { useMobileDevice } from '@/hooks/use-mobile';
+import { useBodyClass } from '@/hooks/useBodyClass';
 import { useAuth } from '@/hooks/useAuth';
 
 import { resolveFileUrl } from '@/lib/pocketbase';
@@ -18,13 +19,7 @@ const BottomNavigation = memo(() => {
   const { isMobile } = useMobileDevice();
 
   const show = mobile || isMobile;
-  useEffect(() => {
-    if (!show) return;
-    document.body.classList.add('has-bottom-nav');
-    return () => {
-      document.body.classList.remove('has-bottom-nav');
-    };
-  }, [show]);
+  useBodyClass('has-bottom-nav', show);
 
   // Only show on mobile and tablet devices (< 1024px)
   if (!show) {

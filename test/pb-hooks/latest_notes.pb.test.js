@@ -11,9 +11,9 @@ function setup() {
     CREATE TABLE coloring_pages (id TEXT, book TEXT);
     CREATE TABLE progress_notes (id TEXT, project TEXT, date TEXT, created TEXT);
     CREATE TABLE coloring_page_progress_notes (id TEXT, page TEXT, user TEXT, date TEXT, created TEXT);
-    INSERT INTO projects VALUES ('own','user1'), ('foreign','user2'), ('empty','user1');
+    INSERT INTO projects VALUES ('own','user1'), ('foreign','user2'), ('empty','user1'), ('other','user1');
     INSERT INTO coloring_books VALUES ('book1','user1'), ('book2','user2');
-    INSERT INTO coloring_pages VALUES ('own','book1'), ('foreign','book2'), ('empty','book1');
+    INSERT INTO coloring_pages VALUES ('own','book1'), ('foreign','book2'), ('empty','book1'), ('other','book1');
   `);
   let handler;
   let authCollection;
@@ -88,13 +88,14 @@ describe('latest note route', () => {
         ('old','own'${owner},'2025-01-01','2026-09-06'),
         ('a','own'${owner},'2026-09-06','2026-09-06'),
         ('z','own'${owner},'2026-09-06','2026-09-06'),
+        ('second','other'${owner},'2026-09-05','2026-09-05'),
         ('secret','foreign'${owner},'2026-09-06','2026-09-06');`);
       if (craft === 'coloring')
         app.db.exec(
           `INSERT INTO ${table} VALUES ('wronguser','own','user2','2027-01-01','2027-01-01');`
         );
-      const result = app.request(craft, ['own', 'foreign', 'empty', 'own']);
-      expect(result.body.items.map(row => row.id)).toEqual(['z']);
+      const result = app.request(craft, ['own', 'foreign', 'empty', 'other', 'own']);
+      expect(result.body.items.map(row => row.id).sort()).toStrictEqual(['second', 'z']);
       expect(app.queries).toBe(1);
       expect(app.authCollection).toBe('users');
       app.db.close();

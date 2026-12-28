@@ -132,6 +132,18 @@ function openLibrary(viewType: 'list' | 'table' = 'list') {
   return queryClient;
 }
 
+/** Returns a function that turns the wide screen into a narrow one. */
+function stubWideScreen() {
+  const { matchMedia } = window;
+  onTestFinished(() => void (window.matchMedia = matchMedia));
+  let wide = true;
+  window.matchMedia = query =>
+    Object.assign(new EventTarget(), {
+      matches: wide && query === '(min-width: 1024px)',
+    }) as MediaQueryList;
+  return () => (wide = false);
+}
+
 const shownKits = () =>
   within(screen.getByRole('list', { name: 'Projects' }))
     .getAllByRole('heading')
@@ -313,6 +325,41 @@ it('keeps the shown kits when a later page fails and loads it on retry', async (
   expect(getPage.mock.calls).toStrictEqual([[2]]);
 });
 
+it('stops loading and offers a retry when reading a changed list again fails', async () => {
+  // A kit is added before page 2 is asked for, so page 2 repeats Kit 2.
+  const CHANGED: Record<number, string[]> = {
+    1: ['Kit 0', 'Kit 1'],
+    2: ['Kit 2', 'Kit 3'],
+    3: ['Kit 4', 'Kit 5'],
+  };
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+  server.kits = 6;
+  let failReread: (error: Error) => void = () => {};
+  getPage
+    .mockClear()
+    .mockImplementation(page =>
+      page === 1
+        ? new Promise((_resolve, reject) => (failReread = reject))
+        : Promise.resolve(CHANGED[page])
+    );
+  await scrollToEnd();
+  await screen.findByText('Kit 3');
+  // Page 3 is wanted while the list is being read again.
+  await scrollToEnd();
+  await act(async () => failReread(new Error('offline')));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load your projects');
+  expect(getPage.mock.calls).not.toContainEqual([3]);
+
+  getPage.mockImplementation(async page => CHANGED[page]);
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+  await screen.findByText('Kit 5');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(shownKits()).toStrictEqual(['Kit 0', 'Kit 1', 'Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
+});
+
 it('brings back every kit that was loaded when returning from a kit', async () => {
   openLibrary();
   await screen.findByRole('list', { name: 'Projects' });
@@ -405,17 +452,31 @@ it('stops asking for pages when the list closes', async () => {
 
 it('shows a wide table column whose values are all on later pages', async () => {
   // The check for each column asks for one kit that has a value, and gets one here.
-  const { matchMedia } = window;
-  onTestFinished(() => void (window.matchMedia = matchMedia));
-  window.matchMedia = query =>
-    Object.assign(new EventTarget(), {
-      matches: query === '(min-width: 1024px)',
-    }) as MediaQueryList;
+  stubWideScreen();
   openLibrary('table');
 
   // The loading table has every heading, so wait for a kit.
   await screen.findAllByText('Kit 1');
   expect(screen.getByRole('columnheader', { name: 'Company' })).toBeInTheDocument();
+});
+
+it('keeps the loaded kits offline when a wide table becomes narrow behind a kit', async () => {
+  const makeNarrow = stubWideScreen();
+  openLibrary('table');
+  await screen.findAllByText('Kit 1');
+  await scrollToEnd();
+  await screen.findAllByText('Kit 4');
+  await userEvent.click(screen.getAllByText('Kit 4')[0]);
+  await screen.findByRole('button', { name: 'Back' });
+
+  makeNarrow();
+  getPage.mockRejectedValue(new Error('offline'));
+  await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+  expect(await screen.findByText('Could not load your projects')).toBeVisible();
+  for (const kit of ['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4']) {
+    expect(screen.getAllByText(kit)[0]).toBeVisible();
+  }
 });
 
 it('lists every kit at once in the iPad sidebar', async () => {

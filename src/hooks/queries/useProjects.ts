@@ -164,6 +164,18 @@ export function useProjects(
     select,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === options.queryKey[2] ? previous : undefined,
+    // The wide table keeps its own copy of the same kits. Show that copy when the width changes
+    // while a kit is open, and refresh it.
+    ...(mobile && {
+      initialData: () =>
+        queryClient.getQueryData(
+          projectListOptions(userId ?? '', {
+            ...params,
+            checkTableColumns: checkColumns ? undefined : true,
+          }).queryKey
+        ),
+      initialDataUpdatedAt: 0,
+    }),
   });
 
   const hasNextPage = !mobile && currentPage < (query.data?.totalPages ?? 0);
@@ -184,6 +196,8 @@ export function useProjects(
   } = query;
   const { refetch } = query;
   const pagesDisagree = mobile && !!data?.pagesDisagree && !query.isPlaceholderData;
+  // Adding pages to a list that could not be read again would leave a kit out.
+  const loadMoreFailed = isFetchNextPageError || (pagesDisagree && query.isError);
   const reread = useRef<typeof params>(undefined);
   useEffect(() => {
     // Read the list again once. If it still disagrees, wait until it has agreed again.
@@ -196,7 +210,7 @@ export function useProjects(
 
   const hasMore = mobile && !!data && !query.isPlaceholderData && data.shownPages < data.totalPages;
   const needsPage = hasMore && data.shownPages < pages;
-  const fetchMore = needsPage && canFetchMore && !isFetching && !isFetchNextPageError;
+  const fetchMore = needsPage && canFetchMore && !isFetching && !loadMoreFailed;
   // Runs after every render: a refresh can start and finish between two renders, which leaves
   // every value here the same while the page it replaced still has to be asked for.
   useEffect(() => {
@@ -207,18 +221,19 @@ export function useProjects(
   return {
     data: useMemo(() => (mobile && data ? { ...data, totalPages: 1 } : data), [data]),
     // A failed later page has its own message below the kits already shown.
-    error: isFetchNextPageError ? null : query.error,
-    isError: query.isError && !isFetchNextPageError,
+    error: loadMoreFailed ? null : query.error,
+    isError: query.isError && !loadMoreFailed,
     isFetching: isFetching && !query.isFetchingNextPage,
     isLoading: query.isLoading,
     isPlaceholderData: query.isPlaceholderData,
-    isSuccess: query.isSuccess || isFetchNextPageError,
+    isSuccess: query.isSuccess || loadMoreFailed,
     refetch,
     more: {
       hasMore,
-      isLoading: needsPage && !isFetchNextPageError,
-      isError: isFetchNextPageError,
-      retry: () => void fetchNextPage({ cancelRefetch: false }),
+      isLoading: needsPage && !loadMoreFailed,
+      isError: loadMoreFailed,
+      retry: () =>
+        void (isFetchNextPageError ? fetchNextPage({ cancelRefetch: false }) : refetch()),
     },
   };
 }

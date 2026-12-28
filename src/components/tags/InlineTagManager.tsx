@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { Plus, Hash } from 'lucide-react';
 import { TagBadge } from './TagBadge';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import { TagService } from '@/services/pocketbase/tags.service';
 import { Tag } from '@/types/tag';
 import { createTagOrReuseMatch, findTagByName } from '@/utils/tagNames';
@@ -55,10 +56,11 @@ export function InlineTagManager({
 
   // Define loadAvailableTags before using it in useEffect
   const loadAvailableTags = useEffectEvent(async () => {
+    const session = captureSessionIdentity();
     const revision = searchRevision.current;
     try {
       const response = await TagService.getUserTags({ search: searchQuery });
-      if (revision !== searchRevision.current) return;
+      if (!isCurrentSessionIdentity(session) || revision !== searchRevision.current) return;
       if (response.status === 'success') {
         setAvailableTags(response.data);
       } else {
@@ -71,6 +73,7 @@ export function InlineTagManager({
         // Don't clear existing availableTags state to preserve previous suggestions
       }
     } catch (error) {
+      if (!isCurrentSessionIdentity(session) || revision !== searchRevision.current) return;
       // Handle unexpected errors (network issues, etc.)
       logger.error('Error loading available tags:', { error });
       notify({
@@ -141,14 +144,18 @@ export function InlineTagManager({
     tagId: string,
     rollback: () => void
   ) => {
-    const changes = tagChanges.current.get(tagId) ?? { confirmed: action === 'remove', pending: 0 };
+    const session = captureSessionIdentity();
+    const key = JSON.stringify([session.epoch, projectId, tagId]);
+    const changes = tagChanges.current.get(key) ?? { confirmed: action === 'remove', pending: 0 };
     changes.pending++;
-    tagChanges.current.set(tagId, changes);
+    tagChanges.current.set(key, changes);
     try {
       const response = await changeTag({ action, tagId });
+      if (!isCurrentSessionIdentity(session)) return;
       if (response.status === 'error') throw response.error;
       changes.confirmed = action === 'add';
     } catch (error) {
+      if (!isCurrentSessionIdentity(session)) return;
       if (changes.pending > 1 || changes.confirmed === (action === 'add')) return;
       logger.error('Error updating project tag:', { action, error });
       rollback();
@@ -162,18 +169,23 @@ export function InlineTagManager({
       });
     } finally {
       changes.pending--;
-      if (!changes.pending) tagChanges.current.delete(tagId);
+      if (!changes.pending) tagChanges.current.delete(key);
     }
   };
 
   const startTagAction = () => {
     const action = ++latestAction.current;
+    const session = captureSessionIdentity();
     const revision = searchRevision.current;
     setIsLoading(true);
     return (result?: 'close' | void) => {
       if (latestAction.current !== action) return;
       setIsLoading(false);
-      if (result === 'close' && revision === searchRevision.current) {
+      if (
+        result === 'close' &&
+        isCurrentSessionIdentity(session) &&
+        revision === searchRevision.current
+      ) {
         setSearchQuery('');
         setIsOpen(false);
       }
@@ -232,12 +244,14 @@ export function InlineTagManager({
       return;
     }
 
+    const session = captureSessionIdentity();
     setIsCreating(true);
     const finish = startTagAction();
     let result: 'close' | void = undefined;
     try {
       // PocketBase ~ only folds ASCII case, so match against the full list.
       const existing = await TagService.getUserTags();
+      if (!isCurrentSessionIdentity(session)) return;
       const match =
         existing.status === 'success' ? findTagByName(existing.data, trimmedQuery) : null;
       if (match) {
@@ -248,9 +262,10 @@ export function InlineTagManager({
       const createResponse = await createTagOrReuseMatch(
         trimmedQuery,
         () => TagService.createTag({ name: trimmedQuery, color: '#14b8a6' }),
-        () => TagService.getUserTags()
+        async () => (isCurrentSessionIdentity(session) ? TagService.getUserTags() : existing)
       );
 
+      if (!isCurrentSessionIdentity(session)) return;
       if (createResponse.status === 'success') {
         result = await handleAddTag(createResponse.data);
       } else {

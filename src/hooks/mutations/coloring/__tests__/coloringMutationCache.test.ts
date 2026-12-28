@@ -63,6 +63,17 @@ describe('coloring mutation cache', () => {
     expect(client.getQueryData(queryKey)).toEqual(saved);
   });
 
+  it('keeps a newer cached book when an older save finishes late', () => {
+    const client = makeClient();
+    const queryKey = queryKeys.coloring.books.detail('book-1');
+    const newer = { id: 'book-1', revision: 3, tags: [] } as unknown as ColoringBookDTO;
+    client.setQueryData(queryKey, newer);
+
+    cacheUpdatedColoringBook(client, { book: { ...newer, revision: 2 } });
+
+    expect(client.getQueryData(queryKey)).toEqual(newer);
+  });
+
   it('restores the prior page after an optimistic update fails', async () => {
     const client = makeClient();
     const key = queryKeys.coloring.pages.detail(page.id);

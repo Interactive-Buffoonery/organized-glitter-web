@@ -22,13 +22,13 @@ export function useSyncColoringBookTags() {
     meta: { label: 'coloring_book_tags_sync' },
     mutationFn: ({ bookId, tagIds, shownTagIds }: SyncColoringBookTagsVariables) =>
       ColoringTagService.syncBookTags(bookId, tagIds, shownTagIds),
-    onSuccess: async (response, { bookId }) => {
+    onSuccess: async response => {
       if (isServiceResponseError(response)) return;
 
       runPostWriteEffect(logger, 'Coloring Stats refresh failed after tag sync', () => {
         invalidateStatsQueries(queryClient, 'coloring');
       });
-      await refreshColoringBookTags(queryClient, bookId);
+      await refreshColoringBookTags(queryClient);
     },
   });
 }

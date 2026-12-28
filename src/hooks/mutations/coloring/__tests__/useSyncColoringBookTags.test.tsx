@@ -20,6 +20,8 @@ const tag = {
   updatedAt: '',
 };
 
+const shownBook = { id: 'book-1', revision: 5, tags: [tag] };
+
 // Another device swapped Cozy for Animals before Flowers was added here.
 const savedBook = {
   id: 'book-1',
@@ -106,7 +108,7 @@ describe('useSyncColoringBookTags', () => {
     expect(client.getQueryState(diamondKey)?.isInvalidated).toBe(false);
   });
 
-  // The page shows the cached book, so it must hold the server's tags or be loaded again.
+  // Removing the book would close its page and lose a note being typed.
   it.each([
     { refresh: 'works', readBook: async () => savedBook, cached: savedBook },
     {
@@ -114,12 +116,12 @@ describe('useSyncColoringBookTags', () => {
       readBook: async () => {
         throw new Error('offline');
       },
-      cached: undefined,
+      cached: shownBook,
     },
-  ])('never keeps the old tags when the refresh $refresh', async ({ readBook, cached }) => {
+  ])('keeps the book on the page when the tag refresh $refresh', async ({ readBook, cached }) => {
     const client = makeClient();
     const detailKey = queryKeys.coloring.books.detail('book-1');
-    client.setQueryData(detailKey, { id: 'book-1', revision: 5, tags: [tag] });
+    client.setQueryData(detailKey, shownBook);
     stubPocketBase(['tag-1']);
     const { result } = renderHook(
       () => {

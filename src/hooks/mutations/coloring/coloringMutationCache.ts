@@ -45,17 +45,16 @@ const deferInvalidations = (
 export const getCachedColoringBook = (queryClient: QueryClient, bookId: string) =>
   queryClient.getQueryData<ColoringBookDTO>(queryKeys.coloring.books.detail(bookId));
 
-// The edit form saves the full tag list it starts from, so caching tags that may be
-// wrong would delete the real ones on the next edit. Load the book again instead.
+// The edit form saves the full tag list it starts from, so caching tags that may be wrong
+// would delete the real ones on the next edit. Keep the last loaded book instead: the server
+// refuses an edit made from its older revision, and unsaved notes stay on the page.
 const cacheSavedBook = (
   queryClient: QueryClient,
   { book, tagSyncError, tagsUnconfirmed }: SaveBookWithTagsResult
 ): void => {
   const queryKey = queryKeys.coloring.books.detail(book.id);
-  if (tagSyncError || tagsUnconfirmed) {
-    void queryClient.resetQueries({ queryKey });
-    return;
-  }
+  const cachedRevision = queryClient.getQueryData<ColoringBookDTO>(queryKey)?.revision ?? 0;
+  if (tagSyncError || tagsUnconfirmed || cachedRevision > (book.revision ?? 0)) return;
   // A read that started before the save would put the old revision back.
   void queryClient.cancelQueries({ queryKey, exact: true });
   queryClient.setQueryData(queryKey, book);
@@ -179,21 +178,12 @@ export const refreshColoringBookAfterFormSave = (
     'reason'
   );
 
-export const refreshColoringBookTags = async (
-  queryClient: QueryClient,
-  bookId: string
-): Promise<void> => {
-  const queryKey = queryKeys.coloring.books.detail(bookId);
-  await settleInvalidations(
+export const refreshColoringBookTags = (queryClient: QueryClient): Promise<void> =>
+  settleInvalidations(
     queryClient,
     [queryKeys.coloring.books.all, queryKeys.coloring.tags.stats()],
     'Coloring book tag cache refresh failed'
   );
-  // A failed refresh leaves the tags from before the change on the page. Load the book again.
-  if (queryClient.getQueryState(queryKey)?.status === 'error') {
-    void queryClient.resetQueries({ queryKey });
-  }
-};
 
 export const getCachedColoringPage = (queryClient: QueryClient, pageId: string) =>
   queryClient.getQueryData<ColoringPageDTO>(queryKeys.coloring.pages.detail(pageId));

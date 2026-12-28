@@ -97,22 +97,26 @@ describe('tags kept in the cache after a coloring book save', () => {
   it.each([
     { reason: 'an edit cannot reload them', expectedRevision: 3 },
     { reason: 'their own save fails', expectedRevision: undefined },
-  ])('forgets the cached book after changing tags when $reason', async ({ expectedRevision }) => {
-    api.bookTags.getFullList.mockRejectedValue(new Error('offline'));
-    const { client, hooks } = setup();
-    client.setQueryData(detailKey, { id: 'book-1', tags: [] });
+  ])(
+    'keeps the last loaded book after changing tags when $reason',
+    async ({ expectedRevision }) => {
+      api.bookTags.getFullList.mockRejectedValue(new Error('offline'));
+      const { client, hooks } = setup();
+      const loadedBook = { id: 'book-1', revision: 3, tags: [] };
+      client.setQueryData(detailKey, loadedBook);
 
-    await act(() =>
-      hooks.current.update.mutateAsync({
-        bookId: 'book-1',
-        patch: { title: 'Book' },
-        tagIds: ['space'],
-        expectedRevision,
-      })
-    );
+      await act(() =>
+        hooks.current.update.mutateAsync({
+          bookId: 'book-1',
+          patch: { title: 'Book' },
+          tagIds: ['space'],
+          expectedRevision,
+        })
+      );
 
-    expect(client.getQueryData(detailKey)).toBeUndefined();
-  });
+      expect(client.getQueryData(detailKey)).toEqual(loadedBook);
+    }
+  );
 
   it('does not cache a new book as untagged when its tags cannot be reloaded', async () => {
     api.bookTags.getFullList.mockResolvedValue([{ id: 'link-cozy', tag: 'cozy' }]);

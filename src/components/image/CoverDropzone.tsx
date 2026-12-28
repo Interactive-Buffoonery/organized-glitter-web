@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type ReactNode, type RefObject } from 'react';
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -45,6 +46,7 @@ export function CoverDropzone({
 
   return (
     <PhotoSourceMenu
+      sourceList={prefersPhotoSourceList() ? { triggerId: id } : undefined}
       googleCompression="cover"
       inputRef={inputRef}
       disabled={disabled}

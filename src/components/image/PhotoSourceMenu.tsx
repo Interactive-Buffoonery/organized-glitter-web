@@ -1,5 +1,5 @@
 import { useRef, useState, type ClipboardEvent, type ReactElement, type RefObject } from 'react';
-import { Camera, Clipboard, Ellipsis, Image, NotebookPen } from 'lucide-react';
+import { Clipboard, Ellipsis, Image, NotebookPen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { isIOS } from '@/utils/ui/deviceDetection';
 import { Slot } from '@radix-ui/react-slot';
@@ -16,7 +16,7 @@ import { GooglePhotosButton, type GooglePhotoBatch } from './GooglePhotosButton'
 type Props = {
   initiallyOpen?: boolean;
   directPhoto?: boolean;
-  sourceList?: { takePhoto: () => void; chooseProgress?: () => void };
+  sourceList?: { triggerId?: string; chooseProgress?: () => void };
   inputRef: RefObject<HTMLInputElement | null>;
   children: ReactElement;
   disabled?: boolean;
@@ -124,23 +124,23 @@ export function PhotoSourceMenu({
     const canPaste = typeof navigator.clipboard?.read === 'function';
     if (sourceList) {
       const actions = [
-        { label: 'Take a photo', icon: Camera, run: sourceList.takePhoto },
-        { label: 'Choose from phone', icon: Image, run: chooseFile },
-        { label: 'Choose from progress notes', icon: NotebookPen, run: sourceList.chooseProgress },
+        { label: 'Choose photo from device', icon: Image, run: chooseFile },
         { label: 'Paste from clipboard', icon: Clipboard, run: canPaste ? read : undefined },
+        { label: 'Choose from progress notes', icon: NotebookPen, run: sourceList.chooseProgress },
         { label: 'Google Photos', icon: Image, run: google },
       ];
       return (
         <div
           role="group"
           aria-label="Add a photo"
-          className="bg-background divide-border border-border w-full max-w-xs divide-y overflow-hidden rounded-xl border"
+          className="bg-background divide-border border-border mx-auto w-full max-w-xs divide-y overflow-hidden rounded-xl border"
           onPaste={paste}
         >
           {actions.map(({ label, icon: Icon, run }) =>
             run ? (
               <Button
                 key={label}
+                id={run === chooseFile ? sourceList.triggerId : undefined}
                 type="button"
                 variant="ghost"
                 className="text-primary h-auto min-h-11 w-full justify-start gap-3 rounded-none py-3 text-left whitespace-normal focus-visible:ring-inset"

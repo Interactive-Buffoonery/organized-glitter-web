@@ -1,3 +1,4 @@
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { useCallback, useRef, useState } from 'react';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { ImagePlus, Loader2, Upload } from 'lucide-react';
@@ -21,10 +22,15 @@ import { initialProjectImageState, transitionProjectImage } from './projectImage
 interface ProjectCoverImageEditorProps {
   project: ProjectType;
   /** `album` adds a photo to the album without changing the cover. */
+  sourceList?: { chooseProgress?: () => void };
   mode?: 'cover' | 'album';
 }
 
-const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageEditorProps) => {
+const ProjectCoverImageEditor = ({
+  project,
+  mode = 'cover',
+  sourceList,
+}: ProjectCoverImageEditorProps) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isProcessingRef = useRef(false);
   const [imageState, setImageState] = useState(initialProjectImageState);
@@ -111,6 +117,7 @@ const ProjectCoverImageEditor = ({ project, mode = 'cover' }: ProjectCoverImageE
   return (
     <>
       <PhotoSourceMenu
+        sourceList={prefersPhotoSourceList() ? (sourceList ?? {}) : undefined}
         googleCompression={isAlbum ? undefined : 'cover'}
         inputRef={fileInputRef}
         disabled={isSubmitting}

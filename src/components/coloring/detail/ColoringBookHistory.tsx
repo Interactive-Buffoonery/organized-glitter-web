@@ -75,6 +75,7 @@ export function ColoringBookHistory({ bookId, accountId, pages, returnTo }: Book
       <button
         ref={trigger}
         type="button"
+        data-has-icon=""
         className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'min-h-11 px-2')}
         onClick={() => setOpen(true)}
       >

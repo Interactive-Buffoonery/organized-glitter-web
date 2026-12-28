@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Grid, List, ListOrdered } from 'lucide-react';
 import { useLibraryWidth } from '@/components/shared/CompactLibrary';
 
@@ -28,7 +27,6 @@ export function useBookPageView(
   allPhotos: boolean | undefined
 ) {
   const [initialPhotos, setInitialPhotos] = useState(allPhotos);
-  if (initialPhotos === undefined && allPhotos !== undefined) setInitialPhotos(allPhotos);
   const width = useLibraryWidth();
   const device = width < 640 ? 'phone' : width < 1024 ? 'tablet' : 'desktop';
   const choices = sizes[device];
@@ -43,7 +41,9 @@ export function useBookPageView(
   const container = useRef<HTMLDivElement>(null);
   const lastPage = useRef<string | undefined>(undefined);
 
-  function changeView(next: Display) {
+  const anchor = useRef<{ target: Element; top: number } | null>(null);
+
+  function rememberPosition() {
     const top = toolbar.current?.getBoundingClientRect().bottom ?? 0;
     const visible = (item: Element) => {
       const rect = item.getBoundingClientRect();
@@ -54,12 +54,25 @@ export function useBookPageView(
       last && visible(last)
         ? last
         : Array.from(container.current?.querySelectorAll('a') ?? []).find(visible);
-    const before = target?.getBoundingClientRect().top;
-    flushSync(() => setPreferences(current => ({ ...current, [key]: next })));
-    if (target && before !== undefined) {
-      const delta = target.getBoundingClientRect().top - before;
+    if (target) anchor.current = { target, top: target.getBoundingClientRect().top };
+  }
+
+  useLayoutEffect(() => {
+    if (anchor.current) {
+      const { target, top } = anchor.current;
+      anchor.current = null;
+      const delta = target.getBoundingClientRect().top - top;
       if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
     }
+    if (initialPhotos === undefined && allPhotos !== undefined) {
+      if (allPhotos) rememberPosition();
+      setInitialPhotos(allPhotos);
+    }
+  }, [initialPhotos, allPhotos, display.layout, display.columns]);
+
+  function changeView(next: Display) {
+    if (next.layout !== display.layout || next.columns !== display.columns) rememberPosition();
+    setPreferences(current => ({ ...current, [key]: next }));
     try {
       if (accountId) localStorage.setItem(key, JSON.stringify(next));
     } catch {

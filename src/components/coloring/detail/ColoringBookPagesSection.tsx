@@ -71,13 +71,15 @@ export const ColoringBookPagesSection = ({
   isFetching,
   isRetrying,
   onRetry,
-  latestPhotos = {},
+  latestPhotos,
   returnTo,
 }: ColoringBookPagesSectionProps) => {
   const layout = useBookPageView(
     book.id,
     accountId,
-    pages.length ? pages.every(page => page.photos.length || latestPhotos[page.id]) : undefined
+    pages.length && (latestPhotos || pages.every(page => page.photos.length))
+      ? pages.every(page => page.photos.length || latestPhotos?.[page.id])
+      : undefined
   );
   const failure = error ? ErrorHandler.handleError(error) : null;
   const accessFailed = ErrorHandler.isAccessFailure(failure?.type);
@@ -148,7 +150,7 @@ export const ColoringBookPagesSection = ({
               key={featuredPage.id}
               book={book}
               page={featuredPage}
-              photo={latestPhotos[featuredPage.id]}
+              photo={latestPhotos?.[featuredPage.id]}
               returnTo={returnTo}
               onEdit={() => setEditedPageId(featuredPage.id)}
             />
@@ -258,7 +260,7 @@ export const ColoringBookPagesSection = ({
                 onOpenPage={pageId => rememberGrid(entry, { filter, pageId })}
                 bookId={book.id}
                 page={page}
-                latestPhoto={latestPhotos[page.id]}
+                latestPhoto={latestPhotos?.[page.id]}
                 returnTo={returnTo}
                 isMysteryBook={book.isMystery}
               />

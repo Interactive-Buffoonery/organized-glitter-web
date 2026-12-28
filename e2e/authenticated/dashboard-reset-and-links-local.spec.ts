@@ -1204,3 +1204,17 @@ test('Library does not offer Undo for a status saved by another tab', async ({ p
     await projects.delete(project.id);
   }
 });
+
+test('All time keeps the chart and retries an incomplete coloring total', async ({ page }) => {
+  const summary = '**/api/stats/coloring/summary?*';
+  await page.route(summary, route => route.abort('failed'));
+  await page.goto('/stats');
+  await page.getByRole('combobox', { name: 'Completion period' }).selectOption('all');
+  await expect(page.getByRole('group', { name: 'Completions by year' })).toBeVisible();
+  const totals = page.getByRole('group', { name: 'Completed totals' });
+  await expect(page.getByText('Coloring total unavailable')).toBeVisible({ timeout: 15000 });
+  await expect(totals).not.toContainText('coloring page');
+  await page.unroute(summary);
+  await page.getByRole('button', { name: 'Retry', exact: true }).first().click();
+  await expect(totals).toContainText('coloring page');
+});

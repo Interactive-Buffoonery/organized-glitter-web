@@ -754,6 +754,7 @@ function CompletionHistory({
   const yearly = useYearlyHistory(show, currentYear, monthly.year);
   const summary = useColoringStatsSummary(currentYear, { enabled: show.coloring && !isYear });
   const chart = isYear ? monthly : yearly;
+  const missingColoringTotal = !isYear && show.coloring && !summary.data;
   const totals =
     !isYear && show.coloring && summary.data
       ? { ...chart.totals, coloring: summary.data.pageStatusBreakdown.completed }
@@ -829,8 +830,15 @@ function CompletionHistory({
       {!chart.isError && (
         <StatsLegend
           counts={totals}
-          show={show}
-          isLoading={chart.isLoading || (!isYear && show.coloring && summary.isLoading)}
+          show={missingColoringTotal ? { ...show, coloring: false } : show}
+          isLoading={chart.isLoading || (missingColoringTotal && summary.isLoading)}
+        />
+      )}
+      {!chart.isError && missingColoringTotal && summary.isError && (
+        <StatsInlineRetry
+          className="mt-2"
+          title="Coloring total unavailable"
+          onRetry={() => void summary.refetch()}
         />
       )}
 

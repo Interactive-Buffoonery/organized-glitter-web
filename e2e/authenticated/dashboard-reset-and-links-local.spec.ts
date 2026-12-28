@@ -1184,3 +1184,23 @@ test('verification stops if the session changes during password sign-in', async 
     await admin.collection('users').delete(account.id);
   }
 });
+
+test('Library does not offer Undo for a status saved by another tab', async ({ page }) => {
+  const title = 'Concurrent kit status';
+  const { projects, project } = await createStatusKit(title, 'progress');
+  try {
+    await page.route(`**/api/collections/projects/records/${project.id}*`, async route => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await projects.update(project.id, { status: 'onhold' });
+      await route.abort('failed');
+    });
+    await page.goto('/dashboard?search=' + encodeURIComponent(title));
+    await page.getByRole('button', { name: 'More actions for ' + title }).click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await page.getByRole('menuitem', { name: 'On hold', exact: true }).click();
+    await expect(page.getByText('Status set to On hold')).toBeVisible();
+    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0);
+  } finally {
+    await projects.delete(project.id);
+  }
+});

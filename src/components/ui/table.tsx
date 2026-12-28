@@ -3,21 +3,8 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
-  const container = React.useRef<HTMLDivElement>(null);
-  // Keep a row highlighted while a menu or dialog opened from it is showing.
-  React.useEffect(() => {
-    if (!container.current) return;
-    const observer = new MutationObserver(changes => {
-      for (const { target } of changes) {
-        const row = (target as Element).closest('tr');
-        row?.toggleAttribute('data-expanded', !!row.querySelector('[aria-expanded="true"]'));
-      }
-    });
-    observer.observe(container.current, { subtree: true, attributeFilter: ['aria-expanded'] });
-    return () => observer.disconnect();
-  }, []);
   return (
-    <div ref={container} data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}
@@ -31,9 +18,24 @@ function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   return <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />;
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
+function TableBody({ className, ref, ...props }: React.ComponentProps<'tbody'>) {
+  const body = React.useRef<HTMLTableSectionElement>(null);
+  // Keep a row highlighted while a menu or dialog opened from it is showing.
+  React.useEffect(() => {
+    if (!body.current) return;
+    const observer = new MutationObserver(changes => {
+      for (const { target } of changes) {
+        const row = (target as Element).closest('tr');
+        row?.toggleAttribute('data-expanded', !!row.querySelector('[aria-expanded="true"]'));
+      }
+    });
+    observer.observe(body.current, { subtree: true, attributeFilter: ['aria-expanded'] });
+    return () => observer.disconnect();
+  }, []);
+  React.useImperativeHandle(ref, () => body.current!, []);
   return (
     <tbody
+      ref={body}
       data-slot="table-body"
       className={cn('[&_tr:last-child]:border-0', className)}
       {...props}

@@ -14,12 +14,13 @@ import { ProjectLibrary } from '@/preview/ProjectLibrary';
 import { createTestQueryClient, renderWithProviders } from '@/test-utils';
 import ProjectsSection from '../ProjectsSection';
 
-const { getPage, signals } = vi.hoisted(() => {
+const { getPage, signals, server } = vi.hoisted(() => {
   // The app build is chosen by mode, which is read when modules load.
   vi.stubEnv('MODE', 'capacitor');
   return {
     getPage: vi.fn<(page: number) => Promise<string[]>>(),
     signals: [] as (AbortSignal | undefined)[],
+    server: { kits: 5 },
   };
 });
 
@@ -45,7 +46,7 @@ vi.mock('@/lib/pocketbase', async importOriginal => {
       }));
       const totals = options.skipTotal
         ? { totalItems: -1, totalPages: -1 }
-        : { totalItems: 5, totalPages: 3 };
+        : { totalItems: server.kits, totalPages: Math.ceil(server.kits / 2) };
       return { page, perPage, items, ...totals };
     },
   })) as unknown as typeof actual.pb.collection;
@@ -152,6 +153,7 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   signals.length = 0;
+  server.kits = 5;
   getPage.mockReset().mockImplementation(async page => PAGES[page]);
 });
 
@@ -200,6 +202,21 @@ it.each([
 
   await vi.waitFor(() => expect(shownKits()).toStrictEqual(now));
   expect(screen.getByText('5 projects')).toBeInTheDocument();
+});
+
+it('shows a kit added after the last page when the pages before it were full', async () => {
+  server.kits = 4;
+  openLibrary();
+  await screen.findByRole('list', { name: 'Projects' });
+
+  // Another device adds Kit 5 while the first page is on screen.
+  server.kits = 5;
+  await scrollToEnd();
+  await screen.findByText('5 projects');
+  await scrollToEnd();
+
+  await screen.findByText('Kit 5');
+  expect(shownKits()).toStrictEqual(['Kit 1', 'Kit 2', 'Kit 3', 'Kit 4', 'Kit 5']);
 });
 
 it('reads the list again only once when its pages never agree', async () => {

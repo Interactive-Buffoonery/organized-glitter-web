@@ -23,8 +23,7 @@ function projectListOptions(userId: string, params: ProjectQueryParams) {
       checkTableColumns: params.checkTableColumns === true && page === params.currentPage,
       sort: { field: params.sortField, direction: params.sortDirection },
       page,
-      // The first page's total stands in for the kits that are not loaded yet.
-      skipTotal: mobile && (params.allPages === true || page > 1),
+      skipTotal: mobile && params.allPages === true,
       pageSize: params.pageSize,
       signal,
       expand: { tags: false, company: false, artist: false, user: false },
@@ -131,12 +130,16 @@ export function useProjects(
       );
       const kits = loaded.flatMap(page => page.projects);
       const unique = new Set(kits.map(kit => kit.id)).size;
-      const allLoaded = loaded.length >= loaded[0].totalPages;
+      const { totalItems, totalPages } = loaded[0];
+      const allLoaded = loaded.length >= totalPages;
       return {
         ...loaded[0],
         shownPages: shown.length,
-        // A kit that changes place between requests repeats one kit and hides another.
-        pagesDisagree: unique < kits.length || (allLoaded && unique !== loaded[0].totalItems),
+        // A kit that is added or changes place between requests repeats one kit or hides another.
+        pagesDisagree:
+          unique < kits.length ||
+          (allLoaded && unique !== totalItems) ||
+          loaded.some(page => page.totalItems !== totalItems),
         projects: Array.from(projects.values(), project => ({
           ...project,
           company: project.companyId ? companyNames.get(project.companyId) : undefined,

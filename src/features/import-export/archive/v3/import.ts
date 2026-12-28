@@ -69,6 +69,7 @@ export interface ArchiveV3ImportResult {
   success: boolean;
   backupId: string;
   selectedPartNumbers: number[];
+  stoppedAtPart?: number;
   missingPartNumbers: number[];
   selectedPartCount: number;
   totalPartCount: number;
@@ -401,7 +402,7 @@ export async function importArchiveV3Parts(
     kind: 'cancelled' | 'failed'
   ): ArchiveV3ImportResult {
     errors.push({ partNumber, itemId, kind, message });
-    return summarize();
+    return summarize(partNumber);
   }
 
   for (const part of parts) {
@@ -455,7 +456,7 @@ export async function importArchiveV3Parts(
         if (failure.kind === 'conflict') conflicts.push(failure);
         else errors.push(failure);
         if (failure.kind === 'cancelled' || (failure.kind === 'failed' && stopsRestore(error))) {
-          return summarize();
+          return summarize(part.manifest.partNumber);
         }
       } finally {
         completed += 1;
@@ -472,11 +473,12 @@ export async function importArchiveV3Parts(
 
   return summarize();
 
-  function summarize(): ArchiveV3ImportResult {
+  function summarize(stoppedAtPart?: number): ArchiveV3ImportResult {
     return {
       success: conflicts.length === 0 && errors.length === 0,
       backupId: first.backupId,
       selectedPartNumbers,
+      stoppedAtPart,
       missingPartNumbers,
       selectedPartCount: parts.length,
       totalPartCount: first.partCount,

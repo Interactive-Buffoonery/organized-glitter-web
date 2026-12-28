@@ -12,6 +12,7 @@ import { notify } from '@/lib/notifications';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { captureAccountAnalyticsEvent } from '@/services/analytics-preference';
 import { confirmEmailVerification, loginWithPassword } from '@/services/auth';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import { getAuthSuccessAnalyticsProperties } from '@/services/auth-analytics';
 
 const VerifyEmail = () => {
@@ -40,6 +41,12 @@ const VerifyEmail = () => {
     setLoading(true);
 
     try {
+      const session = captureSessionIdentity();
+      const sessionChanged = () => {
+        if (isCurrentSessionIdentity(session)) return false;
+        setError('Your session changed. Please try signing in again.');
+        return true;
+      };
       let result = await loginWithPassword({ email, password });
 
       // PocketBase only asks for verification after it has accepted the password.
@@ -49,7 +56,9 @@ const VerifyEmail = () => {
           setLinkRejected(true);
           return;
         }
+        if (sessionChanged()) return;
         const confirmation = await confirmEmailVerification(token);
+        if (sessionChanged()) return;
         if (confirmation.reason === 'invalid_token') {
           setLinkRejected(true);
           return;

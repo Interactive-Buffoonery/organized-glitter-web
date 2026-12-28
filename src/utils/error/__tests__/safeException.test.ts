@@ -85,21 +85,21 @@ privateFunction@${window.location.origin}${path}?token=synthetic-token#private:1
     });
   });
 
-  it('does not accept source files, URLs or tokens as build graph keys', () => {
+  it.each([
+    '/assets/../private-photo.js',
+    '/src/private-photo.js',
+    '/assets/main-AbCd1234.js?token=synthetic-token',
+    'https://other.test/assets/main-AbCd1234.js',
+    '/assets/main-AbCd1234.js.map',
+  ])('rejects %s as a build graph key', key => {
     document.getElementById(BUILD_GRAPH_ID)!.textContent = JSON.stringify({
-      graphs: Object.fromEntries(
-        [
-          '/assets/../private-photo.js',
-          '/src/private-photo.js',
-          '/assets/main-AbCd1234.js?token=synthetic-token',
-          'https://other.test/assets/main-AbCd1234.js',
-          '/assets/main-AbCd1234.js.map',
-        ].map(key => [key, []])
-      ),
+      graphs: { [key]: [] },
     });
     const error = new Error('private prose');
     Object.defineProperty(error, 'stack', { value: `Error: private prose\n    at ${asset()}:1:2` });
-    expect(safeException(error).error.stack).toBe('Error: Application error (message redacted)');
+    const result = safeException(error);
+    expect(result.properties.exception_stack_status).toBe('missing_build_graph');
+    expect(result.error.stack).toBe('Error: Application error (message redacted)');
   });
 
   it('retains bounded V8 and Safari app frames without raw function names or URL tokens', () => {

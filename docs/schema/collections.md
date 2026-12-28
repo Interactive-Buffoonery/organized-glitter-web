@@ -294,7 +294,7 @@ Selects:
   `archived`, `destashed`
 - `book_format`: `paperback`, `hardcover`, `pdf`, `printable_pages`, `magazine`,
   `other`
-- `language`: `english`, `spanish`, `french`, `german`, `japanese`, `other`,
+- `language`: `english`, `spanish`, `french`, `german`, `japanese`, `portuguese`, `other`,
   `unknown`
 
 Relations: `user` cascades; optional `publisher`; optional `illustrator`.

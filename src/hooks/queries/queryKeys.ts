@@ -1,34 +1,13 @@
-/**
- * @fileoverview React Query key definitions for consistent caching
- *
- * This file defines hierarchical query keys used throughout the application
- * for React Query cache management. Keys follow a consistent pattern:
- * [resource, type, identifier, params]
- *
- * Key principles:
- * - Hierarchical structure enables targeted cache invalidation
- * - Consistent naming prevents cache key collisions
- * - TypeScript const assertions ensure type safety
- * - Parameters are included for cache isolation
- *
- * @author serabi
- * @since 2025-07-02
- */
-
 import type { NoteFeedScope } from '@/services/pocketbase/base/noteFeedScope';
 import type { ColoringPageColorReferencesKindOptions } from '@/types/pocketbase.types';
 import type { ProjectFilterCriteria } from '@/types/projectFilters';
 import type { RandomizerEligibility, RandomizerMode } from '@/types/randomizer';
 import { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 
-/**
- * Creates a secure hash of user ID for query keys
- * Prevents user IDs from being exposed in cache logs while maintaining uniqueness
- */
+// Keep raw user IDs out of cache logs.
 const createUserKeyHash = (userId: string): string => {
   if (!userId || userId === 'guest') return 'guest';
 
-  // Simple hash function for query key safety
   let hash = 0;
   for (let i = 0; i < userId.length; i++) {
     const char = userId.charCodeAt(i);
@@ -80,10 +59,6 @@ const createStableKey = (value: unknown): string => JSON.stringify(normalizeQuer
 
 const createStableIdListKey = (ids: string[]): string => createStableKey(ids);
 
-/**
- * Parameters for project list queries
- * Used to create unique cache keys for different filter/sort combinations
- */
 export interface ProjectQueryParams {
   checkTableColumns?: boolean;
   filters: ProjectFilterCriteria;
@@ -131,10 +106,6 @@ export interface NoteTargetsQueryParams {
   coloringEnabled?: boolean;
 }
 
-/**
- * Parameters for company list queries
- * Used to create unique cache keys for different pagination combinations
- */
 export interface CompanyQueryParams {
   currentPage: number;
   pageSize: number;
@@ -175,17 +146,13 @@ export const queryKeys = {
   drillList: (userId: string, collection: string) =>
     ['drill-list', createUserKeyHash(userId), collection] as const,
   gemsFlowHistory: (userId: string) => ['gemsflow-history', createUserKeyHash(userId)] as const,
-  // Project-related keys
   projects: {
-    /** Base key for all project queries */
     all: ['projects'] as const,
     colors: (userId: string, projectId: string) =>
       ['projects', 'colors', createUserKeyHash(userId), projectId] as const,
     sessions: (userId: string, projectId: string) =>
       ['projects', 'sessions', createUserKeyHash(userId), projectId] as const,
-    /** Base key for project list queries */
     lists: () => [...queryKeys.projects.all, 'list'] as const,
-    /** Specific project list with user and parameters - uses stable serialization */
     list: (userId: string, params: ProjectQueryParams) =>
       [...queryKeys.projects.lists(), createUserKeyHash(userId), createStableKey(params)] as const,
     /** Dashboard status counts scoped to the current non-status filter slice */
@@ -204,13 +171,10 @@ export const queryKeys = {
         createUserKeyHash(userId),
         createStableKey(params as unknown as Record<string, unknown>),
       ] as const,
-    /** Base key for project detail queries */
     details: () => [...queryKeys.projects.all, 'detail'] as const,
-    /** Specific project detail by ID */
     detail: (id: string) => [...queryKeys.projects.details(), id] as const,
   },
 
-  // Company-related keys
   companies: {
     all: ['companies'] as const,
     lists: () => [...queryKeys.companies.all, 'list'] as const,
@@ -222,7 +186,6 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.companies.details(), id] as const,
   },
 
-  // Artist-related keys
   artists: {
     all: ['artists'] as const,
     lists: () => [...queryKeys.artists.all, 'list'] as const,
@@ -231,7 +194,6 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.artists.details(), id] as const,
   },
 
-  // Tag-related keys
   tags: {
     all: ['tags'] as const,
     lists: () => [...queryKeys.tags.all, 'list'] as const,
@@ -247,14 +209,12 @@ export const queryKeys = {
       ] as const,
   },
 
-  // Progress notes-related keys
   progressNotes: {
     all: ['progressNotes'] as const,
     lists: () => [...queryKeys.progressNotes.all, 'list'] as const,
     list: (projectId: string) => [...queryKeys.progressNotes.lists(), projectId] as const,
   },
 
-  // Cross-craft notes feed keys
   notesFeed: {
     all: ['notesFeed'] as const,
     streak: (userId: string) =>
@@ -305,20 +265,16 @@ export const queryKeys = {
       [...queryKeys.noteTargets.all, 'pages-for-book', createUserKeyHash(userId), bookId] as const,
   },
 
-  // User-related keys
   user: {
     all: ['user'] as const,
     profile: (userId: string) =>
       [...queryKeys.user.all, 'profile', createUserKeyHash(userId)] as const,
-    betaTesterStatus: (userId: string) =>
-      [...queryKeys.user.all, 'beta-tester', createUserKeyHash(userId)] as const,
     optimisticAvatar: (userId: string) =>
       [...queryKeys.user.all, 'optimistic-avatar', createUserKeyHash(userId)] as const,
     dashboardNavigationContext: (userId: string) =>
       [...queryKeys.user.all, 'dashboard-navigation-context', createUserKeyHash(userId)] as const,
   },
 
-  // Coloring-related keys
   coloring: {
     colorKeys: {
       all: ['color-keys'] as const,
@@ -449,7 +405,6 @@ export const queryKeys = {
       [...queryKeys.randomizerTargets.all, userId, mode, eligibility] as const,
   },
 
-  // Stats and analytics keys
   stats: {
     kitReport: (userId: string, report: string, zone: string) =>
       [...queryKeys.stats.all, 'kitReport', createUserKeyHash(userId), report, zone] as const,

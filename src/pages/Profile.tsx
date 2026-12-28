@@ -94,20 +94,7 @@ const Profile = () => {
   // Helper function to update timezone preference
   const handleTimezoneUpdate = async (timezone: string) => {
     if (!user?.id) return;
-    try {
-      await updateTimezoneMutation.mutateAsync({
-        userId: user.id,
-        timezone: timezone,
-      });
-    } catch (error) {
-      logger.error('Error updating timezone:', error);
-      notify({
-        kind: 'error',
-        title: 'Timezone update failed',
-        description: 'Failed to update timezone preference',
-      });
-      throw error; // Re-throw to let the component handle it
-    }
+    await updateTimezoneMutation.mutateAsync({ userId: user.id, timezone });
   };
 
   const handleThemeUpdate = async (themePreference: AppTheme) => {

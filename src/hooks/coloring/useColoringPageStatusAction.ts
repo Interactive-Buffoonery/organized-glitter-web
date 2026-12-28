@@ -26,11 +26,18 @@ export function useColoringPageStatusAction(
 
       const updated = await runCommand(
         page,
-        { type: 'set-status', status },
+        {
+          type: 'set-status',
+          status,
+          ...(status === 'completed' &&
+            !page.completedAt && { completedAt: '', expectedUpdatedAt: page.updatedAt }),
+        },
         { failureTitle: FAILURE_TITLE }
       );
       if (updated) {
-        const completedAtChanged = updated.completedAt !== page.completedAt;
+        const restoreDate =
+          updated.completedAt !== page.completedAt ||
+          (page.status === 'completed' && !page.completedAt);
         notifyStatusChanged(
           getColoringPageStatusLabel(status),
           () => {
@@ -39,7 +46,7 @@ export function useColoringPageStatusAction(
               {
                 type: 'set-status',
                 status: page.status,
-                ...(completedAtChanged && { completedAt: page.completedAt }),
+                ...(restoreDate && { completedAt: page.completedAt }),
                 undoOf: updated.updatedAt,
               },
               { failureTitle: FAILURE_TITLE }

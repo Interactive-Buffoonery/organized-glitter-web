@@ -40,6 +40,20 @@ describe('CSV enum aliases', () => {
       expect(result.issues.filter(issue => issue.severity === 'warning')).toHaveLength(3);
     }
   );
+
+  it.each([
+    ['Completed', 'completed'],
+    ['In stash', 'stash'],
+  ])('accepts status "%s" and recognized kit type spellings without an issue', (input, status) => {
+    const result = validateProjectData({
+      title: 'Imported project',
+      status: input,
+      kitCategory: 'Mini Kit',
+    });
+
+    expect(result.correctedData).toMatchObject({ status, kitCategory: 'mini' });
+    expect(result.issues).toStrictEqual([]);
+  });
 });
 
 describe('CSV date validation', () => {

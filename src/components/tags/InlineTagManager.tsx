@@ -52,12 +52,16 @@ export function InlineTagManager({
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const latestAction = useRef(0);
+  const searchRevision = useRef(0);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Define loadAvailableTags before using it in useEffect
   const loadAvailableTags = useEffectEvent(async () => {
+    const revision = searchRevision.current;
     try {
       const response = await TagService.getUserTags({ search: searchQuery });
+      if (revision !== searchRevision.current) return;
       if (response.status === 'success') {
         setAvailableTags(response.data);
       } else {
@@ -181,7 +185,26 @@ export function InlineTagManager({
     }
   };
 
-  const handleAddTag = async (tag: Tag) => {
+  const runTagAction = async (run: () => Promise<'close' | void>) => {
+    const action = ++latestAction.current;
+    const revision = searchRevision.current;
+    setIsLoading(true);
+    try {
+      const result = await run();
+      if (
+        result === 'close' &&
+        latestAction.current === action &&
+        revision === searchRevision.current
+      ) {
+        setSearchQuery('');
+        setIsOpen(false);
+      }
+    } finally {
+      if (latestAction.current === action) setIsLoading(false);
+    }
+  };
+
+  const handleAddTag = async (tag: Tag): Promise<'close' | void> => {
     if (currentTags.current.some(item => item.id === tag.id)) return;
     if (currentTags.current.length >= maxTags) {
       notify({
@@ -192,16 +215,12 @@ export function InlineTagManager({
       return;
     }
 
-    setIsLoading(true);
-
     const undoAdd = () => updateProjectTags(currentTags.current.filter(item => item.id !== tag.id));
     updateProjectTags([...currentTags.current, tag]);
 
     if (projectId) await persistTagChange('add', tag.id, undoAdd);
 
-    setIsLoading(false);
-    setSearchQuery('');
-    setIsOpen(false);
+    return 'close';
   };
 
   const handleCreateAndAddTag = async () => {
@@ -237,47 +256,41 @@ export function InlineTagManager({
       return;
     }
 
-    setIsLoading(true);
     setIsCreating(true);
+    try {
+      await runTagAction(async () => {
+        // PocketBase ~ only folds ASCII case, so match against the full list.
+        const existing = await TagService.getUserTags();
+        const match =
+          existing.status === 'success' ? findTagByName(existing.data, trimmedQuery) : null;
+        if (match) {
+          return handleAddTag(match);
+        }
 
-    // PocketBase `~` only folds ASCII case, so match against the full list.
-    const existing = await TagService.getUserTags();
-    const match = existing.status === 'success' ? findTagByName(existing.data, trimmedQuery) : null;
-    if (match) {
-      await handleAddTag(match);
-      setIsLoading(false);
-      setIsCreating(false);
-      return;
-    }
+        const createResponse = await createTagOrReuseMatch(
+          trimmedQuery,
+          () => TagService.createTag({ name: trimmedQuery, color: '#14b8a6' }),
+          () => TagService.getUserTags()
+        );
 
-    const createResponse = await createTagOrReuseMatch(
-      trimmedQuery,
-      () => TagService.createTag({ name: trimmedQuery, color: '#14b8a6' }),
-      () => TagService.getUserTags()
-    );
-
-    if (createResponse.status === 'success') {
-      await handleAddTag(createResponse.data);
-      setAvailableTags(prev => [
-        ...prev.filter(tag => tag.id !== createResponse.data.id),
-        createResponse.data,
-      ]);
-    } else {
-      notify({
-        kind: 'error',
-        title: 'Tag creation failed',
-        description: createResponse.error?.message || 'Failed to create tag. Please try again.',
+        if (createResponse.status === 'success') {
+          return handleAddTag(createResponse.data);
+        } else {
+          notify({
+            kind: 'error',
+            title: 'Tag creation failed',
+            description: createResponse.error?.message || 'Failed to create tag. Please try again.',
+          });
+        }
       });
+    } finally {
+      setIsCreating(false);
     }
-
-    setIsLoading(false);
-    setIsCreating(false);
   };
 
   const handleRemoveTag = async (tagToRemove: Tag) => {
     const index = currentTags.current.findIndex(tag => tag.id === tagToRemove.id);
     if (index < 0) return;
-    setIsLoading(true);
 
     const undoRemoval = () => {
       const tags = currentTags.current;
@@ -287,8 +300,6 @@ export function InlineTagManager({
     updateProjectTags(currentTags.current.filter(tag => tag.id !== tagToRemove.id));
 
     if (projectId) await persistTagChange('remove', tagToRemove.id, undoRemoval);
-
-    setIsLoading(false);
   };
 
   return (
@@ -301,14 +312,20 @@ export function InlineTagManager({
               key={tag?.id || `temp-tag-${index}`}
               tag={tag}
               removable
-              onRemove={() => handleRemoveTag(tag)}
+              onRemove={() => runTagAction(() => handleRemoveTag(tag))}
             />
           ))}
         </div>
       )}
 
       {/* Add Tag Interface */}
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover
+        open={isOpen}
+        onOpenChange={open => {
+          searchRevision.current++;
+          setIsOpen(open);
+        }}
+      >
         <PopoverTrigger asChild>
           <Button
             type="button"
@@ -327,7 +344,10 @@ export function InlineTagManager({
               <CommandInput
                 placeholder="Search or create tags..."
                 value={searchQuery}
-                onValueChange={setSearchQuery}
+                onValueChange={value => {
+                  searchRevision.current++;
+                  setSearchQuery(value);
+                }}
                 onKeyDown={e => {
                   // Prevent the popover from closing when space is pressed
                   if (e.key === ' ') {
@@ -354,7 +374,7 @@ export function InlineTagManager({
                     <CommandItem
                       key={tag.id}
                       value={tag.name}
-                      onSelect={() => handleAddTag(tag)}
+                      onSelect={() => runTagAction(() => handleAddTag(tag))}
                       className="flex cursor-pointer items-center gap-2"
                     >
                       <div className="size-3 rounded-full" style={{ backgroundColor: tag.color }} />

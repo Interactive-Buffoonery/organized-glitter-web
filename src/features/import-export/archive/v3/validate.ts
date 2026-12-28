@@ -78,7 +78,17 @@ const book = strict({
   publicationYear: z.number().int().optional(),
   edition: optionalText,
   language: z
-    .enum(['', 'english', 'spanish', 'french', 'german', 'japanese', 'other', 'unknown'])
+    .enum([
+      '',
+      'english',
+      'spanish',
+      'french',
+      'german',
+      'japanese',
+      'portuguese',
+      'other',
+      'unknown',
+    ])
     .optional(),
   sourceUrl: optionalText,
   datePurchased: optionalText,

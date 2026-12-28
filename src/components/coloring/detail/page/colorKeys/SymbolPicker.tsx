@@ -241,10 +241,7 @@ function PickerBody({
       >
         {sections.map((section, sectionIndex) => (
           <div key={section.id} role="group" aria-label={section.label} className="space-y-2">
-            <div
-              aria-hidden="true"
-              className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-            >
+            <div aria-hidden="true" className="text-muted-foreground text-xs font-medium">
               {section.label}
             </div>
             <div className="grid grid-cols-6 gap-1.5">

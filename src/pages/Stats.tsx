@@ -612,7 +612,7 @@ function YearlyTotals({
       ) : yearly.isLoading ? (
         <Skeleton className="mt-3 h-24 w-full rounded-xl" />
       ) : yearly.yearsWithFinishes.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-sm">No finishes yet.</p>
+        <p className="text-muted-foreground py-4 text-sm">No dated finishes yet.</p>
       ) : (
         <StatsDatumList
           rows={yearly.yearsWithFinishes.map(entryYear => ({
@@ -702,7 +702,13 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
   const isYear = period !== 'all';
   const monthly = useMonthlyHistory(show, period, today, chosenMonth);
   const yearly = useYearlyHistory(show, currentYear, monthly.year);
+  const summary = useColoringStatsSummary(currentYear, { enabled: show.coloring && !isYear });
   const chart = isYear ? monthly : yearly;
+  const missingColoringTotal = !isYear && show.coloring && !summary.data;
+  const totals =
+    !isYear && show.coloring && summary.data
+      ? { ...chart.totals, coloring: summary.data.pageStatusBreakdown.completed }
+      : chart.totals;
 
   const changePeriod = (next: Period) => {
     setPeriod(next);
@@ -739,7 +745,18 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
         />
       </div>
       {!chart.isError && (
-        <StatsLegend counts={chart.totals} show={show} isLoading={chart.isLoading} />
+        <StatsLegend
+          counts={totals}
+          show={missingColoringTotal && !summary.isPending ? { ...show, coloring: false } : show}
+          isLoading={chart.isLoading || (missingColoringTotal && summary.isPending)}
+        />
+      )}
+      {!chart.isError && missingColoringTotal && summary.isError && (
+        <StatsInlineRetry
+          className="mt-2"
+          title="Coloring total unavailable"
+          onRetry={() => void summary.refetch()}
+        />
       )}
 
       {chart.isError ? (
@@ -747,7 +764,10 @@ function CompletionHistory({ show, today }: { show: CraftVisibility; today: Date
           className="my-7"
           title="Completion chart did not load"
           description="The rest of your stats stay visible while the chart retries."
-          onRetry={chart.retry}
+          onRetry={() => {
+            chart.retry();
+            if (missingColoringTotal && summary.isError) void summary.refetch();
+          }}
         />
       ) : chart.isLoading ? (
         <Skeleton className="my-7 h-[196px] w-full rounded-xl max-[575px]:h-[242px]" />

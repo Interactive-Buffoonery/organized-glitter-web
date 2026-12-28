@@ -57,7 +57,7 @@ test('find a kit, save a note and import photos across review layouts', async ({
     await target.click();
     const caption = 'Finished the first section';
     await dialog.getByRole('textbox', { name: 'Progress note content' }).fill(caption);
-    await dialog.getByRole('button', { name: 'Add Note', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Add note', exact: true }).click();
     await expect(dialog).toBeHidden();
     await page.reload();
     await expect(page.getByText(caption, { exact: true })).toBeVisible();

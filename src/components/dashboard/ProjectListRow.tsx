@@ -63,9 +63,8 @@ const ProjectListRowComponent = ({
 
   const companyAndArtist = formatCompanyAndArtist(project);
   const sizeAndShape = getSizeAndShapeLabel(project);
-  const month = compact ? 'numeric' : 'short';
-  const sortDate = getListDate(project, sortField, month);
-  const lifecycleDate = sortDate ?? getLifecycleDate(project, sortField, month);
+  const sortDate = getListDate(project, sortField);
+  const lifecycleDate = sortDate ?? getLifecycleDate(project, sortField);
 
   const linkLabel = [
     `Open project ${project.title}`,

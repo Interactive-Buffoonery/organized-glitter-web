@@ -58,7 +58,7 @@ export const useUpdateThemePreferenceMutation = () => {
 
       notify({
         kind: 'error',
-        title: 'Theme Update Failed',
+        title: 'Theme update failed',
         description: 'Failed to update your theme. Please try again.',
       });
     },

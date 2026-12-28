@@ -101,7 +101,7 @@ const ProjectEditDrawer = ({
       >
         <TitleEl className="text-lg font-semibold">Edit project</TitleEl>
         <DescriptionEl className="text-muted-foreground truncate text-sm">
-          {headerSubtitle ? `${titleText} · ${headerSubtitle}` : titleText}
+          {headerSubtitle ? `${titleText}, ${headerSubtitle}` : titleText}
         </DescriptionEl>
       </header>
 
@@ -125,6 +125,7 @@ const ProjectEditDrawer = ({
         {formData ? (
           <div ref={fieldsRef} {...(draft.pending ? { inert: true } : {})} className="space-y-8">
             <ProjectFormSections
+              savedProject={project ?? undefined}
               formData={formData}
               companies={companies}
               artists={artists}

@@ -217,7 +217,7 @@ const NoteEditor = ({
       disabled={isFormDisabled}
       className={isDialogSheet ? 'w-full' : undefined}
     >
-      {isCompressing ? 'Compressing Image...' : isSubmitting ? 'Adding...' : 'Add Note'}
+      {isCompressing ? 'Compressing image...' : isSubmitting ? 'Adding...' : 'Add note'}
     </Button>
   );
 
@@ -263,7 +263,11 @@ const NoteEditor = ({
           disabled={areInputsDisabled}
         />
         <div className="border-border/60 mt-3 flex flex-wrap items-center gap-2 border-t pt-2">
-          <PhotoSourceMenu inputRef={fileInputRef} disabled={areInputsDisabled}>
+          <PhotoSourceMenu
+            directPhoto={isColoringComposer}
+            inputRef={fileInputRef}
+            disabled={areInputsDisabled}
+          >
             <Button
               type="button"
               variant="ghost"

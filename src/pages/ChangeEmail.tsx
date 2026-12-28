@@ -16,11 +16,17 @@ import { Label } from '@/components/ui/label';
 
 import { useAuth } from '@/hooks/useAuth';
 import { requestEmailChange } from '@/services/auth';
-import { hasErrorStatus, getErrorMessage } from '@/services/errors';
 import { Mail, ArrowLeft, CheckCircle, Shield } from 'lucide-react';
-import { logger } from '@/utils/logger';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useNoIndexPage } from '@/hooks/usePageMetadata';
+
+function notifyChangeFailure(message?: string) {
+  notify({
+    kind: 'error',
+    title: 'Email change request failed',
+    description: message || 'We couldn’t send the confirmation email. Please try again.',
+  });
+}
 
 /**
  * ChangeEmail component for securely changing user email address
@@ -31,7 +37,7 @@ const ChangeEmail = () => {
   useAppReady();
 
   // Prevent search engines from indexing auth pages
-  useNoIndexPage('Change Email');
+  useNoIndexPage('Change email');
 
   const [newEmail, setNewEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -96,8 +102,11 @@ const ChangeEmail = () => {
     setLoading(true);
 
     try {
-      // Request email change through the auth service
-      await requestEmailChange(newEmail);
+      const result = await requestEmailChange(newEmail);
+      if (!result.success) {
+        notifyChangeFailure(result.error);
+        return;
+      }
 
       setSubmitted(true);
       notify({
@@ -105,20 +114,8 @@ const ChangeEmail = () => {
         title: 'Email change request sent',
         description: 'Check your new email for a confirmation link',
       });
-    } catch (error: unknown) {
-      logger.error('Email change request error', error);
-
-      let errorMessage = 'Failed to request email change. Please try again.';
-
-      if (hasErrorStatus(error, 400)) {
-        errorMessage = 'Invalid email address or email already in use.';
-      } else if (hasErrorStatus(error, 429)) {
-        errorMessage = 'Too many requests. Please try again later.';
-      } else {
-        errorMessage = getErrorMessage(error);
-      }
-
-      notify({ kind: 'error', title: 'Email change request failed', description: errorMessage });
+    } catch {
+      notifyChangeFailure();
     } finally {
       setLoading(false);
     }
@@ -133,7 +130,7 @@ const ChangeEmail = () => {
       <div className="diamond-pattern flex min-h-[80vh] items-center justify-center px-4 py-12">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center">
-            <h1 className="text-3xl font-semibold">Change Email</h1>
+            <h1 className="text-3xl font-semibold">Change email</h1>
             <p className="text-muted-foreground mt-2">
               {!submitted ? 'Update your email address' : 'Confirmation email sent'}
             </p>
@@ -141,7 +138,7 @@ const ChangeEmail = () => {
 
           <Card className="glass-card mx-auto w-full max-w-md">
             <CardHeader>
-              <CardTitle className="text-2xl font-bold">Change Email Address</CardTitle>
+              <CardTitle className="text-2xl font-bold">Change email address</CardTitle>
               <CardDescription>
                 {!submitted
                   ? "Enter your new email address. You'll receive a confirmation link."
@@ -163,7 +160,7 @@ const ChangeEmail = () => {
 
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="new-email">New Email Address</Label>
+                      <Label htmlFor="new-email">New email address</Label>
                       <div className="relative">
                         <Mail className="text-muted-foreground absolute top-3 left-3 size-4" />
                         <Input
@@ -171,6 +168,7 @@ const ChangeEmail = () => {
                           type="email"
                           placeholder="Enter your new email"
                           value={newEmail}
+                          readOnly={loading}
                           onChange={e => setNewEmail(e.target.value)}
                           className="pl-10"
                           required
@@ -190,7 +188,7 @@ const ChangeEmail = () => {
                     </div>
 
                     <Button type="submit" className="w-full" disabled={loading}>
-                      {loading ? 'Sending...' : 'Send Confirmation Email'}
+                      {loading ? 'Sending...' : 'Send confirmation email'}
                     </Button>
                   </form>
                 </>
@@ -220,7 +218,7 @@ const ChangeEmail = () => {
                   className="text-accent hover:underline"
                 >
                   <ArrowLeft className="mr-2 size-4" />
-                  Back to Profile
+                  Back to profile
                 </Button>
               </div>
             </CardFooter>

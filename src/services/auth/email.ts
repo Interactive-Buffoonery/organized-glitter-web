@@ -19,22 +19,31 @@ export const confirmEmailVerification = async (token: string): Promise<AuthResul
     authLogger.error('Email verification confirmation failed:', error);
 
     const handledError = ErrorHandler.handleError(error, 'Email verification confirmation');
-    let errorMessage = ErrorHandler.getUserMessage(handledError) || 'Failed to verify email';
-
-    if (error instanceof ClientResponseError && error.data) {
-      const msg = error.data.message?.toLowerCase() || '';
-      if (msg.includes('token') || msg.includes('expired')) {
-        errorMessage =
-          'Verification link has expired or is invalid. Please request a new verification email.';
-      }
+    if (handledError.fieldErrors?.token) {
+      return {
+        success: false,
+        reason: 'invalid_token',
+        error:
+          'Verification link has expired or is invalid. Please request a new verification email.',
+      };
     }
 
     return {
       success: false,
-      error: errorMessage,
+      error: ErrorHandler.getUserMessage(handledError) || 'Failed to verify email',
     };
   }
 };
+
+function emailRequestError(error: unknown): string | undefined {
+  if (error instanceof ClientResponseError) {
+    if (error.status === 429) return 'Too many requests. Please wait a moment and try again.';
+    if (error.status === 400) return 'Please check the email address and try again.';
+  }
+  if (ErrorHandler.isNetworkError(error)) {
+    return 'Network connection failed. Please check your connection and try again.';
+  }
+}
 
 export const requestEmailChange = async (newEmail: string): Promise<AuthResult> => {
   const normalizedEmail = normalizeEmail(newEmail);
@@ -44,12 +53,8 @@ export const requestEmailChange = async (newEmail: string): Promise<AuthResult> 
     await pb.collection('users').requestEmailChange(normalizedEmail);
     return { success: true };
   } catch (error) {
-    authLogger.error('Email change request failed:', error);
-    const handledError = ErrorHandler.handleError(error, 'Email change request');
-    return {
-      success: false,
-      error: ErrorHandler.getUserMessage(handledError) || 'Failed to request email change',
-    };
+    authLogger.warn('Email change request failed');
+    return { success: false, error: emailRequestError(error) };
   }
 };
 
@@ -76,11 +81,7 @@ export const requestVerification = async (email: string): Promise<AuthResult> =>
     await pb.collection('users').requestVerification(normalizedEmail);
     return { success: true };
   } catch (error) {
-    authLogger.error('Verification request failed:', error);
-    const handledError = ErrorHandler.handleError(error, 'Verification request');
-    return {
-      success: false,
-      error: ErrorHandler.getUserMessage(handledError) || 'Failed to send verification email',
-    };
+    authLogger.warn('Verification request failed');
+    return { success: false, error: emailRequestError(error) };
   }
 };

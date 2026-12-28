@@ -220,9 +220,9 @@ try {
   });
   const secondBookTwo = await createColoringBook(admin, secondUser, {
     title: 'Second coloring book two',
-    totalPages: 1,
+    totalPages: 2,
     completedPages: 1,
-    completionPercentage: 100,
+    completionPercentage: 50,
     datePurchased: '2026-03-01 00:00:00.000Z',
     dateStarted: '2026-03-04 00:00:00.000Z',
   });
@@ -327,6 +327,13 @@ try {
   assert.equal(firstColoringCompletions.months[0].count, 1);
   assert.equal(firstColoringCompletions.months[0].averageCompletionDays, 4);
 
+  await createColoringPage(admin, secondBookTwo, { pageNumber: 2, status: 'not_started' });
+  const secondColoringCompletionTimes = await getStats(
+    secondClient,
+    '/api/stats/coloring/completion-times'
+  );
+  assert.equal(secondColoringCompletionTimes.averageBookDwellDays, 2.5);
+
   const firstColoringCompletionTimes = await getStats(
     firstClient,
     '/api/stats/coloring/completion-times'
@@ -354,7 +361,7 @@ try {
   const legacySummary = await getStats(firstClient, '/api/stats/coloring/summary', '?year=2026');
   assert.equal(legacySummary.pageStatusBreakdown.completed, 1);
   assert.equal(legacySummary.metrics.completedPagesThisYear, 0);
-  assert.equal(legacySummary.metrics.allTimeCompletedPages, 0);
+  assert.equal(legacySummary.metrics.allTimeCompletedPages, 1);
   for (const endpoint of ['completions?year=2026', 'completions/yearly']) {
     assert.equal((await getStats(firstClient, `/api/stats/coloring/${endpoint}`)).total, 0);
   }
@@ -420,8 +427,94 @@ try {
   const secondArtistCounts = await getStats(secondClient, '/api/stats/artist-project-counts');
   assert.deepEqual(secondArtistCounts, { counts: { [otherUserArtist.id]: 1 } });
 
+  // Older items can still link a label owned by someone else.
+  const legacyUser = await createUser(admin, 'legacy');
+  const createLabels = async (owner, prefix) => {
+    const labels = {};
+    for (const [key, collection, extra] of [
+      ['company', 'companies'],
+      ['artist', 'artists'],
+      ['kitTag', 'tags', { slug: `${prefix}-kit`, color: '#112233' }],
+      ['publisher', 'book_publishers'],
+      ['illustrator', 'book_illustrators'],
+      ['bookTag', 'coloring_tags', { slug: `${prefix}-book`, color: '#112233' }],
+    ]) {
+      labels[key] = await admin
+        .collection(collection)
+        .create({ user: owner.id, name: `${prefix} ${key}`, ...extra });
+    }
+    return labels;
+  };
+  const linkLabels = async (title, labels) => {
+    const kit = await createProject(admin, legacyUser, {
+      title,
+      status: 'completed',
+      dateCompleted: '2026-05-08 00:00:00.000Z',
+    });
+    const book = await createColoringBook(admin, legacyUser, { title, totalPages: 1 });
+    await admin
+      .collection('projects')
+      .update(kit.id, { company: labels.company.id, artist: labels.artist.id });
+    await admin
+      .collection('coloring_books')
+      .update(book.id, { publisher: labels.publisher.id, illustrator: labels.illustrator.id });
+    await admin.collection('project_tags').create({ project: kit.id, tag: labels.kitTag.id });
+    await admin.collection('coloring_book_tags').create({ book: book.id, tag: labels.bookTag.id });
+    return kit;
+  };
+  const foreignLabels = await createLabels(firstUser, 'Foreign');
+  const ownLabels = await createLabels(legacyUser, 'Own');
+  const foreignKit = await linkLabels('Foreign links', foreignLabels);
+  const ownKit = await linkLabels('Own links', ownLabels);
+
+  const legacyClient = new PocketBase(url);
+  await legacyClient.collection('users').authWithPassword(legacyUser.email, password);
+  const labelsOf = items => items.map(item => item.label);
+  const legacyCollection = await getStats(legacyClient, '/api/stats/collection');
+  assert.deepEqual(
+    {
+      companies: labelsOf(legacyCollection.topCompanies),
+      artists: labelsOf(legacyCollection.topArtists),
+      tags: labelsOf(legacyCollection.topTags),
+    },
+    { companies: ['Own company'], artists: ['Own artist'], tags: ['Own kitTag'] }
+  );
+  const legacyColoring = await getStats(legacyClient, '/api/stats/coloring/collection');
+  assert.deepEqual(
+    {
+      publishers: labelsOf(legacyColoring.topPublishers),
+      illustrators: labelsOf(legacyColoring.topIllustrators),
+      tags: labelsOf(legacyColoring.topTags),
+    },
+    { publishers: ['Own publisher'], illustrators: ['Own illustrator'], tags: ['Own bookTag'] }
+  );
+  const legacyLabelsByTitle = rows =>
+    Object.fromEntries(rows.map(row => [row.title, [row.company, row.artist]]));
+  const expectedLabels = {
+    'Foreign links': [null, null],
+    'Own links': ['Own company', 'Own artist'],
+  };
+  const completedReview = await getStats(
+    legacyClient,
+    '/api/stats/month-in-review',
+    '?year=2026&month=5'
+  );
+  assert.deepEqual(legacyLabelsByTitle(completedReview.completedKits), expectedLabels);
+  // The two kits can land in different months if the test runs across midnight.
+  const additionLabels = {};
+  for (const kit of [foreignKit, ownKit]) {
+    const created = new Date(kit.created);
+    const review = await getStats(
+      legacyClient,
+      '/api/stats/month-in-review',
+      `?year=${created.getUTCFullYear()}&month=${created.getUTCMonth() + 1}`
+    );
+    Object.assign(additionLabels, legacyLabelsByTitle(review.newAdditions));
+  }
+  assert.deepEqual(additionLabels, expectedLabels);
+
   console.log(
-    'PocketBase stats routes: aliases, stash and artist counts, and user isolation passed'
+    'PocketBase stats routes: aliases, stash and artist counts, user isolation and label ownership passed'
   );
 } finally {
   await new Promise(resolve => {

@@ -129,7 +129,7 @@ export function InlineTagManager({
     if (projectTags.length >= maxTags) {
       notify({
         kind: 'error',
-        title: 'Tag Limit Reached',
+        title: 'Tag limit reached',
         description: `You can add up to ${maxTags} tags per project.`,
       });
       return;
@@ -385,7 +385,7 @@ export function InlineTagManager({
             </div>
             <CommandList>
               {suggestions.length > 0 && (
-                <CommandGroup heading="Existing Tags">
+                <CommandGroup heading="Existing tags">
                   {suggestions.map(tag => (
                     <CommandItem
                       key={tag.id}
@@ -402,7 +402,7 @@ export function InlineTagManager({
               )}
 
               {searchQuery.trim() && !findTagByName(suggestions, searchQuery) && (
-                <CommandGroup heading="Create New">
+                <CommandGroup heading="Create new">
                   <CommandItem
                     key="create-new-tag-command-item"
                     onSelect={handleCreateAndAddTag}

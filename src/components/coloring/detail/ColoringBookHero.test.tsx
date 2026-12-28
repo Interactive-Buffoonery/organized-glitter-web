@@ -29,7 +29,7 @@ describe('ColoringBookHero status picker', () => {
 });
 
 describe('ColoringBookHero completion prompt focus', () => {
-  it.each(['Escape', 'Keep Completed', 'Change status'])(
+  it.each(['Escape', 'Keep completed', 'Change status'])(
     'returns focus to the book picker after %s',
     async action => {
       const user = userEvent.setup();

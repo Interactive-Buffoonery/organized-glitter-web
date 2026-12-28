@@ -61,7 +61,7 @@ export function AvatarManager({
   userEmail: _userEmail,
 }: AvatarManagerProps): React.JSX.Element {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const isProcessingRef = useRef<boolean>(false);
+  const processingRef = useRef<symbol | null>(null);
   const { createBlobUrl, revokeBlobUrl, revokeAll } = useBlobCleanup();
   const currentConfigType = currentConfig?.type;
 
@@ -106,11 +106,13 @@ export function AvatarManager({
     if (!isOpen) return;
 
     return () => {
+      processingRef.current = null;
       revokeAll();
     };
   }, [isOpen, revokeAll]);
 
   const handleClose = useCallback(() => {
+    processingRef.current = null;
     revokeAll();
     onClose();
   }, [onClose, revokeAll]);
@@ -120,17 +122,18 @@ export function AvatarManager({
       const file = event.target.files?.[0];
       if (!file) return;
 
-      if (isProcessing || isProcessingRef.current) return;
+      if (isProcessing || processingRef.current) return;
       const validation = validateAvatarPhoto(
         file,
         isIOSSafari() ? avatarTypes : avatarTypesWithHeic
       );
       if (!validation.isValid) {
-        notify({ kind: 'error', title: 'Invalid File', description: validation.error });
+        notify({ kind: 'error', title: 'Invalid file', description: validation.error });
         event.target.value = '';
         return;
       }
-      isProcessingRef.current = true;
+      const operation = Symbol();
+      processingRef.current = operation;
 
       setProcessingError(null);
       setIsProcessing(true);
@@ -145,6 +148,7 @@ export function AvatarManager({
         };
 
         const compressedFile = await imageCompression(file, options);
+        if (processingRef.current !== operation) return;
 
         const originalExt = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
         const baseFileName = file.name.replace(/\.[^/.]+$/, '') || 'image';
@@ -174,6 +178,7 @@ export function AvatarManager({
           setShowCropModal(true);
         });
       } catch (error) {
+        if (processingRef.current !== operation) return;
         logger.error('Error during initial image processing:', error);
         const errorMessage = error instanceof Error ? error.message : 'Failed to process image.';
 
@@ -188,18 +193,18 @@ export function AvatarManager({
             : 'HEIC file processing failed. Please try converting to JPEG first or use a different image.'
           : errorMessage;
 
-        setProcessingError(`Processing Error: ${userFriendlyMessage}`);
+        setProcessingError(`Processing error: ${userFriendlyMessage}`);
         notify({
           kind: 'error',
-          title: isHEIC ? 'HEIC Processing Failed' : 'Image Processing Failed',
+          title: isHEIC ? 'HEIC processing failed' : 'Image processing failed',
           description: userFriendlyMessage,
         });
         setUploadFile(null);
       } finally {
-        setIsProcessing(false);
-        isProcessingRef.current = false;
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
+        if (processingRef.current === operation) {
+          processingRef.current = null;
+          setIsProcessing(false);
+          if (fileInputRef.current) fileInputRef.current.value = '';
         }
       }
     },
@@ -208,6 +213,8 @@ export function AvatarManager({
 
   const handleCropComplete = useCallback(
     async (croppedFile: File): Promise<void> => {
+      const operation = Symbol();
+      processingRef.current = operation;
       setShowCropModal(false);
       setProcessingError(null);
       setIsProcessing(true);
@@ -220,6 +227,7 @@ export function AvatarManager({
           initialQuality: 0.7,
         };
         const compressedCroppedFile = await imageCompression(croppedFile, options);
+        if (processingRef.current !== operation) return;
 
         const finalFile = new File([compressedCroppedFile], `avatar-${Date.now()}.jpg`, {
           type: compressedCroppedFile.type ?? 'image/jpeg',
@@ -241,18 +249,22 @@ export function AvatarManager({
         });
         notify({
           kind: 'info',
-          title: 'Image Cropped & Compressed',
+          title: 'Image cropped and compressed',
           description: 'Ready to save.',
         });
       } catch (error) {
+        if (processingRef.current !== operation) return;
         logger.error('Error during final image processing:', error);
         const errorMessage =
           error instanceof Error ? error.message : 'Failed to process cropped image.';
-        setProcessingError(`Processing Error: ${errorMessage}`);
-        notify({ kind: 'error', title: 'Cropping/Compression Failed', description: errorMessage });
+        setProcessingError(`Processing error: ${errorMessage}`);
+        notify({ kind: 'error', title: 'Cropping/compression failed', description: errorMessage });
         setFinalCompressedFile(null);
       } finally {
-        setIsProcessing(false);
+        if (processingRef.current === operation) {
+          processingRef.current = null;
+          setIsProcessing(false);
+        }
       }
     },
     [createBlobUrl, revokeBlobUrl]
@@ -267,7 +279,7 @@ export function AvatarManager({
         setProcessingError('No image file is ready for upload.');
         notify({
           kind: 'error',
-          title: 'Upload Error',
+          title: 'Upload error',
           description: 'No image file selected or processed.',
         });
         return;
@@ -299,8 +311,8 @@ export function AvatarManager({
       logger.error('Upload error:', error);
       const errorMessage =
         error instanceof Error ? error.message : 'An unknown error occurred during upload.';
-      setProcessingError(`Upload Failed: ${errorMessage}`);
-      notify({ kind: 'error', title: 'Upload Failed', description: errorMessage });
+      setProcessingError(`Upload failed: ${errorMessage}`);
+      notify({ kind: 'error', title: 'Upload failed', description: errorMessage });
     } finally {
       setIsProcessing(false);
     }
@@ -316,7 +328,7 @@ export function AvatarManager({
     <Dialog open={isOpen} onOpenChange={open => !open && handleClose()}>
       <DialogContent className="sm:max-w-[525px] md:max-w-[650px]">
         <DialogHeader>
-          <DialogTitle>Manage Your Avatar</DialogTitle>
+          <DialogTitle>Manage your avatar</DialogTitle>
           <DialogDescription>
             Upload and manage your profile avatar. You can upload an image, crop it to fit, and save
             it to your profile.
@@ -327,7 +339,7 @@ export function AvatarManager({
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-1 items-center gap-4">
             <Label htmlFor="avatar-preview" className="sr-only text-center">
-              Avatar Preview
+              Avatar preview
             </Label>
             <div className="col-span-1 flex min-h-[160px] min-w-[160px] items-center justify-center rounded-md border border-dashed p-4">
               {isProcessing && <Loader2 className="text-primary size-12 animate-spin" />}
@@ -366,7 +378,7 @@ export function AvatarManager({
                 ) : (
                   <UploadCloud className="mr-2 size-4" />
                 )}
-                Choose Image
+                Choose image
               </Button>
             </PhotoSourceMenu>
             <input
@@ -391,7 +403,7 @@ export function AvatarManager({
               variant="outline"
               disabled={isProcessing}
             >
-              Crop Image
+              Crop image
             </Button>
           )}
 
@@ -402,7 +414,7 @@ export function AvatarManager({
               variant="outline"
               disabled={isProcessing}
             >
-              Remove Avatar
+              Remove avatar
             </Button>
           )}
         </div>
@@ -438,7 +450,7 @@ export function AvatarManager({
             disabled={isProcessing || !finalCompressedFile || !!processingError}
           >
             {isProcessing && <Loader2 className="mr-2 size-4 animate-spin" />}
-            Save Avatar
+            Save avatar
           </Button>
         </DialogFooter>
       </DialogContent>

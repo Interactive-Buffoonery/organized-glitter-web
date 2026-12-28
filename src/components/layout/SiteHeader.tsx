@@ -158,7 +158,7 @@ export function SiteHeader({ currentPage = '', authPending = false }: SiteHeader
                 <Link to="/login">Login</Link>
               </Button>
               <Button asChild variant="glass" className="hidden font-medium sm:inline-flex">
-                <Link to="/register">Get Started</Link>
+                <Link to="/register">Get started</Link>
               </Button>
               <ThemeToggle />
             </>

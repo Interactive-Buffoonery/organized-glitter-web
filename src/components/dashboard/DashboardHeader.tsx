@@ -14,7 +14,6 @@ import { findSortOption } from '@/features/dashboard/sort-options';
 interface DashboardHeaderProps {
   isFetchingProjects: boolean;
   totalItems: number;
-  totalItemsIsEstimate?: boolean;
   isLoadingProjects: boolean;
   showPageTitle?: boolean;
   showCreateButton?: boolean;
@@ -23,7 +22,6 @@ interface DashboardHeaderProps {
 const DashboardHeader = ({
   isFetchingProjects,
   totalItems,
-  totalItemsIsEstimate = false,
   isLoadingProjects,
   showPageTitle = true,
   showCreateButton = true,
@@ -87,11 +85,7 @@ const DashboardHeader = ({
           />
         </div>
         <div className="grid grid-cols-2 gap-2 lg:hidden">
-          <DashboardFilterSheet
-            totalItems={totalItems}
-            totalItemsIsEstimate={totalItemsIsEstimate}
-            isLoadingProjects={isLoadingProjects}
-          />
+          <DashboardFilterSheet totalItems={totalItems} isLoadingProjects={isLoadingProjects} />
           <Button
             type="button"
             variant="outline"
@@ -120,7 +114,7 @@ const DashboardHeader = ({
             <Button asChild variant="default" size="sm" className="pointer-coarse:min-h-11">
               <Link to="/projects/new">
                 <PlusCircle className="mr-2 size-4" />
-                Add New Project
+                Add new project
               </Link>
             </Button>
           )}

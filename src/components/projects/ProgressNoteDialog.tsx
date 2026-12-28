@@ -31,6 +31,7 @@ interface ProgressNoteDialogProps {
     date: string;
     content: MarkdownString;
     imageFile?: File;
+    submissionId?: string;
   }) => Promise<boolean>;
   disabled?: boolean;
   target?: ProgressNoteDialogTarget;

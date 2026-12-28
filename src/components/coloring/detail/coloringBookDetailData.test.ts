@@ -14,7 +14,7 @@ describe('summarizeColoringBookDetails', () => {
           href: 'https://science.nasa.gov/black-holes/',
         },
       ],
-      summary: 'Black holes and astronomy · English · PDF · science.nasa.gov',
+      summary: 'Black holes and astronomy, English, PDF, science.nasa.gov',
     },
     {
       items: [{ label: 'Publication year', value: 2024 }],

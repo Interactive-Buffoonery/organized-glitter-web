@@ -87,7 +87,7 @@ describe('completion status confirmation', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Change', exact: true }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Change', exact: true }));
-    await userEvent.click(screen.getByRole('button', { name: 'Keep Completed' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep completed' }));
     expect(apply).toHaveBeenCalledTimes(1);
   });
 
@@ -197,7 +197,7 @@ describe('completion status confirmation', () => {
   });
 
   it.each([
-    ['Keep Completed', false],
+    ['Keep completed', false],
     ['Change status', true],
   ] as const)('%s resolves the pending change and restores focus', async (label, expected) => {
     render(<div role="listbox" aria-label="Unrelated" />);

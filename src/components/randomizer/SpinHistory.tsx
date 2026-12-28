@@ -205,7 +205,11 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         const diffInDays = Math.floor(diffInHours / 24);
         return `${diffInDays}d ago`;
       } else {
-        return date.toLocaleDateString();
+        return date.toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
       }
     } catch (error) {
       logger.error('Error formatting date', { dateString, error });
@@ -218,7 +222,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
       <div className="space-y-4">
         {!hideHeader && (
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Spin History</h3>
+            <h3 className="text-lg font-semibold">Spin history</h3>
           </div>
         )}
         <div className="space-y-2">
@@ -245,8 +249,9 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
         const spinMode = getSpinMode(metadata);
         const targetTitle = metadataTarget?.title || spin.project_title;
         const targetSubtitle =
-          metadataTarget?.subtitle ||
-          [spin.project_company, spin.project_artist].filter(Boolean).join(' • ');
+          // Older spins saved their subtitle with dots.
+          metadataTarget?.subtitle?.replace(/ [·•] /g, ', ') ||
+          [spin.project_company, spin.project_artist].filter(Boolean).join(', ');
         const targetHref =
           metadataTarget?.href || (spin.project ? `/projects/${spin.project}` : '');
         const typeLabel = metadataTarget?.targetType
@@ -279,11 +284,9 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
                 {targetSubtitle && (
                   <p className="text-muted-foreground mb-1 truncate text-sm">{targetSubtitle}</p>
                 )}
-                <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                  <span>{formatDate(spin.spun_at)}</span>
-                  <span>•</span>
-                  <span>{optionCount} options</span>
-                </div>
+                <p className="text-muted-foreground text-sm">
+                  {formatDate(spin.spun_at)}, {optionCount} options
+                </p>
               </div>
 
               {targetHref && (
@@ -315,7 +318,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
     <div className="flex h-full min-h-0 flex-col gap-4">
       {(!hideHeader || (history.length > 0 && onClearHistory)) && (
         <div className="flex items-center justify-between">
-          {!hideHeader && <h3 className="text-lg font-semibold">Spin History</h3>}
+          {!hideHeader && <h3 className="text-lg font-semibold">Spin history</h3>}
           {history.length > 0 && onClearHistory && (
             <Button
               type="button"
@@ -384,7 +387,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
             className="text-sm"
           >
             <ChevronDown className="mr-1 size-4" />
-            {isLoading ? 'Loading…' : 'Show More History'}
+            {isLoading ? 'Loading…' : 'Show more history'}
           </Button>
         </div>
       )}

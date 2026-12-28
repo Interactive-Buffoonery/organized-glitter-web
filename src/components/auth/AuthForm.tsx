@@ -32,7 +32,7 @@ const registerSchema = z
     username: z
       .string()
       .min(3, 'Username must be at least 3 characters')
-      .max(20, 'Username must be less than 20 characters')
+      .max(20, 'Username must be 20 characters or fewer')
       .regex(
         /^[a-zA-Z0-9_-]+$/,
         'Username can only contain letters, numbers, hyphens, and underscores'
@@ -165,7 +165,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
             name="confirmPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-foreground/90 font-medium">Confirm Password</FormLabel>
+                <FormLabel className="text-foreground/90 font-medium">Confirm password</FormLabel>
                 <FormControl>
                   <Input
                     type="password"
@@ -245,7 +245,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
 
         {mobile && type === 'register' && (
           <p className="text-sm">
-            Use at least 8 characters for your password. Usernames can contain 3–20 letters,
+            Use at least 8 characters for your password. Usernames can contain 3 to 20 letters,
             numbers, hyphens, or underscores.
           </p>
         )}
@@ -264,12 +264,12 @@ const AuthForm: React.FC<AuthFormProps> = ({
             mobile ? (
               'Sign in'
             ) : (
-              'Sign In'
+              'Sign in'
             )
           ) : mobile ? (
             'Create account'
           ) : (
-            'Create Account'
+            'Create account'
           )}
         </Button>
 

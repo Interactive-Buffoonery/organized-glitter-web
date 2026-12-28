@@ -33,7 +33,7 @@ describe('coloring book card', () => {
         <ColoringBookListRow book={{ ...illustratedBook, bookFormat: 'pdf' }} />
       </MemoryRouter>
     );
-    expect(screen.getByText('PDF · Example Illustrator')).toBeInTheDocument();
+    expect(screen.getByText('PDF, Example Illustrator')).toBeInTheDocument();
   });
 
   it('clamps completed pages to the page total', () => {
@@ -49,7 +49,7 @@ describe('coloring book card', () => {
       </MemoryRouter>
     );
     expect(screen.getByRole('heading', { name: 'Example Book' })).toBeVisible();
-    expect(screen.getByText('PDF · Example Press')).toBeInTheDocument();
+    expect(screen.getByText('PDF, Example Press')).toBeInTheDocument();
     expect(screen.getByText('10 of 10 pages')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });

@@ -105,7 +105,7 @@ const ArtistTable = ({ artists, loading }: ArtistTableProps) => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Artist Name</TableHead>
+            <TableHead>Artist name</TableHead>
             <TableHead className="hidden sm:table-cell">Projects</TableHead>
             <TableHead className="w-16 sm:w-24">Actions</TableHead>
           </TableRow>

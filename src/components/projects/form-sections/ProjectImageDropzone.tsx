@@ -1,3 +1,4 @@
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import React from 'react';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
@@ -27,6 +28,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
   onImageRemove,
   onCropImage,
 }) => {
+  const mobile = prefersPhotoSourceList();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const handleFile = (file: File) => dispatchSyntheticChange(file, onImageChange);
 
@@ -36,6 +38,24 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
     if (file && !isUploading) handleFile(file);
   };
 
+  const replaceImage = (
+    <PhotoSourceMenu
+      sourceList={mobile ? {} : undefined}
+      inputRef={inputRef}
+      disabled={isUploading || cropDisabled}
+    >
+      <Button
+        type="button"
+        variant="glass"
+        size="icon-sm"
+        disabled={isUploading || cropDisabled}
+        aria-label="Replace image"
+        className="relative size-11 overflow-hidden"
+      >
+        <RefreshCw />
+      </Button>
+    </PhotoSourceMenu>
+  );
   return (
     <div className="space-y-3">
       {imageUrl ? (
@@ -57,18 +77,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
           />
 
           <div className="absolute top-3 right-3 flex gap-2">
-            <PhotoSourceMenu inputRef={inputRef} disabled={isUploading || cropDisabled}>
-              <Button
-                type="button"
-                variant="glass"
-                size="icon-sm"
-                disabled={isUploading || cropDisabled}
-                aria-label="Replace image"
-                className="relative size-11 overflow-hidden"
-              >
-                <RefreshCw />
-              </Button>
-            </PhotoSourceMenu>
+            {!mobile && replaceImage}
             {onCropImage && (
               <Button
                 type="button"
@@ -130,7 +139,7 @@ export const ProjectImageDropzone: React.FC<ProjectImageDropzoneProps> = ({
           )}
         </CoverDropzone>
       )}
-
+      {imageUrl && mobile && replaceImage}
       <input
         id="project-image-input"
         ref={inputRef}

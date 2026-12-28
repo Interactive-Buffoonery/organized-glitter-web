@@ -323,7 +323,7 @@ describe('ProjectFormSections project image cropping', () => {
       );
     const pickOnHold = async (user: ReturnType<typeof userEvent.setup>) => {
       await user.click(screen.getByRole('combobox', { name: 'Status' }));
-      await user.click(screen.getByRole('option', { name: 'On Hold' }));
+      await user.click(screen.getByRole('option', { name: 'On hold' }));
     };
 
     it('asks first, and changes nothing when kept', async () => {
@@ -331,7 +331,7 @@ describe('ProjectFormSections project image cropping', () => {
       renderSavedCompleted('2026-09-20');
       await pickOnHold(user);
       expect(await screen.findByRole('alertdialog')).toHaveTextContent('still counts as finished');
-      await user.click(screen.getByRole('button', { name: 'Keep Completed' }));
+      await user.click(screen.getByRole('button', { name: 'Keep completed' }));
       expect(onChangeMock).not.toHaveBeenCalled();
     });
 
@@ -536,6 +536,23 @@ describe('ProjectFormSections project image cropping', () => {
     );
   });
 
+  it('keeps the saved cover in the album when a temporary replacement is removed', async () => {
+    const user = userEvent.setup();
+    const file = new File(['replacement'], 'new.jpg', { type: 'image/jpeg' });
+    handleImageChangeMock.mockResolvedValue(file);
+    renderProjectForm({ ...baseFormData, imageUrl: 'https://example.test/project.jpg' });
+
+    await user.click(screen.getByRole('button', { name: 'Remove image' }));
+    imageUploadState.preview = 'blob:replacement';
+    await user.upload(screen.getByLabelText('Project image'), file);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Remove image' }));
+
+    expect(onChangeMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ imageRemoved: true, imageFile: null, archivePreviousImage: true })
+    );
+  });
+
   it('ignores a crop source that finishes loading after image removal', async () => {
     const imageResponse = deferred<Response>();
     vi.stubGlobal(
@@ -546,6 +563,8 @@ describe('ProjectFormSections project image cropping', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Crop image' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
+
+    expect(onChangeMock).toHaveBeenLastCalledWith(expect.objectContaining({ imageRemoved: true }));
 
     await act(async () => {
       imageResponse.resolve({

@@ -23,14 +23,21 @@ export const getColoringBookMetadataLabel = (book: ColoringBookCardData): string
     book.illustratorName,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
 export const getColoringBookLanguageLabel = (value?: string) =>
   optionLabel(COLORING_BOOK_LANGUAGE_OPTIONS, value);
 
 export const formatColoringBookDate = (value?: string) => {
   if (!value) return '';
-  return formatDateOnlyForDisplay(value) || new Date(value).toLocaleDateString();
+  return (
+    formatDateOnlyForDisplay(value) ||
+    new Date(value).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  );
 };
 
 export const getColoringActivityLabel = (book: ColoringBookCardData): string =>

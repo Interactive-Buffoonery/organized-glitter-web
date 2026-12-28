@@ -4,7 +4,7 @@ export const APP_NAV_ITEMS = [
   { path: '/notes', label: 'Notes' },
   { path: '/randomizer', label: 'Randomizer' },
   { path: '/stats', label: 'Stats' },
-  { path: '/options', label: 'Manage Lists' },
+  { path: '/options', label: 'Manage lists' },
   { path: '/profile', label: 'Settings' },
 ] as const;
 

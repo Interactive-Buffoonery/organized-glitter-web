@@ -180,7 +180,7 @@ test('color key: sort by dragging and by keyboard, and keep the order after relo
     await expect(list.getByRole('button')).toHaveCount(3);
 
     await page.getByRole('button', { name: 'Sort', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Sort Color Order' });
+    const panel = page.getByRole('dialog', { name: 'Sort color order' });
     const handle = (name: string) => panel.getByRole('button', { name: new RegExp(`^${name},`) });
     await expect(handle('Black heart suit')).toBeVisible();
     await expect(
@@ -382,7 +382,12 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await expect(
       page.getByRole('button', { name: 'Edit page details', exact: true })
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add a photo', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: browserName === 'webkit' ? 'Choose photo from device' : 'Add a photo',
+        exact: true,
+      })
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'add start date', exact: true }).click();
     const dates = page.getByRole('dialog', { name: 'Page dates' });
@@ -412,6 +417,19 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await page.getByRole('button', { name: /^Page status:/ }).click();
     await page.getByRole('button', { name: 'Completed', exact: true }).click();
     await expect
+      .poll(async () => {
+        const saved = await pb.collection('coloring_pages').getOne(pageId);
+        return [saved.status, saved.completed_at];
+      })
+      .toEqual(['completed', '']);
+    await page.reload();
+    await page.getByRole('button', { name: 'Choose date', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Page dates' })
+      .getByRole('button', { name: 'Close', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    await expect
       .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).completed_at)
       .toBe(`${accountDate} 00:00:00.000Z`);
 
@@ -426,24 +444,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
       new RegExp(`^${completed.toLocaleString('en-US')}\\s*${completed === 1 ? 'page' : 'pages'}$`)
     );
 
-    // An undated completion still offers the prompt for older records.
-    await pb.collection('coloring_pages').update(pageId, { completed_at: '' });
     await page.goto(`/coloring/${book.id}/pages/${pageId}`);
-    await expect(page.getByText('Did you finish it today?')).toBeVisible();
-    await page.getByRole('button', { name: 'Pick a date', exact: true }).click();
-    await page
-      .getByRole('dialog', { name: 'Page dates' })
-      .getByRole('button', { name: 'Close', exact: true })
-      .click();
-    await page.getByRole('button', { name: 'Not now', exact: true }).click();
-    await expect(page.getByText('Did you finish it today?')).toHaveCount(0);
-    await page.reload();
-    await page.getByRole('button', { name: 'Yes, today', exact: true }).click();
-    await expect(page.getByText('Did you finish it today?')).toHaveCount(0);
-    await expect
-      .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).completed_at)
-      .not.toBe('');
-
     await page.getByRole('button', { name: 'Reveal', exact: true }).click();
     await page.getByRole('textbox', { name: 'Revealed subject' }).fill('A sleeping owl');
     await page.getByRole('button', { name: 'Save reveal', exact: true }).click();

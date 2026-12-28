@@ -226,6 +226,7 @@ export function StatsLegend({
   isLoading?: boolean;
 }) {
   const keys = (['diamond', 'coloring'] as const).filter(craft => show[craft]);
+  if (!keys.length) return null;
   return (
     <div
       role="group"

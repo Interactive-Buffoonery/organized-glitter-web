@@ -42,12 +42,12 @@ const FilterDropdown = React.memo(
     const getPluralLabel = (label: string) => {
       const lowerLabel = label.toLowerCase();
       if (lowerLabel === 'company') {
-        return 'Companies';
+        return 'companies';
       }
       if (lowerLabel === 'year finished') {
-        return 'Years';
+        return 'years';
       }
-      return `${label}s`;
+      return `${lowerLabel}s`;
     };
 
     // Removed excessive logging for performance

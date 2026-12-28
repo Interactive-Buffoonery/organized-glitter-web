@@ -39,7 +39,7 @@ export function ColorKeySortPanel({
           isPhone ? 'pt-3' : 'pt-4 pr-14'
         )}
       >
-        <TitleEl className="flex-1 text-lg font-semibold">Sort Color Order</TitleEl>
+        <TitleEl className="flex-1 text-lg font-semibold">Sort color order</TitleEl>
         <Button type="button" onClick={onDone}>
           Done
         </Button>

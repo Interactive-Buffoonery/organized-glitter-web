@@ -6,11 +6,14 @@ import { ProjectDTO } from '@/services/types';
 import { useAuth } from '@/hooks/useAuth';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { createLogger } from '@/utils/logger';
+import { isUncertainProjectSaveError } from '@/utils/project/projectSaveError';
 
 import type { ChangeProjectStatusInput } from './projectCommands';
 import { invalidateStatsQueries } from './statsInvalidation';
 
 const logger = createLogger('useUpdateProjectStatus');
+
+type StatusResult = ProjectDTO & { recovered?: true };
 
 interface MutationContext {
   previousProject?: unknown;
@@ -20,17 +23,27 @@ export const useUpdateProjectStatus = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  return useMutation<ProjectDTO, Error, ChangeProjectStatusInput, MutationContext>({
+  return useMutation<StatusResult, Error, ChangeProjectStatusInput, MutationContext>({
     meta: { label: 'project_status_update' },
     mutationFn: async ({
       projectId,
       nextStatus,
       expectedRevision,
-    }: ChangeProjectStatusInput): Promise<ProjectDTO> => {
+    }: ChangeProjectStatusInput): Promise<StatusResult> => {
       logger.debug('Updating project status', { projectId, nextStatus });
-      return expectedRevision === undefined
-        ? projectsService.update(projectId, { status: nextStatus })
-        : projectsService.update(projectId, { status: nextStatus }, expectedRevision);
+      if (expectedRevision === undefined) {
+        return projectsService.update(projectId, { status: nextStatus });
+      }
+      try {
+        return await projectsService.update(projectId, { status: nextStatus }, expectedRevision);
+      } catch (error) {
+        if (!isUncertainProjectSaveError(error)) throw error;
+        // The reply can be lost after the save commits. Each save adds one revision.
+        const saved = await projectsService.getOne(projectId).catch(() => null);
+        if (saved?.status === nextStatus && saved.revision === expectedRevision + 1)
+          return { ...saved, recovered: true };
+        throw error;
+      }
     },
     onMutate: async ({ projectId, nextStatus }) => {
       if (!user?.id) {
@@ -52,12 +65,6 @@ export const useUpdateProjectStatus = () => {
 
       return { previousProject };
     },
-    onSuccess: data => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(data.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
-
-      invalidateStatsQueries(queryClient, 'diamond');
-    },
     onError: (error, variables, context) => {
       if (context?.previousProject) {
         queryClient.setQueryData(
@@ -73,11 +80,10 @@ export const useUpdateProjectStatus = () => {
       });
     },
     onSettled: (_data, _error, variables) => {
-      queryClient.invalidateQueries({
+      invalidateStatsQueries(queryClient, 'diamond');
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
+      return queryClient.invalidateQueries({
         queryKey: queryKeys.projects.detail(variables.projectId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.projects.lists(),
       });
     },
     retry: false,

@@ -164,8 +164,8 @@ export default function ColoringMediumList() {
                   {medium.name}
                   <div className="text-muted-foreground mt-1 text-sm font-normal sm:hidden">
                     {MEDIUM_TYPE_LABELS[medium.type]}
-                    {medium.brand && ` · ${medium.brand}`}
-                    {medium.colorCount ? ` · ${medium.colorCount} colors` : null}
+                    {medium.brand && `, ${medium.brand}`}
+                    {medium.colorCount ? `, ${medium.colorCount} colors` : null}
                   </div>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">

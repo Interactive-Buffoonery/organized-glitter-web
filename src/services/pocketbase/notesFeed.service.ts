@@ -129,7 +129,7 @@ const sortFeedItems = (items: NotesFeedItemDTO[]): NotesFeedItemDTO[] =>
 const targetKeyFor = (craft: NotesFeedCraft, id: string): NotesFeedTargetKey => `${craft}:${id}`;
 
 const toDiamondFeedItem = (note: ProgressNoteListItem): NotesFeedItemDTO => {
-  const subtitle = [note.project?.company, note.project?.artist].filter(Boolean).join(' • ');
+  const subtitle = [note.project?.company, note.project?.artist].filter(Boolean).join(', ');
   const sourceId = note.project?.id ?? note.projectId;
 
   return {
@@ -165,7 +165,7 @@ const toColoringFeedItem = (note: ColoringPageProgressNoteListItem): NotesFeedIt
   const pageLabel = note.page?.pageNumber ? `Page ${note.page.pageNumber}` : undefined;
   const subtitle = [note.page?.publisher, note.page?.illustrator, pageLabel]
     .filter(Boolean)
-    .join(' • ');
+    .join(', ');
 
   return {
     id: `coloring:${note.id}`,

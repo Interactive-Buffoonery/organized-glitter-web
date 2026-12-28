@@ -629,7 +629,7 @@ routerAdd(
         `
       SELECT c.id AS id, c.name AS label, COUNT(*) AS total
       FROM projects p
-      JOIN companies c ON c.id = p.company
+      JOIN companies c ON c.id = p.company AND c.user = {:userId}
       WHERE p.user = {:userId}
         AND p.company IS NOT NULL
         AND p.company != ''
@@ -661,7 +661,7 @@ routerAdd(
         `
       SELECT a.id AS id, a.name AS label, COUNT(*) AS total
       FROM projects p
-      JOIN artists a ON a.id = p.artist
+      JOIN artists a ON a.id = p.artist AND a.user = {:userId}
       WHERE p.user = {:userId}
         AND p.artist IS NOT NULL
         AND p.artist != ''
@@ -687,6 +687,7 @@ routerAdd(
       .bind({ userId })
       .one(topArtistTotal);
 
+    // CROSS JOIN makes SQLite read tags last. Otherwise it can check every item against every tag.
     $app
       .db()
       .newQuery(
@@ -694,7 +695,7 @@ routerAdd(
       SELECT t.id AS id, t.name AS label, COUNT(*) AS total
       FROM projects p
       JOIN project_tags pt ON pt.project = p.id
-      JOIN tags t ON t.id = pt.tag
+      CROSS JOIN tags t ON t.id = pt.tag AND t.user = {:userId}
       WHERE p.user = {:userId}
       GROUP BY t.id, t.name
       ORDER BY total DESC, t.name ASC
@@ -892,8 +893,8 @@ routerAdd(
         COALESCE(c.name, '') AS company,
         COALESCE(a.name, '') AS artist
       FROM projects p
-      LEFT JOIN companies c ON c.id = p.company
-      LEFT JOIN artists a ON a.id = p.artist
+      LEFT JOIN companies c ON c.id = p.company AND c.user = {:userId}
+      LEFT JOIN artists a ON a.id = p.artist AND a.user = {:userId}
       WHERE p.user = {:userId}
         AND p.date_completed IS NOT NULL
         AND p.date_completed != ''
@@ -940,8 +941,8 @@ routerAdd(
         COALESCE(c.name, '') AS company,
         COALESCE(a.name, '') AS artist
       FROM projects p
-      LEFT JOIN companies c ON c.id = p.company
-      LEFT JOIN artists a ON a.id = p.artist
+      LEFT JOIN companies c ON c.id = p.company AND c.user = {:userId}
+      LEFT JOIN artists a ON a.id = p.artist AND a.user = {:userId}
       WHERE p.user = {:userId}
         AND p.created >= {:start}
         AND p.created < {:end}
@@ -1045,8 +1046,6 @@ routerAdd(
           THEN 1 ELSE 0 END), 0) AS completedPagesThisYear,
         COALESCE(SUM(CASE
           WHEN cp.status = 'completed'
-            AND cp.completed_at IS NOT NULL
-            AND cp.completed_at != ''
           THEN 1 ELSE 0 END), 0) AS allTimeCompletedPages
       FROM coloring_books cb
       LEFT JOIN coloring_pages cp ON cp.book = cb.id
@@ -1267,8 +1266,6 @@ routerAdd(
     const averages = new DynamicModel({
       averagePageCompletionDays: -0,
       averagePageCompletionCount: 0,
-      averageBookDwellDays: -0,
-      averageBookDwellCount: 0,
     });
 
     $app
@@ -1293,7 +1290,25 @@ routerAdd(
             AND cp.completed_at IS NOT NULL
             AND cp.completed_at != ''
             AND julianday(cp.completed_at) >= julianday(cp.started_at)
-          THEN 1 ELSE 0 END), 0) AS averagePageCompletionCount,
+          THEN 1 ELSE 0 END), 0) AS averagePageCompletionCount
+      FROM coloring_books cb
+      LEFT JOIN coloring_pages cp ON cp.book = cb.id
+      WHERE cb.user = {:userId}
+    `
+      )
+      .bind({ userId })
+      .one(averages);
+
+    const bookAverages = new DynamicModel({
+      averageBookDwellDays: -0,
+      averageBookDwellCount: 0,
+    });
+
+    $app
+      .db()
+      .newQuery(
+        `
+      SELECT
         COALESCE(AVG(CASE
           WHEN cb.date_started IS NOT NULL
             AND cb.date_started != ''
@@ -1309,12 +1324,11 @@ routerAdd(
             AND julianday(cb.date_started) >= julianday(COALESCE(NULLIF(cb.date_purchased, ''), NULLIF(cb.date_received, '')))
           THEN 1 ELSE 0 END), 0) AS averageBookDwellCount
       FROM coloring_books cb
-      LEFT JOIN coloring_pages cp ON cp.book = cb.id
       WHERE cb.user = {:userId}
     `
       )
       .bind({ userId })
-      .one(averages);
+      .one(bookAverages);
 
     const completionRows = arrayOf(
       new DynamicModel({
@@ -1386,8 +1400,8 @@ routerAdd(
         ? Math.round(Number(averages.averagePageCompletionDays) * 10) / 10
         : null;
     const averageBookDwellDays =
-      Number(averages.averageBookDwellCount) > 0
-        ? Math.round(Number(averages.averageBookDwellDays) * 10) / 10
+      Number(bookAverages.averageBookDwellCount) > 0
+        ? Math.round(Number(bookAverages.averageBookDwellDays) * 10) / 10
         : null;
 
     const toPageCompletion = row =>
@@ -1482,7 +1496,7 @@ routerAdd(
         `
       SELECT p.id AS id, p.name AS label, COUNT(*) AS total
       FROM coloring_books cb
-      JOIN book_publishers p ON p.id = cb.publisher
+      JOIN book_publishers p ON p.id = cb.publisher AND p.user = {:userId}
       WHERE cb.user = {:userId}
         AND cb.publisher IS NOT NULL
         AND cb.publisher != ''
@@ -1514,7 +1528,7 @@ routerAdd(
         `
       SELECT i.id AS id, i.name AS label, COUNT(*) AS total
       FROM coloring_books cb
-      JOIN book_illustrators i ON i.id = cb.illustrator
+      JOIN book_illustrators i ON i.id = cb.illustrator AND i.user = {:userId}
       WHERE cb.user = {:userId}
         AND cb.illustrator IS NOT NULL
         AND cb.illustrator != ''
@@ -1540,6 +1554,7 @@ routerAdd(
       .bind({ userId })
       .one(topIllustratorTotal);
 
+    // CROSS JOIN makes SQLite read tags last. Otherwise it can check every book against every tag.
     $app
       .db()
       .newQuery(
@@ -1547,7 +1562,7 @@ routerAdd(
       SELECT t.id AS id, t.name AS label, COUNT(*) AS total
       FROM coloring_books cb
       JOIN coloring_book_tags cbt ON cbt.book = cb.id
-      JOIN coloring_tags t ON t.id = cbt.tag
+      CROSS JOIN coloring_tags t ON t.id = cbt.tag AND t.user = {:userId}
       WHERE cb.user = {:userId}
       GROUP BY t.id, t.name
       ORDER BY total DESC, t.name ASC

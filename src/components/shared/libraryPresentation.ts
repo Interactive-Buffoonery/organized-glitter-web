@@ -20,7 +20,7 @@ export function formatKitMetadata({
   ...measurements
 }: KitMeasurements & { company?: string }) {
   const { size, shape } = formatKitMeasurements(measurements);
-  return [company?.trim(), size, shape].filter(Boolean).join(' · ');
+  return [company?.trim(), size, shape].filter(Boolean).join(', ');
 }
 
 export function formatCompanyAndArtist({
@@ -29,7 +29,7 @@ export function formatCompanyAndArtist({
 }: Pick<ProjectType, 'company' | 'artist'>) {
   return [company?.trim(), artist?.trim() === '-' ? null : artist?.trim()]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });

@@ -93,20 +93,7 @@ const Profile = () => {
   // Helper function to update timezone preference
   const handleTimezoneUpdate = async (timezone: string) => {
     if (!user?.id) return;
-    try {
-      await updateTimezoneMutation.mutateAsync({
-        userId: user.id,
-        timezone: timezone,
-      });
-    } catch (error) {
-      logger.error('Error updating timezone:', error);
-      notify({
-        kind: 'error',
-        title: 'Timezone update failed',
-        description: 'Failed to update timezone preference',
-      });
-      throw error; // Re-throw to let the component handle it
-    }
+    await updateTimezoneMutation.mutateAsync({ userId: user.id, timezone });
   };
 
   const handleThemeUpdate = async (themePreference: AppTheme) => {
@@ -131,7 +118,6 @@ const Profile = () => {
         notify({
           kind: 'success',
           title: 'Avatar updated',
-          description: 'Your avatar has been updated successfully!',
         });
       } else if (config.type === 'initials') {
         // Use the useAvatar hook for initials handling
@@ -139,8 +125,7 @@ const Profile = () => {
 
         notify({
           kind: 'success',
-          title: 'Avatar reverted',
-          description: 'Avatar reverted to initials successfully!',
+          title: 'Avatar changed to your initials',
         });
       }
     } catch (error) {

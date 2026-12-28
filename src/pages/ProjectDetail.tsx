@@ -31,6 +31,7 @@
  */
 
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
+import { getErrorMessage } from '@/services/errors';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useState } from 'react';
 import { usePostHog } from '@posthog/react';
@@ -62,6 +63,10 @@ import { notify } from '@/lib/notifications';
 import { AnalyticsEvent } from '@/services/analytics-events';
 import { runPostWriteEffect } from '@/hooks/mutations/runPostWriteEffect';
 import { createLogger } from '@/utils/logger';
+import {
+  getProjectSaveErrorMessage,
+  isUncertainProjectSaveError,
+} from '@/utils/project/projectSaveError';
 import { PROJECT_STATUS_LABEL } from '@/utils/statusColors';
 
 const logger = createLogger('ProjectDetail');
@@ -144,6 +149,7 @@ const ProjectDetail = () => {
           projectId,
           nextStatus: newStatus,
           currentStatus: project.status,
+          expectedRevision: project.revision ?? 0,
         });
         runPostWriteEffect(logger, 'Project status analytics failed after save', () => {
           posthog.capture(AnalyticsEvent.PROJECT_STATUS_CHANGED, {
@@ -153,15 +159,16 @@ const ProjectDetail = () => {
         });
         notify({
           kind: 'info',
-          title: 'Status Updated',
+          title: 'Status updated',
           description: `Kit status changed to ${PROJECT_STATUS_LABEL[newStatus]}`,
         });
         return true;
       } catch (error) {
+        const uncertain = isUncertainProjectSaveError(error);
         notify({
-          kind: 'error',
-          title: 'Failed to update project status',
-          description: error instanceof Error ? error.message : 'Please try again.',
+          kind: uncertain ? 'warning' : 'error',
+          title: uncertain ? 'Save not confirmed' : 'Failed to update project status',
+          description: uncertain ? getProjectSaveErrorMessage(error) : getErrorMessage(error),
         });
         return false;
       }
@@ -181,8 +188,7 @@ const ProjectDetail = () => {
       posthog.capture(AnalyticsEvent.PROJECT_ARCHIVED);
       notify({
         kind: 'info',
-        title: 'Project Archived',
-        description: 'Your project has been archived successfully',
+        title: 'Project archived',
       });
       navigate('/dashboard', { replace: true });
       return true;
@@ -204,8 +210,7 @@ const ProjectDetail = () => {
       posthog.capture(AnalyticsEvent.PROJECT_DELETED);
       notify({
         kind: 'info',
-        title: 'Project Deleted',
-        description: 'Your project has been permanently deleted',
+        title: 'Project deleted',
       });
       navigate('/dashboard', { replace: true });
       return true;

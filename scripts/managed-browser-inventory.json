@@ -65,6 +65,7 @@
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › reports a CSV title shortened to the length limit",
   "[authenticated-chromium-smoke] › authenticated/project-create-cover-local.spec.ts › local project creation with a cover › saves one project and uploads its cover in the create request",
   "[authenticated-chromium-smoke] › authenticated/project-create-cover-local.spec.ts › local project creation with a cover › ambiguous response handling › does not replay creation when the saved response is lost",
+  "[authenticated-chromium-smoke] › authenticated/project-delete-atomic-local.spec.ts › local atomic project deletion › archives a kit from the status menu after removing its tag",
   "[authenticated-chromium-smoke] › authenticated/project-delete-atomic-local.spec.ts › local atomic project deletion › keeps children when deletion fails, then cascades children while preserving the tag",
   "[authenticated-chromium-smoke] › authenticated/project-field-clearing.spec.ts › Full project edit field clearing › persists every optional full-form clear instruction",
   "[authenticated-chromium-smoke] › authenticated/session-expiry-local.spec.ts › keeps a project draft when a save discovers an expired session",

@@ -384,6 +384,7 @@ export async function saveLibraryMembership(user: string, changes: MembershipCha
       } catch (error) {
         if ((error as { status?: number }).status !== 429 || Date.now() >= retryUntil) throw error;
         await new Promise(resolve => setTimeout(resolve, ADD_RETRY_MS));
+        if (Date.now() >= retryUntil) throw error;
         return add();
       }
     };

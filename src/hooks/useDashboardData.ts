@@ -25,7 +25,6 @@ export const useDashboardData = (userId: string | undefined, filters: FilterStat
     tableColumns: projectsQuery.data?.tableColumns,
     projects: projectsQuery.data?.projects || [],
     totalItems: projectsQuery.data?.totalItems || 0,
-    totalItemsIsEstimate: projectsQuery.data?.totalItemsIsEstimate ?? false,
     totalPages: projectsQuery.data?.totalPages || 0,
     isLoadingProjects: projectsQuery.isLoading,
     isFetchingProjects: projectsQuery.isFetching,

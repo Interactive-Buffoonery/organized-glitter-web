@@ -831,7 +831,7 @@ function CompletionHistory({
         <StatsLegend
           counts={totals}
           show={missingColoringTotal ? { ...show, coloring: false } : show}
-          isLoading={chart.isLoading || (missingColoringTotal && summary.isLoading)}
+          isLoading={chart.isLoading || (missingColoringTotal && summary.isPending)}
         />
       )}
       {!chart.isError && missingColoringTotal && summary.isError && (

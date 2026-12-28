@@ -54,7 +54,7 @@ const ColoringBookEditDrawer = ({
 }: ColoringBookEditDrawerProps) => {
   const navigate = useNavigate();
   const { user, isLoading: authLoading, initialCheckComplete } = useAuth();
-  const { isPhone } = useMobileDevice();
+  const { isPhone, isMeasuring } = useMobileDevice();
   const phoneDrawerStyle = useKeyboardSafeViewportStyle(isPhone && isOpen);
   const bookQuery = useColoringBook(bookId);
   const publishersQuery = useBookPublishers(user?.id);
@@ -151,6 +151,8 @@ const ColoringBookEditDrawer = ({
       await handleDelete();
     }
   };
+
+  if (isMeasuring) return null;
 
   const body = (
     <>

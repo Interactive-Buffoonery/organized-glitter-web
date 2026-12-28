@@ -44,9 +44,10 @@ export function CoverDropzone({
     if (file && !disabled) onFile(file);
   };
 
-  return (
+  const mobile = prefersPhotoSourceList();
+  const sources = (
     <PhotoSourceMenu
-      sourceList={prefersPhotoSourceList() ? { triggerId: id } : undefined}
+      sourceList={mobile ? { triggerId: id } : undefined}
       googleCompression="cover"
       inputRef={inputRef}
       disabled={disabled}
@@ -91,5 +92,18 @@ export function CoverDropzone({
         {children}
       </button>
     </PhotoSourceMenu>
+  );
+
+  if (!mobile) return sources;
+  return (
+    <div
+      className={cn('relative w-full rounded-xl', isDragging && 'ring-primary ring-2')}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {sources}
+      {children}
+    </div>
   );
 }

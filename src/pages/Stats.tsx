@@ -847,7 +847,10 @@ function CompletionHistory({
           className="my-7"
           title="Completion chart did not load"
           description="The rest of your stats stay visible while the chart retries."
-          onRetry={chart.retry}
+          onRetry={() => {
+            chart.retry();
+            if (missingColoringTotal && summary.isError) void summary.refetch();
+          }}
         />
       ) : chart.isLoading ? (
         <Skeleton className="my-7 h-[196px] w-full rounded-xl max-[575px]:h-[242px]" />

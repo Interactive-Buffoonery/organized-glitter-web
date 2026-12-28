@@ -90,6 +90,12 @@ it('runs both unit shards and keeps browser smoke in the full matrix', () => {
   expect(jobs['validation-phase'].strategy.matrix.phase).toContain('["browser-smoke"]');
 });
 
+it('fails the React review job when the review fails', () => {
+  const step = jobs['react-doctor'].steps.find(({ run }) => run === 'pnpm test:ci:react');
+  expect(step).toBeDefined();
+  expect(step['continue-on-error']).toBeUndefined();
+});
+
 it('requires a successful publication job even when reusing its exact queue receipt', () => {
   const job = jobs['publication-security'];
   expect(job.if).toBeUndefined();

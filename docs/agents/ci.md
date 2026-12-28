@@ -2,7 +2,8 @@
 
 Every PR and merge group runs static checks, all unit and server tests in two
 parallel shards, the production build, bundle budget and publication security.
-React Doctor findings are advisory. The scope job chooses additional checks.
+React Doctor errors fail `CI result`; warnings do not. The scope job chooses
+additional checks.
 
 | Change                             | Dev PR        | Dev merge queue |
 | ---------------------------------- | ------------- | --------------- |

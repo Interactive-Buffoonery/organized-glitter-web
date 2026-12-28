@@ -46,26 +46,33 @@ export const getCachedColoringBook = (queryClient: QueryClient, bookId: string) 
   queryClient.getQueryData<ColoringBookDTO>(queryKeys.coloring.books.detail(bookId));
 
 // The edit form saves the full tag list it starts from, so caching tags that may be wrong
-// would delete the real ones on the next edit. Keep the last loaded book instead: the server
-// refuses an edit made from its older revision, and unsaved notes stay on the page.
+// would delete the real ones on the next edit. When the tags are unsure, keep the last loaded
+// tags and revision with the saved fields: the server refuses an edit made from the older
+// revision.
 const cacheSavedBook = (
   queryClient: QueryClient,
   { book, tagSyncError, tagsUnconfirmed }: SaveBookWithTagsResult
 ): void => {
   const queryKey = queryKeys.coloring.books.detail(book.id);
-  const cachedRevision = queryClient.getQueryData<ColoringBookDTO>(queryKey)?.revision ?? 0;
-  if (tagSyncError || tagsUnconfirmed || cachedRevision > (book.revision ?? 0)) return;
+  const cached = getCachedColoringBook(queryClient, book.id);
+  const tagsUnsure = tagSyncError || tagsUnconfirmed;
+  if ((cached?.revision ?? 0) > (book.revision ?? 0) || (tagsUnsure && !cached)) return;
   // A read that started before the save would put the old revision back.
   void queryClient.cancelQueries({ queryKey, exact: true });
-  queryClient.setQueryData(queryKey, book);
+  queryClient.setQueryData(
+    queryKey,
+    tagsUnsure ? { ...book, tags: cached?.tags, revision: cached?.revision } : book
+  );
 };
 
 export const cacheCreatedColoringBook = (
   queryClient: QueryClient,
-  result: SaveBookWithTagsResult
+  { book }: SaveBookWithTagsResult
 ): void => {
   runPostWriteEffect(logger, 'Coloring book cache write failed after creation', () => {
-    cacheSavedBook(queryClient, result);
+    // Safe even when the tags are unsure: each saved tag raises the server's revision, so it
+    // refuses an edit made from this first revision.
+    cacheSavedBook(queryClient, { book });
   });
   deferInvalidations(
     queryClient,

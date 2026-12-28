@@ -51,10 +51,11 @@ turn the user flow into a failed create.
 Edit saves use the same `SaveBookWithTagsResult` service contract for tag sync.
 They retire their local draft at the primary write, and open the saved book
 without waiting for cache invalidations. If changed tags cannot be read back, the
-cached book is reset so the next edit cannot start from a wrong tag list. The
-shared form returns explicit success or failure so a caught error does not clear
-the user's inputs. Interrupted create responses warn users to check their library
-before retrying.
+cached book shows the saved fields but keeps its earlier tags and revision, so
+the server refuses an edit that starts from a wrong tag list. The shared form
+returns explicit success or failure so a caught error does not clear the user's
+inputs. Interrupted create responses warn users to check their library before
+retrying.
 
 `ColoringBookForm` checkpoints JSON-safe fields on this device for both page
 and drawer editors. It pauses for an explicit restore or discard choice. Cover

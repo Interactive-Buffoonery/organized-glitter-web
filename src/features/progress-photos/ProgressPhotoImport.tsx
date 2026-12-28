@@ -63,7 +63,8 @@ function Review({
   const [skipped, setSkipped] = useState<string[]>([]);
   const [preparing, setPreparing] = useState('');
   const [saving, setSaving] = useState(false);
-  useAutomaticReloadBlocker(saving);
+  // Prepared photos, dates and captions exist only while this sheet is open.
+  useAutomaticReloadBlocker(true);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);

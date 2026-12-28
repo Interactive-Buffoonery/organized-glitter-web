@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/contexts/AuthContext';
 import GemsFlowImport from '@/features/import-export/gemsflow/GemsFlowImport';
@@ -93,7 +94,7 @@ async function chooseGemsFlowZip() {
   });
 }
 
-async function saveProgressPhoto() {
+async function prepareProgressPhoto() {
   Object.assign(HTMLImageElement.prototype, { decode: async () => {} });
   vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(10);
   vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(10);
@@ -107,27 +108,10 @@ async function saveProgressPhoto() {
     screen.getByLabelText('Choose progress photos', { selector: 'input' }),
     new File(['photo'], 'moon-fox.png', { type: 'image/png' })
   );
-  await userEvent.click(await screen.findByRole('button', { name: 'Save 1 photo' }));
+  await screen.findByRole('button', { name: 'Save 1 photo' });
 }
 
-it.each([
-  ['a CSV import', <CsvImport />, clickStart, '/projects/'],
-  ['a backup restore', <BackupRestore />, clickStart, '/archive/capabilities'],
-  ['a backup export', <BackupExport />, clickStart, '/projects/'],
-  ['a bulk photo import', <BulkPhotos />, clickStart, '/projects/'],
-  [
-    'a GemsFlow import',
-    <GemsFlowImport accountId="user-1" disabled={false} onBusy={() => {}} />,
-    chooseGemsFlowZip,
-    '/projects/',
-  ],
-  [
-    'a progress photo import',
-    <ProgressPhotoImport disabled={false} kind="kit" parentId="project" notes={[]} />,
-    saveProgressPhoto,
-    '/progress_notes/',
-  ],
-])('holds an automatic reload until %s ends', async (_name, flow, start, path) => {
+const renderSignedIn = (flow: ReactNode) =>
   renderWithProviders(
     <AuthContext.Provider
       value={{
@@ -141,6 +125,20 @@ it.each([
       {flow}
     </AuthContext.Provider>
   );
+
+it.each([
+  ['a CSV import', <CsvImport />, clickStart, '/projects/'],
+  ['a backup restore', <BackupRestore />, clickStart, '/archive/capabilities'],
+  ['a backup export', <BackupExport />, clickStart, '/projects/'],
+  ['a bulk photo import', <BulkPhotos />, clickStart, '/projects/'],
+  [
+    'a GemsFlow import',
+    <GemsFlowImport accountId="user-1" disabled={false} onBusy={() => {}} />,
+    chooseGemsFlowZip,
+    '/projects/',
+  ],
+])('holds an automatic reload until %s ends', async (_name, flow, start, path) => {
+  renderSignedIn(flow);
   await start();
   await waitFor(() => expect(requests.filter(url => url.includes(path))).not.toHaveLength(0));
   let reloads = 0;
@@ -151,5 +149,19 @@ it.each([
   expect(reloads).toBe(0);
 
   respond();
+  await waitFor(() => expect(reloads).toBe(1));
+});
+
+it('holds an automatic reload until the progress photo import is closed', async () => {
+  renderSignedIn(<ProgressPhotoImport disabled={false} kind="kit" parentId="project" notes={[]} />);
+  await prepareProgressPhoto();
+  let reloads = 0;
+
+  requestAutomaticReload(() => {
+    reloads++;
+  });
+  expect(reloads).toBe(0);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(reloads).toBe(1));
 });

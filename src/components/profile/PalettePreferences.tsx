@@ -6,6 +6,7 @@ import { notify } from '@/lib/notifications';
 import { PALETTES, resolvePalette, type Palette } from '@/lib/theme';
 import { UsersService } from '@/services/pocketbase/users.service';
 import type { UserDTO } from '@/services/types';
+import { cn } from '@/lib/utils';
 
 export function PalettePreferences({
   userId,
@@ -53,10 +54,13 @@ export function PalettePreferences({
         {PALETTES.map(({ value, label }) => (
           <label
             key={value}
-            className="has-focus-visible:ring-ring has-checked:border-primary relative flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-transparent p-1 text-center text-sm font-medium has-focus-visible:ring-2"
+            className={cn(
+              'relative flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 p-1 text-center text-sm font-medium',
+              selected === value ? 'border-primary' : 'border-transparent'
+            )}
           >
             <input
-              className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+              className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
               ref={selected === value ? checked : undefined}
               type="radio"
               name="palette"
@@ -67,6 +71,10 @@ export function PalettePreferences({
                 setPending(value);
                 update.mutate(value);
               }}
+            />
+            <span
+              aria-hidden="true"
+              className="peer-focus-visible:ring-ring pointer-events-none absolute -inset-0.5 rounded-xl peer-focus-visible:ring-2"
             />
             <span
               aria-hidden="true"

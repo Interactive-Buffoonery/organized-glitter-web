@@ -84,7 +84,7 @@ const ProjectListRowComponent = ({
         aria-label={linkLabel}
         onClick={handleProjectClick}
         className={cn(
-          'text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
+          'text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-colors duration-200 [--art-width:72px] focus-visible:ring-2 focus-visible:outline-none',
           compact ? 'items-center p-2' : 'items-center gap-3.5 p-[7px] pr-12 text-sm',
           isRecentlyEdited
             ? 'border-accent bg-accent/10 ring-accent ring-opacity-50 ring-2'

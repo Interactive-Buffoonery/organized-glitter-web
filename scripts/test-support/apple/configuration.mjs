@@ -122,7 +122,10 @@ export async function testAppleConfiguration(fixture, request, adminHeaders) {
     appleConfig.grantEncryptionKey,
     'config-check-secret',
   ]) {
-    assert.ok(!diagnosticText.includes(secret), 'stored diagnostics contain no secret values');
+    assert.ok(
+      !diagnosticText.includes(JSON.stringify(secret).slice(1, -1)),
+      'stored diagnostics contain no secret values'
+    );
   }
   const hookSettingsDir = path.join(dataDir, 'hook-settings-private');
   mkdirSync(hookSettingsDir, { mode: 0o700 });
@@ -186,6 +189,9 @@ export async function testAppleConfiguration(fixture, request, adminHeaders) {
     appleConfig.grantEncryptionKey,
     'config-check-secret',
   ]) {
-    assert.ok(!logs.includes(secret), 'configuration diagnostics never print secret values');
+    assert.ok(
+      !logs.includes(secret) && !logs.includes(JSON.stringify(secret).slice(1, -1)),
+      'configuration diagnostics never print secret values'
+    );
   }
 }

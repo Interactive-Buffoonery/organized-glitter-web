@@ -4,14 +4,17 @@ import { type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/variants';
+import { useIconPadding } from '@/components/ui/useIconPadding';
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
-function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
+function Button({ className, variant, size, asChild = false, ref, ...props }: ButtonProps) {
   const Comp = asChild ? Slot : 'button';
+  const icon = useIconPadding(ref, props.children, asChild);
 
   return (
     <Comp
@@ -24,6 +27,7 @@ function Button({ className, variant, size, asChild = false, ...props }: ButtonP
         className
       )}
       {...props}
+      {...icon}
     />
   );
 }

@@ -1,3 +1,5 @@
+import { projectsToCsv } from '../csvExport';
+import { validateProjectData } from '../csvValidation';
 import { describe, expect, it } from 'vitest';
 import {
   findLibraryMatches,
@@ -325,4 +327,24 @@ describe('dimension units', () => {
       true,
     ]);
   });
+});
+
+it('preserves canvas and drill materials alongside existing notes', async () => {
+  const csv = projectsToCsv([
+    {
+      id: 'kit',
+      userId: 'user',
+      title: 'Sky',
+      status: 'wishlist',
+      createdAt: '2024-01-01',
+      updatedAt: '2024-01-01',
+      canvasType: 'Cotton',
+      drillType: 'Resin',
+      generalNotes: 'Keep me',
+    },
+  ]);
+  const { projects } = await parseCsvToProjects(csv);
+  expect(validateProjectData(projects[0]).correctedData.generalNotes).toBe(
+    'Keep me\nCanvas type: Cotton\nDrill type: Resin'
+  );
 });

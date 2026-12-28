@@ -219,6 +219,7 @@ export function StatsLegend({
 }) {
   const keys = (['diamond', 'coloring'] as const).filter(craft => show[craft]);
   if (isLoading) return <Skeleton className="h-8 w-64 max-w-full" />;
+  if (!keys.length) return null;
   return (
     <div
       role="group"

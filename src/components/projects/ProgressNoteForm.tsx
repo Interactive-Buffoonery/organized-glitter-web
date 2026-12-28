@@ -267,6 +267,7 @@ const NoteEditor = ({
         />
         <div className="border-border/60 mt-3 flex flex-wrap items-center gap-2 border-t pt-2">
           <PhotoSourceMenu
+            directPhoto={isColoringComposer}
             inputRef={fileInputRef}
             disabled={areInputsDisabled}
             googleCompression="progress"

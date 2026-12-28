@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/hooks/queries/queryKeys';
 import {
   ColoringService,
   type ColoringBookDTO,
@@ -53,6 +55,7 @@ export function useColoringPageDetailData({
   pageId,
   userId,
 }: UseColoringPageDetailDataInput): UseColoringPageDetailDataResult {
+  const queryClient = useQueryClient();
   const userTimezone = useUserTimezone();
   const bookQuery = useColoringBook(bookId);
   const pageQuery = useColoringPage(pageId);
@@ -65,6 +68,22 @@ export function useColoringPageDetailData({
   const page = isPageBookMismatch ? undefined : loadedPage;
   const allPages = pagesQuery.data ?? [];
   const currentIndex = page ? allPages.findIndex(item => item.id === page.id) : -1;
+
+  const previousPage = currentIndex > 0 ? allPages[currentIndex - 1] : null;
+  const nextPage = currentIndex >= 0 ? (allPages[currentIndex + 1] ?? null) : null;
+  const { dataUpdatedAt, isStale, isSuccess } = pagesQuery;
+
+  useEffect(() => {
+    if (!isSuccess || isStale) return;
+    for (const neighbor of [previousPage, nextPage]) {
+      if (!neighbor) continue;
+      const key = queryKeys.coloring.pages.detail(neighbor.id);
+      // Existing details own their result, including pending requests and denials.
+      if (!queryClient.getQueryState(key)) {
+        queryClient.setQueryData(key, neighbor, { updatedAt: dataUpdatedAt });
+      }
+    }
+  }, [queryClient, previousPage, nextPage, dataUpdatedAt, isStale, isSuccess]);
 
   const pagePhotoUrls = useMemo(() => (page ? ColoringService.getPagePhotoUrls(page) : []), [page]);
 
@@ -90,8 +109,7 @@ export function useColoringPageDetailData({
     pagePhotoUrls,
     mediums: mediumsQuery.data?.items ?? [],
     isMediumsLoading: mediumsQuery.isLoading,
-    previousPage: currentIndex > 0 ? allPages[currentIndex - 1] : null,
-    nextPage:
-      currentIndex >= 0 && currentIndex < allPages.length - 1 ? allPages[currentIndex + 1] : null,
+    previousPage,
+    nextPage,
   };
 }

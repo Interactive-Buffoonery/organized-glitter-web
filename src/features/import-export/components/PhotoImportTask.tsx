@@ -244,6 +244,7 @@ const BulkPhotoReviewFields = React.memo(function BulkPhotoReviewFields({
       <label htmlFor={includeId} className="flex min-h-11 items-center gap-3 text-sm font-medium">
         <Checkbox
           id={includeId}
+          disabled={row.skipReasonCode === 'existing-cover'}
           checked={row.confirmed && !row.excluded}
           onCheckedChange={checked =>
             updateRow(row.id, {

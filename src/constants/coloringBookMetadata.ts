@@ -27,6 +27,7 @@ export const COLORING_BOOK_LANGUAGE_OPTIONS = [
   { value: 'french', label: 'French' },
   { value: 'german', label: 'German' },
   { value: 'japanese', label: 'Japanese' },
+  { value: 'portuguese', label: 'Portuguese' },
   { value: 'other', label: 'Other' },
   { value: 'unknown', label: 'Unknown' },
 ] as const;

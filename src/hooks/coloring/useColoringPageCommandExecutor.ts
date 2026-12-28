@@ -34,7 +34,12 @@ export function useColoringPageCommandExecutor(
       { failureTitle }: ColoringPageCommandFailureOptions
     ) => {
       try {
-        return await mutateAsync({ pageId, command });
+        return await mutateAsync({
+          pageId,
+          command,
+          ...(command.type === 'set-status' &&
+            command.expectedUpdatedAt && { expectedUpdatedAt: command.expectedUpdatedAt }),
+        });
       } catch (error) {
         notify({
           kind: 'error',

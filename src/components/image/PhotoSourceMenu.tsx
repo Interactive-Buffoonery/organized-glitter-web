@@ -1,4 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type ReactElement, type RefObject } from 'react';
+import { Camera, Clipboard, Ellipsis, Image, NotebookPen } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { isIOS } from '@/utils/ui/deviceDetection';
 import { Slot } from '@radix-ui/react-slot';
 import {
   DropdownMenu,
@@ -12,6 +15,8 @@ import { GooglePhotosButton, type GooglePhotoBatch } from './GooglePhotosButton'
 
 type Props = {
   initiallyOpen?: boolean;
+  directPhoto?: boolean;
+  sourceList?: { takePhoto: () => void; chooseProgress?: () => void };
   inputRef: RefObject<HTMLInputElement | null>;
   children: ReactElement;
   disabled?: boolean;
@@ -23,6 +28,8 @@ type Props = {
 
 export function PhotoSourceMenu({
   initiallyOpen = false,
+  directPhoto = false,
+  sourceList,
   inputRef,
   children,
   disabled,
@@ -36,6 +43,7 @@ export function PhotoSourceMenu({
   const pending = useRef(false);
   const desktop = window.organizedGlitter?.desktop;
   const nativeMenu = desktop && (!multiple || window.organizedGlitter?.multiplePhotos);
+  const ios = isIOS();
 
   function chooseFile() {
     const input = inputRef.current;
@@ -107,19 +115,73 @@ export function PhotoSourceMenu({
     );
 
   function menu(google?: () => void) {
-    return (
+    const direct = directPhoto && ios;
+    const picker = (
+      <Slot onClick={chooseFile} onPaste={paste}>
+        {children}
+      </Slot>
+    );
+    const canPaste = typeof navigator.clipboard?.read === 'function';
+    if (sourceList) {
+      const actions = [
+        { label: 'Take a photo', icon: Camera, run: sourceList.takePhoto },
+        { label: 'Choose from phone', icon: Image, run: chooseFile },
+        { label: 'Choose from progress notes', icon: NotebookPen, run: sourceList.chooseProgress },
+        { label: 'Paste from clipboard', icon: Clipboard, run: canPaste ? read : undefined },
+        { label: 'Google Photos', icon: Image, run: google },
+      ];
+      return (
+        <div
+          role="group"
+          aria-label="Add a photo"
+          className="bg-background divide-border border-border w-full max-w-xs divide-y overflow-hidden rounded-xl border"
+          onPaste={paste}
+        >
+          {actions.map(({ label, icon: Icon, run }) =>
+            run ? (
+              <Button
+                key={label}
+                type="button"
+                variant="ghost"
+                className="text-primary h-auto min-h-11 w-full justify-start gap-3 rounded-none py-3 text-left whitespace-normal focus-visible:ring-inset"
+                disabled={disabled || reading}
+                onClick={() => void run()}
+              >
+                <Icon aria-hidden="true" className="size-5" />
+                {label}
+              </Button>
+            ) : null
+          )}
+        </div>
+      );
+    }
+    if (direct && !canPaste && !google) return picker;
+    const options = (
       <DropdownMenu
         open={open && !disabled && !reading}
         onOpenChange={next => setOpen(next && !pending.current)}
       >
         <DropdownMenuTrigger asChild disabled={disabled || reading} onPaste={paste}>
-          {children}
+          {direct ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="size-11 shrink-0"
+              aria-label="More photo sources"
+            >
+              <Ellipsis aria-hidden="true" />
+            </Button>
+          ) : (
+            children
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent collisionPadding={8} onPaste={paste}>
-          <DropdownMenuItem className="min-h-11" onSelect={chooseFile}>
-            Choose file
-          </DropdownMenuItem>
-          {typeof navigator.clipboard?.read === 'function' && (
+          {!direct && (
+            <DropdownMenuItem className="min-h-11" onSelect={chooseFile}>
+              {ios ? 'Take or choose a photo' : 'Choose file'}
+            </DropdownMenuItem>
+          )}
+          {canPaste && (
             <DropdownMenuItem className="min-h-11" onSelect={() => void read()}>
               Paste from clipboard
             </DropdownMenuItem>
@@ -131,6 +193,14 @@ export function PhotoSourceMenu({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+    );
+    return direct ? (
+      <span className="inline-flex max-w-full items-center gap-1">
+        {picker}
+        {options}
+      </span>
+    ) : (
+      options
     );
   }
 

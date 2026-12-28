@@ -3,6 +3,7 @@ import { analyzePhotoFiles } from '../analyzePhotoFiles';
 
 it.each([
   ['FIRST/notes_second.jpg', 'first', 'project-progress-note'],
+  ['FIRST/wip写真.jpg', 'first', 'project-progress-note'],
   ['second/FIRST.jpg', 'first', 'project-cover'],
   ['other/SECOND.jpg', 'second', 'project-cover'],
   ['legacy/old.ID-1.jpg', 'old.id-1', 'project-cover'],

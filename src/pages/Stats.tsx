@@ -654,7 +654,7 @@ function YearlyTotals({
       ) : yearly.isLoading ? (
         <Skeleton className="mt-3 h-24 w-full rounded-xl" />
       ) : yearly.yearsWithFinishes.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-sm">No finishes yet.</p>
+        <p className="text-muted-foreground py-4 text-sm">No dated finishes yet.</p>
       ) : (
         <StatsDatumList
           rows={yearly.yearsWithFinishes.map(entryYear => ({
@@ -752,7 +752,12 @@ function CompletionHistory({
   const isYear = period !== 'all';
   const monthly = useMonthlyHistory(show, period, today, chosenMonth);
   const yearly = useYearlyHistory(show, currentYear, monthly.year);
+  const summary = useColoringStatsSummary(currentYear, { enabled: show.coloring && !isYear });
   const chart = isYear ? monthly : yearly;
+  const totals =
+    !isYear && show.coloring && summary.data
+      ? { ...chart.totals, coloring: summary.data.pageStatusBreakdown.completed }
+      : chart.totals;
 
   const changePeriod = (next: Period) => {
     setPeriod(next);
@@ -822,7 +827,11 @@ function CompletionHistory({
     <>
       {header([])}
       {!chart.isError && (
-        <StatsLegend counts={chart.totals} show={show} isLoading={chart.isLoading} />
+        <StatsLegend
+          counts={totals}
+          show={show}
+          isLoading={chart.isLoading || (!isYear && show.coloring && summary.isLoading)}
+        />
       )}
 
       {chart.isError ? (

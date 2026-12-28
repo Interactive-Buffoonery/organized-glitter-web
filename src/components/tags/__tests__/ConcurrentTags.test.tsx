@@ -22,7 +22,14 @@ afterEach(() => {
   clearTestSession();
 });
 
-it('keeps a successful re-add when the original add fails late', async () => {
+it('keeps a successful re-add when the original add fails late', async ({ onTestFinished }) => {
+  // cmdk scrolls the selected option when reopening the menu, which jsdom cannot do.
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {};
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    });
+  }
   signInForTest('owner');
   const queryClient = createTestQueryClient();
   const tag = { id: 'fox', name: 'Fox', slug: 'fox', color: '#123456', user: 'owner' };

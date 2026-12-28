@@ -62,7 +62,7 @@ async function addThenRemoveFox() {
   await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Remove Fox tag' }));
   await waitFor(() => expect(removalStarted).toBe(true));
-  return { first, removal, queryClient, add, createCount: () => creates };
+  return { first, removal, queryClient, user, add, createCount: () => creates };
 }
 
 it.each(['add', 'remove'])('drops Fox when both changes fail, %s first', async firstFailure => {
@@ -73,6 +73,28 @@ it.each(['add', 'remove'])('drops Fox when both changes fail, %s first', async f
   late.reject(new Error('Second failure'));
   await waitFor(() => expect(queryClient.isMutating()).toBe(0));
   expect(screen.queryByRole('button', { name: 'Remove Fox tag' })).toBeNull();
+});
+
+it('keeps a newer tag search open when a previous add settles', async () => {
+  const { first, removal, queryClient, user } = await addThenRemoveFox();
+  removal.resolve({ items: [] });
+  const trigger = screen.getByRole('button', { name: 'Add tag' });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  await user.click(trigger);
+  await user.type(screen.getByPlaceholderText('Search or create tags...'), 'Owl');
+  first.resolve();
+  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+  expect(screen.getByPlaceholderText('Search or create tags...')).toHaveValue('Owl');
+});
+
+it('keeps the trigger disabled while a newer removal is pending', async () => {
+  const { first, removal, queryClient } = await addThenRemoveFox();
+  first.resolve();
+  await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+  const trigger = screen.getByRole('button', { name: 'Add tag' });
+  expect(trigger).toBeDisabled();
+  removal.resolve({ items: [] });
+  await waitFor(() => expect(trigger).toBeEnabled());
 });
 
 it('keeps a successful re-add when the original add fails late', async () => {

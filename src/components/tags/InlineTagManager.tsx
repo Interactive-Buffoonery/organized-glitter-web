@@ -1,5 +1,4 @@
 import { notify } from '@/lib/notifications';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useEffectEvent, useRef } from 'react';
 import {
   Command,
@@ -20,13 +19,12 @@ import { createTagOrReuseMatch, findTagByName } from '@/utils/tagNames';
 import { cn } from '@/lib/utils';
 import { logger } from '@/utils/logger';
 import { useProjectTagMutation } from '@/hooks/mutations/useProjectTagMutation';
-import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
 
 interface TagChanges {
   confirmed: boolean;
-  pending: { present: boolean }[];
+  pending: number;
 }
 
 interface InlineTagManagerProps {
@@ -44,8 +42,7 @@ export function InlineTagManager({
   className,
   maxTags = 10,
 }: InlineTagManagerProps) {
-  const queryClient = useQueryClient();
-  const { mutateAsync: changeTag } = useProjectTagMutation(projectId);
+  const changeTag = useProjectTagMutation(projectId);
   const [projectTags, setProjectTags] = useState<Tag[]>(initialTags);
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -144,30 +141,15 @@ export function InlineTagManager({
     tagId: string,
     rollback: () => void
   ) => {
-    const edit = { present: action === 'add' };
-    const changes: TagChanges = tagChanges.current.get(tagId) ?? {
-      confirmed: !edit.present,
-      pending: [],
-    };
-    changes.pending.push(edit);
+    const changes = tagChanges.current.get(tagId) ?? { confirmed: action === 'remove', pending: 0 };
+    changes.pending++;
     tagChanges.current.set(tagId, changes);
     try {
       const response = await changeTag({ action, tagId });
       if (response.status === 'error') throw response.error;
-      // A successful write supersedes earlier edits, even if they are still in flight.
-      const index = changes.pending.indexOf(edit);
-      if (index >= 0) {
-        changes.confirmed = edit.present;
-        changes.pending.splice(0, index + 1);
-      }
-      invalidateStatsQueries(queryClient, 'diamond');
+      changes.confirmed = action === 'add';
     } catch (error) {
-      const index = changes.pending.indexOf(edit);
-      if (index < 0) return;
-      changes.pending.splice(index, 1);
-      if (index < changes.pending.length) return;
-      const present = changes.pending.at(-1)?.present ?? changes.confirmed;
-      if (present === edit.present) return;
+      if (changes.pending > 1 || changes.confirmed === (action === 'add')) return;
       logger.error('Error updating project tag:', { action, error });
       rollback();
       notify({
@@ -179,9 +161,8 @@ export function InlineTagManager({
             : 'The tag was not removed. Please try again.',
       });
     } finally {
-      if (!changes.pending.length && tagChanges.current.get(tagId) === changes) {
-        tagChanges.current.delete(tagId);
-      }
+      changes.pending--;
+      if (!changes.pending) tagChanges.current.delete(tagId);
     }
   };
 

@@ -36,7 +36,7 @@ async function startAddingFox(failRemovalLookup = false) {
   const tag = { id: 'fox', name: 'Fox', slug: 'fox', color: '#123456', user: 'owner' };
   // Hold the first PocketBase create and track what a fresh link lookup would return.
   const first = Promise.withResolvers<void>();
-  const removal = Promise.withResolvers<void>();
+  const removal = Promise.withResolvers<boolean>();
   let creates = 0;
   let linked = false;
   let lookups = 0;
@@ -47,7 +47,7 @@ async function startAddingFox(failRemovalLookup = false) {
       return { id: 'link' };
     }
     if (options?.method === 'DELETE') {
-      await removal.promise;
+      if (!(await removal.promise)) throw new Error('Delete failed');
       linked = false;
       return true;
     }
@@ -90,7 +90,7 @@ async function startAddingFox(failRemovalLookup = false) {
 it('persists a removal made while the add is pending', async () => {
   const fox = await startAddingFox();
   await fox.remove();
-  fox.removal.resolve();
+  fox.removal.resolve(true);
   fox.first.resolve();
   await fox.settled();
   expect(fox.linked()).toBe(false);
@@ -103,7 +103,7 @@ it('keeps the trigger disabled until a queued removal finishes', async () => {
   await waitFor(() => expect(fox.lookups()).toBe(2));
   const trigger = screen.getByRole('button', { name: 'Add tag' });
   expect(trigger).toBeDisabled();
-  fox.removal.resolve();
+  fox.removal.resolve(true);
   await waitFor(() => expect(trigger).toBeEnabled());
 });
 
@@ -112,7 +112,7 @@ it('restores a confirmed add when the queued delete fails', async () => {
   await fox.remove();
   fox.first.resolve();
   await waitFor(() => expect(fox.lookups()).toBe(2));
-  fox.removal.reject(new Error('Delete failed'));
+  fox.removal.resolve(false);
   await fox.settled();
   expect(screen.getByRole('button', { name: 'Remove Fox tag' })).toBeVisible();
 });

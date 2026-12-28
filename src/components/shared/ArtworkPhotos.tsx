@@ -1,3 +1,4 @@
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronLeft, Trash2 } from 'lucide-react';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
@@ -236,7 +237,12 @@ export function ArtworkPhotos({
             selected && 'max-sm:hidden'
           )}
         >
-          <div className="mb-3 flex min-h-11 items-center justify-between gap-2">
+          <div
+            className={cn(
+              'mb-3 flex min-h-11 gap-2',
+              prefersPhotoSourceList() ? 'flex-col' : 'items-center justify-between'
+            )}
+          >
             <h3 className="font-semibold">Saved photos</h3>
             <fieldset disabled={busy} className="min-w-0">
               {addPhoto}

@@ -86,6 +86,8 @@ const STATUS_MAPPING: Record<string, ProjectsStatusOptions> = {
   'kitted up': ProjectsStatusOptions.kitted,
   'kitted up, not started': ProjectsStatusOptions.kitted,
   'ready to start': ProjectsStatusOptions.kitted,
+  'in stash': ProjectsStatusOptions.stash,
+  in_stash: ProjectsStatusOptions.stash,
   'in progress': ProjectsStatusOptions.progress,
   in_progress: ProjectsStatusOptions.progress,
   'on hold': ProjectsStatusOptions.onhold,

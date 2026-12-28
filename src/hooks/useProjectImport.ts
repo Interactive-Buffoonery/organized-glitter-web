@@ -671,6 +671,14 @@ export const useProjectImport = () => {
         .filter(project => !project.duplicateReason)
         .map(project => mapDacProjectToCreateDTO(project, user.id));
 
+      const validationIssues = preview.warnings.map(({ row, message }) => ({
+        row,
+        field: 'order',
+        originalValue: '',
+        severity: 'warning' as const,
+        message,
+      }));
+
       let successful = 0;
       let failed = 0;
       const errors: string[] = [];
@@ -679,6 +687,7 @@ export const useProjectImport = () => {
         ...prev,
         total: preview.projects.length,
         skipped: duplicateCount,
+        validationIssues,
       }));
 
       for (let i = 0; i < projectsToCreate.length; i++) {
@@ -711,7 +720,7 @@ export const useProjectImport = () => {
           skipped: duplicateCount,
           errors,
           tagWarnings: [],
-          validationIssues: [],
+          validationIssues,
           currentProject: project.title,
         });
       }

@@ -46,14 +46,17 @@ describe('CSV enum aliases', () => {
     }
   );
 
-  it('accepts recognized status and kit type spellings without an issue', () => {
+  it.each([
+    ['Completed', 'completed'],
+    ['In stash', 'stash'],
+  ])('accepts status "%s" and recognized kit type spellings without an issue', (input, status) => {
     const result = validateProjectData({
       title: 'Imported project',
-      status: 'Completed',
+      status: input,
       kitCategory: 'Mini Kit',
     });
 
-    expect(result.correctedData).toMatchObject({ status: 'completed', kitCategory: 'mini' });
+    expect(result.correctedData).toMatchObject({ status, kitCategory: 'mini' });
     expect(result.issues).toStrictEqual([]);
   });
 });

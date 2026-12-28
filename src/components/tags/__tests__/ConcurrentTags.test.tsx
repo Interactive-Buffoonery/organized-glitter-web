@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { onTestFinished } from 'vitest';
 import { AuthContext } from '@/contexts/AuthContext';
 import EditTagDialog from '../EditTagDialog';
 import {
@@ -22,7 +23,7 @@ afterEach(() => {
   clearTestSession();
 });
 
-it('keeps a successful re-add when the original add fails late', async ({ onTestFinished }) => {
+async function addThenRemoveFox() {
   // cmdk scrolls the selected option when reopening the menu, which jsdom cannot do.
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = () => {};
@@ -33,11 +34,17 @@ it('keeps a successful re-add when the original add fails late', async ({ onTest
   signInForTest('owner');
   const queryClient = createTestQueryClient();
   const tag = { id: 'fox', name: 'Fox', slug: 'fox', color: '#123456', user: 'owner' };
-  // Delay the first PocketBase create while removal finds no link and the next create succeeds.
+  // Control the order of the first PocketBase create and the removal lookup.
   const first = Promise.withResolvers<void>();
+  const removal = Promise.withResolvers<{ items: never[] }>();
   let creates = 0;
+  let removalStarted = false;
   vi.spyOn(pb, 'send').mockImplementation(async (path, options) => {
     if (options?.method === 'POST') return ++creates === 1 ? first.promise : { id: 'link' };
+    if (creates && path.endsWith('/project_tags/records') && !removalStarted) {
+      removalStarted = true;
+      return removal.promise;
+    }
     if (path.endsWith('/records')) {
       const items = path.endsWith('/tags/records') ? [tag] : [];
       return { items, page: 1, perPage: 200, totalItems: items.length, totalPages: 1 };
@@ -54,9 +61,26 @@ it('keeps a successful re-add when the original add fails late', async ({ onTest
   await waitFor(() => expect(creates).toBe(1));
   await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Remove Fox tag' }));
+  await waitFor(() => expect(removalStarted).toBe(true));
+  return { first, removal, queryClient, add, createCount: () => creates };
+}
+
+it.each(['add', 'remove'])('drops Fox when both changes fail, %s first', async firstFailure => {
+  const { first, removal, queryClient } = await addThenRemoveFox();
+  const [early, late] = firstFailure === 'add' ? [first, removal] : [removal, first];
+  early.reject(new Error('First failure'));
+  await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+  late.reject(new Error('Second failure'));
+  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+  expect(screen.queryByRole('button', { name: 'Remove Fox tag' })).toBeNull();
+});
+
+it('keeps a successful re-add when the original add fails late', async () => {
+  const { first, removal, queryClient, add, createCount } = await addThenRemoveFox();
+  removal.resolve({ items: [] });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Add tag' })).toBeEnabled());
   await add();
-  await waitFor(() => expect(creates).toBe(2));
+  await waitFor(() => expect(createCount()).toBe(2));
   await waitFor(() => expect(queryClient.isMutating()).toBe(1));
   first.reject(new Error('First create failed'));
   await waitFor(() => expect(queryClient.isMutating()).toBe(0));

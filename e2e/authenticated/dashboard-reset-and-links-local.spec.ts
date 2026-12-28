@@ -1143,3 +1143,44 @@ test.describe('Library touch menus', () => {
     await expect(page).toHaveURL(/\/dashboard/);
   });
 });
+
+test('verification stops if the session changes during password sign-in', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Verification session' });
+  const admin = new PocketBase(pocketBaseUrl);
+  await admin
+    .collection('_superusers')
+    .authWithPassword(
+      process.env.E2E_DELETION_ADMIN_EMAIL!,
+      process.env.E2E_DELETION_ADMIN_PASSWORD!
+    );
+  const email = `verify-${crypto.randomUUID()}@localhost.test`;
+  const password = crypto.randomUUID();
+  const account = await admin.collection('users').create({
+    email,
+    password,
+    passwordConfirm: password,
+    username: 'Verification fixture',
+    verified: false,
+  });
+  try {
+    const claims = Buffer.from(JSON.stringify({ email, id: account.id, exp: 4102444800 })).toString(
+      'base64url'
+    );
+    await page.goto('/auth/verify-email/header.' + claims + '.signature');
+    await page.route('**/api/collections/users/auth-with-password*', async route => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(403);
+      await page.evaluate(() =>
+        (window as Window & { pb: { authStore: { clear(): void } } }).pb.authStore.clear()
+      );
+      await route.fulfill({ response });
+    });
+    await page.getByLabel('Password you signed up with').fill(password);
+    await page.getByRole('button', { name: 'Verify and sign in' }).click();
+    await expect(
+      page.getByText('Your session changed. Please try signing in again.')
+    ).toBeVisible();
+  } finally {
+    await admin.collection('users').delete(account.id);
+  }
+});

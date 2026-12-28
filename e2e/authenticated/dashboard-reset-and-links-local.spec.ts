@@ -1143,3 +1143,99 @@ test.describe('Library touch menus', () => {
     await expect(page).toHaveURL(/\/dashboard/);
   });
 });
+
+test('verification stops if the session changes during password sign-in', async ({ page }) => {
+  assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Verification session' });
+  const admin = new PocketBase(pocketBaseUrl);
+  await admin
+    .collection('_superusers')
+    .authWithPassword(
+      process.env.E2E_DELETION_ADMIN_EMAIL!,
+      process.env.E2E_DELETION_ADMIN_PASSWORD!
+    );
+  const email = `verify-${crypto.randomUUID()}@localhost.test`;
+  const password = crypto.randomUUID();
+  const account = await admin.collection('users').create({
+    email,
+    password,
+    passwordConfirm: password,
+    username: 'Verification fixture',
+    verified: false,
+  });
+  try {
+    const claims = Buffer.from(JSON.stringify({ email, id: account.id, exp: 4102444800 })).toString(
+      'base64url'
+    );
+    await page.goto('/auth/verify-email/header.' + claims + '.signature');
+    await page.route('**/api/collections/users/auth-with-password*', async route => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(403);
+      await page.evaluate(() =>
+        (window as Window & { pb: { authStore: { clear(): void } } }).pb.authStore.clear()
+      );
+      await route.fulfill({ response });
+    });
+    await page.getByLabel('Password you signed up with').fill(password);
+    await page.getByRole('button', { name: 'Verify and sign in' }).click();
+    await expect(
+      page.getByText('Your session changed. Please try signing in again.')
+    ).toBeVisible();
+  } finally {
+    await admin.collection('users').delete(account.id);
+  }
+});
+
+test('Library does not offer Undo for a status saved by another tab', async ({ page }) => {
+  const title = 'Concurrent kit status';
+  const { projects, project } = await createStatusKit(title, 'progress');
+  try {
+    await page.route(`**/api/collections/projects/records/${project.id}*`, async route => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await projects.update(project.id, { status: 'onhold' });
+      await route.abort('failed');
+    });
+    await page.goto('/dashboard?search=' + encodeURIComponent(title));
+    await page.getByRole('button', { name: 'More actions for ' + title }).click();
+    await page.getByRole('menuitem', { name: 'Change status' }).click();
+    await page.getByRole('menuitem', { name: 'On hold', exact: true }).click();
+    await expect(page.getByText('Status set to On hold')).toBeVisible();
+    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0);
+  } finally {
+    await projects.delete(project.id);
+  }
+});
+
+test('All time keeps the chart and retries an incomplete coloring total', async ({ page }) => {
+  const summary = '**/api/stats/coloring/summary?*';
+  await page.route(summary, route => route.abort('failed'));
+  await page.goto('/stats');
+  await page.getByRole('combobox', { name: 'Completion period' }).selectOption('all');
+  await expect(page.getByRole('group', { name: 'Completions by year' })).toBeVisible();
+  const totals = page.getByRole('group', { name: 'Completed totals' });
+  await expect(page.getByText('Coloring total unavailable')).toBeVisible({ timeout: 15000 });
+  await expect(totals).not.toContainText('coloring page');
+  await page.unroute(summary);
+  await page.getByRole('button', { name: 'Retry', exact: true }).first().click();
+  await expect(totals).toContainText('coloring page');
+});
+
+test('All time retries the chart and missing coloring total together', async ({ page }) => {
+  const summary = '**/api/stats/coloring/summary?*';
+  const yearly = '**/api/stats/coloring/completions/yearly*';
+  const firstSummary = page.waitForRequest(summary);
+  await page.route(summary, route => route.abort('failed'));
+  await page.route(yearly, async route => {
+    await firstSummary;
+    await route.abort('failed');
+  });
+  await page.goto('/stats');
+  await page.getByRole('combobox', { name: 'Completion period' }).selectOption('all');
+  await expect(page.getByText('Completion chart did not load')).toBeVisible({ timeout: 15000 });
+  await page.unroute(summary);
+  await page.unroute(yearly);
+  await page.getByRole('button', { name: 'Retry', exact: true }).first().click();
+  await expect(page.getByRole('group', { name: 'Completions by year' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Completed totals' })).toContainText(
+    'coloring page'
+  );
+});

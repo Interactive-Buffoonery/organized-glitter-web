@@ -695,7 +695,10 @@ function createDefaultArchiveImportAdapter(
 }
 
 function duplicateProjectKey(project: { title: string; sourceUrl?: string }): string {
-  return `${project.title.normalize('NFC').trim().toLowerCase()}|${project.sourceUrl?.normalize('NFC').trim().toLowerCase() ?? ''}`;
+  return JSON.stringify([
+    project.title.normalize('NFC').trim().toLowerCase(),
+    project.sourceUrl?.normalize('NFC').trim().toLowerCase() ?? '',
+  ]);
 }
 
 function createArchiveProjectId(): string {
@@ -709,9 +712,11 @@ function duplicateBookKey(book: {
   publisher?: string;
   illustrator?: string;
 }): string {
-  return `${book.title.trim().toLowerCase()}|${book.publisher?.trim().toLowerCase() ?? ''}|${
-    book.illustrator?.trim().toLowerCase() ?? ''
-  }`;
+  return JSON.stringify([
+    book.title.trim().toLowerCase(),
+    book.publisher?.trim().toLowerCase() ?? '',
+    book.illustrator?.trim().toLowerCase() ?? '',
+  ]);
 }
 
 function coloringMediumKey(medium: { name: string }): string {
@@ -1224,10 +1229,11 @@ export async function importArchiveBundle(
         recoveryStore?.saveBook(book.ref, newRecoveryCheckpoint);
       }
 
-      await adapter.addColoringBookTags(
-        createdBook.id,
-        existingBook ? Array.from(new Set([...(existingBook.tags ?? []), ...book.tags])) : book.tags
-      );
+      const tags = existingBook
+        ? Array.from(new Set([...(existingBook.tags ?? []), ...book.tags]))
+        : book.tags;
+      await adapter.addColoringBookTags(createdBook.id, tags);
+      if (existingBook) existingBook.tags = tags;
 
       for (const page of book.pages) {
         const createdPage = pagesByNumber.get(page.pageNumber);

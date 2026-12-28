@@ -847,7 +847,9 @@ export function DataImportExportSections({
     });
   };
 
+  const dacSelection = useRef(0);
   const handleDacCsvChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selection = ++dacSelection.current;
     const file = event.target.files?.[0] ?? null;
     patchPageState({
       dacCsvFile: file,
@@ -857,6 +859,7 @@ export function DataImportExportSections({
     if (!file) return;
     try {
       const preview = await parseDacCsvFile(file);
+      if (selection !== dacSelection.current) return;
       patchPageState({ dacPreview: preview });
       captureImportExportEvent(AnalyticsEvent.DAC_IMPORT_PREVIEWED, {
         source: 'dac_csv',
@@ -871,6 +874,7 @@ export function DataImportExportSections({
         file_size_bucket: bucketFileSize(file.size),
       });
     } catch (error) {
+      if (selection !== dacSelection.current) return;
       captureImportExportException(error, {
         source: 'dac_import',
         operation: 'preview_dac_csv',

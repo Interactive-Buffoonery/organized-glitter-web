@@ -24,18 +24,11 @@ import { formatNoteDate } from '@/utils/date/timezoneUtils';
 interface BookHistoryProps {
   bookId: string;
   accountId: string;
-  isMystery: boolean;
   pages: ColoringPageDTO[];
   returnTo: string;
 }
 
-export function ColoringBookHistory({
-  bookId,
-  accountId,
-  isMystery,
-  pages,
-  returnTo,
-}: BookHistoryProps) {
+export function ColoringBookHistory({ bookId, accountId, pages, returnTo }: BookHistoryProps) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const { isPhone } = useMobileDevice();
@@ -72,7 +65,6 @@ export function ColoringBookHistory({
   ) : (
     <ColoringBookHistoryEntries
       bookId={bookId}
-      isMystery={isMystery}
       pages={pages}
       returnTo={returnTo}
       notes={query.data}
@@ -84,6 +76,7 @@ export function ColoringBookHistory({
       <button
         ref={trigger}
         type="button"
+        data-has-icon=""
         className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'min-h-11 px-2')}
         onClick={() => setOpen(true)}
       >
@@ -142,7 +135,6 @@ type HistoryEntry = { note: ColoringPageProgressNoteDTO; page: ColoringPageDTO }
 
 export function ColoringBookHistoryEntries({
   bookId,
-  isMystery,
   pages,
   returnTo,
   notes,
@@ -159,7 +151,7 @@ export function ColoringBookHistoryEntries({
 
   for (const note of notes) {
     const page = pagesById.get(note.pageId);
-    if (!page || (isMystery && !page.revealedSubject?.trim())) continue;
+    if (!page) continue;
     if (grid && !note.imageUrl) continue;
     const month = formatNoteDate(note.date, 'yyyy-MM');
     const entry = { note, page };

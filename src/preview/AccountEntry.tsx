@@ -4,6 +4,7 @@ import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { extractAuthRedirectState } from '@/utils/auth/redirects';
 
 import { iphoneSheet } from '@/services/auth/iphoneOAuth';
+import { useBodyClass } from '@/hooks/useBodyClass';
 import './entry.css';
 
 const inviteOnly = import.meta.env.VITE_APP_VERSION === 'capacitor-dev';
@@ -18,6 +19,7 @@ export function EntryShell({
   children: ReactNode;
   centered?: boolean;
 }) {
+  useBodyClass('has-entry');
   return (
     <main className="entry">
       <button type="button" className="entry-back" aria-label="Back" onClick={back}>
@@ -47,6 +49,7 @@ export function AccountEntry({
   const step =
     location.state?.entryStep ??
     (register ? 'methods' : state?.sessionExpired ? 'email' : 'welcome');
+  useBodyClass('has-entry', step === 'welcome');
   function go(path: string, entryStep: string) {
     navigate(path, { state: { ...state, entryStep }, replace: true });
   }

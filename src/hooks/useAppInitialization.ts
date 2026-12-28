@@ -7,21 +7,14 @@ import { createLogger } from '@/utils/logger';
 
 type ToastType = 'error' | 'warning' | 'success' | 'info';
 
-/**
- * Application initialization hook that sets up global services
- * Handles error handlers and auth helpers
- */
 export const useAppInitialization = (): void => {
   const logger = createLogger('AppInitialization');
 
-  // Setup global services
   useEffect(() => {
     let reloadTimeout: ReturnType<typeof setTimeout> | undefined;
 
-    // Setup global auth clear function for debugging
     const cleanupGlobalAuthClear = setupGlobalAuthClear();
 
-    // Setup global error handler with toast notifications
     const cleanupErrorHandler = setupErrorHandler((message: string, type: ToastType) => {
       switch (type) {
         case 'error':
@@ -44,13 +37,11 @@ export const useAppInitialization = (): void => {
     // posthog.captureException here.  Doing so would double-count every
     // uncaught error and unhandled rejection in PostHog.
 
-    // Handle unhandled promise rejections (chunk loading errors)
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       if (import.meta.env.DEV) {
         logger.error('Unhandled rejection:', event.reason);
       }
 
-      // DIAGNOSTIC: Check for React Query queryKey errors
       const reason = event.reason?.message || event.reason?.toString() || '';
       if (reason.includes("Cannot read properties of undefined (reading 'queryKey')")) {
         logger.criticalError(
@@ -63,7 +54,6 @@ export const useAppInitialization = (): void => {
         );
       }
 
-      // For chunk loading errors, reload the page
       if (reason.includes('text/html') || reason.includes('MIME type')) {
         if (import.meta.env.DEV) {
           logger.log('Chunk loading error detected, reloading page...');

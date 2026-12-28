@@ -81,7 +81,6 @@ export function ColoringPageCommandPanel({
           saving={statusAction.isSavingStatus}
         />
         <FinishDatePrompt
-          key={`${page.id}:${page.status}`}
           status={page.status}
           completedAt={page.completedAt}
           disabled={lifecycleDates.isPending}
@@ -92,6 +91,7 @@ export function ColoringPageCommandPanel({
           }}
         />
         <ColoringPageDateLine
+          showMissingFinish={page.status !== 'completed'}
           startedAt={page.startedAt}
           completedAt={page.completedAt}
           revealedAt={book.isMystery ? page.revealedAt : undefined}

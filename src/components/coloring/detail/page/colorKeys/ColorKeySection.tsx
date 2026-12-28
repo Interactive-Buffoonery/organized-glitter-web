@@ -315,7 +315,11 @@ function ColorKeyEditor({
           kind: 'entry',
           request: {
             ...request,
-            place: symbol => asked === saveOpenEntry.current && request.place(symbol),
+            place: symbol =>
+              asked === saveOpenEntry.current &&
+              (latestRows.current.find(row => row.id === liveEntry.row?.id)?.symbol ??
+                liveEntry.symbol) === liveEntry.symbol &&
+              request.place(symbol),
           },
         });
       }}

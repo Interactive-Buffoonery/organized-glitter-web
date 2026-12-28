@@ -34,7 +34,6 @@ vi.mock('../ProjectsGrid', () => ({ default: () => <div>No projects yet</div> })
 const data = {
   projects: [],
   totalItems: 0,
-  totalItemsIsEstimate: false,
   totalPages: 0,
   isLoadingProjects: false,
   isFetchingProjects: false,

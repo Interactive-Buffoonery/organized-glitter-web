@@ -26,14 +26,11 @@ export const browserSpecInventory = {
     'cold-load.spec.ts',
     'dialog-motion/motion.spec.ts',
     'not-found.spec.ts',
+    'overview-layout.spec.ts',
     'pwa-fail-open.spec.ts',
     'pwa-navigation.spec.ts',
   ],
-  manualVisual: [
-    'overview-layout.spec.ts',
-    'screen-review/examples.spec.ts',
-    'screen-review/screen-review.spec.ts',
-  ],
+  manualVisual: ['screen-review/examples.spec.ts', 'screen-review/screen-review.spec.ts'],
   hostedDeployment: [
     'hosted/authenticated.spec.ts',
     'hosted/mobile.spec.ts',

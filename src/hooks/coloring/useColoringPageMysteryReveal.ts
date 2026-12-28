@@ -58,15 +58,9 @@ export function useColoringPageMysteryReveal(
 
   const startRevealEditing = useCallback(() => {
     setRevealedSubjectValue(page?.revealedSubject ?? '');
-    setRevealedDateValue(savedRevealedDate || getCurrentDateInUserTimezone(userTimezone));
+    setRevealedDateValue(savedRevealedDate);
     setIsEditingReveal(true);
-  }, [
-    page?.revealedSubject,
-    savedRevealedDate,
-    setRevealedDateValue,
-    setRevealedSubjectValue,
-    userTimezone,
-  ]);
+  }, [page?.revealedSubject, savedRevealedDate, setRevealedDateValue, setRevealedSubjectValue]);
 
   const cancelRevealEditing = useCallback(() => {
     setRevealedSubjectValue(page?.revealedSubject ?? '');
@@ -80,9 +74,11 @@ export function useColoringPageMysteryReveal(
     const revealedAt =
       page?.revealedAt && date === savedRevealedDate
         ? page.revealedAt
-        : !date || date === getCurrentDateInUserTimezone(userTimezone)
-          ? new Date().toISOString()
-          : (dateOnlyToNoonInUserTimezone(date, userTimezone) ?? new Date().toISOString());
+        : !date
+          ? ''
+          : date === getCurrentDateInUserTimezone(userTimezone)
+            ? new Date().toISOString()
+            : (dateOnlyToNoonInUserTimezone(date, userTimezone) ?? '');
 
     return runCommand(
       page,

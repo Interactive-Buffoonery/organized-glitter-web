@@ -18,7 +18,7 @@ vi.mock('@/lib/pocketbase', async importOriginal => {
   };
 });
 
-import { NOTES_FEED_COVER_THUMB, toFeedItem } from '../useNotesFeed';
+import { toFeedItem } from '../useNotesFeed';
 
 describe('toFeedItem', () => {
   it('requests a 100x100 PocketBase thumb for source covers while keeping note photos full-size', () => {
@@ -46,7 +46,6 @@ describe('toFeedItem', () => {
 
     const item = toFeedItem(dto);
 
-    expect(NOTES_FEED_COVER_THUMB).toBe('100x100');
     expect(getFileUrlMock).toHaveBeenCalledWith(
       { id: 'proj-1', collectionName: Collections.Projects },
       'cover.jpg',

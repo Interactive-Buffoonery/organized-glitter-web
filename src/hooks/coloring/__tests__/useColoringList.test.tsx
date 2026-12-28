@@ -1,25 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
 import type { ColoringFilterState } from '@/contexts/ColoringFilterContext';
 
-const useColoringBooksSpy = vi.fn((_options?: unknown) => ({
-  data: {
-    items: [] as unknown[],
-    page: 1,
-    perPage: 50,
-    totalItems: 0,
-    totalPages: 0,
-  },
-  isLoading: false,
-  isFetching: false,
-  isPlaceholderData: false,
-  isSuccess: true,
-  isError: false,
-  error: null,
-  refetch: vi.fn(),
-}));
+const useColoringBooksSpy = vi.fn<(options?: unknown) => ReturnType<typeof queryState>>();
 
 const listPage = (overrides?: {
   items?: unknown[];
@@ -82,20 +65,8 @@ vi.mock('@/hooks/queries/coloring/useColoringBooks', () => ({
 
 import { useColoringList } from '../useColoringList';
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  return ({ children }: { children: React.ReactNode }) => (
-    <MemoryRouter>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </MemoryRouter>
-  );
-};
-
 const renderListHook = (initialProps: { userId: string | undefined } = { userId: 'user-1' }) => {
   return renderHook(({ userId }: { userId: string | undefined }) => useColoringList({ userId }), {
-    wrapper: createWrapper(),
     initialProps,
   });
 };

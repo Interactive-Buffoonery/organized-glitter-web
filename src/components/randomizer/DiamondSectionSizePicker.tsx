@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { RandomizerSection, RandomizerTarget } from '@/types/randomizer';
 import { createLogger } from '@/utils/logger';
+import { cn } from '@/lib/utils';
 
 interface DiamondSectionSizePickerProps {
   draft: SectionSizeDraft;
@@ -191,7 +192,10 @@ export function DiamondSectionSizePicker({
               {PRESETS.map(item => (
                 <label
                   key={item.value}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 pr-4 text-sm font-medium has-disabled:cursor-not-allowed has-disabled:opacity-50"
+                  className={cn(
+                    'flex min-h-11 items-center gap-2 pr-4 text-sm font-medium',
+                    isPicking ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                  )}
                 >
                   <Checkbox
                     disabled={isPicking}

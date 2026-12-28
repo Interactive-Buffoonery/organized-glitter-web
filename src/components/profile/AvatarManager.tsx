@@ -59,7 +59,7 @@ export function AvatarManager({
   isOpen,
 }: AvatarManagerProps): React.JSX.Element {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const isProcessingRef = useRef<boolean>(false);
+  const processingRef = useRef<symbol | null>(null);
   const { createBlobUrl, revokeBlobUrl, revokeAll } = useBlobCleanup();
   const currentConfigType = currentConfig?.type;
 
@@ -104,11 +104,13 @@ export function AvatarManager({
     if (!isOpen) return;
 
     return () => {
+      processingRef.current = null;
       revokeAll();
     };
   }, [isOpen, revokeAll]);
 
   const handleClose = useCallback(() => {
+    processingRef.current = null;
     revokeAll();
     onClose();
   }, [onClose, revokeAll]);
@@ -118,7 +120,7 @@ export function AvatarManager({
       const file = event.target.files?.[0];
       if (!file) return;
 
-      if (isProcessing || isProcessingRef.current) return;
+      if (isProcessing || processingRef.current) return;
       const validation = validateAvatarPhoto(
         file,
         isIOSSafari() ? avatarTypes : avatarTypesWithHeic
@@ -128,7 +130,8 @@ export function AvatarManager({
         event.target.value = '';
         return;
       }
-      isProcessingRef.current = true;
+      const operation = Symbol();
+      processingRef.current = operation;
 
       setProcessingError(null);
       setIsProcessing(true);
@@ -143,6 +146,7 @@ export function AvatarManager({
         };
 
         const compressedFile = await imageCompression(file, options);
+        if (processingRef.current !== operation) return;
 
         const originalExt = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
         const baseFileName = file.name.replace(/\.[^/.]+$/, '') || 'image';
@@ -172,6 +176,7 @@ export function AvatarManager({
           setShowCropModal(true);
         });
       } catch (error) {
+        if (processingRef.current !== operation) return;
         logger.error('Error during initial image processing:', error);
         const errorMessage = error instanceof Error ? error.message : 'Failed to process image.';
 
@@ -194,10 +199,10 @@ export function AvatarManager({
         });
         setUploadFile(null);
       } finally {
-        setIsProcessing(false);
-        isProcessingRef.current = false;
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
+        if (processingRef.current === operation) {
+          processingRef.current = null;
+          setIsProcessing(false);
+          if (fileInputRef.current) fileInputRef.current.value = '';
         }
       }
     },
@@ -206,6 +211,8 @@ export function AvatarManager({
 
   const handleCropComplete = useCallback(
     async (croppedFile: File): Promise<void> => {
+      const operation = Symbol();
+      processingRef.current = operation;
       setShowCropModal(false);
       setProcessingError(null);
       setIsProcessing(true);
@@ -218,6 +225,7 @@ export function AvatarManager({
           initialQuality: 0.7,
         };
         const compressedCroppedFile = await imageCompression(croppedFile, options);
+        if (processingRef.current !== operation) return;
 
         const finalFile = new File([compressedCroppedFile], `avatar-${Date.now()}.jpg`, {
           type: compressedCroppedFile.type ?? 'image/jpeg',
@@ -243,6 +251,7 @@ export function AvatarManager({
           description: 'Ready to save.',
         });
       } catch (error) {
+        if (processingRef.current !== operation) return;
         logger.error('Error during final image processing:', error);
         const errorMessage =
           error instanceof Error ? error.message : 'Failed to process cropped image.';
@@ -250,7 +259,10 @@ export function AvatarManager({
         notify({ kind: 'error', title: 'Cropping/compression failed', description: errorMessage });
         setFinalCompressedFile(null);
       } finally {
-        setIsProcessing(false);
+        if (processingRef.current === operation) {
+          processingRef.current = null;
+          setIsProcessing(false);
+        }
       }
     },
     [createBlobUrl, revokeBlobUrl]

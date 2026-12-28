@@ -45,17 +45,9 @@ export function useCompletionDateStatus<TStatus extends string>(
     currentDate: string | null | undefined,
     savedDate: string | null | undefined
   ): TStatus => {
-    if (
-      hasNewCompletionDate(currentDate, savedDate) &&
-      nextStatus !== completedStatus &&
-      nextStatus !== 'archived' &&
-      nextStatus !== 'destashed'
-    ) {
-      setStatusBeforeDateChange(nextStatus);
-      return completedStatus;
-    }
-    setStatusBeforeDateChange(null);
-    return nextStatus;
+    const status = completionStatusForChange(nextStatus, currentDate, savedDate, completedStatus);
+    setStatusBeforeDateChange(status === nextStatus ? null : nextStatus);
+    return status;
   };
 
   const statusForDateChange = (

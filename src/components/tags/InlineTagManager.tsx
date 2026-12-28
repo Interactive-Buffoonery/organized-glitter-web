@@ -47,13 +47,16 @@ export function InlineTagManager({
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Define loadAvailableTags before using it in useEffect
   const loadAvailableTags = useEffectEvent(async () => {
     try {
       const response = await TagService.getUserTags({ search: searchQuery });
       if (response.status === 'success') {
         setAvailableTags(response.data);
       } else {
+        // Handle service-level errors (response.status === 'error')
         notify({
           kind: 'error',
           title: 'Tag load failed',
@@ -62,6 +65,7 @@ export function InlineTagManager({
         // Don't clear existing availableTags state to preserve previous suggestions
       }
     } catch (error) {
+      // Handle unexpected errors (network issues, etc.)
       logger.error('Error loading available tags:', { error });
       notify({
         kind: 'error',
@@ -95,18 +99,32 @@ export function InlineTagManager({
     onTagsChangeRef.current?.(nextTags);
   }, []);
 
+  // Load available tags with debouncing
   useEffect(() => {
-    if (!isOpen) return;
-    const timeout = setTimeout(
-      () => {
-        loadAvailableTags();
-      },
-      searchQuery ? 300 : 0
-    ); // 300ms delay for search, immediate for initial load
-    return () => clearTimeout(timeout);
+    if (isOpen) {
+      // Clear existing timeout
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+
+      // Set new timeout for debounced search
+      debounceTimeoutRef.current = setTimeout(
+        () => {
+          loadAvailableTags();
+        },
+        searchQuery ? 300 : 0
+      ); // 300ms delay for search, immediate for initial load
+    }
+
+    return () => {
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent callbacks are intentionally omitted from dependencies.
   }, [isOpen, searchQuery]);
 
+  // Filter suggestions (exclude already selected tags)
   const suggestions = availableTags.filter(tag => !projectTags.some(pt => pt.id === tag.id));
 
   const handleAddTag = async (tag: Tag) => {
@@ -313,6 +331,7 @@ export function InlineTagManager({
 
   return (
     <div className={cn('space-y-2', className)}>
+      {/* Current Tags */}
       {projectTags.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {projectTags.map((tag, index) => (
@@ -326,6 +345,7 @@ export function InlineTagManager({
         </div>
       )}
 
+      {/* Add Tag Interface */}
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -354,6 +374,7 @@ export function InlineTagManager({
                 }}
               />
 
+              {/* Character count indicator */}
               {searchQuery.length > 0 && (
                 <div
                   className={`absolute top-1/2 right-2 -translate-y-1/2 transform text-xs ${

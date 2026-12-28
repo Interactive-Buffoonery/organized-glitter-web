@@ -65,6 +65,8 @@ function PhotoThumbnail({ file }: { file: File }) {
     return () => URL.revokeObjectURL(nextUrl);
   }, [file]);
 
+  if (!url) return <span className="bg-muted size-14 rounded-md" />;
+
   return <img src={url} alt="" className="bg-muted size-14 rounded-md object-cover" />;
 }
 

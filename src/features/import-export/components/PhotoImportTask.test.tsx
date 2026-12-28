@@ -38,3 +38,24 @@ it('blocks inclusion until cover overwrites are allowed', () => {
   renderWithProviders(<Review />);
   expect(screen.getByRole('checkbox', { name: 'Include fox.jpg' })).toBeDisabled();
 });
+
+it('waits for the photo URL before showing the thumbnail', () => {
+  // jsdom cannot create preview URLs for uploaded files.
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+    expect(screen.queryByAltText('')).toBeNull();
+    return 'blob:fox';
+  });
+  const library = { diamondProjects: [], coloringBooks: [], coloringPages: [] };
+  const rows = analyzePhotoFiles([{ file: new File(['photo'], 'fox.jpg') }], library);
+  function Review() {
+    return (
+      <PhotoImportTask
+        bulkPhotoImport={{ ...useBulkPhotoImport(), rows, library }}
+        disabled={false}
+        showProgress={false}
+      />
+    );
+  }
+  renderWithProviders(<Review />);
+  expect(screen.getByAltText('')).toHaveAttribute('src', 'blob:fox');
+});

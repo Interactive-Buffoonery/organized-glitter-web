@@ -22,7 +22,7 @@ function HistoryButtons() {
   );
 }
 
-function renderBook() {
+function renderBook(accountId = 'owner') {
   const user = userEvent.setup();
   const book = {
     id: 'book',
@@ -41,7 +41,7 @@ function renderBook() {
       }) as ColoringPageDTO
   );
 
-  renderWithProviders(
+  const renderRoutes = (latestPhotos?: Record<string, string>) => (
     <AuthProvider>
       <HistoryButtons />
       <Routes>
@@ -49,7 +49,8 @@ function renderBook() {
           path="/coloring/:bookId"
           element={
             <ColoringBookPagesSection
-              accountId="owner"
+              accountId={accountId}
+              latestPhotos={latestPhotos}
               book={book}
               pages={pages}
               isLoading={false}
@@ -76,16 +77,18 @@ function renderBook() {
           }
         />
       </Routes>
-    </AuthProvider>,
-    { initialRoute: '/coloring/book' }
+    </AuthProvider>
   );
+  const { rerender } = renderWithProviders(renderRoutes(), { initialRoute: '/coloring/book' });
 
   const tile = () => screen.getByRole('link', { name: /^Open page 24\./ });
   const back = () => user.click(screen.getByRole('link', { name: 'Back to Garden' }));
   const complete = () => {
     pages[23] = { ...pages[23], status: 'completed' };
   };
-  return { user, tile, back, complete };
+  const loadPhotos = () =>
+    rerender(renderRoutes(Object.fromEntries(pages.map(page => [page.id, '/progress.jpg']))));
+  return { user, tile, back, complete, loadPhotos };
 }
 
 it('returns to the chosen page even after a second visit', async () => {
@@ -147,4 +150,11 @@ it('groups filtered pages by their original numbers including the last partial g
   expect(tile()).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Done 1' }));
   expect(screen.queryByRole('heading', { name: 'Pages 21–24' })).toBeNull();
+});
+
+it('defaults to Grid when progress photos arrive after the numbered pages', () => {
+  const { loadPhotos } = renderBook('progress-reader');
+  expect(screen.getByRole('button', { name: 'By tens' })).toHaveAttribute('aria-pressed', 'true');
+  loadPhotos();
+  expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true');
 });

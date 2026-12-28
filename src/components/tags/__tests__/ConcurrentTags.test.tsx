@@ -1,7 +1,17 @@
 import type { ComponentProps } from 'react';
 import { AuthContext } from '@/contexts/AuthContext';
 import EditTagDialog from '../EditTagDialog';
-import { afterEach, expect, it, renderWithProviders, screen, userEvent, vi } from '@/test-utils';
+import {
+  createTestQueryClient,
+  waitFor,
+  afterEach,
+  expect,
+  it,
+  renderWithProviders,
+  screen,
+  userEvent,
+  vi,
+} from '@/test-utils';
 // pb-boundary-ignore: stubs the client so the test covers the real service code
 import { pb } from '@/lib/pocketbase';
 import { signInForTest, clearTestSession } from '@/services/auth/__tests__/testSession';
@@ -10,6 +20,40 @@ import { InlineTagManager } from '../InlineTagManager';
 afterEach(() => {
   vi.restoreAllMocks();
   clearTestSession();
+});
+
+it('keeps a successful re-add when the original add fails late', async () => {
+  signInForTest('owner');
+  const queryClient = createTestQueryClient();
+  const tag = { id: 'fox', name: 'Fox', slug: 'fox', color: '#123456', user: 'owner' };
+  // Delay the first PocketBase create while removal finds no link and the next create succeeds.
+  const first = Promise.withResolvers<void>();
+  let creates = 0;
+  vi.spyOn(pb, 'send').mockImplementation(async (path, options) => {
+    if (options?.method === 'POST') return ++creates === 1 ? first.promise : { id: 'link' };
+    if (path.endsWith('/records')) {
+      const items = path.endsWith('/tags/records') ? [tag] : [];
+      return { items, page: 1, perPage: 200, totalItems: items.length, totalPages: 1 };
+    }
+    return { user: 'owner' };
+  });
+  const user = userEvent.setup();
+  renderWithProviders(<InlineTagManager projectId="kit" />, { queryClient });
+  const add = async () => {
+    await user.click(screen.getByRole('button', { name: 'Add tag' }));
+    await user.click(await screen.findByRole('option', { name: 'Fox' }));
+  };
+  await add();
+  await waitFor(() => expect(creates).toBe(1));
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Remove Fox tag' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Add tag' })).toBeEnabled());
+  await add();
+  await waitFor(() => expect(creates).toBe(2));
+  await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+  first.reject(new Error('First create failed'));
+  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+  expect(screen.getByRole('button', { name: 'Remove Fox tag' })).toBeVisible();
 });
 
 it('restores only the failed removal when another tag was removed meanwhile', async () => {

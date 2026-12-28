@@ -40,10 +40,11 @@ export function LibraryActions({ userId, children }: { userId: string; children:
   };
   const status = useMutation({
     retry: false,
-    mutationFn: async (save: () => Promise<{ label: string; undo: () => Promise<unknown> }>) =>
+    mutationFn: async (save: () => Promise<{ label: string; undo?: () => Promise<unknown> }>) =>
       save(),
     onSuccess: ({ label, undo }) => {
       feedback('success');
+      if (!undo) return notifyStatusChanged(label);
       notifyStatusChanged(label, () => {
         void undo().catch(() =>
           notify({
@@ -139,8 +140,10 @@ export function LibraryActions({ userId, children }: { userId: string; children:
           nextStatus: next,
           expectedRevision: data.revision ?? 0,
         });
+        const label = PROJECT_FILTER_STATUS_LABEL[next];
+        if (updated.recovered) return { label };
         return {
-          label: PROJECT_FILTER_STATUS_LABEL[next],
+          label,
           undo: async () => {
             verify();
             await project.mutateAsync({

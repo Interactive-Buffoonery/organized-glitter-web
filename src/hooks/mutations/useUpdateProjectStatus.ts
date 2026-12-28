@@ -13,6 +13,8 @@ import { invalidateStatsQueries } from './statsInvalidation';
 
 const logger = createLogger('useUpdateProjectStatus');
 
+type StatusResult = ProjectDTO & { recovered?: true };
+
 interface MutationContext {
   previousProject?: unknown;
 }
@@ -21,13 +23,13 @@ export const useUpdateProjectStatus = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  return useMutation<ProjectDTO, Error, ChangeProjectStatusInput, MutationContext>({
+  return useMutation<StatusResult, Error, ChangeProjectStatusInput, MutationContext>({
     meta: { label: 'project_status_update' },
     mutationFn: async ({
       projectId,
       nextStatus,
       expectedRevision,
-    }: ChangeProjectStatusInput): Promise<ProjectDTO> => {
+    }: ChangeProjectStatusInput): Promise<StatusResult> => {
       logger.debug('Updating project status', { projectId, nextStatus });
       if (expectedRevision === undefined) {
         return projectsService.update(projectId, { status: nextStatus });
@@ -38,7 +40,8 @@ export const useUpdateProjectStatus = () => {
         if (!isUncertainProjectSaveError(error)) throw error;
         // The reply can be lost after the save commits. Each save adds one revision.
         const saved = await projectsService.getOne(projectId).catch(() => null);
-        if (saved?.status === nextStatus && saved.revision === expectedRevision + 1) return saved;
+        if (saved?.status === nextStatus && saved.revision === expectedRevision + 1)
+          return { ...saved, recovered: true };
         throw error;
       }
     },

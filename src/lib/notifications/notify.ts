@@ -75,12 +75,12 @@ export function notifyInfo(title: string, description?: string, durationMs?: num
   });
 }
 
-export function notifyStatusChanged(statusLabel: string, undo: () => void, pageId?: string): void {
+export function notifyStatusChanged(statusLabel: string, undo?: () => void, pageId?: string): void {
   notify({
     id: pageId ? `coloring-page-status-${pageId}` : undefined,
     kind: 'info',
     title: `Status set to ${statusLabel}`,
-    action: { label: 'Undo', onClick: undo },
+    action: undo ? { label: 'Undo', onClick: undo } : undefined,
     position: 'bottom-center',
   });
 }

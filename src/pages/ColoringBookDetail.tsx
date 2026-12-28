@@ -180,8 +180,8 @@ const ColoringBookDetail = () => {
     try {
       const result = await syncBookTags.mutateAsync({
         bookId: book.id,
-        tags: nextTags,
-        shownTags: tags,
+        tagIds: nextTags.map(tag => tag.id),
+        shownTagIds: tags.map(tag => tag.id),
       });
       if (isServiceResponseError(result)) {
         notify({

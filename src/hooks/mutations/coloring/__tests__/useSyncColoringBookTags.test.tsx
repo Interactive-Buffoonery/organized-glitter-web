@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { hashKey, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // pb-boundary-ignore: stubs the client so the test covers the real service code
@@ -20,6 +20,16 @@ const tag = {
   updatedAt: '',
 };
 
+// Another device swapped Cozy for Animals before Flowers was added here.
+const savedBook = {
+  id: 'book-1',
+  revision: 7,
+  tags: [
+    { ...tag, id: 'tag-2', name: 'Animals', slug: 'animals' },
+    { ...tag, id: 'tag-3', name: 'Flowers', slug: 'flowers' },
+  ],
+};
+
 function makeClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -33,7 +43,7 @@ function makeWrapper(client: QueryClient) {
 }
 
 // Runs the real tag service against an authenticated PocketBase holding these tag links.
-function stubPocketBase(linkedTagIds: string[], onAddLink?: () => void) {
+function stubPocketBase(linkedTagIds: string[]) {
   const items = linkedTagIds.map(tagId => ({ id: `link-${tagId}`, book: 'book-1', tag: tagId }));
   return vi.spyOn(pb, 'send').mockImplementation(async (path, options) => {
     const [, collection, id] = /collections\/(\w+)\/records\/?(.*)$/.exec(path) ?? [];
@@ -43,10 +53,7 @@ function stubPocketBase(linkedTagIds: string[], onAddLink?: () => void) {
     if (path === LINKS_PATH && options.method === 'GET') {
       return { page: 1, perPage: 1000, totalItems: items.length, totalPages: 1, items };
     }
-    if (path === LINKS_PATH && options.method === 'POST') {
-      onAddLink?.();
-      return { id: 'new-link' };
-    }
+    if (path === LINKS_PATH && options.method === 'POST') return { id: 'new-link' };
     if (collection === 'coloring_book_tags' && options.method === 'DELETE') return true;
     throw new Error(`Unexpected request: ${options.method} ${path}`);
   });
@@ -83,7 +90,7 @@ describe('useSyncColoringBookTags', () => {
     });
 
     await act(async () => {
-      await result.current.mutateAsync({ bookId: 'book-1', tags: [], shownTags: [tag] });
+      await result.current.mutateAsync({ bookId: 'book-1', tagIds: [], shownTagIds: ['tag-1'] });
     });
 
     expect(send).toHaveBeenCalledWith(
@@ -99,69 +106,38 @@ describe('useSyncColoringBookTags', () => {
     expect(client.getQueryState(diamondKey)?.isInvalidated).toBe(false);
   });
 
-  it('keeps the saved tags when the book refresh fails', async () => {
+  // The page shows the cached book, so it must hold the server's tags or be loaded again.
+  it.each([
+    { refresh: 'works', readBook: async () => savedBook, cached: savedBook },
+    {
+      refresh: 'fails',
+      readBook: async () => {
+        throw new Error('offline');
+      },
+      cached: undefined,
+    },
+  ])('never keeps the old tags when the refresh $refresh', async ({ readBook, cached }) => {
     const client = makeClient();
     const detailKey = queryKeys.coloring.books.detail('book-1');
-    client.setQueryData(detailKey, { id: 'book-1', tags: [] });
-    const refreshError = new Error('Refresh failed');
-    const originalInvalidate = client.invalidateQueries.bind(client);
-    const invalidate = vi.spyOn(client, 'invalidateQueries').mockImplementation(filters => {
-      if (hashKey(filters?.queryKey ?? []) === hashKey(queryKeys.coloring.books.all)) {
-        return Promise.reject(refreshError);
-      }
-      return originalInvalidate(filters);
-    });
-    const send = stubPocketBase([]);
-    const { result } = renderHook(() => useSyncColoringBookTags(), {
-      wrapper: makeWrapper(client),
-    });
-
-    let actual;
-    await act(async () => {
-      actual = await result.current.mutateAsync({ bookId: 'book-1', tags: [tag], shownTags: [] });
-    });
-
-    expect(actual).toStrictEqual({ status: 'success', data: undefined, error: null });
-    expect(send).toHaveBeenCalledWith(
-      LINKS_PATH,
-      expect.objectContaining({ method: 'POST', body: { book: 'book-1', tag: 'tag-1' } })
-    );
-    expect(invalidate.mock.settledResults).toContainEqual({
-      type: 'rejected',
-      value: refreshError,
-    });
-    expect(client.getQueryData(detailKey)).toEqual({ id: 'book-1', tags: [tag] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.tags.stats() });
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-  });
-
-  it('leaves a newer cached book alone when the tag change finishes', async () => {
-    const client = makeClient();
-    const detailKey = queryKeys.coloring.books.detail('book-1');
-    const animals = { ...tag, id: 'tag-2', name: 'Animals', slug: 'animals' };
-    const flowers = { ...tag, id: 'tag-3', name: 'Flowers', slug: 'flowers' };
     client.setQueryData(detailKey, { id: 'book-1', revision: 5, tags: [tag] });
-    stubPocketBase(['tag-1'], () => {
-      // Another device removed Flowers again, then a note saved here cached that book.
-      client.setQueryData(detailKey, { id: 'book-1', revision: 8, tags: [animals] });
-    });
-    const { result } = renderHook(() => useSyncColoringBookTags(), {
-      wrapper: makeWrapper(client),
-    });
+    stubPocketBase(['tag-1']);
+    const { result } = renderHook(
+      () => {
+        useQuery({ queryKey: detailKey, queryFn: readBook, staleTime: Infinity });
+        return useSyncColoringBookTags();
+      },
+      { wrapper: makeWrapper(client) }
+    );
 
     await act(async () => {
       await result.current.mutateAsync({
         bookId: 'book-1',
-        tags: [tag, flowers],
-        shownTags: [tag],
+        tagIds: ['tag-1', 'tag-3'],
+        shownTagIds: ['tag-1'],
       });
     });
 
-    expect(client.getQueryData(detailKey)).toEqual({
-      id: 'book-1',
-      revision: 8,
-      tags: [animals],
-    });
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(client.getQueryData(detailKey)).toEqual(cached);
   });
 });

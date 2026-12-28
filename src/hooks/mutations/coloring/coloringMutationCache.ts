@@ -14,7 +14,6 @@ import type {
   SaveBookWithTagsResult,
   UpdateColoringPageInput,
 } from '@/services/pocketbase/coloring.service';
-import type { Tag } from '@/types/tag';
 import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('coloringMutationCache');
@@ -180,26 +179,20 @@ export const refreshColoringBookAfterFormSave = (
     'reason'
   );
 
-export const refreshColoringBookTags = (
+export const refreshColoringBookTags = async (
   queryClient: QueryClient,
-  bookId: string,
-  tags: Tag[],
-  startRevision: number | undefined
+  bookId: string
 ): Promise<void> => {
-  // The refresh can fail, so show the saved tags now. A book cached since the save began
-  // may be the server's newest copy, so changing its tags could undo another device's.
-  runPostWriteEffect(logger, 'Coloring book cache write failed after tag sync', () => {
-    const queryKey = queryKeys.coloring.books.detail(bookId);
-    void queryClient.cancelQueries({ queryKey, exact: true });
-    queryClient.setQueryData<ColoringBookDTO>(queryKey, book =>
-      book && book.revision === startRevision ? { ...book, tags } : book
-    );
-  });
-  return settleInvalidations(
+  const queryKey = queryKeys.coloring.books.detail(bookId);
+  await settleInvalidations(
     queryClient,
     [queryKeys.coloring.books.all, queryKeys.coloring.tags.stats()],
     'Coloring book tag cache refresh failed'
   );
+  // A failed refresh leaves the tags from before the change on the page. Load the book again.
+  if (queryClient.getQueryState(queryKey)?.status === 'error') {
+    void queryClient.resetQueries({ queryKey });
+  }
 };
 
 export const getCachedColoringPage = (queryClient: QueryClient, pageId: string) =>

@@ -1,5 +1,6 @@
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useRef, type ChangeEvent } from 'react';
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Scissors, X } from 'lucide-react';
 import { CoverDropzone } from '@/components/image/CoverDropzone';
@@ -62,7 +63,11 @@ export function ColoringBookCoverPanel({
                 </Button>
               </div>
             </div>
-            <PhotoSourceMenu inputRef={inputRef} disabled={isSubmitting || cropLoading}>
+            <PhotoSourceMenu
+              sourceList={prefersPhotoSourceList() ? {} : undefined}
+              inputRef={inputRef}
+              disabled={isSubmitting || cropLoading}
+            >
               <Button
                 type="button"
                 variant="glass"

@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type ReactNode, type RefObject } from 'react';
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
 import { Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -41,8 +42,13 @@ export function CoverDropzone({
     if (file && !disabled) onFile(file);
   };
 
-  return (
-    <PhotoSourceMenu inputRef={inputRef} disabled={disabled}>
+  const mobile = prefersPhotoSourceList();
+  const sources = (
+    <PhotoSourceMenu
+      sourceList={mobile ? { triggerId: id } : undefined}
+      inputRef={inputRef}
+      disabled={disabled}
+    >
       <button
         type="button"
         id={id}
@@ -82,5 +88,18 @@ export function CoverDropzone({
         {children}
       </button>
     </PhotoSourceMenu>
+  );
+
+  if (!mobile) return sources;
+  return (
+    <div
+      className={cn('relative w-full rounded-xl', isDragging && 'ring-primary ring-2')}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {sources}
+      {children}
+    </div>
   );
 }

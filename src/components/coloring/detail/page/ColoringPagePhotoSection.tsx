@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, type ChangeEvent, type Ref } from 'react';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
-import { isIOS } from '@/utils/ui/deviceDetection';
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { ImagePlus } from 'lucide-react';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
 import ImageGallery from '@/components/projects/ImageGallery';
@@ -74,13 +74,9 @@ export function ColoringPagePhotoSection({
 }: ColoringPagePhotoSectionProps) {
   const thumbnails = request ? ColoringService.getPagePhotoUrls(page, '480x600f') : [];
   const copy = useProgressPhoto('page', page.id);
-  const showSources =
-    !leadPhotoUrl &&
-    !window.organizedGlitter?.desktop &&
-    (isIOS() || window.matchMedia?.('(pointer: coarse)').matches);
+  const showSources = !leadPhotoUrl && prefersPhotoSourceList();
   const notes = useColoringPageProgressNotes(request || showSources ? page.id : null);
   const hasProgressPhoto = notes.data?.some(note => note.imageUrl && note.imageFilename);
-  const cameraRef = useRef<HTMLInputElement>(null);
   const emptyUploadInputRef = useRef<HTMLInputElement>(null);
   const manageUploadInputRef = useRef<HTMLInputElement>(null);
 
@@ -112,18 +108,7 @@ export function ColoringPagePhotoSection({
             />
           ) : (
             <div className="bg-card border-border flex aspect-[5/4] w-full flex-col items-center justify-center gap-4 rounded-2xl border px-[7%] py-3 text-center">
-              {showSources ? (
-                <input
-                  ref={cameraRef}
-                  type="file"
-                  hidden
-                  accept="image/*"
-                  capture="environment"
-                  aria-label="Take page photo"
-                  disabled={disabled}
-                  onChange={onPhotoUpload}
-                />
-              ) : (
+              {!showSources && (
                 <p className="text-foreground text-lg font-semibold">No photo yet</p>
               )}
               <PhotoSourceMenu
@@ -133,7 +118,6 @@ export function ColoringPagePhotoSection({
                 sourceList={
                   showSources
                     ? {
-                        takePhoto: () => cameraRef.current?.click(),
                         chooseProgress: hasProgressPhoto
                           ? () => onOpen({ mode: 'choose' })
                           : undefined,
@@ -183,7 +167,12 @@ export function ColoringPagePhotoSection({
             onDelete={async filename => !!(await onPhotoDelete(filename))}
             addPhoto={
               <>
-                <PhotoSourceMenu directPhoto inputRef={manageUploadInputRef} disabled={disabled}>
+                <PhotoSourceMenu
+                  sourceList={prefersPhotoSourceList() ? {} : undefined}
+                  directPhoto
+                  inputRef={manageUploadInputRef}
+                  disabled={disabled}
+                >
                   <Button
                     type="button"
                     variant="link"

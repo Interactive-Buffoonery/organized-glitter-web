@@ -174,6 +174,19 @@ describe('local auth service', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('reports a connection error when a generic login failure is followed by an unreachable server', async () => {
+    authWithPasswordMock.mockRejectedValueOnce(new Error());
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      loginWithPassword({ email: 'crafter@example.test', password: 'example-password' })
+    ).resolves.toStrictEqual({
+      success: false,
+      error: 'Connection error. Please check your internet connection and try again.',
+    });
+    expect(fetch).toHaveBeenCalledWith('http://127.0.0.1:8090/api/health', expect.any(Object));
+  });
+
   it('does not dispatch a password login when the session cannot be tracked', async () => {
     localStorage.clear();
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

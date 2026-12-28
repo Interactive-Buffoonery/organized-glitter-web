@@ -79,3 +79,11 @@ it.each([
   expect(preview.firstTitles).toStrictEqual(titles);
   expect(preview.skippedRowCount).toBe(warnings.length);
 });
+
+it('reports dated orders without products but not blank rows', () => {
+  const preview = parseDacCsvContent(
+    'Date,Products\n2024-05-10,First Kit\n2024-05-11,\n2024-05-12,","\n,\n'
+  );
+  expect(preview.warnings.map(w => w.row)).toStrictEqual([3, 4]);
+  expect(preview.firstTitles).toStrictEqual(['First Kit']);
+});

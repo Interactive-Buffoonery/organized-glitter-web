@@ -105,8 +105,16 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
     const products = getCaseInsensitiveValue(row, DAC_PRODUCTS_HEADER);
     const rawDate = getCaseInsensitiveValue(row, DAC_DATE_HEADER);
 
-    if (!products) {
+    const rawTitles = splitRawProducts(products);
+    if (rawTitles.length === 0) {
       skippedRowCount += 1;
+      // Spreadsheets can save blank rows, which are not orders.
+      if (rawDate) {
+        warnings.push({
+          row: rowNumber,
+          message: "We skipped this order because it doesn't list any products.",
+        });
+      }
       return;
     }
 
@@ -118,7 +126,6 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
       });
     }
 
-    const rawTitles = splitRawProducts(products);
     const titles = rawTitles.filter(product => product.length > 1);
     const skippedProductCount = rawTitles.length - titles.length;
     if (skippedProductCount > 0) {

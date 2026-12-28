@@ -124,3 +124,17 @@ it.each(['Back to book', 'Browser Forward', 'Browser Back'])(
     await waitFor(() => expect(tile()).toHaveFocus());
   }
 );
+
+it('keeps the list and filtered page when returning from page details', async () => {
+  const { user, tile, back } = renderBook();
+  await user.click(screen.getByRole('button', { name: 'Not started 23' }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Page view' }), 'List');
+  await user.click(tile());
+  await back();
+  await waitFor(() => expect(tile()).toHaveFocus());
+  expect(tile()).toHaveTextContent('Not started');
+  expect(screen.getByRole('button', { name: 'Not started 23' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});

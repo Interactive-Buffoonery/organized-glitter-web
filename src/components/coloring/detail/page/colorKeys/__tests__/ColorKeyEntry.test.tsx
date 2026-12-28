@@ -1,6 +1,9 @@
+import { onTestFinished } from 'vitest';
+import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import type { ColorKey } from '@/services/pocketbase/colorKeys.service';
 import {
+  act,
   createTestQueryClient,
   expect,
   it,
@@ -76,4 +79,20 @@ it('selects the last earlier code on the first ArrowUp', async () => {
   await user.clear(code);
   await user.type(code, '10{ArrowUp}{Enter}');
   expect(code).toHaveValue('102');
+});
+
+it('keeps a typed tried code when another device fills the list first', async () => {
+  const user = userEvent.setup();
+  signInForTest('owner');
+  onTestFinished(clearTestSession);
+  const { refresh, saveRef } = openEntry();
+  const input = screen.getByRole('textbox', { name: 'Add a code you tried' });
+  await user.type(input, '999');
+  refresh({ tried: Array.from({ length: 20 }, (_, index) => `${index + 1}`) });
+  await act(async () => {
+    await saveRef.current!();
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent('Tried codes can list up to 20 codes.');
+  expect(input).toHaveValue('999');
+  expect(input).toBeEnabled();
 });

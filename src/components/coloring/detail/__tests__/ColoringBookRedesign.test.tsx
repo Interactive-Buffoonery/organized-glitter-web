@@ -58,13 +58,13 @@ const renderPages = (overrides = {}) =>
 // These checks isolate grid transitions and mystery privacy that broad browser
 // smoke journeys do not cover across all page-status and photo combinations.
 describe('Coloring book pages', () => {
-  it('filters the complete book while the All view is capped until expanded', async () => {
+  it('shows the complete book before and after filtering', async () => {
     const user = userEvent.setup();
     renderPages();
     expect(screen.getByText('1 of 24 done')).toBeVisible();
     const allPages = screen.getByRole('button', { name: 'All 24' });
     expect(allPages).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(18);
+    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(24);
     await user.click(screen.getByRole('button', { name: 'In progress 3' }));
     expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(3);
     expect(screen.getByRole('link', { name: /page 2/i })).toBeInTheDocument();
@@ -74,10 +74,7 @@ describe('Coloring book pages', () => {
     await user.click(screen.getByRole('button', { name: 'Not started 20' }));
     expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(20);
     await user.click(allPages);
-    expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(18);
-    await user.click(screen.getByRole('button', { name: 'Show all 24 pages' }));
     expect(screen.getAllByRole('link', { name: /^Open page/ })).toHaveLength(24);
-    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
   });
 
   it('shows a latest photo with one number badge and a plain number otherwise', () => {

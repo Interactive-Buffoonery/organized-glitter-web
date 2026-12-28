@@ -8,6 +8,7 @@ import { getProjectStatusPresentation, PROJECT_STATUS_OPTIONS } from './projectS
 import { ProjectDateRows } from './ProjectDetailFacts';
 import { formatDetailDateText } from '@/components/shared/detailDates';
 import { DetailFields, type DetailFieldItem } from '@/components/shared/DetailFields';
+import { useProjectTagsPending } from '@/hooks/mutations/useProjectTagMutation';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import type { ProjectStatus, ProjectType } from '@/types/project';
 import { safeKitUrl } from './projectDetailUrl';
@@ -25,6 +26,7 @@ export function ProjectStatusSummary({
   disabled?: boolean;
   savingStatus: boolean;
 }) {
+  const tagsPending = useProjectTagsPending(project.id);
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
@@ -35,7 +37,7 @@ export function ProjectStatusSummary({
           options={PROJECT_STATUS_OPTIONS}
           current={getProjectStatusPresentation(project.status)}
           triggerRef={statusTriggerRef}
-          pending={disabled}
+          pending={disabled || tagsPending}
           saving={savingStatus}
           onChange={onStatusChange}
         />

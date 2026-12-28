@@ -283,7 +283,10 @@ export function initializeAnalyticsPreference(updateClient?: () => void): () => 
       loadFailed: false,
     });
     if (!accountId) return;
-    void refresh();
+    // The auth store commits the new session epoch after its listeners return.
+    queueMicrotask(() => {
+      if (active && generation === currentGeneration) void refresh();
+    });
     void UsersService.subscribeAnalyticsPreference(accountId, optOut => {
       if (active && currentGeneration === generation) {
         if (state.saving) {

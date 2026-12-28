@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { expect, it } from 'vitest';
 import { devProfile } from '../ci-scope.mjs';
+import { buildPhasePlan } from '../run-local-validation.mjs';
 
 const jobs = parse(readFileSync('.github/workflows/ci.yml', 'utf8')).jobs;
 
@@ -84,10 +85,14 @@ it('accepts only the planned phase skips', () => {
   }
 });
 
-it('runs both unit shards and keeps browser smoke in the full matrix', () => {
+it('runs both unit shards and every planned browser phase', () => {
   expect(jobs['unit-tests'].strategy.matrix.shard).toStrictEqual([1, 2]);
   expect(jobs['unit-tests'].steps.at(-1).run).toContain('--shard=${{ matrix.shard }}/2');
-  expect(jobs['validation-phase'].strategy.matrix.phase).toContain('["browser-smoke"]');
+  const [smoke, full] = jobs['validation-phase'].strategy.matrix.phase
+    .match(/\[".*?"\]/g)
+    .map(list => JSON.parse(list));
+  expect(smoke).toStrictEqual(['browser-smoke', 'overview-browser']);
+  expect(['backend', ...full]).toStrictEqual(buildPhasePlan('ci').map(([name]) => name));
 });
 
 it('fails the React review job when the review fails', () => {

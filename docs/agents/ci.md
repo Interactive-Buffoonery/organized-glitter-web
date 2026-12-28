@@ -25,11 +25,15 @@ validation, it runs the full suite. Fixtures, discovery rules and unlisted
 specs keep full validation. The full suite runs the managed smoke inventory.
 Run affected specs outside that inventory separately.
 
-The full suite includes backend validation, built app, browser smoke, protected
-files and blog browsers. Release PRs, main, manual runs and dev pushes without
-a matching queue receipt always run the full suite. `Complete PR validation`
-requires exactly the planned phase outcomes. `CI result` requires all expected
-jobs. A scoped green check only proves that profile.
+Browser smoke always runs with the Overview layout suite (`pnpm qa:overview`).
+It checks touch gestures and layout with fixture data and needs no PocketBase.
+
+The full suite includes backend validation, built app, browser smoke, Overview
+layout, protected files and blog browsers. Release PRs, main, manual runs and
+dev pushes without a matching queue receipt always run the full suite.
+`Complete PR validation` requires exactly the planned phase outcomes.
+`CI result` requires all expected jobs. A scoped green check only proves that
+profile.
 
 ## Nightly dev checks
 
@@ -103,8 +107,8 @@ boots a disposable instance with synthetic fixtures. The strict local gate execu
 
 1. Backend, including schema, migrations, baseline upgrade and runtime suites.
 2. Static, unit/server, changed-source React, build/budget and publication checks.
-3. Not-found, PWA navigation, cold-load, browser smoke, protected-file browser
-   (Chromium and WebKit), and blog browser.
+3. Not-found, PWA navigation, cold-load, browser smoke, Overview layout,
+   protected-file browser (Chromium and WebKit), and blog browser.
 
 A failure leaves subsequent phases not-run. Fix infrastructure defects and
 rerun affected checks; report genuine application failures separately. The

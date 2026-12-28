@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testMatch: 'overview-layout.spec.ts',
+  forbidOnly: true,
   use: { baseURL: 'http://localhost:3197' },
   webServer: {
     command: 'pnpm exec vite --port 3197 --strictPort',

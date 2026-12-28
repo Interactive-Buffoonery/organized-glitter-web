@@ -13,7 +13,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { Plus, Hash } from 'lucide-react';
 import { TagBadge } from './TagBadge';
-import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import { TagService } from '@/services/pocketbase/tags.service';
 import { Tag } from '@/types/tag';
 import { createTagOrReuseMatch, findTagByName } from '@/utils/tagNames';
@@ -24,14 +23,6 @@ import { useProjectTagMutation } from '@/hooks/mutations/useProjectTagMutation';
 import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
-
-function isCancelledTagChange(error: unknown) {
-  return (
-    ErrorHandler.isCancelledError(error) ||
-    (error instanceof DOMException && error.name === 'AbortError') ||
-    (error instanceof Error && error.message.includes('cancelled'))
-  );
-}
 
 interface InlineTagManagerProps {
   projectId?: string | null | undefined;
@@ -161,22 +152,13 @@ export function InlineTagManager({
         if (response.status === 'error') throw response.error;
         invalidateStatsQueries(queryClient, 'diamond');
       } catch (error) {
-        if (isCancelledTagChange(error)) {
-          notify({
-            kind: 'info',
-            title: 'Tag will be saved with project',
-            description:
-              'The tag operation was cancelled due to rapid changes, but it will be properly saved when you save the project.',
-          });
-        } else {
-          logger.error('Error adding tag to project:', { error });
-          undoAdd();
-          notify({
-            kind: 'error',
-            title: 'Failed to add tag',
-            description: 'The tag was not added. Please try again.',
-          });
-        }
+        logger.error('Error adding tag to project:', { error });
+        undoAdd();
+        notify({
+          kind: 'error',
+          title: 'Failed to add tag',
+          description: 'The tag was not added. Please try again.',
+        });
       }
     }
     // For new projects (no projectId), tags are managed locally and will be saved when project is created
@@ -275,22 +257,13 @@ export function InlineTagManager({
         if (response.status === 'error') throw response.error;
         invalidateStatsQueries(queryClient, 'diamond');
       } catch (error) {
-        if (isCancelledTagChange(error)) {
-          notify({
-            kind: 'info',
-            title: 'Tag removal will be saved with project',
-            description:
-              'The tag removal was cancelled due to rapid changes, but will be properly saved when you save the project.',
-          });
-        } else {
-          logger.error('Error removing tag from project:', { error });
-          undoRemoval();
-          notify({
-            kind: 'error',
-            title: 'Failed to remove tag',
-            description: 'The tag was not removed. Please try again.',
-          });
-        }
+        logger.error('Error removing tag from project:', { error });
+        undoRemoval();
+        notify({
+          kind: 'error',
+          title: 'Failed to remove tag',
+          description: 'The tag was not removed. Please try again.',
+        });
       }
     }
     // For new projects, tags are managed locally and will be saved when project is created

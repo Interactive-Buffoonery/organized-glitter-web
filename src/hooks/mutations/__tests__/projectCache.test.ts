@@ -5,12 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { invalidateProjectDetailAndProgressNotes, removeProjectFromLists } from '../projectCache';
 
 describe('projectCache helpers', () => {
-  it('removes a project from any loaded page and lowers the total for the list', () => {
-    // Later pages are asked for without a count, so only the first page has the total.
+  it('removes a project from any loaded page and lowers the total on every page', () => {
     const cache = {
       pages: [
         { projects: [{ id: 'a' }, { id: 'b' }], totalItems: 3 },
-        { projects: [{ id: 'c' }], totalItems: -1 },
+        { projects: [{ id: 'c' }], totalItems: 3 },
       ],
       pageParams: [1, 2],
     };
@@ -18,7 +17,7 @@ describe('projectCache helpers', () => {
     expect(removeProjectFromLists(cache, 'c')).toStrictEqual({
       pages: [
         { projects: [{ id: 'a' }, { id: 'b' }], totalItems: 2 },
-        { projects: [], totalItems: -1 },
+        { projects: [], totalItems: 2 },
       ],
       pageParams: [1, 2],
     });

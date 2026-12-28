@@ -57,11 +57,11 @@ export const removeProjectFromLists = (cachedValue: unknown, projectId: string) 
 
   return {
     ...cachedValue,
-    pages: cachedValue.pages.map((page, index) => ({
+    pages: cachedValue.pages.map(page => ({
       ...page,
       projects: page.projects.filter(({ id }) => id !== projectId),
-      // The first page holds the total for the whole list.
-      totalItems: index === 0 ? Math.max(0, page.totalItems - 1) : page.totalItems,
+      // Every page holds the total for the whole list.
+      totalItems: Math.max(0, page.totalItems - 1),
     })),
   };
 };

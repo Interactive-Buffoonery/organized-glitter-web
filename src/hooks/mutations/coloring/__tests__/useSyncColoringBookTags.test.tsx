@@ -1,16 +1,12 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { hashKey, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// pb-boundary-ignore: stubs the client so the test covers the real service code
+import { pb } from '@/lib/pocketbase';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useSyncColoringBookTags } from '../useSyncColoringBookTags';
-
-const { syncBookTagsMock } = vi.hoisted(() => ({ syncBookTagsMock: vi.fn() }));
-
-vi.mock('@/services/pocketbase/coloringTags.service', () => ({
-  ColoringTagService: { syncBookTags: syncBookTagsMock },
-}));
 
 function makeClient() {
   return new QueryClient({
@@ -25,7 +21,23 @@ function makeWrapper(client: QueryClient) {
 }
 
 describe('useSyncColoringBookTags', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    // Run the real tag service against an authenticated PocketBase with no existing links.
+    vi.spyOn(pb.authStore, 'isValid', 'get').mockReturnValue(true);
+    vi.spyOn(pb.authStore, 'token', 'get').mockReturnValue('test-token');
+    vi.spyOn(pb.authStore, 'record', 'get').mockReturnValue({
+      id: 'user-1',
+      collectionId: '_pb_users_auth_',
+      collectionName: 'users',
+    });
+    vi.spyOn(pb, 'send')
+      .mockRejectedValue(new Error('Unexpected request'))
+      .mockResolvedValueOnce({ id: 'book-1', user: 'user-1' })
+      .mockResolvedValueOnce({ page: 1, perPage: 1000, totalItems: 0, totalPages: 0, items: [] });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('refreshes book, tag, and coloring Stats queries after a successful sync', async () => {
     const client = makeClient();
@@ -36,7 +48,6 @@ describe('useSyncColoringBookTags', () => {
     for (const key of [overviewKey, coloringKey, diamondKey]) {
       client.setQueryData(key, { total: 1 });
     }
-    syncBookTagsMock.mockResolvedValue({ status: 'success', data: undefined, error: null });
     const { result } = renderHook(() => useSyncColoringBookTags(), {
       wrapper: makeWrapper(client),
     });
@@ -45,7 +56,10 @@ describe('useSyncColoringBookTags', () => {
       await result.current.mutateAsync({ bookId: 'book-1', tagIds: [] });
     });
 
-    expect(syncBookTagsMock).toHaveBeenCalledWith('book-1', []);
+    expect(pb.send).toHaveBeenCalledWith(
+      '/api/collections/coloring_books/records/book-1',
+      expect.anything()
+    );
     for (const queryKey of [
       queryKeys.coloring.books.all,
       queryKeys.coloring.books.detail('book-1'),
@@ -61,25 +75,32 @@ describe('useSyncColoringBookTags', () => {
 
   it('preserves a successful sync when a cache refresh fails', async () => {
     const client = makeClient();
+    const refreshError = new Error('Refresh failed');
     const originalInvalidate = client.invalidateQueries.bind(client);
     const invalidate = vi.spyOn(client, 'invalidateQueries').mockImplementation(filters => {
-      if (filters?.queryKey === queryKeys.coloring.tags.book('book-1')) {
-        return Promise.reject(new Error('Refresh failed'));
+      if (
+        filters?.queryKey &&
+        hashKey(filters.queryKey) === hashKey(queryKeys.coloring.tags.book('book-1'))
+      ) {
+        return Promise.reject(refreshError);
       }
       return originalInvalidate(filters);
     });
     const response = { status: 'success', data: undefined, error: null };
-    syncBookTagsMock.mockResolvedValue(response);
     const { result } = renderHook(() => useSyncColoringBookTags(), {
       wrapper: makeWrapper(client),
     });
 
     let actual;
     await act(async () => {
-      actual = await result.current.mutateAsync({ bookId: 'book-1', tagIds: ['tag-1'] });
+      actual = await result.current.mutateAsync({ bookId: 'book-1', tagIds: [] });
     });
 
-    expect(actual).toBe(response);
+    expect(actual).toStrictEqual(response);
+    expect(invalidate.mock.settledResults).toContainEqual({
+      type: 'rejected',
+      value: refreshError,
+    });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.tags.book('book-1') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.tags.stats() });
     await waitFor(() => expect(result.current.isPending).toBe(false));

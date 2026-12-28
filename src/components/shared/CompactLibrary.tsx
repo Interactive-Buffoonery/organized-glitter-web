@@ -111,11 +111,26 @@ export function LibraryStatusPosition({ children }: { children: ReactNode }) {
 export function GridPicker() {
   const compact = useCompactLibrary();
   if (!compact) return null;
-  const { columns, layout, sizes, setDisplay } = compact;
+  return <ViewPicker<Layout> {...compact} modes={['grid', 'list', 'table']} />;
+}
+
+export function ViewPicker<T extends Layout | 'tens'>({
+  columns,
+  layout,
+  sizes,
+  setDisplay,
+  modes,
+}: {
+  columns: number;
+  layout: T;
+  sizes: number[];
+  modes: T[];
+  setDisplay: (next: { columns: number; layout: T }) => void;
+}) {
   return (
     <div className="space-y-3 px-4 py-3">
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="View">
-        {(['grid', 'list', 'table'] as const).map(mode => (
+        {modes.map(mode => (
           <Button
             key={mode}
             type="button"
@@ -125,7 +140,7 @@ export function GridPicker() {
             onClick={() => setDisplay({ columns, layout: mode })}
           >
             {layout === mode && <Check aria-hidden />}
-            {{ grid: 'Grid', list: 'List', table: 'Table' }[mode]}
+            {{ grid: 'Grid', list: 'List', table: 'Table', tens: 'By tens' }[mode]}
           </Button>
         ))}
       </div>
@@ -141,7 +156,7 @@ export function GridPicker() {
                   type="button"
                   aria-label={size + ' across'}
                   aria-pressed={selected}
-                  onClick={() => setDisplay({ columns: size, layout: 'grid' })}
+                  onClick={() => setDisplay({ columns: size, layout })}
                   className={cn(
                     'focus-visible:ring-ring flex min-h-14 items-center justify-center rounded-xl border focus-visible:ring-2',
                     selected

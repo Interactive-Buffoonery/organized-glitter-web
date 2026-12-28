@@ -47,7 +47,7 @@ it('restores only the failed removal when another tag was removed meanwhile', as
   expect(screen.queryByText('Owl')).toBeNull();
 });
 
-it('keeps a cancelled tag removal in the local selection', async () => {
+it('restores the tag when an immediate removal is cancelled', async () => {
   signInForTest('owner');
   const tag = {
     id: 'fox',
@@ -69,7 +69,7 @@ it('keeps a cancelled tag removal in the local selection', async () => {
   renderWithProviders(<InlineTagManager initialTags={[tag]} projectId="kit" />);
   await user.click(screen.getByRole('button', { name: 'Remove Fox tag' }));
   await vi.waitFor(() => expect(screen.getByRole('button', { name: /Add tag/ })).toBeEnabled());
-  expect(screen.queryByText('Fox')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Remove Fox tag' })).toBeVisible();
 });
 
 it('preserves a concurrent diamond tag rename when saving only the color', async () => {

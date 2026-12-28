@@ -61,6 +61,7 @@ const DashboardHeader = ({
     }
 
     previousSearchRef.current = filters.searchTerm;
+    if (!posthog.config.token) return;
 
     posthog.capture(AnalyticsEvent.DASHBOARD_SEARCH_PERFORMED, {
       term_length: filters.searchTerm.length,

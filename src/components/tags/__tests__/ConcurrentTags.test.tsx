@@ -23,7 +23,7 @@ afterEach(() => {
   clearTestSession();
 });
 
-async function startAddingFox() {
+async function startAddingFox(failRemovalLookup = false) {
   // cmdk scrolls the selected option when reopening the menu, which jsdom cannot do.
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = () => {};
@@ -52,7 +52,10 @@ async function startAddingFox() {
       return true;
     }
     if (path.endsWith('/records')) {
-      if (path.endsWith('/project_tags/records')) lookups++;
+      if (path.endsWith('/project_tags/records')) {
+        lookups++;
+        if (failRemovalLookup && lookups === 2) throw new Error('Removal lookup failed');
+      }
       const items = path.endsWith('/tags/records') ? [tag] : linked ? [{ id: 'link' }] : [];
       return { items, page: 1, perPage: 200, totalItems: items.length, totalPages: 1 };
     }
@@ -104,6 +107,16 @@ it('keeps the trigger disabled until a queued removal finishes', async () => {
   await waitFor(() => expect(trigger).toBeEnabled());
 });
 
+it('restores a confirmed add when the queued delete fails', async () => {
+  const fox = await startAddingFox();
+  await fox.remove();
+  fox.first.resolve();
+  await waitFor(() => expect(fox.lookups()).toBe(2));
+  fox.removal.reject(new Error('Delete failed'));
+  await fox.settled();
+  expect(screen.getByRole('button', { name: 'Remove Fox tag' })).toBeVisible();
+});
+
 it('keeps new search text typed while an add settles', async () => {
   const fox = await startAddingFox();
   await fox.user.type(screen.getByPlaceholderText('Search or create tags...'), 'Owl');
@@ -112,12 +125,13 @@ it('keeps new search text typed while an add settles', async () => {
   expect(screen.getByPlaceholderText('Search or create tags...')).toHaveValue('Owl');
 });
 
-it('allows a successful re-add after a failed add and queued removal', async () => {
-  const fox = await startAddingFox();
+it('allows a successful re-add after both queued changes fail', async () => {
+  const fox = await startAddingFox(true);
   await fox.remove();
   fox.first.reject(new Error('First create failed'));
   await fox.settled();
   expect(screen.queryByRole('button', { name: 'Remove Fox tag' })).toBeNull();
+  expect(fox.lookups()).toBe(2);
   await fox.add();
   await fox.settled();
   expect(fox.linked()).toBe(true);

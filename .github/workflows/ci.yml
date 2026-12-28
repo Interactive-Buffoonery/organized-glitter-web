@@ -110,7 +110,6 @@ jobs:
         with:
           verify-lockfile: false
       - run: pnpm test:ci:react
-        continue-on-error: true
         env:
           CI_BASE_SHA: ${{ needs.scope.outputs.base_sha }}
 

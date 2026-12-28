@@ -95,6 +95,7 @@ export function InlineTagManager({
   }, [onTagsChange]);
 
   const currentTags = useRef(initialTags);
+  const pendingRollbacks = useRef(new Map<string, () => void>());
   const updateProjectTags = useCallback((nextTags: Tag[]) => {
     currentTags.current = nextTags;
     setProjectTags(nextTags);
@@ -129,8 +130,37 @@ export function InlineTagManager({
   // Filter suggestions (exclude already selected tags)
   const suggestions = availableTags.filter(tag => !projectTags.some(pt => pt.id === tag.id));
 
+  const persistTagChange = async (
+    action: 'add' | 'remove',
+    tagId: string,
+    rollback: () => void
+  ) => {
+    const pending = pendingRollbacks.current;
+    pending.set(tagId, rollback);
+    try {
+      const response = await changeTag({ action, tagId });
+      if (response.status === 'error') throw response.error;
+      invalidateStatsQueries(queryClient, 'diamond');
+    } catch (error) {
+      if (pending.get(tagId) !== rollback) return;
+      logger.error('Error updating project tag:', { action, error });
+      rollback();
+      notify({
+        kind: 'error',
+        title: action === 'add' ? 'Failed to add tag' : 'Failed to remove tag',
+        description:
+          action === 'add'
+            ? 'The tag was not added. Please try again.'
+            : 'The tag was not removed. Please try again.',
+      });
+    } finally {
+      if (pending.get(tagId) === rollback) pending.delete(tagId);
+    }
+  };
+
   const handleAddTag = async (tag: Tag) => {
-    if (projectTags.length >= maxTags) {
+    if (currentTags.current.some(item => item.id === tag.id)) return;
+    if (currentTags.current.length >= maxTags) {
       notify({
         kind: 'error',
         title: 'Tag limit reached',
@@ -144,24 +174,7 @@ export function InlineTagManager({
     const undoAdd = () => updateProjectTags(currentTags.current.filter(item => item.id !== tag.id));
     updateProjectTags([...currentTags.current, tag]);
 
-    // Only call service if projectId is valid (i.e., for existing projects)
-    if (projectId) {
-      try {
-        const response = await changeTag({ action: 'add', tagId: tag.id });
-
-        if (response.status === 'error') throw response.error;
-        invalidateStatsQueries(queryClient, 'diamond');
-      } catch (error) {
-        logger.error('Error adding tag to project:', { error });
-        undoAdd();
-        notify({
-          kind: 'error',
-          title: 'Failed to add tag',
-          description: 'The tag was not added. Please try again.',
-        });
-      }
-    }
-    // For new projects (no projectId), tags are managed locally and will be saved when project is created
+    if (projectId) await persistTagChange('add', tag.id, undoAdd);
 
     setIsLoading(false);
     setSearchQuery('');
@@ -239,34 +252,18 @@ export function InlineTagManager({
   };
 
   const handleRemoveTag = async (tagToRemove: Tag) => {
+    const index = currentTags.current.findIndex(tag => tag.id === tagToRemove.id);
+    if (index < 0) return;
     setIsLoading(true);
 
     const undoRemoval = () => {
       const tags = currentTags.current;
       if (tags.some(tag => tag.id === tagToRemove.id)) return;
-      const index = projectTags.findIndex(tag => tag.id === tagToRemove.id);
       updateProjectTags([...tags.slice(0, index), tagToRemove, ...tags.slice(index)]);
     };
     updateProjectTags(currentTags.current.filter(tag => tag.id !== tagToRemove.id));
 
-    // Only call service if projectId is valid
-    if (projectId) {
-      try {
-        const response = await changeTag({ action: 'remove', tagId: tagToRemove.id });
-
-        if (response.status === 'error') throw response.error;
-        invalidateStatsQueries(queryClient, 'diamond');
-      } catch (error) {
-        logger.error('Error removing tag from project:', { error });
-        undoRemoval();
-        notify({
-          kind: 'error',
-          title: 'Failed to remove tag',
-          description: 'The tag was not removed. Please try again.',
-        });
-      }
-    }
-    // For new projects, tags are managed locally and will be saved when project is created
+    if (projectId) await persistTagChange('remove', tagToRemove.id, undoRemoval);
 
     setIsLoading(false);
   };

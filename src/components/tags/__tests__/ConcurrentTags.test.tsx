@@ -162,7 +162,10 @@ it('stops creating a tag when the account changes during the name lookup', async
   const lookup = Promise.withResolvers<void>();
   const writes: string[] = [];
   vi.mocked(pb.send).mockImplementation(async (path, options) => {
-    if (options?.method === 'POST') writes.push(path);
+    if (options?.method === 'POST') {
+      writes.push(path);
+      throw new Error('Unexpected create');
+    }
     await lookup.promise;
     return { items: [], totalPages: 1 };
   });

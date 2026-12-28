@@ -63,6 +63,7 @@
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › warns about an impossible CSV date and saves the project without it",
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › skips CSV rows that are already in the library",
   "[authenticated-chromium-smoke] › authenticated/import-export-local.spec.ts › local import/export workflows › reports a CSV title shortened to the length limit",
+  "[authenticated-chromium-smoke] › authenticated/project-create-cover-local.spec.ts › local project creation with a cover › keeps the chosen cover visible after rejecting a replacement",
   "[authenticated-chromium-smoke] › authenticated/project-create-cover-local.spec.ts › local project creation with a cover › saves one project and uploads its cover in the create request",
   "[authenticated-chromium-smoke] › authenticated/project-create-cover-local.spec.ts › local project creation with a cover › ambiguous response handling › does not replay creation when the saved response is lost",
   "[authenticated-chromium-smoke] › authenticated/project-delete-atomic-local.spec.ts › local atomic project deletion › archives a kit from the status menu after removing its tag",

@@ -166,23 +166,18 @@ export function InlineTagManager({
     }
   };
 
-  const runTagAction = async (run: () => Promise<'close' | void>) => {
+  const startTagAction = () => {
     const action = ++latestAction.current;
     const revision = searchRevision.current;
     setIsLoading(true);
-    try {
-      const result = await run();
-      if (
-        result === 'close' &&
-        latestAction.current === action &&
-        revision === searchRevision.current
-      ) {
+    return (result?: 'close' | void) => {
+      if (latestAction.current !== action) return;
+      setIsLoading(false);
+      if (result === 'close' && revision === searchRevision.current) {
         setSearchQuery('');
         setIsOpen(false);
       }
-    } finally {
-      if (latestAction.current === action) setIsLoading(false);
-    }
+    };
   };
 
   const handleAddTag = async (tag: Tag): Promise<'close' | void> => {
@@ -238,34 +233,46 @@ export function InlineTagManager({
     }
 
     setIsCreating(true);
+    const finish = startTagAction();
+    let result: 'close' | void = undefined;
     try {
-      await runTagAction(async () => {
-        // PocketBase ~ only folds ASCII case, so match against the full list.
-        const existing = await TagService.getUserTags();
-        const match =
-          existing.status === 'success' ? findTagByName(existing.data, trimmedQuery) : null;
-        if (match) {
-          return handleAddTag(match);
-        }
+      // PocketBase ~ only folds ASCII case, so match against the full list.
+      const existing = await TagService.getUserTags();
+      const match =
+        existing.status === 'success' ? findTagByName(existing.data, trimmedQuery) : null;
+      if (match) {
+        result = await handleAddTag(match);
+        return;
+      }
 
-        const createResponse = await createTagOrReuseMatch(
-          trimmedQuery,
-          () => TagService.createTag({ name: trimmedQuery, color: '#14b8a6' }),
-          () => TagService.getUserTags()
-        );
+      const createResponse = await createTagOrReuseMatch(
+        trimmedQuery,
+        () => TagService.createTag({ name: trimmedQuery, color: '#14b8a6' }),
+        () => TagService.getUserTags()
+      );
 
-        if (createResponse.status === 'success') {
-          return handleAddTag(createResponse.data);
-        } else {
-          notify({
-            kind: 'error',
-            title: 'Tag creation failed',
-            description: createResponse.error?.message || 'Failed to create tag. Please try again.',
-          });
-        }
-      });
+      if (createResponse.status === 'success') {
+        result = await handleAddTag(createResponse.data);
+      } else {
+        notify({
+          kind: 'error',
+          title: 'Tag creation failed',
+          description: createResponse.error?.message || 'Failed to create tag. Please try again.',
+        });
+      }
     } finally {
+      finish(result);
       setIsCreating(false);
+    }
+  };
+
+  const handleSelectTag = async (tag: Tag) => {
+    const finish = startTagAction();
+    let result: 'close' | void = undefined;
+    try {
+      result = await handleAddTag(tag);
+    } finally {
+      finish(result);
     }
   };
 
@@ -280,7 +287,12 @@ export function InlineTagManager({
     };
     updateProjectTags(currentTags.current.filter(tag => tag.id !== tagToRemove.id));
 
-    if (projectId) await persistTagChange('remove', tagToRemove.id, undoRemoval);
+    const finish = startTagAction();
+    try {
+      if (projectId) await persistTagChange('remove', tagToRemove.id, undoRemoval);
+    } finally {
+      finish();
+    }
   };
 
   return (
@@ -293,7 +305,7 @@ export function InlineTagManager({
               key={tag?.id || `temp-tag-${index}`}
               tag={tag}
               removable
-              onRemove={() => runTagAction(() => handleRemoveTag(tag))}
+              onRemove={() => handleRemoveTag(tag)}
             />
           ))}
         </div>
@@ -355,7 +367,7 @@ export function InlineTagManager({
                     <CommandItem
                       key={tag.id}
                       value={tag.name}
-                      onSelect={() => runTagAction(() => handleAddTag(tag))}
+                      onSelect={() => handleSelectTag(tag)}
                       className="flex cursor-pointer items-center gap-2"
                     >
                       <div className="size-3 rounded-full" style={{ backgroundColor: tag.color }} />

@@ -55,7 +55,7 @@ const HEALTHY_PREFERENCE_REFRESH_MS = 5 * 60_000;
 const PREFERENCE_RETRY_TICK_MS = 30_000;
 let rememberedConsent: { accountId: string; enabled: boolean } | undefined;
 const listeners = new Set<() => void>();
-const saveSettledListeners = new Set<() => void>();
+const saveSettledListeners = new Set<(reread: boolean) => void>();
 let state = {
   accountId: null as string | null,
   enabled: false,
@@ -255,7 +255,8 @@ export function initializeAnalyticsPreference(updateClient?: () => void): () => 
     }
   };
 
-  const refreshAfterSave = () => {
+  const refreshAfterSave = (reread: boolean) => {
+    if (reread) isRereadQueued = true;
     if (active && isRereadQueued && !loading && !state.saving) {
       isRereadQueued = false;
       void refresh();
@@ -284,7 +285,12 @@ export function initializeAnalyticsPreference(updateClient?: () => void): () => 
     if (!accountId) return;
     void refresh();
     void UsersService.subscribeAnalyticsPreference(accountId, optOut => {
-      if (active && currentGeneration === generation && !state.saving) {
+      if (active && currentGeneration === generation) {
+        if (state.saving) {
+          isRereadQueued = true;
+          if (optOut) revision += 1;
+          return;
+        }
         revision += 1;
         publish({ accountId, enabled: !optOut, ready: true, saving: false, loadFailed: false });
       }
@@ -341,22 +347,31 @@ export async function setAnalyticsEnabled(enabled: boolean): Promise<void> {
     throw new Error('Account analytics preference is not ready');
   }
   const currentGeneration = generation;
-  revision += 1;
+  const saveRevision = ++revision;
+  let staleRecovery = false;
   // A pending opt-out can only reduce capture, including after sign-out.
   if (!enabled) rememberConsent(accountId, false);
   publish({ ...state, enabled: enabled ? state.enabled : false, saving: true });
   try {
     const optOut = await UsersService.updateAnalyticsOptOut(accountId, !enabled);
     if (generation === currentGeneration) {
-      publish({ accountId, enabled: !optOut, ready: true, saving: false, loadFailed: false });
+      publish({
+        accountId,
+        enabled: !optOut && revision === saveRevision,
+        ready: true,
+        saving: false,
+        loadFailed: false,
+      });
     }
   } catch (error) {
     if (generation !== currentGeneration) return;
     if (generation === currentGeneration) {
       publish({ ...state, enabled: false, ready: false, saving: false, loadFailed: true });
       try {
+        const recoveryRevision = revision;
         const optOut = await UsersService.getAnalyticsOptOut(accountId);
-        if (generation === currentGeneration) {
+        staleRecovery = revision !== recoveryRevision;
+        if (generation === currentGeneration && !staleRecovery) {
           publish({ accountId, enabled: !optOut, ready: true, saving: false, loadFailed: false });
           if (optOut === !enabled) return;
         }
@@ -367,7 +382,7 @@ export async function setAnalyticsEnabled(enabled: boolean): Promise<void> {
     throw error;
   } finally {
     if (generation === currentGeneration) {
-      saveSettledListeners.forEach(listener => listener());
+      saveSettledListeners.forEach(listener => listener(staleRecovery));
     }
   }
 }

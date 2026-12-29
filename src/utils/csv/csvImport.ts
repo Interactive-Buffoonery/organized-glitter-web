@@ -2,10 +2,14 @@ import { ProjectType } from '@/types/project';
 import Papa from 'papaparse';
 import { EXPECTED_COLUMNS } from '@/utils/csv/csvColumns';
 import { logger } from '@/utils/logger';
-import { normalizeStatus, validateKitCategoryValue } from '@/utils/csv/csvValidation';
 import { restoreCsvFormulaTextField } from '@/utils/csv/csvFormulaSafety';
 
-export type ParsedCsvProject = Partial<ProjectType> & { csvRow: number };
+type CsvRow = Omit<Partial<ProjectType>, 'status' | 'kitCategory'> & {
+  status?: string;
+  kitCategory?: string;
+};
+
+export type ParsedCsvProject = CsvRow & { csvRow: number };
 
 const countLineBreaks = (text: string) => text.match(/\r\n|\r|\n/g)?.length ?? 0;
 
@@ -25,20 +29,19 @@ export interface ParsedCsvData {
  * @param row The CSV row data
  * @returns Partial project object or null if invalid
  */
-const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> | null => {
-  const project: Partial<ProjectType> = {};
+const parseProjectFromRow = (row: Record<string, string>): CsvRow | null => {
+  const project: CsvRow = {};
 
   // Map values to project object using flexible header matching
   const title = getTextFieldValue(row, EXPECTED_COLUMNS.title.aliases);
   if (!title) {
-    // Skip projects without a title (required field)
     return null;
   }
   project.title = title;
 
   const status = getTextFieldValue(row, EXPECTED_COLUMNS.status.aliases);
   if (status) {
-    project.status = normalizeStatus(status).normalized;
+    project.status = status;
   }
 
   const company = getTextFieldValue(row, EXPECTED_COLUMNS.company.aliases);
@@ -52,7 +55,6 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   }
 
   // Handle dimensions - support both separate width/height and combined dimensions
-  // Also support legacy "Length" header for backward compatibility
   const width = getFieldValue(row, EXPECTED_COLUMNS.width.aliases);
   if (width) {
     const widthValue = parseLength(width);
@@ -86,22 +88,9 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
     project.drillShape = drillShape;
   }
 
-  const canvasType = getTextFieldValue(row, EXPECTED_COLUMNS.canvasType.aliases);
-  if (canvasType) {
-    project.canvasType = canvasType;
-  }
-
-  const drillType = getTextFieldValue(row, EXPECTED_COLUMNS.drillType.aliases);
-  if (drillType) {
-    project.drillType = drillType;
-  }
-
   const kitCategory = getTextFieldValue(row, EXPECTED_COLUMNS.kitCategory.aliases);
   if (kitCategory) {
-    const validatedCategory = validateKitCategoryValue(kitCategory);
-    if (validatedCategory) {
-      project.kitCategory = validatedCategory;
-    }
+    project.kitCategory = kitCategory;
   }
 
   const datePurchased = getFieldValue(row, EXPECTED_COLUMNS.datePurchased.aliases);
@@ -120,9 +109,13 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   }
 
   const notes = getTextFieldValue(row, EXPECTED_COLUMNS.generalNotes.aliases);
-  if (notes) {
-    project.generalNotes = notes;
-  }
+  if (notes) project.generalNotes = notes;
+
+  const canvasType = getTextFieldValue(row, EXPECTED_COLUMNS.canvasType.aliases);
+  if (canvasType) project.canvasType = canvasType;
+
+  const drillType = getTextFieldValue(row, EXPECTED_COLUMNS.drillType.aliases);
+  if (drillType) project.drillType = drillType;
 
   const sourceUrl = getTextFieldValue(row, EXPECTED_COLUMNS.sourceUrl.aliases);
   if (sourceUrl) {
@@ -158,10 +151,8 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
     project.dateReceived = getCsvCalendarDay(dateReceived);
   }
 
-  // Handle tags - parse semicolon-separated tag names
   const tagsString = getTextFieldValue(row, EXPECTED_COLUMNS.tags.aliases);
   if (tagsString) {
-    // Split by semicolon and clean up tag names
     const tagNames = tagsString
       .split(';')
       .map(tag => tag.trim())
@@ -176,12 +167,6 @@ const parseProjectFromRow = (row: Record<string, string>): Partial<ProjectType> 
   return project;
 };
 
-/**
- * Parse CSV data into an array of project objects using Papa Parse
- * @param csvContent The CSV content as a string
- * @param onProgress Optional progress callback for large files
- * @returns Promise that resolves to an object containing projects and all unique tag names
- */
 export const parseCsvToProjects = (
   csvContent: string,
   onProgress?: (progress: number) => void
@@ -272,9 +257,6 @@ export const parseCsvFileToProjects = async (
   return parseCsvToProjects(csvContent, onProgress);
 };
 
-/**
- * Get field value using flexible header matching
- */
 const getFieldValue = (
   row: Record<string, string>,
   possibleHeaders: readonly string[]

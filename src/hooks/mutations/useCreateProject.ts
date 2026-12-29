@@ -206,7 +206,6 @@ export const useCreateProject = ({
         const navigationResult = navigateToProject(data.id, {
           projectData: data,
           replace: true,
-          showLoadingFeedback: false,
         });
 
         if (!navigationResult.success) {

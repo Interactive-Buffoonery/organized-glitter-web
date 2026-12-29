@@ -110,7 +110,6 @@ jobs:
         with:
           verify-lockfile: false
       - run: pnpm test:ci:react
-        continue-on-error: true
         env:
           CI_BASE_SHA: ${{ needs.scope.outputs.base_sha }}
 
@@ -215,7 +214,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        phase: ${{ fromJSON(needs.scope.outputs.profile == 'smoke' && '["browser-smoke"]' || '["built-app","browser-smoke","protected-file-browser","blog-browser"]') }}
+        phase: ${{ fromJSON(needs.scope.outputs.profile == 'smoke' && '["browser-smoke","overview-browser"]' || '["built-app","browser-smoke","overview-browser","protected-file-browser","blog-browser"]') }}
     needs: [scope, browser-image]
     if: needs.scope.outputs.reused_run == '' && (needs.scope.outputs.profile == 'full' || needs.scope.outputs.profile == 'smoke')
     runs-on: ubuntu-24.04

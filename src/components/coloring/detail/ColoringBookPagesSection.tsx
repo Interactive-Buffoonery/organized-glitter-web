@@ -1,6 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { BookPageView } from './BookPageView';
+import { useBookPageView } from './useBookPageView';
 import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { Loader2 } from 'lucide-react';
 import { getColoringCompletedPages } from '@/components/coloring/coloringBookPresentation';
 import { ContactSheetCell } from '@/components/coloring/ContactSheetCell';
@@ -12,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import { countUnit } from '@/utils/countUnit';
+
+const ItemCollectionEditor = lazy(() => import('@/features/collections/ItemCollectionEditor'));
 
 interface ColoringBookPagesSectionProps {
   book: ColoringBookDTO;
@@ -27,10 +32,12 @@ interface ColoringBookPagesSectionProps {
   returnTo: string;
 }
 
+const selectorClass =
+  'border-border bg-background focus-visible:ring-ring min-h-11 flex-1 sm:flex-none max-w-full rounded-md border px-2 text-base focus-visible:ring-2';
 const filters = ['All', 'In progress', 'Done', 'Not started'] as const;
 type PageFilter = (typeof filters)[number];
 
-type GridView = { filter: PageFilter; expanded: boolean; pageId?: string };
+type GridView = { filter: PageFilter; pageId?: string };
 const gridViews = new Map<string, GridView>();
 
 function rememberGrid(entry: string | undefined, view: GridView) {
@@ -67,9 +74,21 @@ export const ColoringBookPagesSection = ({
   isFetching,
   isRetrying,
   onRetry,
-  latestPhotos = {},
+  latestPhotos,
   returnTo,
 }: ColoringBookPagesSectionProps) => {
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const selecting = accountId && collectionsEnabled() && selection !== null;
+  const selected = pages.filter(page => selection?.has(page.id));
+  const layout = useBookPageView(
+    book.id,
+    accountId,
+    pages.length && (latestPhotos || pages.every(page => page.photos.length))
+      ? pages.every(page => page.photos.length || latestPhotos?.[page.id])
+      : undefined
+  );
   const failure = error ? ErrorHandler.handleError(error) : null;
   const accessFailed = ErrorHandler.isAccessFailure(failure?.type);
   const showPages = !accessFailed && (!error || hasLoadedData);
@@ -86,12 +105,11 @@ export const ColoringBookPagesSection = ({
     if (saved) return saved;
     const grid = location.state?.bookGrid as GridView | undefined;
     if (grid && filters.includes(grid.filter) && typeof grid.pageId === 'string') return grid;
-    return { filter: 'All', expanded: false };
+    return { filter: 'All' };
   });
   const returned = view.pageId ? pages.find(page => page.id === view.pageId) : undefined;
   const outsideFilter = returned && !matches(returned, view.filter);
   const filter = outsideFilter ? 'All' : view.filter;
-  const expanded = outsideFilter || view.expanded;
   const returnPage = useRef(view.pageId);
   useLayoutEffect(() => {
     const id = returnPage.current;
@@ -103,8 +121,8 @@ export const ColoringBookPagesSection = ({
     return () => cancelAnimationFrame(frame);
   }, [isLoading, showPages, pages.length]);
   useLayoutEffect(() => {
-    rememberGrid(entry, { filter, expanded, pageId: view.pageId });
-  }, [entry, filter, expanded, view.pageId]);
+    rememberGrid(entry, { filter, pageId: view.pageId });
+  }, [entry, filter, view.pageId]);
   const [editedPageId, setEditedPageId] = useState<string | null>(null);
   const featuredPage =
     pages.find(page => page.id === editedPageId) ??
@@ -112,7 +130,7 @@ export const ColoringBookPagesSection = ({
     pages.find(page => page.status === 'palette_chosen' || page.status === 'on_hold') ??
     pages[0];
   const filtered = pages.filter(page => matches(page, filter));
-  const displayed = filter === 'All' && !expanded ? filtered.slice(0, 18) : filtered;
+  const list = layout.layout === 'list';
   const pageCountLabel = `${pages.length} ${countUnit(pages.length, 'page')}`;
 
   return (
@@ -124,11 +142,21 @@ export const ColoringBookPagesSection = ({
             <span className="text-muted-foreground text-sm">
               {getColoringCompletedPages(book)} of {book.totalPages} done
             </span>
+            {!isLoading && accountId && collectionsEnabled() && pages.length > 0 && !selecting && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 px-2"
+                onClick={() => setSelection(new Set())}
+              >
+                Select pages
+              </Button>
+            )}
             {!isLoading && accountId && (
               <ColoringBookHistory
                 bookId={book.id}
                 accountId={accountId}
-                isMystery={book.isMystery}
                 pages={pages}
                 returnTo={returnTo}
               />
@@ -141,7 +169,7 @@ export const ColoringBookPagesSection = ({
               key={featuredPage.id}
               book={book}
               page={featuredPage}
-              photo={latestPhotos[featuredPage.id]}
+              photo={latestPhotos?.[featuredPage.id]}
               returnTo={returnTo}
               onEdit={() => setEditedPageId(featuredPage.id)}
             />
@@ -176,50 +204,76 @@ export const ColoringBookPagesSection = ({
       )}
 
       {showPages && !isLoading && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            role="group"
-            aria-label="Filter pages"
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter pages">
+          {filters.map(label => (
+            <Button
+              key={label}
+              type="button"
+              variant="ghost"
+              aria-pressed={filter === label}
+              onClick={() => setView({ filter: label })}
+              className={
+                filter === label
+                  ? 'bg-foreground text-background hover:bg-foreground hover:text-background min-h-11 shrink-0 rounded-full border px-2.5 text-xs'
+                  : 'border-border text-muted-foreground min-h-11 shrink-0 rounded-full border px-2.5 text-xs'
+              }
+            >
+              {label} {pages.filter(page => matches(page, label)).length}
+            </Button>
+          ))}
+        </div>
+      )}
+      {showPages && !isLoading && pages.length > 0 && (
+        <div
+          ref={layout.toolbar}
+          className="palette-sticky-row bg-background/95 sticky top-[var(--site-header-total-height)] z-10 flex flex-wrap items-center justify-between gap-2 py-1 backdrop-blur-md"
+        >
+          <select
+            aria-label="Go to page"
+            value=""
+            className={selectorClass}
+            onChange={event => {
+              const pageId = event.target.value;
+              if (!pageId) return;
+              flushSync(() => {
+                setView({ filter: 'All', pageId });
+              });
+              focusPage(pageId);
+            }}
           >
-            {filters.map(label => (
+            <option value="">Go to page</option>
+            {pages.map(page => (
+              <option key={page.id} value={page.id}>
+                Page {page.pageNumber}
+              </option>
+            ))}
+          </select>
+          <BookPageView {...layout.picker} />
+          {selecting && (
+            <div className="flex w-full flex-wrap items-center justify-between gap-1">
+              <span aria-live="polite" className="text-sm font-semibold">
+                {selected.length} selected
+              </span>
               <Button
-                key={label}
                 type="button"
                 variant="ghost"
-                aria-pressed={filter === label}
-                onClick={() => setView({ filter: label, expanded })}
-                className={
-                  filter === label
-                    ? 'bg-foreground text-background hover:bg-foreground hover:text-background min-h-11 shrink-0 rounded-full border px-2.5 text-xs'
-                    : 'border-border text-muted-foreground min-h-11 shrink-0 rounded-full border px-2.5 text-xs'
-                }
+                size="sm"
+                className="ml-auto px-2"
+                onClick={() => setSelection(null)}
               >
-                {label} {pages.filter(page => matches(page, label)).length}
+                Cancel
               </Button>
-            ))}
-          </div>
-          {pages.length > 0 && (
-            <select
-              aria-label="Go to page"
-              value=""
-              className="border-border bg-background focus-visible:ring-ring min-h-11 max-w-full rounded-md border px-2 text-sm focus-visible:ring-2"
-              onChange={event => {
-                const pageId = event.target.value;
-                if (!pageId) return;
-                flushSync(() => {
-                  setView({ filter: 'All', expanded: true });
-                });
-                focusPage(pageId);
-              }}
-            >
-              <option value="">Go to page</option>
-              {pages.map(page => (
-                <option key={page.id} value={page.id}>
-                  Page {page.pageNumber}
-                </option>
-              ))}
-            </select>
+              <Button
+                ref={addButton}
+                type="button"
+                size="sm"
+                className="px-2"
+                disabled={!selected.length}
+                onClick={() => setChoosing(true)}
+              >
+                Add to collections
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -230,34 +284,81 @@ export const ColoringBookPagesSection = ({
           <span className="sr-only">Loading pages</span>
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-10">
-          {displayed.map(page => (
-            <ContactSheetCell
-              key={page.id}
-              id={`book-grid-page-${page.id}`}
-              gridView={{ filter, expanded }}
-              onOpenPage={pageId => rememberGrid(entry, { filter, expanded, pageId })}
-              bookId={book.id}
-              page={page}
-              latestPhoto={latestPhotos[page.id]}
-              returnTo={returnTo}
-              isMysteryBook={book.isMystery}
-            />
-          ))}
-        </div>
-      )}
-      {showPages && !isLoading && filter === 'All' && !expanded && pages.length > 18 && (
-        <Button
-          type="button"
-          variant="link"
-          className="text-foreground decoration-primary/50 min-h-11 px-0 underline decoration-2 underline-offset-4"
-          onClick={() => setView({ filter, expanded: true })}
+        <div
+          ref={layout.container}
+          className={!list ? 'grid gap-2' : 'divide-border divide-y'}
+          style={
+            !list ? { gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` } : undefined
+          }
         >
-          Show all {pages.length} pages
-        </Button>
+          {filtered.flatMap((page, index) => {
+            const cell = (
+              <ContactSheetCell
+                key={page.id}
+                id={`book-grid-page-${page.id}`}
+                list={list}
+                square={layout.layout === 'tens' || layout.columns === 5}
+                onFocus={id => {
+                  layout.lastPage.current = id;
+                }}
+                selection={
+                  selecting && selection
+                    ? {
+                        checked: selection.has(page.id),
+                        toggle: () => {
+                          const next = new Set(selection);
+                          if (next.has(page.id)) next.delete(page.id);
+                          else next.add(page.id);
+                          setSelection(next);
+                        },
+                      }
+                    : undefined
+                }
+                gridView={{ filter }}
+                onOpenPage={pageId => rememberGrid(entry, { filter, pageId })}
+                bookId={book.id}
+                page={page}
+                latestPhoto={latestPhotos?.[page.id]}
+                returnTo={returnTo}
+                isMysteryBook={book.isMystery}
+              />
+            );
+            const start = Math.floor((page.pageNumber - 1) / 10) * 10 + 1;
+            if (layout.layout !== 'tens' || (index > 0 && filtered[index - 1].pageNumber >= start))
+              return [cell];
+            const end = Math.min(start + 9, book.totalPages);
+            return [
+              <h4 key={'group-' + start} className="col-span-full pt-2 text-sm font-semibold">
+                Pages {start}–{end}
+              </h4>,
+              cell,
+            ];
+          })}
+        </div>
       )}
       {showPages && !isLoading && filtered.length === 0 && (
         <p className="text-muted-foreground text-sm">No pages here yet.</p>
+      )}
+      {selecting && choosing && accountId && showPages && selected.length > 0 && (
+        <Suspense fallback={<span role="status">Loading collections…</span>}>
+          <ItemCollectionEditor
+            user={accountId}
+            selection={{
+              bookId: book.id,
+              pages: selected.map(page => ({ id: page.id, title: `Page ${page.pageNumber}` })),
+            }}
+            onClose={() => setChoosing(false)}
+            onSaved={() => {
+              setChoosing(false);
+              setSelection(null);
+            }}
+            onCloseAutoFocus={event => {
+              event.preventDefault();
+              if (addButton.current) addButton.current.focus({ preventScroll: true });
+              else focusPage(selected[0].id);
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

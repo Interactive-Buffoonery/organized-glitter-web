@@ -5,16 +5,28 @@ import { GemsFlowReview } from '../GemsFlowReview';
 import type { GemsFlowImportPlan } from '../match';
 import type { GemsFlowKit } from '../reader';
 
+const kit = (title: string, tags: string[] = []): GemsFlowKit => ({
+  title,
+  itemId: title,
+  sourceId: title,
+  status: 'stash',
+  notes: '',
+  tags,
+});
+
+const emptyExport = (kits: GemsFlowKit[]) => ({
+  kits,
+  photos: [],
+  kitColors: [],
+  timeEntries: [],
+  warnings: [],
+  drillStock: [],
+  customColors: [],
+  tags: [],
+});
+
 it('keeps a skipped match out of the import after changing the new kit selection', async () => {
   const user = userEvent.setup();
-  const kit = (itemId: string): GemsFlowKit => ({
-    title: itemId,
-    itemId,
-    sourceId: itemId,
-    status: 'stash',
-    notes: '',
-    tags: [],
-  });
   const kits = [kit('Fox'), kit('Moon'), kit('Stars')];
   const data = {
     kits,
@@ -96,28 +108,11 @@ it('imports just the selected list even when all kits have been skipped', async 
 });
 
 it('names a kit that is too large and offers only the others', () => {
-  const kit = (title: string, tags: string[] = []): GemsFlowKit => ({
-    title,
-    itemId: title,
-    sourceId: title,
-    status: 'stash',
-    notes: '',
-    tags,
-  });
   const tooMany = Array.from({ length: 101 }, (_, i) => `tag-${i}`);
   const kits = [kit('Fox'), kit('Enormous', tooMany)];
   render(
     <GemsFlowReview
-      data={{
-        kits,
-        photos: [],
-        kitColors: [],
-        timeEntries: [],
-        warnings: [],
-        drillStock: [],
-        customColors: [],
-        tags: [],
-      }}
+      data={emptyExport(kits)}
       library={[]}
       accountId="account"
       onImport={() => {}}
@@ -142,16 +137,7 @@ it('says when a match is too large to import as a separate kit', async () => {
   };
   render(
     <GemsFlowReview
-      data={{
-        kits: [kit],
-        photos: [],
-        kitColors: [],
-        timeEntries: [],
-        warnings: [],
-        drillStock: [],
-        customColors: [],
-        tags: [],
-      }}
+      data={emptyExport([kit])}
       library={[{ ...kit, id: 'saved', notes: '', tags: ['Animals'], hasTimeEntries: false }]}
       accountId="account"
       onImport={() => {}}

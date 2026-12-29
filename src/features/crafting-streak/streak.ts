@@ -1,5 +1,3 @@
-export type WeekDayStatus = 'activity' | 'marked' | 'none';
-
 export interface DayMark {
   id: string;
   day: string;
@@ -7,7 +5,7 @@ export interface DayMark {
 
 export interface WeekDay {
   day: string;
-  status: WeekDayStatus;
+  status: 'activity' | 'marked' | 'none';
   isToday: boolean;
   markId?: string;
 }

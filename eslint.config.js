@@ -107,6 +107,19 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal[value', 'TemplateElement[value.raw'].map(node => ({
+          selector: `${node}=/:has\\(|(?<!data-)has-(\\[|[a-z-]+(\\[.*\\])?:)/]`,
+          message:
+            'Tailwind has-* compiles to :has(), which makes the iPhone app restyle whole screens. Set a class or data attribute instead.',
+        })),
+      ],
+    },
+  },
   ...queryLintConfigs,
   {
     files: ['src/types/pocketbase.types.ts'],

@@ -130,7 +130,13 @@ describe('local validation orchestrator', () => {
   it('cloud checks retain every non-browser PR phase and delegate every browser phase', () => {
     const pr = buildPhasePlan('pr');
     const cloud = buildPhasePlan('cloud');
-    const browserPhases = ['built-app', 'browser-smoke', 'protected-file-browser', 'blog-browser'];
+    const browserPhases = [
+      'built-app',
+      'browser-smoke',
+      'overview-browser',
+      'protected-file-browser',
+      'blog-browser',
+    ];
     expect(cloud).toEqual(pr.filter(([name]) => !browserPhases.includes(name)));
     const report = formatValidationReport({
       profile: 'cloud',
@@ -156,6 +162,7 @@ describe('local validation orchestrator', () => {
       'backend',
       'built-app',
       'browser-smoke',
+      'overview-browser',
       'protected-file-browser',
       'blog-browser',
     ]);

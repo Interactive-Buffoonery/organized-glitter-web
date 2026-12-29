@@ -23,15 +23,7 @@ export function useBlobCleanup() {
     trackedUrls.current.clear();
   }, []);
 
-  useEffect(() => {
-    const urls = trackedUrls.current;
-    return () => {
-      urls.forEach(url => {
-        URL.revokeObjectURL(url);
-      });
-      urls.clear();
-    };
-  }, []);
+  useEffect(() => revokeAll, [revokeAll]);
 
   return { createBlobUrl, revokeBlobUrl, revokeAll };
 }

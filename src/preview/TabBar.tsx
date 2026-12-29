@@ -3,6 +3,7 @@ import { House, LibraryBig, NotebookPen, Search, Settings, Shuffle } from 'lucid
 import { MobileAccountMenu } from '@/components/layout/MobileAccountMenu';
 import type { AvatarConfig } from '@/types/avatar';
 import { isNavigationItemActive } from '@/components/layout/navItems';
+import { useBodyClass } from '@/hooks/useBodyClass';
 import { useAuth } from '@/hooks/useAuth';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import './sidebar.css';
@@ -25,6 +26,7 @@ export function TabBar({ avatarConfig }: { avatarConfig: AvatarConfig }) {
   const { pathname } = useLocation();
   const { width, height } = useMobileDevice();
   const sidebar = (mobile && width >= 1024) || (width >= 744 && width < 1024 && height >= 540);
+  useBodyClass('has-sidebar', sidebar);
   const { user } = useAuth();
 
   return (

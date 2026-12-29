@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import SegmentedControl from '@/components/shared/SegmentedControl';
 import useDebounce from '@/hooks/useDebounce';
 import {
   useCollectionBooks,
@@ -11,6 +12,7 @@ import {
 } from '@/hooks/queries/useLibraryCollections';
 import type {
   CollectionBook,
+  CollectionHistory,
   CollectionTarget,
   CollectionVisibility,
 } from '@/services/pocketbase/libraryCollections.service';
@@ -18,6 +20,38 @@ import { CollectionArtwork } from './CollectionArtwork';
 import { CollectionDialog, CollectionLoadError, CollectionPager } from './CollectionControls';
 import { COLLECTION_EDIT_LIMIT, memberKey } from './libraryCollectionModel';
 import { useMembershipDraft } from './useMembershipDraft';
+
+export function CollectionHistoryFilters({
+  history,
+  onChange,
+}: {
+  history: CollectionHistory;
+  onChange: (history: CollectionHistory) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-x-4">
+      {(['archived', 'destashed'] as const).map(status => (
+        <label key={status} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+          <Checkbox
+            className="size-5"
+            checked={history[status]}
+            onCheckedChange={checked => onChange({ ...history, [status]: checked === true })}
+          />
+          {status === 'archived' ? 'Archived' : 'Destashed'}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function HistoryLabel({ status }: { status?: string }) {
+  if (status !== 'archived' && status !== 'destashed') return null;
+  return (
+    <span className="text-muted-foreground block text-sm font-normal">
+      {status === 'archived' ? 'Archived' : 'Destashed'}
+    </span>
+  );
+}
 
 export function CollectionTargetLabel({ item }: { item: CollectionTarget }) {
   return (
@@ -27,6 +61,7 @@ export function CollectionTargetLabel({ item }: { item: CollectionTarget }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold wrap-anywhere">{item.title}</span>
+        <HistoryLabel status={item.status} />
         {item.subtitle && (
           <span className="text-muted-foreground block text-sm wrap-anywhere">{item.subtitle}</span>
         )}
@@ -39,11 +74,13 @@ export function MembershipSaveActions({
   draft,
   onClose,
   selectedLabel,
+  addOnly = false,
   children,
 }: {
   draft: ReturnType<typeof useMembershipDraft>;
   onClose: () => void;
   selectedLabel?: string;
+  addOnly?: boolean;
   children?: ReactNode;
 }) {
   if (draft.discard) {
@@ -59,13 +96,14 @@ export function MembershipSaveActions({
     );
   }
   return (
-    <>
+    <div className="bg-background sticky -bottom-6 z-10 -mx-1 -mb-6 space-y-2 px-1 pb-6">
       {draft.failed.length > 0 && (
-        <p role="alert" className="text-sm">
-          Could not save {draft.failed.join(', ')}. The other changes were saved.
+        <p role="alert" className="max-h-[18dvh] overflow-auto text-sm wrap-anywhere">
+          Could not save {draft.failed.join(', ')}.
+          {draft.partialSave && ' The other changes were saved.'}
         </p>
       )}
-      {draft.changes.length >= COLLECTION_EDIT_LIMIT && (
+      {!addOnly && draft.changes.length >= COLLECTION_EDIT_LIMIT && (
         <p role="status" className="text-sm">
           Save these {COLLECTION_EDIT_LIMIT} changes before selecting more.
         </p>
@@ -78,10 +116,16 @@ export function MembershipSaveActions({
           disabled={!draft.changes.length || draft.pending}
           onClick={() => void draft.save()}
         >
-          {draft.pending ? 'Saving…' : draft.failed.length ? 'Retry save' : 'Save'}
+          {draft.pending
+            ? 'Saving…'
+            : draft.failed.length
+              ? 'Retry save'
+              : addOnly
+                ? 'Add'
+                : 'Save'}
         </Button>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -90,6 +134,8 @@ export function CollectionPicker({
   parent,
   title,
   memberCount,
+  projectCount,
+  pageCount,
   visibility,
   onClose,
 }: {
@@ -97,11 +143,13 @@ export function CollectionPicker({
   parent: string;
   title: string;
   memberCount: number;
+  projectCount?: number;
+  pageCount?: number;
   visibility: CollectionVisibility;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<'project' | 'page'>(visibility.kits ? 'project' : 'page');
-  const [history, setHistory] = useState(visibility.history);
+  const [history, setHistory] = useState<CollectionHistory>({ archived: false, destashed: false });
   const [book, setBook] = useState<CollectionBook | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -111,6 +159,17 @@ export function CollectionPicker({
     0,
     draft.changes.reduce((total, change) => total + (change.present ? 1 : -1), memberCount)
   );
+  function count(craft: typeof kind, initial: number) {
+    return Math.max(
+      0,
+      draft.changes.reduce(
+        (total, change) => (change.item.kind !== craft ? total : total + (change.present ? 1 : -1)),
+        initial
+      )
+    );
+  }
+  const kits = count('project', projectCount ?? 0);
+  const pages = count('page', pageCount ?? 0);
   const browsingBooks = kind === 'page' && !book;
   const visibleCraft = kind === 'project' ? visibility.kits : visibility.pages;
   const books = useCollectionBooks(
@@ -156,24 +215,16 @@ export function CollectionPicker({
       {!draft.discard && (
         <>
           {visibility.kits && visibility.pages && (
-            <div role="group" aria-label="Craft" className="flex gap-2">
-              <Button
-                type="button"
-                variant={kind === 'project' ? 'secondary' : 'ghost'}
-                aria-pressed={kind === 'project'}
-                onClick={() => reset('project', null)}
-              >
-                Kits
-              </Button>
-              <Button
-                type="button"
-                variant={kind === 'page' ? 'secondary' : 'ghost'}
-                aria-pressed={kind === 'page'}
-                onClick={() => reset('page', null)}
-              >
-                Pages
-              </Button>
-            </div>
+            <SegmentedControl<typeof kind>
+              ariaLabel="Craft"
+              options={[
+                { value: 'project', label: 'Kits' },
+                { value: 'page', label: 'Coloring pages' },
+              ]}
+              value={kind}
+              buttonClassName="px-1"
+              onValueChange={next => reset(next, null)}
+            />
           )}
           {book && (
             <div className="flex flex-wrap items-center gap-2">
@@ -199,19 +250,18 @@ export function CollectionPicker({
               setPage(1);
             }}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="justify-self-start"
-            aria-pressed={history}
-            onClick={() => {
-              setHistory(value => !value);
+          <CollectionHistoryFilters
+            history={history}
+            onChange={next => {
+              setHistory(next);
               setPage(1);
+              if (
+                (book?.status === 'archived' && !next.archived) ||
+                (book?.status === 'destashed' && !next.destashed)
+              )
+                reset('page', null);
             }}
-          >
-            {history ? 'Hide archived and destashed' : 'Show archived and destashed'}
-          </Button>
+          />
           {!visibleCraft ? (
             <p className="text-muted-foreground text-sm">
               Enable this craft in Settings to see its items.
@@ -234,10 +284,14 @@ export function CollectionPicker({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="w-full justify-start text-left whitespace-normal"
+                    className="h-auto min-h-11 w-full justify-start text-left whitespace-normal"
                     onClick={() => reset('page', entry)}
                   >
-                    <BookOpen aria-hidden /> {entry.title}
+                    <BookOpen aria-hidden />{' '}
+                    <span className="min-w-0 wrap-anywhere">
+                      {entry.title}
+                      <HistoryLabel status={entry.status} />
+                    </span>
                   </Button>
                 </li>
               ))}
@@ -262,8 +316,20 @@ export function CollectionPicker({
                       htmlFor={'member-' + key}
                       className="flex cursor-pointer items-center gap-3 py-2 text-sm"
                     >
-                      <CollectionTargetLabel item={item} />
+                      <CollectionTargetLabel
+                        item={
+                          book
+                            ? {
+                                ...item,
+                                subtitle: item.subtitle?.startsWith(book.title + ', ')
+                                  ? item.subtitle.slice(book.title.length + 2)
+                                  : undefined,
+                              }
+                            : item
+                        }
+                      />
                       <Checkbox
+                        className="size-6"
                         id={'member-' + key}
                         checked={checked}
                         disabled={
@@ -297,7 +363,16 @@ export function CollectionPicker({
       )}
       <MembershipSaveActions
         draft={draft}
-        selectedLabel={`${selectedCount} selected`}
+        selectedLabel={
+          projectCount === undefined || pageCount === undefined
+            ? `${selectedCount} selected`
+            : [
+                visibility.kits && `${kits} ${kits === 1 ? 'kit' : 'kits'}`,
+                visibility.pages && `${pages} ${pages === 1 ? 'page' : 'pages'}`,
+              ]
+                .filter(Boolean)
+                .join(', ')
+        }
         onClose={onClose}
       />
     </CollectionDialog>

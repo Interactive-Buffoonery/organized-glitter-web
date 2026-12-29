@@ -17,14 +17,6 @@ vi.mock('@/lib/notifications', () => ({ notify: vi.fn() }));
 const changeEventFor = (file: File): ChangeEvent<HTMLInputElement> =>
   ({ target: { files: [file], value: '' } }) as unknown as ChangeEvent<HTMLInputElement>;
 
-const deferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(next => {
-    resolve = next;
-  });
-  return { promise, resolve };
-};
-
 describe('useImageUpload', () => {
   beforeEach(() => {
     let previewNumber = 0;
@@ -39,7 +31,6 @@ describe('useImageUpload', () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -48,7 +39,6 @@ describe('useImageUpload', () => {
     const oversized = new File(['photo'], 'large.jpg', { type: 'image/jpeg' });
     Object.defineProperty(oversized, 'size', { value: 50 * 1024 * 1024 + 1 });
     await act(async () => {
-      await result.current.handleImageChange(changeEventFor(new File(['text'], 'notes.txt')));
       await result.current.handleImageChange(changeEventFor(oversized));
     });
     expect(compressImageMock).not.toHaveBeenCalled();
@@ -64,8 +54,8 @@ describe('useImageUpload', () => {
   });
 
   it('ignores compression results from a superseded file selection', async () => {
-    const firstCompression = deferred<File>();
-    const secondCompression = deferred<File>();
+    const firstCompression = Promise.withResolvers<File>();
+    const secondCompression = Promise.withResolvers<File>();
     compressImageMock
       .mockReturnValueOnce(firstCompression.promise)
       .mockReturnValueOnce(secondCompression.promise);

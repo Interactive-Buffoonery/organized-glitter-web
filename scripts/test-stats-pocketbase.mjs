@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node
 import { getFreePort } from './loopback-port.mjs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 import PocketBase from 'pocketbase';
 
@@ -192,9 +193,9 @@ try {
   });
   const secondBookTwo = await createColoringBook(admin, secondUser, {
     title: 'Second coloring book two',
-    totalPages: 1,
+    totalPages: 2,
     completedPages: 1,
-    completionPercentage: 100,
+    completionPercentage: 50,
     datePurchased: '2026-03-01 00:00:00.000Z',
     dateStarted: '2026-03-04 00:00:00.000Z',
   });
@@ -299,6 +300,13 @@ try {
   assert.equal(firstColoringCompletions.months[0].count, 1);
   assert.equal(firstColoringCompletions.months[0].averageCompletionDays, 4);
 
+  await createColoringPage(admin, secondBookTwo, { pageNumber: 2, status: 'not_started' });
+  const secondColoringCompletionTimes = await getStats(
+    secondClient,
+    '/api/stats/coloring/completion-times'
+  );
+  assert.equal(secondColoringCompletionTimes.averageBookDwellDays, 2.5);
+
   const firstColoringCompletionTimes = await getStats(
     firstClient,
     '/api/stats/coloring/completion-times'
@@ -326,7 +334,7 @@ try {
   const legacySummary = await getStats(firstClient, '/api/stats/coloring/summary', '?year=2026');
   assert.equal(legacySummary.pageStatusBreakdown.completed, 1);
   assert.equal(legacySummary.metrics.completedPagesThisYear, 0);
-  assert.equal(legacySummary.metrics.allTimeCompletedPages, 0);
+  assert.equal(legacySummary.metrics.allTimeCompletedPages, 1);
   for (const endpoint of ['completions?year=2026', 'completions/yearly']) {
     assert.equal((await getStats(firstClient, `/api/stats/coloring/${endpoint}`)).total, 0);
   }
@@ -450,6 +458,60 @@ try {
     },
     { publishers: ['Own publisher'], illustrators: ['Own illustrator'], tags: ['Own bookTag'] }
   );
+
+  // Top mediums count pages in the user's books, and only mediums the user owns.
+  const createMedium = (owner, name) =>
+    admin.collection('coloring_mediums').create({ user: owner.id, name, type: 'gel_pen' });
+  const zebraPens = await createMedium(legacyUser, 'Zebra pens');
+  const applePens = await createMedium(legacyUser, 'Apple pens');
+  const mostUsedPens = await createMedium(legacyUser, 'Most used pens');
+  const foreignPens = await createMedium(firstUser, 'Foreign pens');
+  const mediumBook = await createColoringBook(admin, legacyUser, {
+    title: 'Medium book',
+    totalPages: 3,
+  });
+  for (const [index, mediums] of [
+    [mostUsedPens.id, zebraPens.id],
+    [mostUsedPens.id, applePens.id, foreignPens.id],
+    [],
+  ].entries()) {
+    const page = await createColoringPage(admin, mediumBook, {
+      pageNumber: index + 1,
+      status: 'in_progress',
+    });
+    await admin.collection('coloring_pages').update(page.id, { mediums });
+  }
+  // Another user's page can also link this user's medium.
+  const foreignPage = await createColoringPage(admin, firstBook, {
+    pageNumber: 4,
+    status: 'in_progress',
+  });
+  await admin.collection('coloring_pages').update(foreignPage.id, { mediums: [zebraPens.id] });
+  const mediumStats = await getStats(legacyClient, '/api/stats/coloring/collection');
+  assert.deepEqual(mediumStats.topMediumsGroup, {
+    total: 4,
+    items: [
+      { id: mostUsedPens.id, label: 'Most used pens', count: 2 },
+      { id: applePens.id, label: 'Apple pens', count: 1 },
+      { id: zebraPens.id, label: 'Zebra pens', count: 1 },
+    ],
+    otherCount: 0,
+  });
+  // Bypass relation validation only in the disposable database.
+  const db = new DatabaseSync(path.join(dataDir, 'data.db'));
+  try {
+    const damage = db.prepare(
+      'UPDATE coloring_pages SET mediums = ? WHERE book = ? AND page_number = 3'
+    );
+    for (const invalidList of ['["broken"', JSON.stringify(zebraPens.id)]) {
+      assert.equal(damage.run(invalidList, mediumBook.id).changes, 1);
+      const stats = await getStats(legacyClient, '/api/stats/coloring/collection');
+      assert.deepEqual(stats.topMediumsGroup, mediumStats.topMediumsGroup);
+      assert.equal(stats.pageStatusSplit.find(row => row.key === 'in_progress').count, 3);
+    }
+  } finally {
+    db.close();
+  }
   const legacyLabelsByTitle = rows =>
     Object.fromEntries(rows.map(row => [row.title, [row.company, row.artist]]));
   const expectedLabels = {
@@ -476,7 +538,7 @@ try {
   assert.deepEqual(additionLabels, expectedLabels);
 
   console.log(
-    'PocketBase stats routes: aliases, stash and artist counts, user isolation and label ownership passed'
+    'PocketBase stats routes: aliases, stash and artist counts, user isolation, label ownership and top mediums passed'
   );
 } finally {
   await new Promise(resolve => {

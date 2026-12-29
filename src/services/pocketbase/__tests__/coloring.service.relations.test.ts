@@ -136,7 +136,8 @@ describe('ColoringService relation payloads', () => {
     expect(pbMock.collectionMethods.update).toHaveBeenCalledTimes(1);
     expect(pbMock.collectionMethods.update).toHaveBeenCalledWith(
       'book-1',
-      expect.objectContaining({ title: 'Reduced', total_pages: 100 })
+      expect.objectContaining({ title: 'Reduced', total_pages: 100 }),
+      { expand: 'publisher,illustrator,coloring_book_tags_via_book.tag' }
     );
   });
 

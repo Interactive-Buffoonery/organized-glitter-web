@@ -46,6 +46,7 @@ const ProjectProgressNotes: React.FC<ProjectProgressNotesProps> = ({
     date: string;
     content: MarkdownString;
     imageFile?: File;
+    submissionId?: string;
   }) => {
     if (!project?.id) return false;
 

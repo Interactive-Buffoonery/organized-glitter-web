@@ -12,6 +12,7 @@ const logger = createLogger('useSyncColoringBookTags');
 interface SyncColoringBookTagsVariables {
   bookId: string;
   tagIds: string[];
+  shownTagIds: string[];
 }
 
 export function useSyncColoringBookTags() {
@@ -19,15 +20,15 @@ export function useSyncColoringBookTags() {
 
   return useMutation({
     meta: { label: 'coloring_book_tags_sync' },
-    mutationFn: ({ bookId, tagIds }: SyncColoringBookTagsVariables) =>
-      ColoringTagService.syncBookTags(bookId, tagIds),
-    onSuccess: async (response, { bookId }) => {
+    mutationFn: ({ bookId, tagIds, shownTagIds }: SyncColoringBookTagsVariables) =>
+      ColoringTagService.syncBookTags(bookId, tagIds, shownTagIds),
+    onSuccess: async response => {
       if (isServiceResponseError(response)) return;
 
       runPostWriteEffect(logger, 'Coloring Stats refresh failed after tag sync', () => {
         invalidateStatsQueries(queryClient, 'coloring');
       });
-      await refreshColoringBookTags(queryClient, bookId);
+      await refreshColoringBookTags(queryClient);
     },
   });
 }

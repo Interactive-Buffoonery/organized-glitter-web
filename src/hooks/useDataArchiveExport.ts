@@ -15,11 +15,13 @@ import {
 } from '@/features/import-export/archive/exportArchive';
 import type { ArchiveExportResult } from '@/features/import-export/archive/types';
 import { createLogger } from '@/utils/logger';
+import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 
 const logger = createLogger('useDataArchiveExport');
 
 export function useDataArchiveExport() {
   const [loading, setLoading] = useState(false);
+  useAutomaticReloadBlocker(loading);
   const [progress, setProgress] = useState(0);
   const [lastResult, setLastResult] = useState<ArchiveExportResult | null>(null);
 

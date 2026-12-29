@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getColoringPageCommandEffects } from '@/features/coloring-progress/coloringProgressCommands';
 import { queryKeys } from '@/hooks/queries/queryKeys';
-import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import { DEFAULT_RANDOMIZER_ELIGIBILITY } from '@/types/randomizer';
 
 import {
   beginColoringPageMutation,
+  cacheUpdatedColoringBook,
   cacheUpdatedColoringPage,
   clearDeletedColoringBook,
   refreshColoringBookAfterFormSave,
@@ -38,6 +39,72 @@ describe('coloring mutation cache', () => {
     await refreshColoringBookAfterFormSave(client, 'update');
 
     expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
+  it('keeps a saved book when a read from before the save finishes late', async () => {
+    const client = makeClient();
+    const queryKey = queryKeys.coloring.books.detail('book-1');
+    const book = { id: 'book-1', revision: 1, tags: [] } as unknown as ColoringBookDTO;
+    const saved = { ...book, revision: 2 };
+    client.setQueryData(queryKey, book);
+    let finishRead = (_book: ColoringBookDTO) => {};
+    const read = client
+      .fetchQuery({
+        queryKey,
+        queryFn: () => new Promise<ColoringBookDTO>(resolve => (finishRead = resolve)),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+
+    cacheUpdatedColoringBook(client, { book: saved });
+    finishRead(book);
+    await read;
+
+    expect(client.getQueryData(queryKey)).toEqual(saved);
+  });
+
+  it('keeps a newer cached book when an older save finishes late', () => {
+    const client = makeClient();
+    const queryKey = queryKeys.coloring.books.detail('book-1');
+    const newer = { id: 'book-1', revision: 3, tags: [] } as unknown as ColoringBookDTO;
+    client.setQueryData(queryKey, newer);
+
+    cacheUpdatedColoringBook(client, { book: { ...newer, revision: 2 } });
+
+    expect(client.getQueryData(queryKey)).toEqual(newer);
+  });
+
+  it('updates the saved book in cached Library lists before they refresh', () => {
+    const client = makeClient();
+    const lists = queryKeys.coloring.books.lists();
+    const book = {
+      id: 'book-1',
+      title: 'Old title',
+      revision: 1,
+      tags: [{ id: 'tag-1' }],
+      activity: { date: '2026-01-01' },
+    } as unknown as ColoringBookDTO;
+    const other = { ...book, id: 'book-2' };
+    const activity = new Map([['book-1', { date: '2026-01-01' }]]);
+    client.setQueryData([...lists, 'table'], { items: [book, other], totalItems: 2 });
+    client.setQueryData([...lists, 'activity'], activity);
+
+    const saved = { id: 'book-1', title: 'New title', revision: 2, tags: [] };
+    cacheUpdatedColoringBook(client, { book: saved as unknown as ColoringBookDTO });
+
+    expect(client.getQueryData([...lists, 'table'])).toEqual({
+      items: [{ ...book, ...saved }, other],
+      totalItems: 2,
+    });
+    expect(client.getQueryData([...lists, 'activity'])).toBe(activity);
+
+    const unsure = { ...saved, title: 'Newest title', revision: 3 } as unknown as ColoringBookDTO;
+    cacheUpdatedColoringBook(client, { book: unsure, tagsUnconfirmed: true });
+    cacheUpdatedColoringBook(client, { book: { ...unsure, title: 'Late', revision: 1 } });
+
+    expect(client.getQueryData([...lists, 'table'])).toMatchObject({
+      items: [{ title: 'Newest title', revision: 2 }, other],
+    });
   });
 
   it('restores the prior page after an optimistic update fails', async () => {

@@ -371,7 +371,6 @@ export const queryKeys = {
         userId
           ? ([...queryKeys.coloring.tags.lists(), createUserKeyHash(userId)] as const)
           : queryKeys.coloring.tags.lists(),
-      book: (bookId: string) => [...queryKeys.coloring.tags.all, 'book', bookId] as const,
       stats: () => [...queryKeys.coloring.tags.all, 'stats'] as const,
       stat: (userId: string, tagIds: string[]) =>
         [

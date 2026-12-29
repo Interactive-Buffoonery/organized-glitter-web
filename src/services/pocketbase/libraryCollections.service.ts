@@ -37,6 +37,8 @@ export type CollectionVisibility = {
   history: boolean | CollectionHistory;
 };
 export type CollectionTarget = CollectionMember & {
+  kit?: Pick<ProjectsResponse, 'width' | 'height' | 'drill_shape' | 'status'>;
+  pageStatus?: ColoringPagesResponse['status'];
   title: string;
   subtitle?: string;
   status?: string;
@@ -138,20 +140,28 @@ async function coverTargets(
       const page = await pb.collection('projects').getList<ProjectsResponse>(1, chunk.length, {
         ...options(signal),
         filter,
-        fields: 'id,title,status,image',
+        fields: 'id,title,status,image,width,height,drill_shape',
         skipTotal: true,
       });
-      return page.items.map(projectTarget);
+      return page.items.map(record => ({
+        ...projectTarget(record),
+        kit: {
+          width: record.width,
+          height: record.height,
+          drill_shape: record.drill_shape,
+          status: record.status,
+        },
+      }));
     }
     const page = await pb.collection('coloring_pages').getList<PageRecord>(1, chunk.length, {
       ...options(signal),
       filter,
       expand: 'book',
       fields:
-        'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
+        'id,book,page_number,status,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
       skipTotal: true,
     });
-    return page.items.map(pageTarget);
+    return page.items.map(record => ({ ...pageTarget(record), pageStatus: record.status }));
   });
   return results.flat();
 }

@@ -53,7 +53,7 @@ export function collectionDateRange({
   return `${first || start}–${last || end_day}`;
 }
 
-function isCivilDay(value: string) {
+export function isCivilDay(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
   const day = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;

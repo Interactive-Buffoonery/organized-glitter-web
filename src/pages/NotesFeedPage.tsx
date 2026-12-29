@@ -199,32 +199,32 @@ function NotesJournal({
             {journal.enabled && (
               <div className="space-y-2 pb-1">
                 <NotesSearch {...filters} />
-                {count &&
-                  !(journal.datesForQuery && tally === 0) &&
-                  (locallyFiltered || !feed.loadArchive) && (
-                    <p className="text-muted-foreground text-sm" role="status">
-                      {count}
-                    </p>
+                <div className="flex flex-wrap items-center gap-x-2 empty:hidden">
+                  {count &&
+                    !(journal.datesForQuery && tally === 0) &&
+                    (locallyFiltered || !feed.loadArchive) && (
+                      <p className="text-muted-foreground text-sm" role="status">
+                        {count}
+                      </p>
+                    )}
+                  {filters.groups.length > 0 && (
+                    <select
+                      aria-label="Jump to month"
+                      className="focus-visible:ring-ring ml-auto min-h-11 max-w-full bg-transparent text-sm font-semibold focus-visible:ring-2 min-[645px]:hidden"
+                      value=""
+                      onChange={event => filters.onJump(event.target.value)}
+                    >
+                      <option value="" disabled>
+                        Jump to month
+                      </option>
+                      {filters.groups.map(({ key, label }) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
                   )}
-              </div>
-            )}
-            {journal.enabled && filters.groups.length > 0 && (
-              <div className="flex justify-end min-[645px]:hidden">
-                <select
-                  aria-label="Jump to month"
-                  className="focus-visible:ring-ring min-h-11 max-w-full bg-transparent text-sm font-semibold focus-visible:ring-2"
-                  value=""
-                  onChange={event => filters.onJump(event.target.value)}
-                >
-                  <option value="" disabled>
-                    Jump to month
-                  </option>
-                  {filters.groups.map(({ key, label }) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                </div>
               </div>
             )}
             {savedOutsideDates && journal.datesForQuery && (

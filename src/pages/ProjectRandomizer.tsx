@@ -178,7 +178,7 @@ function ProjectRandomizerSession({
   const hasNoSelection = hasLoadedTargetsSuccessfully && stats.hasTargets && !stats.hasSelection;
   const showFilters = !scopeUnavailable && scopeState !== 'empty-selection';
 
-  const showWheel = !scopeUnavailable && !isLoadingTargets && !error && stats.selectedCount > 1;
+  const showWheel = hasLoadedTargetsSuccessfully && stats.selectedCount > 1;
   const renderResult = (actions?: React.ReactNode) => (
     <RandomizerResultPanel
       wheelActions={actions}

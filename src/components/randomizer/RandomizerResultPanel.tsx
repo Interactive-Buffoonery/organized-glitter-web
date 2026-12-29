@@ -97,7 +97,7 @@ function ResultActions({ target, nextUp }: { target: RandomizerTarget; nextUp?: 
   const isSavedNextUp =
     nextUp?.target?.id === target.id && nextUp.target.targetType === target.targetType;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex w-full flex-wrap gap-2 lg:w-auto">
       <RandomizerPreview key={target.targetType + target.id} target={target} />
       {nextUp && (
         <Button
@@ -215,7 +215,7 @@ export function RandomizerResultPanel({
   if (!target) return wheelActions ?? null;
 
   return (
-    <div className="border-border/60 mt-6 w-full max-w-xl space-y-4 border-t pt-4">
+    <div className="border-border/60 w-full max-w-xl space-y-4 border-t pt-4 first:mt-6">
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {pagePicker?.isPicking
           ? 'Picking a page…'
@@ -230,9 +230,11 @@ export function RandomizerResultPanel({
           onClear={onClear}
           headingRef={headingRef}
         />
-        <ResultActions target={target} nextUp={nextUp} />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <ResultActions target={target} nextUp={nextUp} />
+          {wheelActions}
+        </div>
       </div>
-      {wheelActions}
 
       {target.targetType === 'diamond_project' && (
         <DiamondSectionHelper

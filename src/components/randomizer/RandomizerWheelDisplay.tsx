@@ -56,7 +56,6 @@ export function EmptyWheelState({
 }: {
   liveRegionRef: React.RefObject<HTMLDivElement | null>;
   statusRef: React.RefObject<HTMLDivElement | null>;
-  secondary?: boolean;
   spinLabel: string;
 }) {
   return (
@@ -340,6 +339,7 @@ export function WheelActionRow({
 }: {
   targets: RandomizerTarget[];
   spinLabel: string;
+  secondary?: boolean;
   actionAriaLabel: string;
   state: WheelState;
   onSpin: () => void;

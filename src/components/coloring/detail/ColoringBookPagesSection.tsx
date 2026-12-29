@@ -1,9 +1,10 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookPageView } from './BookPageView';
 import { useBookPageView } from './useBookPageView';
 import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { collectionsEnabled } from '@/features/collections/flags';
+import { useBookMemberships } from '@/hooks/queries/useLibraryCollections';
 import { Loader2 } from 'lucide-react';
 import { getColoringCompletedPages } from '@/components/coloring/coloringBookPresentation';
 import { ContactSheetCell } from '@/components/coloring/ContactSheetCell';
@@ -79,8 +80,22 @@ export const ColoringBookPagesSection = ({
 }: ColoringBookPagesSectionProps) => {
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const [choosing, setChoosing] = useState(false);
+  const selectButton = useRef<HTMLButtonElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const selecting = accountId && collectionsEnabled() && selection !== null;
+  const canCollect = Boolean(accountId && collectionsEnabled());
+  const selecting = canCollect && selection !== null;
+  const memberships = useBookMemberships(accountId ?? '', canCollect ? book.id : undefined);
+  const pageCollections = useMemo(() => {
+    const names = new Map<string, string[]>();
+    for (const row of memberships.data ?? []) {
+      const name = row.expand?.parent?.name;
+      if (!name) continue;
+      const existing = names.get(row.page);
+      if (existing) existing.push(name);
+      else names.set(row.page, [name]);
+    }
+    return names;
+  }, [memberships.data]);
   const selected = pages.filter(page => selection?.has(page.id));
   const layout = useBookPageView(
     book.id,
@@ -133,8 +148,19 @@ export const ColoringBookPagesSection = ({
   const list = layout.layout === 'list';
   const pageCountLabel = `${pages.length} ${countUnit(pages.length, 'page')}`;
 
+  function startSelection() {
+    flushSync(() => setSelection(new Set()));
+    if (filtered.length) focusPage(filtered[0].id);
+    else section.current?.scrollIntoView?.({ block: 'start' });
+  }
+
+  function cancelSelection() {
+    flushSync(() => setSelection(null));
+    selectButton.current?.focus();
+  }
+
   return (
-    <section ref={section} className="scroll-mt-20 space-y-2">
+    <section ref={section} className={`scroll-mt-20 space-y-2 ${selecting ? 'max-lg:pb-24' : ''}`}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <SectionHeading>Pages</SectionHeading>
         {showPages && (
@@ -142,13 +168,14 @@ export const ColoringBookPagesSection = ({
             <span className="text-muted-foreground text-sm">
               {getColoringCompletedPages(book)} of {book.totalPages} done
             </span>
-            {!isLoading && accountId && collectionsEnabled() && pages.length > 0 && !selecting && (
+            {!isLoading && canCollect && pages.length > 0 && !selecting && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 className="min-h-11 px-2"
-                onClick={() => setSelection(new Set())}
+                ref={selectButton}
+                onClick={startSelection}
               >
                 Select pages
               </Button>
@@ -224,42 +251,48 @@ export const ColoringBookPagesSection = ({
         </div>
       )}
       {showPages && !isLoading && pages.length > 0 && (
-        <div
-          ref={layout.toolbar}
-          className="palette-sticky-row bg-background/95 sticky top-[var(--site-header-total-height)] z-10 flex flex-wrap items-center justify-between gap-2 py-1 backdrop-blur-md"
-        >
-          <select
-            aria-label="Go to page"
-            value=""
-            className={selectorClass}
-            onChange={event => {
-              const pageId = event.target.value;
-              if (!pageId) return;
-              flushSync(() => {
-                setView({ filter: 'All', pageId });
-              });
-              focusPage(pageId);
-            }}
-          >
-            <option value="">Go to page</option>
-            {pages.map(page => (
-              <option key={page.id} value={page.id}>
-                Page {page.pageNumber}
-              </option>
-            ))}
-          </select>
-          <BookPageView {...layout.picker} />
+        <div ref={layout.toolbar} className="sticky top-[var(--site-header-total-height)] z-10">
+          <div className="palette-sticky-row bg-background/95 flex flex-wrap items-center justify-between gap-2 py-1 backdrop-blur-md">
+            <select
+              aria-label="Go to page"
+              value=""
+              className={selectorClass}
+              onChange={event => {
+                const pageId = event.target.value;
+                if (!pageId) return;
+                flushSync(() => {
+                  setView({ filter: 'All', pageId });
+                });
+                focusPage(pageId);
+              }}
+            >
+              <option value="">Go to page</option>
+              {pages.map(page => (
+                <option key={page.id} value={page.id}>
+                  Page {page.pageNumber}
+                </option>
+              ))}
+            </select>
+            <BookPageView {...layout.picker} />
+          </div>
           {selecting && (
-            <div className="flex w-full flex-wrap items-center justify-between gap-1">
-              <span aria-live="polite" className="text-sm font-semibold">
+            <div
+              role="group"
+              aria-label="Page selection"
+              className="bg-background border-border flex flex-wrap items-center justify-between gap-1 py-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:px-3 max-lg:pb-[calc(var(--bottom-nav-total-height)+1rem)] lg:border-b max-lg:[.has-sidebar_&]:left-[calc(190px+env(safe-area-inset-left))]"
+            >
+              <span
+                aria-live="polite"
+                className="text-sm font-semibold tabular-nums max-[360px]:text-xs"
+              >
                 {selected.length} selected
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="ml-auto px-2"
-                onClick={() => setSelection(null)}
+                className="ml-auto min-h-11 px-2 max-[360px]:px-1"
+                onClick={cancelSelection}
               >
                 Cancel
               </Button>
@@ -267,7 +300,7 @@ export const ColoringBookPagesSection = ({
                 ref={addButton}
                 type="button"
                 size="sm"
-                className="px-2"
+                className="min-h-11 px-2 max-[360px]:text-xs"
                 disabled={!selected.length}
                 onClick={() => setChoosing(true)}
               >
@@ -286,7 +319,7 @@ export const ColoringBookPagesSection = ({
       ) : (
         <div
           ref={layout.container}
-          className={!list ? 'grid gap-2' : 'divide-border divide-y'}
+          className={!list ? 'grid gap-2' : selecting ? 'space-y-1' : 'divide-border divide-y'}
           style={
             !list ? { gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` } : undefined
           }
@@ -297,6 +330,7 @@ export const ColoringBookPagesSection = ({
                 key={page.id}
                 id={`book-grid-page-${page.id}`}
                 list={list}
+                collections={canCollect ? pageCollections.get(page.id) : undefined}
                 square={layout.layout === 'tens' || layout.columns === 5}
                 onFocus={id => {
                   layout.lastPage.current = id;

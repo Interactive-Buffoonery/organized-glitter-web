@@ -27,7 +27,6 @@ export function ColoringPageStatusSection({
     <div className="flex items-center justify-between gap-3">
       <span className="shrink-0 font-semibold">Page status</span>
       <StatusPopover
-        align="end"
         label="Page status"
         options={STATUS_OPTIONS}
         current={getColoringPageStatusPresentation(status)}

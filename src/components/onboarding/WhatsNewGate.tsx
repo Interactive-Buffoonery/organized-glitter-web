@@ -64,7 +64,6 @@ function saveRelease(userId: string) {
   });
 }
 
-/** Shows a one-time release note with support contact options on the home pages. */
 export function WhatsNewGate() {
   const { user, isAuthenticated, initialCheckComplete } = useAuth();
   const { pathname } = useLocation();

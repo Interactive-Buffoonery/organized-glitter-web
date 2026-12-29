@@ -1,7 +1,7 @@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { mobile } from '@/preview/mobile';
 import { notify } from '@/lib/notifications';
-import { useMemo, useEffect, useState, useCallback, memo } from 'react';
+import { useMemo, useEffect, useState, useCallback } from 'react';
 
 import { PinnedProjects } from '@/components/overview/PinnedProjects';
 import { HomeActionsProvider } from '@/components/overview/HomeActionsProvider';
@@ -75,22 +75,8 @@ const getFallbackCraftFilter = (
   return activeCraftFilter;
 };
 
-const ErrorIcon = memo(() => <AlertCircle className="size-8 text-red-600 dark:text-red-400" />);
-ErrorIcon.displayName = 'ErrorIcon';
-
 const Overview = () => {
   const compact = useIsMobile() || mobile;
-  useEffect(() => {
-    const mountTime = performance.now();
-    logger.debug(`[Overview] Overview mounted at: ${mountTime}`, { component: 'Overview' });
-
-    return () => {
-      logger.debug(`[Overview] Overview unmounted at: ${performance.now()}`, {
-        component: 'Overview',
-      });
-    };
-  }, []);
-
   const { user, isLoading: authLoading } = useAuth();
   const { profile, isLoading: profileLoading } = useProfileData(user?.id);
   const verticals = useEnabledVerticals(user?.id);
@@ -216,7 +202,7 @@ const Overview = () => {
 
   return (
     <MainLayout currentPage="Overview" hideNav={compact}>
-      <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch} hasInfrastructureError={false}>
+      <OverviewErrorBoundary onCacheRefresh={overviewQuery.refetch}>
         <div className="container mx-auto px-4 py-3 lg:py-8">
           <WelcomeSection
             userId={user?.id}
@@ -261,7 +247,7 @@ const Overview = () => {
                   {overviewQuery.isError && overviewData.items.length === 0 ? (
                     <div className="space-y-6 py-12 text-center">
                       <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
-                        <ErrorIcon />
+                        <AlertCircle className="size-8 text-red-600 dark:text-red-400" />
                       </div>
                       <div className="space-y-2">
                         <h3 className="text-foreground text-lg font-medium">Unable to load Home</h3>

@@ -2,21 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { mapWithConcurrency } from '../mapWithConcurrency';
 
-function createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-
-  return { promise, resolve, reject };
-}
-
 describe('mapWithConcurrency', () => {
   it('stops assigning work after a failure and drains started work before rejecting', async () => {
     const deferredByItem = new Map(
-      [0, 1, 2].map(item => [item, createDeferred<number>()] as const)
+      [0, 1, 2].map(item => [item, Promise.withResolvers<number>()] as const)
     );
     const startedItems: number[] = [];
     const mapper = vi.fn(async (item: number) => {

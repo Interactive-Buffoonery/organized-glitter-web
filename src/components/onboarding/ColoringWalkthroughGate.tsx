@@ -11,12 +11,6 @@ const ColoringWalkthroughDialog = lazy(() =>
 
 const ALLOWED_PATHS = new Set(['/overview', '/dashboard']);
 
-/**
- * Auth-aware wrapper that decides whether to show the welcome walkthrough.
- * Renders nothing until auth is ready; opens the dialog once per account on
- * the main authenticated landing pages (gated by
- * `users.coloring_walkthrough_seen`).
- */
 export function ColoringWalkthroughGate() {
   const { user, isAuthenticated, initialCheckComplete } = useAuth();
   const { pathname } = useLocation();

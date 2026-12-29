@@ -26,12 +26,11 @@ import { SectionHeading } from '@/components/shared/Section';
 
 interface ColoringFilterPanelProps {
   /**
-   * Skip the outer glass-card frame and the "Filters" heading. Used when
+   * Skip the outer glass-card frame, "Filters" heading and reset button. Used when
    * the panel is embedded inside a drawer that already supplies its own
    * frame and title.
    */
   hideHeader?: boolean;
-  hideResetButton?: boolean;
 }
 
 function FilterSection({
@@ -51,10 +50,7 @@ function FilterSection({
   );
 }
 
-export function ColoringFilterPanel({
-  hideHeader = false,
-  hideResetButton = false,
-}: ColoringFilterPanelProps = {}) {
+export function ColoringFilterPanel({ hideHeader = false }: ColoringFilterPanelProps = {}) {
   const posthog = usePostHog();
   const { filters, publishers, illustrators, tags, activeFilterCount } = useColoringFilters();
   const {
@@ -199,7 +195,7 @@ export function ColoringFilterPanel({
           </div>
         </FilterSection>
 
-        {!hideResetButton && panelCount > 0 && (
+        {!hideHeader && panelCount > 0 && (
           <Button
             type="button"
             variant="outline"
@@ -230,10 +226,6 @@ export function ColoringFilterPanel({
 }
 
 interface ColoringControlsRowProps {
-  /**
-   * When true, render a glass "Filters" trigger button alongside the search
-   * + sort controls. Use on viewports where the sidebar is collapsed.
-   */
   showFilterTrigger?: boolean;
 }
 
@@ -400,7 +392,7 @@ function ColoringFilterSheetTrigger() {
               </Button>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              <ColoringFilterPanel hideHeader hideResetButton />
+              <ColoringFilterPanel hideHeader />
             </div>
             <footer className="bg-background flex items-center justify-end gap-3 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <Button

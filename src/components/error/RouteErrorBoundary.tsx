@@ -1,4 +1,5 @@
 import { Component, createRef, ErrorInfo, ReactNode } from 'react';
+import { HomeLoadFailure } from './HomeLoadFailure';
 import { Button } from '@/components/ui/button';
 import { markAppReady } from '@/hooks/useAppReady';
 import { logger } from '@/utils/logger';
@@ -10,7 +11,6 @@ import { getSupportMailto } from '@/lib/contactConfig';
 interface RouteErrorBoundaryState {
   hasError: boolean;
   error?: Error;
-  errorInfo?: ErrorInfo;
   retryCount: number;
 }
 
@@ -81,7 +81,6 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
       this.setState(
         {
           error,
-          errorInfo,
         },
         this.focusHeading
       );
@@ -114,7 +113,6 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
       this.setState({
         hasError: false,
         error: undefined,
-        errorInfo: undefined,
         retryCount: newRetryCount,
       });
     }
@@ -129,6 +127,11 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback;
+      }
+
+      if (this.props.routeName === '/overview') {
+        // React.lazy caches a rejected import until the document reloads.
+        return <HomeLoadFailure headingRef={this.headingRef} onRetry={this.handleReload} />;
       }
 
       const canRetry = this.state.retryCount < this.maxRetries;
@@ -148,7 +151,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
               <p className="text-muted-foreground mb-2">
                 {isChunkError
                   ? 'Failed to load the page resources. This may be due to a network issue or recent deployment.'
-                  : `There was an error loading the ${this.props.displayName || this.props.routeName || 'page'}.`}
+                  : `There was an error loading the ${this.props.displayName || (this.props.routeName?.startsWith('/') ? 'page' : this.props.routeName) || 'page'}.`}
               </p>
 
               {import.meta.env.DEV && this.state.error && (

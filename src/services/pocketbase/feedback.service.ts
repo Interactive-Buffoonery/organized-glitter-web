@@ -9,7 +9,7 @@ import { SessionChangedError } from '@/services/auth/sessionRecovery';
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 
-interface FeedbackRequest {
+export interface FeedbackRequest {
   feedback: string;
   email?: string;
   type?: 'general' | 'bug' | 'feature' | 'improvement';

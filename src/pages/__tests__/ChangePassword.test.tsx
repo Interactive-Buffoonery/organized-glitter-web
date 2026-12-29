@@ -1,5 +1,5 @@
+import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
-import React from 'react';
 import { vi } from 'vitest';
 import {
   renderWithProviders,
@@ -26,18 +26,9 @@ const authState = {
   signOut: signOutMock,
 };
 
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...actual,
-    useNavigate: () => navigateMock,
-  };
-});
-
-vi.mock('@/components/layout/MainLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="main-layout">{children}</div>
-  ),
+vi.mock('react-router-dom', async importOriginal => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock,
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -81,6 +72,19 @@ vi.mock('@/utils/logger', () => ({
 
 import ChangePassword from '../ChangePassword';
 
+function submitPasswordChange() {
+  fireEvent.change(screen.getByLabelText('Current password'), {
+    target: { value: 'CurrentPass123' },
+  });
+  fireEvent.change(screen.getByLabelText('New password'), {
+    target: { value: 'ValidPass123' },
+  });
+  fireEvent.change(screen.getByLabelText('Confirm new password'), {
+    target: { value: 'ValidPass123' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+}
+
 describe('ChangePassword page', () => {
   beforeEach(() => {
     navigateMock.mockReset();
@@ -95,16 +99,7 @@ describe('ChangePassword page', () => {
     const setTimeoutSpy = vi.spyOn(window, 'setTimeout').mockReturnValue(789 as never);
     const { unmount } = renderWithProviders(<ChangePassword />);
 
-    fireEvent.change(screen.getByLabelText('Current password'), {
-      target: { value: 'CurrentPass123' },
-    });
-    fireEvent.change(screen.getByLabelText('New password'), {
-      target: { value: 'ValidPass123' },
-    });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), {
-      target: { value: 'ValidPass123' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    submitPasswordChange();
 
     await act(async () => {
       await Promise.resolve();
@@ -130,16 +125,7 @@ describe('ChangePassword page', () => {
     });
     renderWithProviders(<ChangePassword />);
 
-    fireEvent.change(screen.getByLabelText('Current password'), {
-      target: { value: 'CurrentPass123' },
-    });
-    fireEvent.change(screen.getByLabelText('New password'), {
-      target: { value: 'ValidPass123' },
-    });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), {
-      target: { value: 'ValidPass123' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    submitPasswordChange();
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveAttribute('data-reason', 'session_required');

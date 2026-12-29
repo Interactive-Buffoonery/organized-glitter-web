@@ -1,13 +1,5 @@
-/**
- * Tests for kit category validation and CSV import parsing.
- * Covers the consolidated validateKitCategoryValue function
- * and end-to-end CSV parsing of kit_category values.
- */
-
 import { describe, it, expect } from 'vitest';
 import { validateKitCategoryValue } from '@/utils/csv/csvValidation';
-
-// ─── validateKitCategoryValue (unit) ───────────────────────────────
 
 describe('validateKitCategoryValue', () => {
   it('maps full-kit aliases to "full"', () => {

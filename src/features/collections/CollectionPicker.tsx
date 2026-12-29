@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, BookOpen } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -83,6 +83,7 @@ export function MembershipSaveActions({
   addOnly?: boolean;
   children?: ReactNode;
 }) {
+  const pagesToAdd = addOnly ? new Set(draft.changes.map(change => change.item.id)).size : 0;
   if (draft.discard) {
     return (
       <div className="flex flex-wrap justify-end gap-2">
@@ -120,9 +121,11 @@ export function MembershipSaveActions({
             ? 'Saving…'
             : draft.failed.length
               ? 'Retry save'
-              : addOnly
-                ? 'Add'
-                : 'Save'}
+              : pagesToAdd
+                ? `Add ${pagesToAdd} ${pagesToAdd === 1 ? 'page' : 'pages'}`
+                : addOnly
+                  ? 'Add'
+                  : 'Save'}
         </Button>
       </div>
     </div>
@@ -174,7 +177,7 @@ export function CollectionPicker({
   const visibleCraft = kind === 'project' ? visibility.kits : visibility.pages;
   const books = useCollectionBooks(
     user,
-    { page, search: debouncedSearch, history },
+    { parent, page, search: debouncedSearch, history },
     browsingBooks && visibleCraft
   );
   const targets = useCollectionTargets(
@@ -250,18 +253,18 @@ export function CollectionPicker({
               setPage(1);
             }}
           />
-          <CollectionHistoryFilters
-            history={history}
-            onChange={next => {
-              setHistory(next);
-              setPage(1);
-              if (
-                (book?.status === 'archived' && !next.archived) ||
-                (book?.status === 'destashed' && !next.destashed)
-              )
-                reset('page', null);
-            }}
-          />
+          {!book && (
+            <fieldset>
+              <legend className="text-sm font-semibold">Include in results</legend>
+              <CollectionHistoryFilters
+                history={history}
+                onChange={next => {
+                  setHistory(next);
+                  setPage(1);
+                }}
+              />
+            </fieldset>
+          )}
           {!visibleCraft ? (
             <p className="text-muted-foreground text-sm">
               Enable this craft in Settings to see its items.
@@ -279,22 +282,38 @@ export function CollectionPicker({
             </p>
           ) : browsingBooks ? (
             <ul className="divide-border/60 divide-y">
-              {books.data?.items.map(entry => (
-                <li key={entry.id}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-auto min-h-11 w-full justify-start text-left whitespace-normal"
-                    onClick={() => reset('page', entry)}
-                  >
-                    <BookOpen aria-hidden />{' '}
-                    <span className="min-w-0 wrap-anywhere">
-                      {entry.title}
-                      <HistoryLabel status={entry.status} />
-                    </span>
-                  </Button>
-                </li>
-              ))}
+              {books.data?.items.map(entry => {
+                const selected = new Set(entry.selectedPageIds);
+                for (const { item, present } of draft.changes) {
+                  if (item.kind !== 'page' || item.bookId !== entry.id) continue;
+                  if (present) selected.add(item.id);
+                  else selected.delete(item.id);
+                }
+                return (
+                  <li key={entry.id}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-auto min-h-11 w-full justify-start text-left whitespace-normal"
+                      onClick={() => reset('page', entry)}
+                    >
+                      <span className="h-12 w-10 shrink-0 overflow-hidden rounded-md">
+                        <CollectionArtwork item={{ ...entry, kind: 'page' }} />
+                      </span>
+                      <span className="min-w-0 flex-1 wrap-anywhere">
+                        {entry.title}
+                        <HistoryLabel status={entry.status} />
+                        {selected.size > 0 && (
+                          <span className="text-primary block text-sm">
+                            {selected.size} selected
+                          </span>
+                        )}
+                      </span>
+                      <ChevronRight aria-hidden />
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           ) : memberships.isError ? (
             <CollectionLoadError

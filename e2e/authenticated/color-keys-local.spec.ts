@@ -390,7 +390,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'add start date', exact: true }).click();
-    const dates = page.getByRole('dialog', { name: 'Page dates' });
+    const dates = page.getByRole('region', { name: 'Page dates' });
     await dates.locator('#coloring-page-started-at').fill('2026-04-03');
     await dates
       .locator('div.space-y-2:has(#coloring-page-started-at)')
@@ -399,7 +399,7 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await expect
       .poll(async () => (await pb.collection('coloring_pages').getOne(pageId)).started_at)
       .toContain('2026-04-03');
-    await dates.getByRole('button', { name: 'Close', exact: true }).click();
+    await dates.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(page.getByRole('button', { name: 'add finish date', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'add start date', exact: true })).toHaveCount(0);
 
@@ -425,8 +425,8 @@ test('coloring detail: edit dates, reveal the subject and log progress', async (
     await page.reload();
     await page.getByRole('button', { name: 'Choose date', exact: true }).click();
     await page
-      .getByRole('dialog', { name: 'Page dates' })
-      .getByRole('button', { name: 'Close', exact: true })
+      .getByRole('region', { name: 'Page dates' })
+      .getByRole('button', { name: 'Done', exact: true })
       .click();
     await page.getByRole('button', { name: 'Today', exact: true }).click();
     await expect

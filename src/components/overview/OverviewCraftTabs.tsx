@@ -23,20 +23,12 @@ export function OverviewCraftTabs({
   onValueChange,
 }: OverviewCraftTabsProps) {
   const posthog = usePostHog();
-  const visibleOptions = OPTIONS.filter(option => {
-    if (option.value === 'all') return canUseDiamond && canUseColoring;
-    if (option.value === 'diamond') return canUseDiamond;
-    return canUseColoring;
-  });
-
-  if (visibleOptions.length <= 1) {
-    return null;
-  }
+  if (!canUseDiamond || !canUseColoring) return null;
 
   return (
     <SegmentedControl
       value={value}
-      options={visibleOptions}
+      options={OPTIONS}
       variant="glass"
       ariaLabel="Filter active projects"
       className="w-fit max-w-full max-[360px]:grid max-[360px]:w-full max-[360px]:grid-cols-[auto_minmax(0,6.5rem)_auto]"

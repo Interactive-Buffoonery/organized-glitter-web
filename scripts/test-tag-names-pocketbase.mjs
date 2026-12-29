@@ -1,9 +1,11 @@
+import { setupSuperuser, serveArgs, accountFactory } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -21,25 +23,13 @@ const dataDir = path.join(directory, 'data');
 const hooksDir = path.join(directory, 'hooks');
 mkdirSync(path.join(directory, 'migrations'), { recursive: true });
 cpSync(hooksSource, hooksDir, { recursive: true });
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 let output = '';
 const server = spawn(
   binary,
-  [
-    'serve',
-    `--http=127.0.0.1:${port}`,
-    `--dir=${dataDir}`,
-    `--hooksDir=${hooksDir}`,
-    `--migrationsDir=${path.join(directory, 'migrations')}`,
-  ],
+  serveArgs(port, dataDir, hooksDir, path.join(directory, 'migrations')),
   { stdio: ['ignore', 'pipe', 'pipe'] }
 );
 server.stdout.on('data', chunk => (output += chunk.toString()));
@@ -58,7 +48,7 @@ try {
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
   for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
+    if (hasExited(server) || i > 100) throw new Error(`PocketBase stopped: ${output}`);
     try {
       await admin.health.check();
       break;
@@ -69,19 +59,7 @@ try {
   await admin.collection('_superusers').authWithPassword(adminEmail, password);
   await admin.collections.import(schema, false);
 
-  const account = async username => {
-    const user = await admin.collection('users').create({
-      email: `${username}@example.test`,
-      username,
-      password,
-      passwordConfirm: password,
-      verified: true,
-    });
-    const client = new PocketBase(url);
-    client.autoCancellation(false);
-    await client.collection('users').authWithPassword(user.email, password);
-    return { user, client };
-  };
+  const account = accountFactory(admin, url, password);
   const owner = await account('tagowner');
   const other = await account('tagother');
 
@@ -131,10 +109,5 @@ try {
     console.log(`${collection}: case-insensitive tag names enforced`);
   }
 } finally {
-  if (server.exitCode === null) {
-    await new Promise(resolve => {
-      server.once('exit', resolve);
-      server.kill('SIGTERM');
-    });
-  }
+  await stopPocketBase(server);
 }

@@ -92,7 +92,7 @@ const AppRouteElement: React.FC<{ route: RouteDef }> = ({ route }) => {
     );
   }
 
-  if (route.verticalAccess === 'diamond_painting') {
+  if (route.verticalAccess === 'diamond_painting' || route.verticalAccess === 'coloring_books') {
     return (
       <>
         {metadata}
@@ -102,25 +102,7 @@ const AppRouteElement: React.FC<{ route: RouteDef }> = ({ route }) => {
           errorBoundaryLabel={route.errorBoundaryLabel}
           suspense={route.suspense}
         >
-          <VerticalRouteGate requiredVertical="diamond_painting">
-            <Element />
-          </VerticalRouteGate>
-        </ProtectedLazyRoute>
-      </>
-    );
-  }
-
-  if (route.verticalAccess === 'coloring_books') {
-    return (
-      <>
-        {metadata}
-        <ProtectedLazyRoute
-          protected={route.protected}
-          errorBoundary={routeErrorBoundary}
-          errorBoundaryLabel={route.errorBoundaryLabel}
-          suspense={route.suspense}
-        >
-          <VerticalRouteGate requiredVertical="coloring_books">
+          <VerticalRouteGate requiredVertical={route.verticalAccess}>
             <Element />
           </VerticalRouteGate>
         </ProtectedLazyRoute>

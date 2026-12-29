@@ -19,14 +19,6 @@ const isStartupShellScript = text =>
 const isExecutableModuleScript = text =>
   /type=["']module["']/.test(text) && /src=["'][^"']+["']/.test(text);
 
-export const startupShellScriptsRunBeforeAppModules = html => {
-  const scripts = listScripts(html);
-  const startup = scripts.filter(script => isStartupShellScript(script.text));
-  const firstModule = scripts.find(script => isExecutableModuleScript(script.text));
-  if (startup.length === 0 || !firstModule) return false;
-  return startup.every(script => script.index < firstModule.index);
-};
-
 const trailingMarkupNewline = html => {
   const match = html.match(/^[ \t]*\r?\n/);
   return match ? match[0].length : 0;

@@ -8,6 +8,25 @@ import prettier from 'eslint-config-prettier';
 
 import { queryLintConfigs } from './config/eslint-query-rules.js';
 
+const interactionHandlers = [
+  'onBlur',
+  'onClick',
+  'onContextMenu',
+  'onDblClick',
+  'onDoubleClick',
+  'onFocus',
+  'onKeyDown',
+  'onKeyPress',
+  'onKeyUp',
+  'onMouseDown',
+  'onMouseEnter',
+  'onMouseLeave',
+  'onMouseMove',
+  'onMouseOut',
+  'onMouseOver',
+  'onMouseUp',
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -54,48 +73,14 @@ export default tseslint.config(
       'jsx-a11y/no-noninteractive-element-interactions': [
         'warn',
         {
-          handlers: [
-            'onBlur',
-            'onClick',
-            'onContextMenu',
-            'onDblClick',
-            'onDoubleClick',
-            'onFocus',
-            'onKeyDown',
-            'onKeyPress',
-            'onKeyUp',
-            'onMouseDown',
-            'onMouseEnter',
-            'onMouseLeave',
-            'onMouseMove',
-            'onMouseOut',
-            'onMouseOver',
-            'onMouseUp',
-          ],
+          handlers: interactionHandlers,
         },
       ],
       'jsx-a11y/no-noninteractive-tabindex': 'warn',
       'jsx-a11y/no-static-element-interactions': [
         'warn',
         {
-          handlers: [
-            'onBlur',
-            'onClick',
-            'onContextMenu',
-            'onDblClick',
-            'onDoubleClick',
-            'onFocus',
-            'onKeyDown',
-            'onKeyPress',
-            'onKeyUp',
-            'onMouseDown',
-            'onMouseEnter',
-            'onMouseLeave',
-            'onMouseMove',
-            'onMouseOut',
-            'onMouseOver',
-            'onMouseUp',
-          ],
+          handlers: interactionHandlers,
         },
       ],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],

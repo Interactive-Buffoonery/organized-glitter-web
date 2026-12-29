@@ -13,10 +13,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
+import { getFreePort as freePort } from './loopback-port.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase, POCKETBASE_VERSION } from './install-pocketbase.mjs';
 import './test-archive-restore-v3-sha256.mjs';
 import './test-archive-restore-v3-migration.mjs';
@@ -34,17 +35,10 @@ let stdout;
 let stderr;
 let succeeded = false;
 
-const freePort = async () => {
-  const socket = net.createServer();
-  await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-  const { port } = socket.address();
-  await new Promise(resolve => socket.close(resolve));
-  return port;
-};
-
 const waitForHealth = async (url, handle) => {
   for (let attempts = 0; attempts < 200; attempts += 1) {
-    if (handle.exitCode !== null) throw new Error(`PocketBase exited with ${handle.exitCode}.`);
+    if (hasExited(handle))
+      throw new Error(`PocketBase exited with ${handle.exitCode ?? handle.signalCode}.`);
     try {
       if ((await fetch(`${url}/api/health`)).ok) return;
     } catch {}
@@ -53,17 +47,6 @@ const waitForHealth = async (url, handle) => {
   throw new Error('PocketBase did not become ready.');
 };
 
-const stop = handle =>
-  new Promise(resolve => {
-    if (!handle || handle.exitCode !== null) return resolve();
-    const timeout = setTimeout(() => handle.kill('SIGKILL'), 5_000);
-    handle.once('exit', () => {
-      clearTimeout(timeout);
-      resolve();
-    });
-    handle.kill('SIGTERM');
-  });
-
 try {
   mkdirSync(hooksDir, { recursive: true });
   const cached = await installPocketBase({
@@ -71,11 +54,8 @@ try {
   });
   copyFileSync(cached, binary);
   chmodSync(binary, 0o755);
-  copyFileSync(
-    path.join(root, 'pb_hooks', 'archive_restore_v3.pb.js'),
-    path.join(hooksDir, 'archive_restore_v3.pb.js')
-  );
   for (const name of [
+    'archive_restore_v3.pb.js',
     'archive_restore.pb.js',
     'color_keys.pb.js',
     'color_keys.js',
@@ -175,7 +155,7 @@ try {
   succeeded = true;
   console.log('archive restore v3 disposable PocketBase checks passed');
 } finally {
-  await stop(server);
+  await stopPocketBase(server, 5_000);
   if (stdout !== undefined) closeSync(stdout);
   if (stderr !== undefined) closeSync(stderr);
   if (succeeded) {

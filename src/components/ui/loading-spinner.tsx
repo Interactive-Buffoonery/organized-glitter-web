@@ -1,10 +1,6 @@
 import { cn } from '@/lib/utils';
 
-interface LoadingSpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
-  className?: string;
-}
-
-export function LoadingSpinner({ className, ...props }: LoadingSpinnerProps) {
+export function LoadingSpinner({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       {...props}

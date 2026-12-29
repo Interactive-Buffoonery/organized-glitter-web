@@ -19,9 +19,8 @@ const ProjectStatusEnum = z.enum([
 const DrillShapeEnum = z.enum(['round', 'square']);
 const KitCategoryEnum = z.enum(['full', 'mini']);
 
-// File validation constants
-const MAX_FILE_SIZE_BYTES = IMAGE_MAX_FILE_SIZE_BYTES;
-const ACCEPTED_IMAGE_TYPES = [...IMAGE_MIME_TYPES];
+const optionalNumber = (val: unknown) =>
+  val === '' || val === undefined || val === null ? undefined : Number(val);
 
 function createDateFieldSchema(label: string) {
   return z.preprocess(
@@ -57,7 +56,6 @@ const amount = z.preprocess(
   z.number({ error: 'Enter a number.' }).nonnegative('Enter zero or a positive amount.').optional()
 );
 
-// Define the base object schema first
 export const BaseProjectFormObjectSchema = z.object({
   id: z
     .string()
@@ -66,13 +64,10 @@ export const BaseProjectFormObjectSchema = z.object({
   userId: z
     .string()
     .min(1, 'User ID is required')
-    .refine(val => {
-      // Handle empty string case more gracefully
-      if (!val || val.trim() === '') return false;
-      // PocketBase ID validation - 15 character alphanumeric lowercase
-      const pocketbaseIdRegex = /^[a-z0-9]{15}$/;
-      return pocketbaseIdRegex.test(val);
-    }, 'User authentication is incomplete. Please refresh the page and try again.'),
+    .regex(
+      /^[a-z0-9]{15}$/,
+      'User authentication is incomplete. Please refresh the page and try again.'
+    ),
   title: z
     .string()
     .trim()
@@ -82,7 +77,7 @@ export const BaseProjectFormObjectSchema = z.object({
   artist: z.string().max(100, 'Artist must be 100 characters or less').optional().nullable(),
   drillShape: DrillShapeEnum.optional().nullable(),
   width: z.preprocess(
-    val => (val === '' || val === undefined || val === null ? undefined : Number(val)),
+    optionalNumber,
     z
       .number({ error: 'Width must be a number' })
       .positive('Width must be a positive number')
@@ -90,7 +85,7 @@ export const BaseProjectFormObjectSchema = z.object({
       .nullable()
   ),
   height: z.preprocess(
-    val => (val === '' || val === undefined || val === null ? undefined : Number(val)),
+    optionalNumber,
     z
       .number({ error: 'Height must be a number' })
       .positive('Height must be a positive number')
@@ -128,10 +123,7 @@ export const BaseProjectFormObjectSchema = z.object({
     .regex(/^[A-Z]{3}$|^$/, 'Choose a currency.')
     .optional(),
   totalDiamonds: z.preprocess(
-    val => {
-      if (val === '' || val === undefined || val === null) return undefined;
-      return Number(val);
-    },
+    optionalNumber,
     z
       .number({ error: 'Total diamonds must be a number' })
       .int('Total diamonds must be an integer')
@@ -140,10 +132,7 @@ export const BaseProjectFormObjectSchema = z.object({
       .nullable()
   ),
   colorCount: z.preprocess(
-    val => {
-      if (val === '' || val === undefined || val === null) return undefined;
-      return Number(val);
-    },
+    optionalNumber,
     z
       .number({ error: '# of colors must be a number' })
       .int('# of colors must be an integer')
@@ -157,12 +146,12 @@ export const BaseProjectFormObjectSchema = z.object({
     .optional()
     .nullable()
     .refine(
-      file => !file || file.size <= MAX_FILE_SIZE_BYTES,
-      `Max file size is ${MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB.`
+      file => !file || file.size <= IMAGE_MAX_FILE_SIZE_BYTES,
+      `Max file size is ${IMAGE_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB.`
     )
     .refine(
-      file => !file || (ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type),
-      `Accepted file types: ${ACCEPTED_IMAGE_TYPES.join(', ')}.`
+      file => !file || (IMAGE_MIME_TYPES as readonly string[]).includes(file.type),
+      `Accepted file types: ${IMAGE_MIME_TYPES.join(', ')}.`
     ),
   imageRemoved: z.boolean().optional(),
   archivePreviousImage: z.boolean().optional(),
@@ -172,7 +161,6 @@ export const BaseProjectFormObjectSchema = z.object({
     .nullable(), // Changed from tagNames to tagIds
 });
 
-// Helper function to convert date field to Date object for comparison
 const toDateForComparison = (dateField: string | Date | null | undefined): Date | null => {
   if (!dateField) return null;
   if (typeof dateField === 'string') return new Date(dateField);
@@ -180,7 +168,6 @@ const toDateForComparison = (dateField: string | Date | null | undefined): Date 
   return null;
 };
 
-// Apply refinements to the base object schema
 export const ProjectFormSchema = BaseProjectFormObjectSchema.refine(
   data => {
     const purchasedDate = toDateForComparison(data.datePurchased);

@@ -1,4 +1,3 @@
-// PocketBase user record type
 export interface PocketBaseUser {
   id: string;
   email?: string;

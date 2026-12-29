@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/services/accountDeletion/intentStore', () => ({ deletionIntents: { get: mocks.get } }));
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 import { pb } from '../pocketbase';
 
 function token() {

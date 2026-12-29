@@ -32,10 +32,6 @@ export const DEFAULT_VERTICAL_TOGGLES: VerticalToggles = {
   coloring_books: false,
 };
 
-type SettingsRowWithVerticals = UserDashboardSettingsResponse & {
-  vertical_enabled?: VerticalToggles | null;
-};
-
 const RANDOMIZER_MODES: RandomizerMode[] = ['diamond', 'coloring-book', 'coloring-page'];
 const RANDOMIZER_TARGET_TYPES: RandomizerTargetType[] = [
   'diamond_project',
@@ -275,9 +271,9 @@ export class DashboardSettingsService {
   static async getVerticalToggles(userId: string): Promise<VerticalToggles> {
     return ErrorHandler.handleAsync(async () => {
       try {
-        const record = (await pb
+        const record = await pb
           .collection('user_dashboard_settings')
-          .getFirstListItem(pb.filter('user = {:userId}', { userId }))) as SettingsRowWithVerticals;
+          .getFirstListItem(pb.filter('user = {:userId}', { userId }));
         return normalizeVerticalToggles(record.vertical_enabled);
       } catch (error) {
         const handled = ErrorHandler.handleError(error, 'DashboardSettings.getVerticalToggles');

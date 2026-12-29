@@ -31,7 +31,6 @@ export function discoveryEnv(baseEnv = process.env) {
   };
 }
 
-/** Run a child process and stop it if it outlives `timeoutMs`. */
 export function runBoundedCommand(command, args, { env, timeoutMs }) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -61,15 +60,12 @@ export function runBoundedCommand(command, args, { env, timeoutMs }) {
 
 const excerpt = text => text.trim().slice(-OUTPUT_EXCERPT_CHARS);
 
-export async function checkBrowserDiscovery({
-  run = runBoundedCommand,
-  timeoutMs = LIST_TIMEOUT_MS,
-} = {}) {
+export async function checkBrowserDiscovery() {
   const cli = require.resolve('@playwright/test/cli');
-  const { status, stdout, stderr } = await run(
+  const { status, stdout, stderr } = await runBoundedCommand(
     process.execPath,
     [cli, 'test', '--config=playwright.ci.config.ts', '--list'],
-    { env: discoveryEnv(), timeoutMs }
+    { env: discoveryEnv(), timeoutMs: LIST_TIMEOUT_MS }
   );
   if (status !== 0) {
     throw new Error(

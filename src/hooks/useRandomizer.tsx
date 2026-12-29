@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '@/hooks/queries/queryKeys';
+import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 import { useCallback } from 'react';
 import { useAddColoringPageProgressNoteMutation } from '@/hooks/mutations/coloring/useColoringPageProgressNotes';
 import { useCreateSpin } from '@/hooks/mutations/useCreateSpin';
@@ -95,7 +98,7 @@ export const useRandomizer = () => {
     if (!lastSpinResult) return '';
 
     if (lastSpinResult.targetType === 'coloring_page') {
-      return `The randomizer picked this page: ${lastSpinResult.title}`;
+      return `The randomizer picked this page: ${[lastSpinResult.title, lastSpinResult.subtitle].filter(Boolean).join(', ')}`;
     }
 
     return '';
@@ -131,7 +134,19 @@ export const useRandomizer = () => {
     order?.version === 1 ? Object.values(order.targets).map(nextUpKey) : (order?.pins ?? []);
   const replacesNextUp =
     order?.version === 1 && Boolean(lastSpinResult && order.targets[lastSpinResult.mode]);
-  const randomizerNextUp = visibleNextUp(keys, session.availableTargets);
+  const enabledKeys = keys.filter(key =>
+    key.startsWith('diamond_project:') ? canUseDiamond : canUseColoring
+  );
+  const pinIds = [...enabledKeys].sort();
+  const pinned = useQuery({
+    queryKey: [...queryKeys.randomizerTargets.all, user?.id, 'pins', pinIds],
+    queryFn: ({ signal }) => RandomizerTargetsService.listPinnedTargets(user!.id, pinIds, signal),
+    enabled: Boolean(user?.id) && !isLoadingVerticals && enabledKeys.length > 0,
+    ...queryFreshness('interactive'),
+    refetchOnMount: 'always',
+    placeholderData: (previous, query) => (query?.queryKey[1] === user?.id ? previous : undefined),
+  });
+  const randomizerNextUp = visibleNextUp(enabledKeys, session.availableTargets, pinned.data);
   const activeNextUpTarget =
     lastSpinResult && keys.includes(nextUpKey(lastSpinResult)) ? lastSpinResult : null;
   const canSaveNextUp =
@@ -142,7 +157,7 @@ export const useRandomizer = () => {
       ));
 
   function saveNextUp(next: NextUpOrder) {
-    if (user && nextUp.isSuccess && !save.isPending) {
+    if (user && nextUp.isSuccess && !nextUp.isFetching && !save.isPending) {
       save.mutate({ userId: user.id, previous: nextUp.data, next });
     }
   }
@@ -165,14 +180,14 @@ export const useRandomizer = () => {
     canUseDiamond,
     canUseColoring,
     randomizerNextUp,
-    nextUpFailed: nextUp.isError,
-    retryNextUp: nextUp.refetch,
+    nextUpFailed: nextUp.isError || pinned.isError,
+    retryNextUp: pinned.isError ? pinned.refetch : nextUp.refetch,
     activeNextUpTarget,
     stats: { ...session.stats, recentSpins: totalSpinCount },
     isLoading: session.isLoadingTargets,
     isLoadingProjects: session.isLoadingTargets,
     isCreatingSpin: createSpinMutation.isPending,
-    isSavingNextUp: !nextUp.isSuccess || save.isPending,
+    isSavingNextUp: !nextUp.isSuccess || nextUp.isFetching || save.isPending,
     isSavingProgressNote: addProgressNoteMutation.isPending,
     isSavingRandomizerNote: addColoringPageProgressNoteMutation.isPending,
     toggleNextUpTarget,

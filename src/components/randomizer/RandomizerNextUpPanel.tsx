@@ -12,6 +12,7 @@ import { RANDOMIZER_TARGET_TYPE_LABELS, type RandomizerTarget } from '@/types/ra
 
 type Props = {
   items: RandomizerTarget[];
+  spinKeys?: Set<string>;
   onClear: (target: RandomizerTarget) => void;
   onReorder?: (keys: string[]) => void;
   isSaving: boolean;
@@ -21,6 +22,7 @@ type Props = {
 
 export function RandomizerNextUpPanel({
   items,
+  spinKeys,
   onClear,
   onReorder,
   isSaving,
@@ -72,6 +74,7 @@ export function RandomizerNextUpPanel({
               <NextUpRow
                 key={nextUpKey(item)}
                 item={item}
+                outside={Boolean(spinKeys && !spinKeys.has(nextUpKey(item)))}
                 index={index}
                 keys={keys}
                 editing={editing && canMove}
@@ -89,6 +92,7 @@ export function RandomizerNextUpPanel({
 
 function NextUpRow({
   item,
+  outside,
   index,
   keys,
   editing,
@@ -97,10 +101,15 @@ function NextUpRow({
   onReorder,
 }: Pick<Props, 'isSaving' | 'onClear' | 'onReorder'> & {
   item: RandomizerTarget;
+  outside: boolean;
   index: number;
   keys: string[];
   editing: boolean;
 }) {
+  const label =
+    item.targetType === 'coloring_page' && item.subtitle
+      ? item.title + ', ' + item.subtitle
+      : item.title;
   const { ref, handleRef, isDragging } = useSortable({
     id: nextUpKey(item),
     index,
@@ -117,7 +126,7 @@ function NextUpRow({
           type="button"
           ref={handleRef}
           disabled={isSaving}
-          aria-label={'Move ' + item.title}
+          aria-label={'Move ' + label}
           className="text-muted-foreground flex size-11 shrink-0 cursor-grab touch-none items-center justify-center select-none [-webkit-touch-callout:none]"
         >
           <GripVertical aria-hidden className="size-5" />
@@ -145,8 +154,13 @@ function NextUpRow({
             {item.title}
           </span>
           <span className="text-muted-foreground mt-1 line-clamp-2 text-[13px] leading-snug wrap-anywhere">
-            {item.subtitle || RANDOMIZER_TARGET_TYPE_LABELS[item.targetType]}
+            {item.targetType === 'diamond_project'
+              ? item.statusLabel
+              : item.subtitle || RANDOMIZER_TARGET_TYPE_LABELS[item.targetType]}
           </span>
+          {outside && (
+            <span className="text-muted-foreground block text-[13px]">Outside this spin</span>
+          )}
         </span>
       </Link>
       {editing ? (
@@ -157,7 +171,7 @@ function NextUpRow({
             <button
               type="button"
               key={delta}
-              aria-label={'Move ' + item.title + (delta < 0 ? ' up' : ' down')}
+              aria-label={'Move ' + label + (delta < 0 ? ' up' : ' down')}
               aria-disabled={unavailable}
               className="text-link flex size-11 shrink-0 items-center justify-center aria-disabled:opacity-30"
               onClick={() => {
@@ -176,7 +190,7 @@ function NextUpRow({
         <button
           type="button"
           disabled={isSaving}
-          aria-label={'Unpin ' + item.title}
+          aria-label={'Unpin ' + label}
           onClick={() => onClear(item)}
           className="text-link flex size-11 shrink-0 items-center justify-center"
         >

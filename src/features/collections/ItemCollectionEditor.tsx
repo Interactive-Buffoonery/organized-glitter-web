@@ -18,7 +18,7 @@ import {
   type LibraryCollection,
 } from '@/services/pocketbase/libraryCollections.service';
 import { CollectionDialog, CollectionLoadError, CollectionPager } from './CollectionControls';
-import { CollectionArtwork } from './CollectionArtwork';
+import { CollectionArtwork, Mosaic } from './CollectionArtwork';
 import { CollectionTargetLabel, MembershipSaveActions } from './CollectionPicker';
 import {
   COLLECTION_EDIT_LIMIT,
@@ -208,27 +208,40 @@ export default function ItemCollectionEditor({
                       const change = draft.changes.find(entry => entry.parent === collection.id);
                       const checked = change?.present ?? before;
                       const total = collection.projectCount + collection.pageCount;
+                      const existing = selection ? selection.pages.length - additions.length : 0;
+                      const mixed = existing > 0 && !checked;
                       return (
                         <li key={collection.id}>
                           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2 text-sm">
-                            <span className="bg-secondary flex size-10 shrink-0 overflow-hidden rounded-md">
-                              {collection.covers.length ? (
-                                collection.covers.slice(0, 2).map(cover => (
-                                  <span key={memberKey(cover)} className="min-w-0 flex-1">
-                                    <CollectionArtwork item={cover} />
-                                  </span>
-                                ))
-                              ) : (
-                                <FolderPlus
-                                  className="text-muted-foreground m-auto size-4"
-                                  aria-hidden
-                                />
-                              )}
-                            </span>
+                            {selection ? (
+                              <Mosaic
+                                items={collection.covers}
+                                className="size-14 shrink-0 rounded-md"
+                              />
+                            ) : (
+                              <span className="bg-secondary flex size-10 shrink-0 overflow-hidden rounded-md">
+                                {collection.covers.length ? (
+                                  collection.covers.slice(0, 2).map(cover => (
+                                    <span key={memberKey(cover)} className="min-w-0 flex-1">
+                                      <CollectionArtwork item={cover} />
+                                    </span>
+                                  ))
+                                ) : (
+                                  <FolderPlus
+                                    className="text-muted-foreground m-auto size-4"
+                                    aria-hidden
+                                  />
+                                )}
+                              </span>
+                            )}
                             <span className="min-w-0 flex-1 wrap-anywhere">
                               <span className="block font-semibold">{collection.name}</span>
                               <span className="text-muted-foreground block">
-                                {total} {total === 1 ? 'item' : 'items'}
+                                {selection && !complete && (checked || mixed)
+                                  ? checked
+                                    ? `${selection.pages.length} of ${selection.pages.length} selected`
+                                    : `${existing} of ${selection.pages.length} already added`
+                                  : `${total} ${total === 1 ? 'item' : 'items'}`}
                               </span>
                               {complete && <span className="block font-medium">Already added</span>}
                               {collection.start_day && (
@@ -238,8 +251,8 @@ export default function ItemCollectionEditor({
                               )}
                             </span>
                             <Checkbox
-                              className="size-6"
-                              checked={checked}
+                              className="data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground size-6"
+                              checked={mixed ? 'indeterminate' : checked}
                               disabled={
                                 draft.pending ||
                                 complete ||
@@ -348,21 +361,29 @@ export function BookCollectionEditor({
         <ul className="divide-border/60 divide-y">
           {targets.data.items.map(item => (
             <li key={memberKey(item)}>
-              <button
-                type="button"
-                className="hover:bg-secondary focus-visible:ring-ring flex w-full items-center gap-3 rounded-md p-2 text-left focus-visible:ring-2"
-                aria-pressed={selected.some(page => page.id === item.id)}
-                onClick={() =>
-                  setSelected(current =>
-                    current.some(page => page.id === item.id)
-                      ? current.filter(page => page.id !== item.id)
-                      : [...current, item]
-                  )
-                }
+              <label
+                htmlFor={'collection-page-' + item.id}
+                className="hover:bg-secondary flex min-h-11 cursor-pointer items-center gap-3 rounded-md p-2 text-sm"
               >
-                <CollectionTargetLabel item={item} />
-                {selected.some(page => page.id === item.id) && <span>Selected</span>}
-              </button>
+                <CollectionTargetLabel
+                  item={{
+                    ...item,
+                    subtitle: item.subtitle?.startsWith(book.title + ', ')
+                      ? item.subtitle.slice(book.title.length + 2)
+                      : undefined,
+                  }}
+                />
+                <Checkbox
+                  className="size-6"
+                  id={'collection-page-' + item.id}
+                  checked={selected.some(page => page.id === item.id)}
+                  onCheckedChange={checked =>
+                    setSelected(current =>
+                      checked ? [...current, item] : current.filter(page => page.id !== item.id)
+                    )
+                  }
+                />
+              </label>
             </li>
           ))}
         </ul>

@@ -6,8 +6,12 @@ export function nextUpKey(target: PickIdentity) {
   return target.targetType + ':' + target.id;
 }
 
-export function visibleNextUp<T extends PickIdentity>(keys: string[], targets: T[]) {
-  const byKey = new Map(targets.map(target => [nextUpKey(target), target]));
+export function visibleNextUp<T extends PickIdentity>(
+  keys: string[],
+  targets: T[],
+  saved: T[] = []
+) {
+  const byKey = new Map([...saved, ...targets].map(target => [nextUpKey(target), target]));
   return keys.flatMap(key => byKey.get(key) ?? []);
 }
 

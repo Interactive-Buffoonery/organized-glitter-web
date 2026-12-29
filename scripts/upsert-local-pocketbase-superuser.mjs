@@ -44,9 +44,7 @@ function formatSpawnFailure(result) {
   return [
     'Failed to create/update local PocketBase superuser.',
     stderr || stdout || `PocketBase exited with status ${result?.status ?? 'unknown'}.`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  ].join('\n');
 }
 
 export function upsertLocalPocketBaseSuperuser({

@@ -6,13 +6,11 @@ import BottomNavigation from './BottomNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useBodyClass } from '@/hooks/useBodyClass';
 import { useMobileDevice } from '@/hooks/use-mobile';
-import LoadingState from '@/components/projects/LoadingState';
 import { cn } from '@/lib/utils';
 
 interface MainLayoutProps {
   children: React.ReactNode;
   currentPage?: string;
-  showLoader?: boolean;
   hideNav?: boolean;
   hideFooter?: boolean;
   authPending?: boolean;
@@ -28,13 +26,12 @@ const MainLayout = memo(
   ({
     children,
     currentPage = '',
-    showLoader = false,
     hideNav = false,
     hideFooter = false,
     authPending = false,
     rootClassName,
   }: MainLayoutProps) => {
-    const { user, isLoading } = useAuth();
+    const { user } = useAuth();
     const { isMobile } = useMobileDevice();
 
     const isLoggedIn = !!user;
@@ -57,18 +54,6 @@ const MainLayout = memo(
         Skip to content
       </a>
     );
-
-    if (isLoading && showLoader) {
-      return (
-        <div className={rootLayoutClassName}>
-          {skipLink}
-          {!hideNav && <SiteHeader currentPage={currentPage} authPending={authPending} />}
-          <main id="main-content" tabIndex={-1} className="flex-grow">
-            <LoadingState />
-          </main>
-        </div>
-      );
-    }
 
     return (
       <div className={rootLayoutClassName}>

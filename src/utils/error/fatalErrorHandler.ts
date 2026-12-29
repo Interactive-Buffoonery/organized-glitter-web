@@ -1,30 +1,12 @@
-/**
- * Fatal error handler for application startup errors
- * Provides user-friendly error display when the app fails to load
- */
-
 import { logger } from '@/utils/logger';
 import { captureException } from '@/services/analytics-escape-hatch';
-import { buildExceptionContext, classifyExternalError } from '@/utils/error/exceptionContext';
+import {
+  buildExceptionContext,
+  classifyExternalError,
+  isAppMounted,
+} from '@/utils/error/exceptionContext';
 import { getSupportMailto } from '@/lib/contactConfig';
 import { inspectException, safeException, thrownValueType } from '@/utils/error/safeException';
-
-/**
- * Flipped to `true` once React has mounted (via `markAppMounted`, called from
- * main.tsx). Before mount, an uncaught error means the app never came up, so we
- * show the full-screen fatal UI. After mount, the app is working: React's error
- * boundaries own render-time UX, so a stray uncaught error (e.g. from a user's
- * broken browser extension) must be captured but must NOT blank a live app.
- */
-let appHasMounted = false;
-
-/**
- * Mark the app as mounted so post-mount uncaught errors no longer trigger the
- * full-screen fatal takeover. Called from main.tsx once React is live.
- */
-export const markAppMounted = (): void => {
-  appHasMounted = true;
-};
 
 interface ErrorDisplayOptions {
   title?: string;
@@ -58,14 +40,11 @@ export const handleFatalError = (
     return;
   }
 
-  // Clear existing content
   rootElement.innerHTML = '';
 
-  // Create error display
   const errorContainer = createErrorContainer();
   const errorCard = createErrorCard();
 
-  // Add components to card
   errorCard.appendChild(createErrorIcon());
   errorCard.appendChild(createErrorTitle(options.title));
   errorCard.appendChild(createErrorDescription(options.description));
@@ -87,18 +66,12 @@ export const handleFatalError = (
   rootElement.appendChild(errorContainer);
 };
 
-/**
- * Dispatch app-loaded event to hide loading screens
- */
 const dispatchAppLoadedEvent = (): void => {
   const event = new CustomEvent('app-loaded');
   window.dispatchEvent(event);
   logger.log('✅ App loaded event dispatched');
 };
 
-/**
- * Set up global error handlers for unhandled errors and promise rejections
- */
 export const setupGlobalErrorHandlers = (): void => {
   window.addEventListener('error', event => {
     const originalError =
@@ -148,7 +121,7 @@ const maybeShowFatalUi = (error: Error, context: string, suspectedExternal = fal
     return;
   }
 
-  if (appHasMounted) {
+  if (isAppMounted()) {
     logger.warn(
       `Captured post-mount uncaught error in ${context} without blanking app:`,
       error.message
@@ -170,8 +143,6 @@ const normalizeRejection = (
     summary: { rejection_reason_type: thrownValueType(reason) },
   };
 };
-
-// Private helper functions
 
 const createErrorContainer = (): HTMLDivElement => {
   const container = document.createElement('div');

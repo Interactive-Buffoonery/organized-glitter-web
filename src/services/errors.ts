@@ -9,7 +9,6 @@ import { ErrorHandler } from './pocketbase/base/ErrorHandler';
 import type { ServiceError } from './types';
 import { isServiceError } from './types';
 
-// Re-export the type guard for convenience
 export { isServiceError } from './types';
 export type { ServiceError } from './types';
 
@@ -18,10 +17,8 @@ export type { ServiceError } from './types';
  * Use in catch blocks to get a consistent, SDK-agnostic error shape.
  */
 export function normalizeError(error: unknown, context?: string): ServiceError {
-  // Already a ServiceError, return as-is
   if (isServiceError(error)) return error;
 
-  // Delegate to ErrorHandler which knows about ClientResponseError
   const handled = ErrorHandler.handleError(error, context);
 
   return {
@@ -46,28 +43,18 @@ export function normalizeError(error: unknown, context?: string): ServiceError {
  */
 export function isNonRetryableError(error: unknown): boolean {
   if (isServiceError(error)) return !error.retryable;
-  // Use ErrorHandler to check; it knows about ClientResponseError
-  if (ErrorHandler.isPocketBaseError(error)) return !error.retryable;
   const normalized = normalizeError(error);
   return !normalized.retryable;
 }
 
-/**
- * Extract a user-friendly error message from any error.
- */
 export function getErrorMessage(error: unknown): string {
   if (isServiceError(error)) return error.message;
-  if (ErrorHandler.isPocketBaseError(error)) return error.message;
   if (error instanceof Error) return error.message;
   return 'An unexpected error occurred';
 }
 
-/**
- * Extract HTTP status code from any error, if available.
- */
 function getErrorStatus(error: unknown): number | undefined {
   if (isServiceError(error)) return error.status;
-  if (ErrorHandler.isPocketBaseError(error)) return error.status;
   if (error && typeof error === 'object' && 'status' in error) {
     const status = (error as { status: unknown }).status;
     return typeof status === 'number' ? status : undefined;
@@ -83,21 +70,12 @@ export function hasErrorStatus(error: unknown, status: number): boolean {
   return getErrorStatus(error) === status;
 }
 
-/**
- * Check if an error is a validation error (400).
- */
 export function isValidationError(error: unknown): boolean {
-  const normalized = isServiceError(error) ? error : normalizeError(error);
-  return normalized.type === 'validation';
+  return normalizeError(error).type === 'validation';
 }
 
-/**
- * Get field-level validation errors, if any.
- */
 function getFieldErrors(error: unknown): Record<string, string> | undefined {
-  if (isServiceError(error)) return error.fieldErrors;
-  const normalized = normalizeError(error);
-  return normalized.fieldErrors;
+  return normalizeError(error).fieldErrors;
 }
 
 /**

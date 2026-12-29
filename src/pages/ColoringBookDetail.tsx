@@ -117,14 +117,10 @@ const ColoringBookDetail = () => {
   const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
   const tags = book?.tags?.length ? book.tags : (tagsQuery.data ?? []);
 
-  const publisherName = useMemo(() => {
-    if (!book?.publisherId) return book?.publisherName ?? '';
-    return (
-      publishersQuery.data?.items.find(publisher => publisher.id === book.publisherId)?.name ??
-      book.publisherName ??
-      ''
-    );
-  }, [book?.publisherId, book?.publisherName, publishersQuery.data?.items]);
+  const publisher = book?.publisherId
+    ? publishersQuery.data?.items.find(item => item.id === book.publisherId)
+    : undefined;
+  const publisherName = publisher?.name ?? book?.publisherName ?? '';
 
   const illustratorName = useMemo(() => {
     if (!book?.illustratorId) return book?.illustratorName ?? '';
@@ -242,9 +238,7 @@ const ColoringBookDetail = () => {
     );
   }
 
-  const publisherUrl = publishersQuery.data?.items.find(
-    publisher => publisher.id === book.publisherId
-  )?.website_url;
+  const publisherUrl = publisher?.website_url;
   const sourceHref = safeKitUrl(book.sourceUrl);
   const detailItems: DetailFieldItem[] = [
     { label: 'Publisher', value: publisherName, href: publisherUrl },
@@ -310,7 +304,7 @@ const ColoringBookDetail = () => {
           >
             <header className="order-1 flex min-w-0 items-start gap-4 lg:contents">
               {coverUrl && (
-                <div className="flex w-24 shrink-0 flex-col items-center lg:row-span-3 lg:w-full">
+                <div className="flex w-24 shrink-0 flex-col items-center lg:row-span-2 lg:w-full">
                   <PrivateFileImage
                     src={coverUrl}
                     alt={`Cover of ${book.title || 'Untitled coloring book'}`}
@@ -369,19 +363,6 @@ const ColoringBookDetail = () => {
               </div>
             </header>
 
-            <section
-              className="order-5 flex flex-wrap items-center gap-x-3 gap-y-1 lg:order-2"
-              aria-label="Tags"
-            >
-              <SectionHeading>Tags</SectionHeading>
-              <ColoringBookTagManager
-                selectedTags={tags}
-                disabled={updatePending || syncBookTags.isPending}
-                onTagsChange={handleTagsChange}
-                withSection={false}
-              />
-            </section>
-
             <div className="order-3">
               <ColoringBookNotesSection
                 key={book.id}
@@ -401,7 +382,6 @@ const ColoringBookDetail = () => {
             <div className="order-2 space-y-1">
               <ColoringBookHero
                 book={book}
-                coverUrl=""
                 updatePending={updatePending}
                 savingStatus={updateStatus.isPending}
                 triggerRef={triggerRef}
@@ -416,6 +396,19 @@ const ColoringBookDetail = () => {
                 <DetailFields items={highlights} onEdit={openEditDrawer} />
               </div>
             )}
+            <section
+              className="border-border/60 order-4 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-6 lg:border-t lg:pt-4"
+              aria-label="Tags"
+            >
+              <SectionHeading>Tags</SectionHeading>
+              <ColoringBookTagManager
+                selectedTags={tags}
+                disabled={updatePending || syncBookTags.isPending}
+                onTagsChange={handleTagsChange}
+                withSection={false}
+              />
+            </section>
+
             <details
               onToggle={event => setDetailsOpen(event.currentTarget.open)}
               className="group border-border/60 order-6 min-w-0 lg:mt-6 lg:border-t lg:pt-4"
@@ -428,12 +421,11 @@ const ColoringBookDetail = () => {
                 items={detailItems}
                 dates={dates}
                 onEdit={openEditDrawer}
-                showHeading={false}
               />
             </details>
           </aside>
 
-          <div className="order-4 min-w-0 lg:col-span-2 lg:row-start-2">
+          <div className="order-5 min-w-0 lg:col-span-2 lg:row-start-2">
             {photosQuery.isError && (
               <ColoringDetailRefreshNotice
                 kind="book"

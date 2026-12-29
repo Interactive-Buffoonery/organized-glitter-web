@@ -1,7 +1,8 @@
+import { setupSuperuser } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -9,6 +10,7 @@ import PocketBase from 'pocketbase';
 
 import { seedExampleLibrary, assertLocalExampleTarget } from './seed-example-library.mjs';
 
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -25,17 +27,11 @@ for (const file of readdirSync(path.join(root, 'pb_hooks')).filter(file => file.
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
 });
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const password = 'example-library-local-password-123';
 const adminEmail = 'library-admin@example.test';
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 
 let output = '';
 const server = spawn(
@@ -55,7 +51,7 @@ server.stderr.on('data', chunk => (output += chunk.toString()));
 
 async function waitForPocketBase(admin) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
-    if (server.exitCode !== null) throw new Error(`PocketBase stopped: ${output}`);
+    if (hasExited(server)) throw new Error(`PocketBase stopped: ${output}`);
     try {
       await admin.health.check();
       return;
@@ -201,10 +197,6 @@ try {
     'Local PocketBase example library: six projects, four books, 29 pages, eleven page images; repeat seeding and ownership checks passed.'
   );
 } finally {
-  const exited = new Promise(resolve => server.once('exit', resolve));
-  if (server.exitCode === null) {
-    server.kill('SIGTERM');
-    await exited;
-  }
+  await stopPocketBase(server);
   rmSync(directory, { recursive: true, force: true });
 }

@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -35,8 +34,6 @@ interface ColoringTaxonomySelectProps {
   disabled?: boolean;
   placeholder: string;
   createTitle: string;
-  createDescription?: string;
-  createLabel: string;
   onChange: (value: string) => void;
   onCreate: (name: string) => Promise<ColoringTaxonomyOption>;
 }
@@ -49,8 +46,6 @@ export function ColoringTaxonomySelect({
   disabled = false,
   placeholder,
   createTitle,
-  createDescription,
-  createLabel,
   onChange,
   onCreate,
 }: ColoringTaxonomySelectProps) {
@@ -146,7 +141,7 @@ export function ColoringTaxonomySelect({
           size="icon-touch"
           onClick={() => handleDialogOpenChange(true)}
           disabled={disabled}
-          aria-label={createLabel}
+          aria-label={createTitle}
         >
           <Plus className="size-4" />
         </Button>
@@ -156,7 +151,6 @@ export function ColoringTaxonomySelect({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{createTitle}</DialogTitle>
-            {createDescription ? <DialogDescription>{createDescription}</DialogDescription> : null}
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="space-y-2">

@@ -2,13 +2,15 @@
 // capture server. Pins how 0.43 surfaces a crashing record hook (400 with no
 // field data) and that the record request hooks report it exactly once, without
 // user data.
+import { setupSuperuser, serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase, POCKETBASE_VERSION } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -50,10 +52,7 @@ onRecordUpdate(e => {
 }, 'projects');
 `
 );
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 
 const captured = [];
 const capture = createServer((request, response) => {
@@ -66,20 +65,11 @@ const capture = createServer((request, response) => {
 });
 await new Promise(resolve => capture.listen(0, '127.0.0.1', resolve));
 
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 let output = '';
 const server = spawn(
   binary,
-  [
-    'serve',
-    `--http=127.0.0.1:${port}`,
-    `--dir=${dataDir}`,
-    `--hooksDir=${hooksDir}`,
-    `--migrationsDir=${path.join(directory, 'migrations')}`,
-  ],
+  serveArgs(port, dataDir, hooksDir, path.join(directory, 'migrations')),
   {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
@@ -99,7 +89,7 @@ try {
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
   for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
+    if (hasExited(server) || i > 100) throw new Error(`PocketBase stopped: ${output}`);
     try {
       await admin.health.check();
       break;
@@ -208,11 +198,6 @@ try {
     console.log(`${label}: one server_request_failed report without user data`);
   }
 } finally {
-  if (server.exitCode === null) {
-    await new Promise(resolve => {
-      server.once('exit', resolve);
-      server.kill('SIGTERM');
-    });
-  }
+  await stopPocketBase(server);
   await new Promise(resolve => capture.close(resolve));
 }

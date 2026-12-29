@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
 import { queryKeys } from '@/hooks/queries/queryKeys';
@@ -17,10 +17,6 @@ interface ProjectFieldUpdateBuildContext {
   userTimezone: string;
 }
 
-interface ProjectFieldUpdateInvalidateContext {
-  userId: string | undefined;
-}
-
 interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
   /**
    * Short label used in error toasts ("update project <label> failed") and
@@ -28,38 +24,16 @@ interface ProjectFieldUpdateBaseConfig<TInput extends { projectId: string }> {
    */
   label: string;
 
-  /** Mutations with the same scope run in order. */
-  scope?: { id: string };
-
   /** Validate input that does not depend on the saved project before any read. */
   validateInput?: (input: TInput, ctx: ProjectFieldUpdateBuildContext) => void | Promise<void>;
 
-  /**
-   * Build the FormData payload sent to projectsService.update. The seam
-   * always uses FormData so that the multipart contract (image, file
-   * removal, date-clear sentinels) lives in one place even for fields that
-   * could in theory use a JSON object.
-   */
-  /**
-   * Compute the optimistic patch to apply to the cached project detail.
-   * Return undefined to skip the optimistic patch, used by image upload,
-   * where the server-assigned URL isn't known until the response arrives.
-   */
   optimisticPatch?: (input: TInput) => Partial<Record<string, unknown>> | undefined;
 
   serverPatch?: (data: ProjectDTO, input: TInput) => Partial<Record<string, unknown>>;
 
-  /**
-   * Extra query keys to invalidate on success, beyond the standard
-   * detail/lists invalidation. e.g. overview invalidates stats.overview
-   * because status changes affect dashboard counts.
-   */
-  extraInvalidations?: (input: TInput, ctx: ProjectFieldUpdateInvalidateContext) => QueryKey[];
-
   /** The affected Stats projections; defaults to all diamond projections. */
   statsInvalidation?: 'diamond' | 'overview';
 
-  /** Toast on success. Default: silent (mutations are silent unless they aren't). */
   successNotify?: { title: string };
 }
 
@@ -67,6 +41,12 @@ export type ProjectFieldUpdateConfig<TInput extends { projectId: string }> =
   ProjectFieldUpdateBaseConfig<TInput> &
     (
       | {
+          /**
+           * Build the FormData payload sent to projectsService.update. The seam
+           * always uses FormData so that the multipart contract (image, file
+           * removal, date-clear sentinels) lives in one place even for fields that
+           * could in theory use a JSON object.
+           */
           buildFormData: (input: TInput, ctx: ProjectFieldUpdateBuildContext) => Promise<FormData>;
           buildFormDataFromCurrent?: never;
           currentFields?: never;
@@ -103,7 +83,6 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
 
   return useMutation({
     meta: { label: 'project_field_update' },
-    scope: config.scope,
     mutationFn: async (input: TInput) => {
       if (!user?.id) {
         throw new Error('User not authenticated');
@@ -156,11 +135,6 @@ export const useProjectFieldUpdateMutation = <TInput extends { projectId: string
 
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       invalidateStatsQueries(queryClient, config.statsInvalidation ?? 'diamond');
-
-      const extraKeys = config.extraInvalidations?.(input, { userId: user?.id }) ?? [];
-      for (const key of extraKeys) {
-        queryClient.invalidateQueries({ queryKey: key });
-      }
 
       if (config.successNotify) {
         notify({ kind: 'success', ...config.successNotify });

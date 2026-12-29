@@ -41,7 +41,13 @@ export type CollectionTarget = CollectionMember & {
   bookId?: string;
   image?: string;
 };
-export type CollectionBook = { id: string; title: string; status?: string };
+export type CollectionBook = {
+  id: string;
+  title: string;
+  status?: string;
+  image?: string;
+  selectedPageIds: string[];
+};
 type PageRecord = ColoringPagesResponse<{ book?: ColoringBooksResponse }>;
 type MemberRecord = { id: string; parent: string; project?: string; page?: string };
 type PickerOptions = { page: number; search: string; history: boolean | CollectionHistory };
@@ -226,7 +232,7 @@ export async function listItemCollections(
 
 export async function listCollectionBooks(
   user: string,
-  input: PickerOptions,
+  input: PickerOptions & { parent: string },
   signal?: AbortSignal
 ) {
   const check = ownerSession(user);
@@ -238,11 +244,51 @@ export async function listCollectionBooks(
         ...catalogFilter(user, 'project', input.history),
         ...(input.search ? [pb.filter('title ~ {:search}', { search: input.search })] : []),
       ].join(' && '),
-      fields: 'id,title,status',
+      fields: 'id,title,status,cover_image',
       sort: 'title,id',
     });
   check();
-  return result;
+  const books = result.items.map(book => pb.filter('book = {:id}', { id: book.id }));
+  const selectedByBook = new Map<string, string[]>();
+  if (books.length) {
+    const selected = await pb
+      .collection('coloring_pages')
+      .getFullList<Pick<PageRecord, 'id' | 'book'>>({
+        ...options(signal),
+        fields: 'id,book',
+        filter: [
+          pb.filter('book.user = {:user} && craft_collection_pages_via_page.parent ?= {:parent}', {
+            user,
+            parent: input.parent,
+          }),
+          `(${books.join(' || ')})`,
+        ].join(' && '),
+      });
+    check();
+    for (const { id, book } of selected) {
+      const ids = selectedByBook.get(book);
+      if (ids) ids.push(id);
+      else selectedByBook.set(book, [id]);
+    }
+  }
+  return {
+    ...result,
+    items: result.items.map((book): CollectionBook => ({
+      id: book.id,
+      title: book.title,
+      status: book.status,
+      image: resolveFileUrl('coloring_books', book.id, book.cover_image ?? '', COLORING_THUMBNAIL),
+      selectedPageIds: selectedByBook.get(book.id) ?? [],
+    })),
+  };
+}
+
+export function collectionPageSearchFilter(search: string) {
+  if (!search || search.toLowerCase() === 'page') return '';
+  const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
+  return pageNumber
+    ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
+    : pb.filter('revealed_subject ~ {:search}', { search });
 }
 
 export async function listCollectionTargets(
@@ -273,14 +319,8 @@ export async function listCollectionTargets(
     return { ...result, items: result.items.map(projectTarget) };
   }
   if (bookId) filter.push(pb.filter('book = {:bookId}', { bookId }));
-  if (search) {
-    const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
-    filter.push(
-      pageNumber
-        ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
-        : pb.filter('revealed_subject ~ {:search}', { search })
-    );
-  }
+  const pageFilter = collectionPageSearchFilter(search);
+  if (pageFilter) filter.push(pageFilter);
   const result = await pb.collection('coloring_pages').getList<PageRecord>(page, PAGE_SIZE, {
     ...options(signal),
     filter: filter.join(' && '),
@@ -315,10 +355,15 @@ export async function listTargetMembership(
 
 export async function listBookMemberships(user: string, book: string, signal?: AbortSignal) {
   const check = ownerSession(user);
-  const rows = await join('page').getFullList<{ parent: string; page: string }>({
+  const rows = await join('page').getFullList<{
+    parent: string;
+    page: string;
+    expand?: { parent?: { name: string } };
+  }>({
     ...options(signal),
     filter: pb.filter('page.book = {:book} && parent.user = {:user}', { book, user }),
-    fields: 'parent,page',
+    expand: 'parent',
+    fields: 'parent,page,expand.parent.name',
   });
   check();
   return rows;

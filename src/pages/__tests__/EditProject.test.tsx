@@ -1,3 +1,4 @@
+import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { vi } from 'vitest';
@@ -14,7 +15,6 @@ import type { ProjectFormValues, ProjectType } from '../../types/project';
 
 const navigateMock = vi.fn();
 const useParamsMock = vi.fn(() => ({ id: 'project-123' }));
-const clearNavigationErrorMock = vi.fn();
 const handleFormDataChangeMock = vi.fn();
 const handleSubmitMock = vi.fn();
 const handleArchiveMock = vi.fn();
@@ -57,20 +57,17 @@ const editProjectState: {
   artists: Array<{ id: string; name: string }>;
   formData: ProjectFormValues;
   fieldErrors: Partial<Record<keyof ProjectFormValues, string>>;
-  navigationState: { error: string | null };
   draft: {
     recoverable: { baselineUpdatedAt?: string } | null;
     pending: boolean;
     storageFailed: boolean;
     restore: () => void;
     discard: () => void;
-    discardOnCancel: () => boolean;
   };
   photoChoicePending: boolean;
   statusBeforeDateChange: ProjectFormValues['status'] | null;
   setStatusBeforeDateChange: (status: ProjectFormValues['status'] | null) => void;
   continueWithoutPhoto: () => void;
-  clearNavigationError: () => void;
   confirmDiscard: (leave: () => void) => boolean;
   handleFormDataChange: (data: ProjectFormValues) => void;
   handleSubmit: (data: ProjectFormValues) => Promise<void>;
@@ -86,20 +83,17 @@ const editProjectState: {
   artists: [{ id: 'artist-1', name: 'Jane Doe' }],
   formData: baseFormData,
   fieldErrors: {},
-  navigationState: { error: null as string | null },
   draft: {
     recoverable: null,
     pending: false,
     storageFailed: false,
     restore: restoreDraftMock,
     discard: discardDraftMock,
-    discardOnCancel: () => true,
   },
   photoChoicePending: false,
   statusBeforeDateChange: null,
   setStatusBeforeDateChange: vi.fn(),
   continueWithoutPhoto: continueWithoutPhotoMock,
-  clearNavigationError: clearNavigationErrorMock,
   confirmDiscard: confirmDiscardMock,
   handleFormDataChange: handleFormDataChangeMock,
   handleSubmit: handleSubmitMock,
@@ -109,19 +103,10 @@ const editProjectState: {
   error: null as Error | null,
 };
 
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...actual,
-    useNavigate: () => navigateMock,
-    useParams: () => useParamsMock(),
-  };
-});
-
-vi.mock('@/components/layout/MainLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="main-layout">{children}</div>
-  ),
+vi.mock('react-router-dom', async importOriginal => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock,
+  useParams: () => useParamsMock(),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -141,33 +126,7 @@ vi.mock('@/components/projects/EditProjectSkeleton', () => ({
 }));
 
 vi.mock('@/components/projects/ProjectFormSections', () => ({
-  default: ({
-    formData,
-    onChange,
-    fieldErrors,
-  }: {
-    formData: ProjectFormValues;
-    onChange: (data: ProjectFormValues) => void;
-    fieldErrors?: Partial<Record<keyof ProjectFormValues, string>>;
-  }) => (
-    <div data-testid="edit-project-form-sections">
-      <p>Section title: {formData.title}</p>
-      {fieldErrors?.sourceUrl && <p>{fieldErrors.sourceUrl}</p>}
-      <button
-        type="button"
-        onClick={() =>
-          onChange({
-            ...formData,
-            title: 'Updated Aurora Wolves',
-            totalDiamonds: '20000',
-            colorCount: '48',
-          })
-        }
-      >
-        Edit sections
-      </button>
-    </div>
-  ),
+  default: () => null,
 }));
 
 import EditProject from '../EditProject';
@@ -176,7 +135,6 @@ describe('EditProject page', () => {
   beforeEach(() => {
     navigateMock.mockReset();
     useParamsMock.mockReset().mockReturnValue({ id: 'project-123' });
-    clearNavigationErrorMock.mockReset();
     handleFormDataChangeMock.mockReset();
     handleSubmitMock.mockReset().mockResolvedValue(undefined);
     handleArchiveMock.mockReset();
@@ -197,7 +155,6 @@ describe('EditProject page', () => {
     editProjectState.artists = [{ id: 'artist-1', name: 'Jane Doe' }];
     editProjectState.formData = { ...baseFormData };
     editProjectState.fieldErrors = {};
-    editProjectState.navigationState = { error: null };
     editProjectState.draft.recoverable = null;
     editProjectState.draft.pending = false;
     editProjectState.draft.storageFailed = false;

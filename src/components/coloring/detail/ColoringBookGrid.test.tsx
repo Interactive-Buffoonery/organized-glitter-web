@@ -1,7 +1,7 @@
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { renderWithProviders } from '@/test-utils';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
@@ -157,4 +157,30 @@ it('defaults to Grid when progress photos arrive after the numbered pages', () =
   expect(screen.getByRole('button', { name: 'By tens' })).toHaveAttribute('aria-pressed', 'true');
   loadPhotos();
   expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('moves focus to the first selectable filtered page and clears the selection on cancel', async () => {
+  vi.stubEnv('OG_BETA_FEATURES', 'og-collections');
+  vi.stubEnv('VITE_POCKETBASE_URL', 'http://localhost:8090');
+  try {
+    const { user } = renderBook('collector');
+    await user.click(screen.getByRole('button', { name: 'Not started 23' }));
+    const select = () => screen.getByRole('button', { name: 'Select pages' });
+    await user.click(select());
+    const first = screen.getByRole('checkbox', { name: /^Select page 2\./ });
+    expect(first).toHaveFocus();
+    const add = () => screen.getByRole('button', { name: 'Add to collections' });
+    expect(add()).toBeDisabled();
+    await user.keyboard(' ');
+    expect(first).toBeChecked();
+    expect(screen.getByText('1 selected')).toBeVisible();
+    expect(add()).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(select()).toHaveFocus();
+    await user.click(select());
+    expect(screen.getByText('0 selected')).toBeVisible();
+    expect(add()).toBeDisabled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

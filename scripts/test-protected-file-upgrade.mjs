@@ -3,6 +3,7 @@
 // End-to-end PocketBase upgrade check: existing records and files survive, and
 // each protected URL obeys the owner collection View rule. Optional rotation
 // checks revocation separately from authorization.
+import { hasExited } from './pocketbase-process.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -13,7 +14,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
+import { serveArgs } from './test-support/pocketbase.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PocketBase from 'pocketbase';
@@ -84,10 +86,7 @@ const tokenExpirySeconds = token => {
 };
 // Last committed schema before INT-1081; keep this fixture stable after merge.
 
-const portServer = net.createServer();
-await new Promise(resolve => portServer.listen(0, '127.0.0.1', resolve));
-const port = portServer.address().port;
-await new Promise(resolve => portServer.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 let server;
 let stage = 'setup';
@@ -99,17 +98,10 @@ const run = (binary, args, logName) => {
 };
 const start = async binary => {
   writeFileSync(path.join(runDir, `${stage}-serve.log`), '');
-  server = spawn(
-    binary,
-    [
-      'serve',
-      `--http=127.0.0.1:${port}`,
-      `--dir=${dataDir}`,
-      `--hooksDir=${emptyHooksDir}`,
-      `--migrationsDir=${migrationDir}`,
-    ],
-    { cwd: runDir, stdio: ['ignore', 'ignore', 'pipe'] }
-  );
+  server = spawn(binary, serveArgs(port, dataDir, emptyHooksDir, migrationDir), {
+    cwd: runDir,
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
   server.stderr.on('data', chunk => {
     try {
       writeFileSync(path.join(runDir, `${stage}-serve.log`), chunk, { flag: 'a' });
@@ -126,14 +118,14 @@ const start = async binary => {
   throw new Error(`PocketBase did not start ${stage}; see ${runDir}`);
 };
 const stop = async () => {
-  if (!server || server.exitCode !== null) return;
+  if (!server || hasExited(server)) return;
   const current = server;
   current.kill('SIGTERM');
   await Promise.race([
     new Promise(resolve => current.once('exit', resolve)),
     new Promise(resolve => setTimeout(resolve, 5000)),
   ]);
-  if (current.exitCode === null) current.kill('SIGKILL');
+  if (!hasExited(current)) current.kill('SIGKILL');
   server = undefined;
 };
 const login = async (identity, collection = 'users') => {

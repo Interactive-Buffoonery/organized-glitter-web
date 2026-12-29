@@ -12,8 +12,8 @@ export interface ProgressNoteFormProps {
   onSuccess?: () => void;
   composerInputRef?: Ref<HTMLTextAreaElement>;
   disabled?: boolean;
-  /** Day the form starts on and resets to. Defaults to today in the user's timezone. */
   openPhoto?: boolean;
+  /** Day the form starts on and resets to. Defaults to today in the user's timezone. */
   initialDate?: string;
   initialContent?: MarkdownString;
   editing?: boolean;
@@ -24,5 +24,5 @@ export interface ProgressNoteFormErrors {
   date?: string;
   content?: string;
   image?: string;
-  form?: string; // Added for general form errors
+  form?: string;
 }

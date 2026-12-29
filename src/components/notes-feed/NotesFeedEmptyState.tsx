@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import type { NoteDayRange } from '@/services/pocketbase/base/noteFeedScope';
+import { parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
 import { textLinkActionClass } from '@/components/ui/variants';
 
 type NotesFeedEmptyStateCraft = 'all' | 'diamond' | 'coloring';
@@ -9,17 +12,48 @@ const EMPTY_STATE_COPY: Record<NotesFeedEmptyStateCraft, string> = {
   coloring: 'Add a progress note to a coloring page and it will show up here.',
 };
 
+function rangeLabel({ from, to }: NoteDayRange) {
+  const start = parseDateOnlyAsLocalDate(from);
+  const end = parseDateOnlyAsLocalDate(to);
+  if (!start || !end) return `${from}–${to}`;
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: start.getFullYear() === end.getFullYear() ? undefined : 'numeric',
+  });
+  return formatter.formatRange(start, end).replace(/\s*–\s*/g, '–');
+}
+
 interface NotesFeedEmptyStateProps {
+  dates: NoteDayRange | null;
+  showAllDates: () => void;
+  showTextNotes?: () => void;
   craft: NotesFeedEmptyStateCraft;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
 }
 
 export function NotesFeedEmptyState({
+  dates,
+  showAllDates,
+  showTextNotes,
   craft,
   hasActiveFilters,
   onClearFilters,
 }: NotesFeedEmptyStateProps) {
+  if (dates) {
+    return (
+      <div className="space-y-4 py-7 text-center">
+        <h2 className="text-foreground text-base font-semibold">
+          No {showTextNotes ? 'photos' : 'notes'} for {rangeLabel(dates)}
+        </h2>
+        <Button type="button" onClick={showTextNotes ?? showAllDates}>
+          {showTextNotes ? 'Show all notes' : 'Show all dates'}
+        </Button>
+      </div>
+    );
+  }
+
   if (hasActiveFilters) {
     return (
       <div className="py-12 text-center">

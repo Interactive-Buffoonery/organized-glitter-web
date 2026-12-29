@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { hasExited } from './pocketbase-process.mjs';
 import { spawn } from 'node:child_process';
 import {
   chmodSync,
@@ -10,7 +11,7 @@ import {
   openSync,
   readFileSync,
 } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
@@ -29,23 +30,6 @@ const adminPassword = 'auth-step-up-admin-password-123';
 const userEmail = 'auth-step-up-user@localhost.test';
 const userPassword = 'auth-step-up-user-password-123';
 
-const getFreePort = () =>
-  new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.unref();
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      server.close(() => {
-        if (!address || typeof address === 'string') {
-          reject(new Error('Could not allocate a loopback port.'));
-          return;
-        }
-        resolve(address.port);
-      });
-    });
-  });
-
 const waitFor = async (check, processHandle, label) => {
   const startedAt = Date.now();
   while (Date.now() - startedAt < 20_000) {
@@ -60,7 +44,7 @@ const waitFor = async (check, processHandle, label) => {
 
 const stopProcess = processHandle =>
   new Promise(resolve => {
-    if (!processHandle || processHandle.exitCode !== null) {
+    if (!processHandle || hasExited(processHandle)) {
       resolve();
       return;
     }
@@ -111,7 +95,7 @@ async function main() {
     password: adminPassword,
   });
 
-  const port = await getFreePort();
+  const port = await getFreePort({ unref: true });
   const baseUrl = `http://127.0.0.1:${port}`;
   const stdout = openSync(path.join(runDir, 'pocketbase.stdout.log'), 'a');
   const stderr = openSync(path.join(runDir, 'pocketbase.stderr.log'), 'a');

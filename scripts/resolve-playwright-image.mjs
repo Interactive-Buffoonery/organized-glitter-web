@@ -3,10 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
-export async function resolvePlaywrightImage(
-  version,
-  { fetchFn = fetch, sleepFn = setTimeout } = {}
-) {
+export async function resolvePlaywrightImage(version) {
   if (
     typeof version !== 'string' ||
     version !== version.trim() ||
@@ -20,7 +17,7 @@ export async function resolvePlaywrightImage(
   for (let attempt = 0; attempt < 3; attempt++) {
     let response;
     try {
-      response = await fetchFn(url, {
+      response = await fetch(url, {
         method: 'HEAD',
         headers: {
           Accept:
@@ -30,7 +27,7 @@ export async function resolvePlaywrightImage(
       });
     } catch (error) {
       if (attempt === 2) throw new Error(`Could not resolve ${image}.`, { cause: error });
-      await sleepFn(1000 * (attempt + 1));
+      await setTimeout(1000 * (attempt + 1));
       continue;
     }
 
@@ -49,7 +46,7 @@ export async function resolvePlaywrightImage(
     if ((response.status !== 429 && response.status < 500) || attempt === 2) {
       throw new Error(`Cannot resolve ${image}: HTTP ${response.status}.`);
     }
-    await sleepFn(1000 * (attempt + 1));
+    await setTimeout(1000 * (attempt + 1));
   }
 }
 

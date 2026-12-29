@@ -1,25 +1,16 @@
 #!/usr/bin/env bash
-#
-# pb-boundary guard
-#
 # Fails when TypeScript source files outside src/services/ import the
 # raw PocketBase client `pb` from '@/lib/pocketbase'. The service layer
 # is the only sanctioned place to talk to the client directly; everything
 # else must go through a typed service.
 #
 # Notes:
-# - Importing the pure helpers `getFileUrl`, `resolveFileUrl`, or
-#   `getPocketBaseConfig` from '@/lib/pocketbase' is fine — they don't
+# - Importing the pure helpers `getFileUrl` or `resolveFileUrl`
+#   from '@/lib/pocketbase' is fine because they don't
 #   touch client state. Only the `pb` named import is restricted.
 # - Exceptions for genuinely pb-needing non-service files (dev tools,
 #   migration scripts, low-level init) are allowlisted with a
 #   `// pb-boundary-ignore` comment on its own line. Use sparingly.
-#
-# Detection strategy:
-#   1. Find all .ts/.tsx files that import from '@/lib/pocketbase'
-#   2. For each file outside src/services/, extract the full import block
-#      (handles multiline imports) and check if `pb` is imported as a name
-#   3. Also detect namespace imports (`import * as ...`)
 #
 # Usage:
 #   pnpm lint:pb-boundary
@@ -60,7 +51,10 @@ for file in "${importers[@]}"; do
   # Extract full import statements for '@/lib/pocketbase' (handles multiline).
   # Use perl to grab everything from 'import' to the line containing the from clause.
   import_block=$(perl -0777 -ne '
-    while (/import\s+(.*?from\s+['\''"]@\/lib\/pocketbase['\''"])/sg) {
+    while (/\bimport(?!\s*['\''"])\s+((?:(?!\bfrom\s+['\''"]).)*?\bfrom\s+['\''"]@\/lib\/pocketbase['\''"])/sg) {
+      print "$1\n---\n";
+    }
+    while (/\bexport\s*(?:type\s*)?(\{[^}]*\}\s*from\s+['\''"]@\/lib\/pocketbase['\''"])/g) {
       print "$1\n---\n";
     }
   ' "$file")
@@ -73,8 +67,8 @@ for file in "${importers[@]}"; do
     continue
   fi
 
-  # Also catch namespace imports which give access to everything
-  if grep -qE "import\s+\*\s+as\s+\w+\s+from\s+['\"]@/lib/pocketbase['\"]" "$file"; then
+  # Also catch namespace imports and re-exports which give access to everything
+  if grep -qE "(import\s+\*\s+as\s+\w+|export\s+\*(\s+as\s+\w+)?)\s+from\s+['\"]@/lib/pocketbase['\"]" "$file"; then
     violators+=("$file")
     continue
   fi

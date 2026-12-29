@@ -3,11 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { progressNotesMock, coloringNotesMock } = vi.hoisted(() => ({
   progressNotesMock: {
     listForUser: vi.fn(),
-    listLatestForProjects: vi.fn(),
   },
   coloringNotesMock: {
     listForUser: vi.fn(),
-    listLatestForPages: vi.fn(),
   },
 }));
 
@@ -70,18 +68,16 @@ describe('NotesFeedService', () => {
     vi.clearAllMocks();
     progressNotesMock.listForUser.mockResolvedValue(emptyPage());
     coloringNotesMock.listForUser.mockResolvedValue(emptyPage());
-    progressNotesMock.listLatestForProjects.mockResolvedValue({});
-    coloringNotesMock.listLatestForPages.mockResolvedValue({});
   });
 
-  it('retrieves ten merged pages linearly without gaps or duplicates across exact ties', async () => {
-    const diamondNotes = Array.from({ length: 180 }, (_, index) => ({
+  function setupSources(count: number) {
+    const diamondNotes = Array.from({ length: count }, (_, index) => ({
       ...createDiamondNote(index),
       id: `diamond-note-${String(index).padStart(3, '0')}`,
       date: '2026-05-10',
       createdAt: `2026-05-10T10:00:${String(Math.floor(index / 2)).padStart(3, '0')}Z`,
     })).sort(compareSourceNotes);
-    const coloringNotes = Array.from({ length: 180 }, (_, index) => ({
+    const coloringNotes = Array.from({ length: count }, (_, index) => ({
       ...createColoringNote(index),
       id: `coloring-note-${String(index).padStart(3, '0')}`,
       date: '2026-05-10',
@@ -108,6 +104,11 @@ describe('NotesFeedService', () => {
 
     progressNotesMock.listForUser.mockImplementation(mockSource(diamondNotes));
     coloringNotesMock.listForUser.mockImplementation(mockSource(coloringNotes));
+    return { diamondNotes, coloringNotes, getTransferredRows: () => transferredRows };
+  }
+
+  it('retrieves ten merged pages linearly without gaps or duplicates across exact ties', async () => {
+    const { diamondNotes, coloringNotes, getTransferredRows } = setupSources(180);
 
     const collected = [];
     let continuation: unknown;
@@ -133,7 +134,7 @@ describe('NotesFeedService', () => {
 
     expect(collectedIds).toEqual(expected);
     expect(new Set(collectedIds).size).toBe(300);
-    expect(transferredRows).toBe(310);
+    expect(getTransferredRows()).toBe(310);
     expect([
       ...progressNotesMock.listForUser.mock.calls,
       ...coloringNotesMock.listForUser.mock.calls,
@@ -141,42 +142,13 @@ describe('NotesFeedService', () => {
   });
 
   it('keeps keyset pages stable when source rows change between requests', async () => {
-    const diamondNotes = Array.from({ length: 70 }, (_, index) => ({
-      ...createDiamondNote(index),
-      id: `diamond-note-${String(index).padStart(3, '0')}`,
-      date: '2026-05-10',
-      createdAt: `2026-05-10T10:00:${String(Math.floor(index / 2)).padStart(3, '0')}Z`,
-    })).sort(compareSourceNotes);
-    const coloringNotes = Array.from({ length: 70 }, (_, index) => ({
-      ...createColoringNote(index),
-      id: `coloring-note-${String(index).padStart(3, '0')}`,
-      date: '2026-05-10',
-      createdAt: `2026-05-10T10:00:${String(Math.floor(index / 2)).padStart(3, '0')}Z`,
-    })).sort(compareSourceNotes);
+    const { diamondNotes, coloringNotes } = setupSources(70);
     const originalIds = [
       ...diamondNotes.map(note => ({ ...note, id: `diamond:${note.id}` })),
       ...coloringNotes.map(note => ({ ...note, id: `coloring:${note.id}` })),
     ]
       .sort(compareSourceNotes)
       .map(note => note.id);
-
-    const mockSource = <T extends { id: string; date: string; createdAt: string }>(notes: T[]) =>
-      vi.fn(async ({ perPage, cursor }: { perPage: number; cursor?: T }) => {
-        const items = notes.filter(note => isAfterCursor(note, cursor)).slice(0, perPage);
-        const lastItem = items.at(-1);
-        return {
-          page: 1,
-          perPage,
-          totalItems: notes.length,
-          totalPages: Math.ceil(notes.length / perPage),
-          items,
-          nextCursor: lastItem
-            ? { id: lastItem.id, date: lastItem.date, createdAt: lastItem.createdAt }
-            : undefined,
-        };
-      });
-    progressNotesMock.listForUser.mockImplementation(mockSource(diamondNotes));
-    coloringNotesMock.listForUser.mockImplementation(mockSource(coloringNotes));
 
     const firstPage = await NotesFeedService.listForUser({
       userId: 'user-1',

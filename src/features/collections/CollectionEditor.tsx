@@ -15,6 +15,7 @@ import {
 import {
   COLLECTION_DESCRIPTION_LIMIT,
   COLLECTION_NAME_LIMIT,
+  isCivilDay,
   validateCollectionDates,
 } from './libraryCollectionModel';
 import { CollectionDialog } from './CollectionControls';
@@ -40,6 +41,11 @@ export function CollectionEditor({
   const [showDates, setShowDates] = useState(Boolean(collection?.start_day || collection?.end_day));
   const [mode, setMode] = useState<'edit' | 'delete' | 'discard'>('edit');
   const [error, setError] = useState('');
+  const startRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLInputElement>(null);
+  const [dateError, setDateError] = useState<{ field: 'start' | 'end'; message: string } | null>(
+    null
+  );
   const restoreKey = useRef<string | undefined>(undefined);
   const save = useLibraryCollectionMutation<LibraryCollection>();
   const remove = useLibraryCollectionMutation<boolean>();
@@ -50,17 +56,29 @@ export function CollectionEditor({
 
   function change(field: keyof CollectionMetadata, value: string) {
     setDraft(previous => ({ ...previous, [field]: value }));
+    if (field === 'start_day' || field === 'end_day') setDateError(null);
     setError('');
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const values = { ...draft, name: draft.name.trim(), description: draft.description.trim() };
-    const validation = !values.name
-      ? 'Enter a collection name.'
-      : validateCollectionDates(values.start_day, values.end_day);
+    if (!values.name) {
+      setError('Enter a collection name.');
+      return;
+    }
+    const validation = validateCollectionDates(values.start_day, values.end_day);
     if (validation) {
-      setError(validation);
+      const field =
+        !values.start_day || (values.end_day && !isCivilDay(values.start_day)) ? 'start' : 'end';
+      const message = !values.start_day
+        ? 'Enter a start date or remove both dates.'
+        : !values.end_day
+          ? 'Enter an end date or remove both dates.'
+          : validation;
+      setDateError({ field, message });
+      const input = field === 'start' ? startRef : endRef;
+      input.current?.focus();
       return;
     }
     try {
@@ -173,53 +191,57 @@ export function CollectionEditor({
                 onChange={event => change('description', event.target.value)}
               />
             </label>
-            {showDates ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">Dates (optional)</h3>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setDraft(previous => ({ ...previous, start_day: '', end_day: '' }));
-                      setShowDates(false);
-                      setError('');
-                    }}
-                  >
-                    Remove dates
-                  </Button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="grid min-w-0 gap-1.5 text-sm font-medium">
-                    <label htmlFor={`${id}-start`}>Start date</label>
-                    <DateField
-                      id={`${id}-start`}
-                      value={draft.start_day}
-                      onChange={value => change('start_day', value)}
-                      calendarLabel="start date"
-                    />
-                  </div>
-                  <div className="grid min-w-0 gap-1.5 text-sm font-medium">
-                    <label htmlFor={`${id}-end`}>End date</label>
-                    <DateField
-                      id={`${id}-end`}
-                      value={draft.end_day}
-                      onChange={value => change('end_day', value)}
-                      calendarLabel="end date"
-                    />
-                  </div>
-                </div>
-              </>
-            ) : (
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium">Dates (optional)</h3>
               <Button
                 type="button"
-                variant="outline"
-                className="justify-self-start"
-                onClick={() => setShowDates(true)}
+                variant="ghost"
+                size="sm"
+                aria-label={showDates ? 'Remove dates' : 'Add dates'}
+                onClick={() => {
+                  if (showDates) {
+                    setDraft(previous => ({ ...previous, start_day: '', end_day: '' }));
+                    setDateError(null);
+                    setError('');
+                  }
+                  setShowDates(!showDates);
+                }}
               >
-                Add dates (optional)
+                {showDates ? 'Remove' : 'Add dates'}
               </Button>
+            </div>
+            {showDates && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(['start', 'end'] as const).map(field => {
+                  const invalid = dateError?.field === field;
+                  const fieldId = `${id}-${field}`;
+                  const key = `${field}_day` as const;
+                  return (
+                    <div
+                      key={field}
+                      className="grid min-w-0 content-start gap-1.5 text-sm font-medium"
+                    >
+                      <label htmlFor={fieldId}>
+                        {field === 'start' ? 'Start date' : 'End date'}
+                      </label>
+                      <DateField
+                        id={fieldId}
+                        ref={field === 'start' ? startRef : endRef}
+                        value={draft[key]}
+                        onChange={value => change(key, value)}
+                        calendarLabel={`${field} date`}
+                        aria-invalid={invalid}
+                        aria-describedby={invalid ? fieldId + '-error' : undefined}
+                      />
+                      {invalid && (
+                        <p id={fieldId + '-error'} role="alert" className="text-destructive-text">
+                          {dateError.message}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </fieldset>
           {error && <p role="alert">{error}</p>}

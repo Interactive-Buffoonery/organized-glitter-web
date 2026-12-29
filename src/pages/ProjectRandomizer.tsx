@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, Lightbulb } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import {
   Accordion,
@@ -28,7 +28,7 @@ import { useRandomizer } from '@/hooks/useRandomizer';
 import { cn } from '@/lib/utils';
 import { useCollectionShelf } from '@/hooks/queries/useLibraryCollections';
 import type { WheelMode } from '@/types/randomizer';
-import { countUnit } from '@/utils/countUnit';
+import { nextUpKey } from '@/features/randomizer/nextUp';
 
 const getSpinLabel = (mode: WheelMode) => {
   if (mode === 'coloring-book') return 'Pick a book';
@@ -46,8 +46,6 @@ const getSelectorTitle = (mode: WheelMode) => {
 const getEmptyCopy = (mode: WheelMode) => {
   if (mode === 'coloring-book') {
     return {
-      title: 'No coloring books match these filters.',
-      body: 'Add a coloring book or loosen the status filters to make one eligible.',
       ctaLabel: 'Add coloring book',
       ctaHref: '/projects/new?craft=coloring',
     };
@@ -55,16 +53,12 @@ const getEmptyCopy = (mode: WheelMode) => {
 
   if (mode === 'coloring-page') {
     return {
-      title: 'No coloring pages match these filters.',
-      body: 'Add pages to a coloring book or loosen the status filters to make one eligible.',
       ctaLabel: 'Open coloring library',
       ctaHref: '/coloring',
     };
   }
 
   return {
-    title: 'No diamond paintings match these filters.',
-    body: 'Nothing to choose from yet. Add a project or change the filters.',
     ctaLabel: 'Add project',
     ctaHref: '/projects/new',
   };
@@ -83,7 +77,7 @@ function RandomizerLoadingState() {
       role="status"
       aria-label="Loading randomizer"
     >
-      <div className="bg-muted/70 aspect-square w-full max-w-72 animate-pulse rounded-full" />
+      <div className="bg-muted/70 h-20 w-full max-w-lg animate-pulse rounded-lg" />
       <div className="bg-muted h-11 w-44 animate-pulse rounded-md" />
     </div>
   );
@@ -171,39 +165,17 @@ function ProjectRandomizerSession({
   );
   const canUseCollectionSpins =
     collectionsAvailable && (isScoped || Boolean(shelf.data?.items.length));
-  const kitCount = mixed ? selectedTargets.filter(target => target.mode === 'diamond').length : 0;
-  const pageCount = selectedTargets.length - kitCount;
   const selectorTitle = getSelectorTitle(mode);
   const spinLabel = canUseCollectionSpins && lastSpinResult ? 'Spin again' : getSpinLabel(mode);
   const emptyCopy = getEmptyCopy(mode);
-  const statusFilters = React.useRef<HTMLFieldSetElement>(null);
   const collectionControl = React.useRef<HTMLDivElement>(null);
   const openCollectionPicker = () => collectionControl.current?.querySelector('button')?.click();
   const noSelectionCopy = getNoSelectionCopy(mode);
   const scopeUnavailable = scopeState === 'unavailable';
   const hasLoadedTargetsSuccessfully = !isLoadingTargets && !error && !scopeUnavailable;
-  const unit =
-    mode === 'all'
-      ? 'item'
-      : mode === 'diamond'
-        ? 'kit'
-        : mode === 'coloring-page'
-          ? 'page'
-          : 'book';
-  const collectionSummary = scopeUnavailable
-    ? 'Collection unavailable'
-    : isLoadingTargets || isCheckingScope
-      ? 'Checking collection items…'
-      : scopeState === 'empty-selection'
-        ? 'No collections selected'
-        : directResult
-          ? '1 matching item'
-          : stats.totalTargets > 0
-            ? `${stats.selectedCount} of ${stats.totalTargets} ${countUnit(stats.totalTargets, unit)} on the wheel`
-            : `No ${countUnit(0, unit)} on the wheel`;
   const hasNoTargets = hasLoadedTargetsSuccessfully && !stats.hasTargets;
   const hasNoSelection = hasLoadedTargetsSuccessfully && stats.hasTargets && !stats.hasSelection;
-  const showChooseMore = hasLoadedTargetsSuccessfully && stats.selectedCount === 1;
+  const showFilters = !scopeUnavailable && scopeState !== 'empty-selection';
 
   const targetSelector = (
     <RandomizerTargetSelector
@@ -257,24 +229,34 @@ function ProjectRandomizerSession({
             'grid min-w-0',
             canUseCollectionSpins
               ? 'gap-5 sm:grid-cols-2 sm:grid-rows-[auto_1fr] sm:gap-y-4 xl:gap-x-12'
-              : 'gap-8 md:grid-cols-2 xl:gap-12'
+              : 'gap-5 md:grid-cols-2 md:grid-rows-[auto_1fr] xl:gap-x-12'
           )}
         >
-          {canUseCollectionSpins && (
-            <RandomizerCollectionControl
-              controlRef={collectionControl}
-              value={collectionIds}
-              onChange={setCollectionIds}
-              summary={collectionSummary}
-            />
-          )}
+          <div className="min-w-0 space-y-3">
+            {canUseCollectionSpins && (
+              <RandomizerCollectionControl
+                controlRef={collectionControl}
+                value={collectionIds}
+                onChange={setCollectionIds}
+              />
+            )}
+            {showFilters && (
+              <RandomizerControlsPanel
+                count={hasLoadedTargetsSuccessfully ? stats.totalTargets : null}
+                mode={mode}
+                eligibility={eligibility}
+                onEligibilityChange={updateEligibility}
+                onResetEligibility={resetEligibility}
+              />
+            )}
+          </div>
           <section
             aria-label="Make a pick"
             className={cn(
               'min-w-0',
               canUseCollectionSpins
                 ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1'
-                : 'md:order-last'
+                : 'md:col-start-2 md:row-span-2 md:row-start-1'
             )}
           >
             <div className="flex min-w-0 flex-col items-center">
@@ -322,13 +304,7 @@ function ProjectRandomizerSession({
                 <RandomizerLoadingState />
               ) : (
                 <>
-                  {kitCount > 0 && pageCount > 0 && (
-                    <p className="text-muted-foreground mb-3 text-sm font-medium" role="status">
-                      {kitCount} {countUnit(kitCount, 'kit')} and {pageCount}{' '}
-                      {countUnit(pageCount, 'page')}
-                    </p>
-                  )}
-                  {(!isScoped || (stats.hasSelection && !directResult)) && (
+                  {stats.selectedCount > 1 && (
                     <RandomizerWheel
                       sessionKey={spinSessionKey}
                       targets={selectedTargets}
@@ -338,22 +314,6 @@ function ProjectRandomizerSession({
                       disabled={!stats.canSpin || isCreatingSpin}
                       spinLabel={spinLabel}
                     />
-                  )}
-
-                  {showChooseMore && !isScoped && (
-                    <Button
-                      type="button"
-                      variant="glass"
-                      size="touch"
-                      className="mt-5 min-w-50"
-                      onClick={() => {
-                        statusFilters.current?.focus({ preventScroll: true });
-                        statusFilters.current?.scrollIntoView({ block: 'nearest' });
-                      }}
-                    >
-                      <ArrowLeft aria-hidden="true" className="-rotate-90 md:rotate-0" />
-                      Choose more {selectorTitle.toLowerCase()}
-                    </Button>
                   )}
 
                   {hasNoTargets && isScoped && (
@@ -367,7 +327,7 @@ function ProjectRandomizerSession({
                               ? collectionIds.length === 1
                                 ? 'This collection is empty.'
                                 : 'These collections are empty.'
-                              : `No eligible ${countUnit(0, unit)} match these filters.`}
+                              : null}
                         </span>
                         <span className="mt-3 flex flex-wrap gap-2">
                           {emptyCollection && collectionIds.length === 1 ? (
@@ -389,26 +349,14 @@ function ProjectRandomizerSession({
                   )}
 
                   {hasNoTargets && !isScoped && (
-                    <Alert className="mt-6 max-w-lg text-left">
-                      <Lightbulb className="size-4" />
-                      <AlertDescription>
-                        <span className="block font-medium">{emptyCopy.title}</span>
-                        <span className="mt-1 block">{emptyCopy.body}</span>
-                        <span className="mt-3 flex flex-wrap gap-2">
-                          <Button variant="glass" size="sm" asChild>
-                            <Link to={emptyCopy.ctaHref}>{emptyCopy.ctaLabel}</Link>
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={resetEligibility}
-                          >
-                            Loosen filters
-                          </Button>
-                        </span>
-                      </AlertDescription>
-                    </Alert>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="glass" size="sm" asChild>
+                        <Link to={emptyCopy.ctaHref}>{emptyCopy.ctaLabel}</Link>
+                      </Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={resetEligibility}>
+                        Loosen filters
+                      </Button>
+                    </div>
                   )}
 
                   {hasNoSelection && (
@@ -489,6 +437,11 @@ function ProjectRandomizerSession({
               <div className="mt-6">
                 <RandomizerNextUpPanel
                   items={randomizerNextUp}
+                  spinKeys={
+                    isLoadingTargets || error || isCheckingScope
+                      ? undefined
+                      : new Set(selectedTargets.map(nextUpKey))
+                  }
                   onClear={toggleNextUpTarget}
                   onReorder={reorderNextUp}
                   failed={nextUpFailed}
@@ -513,23 +466,9 @@ function ProjectRandomizerSession({
               </AccordionItem>
             </Accordion>
           </section>
-          {!scopeUnavailable && scopeState !== 'empty-selection' && (
-            <section
-              aria-label="Choose items"
-              className={cn(
-                'min-w-0 space-y-6',
-                canUseCollectionSpins && 'sm:col-start-1 sm:row-start-2'
-              )}
-            >
-              <RandomizerControlsPanel
-                statusRef={statusFilters}
-                mode={mode}
-                eligibility={eligibility}
-                compact={canUseCollectionSpins}
-                onEligibilityChange={updateEligibility}
-                onResetEligibility={resetEligibility}
-              />
-              {(!isScoped || isLoadingTargets || stats.hasTargets) && targetSelector}
+          {showFilters && (isLoadingTargets || stats.hasTargets) && (
+            <section aria-label="Choose items" className="min-w-0">
+              {targetSelector}
             </section>
           )}
         </div>

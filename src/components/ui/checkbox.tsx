@@ -1,6 +1,6 @@
 import * as React from 'react';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -9,6 +9,7 @@ function Checkbox({
   ref,
   ...props
 }: React.ComponentPropsWithRef<typeof CheckboxPrimitive.Root>) {
+  const Icon = props.checked === 'indeterminate' ? Minus : Check;
   return (
     <CheckboxPrimitive.Root
       ref={ref}
@@ -19,7 +20,7 @@ function Checkbox({
       {...props}
     >
       <CheckboxPrimitive.Indicator className={cn('flex items-center justify-center text-current')}>
-        <Check className="size-4" />
+        <Icon aria-hidden className="size-4" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

@@ -1,15 +1,10 @@
-/**
- * Users service: profile queries and mutations for user records
- * @author @serabi
- */
-
 import PocketBase, { BaseAuthStore, type RecordModel, type UnsubscribeFunc } from 'pocketbase';
 import { WHATS_NEW_RELEASE } from '@/lib/announcements';
 import { pb } from '@/lib/pocketbase';
 import { Collections, UsersResponse } from '@/types/pocketbase.types';
 import { UserDTO } from '@/services/types';
 import { ErrorHandler } from './base/ErrorHandler';
-import { isAuthenticated, getCurrentUserId } from '@/services/auth';
+import { requireUserId } from './base/requireUserId';
 import { createLogger } from '@/utils/logger';
 import { FilterBuilder } from '@/services/pocketbase/base/filterBuilder';
 import { resolvePalette, resolveThemePreference } from '@/lib/theme';
@@ -17,19 +12,8 @@ import type { AppTheme, Palette } from '@/lib/theme';
 
 const logger = createLogger('UsersService');
 
-function requireCurrentUserId(): string {
-  if (!isAuthenticated()) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  const userId = getCurrentUserId();
-  if (!userId) {
-    throw ErrorHandler.createError('auth', 'User not authenticated', false);
-  }
-  return userId;
-}
-
 function verifyOwnership(targetUserId: string): void {
-  const currentUserId = requireCurrentUserId();
+  const currentUserId = requireUserId();
   if (targetUserId !== currentUserId) {
     throw ErrorHandler.createError(
       'permission',
@@ -47,7 +31,6 @@ function requireAnalyticsOptOut(record: { analytics_opt_out?: unknown }): boolea
   return record.analytics_opt_out;
 }
 
-/** Transform PocketBase record to domain DTO */
 function toUserDTO(record: UsersResponse): UserDTO {
   // PB schema marks avatar/timezone/beta_tester/verified/emailVisibility as
   // optional; Required<> on the response type hides this. Default here so the
@@ -88,7 +71,6 @@ export class UsersService {
     return record.id === userId;
   }
 
-  /** Get a user profile by ID */
   static async getProfile(userId: string): Promise<UserDTO> {
     return ErrorHandler.handleAsync(async () => {
       const record = await pb.collection(Collections.Users).getOne(userId);

@@ -1,9 +1,13 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import RouteErrorBoundary from '@/components/error/RouteErrorBoundary';
+import { render, screen } from '@testing-library/react';
 import {
   ImageErrorBoundary,
   ProjectContentErrorBoundary,
 } from '@/components/error/ComponentErrorBoundaries';
+
+const session = { user: null as { id: string } | null };
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => session }));
 
 const mockCaptureException = vi.fn();
 
@@ -27,6 +31,27 @@ describe('ErrorBoundary', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('offers Home recovery actions for the current session after a failed import', () => {
+    const home = () => (
+      <RouteErrorBoundary routeName="/overview">
+        <ThrowError message="Failed to fetch dynamically imported module" />
+      </RouteErrorBoundary>
+    );
+    const { rerender } = render(home());
+    expect(screen.getByRole('heading', { name: 'Home didn’t load' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+
+    session.user = { id: 'test' };
+    rerender(home());
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to Library' })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 
   it('keeps private image context out of exception properties', () => {

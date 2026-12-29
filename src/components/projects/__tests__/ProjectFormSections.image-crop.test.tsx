@@ -1,3 +1,4 @@
+import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -64,13 +65,11 @@ vi.mock('@/components/image/ImageCropDialog', () => ({
     open,
     file,
     onCropComplete,
-    onUseOriginal,
     onOpenChange,
   }: {
     open: boolean;
     file: File | null;
     onCropComplete: (file: File) => void;
-    onUseOriginal: (file: File) => void;
     onOpenChange: (open: boolean) => void;
   }) =>
     open ? (
@@ -86,9 +85,6 @@ vi.mock('@/components/image/ImageCropDialog', () => ({
           }}
         >
           Use crop
-        </button>
-        <button type="button" onClick={() => file && onUseOriginal(file)}>
-          Use original
         </button>
         <button type="button" onClick={() => onOpenChange(false)}>
           Cancel
@@ -166,11 +162,7 @@ const baseFormData: ProjectFormValues = {
   tags: [],
 };
 
-const renderProjectForm = (
-  formData: ProjectFormValues = baseFormData,
-  fieldErrors: Partial<Record<keyof ProjectFormValues, string>> = {},
-  savedDateCompleted?: string
-) => {
+const renderProjectForm = (formData: ProjectFormValues = baseFormData) => {
   const ProjectFormHarness = () => {
     const [currentFormData, setCurrentFormData] = useState(formData);
 
@@ -191,8 +183,6 @@ const renderProjectForm = (
         artists={[]}
         isSubmitting={false}
         onChange={handleChange}
-        fieldErrors={fieldErrors}
-        savedDateCompleted={savedDateCompleted}
       />
     );
   };
@@ -228,17 +218,13 @@ describe('ProjectFormSections project image cropping', () => {
   });
 
   beforeEach(() => {
-    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
-    Element.prototype.setPointerCapture ??= vi.fn();
-    Element.prototype.releasePointerCapture ??= vi.fn();
-    Element.prototype.scrollIntoView ??= vi.fn();
+    installPointerAndScrollStubs();
     pendingImageEdits.crop = null;
     pendingImageEdits.tags = null;
     handleImageChangeMock.mockReset();
     handleImageRemoveMock.mockReset();
     applyProcessedImageMock.mockReset();
     onChangeMock.mockReset();
-    onChangeMock.mockImplementation(() => {});
     imageUploadState.preview = null;
     imageUploadState.file = null;
     imageUploadState.processedFile = null;

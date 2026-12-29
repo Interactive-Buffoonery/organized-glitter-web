@@ -1,3 +1,4 @@
+import { setupSuperuser, serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -10,9 +11,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import PocketBase from 'pocketbase';
+import { hasExited, initializePocketBase, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -49,52 +51,32 @@ e.app.db().newQuery(off ? 'ALTER TABLE crafting_activity RENAME TO crafting_acti
 return e.noContent(204);
 }, $apis.requireAuth('_superusers'));\n`
   );
-  const socket = net.createServer();
-  await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-  const port = socket.address().port;
-  await new Promise(resolve => socket.close(resolve));
-  const setup = spawnSync(
-    binary,
-    ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`],
-    {
-      encoding: 'utf8',
-    }
-  );
-  assert.equal(setup.status, 0, setup.stderr);
+  const port = await getFreePort();
+  setupSuperuser(binary, adminEmail, password, dataDir);
   let output = '';
-  const server = spawn(
-    binary,
-    [
-      'serve',
-      `--http=127.0.0.1:${port}`,
-      `--dir=${dataDir}`,
-      `--hooksDir=${hooksDir}`,
-      `--migrationsDir=${migrationsDir}`,
-    ],
-    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, POSTHOG_PROJECT_KEY: '' } }
-  );
+  const server = spawn(binary, serveArgs(port, dataDir, hooksDir, migrationsDir), {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, POSTHOG_PROJECT_KEY: '' },
+  });
   server.stdout.on('data', chunk => (output += chunk.toString()));
   server.stderr.on('data', chunk => (output += chunk.toString()));
   const url = `http://127.0.0.1:${port}`;
   const admin = new PocketBase(url);
   admin.autoCancellation(false);
-  for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
-    try {
-      await admin.health.check();
-      break;
-    } catch {
-      await new Promise(resolve => setTimeout(resolve, 50));
+  const stop = () => stopPocketBase(server);
+  await initializePocketBase(server, async () => {
+    for (let i = 0; ; i++) {
+      if (hasExited(server) || i > 100) throw new Error(`PocketBase stopped: ${output}`);
+      try {
+        await admin.health.check();
+        break;
+      } catch {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
     }
-  }
-  await admin.collection('_superusers').authWithPassword(adminEmail, password);
-  await admin.collections.import(schema, false);
-  const stop = () =>
-    new Promise(resolve => {
-      if (server.exitCode !== null || server.signalCode !== null) return resolve();
-      server.once('exit', resolve);
-      server.kill('SIGTERM');
-    });
+    await admin.collection('_superusers').authWithPassword(adminEmail, password);
+    await admin.collections.import(schema, false);
+  });
   const account = async username => {
     const user = await admin.collection('users').create({
       email: `${username}@example.test`,
@@ -303,16 +285,6 @@ async function testProgressPhoto({ admin, account, dataDir }) {
   if (failures.length) throw new AggregateError(failures, 'Progress photo cases failed');
 }
 
-if (process.argv.includes('--progress-photo')) {
-  const live = await startServer('progress-photo');
-  try {
-    await testProgressPhoto(live);
-  } finally {
-    await live.stop();
-  }
-  process.exit(0);
-}
-
 const live = await startServer('live');
 try {
   await testProgressPhoto(live);
@@ -460,8 +432,7 @@ try {
   const book = await admin
     .collection('coloring_books')
     .create({ user: other.user.id, title: 'Backfill book', total_pages: 1, status: 'in_progress' });
-  const page = await admin.collection('coloring_pages').getFirstListItem(`book = '${book.id}'`);
-  fixtures = { owner: owner.user.id, other: other.user.id, project, note, book, page };
+  fixtures = { owner: owner.user.id, other: other.user.id, project, note, book };
 } finally {
   await backfill.stop();
 }

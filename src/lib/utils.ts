@@ -1,12 +1,6 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-/**
- * Combines multiple class value inputs into a single Tailwind-ready class string.
- *
- * @param inputs - Class value arguments (strings, arrays, objects, etc.) accepted by clsx
- * @returns A single className string with Tailwind-style class conflicts resolved
- */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }

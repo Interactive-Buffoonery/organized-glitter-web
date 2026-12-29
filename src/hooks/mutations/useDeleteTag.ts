@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TagService } from '@/services/pocketbase/tags.service';
 import { queryKeys } from '../queries/queryKeys';
 import { useAuth } from '@/hooks/useAuth';
+import { invalidateTagQueries } from './tagCache';
 
 import { isServiceResponseError } from '@/types/shared';
 import { requireAuthenticatedUser } from '@/services/auth';
@@ -40,20 +41,7 @@ export function useDeleteTag() {
     onSuccess: (_, variables) => {
       invalidateStatsQueries(queryClient, 'diamond');
       capture(AnalyticsEvent.TAG_DELETED);
-      // Invalidate and refetch tags list
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.lists(),
-      });
-
-      // Also invalidate specific tag detail if it exists
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tags.detail(variables.id),
-      });
-
-      // Invalidate project queries since tags might be displayed there
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.projects.lists(),
-      });
+      invalidateTagQueries(queryClient, variables.id);
 
       // Invalidate project details since they might show tags
       queryClient.invalidateQueries({
@@ -74,7 +62,6 @@ export function useDeleteTag() {
     onError: (error: unknown) => {
       logger.error('Error deleting tag:', error);
 
-      // Handle specific error cases
       const errorMessage = error instanceof Error ? error.message : String(error);
 
       if (isRecordInUseError(error)) {

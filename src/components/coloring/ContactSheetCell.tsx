@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Layers } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,7 @@ interface ContactSheetCellProps {
   latestPhoto?: string;
   featured?: boolean;
   list?: boolean;
+  collections?: string[];
   square?: boolean;
   id?: string;
   onFocus?: (id: string) => void;
@@ -32,6 +33,7 @@ export function ContactSheetCell({
   latestPhoto,
   featured = false,
   list = false,
+  collections,
   square = false,
   id,
   selection,
@@ -63,7 +65,23 @@ export function ContactSheetCell({
         ? 'flex min-h-14 scroll-mt-36 items-center gap-2 rounded-none py-1 text-sm'
         : 'block min-w-11 scroll-mt-36'
   );
-  const label = `page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}`;
+  const collectionNames = collections?.join(', ');
+  const membership = collectionNames && (
+    <span
+      title={collectionNames}
+      className={cn(
+        'inline-flex items-center gap-1 text-xs',
+        list
+          ? 'text-muted-foreground max-w-[32%] min-w-0'
+          : 'bg-background text-muted-foreground absolute right-1 bottom-1 rounded p-0.5',
+        !list && square && 'right-0 bottom-0 p-px [&_svg]:size-3'
+      )}
+    >
+      <Layers aria-hidden className="size-3.5 shrink-0" />
+      {list && <span className="hidden truncate sm:inline">{collectionNames}</span>}
+    </span>
+  );
+  const label = `page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}${collectionNames ? '. Collections: ' + collectionNames : ''}`;
   const content = (
     <>
       {list ? (
@@ -79,6 +97,7 @@ export function ContactSheetCell({
           )}
           {dot}
           <span>{getColoringPageStatusLabel(page.status)}</span>
+          {membership}
         </>
       ) : (
         <span
@@ -99,7 +118,9 @@ export function ContactSheetCell({
             <span
               className={cn(
                 'text-muted-foreground font-handwritten absolute inset-0 grid place-items-center',
-                featured ? 'text-xl' : 'pt-1 font-sans text-lg font-bold tabular-nums sm:text-2xl'
+                featured ? 'text-xl' : 'pt-1 font-sans text-lg font-bold tabular-nums sm:text-2xl',
+                selection && square && 'items-end pb-0.5 text-sm sm:items-center sm:pt-4 sm:pb-0',
+                membership && square && 'pr-3'
               )}
             >
               {page.pageNumber}
@@ -111,6 +132,7 @@ export function ContactSheetCell({
             </span>
           )}
           {!featured && dot}
+          {membership}
         </span>
       )}
       {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}
@@ -124,24 +146,26 @@ export function ContactSheetCell({
         onFocus={event => onFocus?.(event.currentTarget.id)}
         className={cn(
           className,
-          'relative scroll-mt-56 text-left',
+          'relative scroll-mt-56 scroll-mb-[calc(var(--bottom-nav-total-height)+6rem)] text-left focus-visible:ring-offset-2',
+          list && 'w-full rounded-lg px-2',
           selection.checked && 'ring-primary bg-secondary ring-2'
         )}
         aria-label={`Select ${label}`}
-        aria-pressed={selection.checked}
+        role="checkbox"
+        aria-checked={selection.checked}
         onClick={selection.toggle}
       >
-        {content}
         <span
           aria-hidden
           className={cn(
-            'border-primary grid size-5 shrink-0 place-items-center rounded-full border',
-            !list && 'absolute top-0 left-0',
+            'border-primary grid size-5 shrink-0 place-items-center rounded-md border',
+            !list && 'absolute top-1 left-1 z-1',
             selection.checked ? 'bg-primary text-primary-foreground' : 'bg-background'
           )}
         >
           {selection.checked && <Check className="size-4" />}
         </span>
+        {content}
       </button>
     );
   }

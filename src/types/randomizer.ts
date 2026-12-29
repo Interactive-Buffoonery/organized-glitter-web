@@ -56,31 +56,25 @@ export interface RandomizerSpinMetadata {
   section?: RandomizerSection;
 }
 
-export type RandomizerNextUpTarget = {
-  id: string;
-  mode: RandomizerMode;
-  targetType: RandomizerTargetType;
-  title: string;
-  subtitle: string;
-  href: string;
-  savedAt: string;
+export type RandomizerNextUpTarget = Pick<RandomizerTarget, 'targetType' | 'id'>;
+
+export type LegacyPick = Pick<
+  RandomizerTarget,
+  'targetType' | 'id' | 'mode' | 'title' | 'subtitle' | 'href'
+> & { savedAt: string };
+
+export type LegacyNextUp = {
+  version: 1;
+  targets: Partial<Record<RandomizerMode, LegacyPick>>;
 };
 
-export type RandomizerNextUpPreferences = {
-  version: 1;
-  targets: Partial<Record<RandomizerMode, RandomizerNextUpTarget>>;
-};
+export type NextUpOrder = LegacyNextUp | { version: 2; pins: string[] };
 
 export const DEFAULT_RANDOMIZER_ELIGIBILITY: RandomizerEligibility = {
   diamondStatuses: ['progress'],
   bookStatuses: ['in_progress'],
   pageStatuses: ['palette_chosen', 'in_progress'],
   ownership: 'owned',
-};
-
-export const DEFAULT_RANDOMIZER_NEXT_UP: RandomizerNextUpPreferences = {
-  version: 1,
-  targets: {},
 };
 
 export const RANDOMIZER_MODE_LABELS: Record<RandomizerMode, string> = {

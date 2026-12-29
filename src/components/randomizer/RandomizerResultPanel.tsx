@@ -26,6 +26,7 @@ type PagePickerAction = {
 };
 
 type NextUpAction = {
+  replaces?: boolean;
   target?: RandomizerNextUpTarget | null;
   onToggle: (target: RandomizerTarget) => void | Promise<void>;
   isSaving?: boolean;
@@ -118,7 +119,7 @@ function ResultActions({ target, nextUp }: { target: RandomizerTarget; nextUp?: 
           aria-pressed={isSavedNextUp}
         >
           <Pin className="mr-2 size-4" />
-          {isSavedNextUp ? 'Saved next up' : 'Set as next up'}
+          {isSavedNextUp ? 'Saved next up' : nextUp.replaces ? 'Replace next up' : 'Set as next up'}
         </Button>
       )}
     </div>

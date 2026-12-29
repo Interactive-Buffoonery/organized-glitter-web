@@ -394,7 +394,7 @@ export const queryKeys = {
         createUserKeyHash(userId),
       ] as const,
     randomizerNextUp: (userId: string) =>
-      [...queryKeys.dashboardSettings.all, 'randomizerNextUp', createUserKeyHash(userId)] as const,
+      [...queryKeys.dashboardSettings.all, 'randomizerPins', createUserKeyHash(userId)] as const,
   },
 
   randomizerTargets: {

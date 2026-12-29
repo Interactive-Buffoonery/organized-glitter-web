@@ -100,7 +100,6 @@ function ProjectRandomizerSession({
 }) {
   useAppReady();
   const {
-    mode: activeMode,
     wheelMode: mode,
     directResult,
     showCraftSelector,
@@ -145,7 +144,10 @@ function ProjectRandomizerSession({
     selectAllTargets,
     selectNoTargets,
     toggleNextUpTarget,
-    clearNextUpTarget,
+    reorderNextUp,
+    replacesNextUp,
+    nextUpFailed,
+    retryNextUp,
     handleSpinComplete,
     handleSectionChange,
     pickRandomPageFromBook,
@@ -469,6 +471,7 @@ function ProjectRandomizerSession({
                   canSaveNextUp
                     ? {
                         target: activeNextUpTarget,
+                        replaces: replacesNextUp,
                         onToggle: toggleNextUpTarget,
                         isSaving: isSavingNextUp,
                       }
@@ -480,14 +483,14 @@ function ProjectRandomizerSession({
                 onClear={directResult ? undefined : clearLastResult}
               />
             </div>
-            {(activeNextUpTarget || !canUseCollectionSpins) && (
+            {(randomizerNextUp.length > 0 || nextUpFailed || !canUseCollectionSpins) && (
               <div className="mt-6">
                 <RandomizerNextUpPanel
-                  preferences={randomizerNextUp}
-                  activeMode={activeMode}
-                  canUseDiamond={canUseDiamond}
-                  canUseColoring={canUseColoring}
-                  onClear={clearNextUpTarget}
+                  items={randomizerNextUp}
+                  onClear={toggleNextUpTarget}
+                  onReorder={reorderNextUp}
+                  failed={nextUpFailed}
+                  onRetry={retryNextUp}
                   isSaving={isSavingNextUp}
                 />
               </div>

@@ -209,8 +209,10 @@ feed. Keep both indexes aligned with the committed collection schema.
 `user_dashboard_settings.randomizer_pins`. Until the first edit, it reads
 legacy `randomizer_next_up` picks newest first. POST sends `previous` and
 `next` arrays. A stale order returns 409. An empty saved array stays empty.
-Older clients can still edit their per-mode picks independently. Deploy the
-migration and hooks before the client. Home pins use a separate field.
+Older clients can still edit their per-mode picks independently. Only a GET
+404 selects legacy per-mode editing without reordering. Other errors leave
+the list unavailable. Deploy the migration before the hooks. Home pins use
+a separate field.
 
 `user_dashboard_settings.user` is unique because all settings fields share one
 row. Deploy `pb_migrations/1788705263_updated_user_dashboard_settings.js` only

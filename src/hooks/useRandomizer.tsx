@@ -13,12 +13,14 @@ import { useRandomizerSession } from '@/features/randomizer/session/useRandomize
 import { RandomizerTargetsService } from '@/services/pocketbase/randomizerTargets.service';
 import { getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import type { MarkdownString } from '@/types/markdown';
+import type { NextUpOrder, RandomizerTarget } from '@/types/randomizer';
 import {
-  DEFAULT_RANDOMIZER_NEXT_UP,
-  type RandomizerMode,
-  type RandomizerNextUpPreferences,
-  type RandomizerTarget,
-} from '@/types/randomizer';
+  nextUpKey,
+  toggleLegacyNextUp,
+  toggleNextUp,
+  visibleNextUp,
+} from '@/features/randomizer/nextUp';
+import { orderHomePins } from '@/features/overview/homePins';
 
 export const useRandomizer = () => {
   const { user } = useAuth();
@@ -32,10 +34,10 @@ export const useRandomizer = () => {
     userId: user?.id,
     enabled: !!user?.id,
   });
-  const { data: randomizerNextUp = DEFAULT_RANDOMIZER_NEXT_UP } = useRandomizerNextUp(user?.id);
+  const nextUp = useRandomizerNextUp(user?.id);
 
   const createSpinMutation = useCreateSpin();
-  const saveRandomizerNextUpMutation = useSaveRandomizerNextUp(user?.id);
+  const save = useSaveRandomizerNextUp(user?.id);
   const updateSpinMetadataMutation = useUpdateSpinMetadata();
   const addProgressNoteMutation = useAddProgressNoteMutation();
   const addColoringPageProgressNoteMutation = useAddColoringPageProgressNoteMutation();
@@ -49,7 +51,7 @@ export const useRandomizer = () => {
     updateSpinMetadata: updateSpinMetadataMutation.mutateAsync,
     listColoringPageTargets: RandomizerTargetsService.listColoringPageTargets,
   });
-  const { mode: normalizedMode, lastSpinResult, sectionDraft } = session;
+  const { lastSpinResult, sectionDraft } = session;
 
   const getDefaultDiamondProgressNote = useCallback(() => {
     if (!lastSpinResult || lastSpinResult.targetType !== 'diamond_project') return '';
@@ -123,14 +125,15 @@ export const useRandomizer = () => {
   const canSaveRandomizerNote = lastSpinResult?.targetType === 'coloring_page';
   const canPickRandomPageFromBook =
     session.collectionIds === null && lastSpinResult?.targetType === 'coloring_book';
-  const savedNextUp = randomizerNextUp.targets[normalizedMode];
+  const order =
+    save.isPending && save.variables.userId === user?.id ? save.variables.next : nextUp.data;
+  const keys =
+    order?.version === 1 ? Object.values(order.targets).map(nextUpKey) : (order?.pins ?? []);
+  const replacesNextUp =
+    order?.version === 1 && Boolean(lastSpinResult && order.targets[lastSpinResult.mode]);
+  const randomizerNextUp = visibleNextUp(keys, session.availableTargets);
   const activeNextUpTarget =
-    savedNextUp &&
-    session.selectedTargets.some(
-      target => target.id === savedNextUp.id && target.targetType === savedNextUp.targetType
-    )
-      ? savedNextUp
-      : null;
+    lastSpinResult && keys.includes(nextUpKey(lastSpinResult)) ? lastSpinResult : null;
   const canSaveNextUp =
     session.collectionIds === null ||
     (lastSpinResult !== null &&
@@ -138,75 +141,43 @@ export const useRandomizer = () => {
         target => target.id === lastSpinResult.id && target.targetType === lastSpinResult.targetType
       ));
 
-  const saveNextUpPreferences = useCallback(
-    async (preferences: RandomizerNextUpPreferences) => {
-      if (!user?.id) return;
-      await saveRandomizerNextUpMutation.mutateAsync({
-        userId: user.id,
-        preferences,
-      });
-    },
-    [saveRandomizerNextUpMutation, user?.id]
-  );
+  function saveNextUp(next: NextUpOrder) {
+    if (user && nextUp.isSuccess && !save.isPending) {
+      save.mutate({ userId: user.id, previous: nextUp.data, next });
+    }
+  }
 
-  const toggleNextUpTarget = useCallback(
-    async (target: RandomizerTarget) => {
-      const targets = { ...randomizerNextUp.targets };
+  function toggleNextUpTarget(target: RandomizerTarget) {
+    if (!order) return;
+    saveNextUp(
+      order.version === 1
+        ? toggleLegacyNextUp(order, target)
+        : { version: 2, pins: toggleNextUp(keys, target) }
+    );
+  }
 
-      if (targets[target.mode]?.id === target.id) {
-        delete targets[target.mode];
-      } else {
-        targets[target.mode] = {
-          id: target.id,
-          mode: target.mode,
-          targetType: target.targetType,
-          title: target.title,
-          subtitle: target.subtitle,
-          href: target.href,
-          savedAt: new Date().toISOString(),
-        };
-      }
-
-      await saveNextUpPreferences({
-        version: 1,
-        targets,
-      });
-    },
-    [randomizerNextUp.targets, saveNextUpPreferences]
-  );
-
-  const clearNextUpTarget = useCallback(
-    async (modeToClear: RandomizerMode = normalizedMode) => {
-      if (!randomizerNextUp.targets[modeToClear]) return;
-
-      const targets = { ...randomizerNextUp.targets };
-      delete targets[modeToClear];
-
-      await saveNextUpPreferences({
-        version: 1,
-        targets,
-      });
-    },
-    [normalizedMode, randomizerNextUp.targets, saveNextUpPreferences]
-  );
+  function reorderNextUp(visible: string[]) {
+    if (order?.version === 2) saveNextUp({ version: 2, pins: orderHomePins(keys, visible) });
+  }
 
   return {
     ...session,
     canUseDiamond,
     canUseColoring,
-    randomizerNextUp: activeNextUpTarget
-      ? { version: 1 as const, targets: { [normalizedMode]: activeNextUpTarget } }
-      : DEFAULT_RANDOMIZER_NEXT_UP,
+    randomizerNextUp,
+    nextUpFailed: nextUp.isError,
+    retryNextUp: nextUp.refetch,
     activeNextUpTarget,
     stats: { ...session.stats, recentSpins: totalSpinCount },
     isLoading: session.isLoadingTargets,
     isLoadingProjects: session.isLoadingTargets,
     isCreatingSpin: createSpinMutation.isPending,
-    isSavingNextUp: saveRandomizerNextUpMutation.isPending,
+    isSavingNextUp: !nextUp.isSuccess || save.isPending,
     isSavingProgressNote: addProgressNoteMutation.isPending,
     isSavingRandomizerNote: addColoringPageProgressNoteMutation.isPending,
     toggleNextUpTarget,
-    clearNextUpTarget,
+    reorderNextUp: order?.version === 2 ? reorderNextUp : undefined,
+    replacesNextUp,
     saveDiamondProgressNote,
     saveRandomizerNote,
     canSaveRandomizerNote,

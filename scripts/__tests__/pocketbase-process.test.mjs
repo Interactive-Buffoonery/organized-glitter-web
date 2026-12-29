@@ -11,6 +11,20 @@ it('finishes cleanup after a signal has already stopped PocketBase', async () =>
   expect(child.listenerCount('exit')).toBe(0);
 });
 
+it('force-stops a server that ignores the first signal', async () => {
+  const child = spawn(process.execPath, [
+    '-e',
+    'process.on("SIGTERM", () => {}); process.stdin.resume(); console.log("ready")',
+  ]);
+  try {
+    await once(child.stdout, 'data');
+    await stopPocketBase(child, 100);
+    expect(child.signalCode).toBe('SIGKILL');
+  } finally {
+    child.kill('SIGKILL');
+  }
+});
+
 it('stops the child before propagating a startup failure', async () => {
   const child = spawn(process.execPath, ['-e', 'process.stdin.resume()']);
   try {

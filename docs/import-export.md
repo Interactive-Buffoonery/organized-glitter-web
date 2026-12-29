@@ -299,7 +299,8 @@ the server is outdated.
 
 ### Version 6 single-ZIP backups with Collections
 
-A full backup with collections uses version 6. Accounts with no collections
+A full backup with collections uses version 6, or version 7 if it includes
+manual crafting days. Accounts with neither
 keep using the existing single-ZIP formats. CSV and multipart version 3 have
 no collection data. Only offer a multipart account export after checking the
 source collection count. Use the single ZIP when the account has collections.
@@ -413,7 +414,7 @@ References:
 
 ## Color reference archive extension
 
-Archive exports use schema version 2, version 4 when color keys are present, or version 5 when kit cover albums are present.
+Without collections or manual crafting days, archive exports use schema version 2, version 4 when color keys are present, or version 5 when kit cover albums are present.
 Version 1 remains importable; older
 application versions reject version 2 rather than silently losing color references.
 Each coloring page can contain `colorReference` with a portable reference, exact

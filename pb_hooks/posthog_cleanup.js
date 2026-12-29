@@ -62,8 +62,9 @@ function linkedIds(user, saved, people) {
 
 function decide({ saved, people, counts, elapsed, distinctIds }, active) {
   const target = { distinctIds, ready: false };
-  if (active) return { status: 'blocked', error: 'active_account' };
-  if (people.length) return { status: 'pending', target: { distinctIds, ready: true } };
+  if (active) return { status: 'blocked', target, error: 'active_account' };
+  if (people.length)
+    return { status: 'pending', target: { distinctIds, currentIds: people[0][1], ready: true } };
   if (saved && !elapsed) return { status: 'requested', target };
   if (counts[0] || counts[1]) {
     return { status: 'blocked', target, error: 'data_remaining' };
@@ -159,9 +160,6 @@ function checkDue(app, key) {
       current.set('posthog_status', status);
       current.set('last_error', result.error || '');
       if (result.target !== undefined) current.set('posthog_target', result.target);
-      else if (observation?.saved?.ready) {
-        current.set('posthog_target', { distinctIds: observation.saved.distinctIds, ready: false });
-      }
       if (status === 'pending') current.set('posthog_requested_at', '');
       if (status === 'requested' && !current.getString('posthog_requested_at')) {
         current.set('posthog_requested_at', now);

@@ -714,7 +714,7 @@ try {
   assert.match(followup.body[0].html, /1 new\b/);
   // Only one job is due. The other account must veto a shared PostHog profile.
   db.exec(`UPDATE account_deletion_jobs SET next_attempt = '2099-01-01';
-    UPDATE account_deletion_jobs SET next_attempt = '', next_alert = '' WHERE id = 'pendingjob00001'`);
+    UPDATE account_deletion_jobs SET next_alert = '' WHERE id = 'pendingjob00001'`);
   writeFileSync(
     path.join(config, 'config.json'),
     JSON.stringify({
@@ -724,7 +724,7 @@ try {
     { mode: 0o600 }
   );
   const { posthog } = fixture;
-  const user = 'pendingid000001';
+  let user = 'duringdelivery1';
   const cleanup = () => jobs().find(job => job.user_id === user);
   const retry = async () => {
     db.prepare("UPDATE account_deletion_jobs SET next_attempt = '' WHERE user_id = ?").run(user);
@@ -732,15 +732,28 @@ try {
     assert.equal(response.status, 200);
     return response.body;
   };
-  posthog.people = [['person', [user, other.id]]];
+  posthog.people = [['person', [user, other.id, 'shared-device']]];
   await retry();
   assert.equal(cleanup().last_error, 'active_account');
+  assert.deepEqual(JSON.parse(cleanup().posthog_target), {
+    distinctIds: [user, other.id, 'shared-device'],
+    ready: false,
+  });
+  user = 'pendingid000001';
   posthog.people = [['person', [user, 'device1']]];
   const [ready] = await retry();
   assert.match(ready.html, /Delete person/);
   assert.doesNotMatch(ready.html, /pendingid000001|device1|disposable-read/);
   assert.deepEqual(JSON.parse(cleanup().posthog_target), {
     distinctIds: [user, 'device1'],
+    currentIds: [user, 'device1'],
+    ready: true,
+  });
+  posthog.people = [['person', [user]]];
+  await retry();
+  assert.deepEqual(JSON.parse(cleanup().posthog_target), {
+    distinctIds: [user, 'device1'],
+    currentIds: [user],
     ready: true,
   });
   posthog.people = [];

@@ -4,7 +4,7 @@
 
 1. Open [PocketBase](https://data.organizedglitter.app/_/) and select **account_deletion_jobs**.
 2. Find a **pending** row with **"ready": true** in **posthog_target**. Copy **user_id**.
-3. Search [PostHog Persons](https://us.posthog.com/project/166350/persons) for that exact ID. Stop if the linked IDs differ from the saved list or the match is unclear.
+3. Search [PostHog Persons](https://us.posthog.com/project/166350/persons) for that exact ID. Stop if the linked IDs differ from **currentIds** in PocketBase or the match is unclear.
 4. Choose **Delete person** and include events and recordings. Repeat for each ready row.
 
 That's it. Leave PocketBase unchanged. The server saves the IDs and verifies the deletion.

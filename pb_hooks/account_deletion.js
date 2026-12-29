@@ -50,7 +50,7 @@ module.exports = {
       ? `<ol>
         <li>Open the production admin below and select <b>account_deletion_jobs</b>.</li>
         <li>Only use rows marked <b>pending</b> with <b>"ready": true</b> in <b>posthog_target</b>. Copy the <b>user_id</b>.</li>
-        <li>Search <a href="https://us.posthog.com/project/166350/persons">PostHog Persons</a> for that exact ID. Stop if the linked IDs differ from the saved list or the match is unclear.</li>
+        <li>Search <a href="https://us.posthog.com/project/166350/persons">PostHog Persons</a> for that exact ID. Stop if the linked IDs differ from <b>currentIds</b> in PocketBase or the match is unclear.</li>
         <li>Choose <b>Delete person</b> and include events and recordings. Repeat for each ready row.</li>
         </ol>
         <p>You're done. We save the IDs and check again seven days after the profile disappears. No PocketBase edits needed.</p>

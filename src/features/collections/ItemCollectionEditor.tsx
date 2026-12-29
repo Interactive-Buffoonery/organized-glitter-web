@@ -361,7 +361,10 @@ export function BookCollectionEditor({
         <ul className="divide-border/60 divide-y">
           {targets.data.items.map(item => (
             <li key={memberKey(item)}>
-              <label className="hover:bg-secondary flex min-h-11 cursor-pointer items-center gap-3 rounded-md p-2 text-sm">
+              <label
+                htmlFor={'collection-page-' + item.id}
+                className="hover:bg-secondary flex min-h-11 cursor-pointer items-center gap-3 rounded-md p-2 text-sm"
+              >
                 <CollectionTargetLabel
                   item={{
                     ...item,
@@ -372,6 +375,7 @@ export function BookCollectionEditor({
                 />
                 <Checkbox
                   className="size-6"
+                  id={'collection-page-' + item.id}
                   checked={selected.some(page => page.id === item.id)}
                   onCheckedChange={checked =>
                     setSelected(current =>

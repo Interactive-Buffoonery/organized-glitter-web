@@ -97,6 +97,7 @@ vi.mock('@/services/pocketbase/colorReferences.service', () => ({
   ColorReferencesService: serviceMocks.colorReferencesService,
 }));
 
+// Keep the existing auth fixture and use the real account-change subscription.
 vi.mock('@/services/auth', async () => ({
   ...serviceMocks.auth,
   onAuthChange: (await import('@/services/auth/state')).onAuthChange,
@@ -491,6 +492,10 @@ describe('archive export', () => {
       ].map(value => value.slice(0, 10))
     ).toEqual(['2025-01-01', '2025-01-02', '2025-01-03', '2025-01-04']);
     expect(manifest.warnings).toHaveLength(0);
+  });
+
+  it('refuses a full backup when the account cannot read its collections', async () => {
+    await expect(exportArchiveZip()).rejects.toThrow(/could not verify your collections/i);
   });
 
   it('aborts export when a related record changes during ZIP creation', async () => {

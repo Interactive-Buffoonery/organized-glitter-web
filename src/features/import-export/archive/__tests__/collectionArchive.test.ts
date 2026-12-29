@@ -1,10 +1,10 @@
-import { collectionDecisions } from '../restoreArchiveCollections';
 import { describe, expect, it } from 'vitest';
 
 import { createArchiveImportRecoveryStore } from '../archiveImportRecovery';
 import { validateArchiveManifest } from '../archiveManifest';
 import { createArchiveZipFromData, type ArchiveExportSourceData } from '../exportArchive';
 import { readOrganizedGlitterArchive } from '../importArchive';
+import { collectionDecisions } from '../restoreArchiveCollections';
 import type { ArchiveCollection } from '../types';
 import { prepareArchivePlan } from '../v3/pack';
 
@@ -158,7 +158,7 @@ it('resumes only approved destinations and keeps deliberate skips apart from new
   store.saveCollection(restoreKey, {
     collectionId: 'saved',
     completed: false,
-    approvedMembers: ['project:dest'],
+    approvedMembers: ['["project:kit","project:dest"]'],
     skippedRefs: ['coloring-page:skipped'],
   });
   const checkpoint = createArchiveImportRecoveryStore('restore-review', 'partial').getCollection(
@@ -167,6 +167,7 @@ it('resumes only approved destinations and keeps deliberate skips apart from new
   const decisions = collectionDecisions(checkpoint, 'saved');
   expect(decisions.action('project:kit', 'project:dest')).toBe('add');
   expect(decisions.action('coloring-page:skipped', 'page:dest')).toBe('skip');
+  expect(decisions.action('project:other', 'project:dest')).toBe('review');
   expect(decisions.action('project:kit', 'project:changed')).toBe('review');
   expect(decisions.action('coloring-page:unmatched', 'page:other')).toBe('review');
 });

@@ -16,75 +16,70 @@ export function NotesJournalDates({ journal }: { journal: ReturnType<typeof useN
   const dates = journalDayRange(from, to);
   const allDates = !journal.datesForQuery;
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant={allDates ? 'secondary' : 'outline'}
-          aria-pressed={allDates}
-          onClick={() => journal.set({ dates: null, year: 'all', suggest: null })}
-        >
-          All dates
-        </Button>
-        <Dialog
-          open={open}
-          onOpenChange={next => {
-            if (next) {
-              setFrom(journal.datesForQuery?.from ?? '');
-              setTo(journal.datesForQuery?.to ?? '');
-            }
-            setOpen(next);
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button type="button" variant="outline">
-              <CalendarDays aria-hidden />
-              {journal.dates
-                ? `${formatDateOnlyForDisplay(journal.dates.from, 'MMM d, yyyy')} to ${formatDateOnlyForDisplay(journal.dates.to, 'MMM d, yyyy')}`
-                : 'Dates'}
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant={allDates ? 'default' : 'outline'}
+        aria-pressed={allDates}
+        onClick={() => journal.set({ dates: null, year: 'all', suggest: null })}
+      >
+        All dates
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={next => {
+          if (next) {
+            setFrom(journal.datesForQuery?.from ?? '');
+            setTo(journal.datesForQuery?.to ?? '');
+          }
+          setOpen(next);
+        }}
+      >
+        <DialogTrigger asChild>
+          <Button type="button" variant={allDates ? 'outline' : 'default'} aria-pressed={!allDates}>
+            <CalendarDays aria-hidden />
+            {journal.datesForQuery
+              ? `${formatDateOnlyForDisplay(journal.datesForQuery.from, 'MMM d, yyyy')} to ${formatDateOnlyForDisplay(journal.datesForQuery.to, 'MMM d, yyyy')}`
+              : 'Dates'}
+          </Button>
+        </DialogTrigger>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Dates</DialogTitle>
+          <form
+            className="space-y-4"
+            onSubmit={event => {
+              event.preventDefault();
+              if (!dates) return;
+              journal.set({ dates, year: 'all', suggest: null });
+              setOpen(false);
+            }}
+          >
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-from`}>From</Label>
+              <DateField
+                id={`${id}-from`}
+                required
+                value={from}
+                onChange={setFrom}
+                calendarLabel="start date"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-to`}>To</Label>
+              <DateField
+                id={`${id}-to`}
+                required
+                value={to}
+                onChange={setTo}
+                calendarLabel="end date"
+              />
+            </div>
+            <Button type="submit" disabled={!dates}>
+              Apply dates
             </Button>
-          </DialogTrigger>
-          <DialogContent aria-describedby={undefined}>
-            <DialogTitle>Dates</DialogTitle>
-            <form
-              className="space-y-4"
-              onSubmit={event => {
-                event.preventDefault();
-                if (!dates) return;
-                journal.set({ dates, year: 'all', suggest: null });
-                setOpen(false);
-              }}
-            >
-              <div className="space-y-1">
-                <Label htmlFor={`${id}-from`}>From</Label>
-                <DateField
-                  id={`${id}-from`}
-                  required
-                  value={from}
-                  onChange={setFrom}
-                  calendarLabel="start date"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor={`${id}-to`}>To</Label>
-                <DateField
-                  id={`${id}-to`}
-                  required
-                  value={to}
-                  onChange={setTo}
-                  calendarLabel="end date"
-                />
-              </div>
-              <Button type="submit" disabled={!dates}>
-                Apply dates
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
-      {journal.suggestedName && (
-        <p className="text-muted-foreground text-sm">Dates from {journal.suggestedName}</p>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

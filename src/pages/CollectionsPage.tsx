@@ -1,12 +1,14 @@
+import { notify, notifyError } from '@/lib/notifications';
+import { useLibraryCollectionMutation } from '@/hooks/mutations/useLibraryCollectionMutation';
 import SegmentedControl from '@/components/shared/SegmentedControl';
 import { useAppReady } from '@/hooks/useAppReady';
 import { cn } from '@/lib/utils';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CalendarDays,
   Grid,
   List,
-  ChevronRight,
+  CircleMinus,
   Search,
   NotebookPen,
   Pencil,
@@ -47,10 +49,16 @@ import {
   memberKey,
 } from '@/features/collections/libraryCollectionModel';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
-import type {
-  CollectionTarget,
-  CollectionHistory,
+import {
+  saveLibraryMembership,
+  type CollectionTarget,
+  type CollectionHistory,
 } from '@/services/pocketbase/libraryCollections.service';
+
+function setPageParam(next: URLSearchParams, field: 'kits' | 'pages', value: number) {
+  if (value === 1) next.delete(field);
+  else next.set(field, String(value));
+}
 
 function readPage(value: string | null) {
   const page = Number(value);
@@ -200,7 +208,13 @@ function MemberList({
   from,
   view,
   label,
+  controls,
+  removing,
+  onRemove,
 }: {
+  controls?: ReactNode;
+  removing: boolean;
+  onRemove: (item: CollectionTarget) => void;
   items: CollectionTarget[];
   from: string;
   view: View;
@@ -209,7 +223,10 @@ function MemberList({
   if (!items.length) return null;
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{label}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{label}</h2>
+        {controls}
+      </div>
       <ul
         className={cn('grid gap-3', view === 'grid' && 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4')}
       >
@@ -221,21 +238,21 @@ function MemberList({
                 getColoringPageDetailPath(item.bookId, item.id, '/dashboard?craft=coloring');
           if (!path) return null;
           return (
-            <li key={memberKey(item)}>
+            <li
+              key={memberKey(item)}
+              className="border-border/60 bg-card relative overflow-hidden rounded-lg border"
+            >
               <Link
                 id={`collection-item-${memberKey(item)}`}
                 to={path}
                 state={{ from: 'collection', returnTo: from, collectionHistory: true }}
                 className={cn(
-                  'border-border/60 bg-card hover:bg-secondary focus-visible:ring-ring flex h-full gap-3 overflow-hidden rounded-lg border focus-visible:ring-2',
-                  view === 'grid' ? 'flex-col pb-3' : 'items-center p-2'
+                  'hover:bg-secondary focus-visible:ring-ring flex h-full gap-3 rounded-lg focus-visible:ring-2 focus-visible:ring-inset',
+                  view === 'grid' ? 'flex-col pb-3' : 'items-center p-2 pr-14'
                 )}
               >
                 {view === 'list' ? (
-                  <>
-                    <CollectionTargetLabel item={item} />
-                    <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
-                  </>
+                  <CollectionTargetLabel item={item} />
                 ) : (
                   <>
                     <span className="aspect-square w-full overflow-hidden">
@@ -251,6 +268,20 @@ function MemberList({
                   </>
                 )}
               </Link>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  'absolute right-1 size-11 rounded-full',
+                  view === 'grid' ? 'bg-card top-1' : 'top-1/2 -translate-y-1/2'
+                )}
+                aria-label={`Remove ${item.title}${item.subtitle ? ', ' + item.subtitle : ''} from collection`}
+                disabled={removing}
+                onClick={() => onRemove(item)}
+              >
+                <CircleMinus aria-hidden className="size-5" />
+              </Button>
             </li>
           );
         })}
@@ -300,8 +331,7 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
   }
   function updateView(field: 'kits' | 'pages', value: number) {
     const next = new URLSearchParams(params);
-    if (value === 1) next.delete(field);
-    else next.set(field, String(value));
+    setPageParam(next, field, value);
     setParams(next, { replace: true, state: location.state, preventScrollReset: true });
   }
   const { back } = useCollectionReturn('/collections', 'collection');
@@ -336,6 +366,61 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
     (kitsEnabled && kits.isPending) ||
     (pagesEnabled && pages.isPending);
   const hidden = !failed && !pending && total !== undefined ? total - visible : 0;
+
+  const membership = useLibraryCollectionMutation<void>();
+  async function changeMembership(item: CollectionTarget, present: boolean) {
+    const name = collection.data?.name;
+    try {
+      await membership.mutateAsync(async () => {
+        const failures = await saveLibraryMembership(user, [
+          { parent: id, item, label: item.title, present },
+        ]);
+        if (failures.length) throw new Error('Membership change failed');
+      });
+      if (!present) {
+        notify({
+          kind: 'info',
+          title: `Removed from ${name}`,
+          action: { label: 'Undo', onClick: () => void changeMembership(item, true) },
+          position: 'bottom-center',
+        });
+      }
+    } catch {
+      notifyError(
+        present ? 'Could not restore item to collection.' : 'Could not remove item from collection.'
+      );
+    }
+  }
+  const lastKitPage = Math.max(1, kits.data?.totalPages ?? kitPage);
+  const lastColorPage = Math.max(1, pages.data?.totalPages ?? colorPage);
+  const kitOverflow = kitsEnabled && kits.isSuccess && !kits.isFetching && kitPage > lastKitPage;
+  const colorOverflow =
+    pagesEnabled && pages.isSuccess && !pages.isFetching && colorPage > lastColorPage;
+  useEffect(() => {
+    if (!kitOverflow && !colorOverflow) return;
+    const next = new URLSearchParams(params);
+    if (kitOverflow) setPageParam(next, 'kits', lastKitPage);
+    if (colorOverflow) setPageParam(next, 'pages', lastColorPage);
+    setParams(next, { replace: true, state: location.state, preventScrollReset: true });
+  }, [kitOverflow, colorOverflow, lastKitPage, lastColorPage, params, setParams, location.state]);
+
+  const controls = (
+    <SegmentedControl<View>
+      ariaLabel="Collection view"
+      className="w-fit"
+      buttonClassName="gap-1 px-2"
+      value={view}
+      options={[
+        { value: 'list', label: 'List', icon: List },
+        { value: 'grid', label: 'Grid', icon: Grid },
+      ]}
+      onValueChange={changeView}
+    />
+  );
+  const memberActions = {
+    removing: membership.isPending,
+    onRemove: (item: CollectionTarget) => void changeMembership(item, false),
+  };
 
   function close() {
     setDialog(null);
@@ -386,11 +471,11 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               Choose diamond painting kits and/or coloring pages from your Library.
             </p>
           )}
-          <div className={cn('flex flex-wrap gap-2', !!total && 'max-sm:[&>a]:flex-1')}>
+          <div className="grid gap-2">
             <Button
               type="button"
-              className={total ? 'max-sm:w-full' : undefined}
-              disabled={verticals.isLoading}
+              className="w-full"
+              disabled={verticals.isLoading || membership.isPending}
               onClick={event => {
                 trigger.current = event.currentTarget;
                 setDialog('picker');
@@ -399,20 +484,20 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               <Plus aria-hidden /> Add items
             </Button>
             {!!total && (
-              <>
-                <Button asChild variant="secondary">
+              <div className="flex gap-2">
+                <Button asChild variant="secondary" className="min-w-0 flex-1 gap-1 px-1">
                   <Link to={`/notes?collection=${id}&suggest=${id}`} state={{ fromCollection: id }}>
                     <NotebookPen aria-hidden /> View notes
                   </Link>
                 </Button>
                 {collectionSpinsEnabled() && (spinKits || spinPages) && (
-                  <Button asChild variant="secondary">
+                  <Button asChild variant="secondary" className="min-w-0 flex-1 gap-1 px-1">
                     <Link to={'/randomizer?collection=' + id} state={{ fromCollection: id }}>
                       <Shuffle aria-hidden /> Randomizer
                     </Link>
                   </Button>
                 )}
-              </>
+              </div>
             )}
           </div>
           {(hidden > 0 || history.archived || history.destashed) && (
@@ -427,18 +512,6 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
                 </p>
               )}
             </div>
-          )}
-          {visible > 0 && (
-            <SegmentedControl<View>
-              ariaLabel="Collection view"
-              className="w-fit"
-              value={view}
-              options={[
-                { value: 'list', label: 'List', icon: List },
-                { value: 'grid', label: 'Grid', icon: Grid },
-              ]}
-              onValueChange={changeView}
-            />
           )}
           {failed ? (
             <CollectionLoadError
@@ -456,6 +529,8 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               {kitsEnabled && kits.data && (
                 <>
                   <MemberList
+                    {...memberActions}
+                    controls={controls}
                     items={kits.data.items}
                     from={source}
                     view={view}
@@ -472,6 +547,8 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               {pagesEnabled && pages.data && (
                 <>
                   <MemberList
+                    {...memberActions}
+                    controls={kitsEnabled && kits.data?.items.length ? null : controls}
                     items={pages.data.items}
                     from={source}
                     view={view}

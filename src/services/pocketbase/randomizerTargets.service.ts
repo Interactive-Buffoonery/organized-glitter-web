@@ -169,7 +169,7 @@ function toBookTarget(record: ExpandedColoringBook): RandomizerTarget {
 
 function toPageTarget(record: ExpandedColoringPage): RandomizerTarget {
   const book = record.expand?.book;
-  const title = book ? `${book.title}, page ${record.page_number}` : `Page ${record.page_number}`;
+  const title = `Page ${record.page_number}`;
   const [leadPhoto] = record.photos ?? [];
   const imageUrl = leadPhoto
     ? resolveFileUrl(Collections.ColoringPages, record.id, leadPhoto, COLORING_THUMBNAIL)
@@ -196,6 +196,42 @@ function toPageTarget(record: ExpandedColoringPage): RandomizerTarget {
 }
 
 export class RandomizerTargetsService {
+  static async listPinnedTargets(userId: string, keys: string[], signal: AbortSignal) {
+    return ErrorHandler.handleAsync(async () => {
+      const targets: RandomizerTarget[] = [];
+      for (const type of ['diamond_project', 'coloring_book', 'coloring_page'] as const) {
+        const ids = keys.filter(key => key.startsWith(type + ':')).map(key => key.split(':')[1]);
+        for (let start = 0; start < ids.length; start += 50) {
+          const matches = ids.slice(start, start + 50).map(id => pb.filter('id = {:id}', { id }));
+          const owner = type === 'coloring_page' ? 'book.user' : 'user';
+          const filter =
+            pb.filter(owner + ' = {:userId}', { userId }) + ' && (' + matches.join(' || ') + ')';
+          const options = { filter, signal, requestKey: null };
+          if (type === 'diamond_project') {
+            const projects = await pb
+              .collection(Collections.Projects)
+              .getFullList<ExpandedProject>({ ...options, expand: 'company,artist' });
+            targets.push(...projects.map(toDiamondTarget));
+          } else if (type === 'coloring_book') {
+            const books = await pb
+              .collection(Collections.ColoringBooks)
+              .getFullList<ExpandedColoringBook>({ ...options, expand: 'publisher,illustrator' });
+            targets.push(...books.map(toBookTarget));
+          } else {
+            const pages = await pb
+              .collection(Collections.ColoringPages)
+              .getFullList<ExpandedColoringPage>({
+                ...options,
+                expand: 'book,book.publisher,book.illustrator',
+              });
+            targets.push(...pages.map(toPageTarget));
+          }
+        }
+      }
+      return targets;
+    }, 'RandomizerTargets.listPinnedTargets');
+  }
+
   static async hasTargets(
     userId: string,
     mode: RandomizerMode,

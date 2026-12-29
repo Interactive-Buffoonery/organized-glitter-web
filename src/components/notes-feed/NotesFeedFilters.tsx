@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { textLinkActionClass } from '@/components/ui/variants';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile, useMobileDevice } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import type { useNotesJournalUrl } from './useNotesJournalUrl';
 import { MonthIndex, NotesSearch, type ArchiveControls } from './NotesArchiveNav';
@@ -319,7 +319,9 @@ export function NotesFeedToolbar({ filters }: { filters: NotesFeedFilterState })
 }
 
 export function NotesJournalFilters({ filters }: { filters: NotesFeedFilterState }) {
-  const [open, setOpen] = useState(true);
+  const { isPhone } = useMobileDevice();
+  const [expanded, setOpen] = useState<boolean>();
+  const open = expanded ?? !isPhone;
   return (
     <section className="border-border border-t">
       <Button

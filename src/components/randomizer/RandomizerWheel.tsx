@@ -133,7 +133,11 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
           selectedTargetTitle: selectedTarget.title,
         });
 
-        announceSpinResult(selectedTarget.title);
+        announceSpinResult(
+          selectedTarget.targetType === 'coloring_page' && selectedTarget.subtitle
+            ? selectedTarget.title + ', ' + selectedTarget.subtitle
+            : selectedTarget.title
+        );
       }
       spinCompletionCleanupRef.current = null;
     };

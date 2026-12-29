@@ -1,10 +1,11 @@
-import { Section, SectionHeading } from '@/components/shared/Section';
+import type { UseColoringPageLifecycleDatesResult } from '@/hooks/coloring/useColoringPageLifecycleDates';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { Label } from '@/components/ui/label';
 
 interface PageLifecycleDateFieldProps {
   id: string;
+  autoFocus: boolean;
   label: string;
   value: string;
   draft: string;
@@ -16,6 +17,7 @@ interface PageLifecycleDateFieldProps {
 
 function PageLifecycleDateField({
   id,
+  autoFocus,
   label,
   value,
   draft,
@@ -28,20 +30,23 @@ function PageLifecycleDateField({
   const canClear = value !== '';
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" role="group" aria-label={label}>
       <Label htmlFor={id}>{label}</Label>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-1">
         <DateField
           id={id}
+          autoFocus={autoFocus}
+          inputClassName="min-h-11 pl-1.5 pr-12 text-base"
           value={draft}
           onChange={onDraftChange}
           calendarLabel={`${label.toLowerCase()} date`}
           disabled={disabled}
         />
-        <div className="flex gap-2 sm:shrink-0">
+        <div className="flex flex-wrap gap-1">
           <Button
             type="button"
-            variant="outline"
+            variant="link"
+            className="px-1"
             size="sm"
             onClick={onSave}
             disabled={disabled || !canSave}
@@ -49,7 +54,14 @@ function PageLifecycleDateField({
             Save
           </Button>
           {canClear ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onClear} disabled={disabled}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="px-1"
+              size="sm"
+              onClick={onClear}
+              disabled={disabled}
+            >
               Clear
             </Button>
           ) : null}
@@ -59,56 +71,37 @@ function PageLifecycleDateField({
   );
 }
 
-interface ColoringPageLifecycleDateSectionProps {
-  startedAtValue: string;
-  completedAtValue: string;
-  startedAtDraft: string;
-  completedAtDraft: string;
-  disabled?: boolean;
-  onStartedAtDraftChange: (value: string) => void;
-  onCompletedAtDraftChange: (value: string) => void;
-  onStartedAtSave: () => void;
-  onCompletedAtSave: () => void;
-  onStartedAtClear: () => void;
-  onCompletedAtClear: () => void;
-}
-
 export function ColoringPageLifecycleDateSection({
-  startedAtValue,
-  completedAtValue,
-  startedAtDraft,
-  completedAtDraft,
-  disabled = false,
-  onStartedAtDraftChange,
-  onCompletedAtDraftChange,
-  onStartedAtSave,
-  onCompletedAtSave,
-  onStartedAtClear,
-  onCompletedAtClear,
-}: ColoringPageLifecycleDateSectionProps) {
+  dates,
+  focusField,
+}: {
+  dates: UseColoringPageLifecycleDatesResult;
+  focusField: 'startedAt' | 'completedAt';
+}) {
   return (
-    <Section landmark={false}>
-      <SectionHeading>Dates</SectionHeading>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.75rem),1fr))] gap-2">
       <PageLifecycleDateField
         id="coloring-page-started-at"
         label="Started"
-        value={startedAtValue}
-        draft={startedAtDraft}
-        onDraftChange={onStartedAtDraftChange}
-        onSave={onStartedAtSave}
-        onClear={onStartedAtClear}
-        disabled={disabled}
+        autoFocus={focusField === 'startedAt'}
+        value={dates.startedAtValue}
+        draft={dates.startedAtDraft}
+        onDraftChange={dates.setStartedAtDraft}
+        onSave={dates.saveStartedAt}
+        onClear={dates.clearStartedAt}
+        disabled={dates.isPending}
       />
       <PageLifecycleDateField
         id="coloring-page-completed-at"
-        label="Completed"
-        value={completedAtValue}
-        draft={completedAtDraft}
-        onDraftChange={onCompletedAtDraftChange}
-        onSave={onCompletedAtSave}
-        onClear={onCompletedAtClear}
-        disabled={disabled}
+        label="Finished"
+        autoFocus={focusField === 'completedAt'}
+        value={dates.completedAtValue}
+        draft={dates.completedAtDraft}
+        onDraftChange={dates.setCompletedAtDraft}
+        onSave={dates.saveCompletedAt}
+        onClear={dates.clearCompletedAt}
+        disabled={dates.isPending}
       />
-    </Section>
+    </div>
   );
 }

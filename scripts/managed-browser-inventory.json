@@ -42,7 +42,7 @@
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › keeps Add in place while the progress picker loads",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › opens the progress picker from desktop Overview and identifies the book before the page",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › keeps a progress note draft when Overview switches to bottom navigation",
-  "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › focuses status filters without changing the single project on the wheel",
+  "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › keeps the single project open while reviewing filters",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › keeps phone overlays below the status bar",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library shortcuts keep a kit in place and offer book actions separately",
   "[authenticated-chromium-smoke] › authenticated/dashboard-reset-and-links-local.spec.ts › Library action menus open without navigating away from a desktop row",

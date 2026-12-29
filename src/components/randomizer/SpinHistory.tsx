@@ -146,10 +146,16 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
       {filteredHistory.map((spin, index) => {
         const metadata = spin.metadata;
         const metadataTarget = metadata?.target ?? null;
-        const targetTitle = metadataTarget?.title || spin.project_title;
+        const savedTitle = metadataTarget?.title || spin.project_title;
+        const legacyPage =
+          getSpinMode(metadata) === 'coloring-page'
+            ? savedTitle?.match(/^(.+), page (\d+)$/i)
+            : null;
+        const targetTitle = legacyPage ? 'Page ' + legacyPage[2] : savedTitle;
         const targetSubtitle =
           // Older spins saved their subtitle with dots.
           metadataTarget?.subtitle?.replace(/ [·•] /g, ', ') ||
+          legacyPage?.[1] ||
           [spin.project_company, spin.project_artist].filter(Boolean).join(', ');
         const targetHref =
           metadataTarget?.href || (spin.project ? `/projects/${spin.project}` : '');
@@ -196,7 +202,10 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
               {targetHref && (
                 <div className="flex-shrink-0">
                   <Button type="button" variant="ghost" size="sm" asChild className="h-auto p-1">
-                    <Link to={targetHref} aria-label={`Go to ${targetTitle}`}>
+                    <Link
+                      to={targetHref}
+                      aria-label={`Go to ${targetTitle}${getSpinMode(metadata) === 'coloring-page' && targetSubtitle ? ', ' + targetSubtitle : ''}`}
+                    >
                       <ExternalLink className="size-4" />
                     </Link>
                   </Button>

@@ -1,6 +1,7 @@
 import React, { ErrorInfo } from 'react';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { logger } from '@/utils/logger';
+import { HomeLoadFailure } from './HomeLoadFailure';
 import { Button } from '@/components/ui/button';
 import FallbackImage from '@/components/projects/FallbackImage';
 import { getContactEmail } from '@/lib/contactConfig';
@@ -67,14 +68,6 @@ function openReportIssueEmail(
 
 function withCacheBust(url: string) {
   return url.includes('?') ? `${url}&_t=${Date.now()}` : `${url}?_t=${Date.now()}`;
-}
-
-function getCurrentIsoTimestamp() {
-  return new Date().toISOString();
-}
-
-function formatErrorTime(errorTime: string | number | Date) {
-  return new Date(errorTime).toLocaleTimeString();
 }
 
 function replaceImageSrc(children: React.ReactNode, src: string): React.ReactNode {
@@ -278,94 +271,13 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
         component: 'Overview',
         hasInfrastructureError,
       }}
-      fallback={({ resetErrorBoundary, errorId, errorTime }) => (
-        <div className="container mx-auto px-4 py-8">
-          <div className="space-y-6 py-12 text-center">
-            <div className="bg-destructive/10 mx-auto flex size-16 items-center justify-center rounded-full">
-              <svg
-                className="text-destructive-text size-8"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-foreground text-2xl font-semibold">Something went wrong</h2>
-              <p className="text-muted-foreground mx-auto max-w-md">
-                {hasInfrastructureError
-                  ? "The server isn't responding. Please try again in a few minutes."
-                  : 'There was an unexpected error loading your overview. Please try again.'}
-              </p>
-            </div>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
-              <Button
-                type="button"
-                onClick={() => resetErrorBoundary()}
-                variant="glass"
-                className="px-6 py-2"
-              >
-                Try again
-              </Button>
-              {onCacheRefresh && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    onCacheRefresh();
-                    resetErrorBoundary();
-                  }}
-                  className="px-6 py-2"
-                >
-                  Clear cache & retry
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => (window.location.href = '/dashboard')}
-                className="px-6 py-2"
-              >
-                Go to Library
-              </Button>
-            </div>
-            <div className="flex flex-col justify-center gap-3 text-sm sm:flex-row">
-              <button
-                type="button"
-                onClick={() =>
-                  openReportIssueEmail('Overview Page Error', {
-                    'Infrastructure Error': hasInfrastructureError ? 'Yes' : 'No',
-                    Timestamp: getCurrentIsoTimestamp(),
-                  })
-                }
-                className="text-muted-foreground hover:text-foreground underline"
-              >
-                Report this issue
-              </button>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="text-muted-foreground hover:text-foreground underline"
-              >
-                Refresh page
-              </button>
-            </div>
-            {hasInfrastructureError && (
-              <div className="mx-auto max-w-md rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/20">
-                <p className="text-xs text-amber-700 dark:text-amber-300">Error ID: {errorId}</p>
-                <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                  Time: {formatErrorTime(errorTime)}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+      fallback={({ resetErrorBoundary }) => (
+        <HomeLoadFailure
+          onRetry={() => {
+            onCacheRefresh?.();
+            resetErrorBoundary();
+          }}
+        />
       )}
     >
       {children}

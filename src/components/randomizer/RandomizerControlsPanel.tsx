@@ -1,4 +1,5 @@
-import type { ReactNode, Ref } from 'react';
+import { useId, useState, type Ref } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { CollectionFilter } from '@/features/collections/CollectionFilter';
@@ -10,10 +11,9 @@ import {
 } from '@/types/randomizer';
 
 interface RandomizerControlsPanelProps {
-  statusRef: React.Ref<HTMLFieldSetElement>;
+  count: number | null;
   mode: WheelMode;
   eligibility: RandomizerEligibility;
-  compact?: boolean;
   onEligibilityChange: (patch: Partial<RandomizerEligibility>) => void;
   onResetEligibility: () => void;
 }
@@ -92,49 +92,45 @@ export function RandomizerCollectionControl({
   controlRef,
   value,
   onChange,
-  summary,
 }: {
   controlRef: Ref<HTMLDivElement>;
   value: string[] | null;
   onChange: (value: string[] | null) => void;
-  summary: ReactNode;
 }) {
   return (
     <div ref={controlRef} className="min-w-0 scroll-my-24 md:col-start-1 md:row-start-1">
-      <CollectionFilter value={value} onChange={onChange} summary={summary} />
+      <CollectionFilter value={value} onChange={onChange} />
     </div>
   );
 }
 
 export function RandomizerControlsPanel({
-  statusRef,
+  count,
   mode,
   eligibility,
-  compact = false,
   onEligibilityChange,
   onResetEligibility,
 }: RandomizerControlsPanelProps) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   const groups = [
     {
       mode: 'diamond',
       key: 'diamondStatuses',
-      legend: mode === 'all' ? 'Kit status' : 'Project status',
+      legend: 'Kits',
       options: DIAMOND_STATUS_OPTIONS,
-      noun: 'projects',
     },
     {
       mode: 'coloring-book',
       key: 'bookStatuses',
-      legend: 'Book status',
+      legend: 'Coloring books',
       options: BOOK_STATUS_OPTIONS,
-      noun: 'books',
     },
     {
       mode: 'coloring-page',
       key: 'pageStatuses',
-      legend: 'Page status',
+      legend: 'Coloring pages',
       options: PAGE_STATUS_OPTIONS,
-      noun: 'pages',
     },
   ] as const;
   const visibleGroups = groups.filter(group =>
@@ -142,53 +138,66 @@ export function RandomizerControlsPanel({
   );
 
   return (
-    <div
-      className={cn(
-        'relative flex flex-col items-start gap-2',
-        compact && 'border-border/60 border-b pb-3'
-      )}
-    >
-      {visibleGroups.map(({ key: statusKey, options: statusOptions, legend, noun }, index) => (
-        <fieldset
-          key={statusKey}
-          ref={index === 0 ? statusRef : undefined}
-          tabIndex={-1}
-          className="focus:outline-ring scroll-my-24 space-y-2 rounded-lg focus:outline-2 focus:outline-offset-4"
+    <div className="min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <p role="status" className="font-semibold">
+          {count === null
+            ? null
+            : count === 1
+              ? '1 item matches your filters'
+              : `${count || 'No'} items match your filters`}
+        </p>
+        <Button
+          type="button"
+          variant={open ? 'secondary' : 'outline'}
+          size="touch"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(!open)}
         >
-          <legend className="text-foreground text-sm font-semibold">{legend}</legend>
-          {!compact && (
-            <p className="text-muted-foreground text-sm">Include {noun} with these statuses.</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {statusOptions.map(option => (
-              <label
-                key={option.value}
-                className="flex min-h-11 cursor-pointer items-center gap-2 pr-4 text-sm font-medium"
-              >
-                <Checkbox
-                  checked={eligibility[statusKey].includes(option.value)}
-                  onCheckedChange={() =>
-                    onEligibilityChange({
-                      [statusKey]: toggleValue(eligibility[statusKey], option.value),
-                    } as Partial<RandomizerEligibility>)
-                  }
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
-
-      <Button
-        type="button"
-        variant="link"
-        size="sm"
-        className={cn('px-0', compact && 'absolute -top-3 right-0')}
-        onClick={onResetEligibility}
+          <SlidersHorizontal aria-hidden /> Filters
+        </Button>
+      </div>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="bg-card/50 border-border/60 mt-2 rounded-2xl border p-3"
       >
-        Reset filters
-      </Button>
+        <div className={cn('grid gap-3', visibleGroups.length > 1 && 'grid-cols-2')}>
+          {visibleGroups.map(({ key: statusKey, options: statusOptions, legend }) => (
+            <fieldset key={statusKey} className="min-w-0">
+              <legend className="text-foreground text-sm font-semibold">{legend}</legend>
+              <div>
+                {statusOptions.map(option => (
+                  <label
+                    key={option.value}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium"
+                  >
+                    <Checkbox
+                      checked={eligibility[statusKey].includes(option.value)}
+                      onCheckedChange={() =>
+                        onEligibilityChange({
+                          [statusKey]: toggleValue(eligibility[statusKey], option.value),
+                        } as Partial<RandomizerEligibility>)
+                      }
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="min-h-11 px-0"
+          onClick={onResetEligibility}
+        >
+          Reset filters
+        </Button>
+      </div>
     </div>
   );
 }

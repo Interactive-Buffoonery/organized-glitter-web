@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DateField } from '@/components/ui/date-field';
 import { Label } from '@/components/ui/label';
-import { formatDateOnlyForDisplay } from '@/utils/date/timezoneUtils';
+import { collectionDateRange } from '@/features/collections/libraryCollectionModel';
 import { journalDayRange } from './notesJournalUrl';
 import type { useNotesJournalUrl } from './useNotesJournalUrl';
 
@@ -39,7 +39,10 @@ export function NotesJournalDates({ journal }: { journal: ReturnType<typeof useN
           <Button type="button" variant={allDates ? 'outline' : 'default'} aria-pressed={!allDates}>
             <CalendarDays aria-hidden />
             {journal.datesForQuery
-              ? `${formatDateOnlyForDisplay(journal.datesForQuery.from, 'MMM d, yyyy')} to ${formatDateOnlyForDisplay(journal.datesForQuery.to, 'MMM d, yyyy')}`
+              ? collectionDateRange({
+                  start_day: journal.datesForQuery.from,
+                  end_day: journal.datesForQuery.to,
+                })
               : 'Dates'}
           </Button>
         </DialogTrigger>

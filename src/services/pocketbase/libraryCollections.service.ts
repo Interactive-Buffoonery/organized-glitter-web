@@ -140,28 +140,20 @@ async function coverTargets(
       const page = await pb.collection('projects').getList<ProjectsResponse>(1, chunk.length, {
         ...options(signal),
         filter,
-        fields: 'id,title,status,image,width,height,drill_shape',
+        fields: 'id,title,status,image',
         skipTotal: true,
       });
-      return page.items.map(record => ({
-        ...projectTarget(record),
-        kit: {
-          width: record.width,
-          height: record.height,
-          drill_shape: record.drill_shape,
-          status: record.status,
-        },
-      }));
+      return page.items.map(projectTarget);
     }
     const page = await pb.collection('coloring_pages').getList<PageRecord>(1, chunk.length, {
       ...options(signal),
       filter,
       expand: 'book',
       fields:
-        'id,book,page_number,status,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
+        'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
       skipTotal: true,
     });
-    return page.items.map(record => ({ ...pageTarget(record), pageStatus: record.status }));
+    return page.items.map(pageTarget);
   });
   return results.flat();
 }
@@ -330,10 +322,25 @@ export async function listCollectionTargets(
       ...options(signal),
       filter: filter.join(' && '),
       sort: 'title_sort,id',
-      fields: 'id,title,status,image',
+      fields: memberOf ? 'id,title,status,image,width,height,drill_shape' : 'id,title,status,image',
     });
     check();
-    return { ...result, items: result.items.map(projectTarget) };
+    return {
+      ...result,
+      items: result.items.map(record =>
+        memberOf
+          ? {
+              ...projectTarget(record),
+              kit: {
+                width: record.width,
+                height: record.height,
+                drill_shape: record.drill_shape,
+                status: record.status,
+              },
+            }
+          : projectTarget(record)
+      ),
+    };
   }
   if (bookId) filter.push(pb.filter('book = {:bookId}', { bookId }));
   const pageFilter = collectionPageSearchFilter(search);
@@ -344,10 +351,13 @@ export async function listCollectionTargets(
     expand: 'book',
     sort: 'book.title,page_number,id',
     fields:
-      'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
+      'id,book,page_number,status,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
   });
   check();
-  return { ...result, items: result.items.map(pageTarget) };
+  return {
+    ...result,
+    items: result.items.map(record => ({ ...pageTarget(record), pageStatus: record.status })),
+  };
 }
 
 export async function listTargetMembership(

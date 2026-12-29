@@ -491,6 +491,7 @@ export async function createArchiveZipFromData(
       buildColoringPageCsvRows({
         books: data.coloringBooks,
         pagesByBookId: data.coloringPagesByBookId,
+        pageTags: data.pageTags,
         coloringMediums: data.coloringMediums,
         coloringPageProgressNotes: data.coloringPageProgressNotes,
       })

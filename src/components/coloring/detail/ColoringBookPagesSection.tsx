@@ -1,9 +1,10 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookPageView } from './BookPageView';
 import { useBookPageView } from './useBookPageView';
 import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { collectionsEnabled } from '@/features/collections/flags';
+import { useBookMemberships } from '@/hooks/queries/useLibraryCollections';
 import { Loader2 } from 'lucide-react';
 import { getColoringCompletedPages } from '@/components/coloring/coloringBookPresentation';
 import { ContactSheetCell } from '@/components/coloring/ContactSheetCell';
@@ -80,7 +81,20 @@ export const ColoringBookPagesSection = ({
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const [choosing, setChoosing] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
-  const selecting = accountId && collectionsEnabled() && selection !== null;
+  const canCollect = Boolean(accountId && collectionsEnabled());
+  const selecting = canCollect && selection !== null;
+  const memberships = useBookMemberships(accountId ?? '', canCollect ? book.id : undefined);
+  const pageCollections = useMemo(() => {
+    const names = new Map<string, string[]>();
+    for (const row of memberships.data ?? []) {
+      const name = row.expand?.parent?.name;
+      if (!name) continue;
+      const existing = names.get(row.page);
+      if (existing) existing.push(name);
+      else names.set(row.page, [name]);
+    }
+    return names;
+  }, [memberships.data]);
   const selected = pages.filter(page => selection?.has(page.id));
   const layout = useBookPageView(
     book.id,
@@ -142,7 +156,7 @@ export const ColoringBookPagesSection = ({
             <span className="text-muted-foreground text-sm">
               {getColoringCompletedPages(book)} of {book.totalPages} done
             </span>
-            {!isLoading && accountId && collectionsEnabled() && pages.length > 0 && !selecting && (
+            {!isLoading && canCollect && pages.length > 0 && !selecting && (
               <Button
                 type="button"
                 variant="ghost"
@@ -297,6 +311,7 @@ export const ColoringBookPagesSection = ({
                 key={page.id}
                 id={`book-grid-page-${page.id}`}
                 list={list}
+                collections={canCollect ? pageCollections.get(page.id) : undefined}
                 square={layout.layout === 'tens' || layout.columns === 5}
                 onFocus={id => {
                   layout.lastPage.current = id;

@@ -355,10 +355,15 @@ export async function listTargetMembership(
 
 export async function listBookMemberships(user: string, book: string, signal?: AbortSignal) {
   const check = ownerSession(user);
-  const rows = await join('page').getFullList<{ parent: string; page: string }>({
+  const rows = await join('page').getFullList<{
+    parent: string;
+    page: string;
+    expand?: { parent?: { name: string } };
+  }>({
     ...options(signal),
     filter: pb.filter('page.book = {:book} && parent.user = {:user}', { book, user }),
-    fields: 'parent,page',
+    expand: 'parent',
+    fields: 'parent,page,expand.parent.name',
   });
   check();
   return rows;

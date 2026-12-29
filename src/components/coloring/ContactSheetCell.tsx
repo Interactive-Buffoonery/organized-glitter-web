@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Layers } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,7 @@ interface ContactSheetCellProps {
   latestPhoto?: string;
   featured?: boolean;
   list?: boolean;
+  collections?: string[];
   square?: boolean;
   id?: string;
   onFocus?: (id: string) => void;
@@ -32,6 +33,7 @@ export function ContactSheetCell({
   latestPhoto,
   featured = false,
   list = false,
+  collections,
   square = false,
   id,
   selection,
@@ -63,7 +65,22 @@ export function ContactSheetCell({
         ? 'flex min-h-14 scroll-mt-36 items-center gap-2 rounded-none py-1 text-sm'
         : 'block min-w-11 scroll-mt-36'
   );
-  const label = `page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}`;
+  const collectionNames = collections?.join(', ');
+  const membership = collectionNames && (
+    <span
+      title={collectionNames}
+      className={cn(
+        'inline-flex items-center gap-1 text-xs',
+        list
+          ? 'text-muted-foreground max-w-[32%] min-w-0'
+          : 'bg-background text-muted-foreground absolute right-1 bottom-1 rounded p-0.5'
+      )}
+    >
+      <Layers aria-hidden className="size-3.5 shrink-0" />
+      {list && <span className="hidden truncate sm:inline">{collectionNames}</span>}
+    </span>
+  );
+  const label = `page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}${collectionNames ? '. Collections: ' + collectionNames : ''}`;
   const content = (
     <>
       {list ? (
@@ -79,6 +96,7 @@ export function ContactSheetCell({
           )}
           {dot}
           <span>{getColoringPageStatusLabel(page.status)}</span>
+          {membership}
         </>
       ) : (
         <span
@@ -111,6 +129,7 @@ export function ContactSheetCell({
             </span>
           )}
           {!featured && dot}
+          {membership}
         </span>
       )}
       {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}

@@ -304,7 +304,7 @@ const ColoringBookDetail = () => {
           >
             <header className="order-1 flex min-w-0 items-start gap-4 lg:contents">
               {coverUrl && (
-                <div className="flex w-24 shrink-0 flex-col items-center lg:row-span-3 lg:w-full">
+                <div className="flex w-24 shrink-0 flex-col items-center lg:row-span-2 lg:w-full">
                   <PrivateFileImage
                     src={coverUrl}
                     alt={`Cover of ${book.title || 'Untitled coloring book'}`}
@@ -363,19 +363,6 @@ const ColoringBookDetail = () => {
               </div>
             </header>
 
-            <section
-              className="order-5 flex flex-wrap items-center gap-x-3 gap-y-1 lg:order-2"
-              aria-label="Tags"
-            >
-              <SectionHeading>Tags</SectionHeading>
-              <ColoringBookTagManager
-                selectedTags={tags}
-                disabled={updatePending || syncBookTags.isPending}
-                onTagsChange={handleTagsChange}
-                withSection={false}
-              />
-            </section>
-
             <div className="order-3">
               <ColoringBookNotesSection
                 key={book.id}
@@ -409,6 +396,19 @@ const ColoringBookDetail = () => {
                 <DetailFields items={highlights} onEdit={openEditDrawer} />
               </div>
             )}
+            <section
+              className="border-border/60 order-4 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-6 lg:border-t lg:pt-4"
+              aria-label="Tags"
+            >
+              <SectionHeading>Tags</SectionHeading>
+              <ColoringBookTagManager
+                selectedTags={tags}
+                disabled={updatePending || syncBookTags.isPending}
+                onTagsChange={handleTagsChange}
+                withSection={false}
+              />
+            </section>
+
             <details
               onToggle={event => setDetailsOpen(event.currentTarget.open)}
               className="group border-border/60 order-6 min-w-0 lg:mt-6 lg:border-t lg:pt-4"
@@ -425,7 +425,7 @@ const ColoringBookDetail = () => {
             </details>
           </aside>
 
-          <div className="order-4 min-w-0 lg:col-span-2 lg:row-start-2">
+          <div className="order-5 min-w-0 lg:col-span-2 lg:row-start-2">
             {photosQuery.isError && (
               <ColoringDetailRefreshNotice
                 kind="book"

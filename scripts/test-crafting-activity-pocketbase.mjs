@@ -454,6 +454,8 @@ try {
       body: { user, day: '2020-02-29', craft: 'diamond', projects: [], pages: [], ...body },
     });
   await reject(restore({ projects: [foreign.id] }), 400);
+  await reject(restore({ projects: [first.id] }), 400);
+  await reject(restore({ craft: 'coloring', pages: pageIds }), 400);
   await reject(restore({ day: '2021-02-29' }), 400);
   await reject(restore({ day: utcDay(10) }), 400);
   await restore({ projects: [second.id] });

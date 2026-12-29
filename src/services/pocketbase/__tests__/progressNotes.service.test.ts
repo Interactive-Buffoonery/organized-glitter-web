@@ -7,6 +7,7 @@ const pbMock = vi.hoisted(() => {
 
   return {
     pb: {
+      authStore: { onChange: vi.fn() },
       collection: vi.fn(() => collectionMethods),
       filter: vi.fn((expr: string) => expr),
     },

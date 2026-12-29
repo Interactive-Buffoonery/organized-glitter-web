@@ -23,7 +23,12 @@ const tagStatsState = vi.hoisted(() => ({
   error: null as Error | null,
 }));
 const coloringTagStatsState = vi.hoisted(() => ({
-  data: { 'coloring-tag-id-abc': 2 } as Record<string, number>,
+  data: {
+    'coloring-tag-id-abc': {
+      books: 0,
+      pages: [{ id: 'page-one', book: 'book-one', number: 4, title: 'Flowers' }],
+    },
+  },
   isLoading: false,
   error: null as Error | null,
 }));
@@ -108,10 +113,15 @@ describe('TagTable dashboard link', () => {
     }
   });
 
-  it('allows deleting coloring tags that are assigned to books after warning', () => {
+  it('shows page-only tag usage and explains how to remove the tag', () => {
+    expect(screen.getAllByText('1 coloring page')[0]).toBeVisible();
+    expect(screen.getAllByRole('link', { name: 'Flowers, page 4' })[0]).toHaveAttribute(
+      'href',
+      expect.stringContaining('/coloring/book-one/pages/page-one')
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Delete cozy' }));
 
-    expect(screen.getByText(/remove it from those books first/i)).toBeInTheDocument();
+    expect(screen.getByText(/remove it from books and pages first/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }));
 

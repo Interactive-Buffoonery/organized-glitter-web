@@ -11,8 +11,8 @@ import ItemCollectionEditor, { BookCollectionEditor } from './ItemCollectionEdit
 // An empty user keeps the real queries on their seeded cache entries.
 const user = '';
 const pages = [
-  { kind: 'page', id: 'a', title: 'Page 1', subtitle: 'Forest', pageNumber: 1 },
-  { kind: 'page', id: 'b', title: 'Fox', subtitle: 'Forest, Page 4', pageNumber: 4 },
+  { kind: 'page', id: 'a', title: 'Page 1', subtitle: 'Forest' },
+  { kind: 'page', id: 'b', title: 'Fox', subtitle: 'Forest, Page 4' },
 ];
 
 it('stages only the missing page when a partially filled collection is checked', async () => {

@@ -83,6 +83,7 @@ export function MembershipSaveActions({
   addOnly?: boolean;
   children?: ReactNode;
 }) {
+  const pagesToAdd = addOnly ? new Set(draft.changes.map(change => change.item.id)).size : 0;
   if (draft.discard) {
     return (
       <div className="flex flex-wrap justify-end gap-2">
@@ -120,9 +121,11 @@ export function MembershipSaveActions({
             ? 'Saving…'
             : draft.failed.length
               ? 'Retry save'
-              : addOnly
-                ? 'Add'
-                : 'Save'}
+              : pagesToAdd
+                ? `Add ${pagesToAdd} ${pagesToAdd === 1 ? 'page' : 'pages'}`
+                : addOnly
+                  ? 'Add'
+                  : 'Save'}
         </Button>
       </div>
     </div>

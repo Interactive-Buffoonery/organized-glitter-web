@@ -604,6 +604,10 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     throw new Error('You must be logged in to export an archive');
   }
 
+  const verificationError =
+    'Could not verify your collections. Sign in with a verified account and retry the full backup.';
+  if (!user.verified) throw new Error(verificationError);
+
   const [
     projects,
     projectProgressNotesResult,
@@ -626,10 +630,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     ColorReferencesService.list(user.id),
     ArchiveColorKeysService.list(user.id),
     ArchiveCollectionsService.listForExport(user.id).catch(cause => {
-      throw new Error(
-        'Could not verify your collections. Sign in with a verified account and retry the full backup.',
-        { cause }
-      );
+      throw new Error(verificationError, { cause });
     }),
     CraftingStreakService.listForExport(user.id),
   ]);

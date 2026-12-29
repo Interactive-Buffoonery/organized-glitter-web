@@ -428,6 +428,11 @@ try {
   const pageIds = pages.map(page => page.id);
   assert.equal(pageIds.length, 2);
   assert.deepEqual((await days.update(coloring.id, { pages: pageIds })).pages, pageIds);
+  const otherBook = await admin.collection('coloring_books').create({
+    user: b.user.id, title: 'Another book', total_pages: 1, status: 'in_progress',
+  });
+  const otherPage = await admin.collection('coloring_pages').getFirstListItem('book = "' + otherBook.id + '"');
+  await reject(days.update(coloring.id, {pages:[otherPage.id]}), 400);
   await reject(days.create(diamond), 400);
   await reject(days.update(saved.id, { projects: [foreign.id] }), 400);
   await reject(days.update(saved.id, { pages: pageIds }), 400);

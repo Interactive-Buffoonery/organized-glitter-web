@@ -1558,7 +1558,8 @@ export async function importArchiveBundle(
     for (const { day, craft, memberRefs } of bundle.manifest.craftingDays) {
       const ids = memberRefs
         .filter(ref => confirmedMembers.has(ref))
-        .map(ref => result.refMap[ref]);
+        .map(ref => result.refMap[ref])
+        .filter(id => id !== undefined);
       if (ids.length !== memberRefs.length)
         result.errors.push(`Some projects for ${day} could not be matched to that crafting day.`);
       try {

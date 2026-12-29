@@ -47,7 +47,7 @@ function assertArray(value: unknown, name: string): asserts value is unknown[] {
 
 const RESTORE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-function validateArchiveCollections(
+function validateArchiveLinks(
   manifest: OrganizedGlitterArchiveManifestV1,
   projects: Set<string>,
   pages: Set<string>
@@ -302,7 +302,7 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
     });
   }
 
-  validateArchiveCollections(
+  validateArchiveLinks(
     manifest as OrganizedGlitterArchiveManifestV1,
     diamondProjectRefs,
     coloringPageRefs

@@ -85,7 +85,6 @@ const ImageGallery = ({
         size={size}
         overlay={overlay}
         album={album}
-        retryNonce={retryNonce}
         onRetry={retry}
         onClose={() => onOpenChange(false)}
       />
@@ -99,7 +98,6 @@ type ImageGalleryBodyProps = { open: boolean } & Required<
   Pick<ImageGalleryProps, 'imageUrl' | 'previewUrl' | 'alt' | 'overlay' | 'previewClassName'> & {
     album?: Album;
     canOpenInNewTab: boolean;
-    retryNonce: number;
     onRetry: () => void;
     onClose: () => void;
   };
@@ -117,7 +115,6 @@ const ImageGalleryBody = ({
   previewFit,
   size,
   overlay,
-  retryNonce,
   onRetry,
   onClose,
 }: ImageGalleryBodyProps) => {
@@ -165,7 +162,6 @@ const ImageGalleryBody = ({
                       imageUrl={previewUrl ?? imageUrl}
                       alt={alt}
                       previewFit={previewFit}
-                      retryNonce={retryNonce}
                       mode="preview"
                       overlay={overlay}
                       status={previewImageLoadStatus}
@@ -231,7 +227,6 @@ const ImageGalleryBody = ({
                     imageUrl={imageUrl}
                     alt={alt}
                     previewFit={previewFit}
-                    retryNonce={retryNonce}
                     mode="modal"
                     status={modalImageLoadStatus}
                     onRetry={onRetry}
@@ -291,7 +286,6 @@ interface ImageContentProps {
   imageUrl: string;
   alt: string;
   previewFit: PreviewFit;
-  retryNonce: number;
   mode: ImageContentMode;
   overlay?: ReactNode;
   status: ImageLoadStatus;
@@ -304,7 +298,6 @@ const ImageContent = ({
   imageUrl,
   alt,
   previewFit,
-  retryNonce,
   mode,
   overlay,
   status,
@@ -355,7 +348,6 @@ const ImageContent = ({
           <div className="relative">
             {/* Shrinks to fit the box but never upscales, so a small photo keeps its own size */}
             <PrivateFileImage
-              key={retryNonce}
               {...imageProps}
               className="block max-h-[100cqh] max-w-[100cqw] object-contain"
             />
@@ -363,7 +355,7 @@ const ImageContent = ({
           </div>
         </div>
       ) : (
-        <PrivateFileImage key={retryNonce} {...imageProps} className={imageClasses} />
+        <PrivateFileImage {...imageProps} className={imageClasses} />
       )}
       {status === 'error' && (
         <div className="bg-muted text-muted-foreground absolute inset-0 flex size-full flex-col items-center justify-center p-4">

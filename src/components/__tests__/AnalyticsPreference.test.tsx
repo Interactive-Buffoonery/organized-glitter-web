@@ -10,9 +10,7 @@ const mocks = vi.hoisted(() => ({
   user: { id: 'account-a' } as { id: string } | null,
   get: vi.fn(),
   update: vi.fn(),
-  subscribe: vi.fn(),
   authCallback: undefined as undefined | (() => void),
-  remoteCallback: undefined as undefined | ((optOut: boolean) => void),
 }));
 vi.mock('@/services/auth', () => ({
   getCurrentUser: () => mocks.user,
@@ -26,7 +24,7 @@ vi.mock('@/services/pocketbase/users.service', () => ({
   UsersService: {
     getAnalyticsOptOut: mocks.get,
     updateAnalyticsOptOut: mocks.update,
-    subscribeAnalyticsPreference: mocks.subscribe,
+    subscribeAnalyticsPreference: async () => async () => {},
     subscribeRealtimeConnect: async () => async () => {},
   },
 }));
@@ -39,10 +37,6 @@ beforeEach(() => {
   mocks.user = { id: 'account-a' };
   mocks.get.mockResolvedValue(false);
   mocks.update.mockResolvedValue(true);
-  mocks.subscribe.mockImplementation(async (_id, callback) => {
-    mocks.remoteCallback = callback;
-    return async () => {};
-  });
 });
 
 afterEach(() => {

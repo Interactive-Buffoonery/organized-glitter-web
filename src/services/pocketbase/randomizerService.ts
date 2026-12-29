@@ -1,8 +1,5 @@
 /**
- * @fileoverview Type-safe Randomizer service for PocketBase.
- *
- * CRUD + batch operations for randomizer spin history, with validation and
- * logging. Errors are normalised via the shared ErrorHandler; domain-specific
+ * Errors are normalised via the shared ErrorHandler; domain-specific
  * recovery metadata (canRetry / suggestedAction) travels in error.details.
  */
 
@@ -23,12 +20,6 @@ import { Collections } from '@/types/pocketbase.types';
 import type { RandomizerSpinMetadata } from '@/types/randomizer';
 
 const logger = createLogger('RandomizerService');
-
-interface QueryOptions {
-  filter?: string;
-  sort: string;
-  expand?: string;
-}
 
 export interface RandomizerSpinExpand {
   project?: ProjectsResponse;
@@ -100,8 +91,7 @@ export async function updateSpinMetadata(
 
 export async function getSpinHistoryEnhanced(
   userId: string,
-  limit: number = 8,
-  expandProject: boolean = false
+  limit: number = 8
 ): Promise<
   RandomizerSpinsResponse<RandomizerSpinMetadata | null, string[], RandomizerSpinExpand>[]
 > {
@@ -119,17 +109,12 @@ export async function getSpinHistoryEnhanced(
     logger.debug('Fetching enhanced spin history', {
       userId: truncateUserId(userId),
       limit,
-      expandProject,
     });
 
-    const queryOptions: QueryOptions = {
+    const queryOptions = {
       filter: pb.filter('user = {:userId}', { userId }),
       sort: '-spun_at',
     };
-
-    if (expandProject) {
-      queryOptions.expand = 'project';
-    }
 
     const records = await pb
       .collection(Collections.RandomizerSpins)
@@ -140,7 +125,6 @@ export async function getSpinHistoryEnhanced(
     logger.debug('Enhanced spin history fetched', {
       userId: truncateUserId(userId),
       recordCount: records.items.length,
-      expandProject,
     });
 
     return records.items;

@@ -21,9 +21,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/pocketbase', () => ({
   pb: {
     authStore: {
-      get record() {
-        return mocks.accountId ? { id: mocks.accountId } : null;
-      },
       get token() {
         return mocks.token;
       },

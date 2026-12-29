@@ -1,11 +1,5 @@
-/**
- * Coloring service: CRUD for coloring books and pages
- * @author @serabi
- */
-
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import {
-  ColoringBookTagsResponse,
   ColoringBooksBookFormatOptions,
   ColoringBooksLanguageOptions,
   Collections,
@@ -20,7 +14,7 @@ import { requireUserId } from './base/requireUserId';
 import type { Tag } from '@/types/tag';
 import { clearOptionalRelation, normalizeOptionalRelation } from './relationClear';
 import { expectedRevisionOptions } from './expectedRevision';
-import { ColoringTagService } from './coloringTags.service';
+import { ColoringTagService, type ExpandedBookTag, toTag } from './coloringTags.service';
 import { isServiceResponseError } from '@/types/shared';
 import { createLogger } from '@/utils/logger';
 import {
@@ -172,24 +166,8 @@ type ColoringBookMetricRecord = Omit<ColoringBooksResponse, 'expand'> & {
   expand?: {
     publisher?: { name?: string };
     illustrator?: { name?: string };
-    coloring_book_tags_via_book?: Array<
-      ColoringBookTagsResponse<{
-        tag: {
-          id?: string;
-          user?: string;
-          name?: string;
-          slug?: string;
-          color?: string;
-          created?: string;
-          updated?: string;
-        };
-      }>
-    >;
+    coloring_book_tags_via_book?: ExpandedBookTag[];
   };
-};
-
-type ColoringPageRecordWithMediums = ColoringPagesResponse & {
-  mediums?: string[];
 };
 
 export interface ListResult<T> {
@@ -208,17 +186,8 @@ function toBookDTO(record: ColoringBooksResponse): ColoringBookDTO {
   const metricRecord = record as ColoringBookMetricRecord;
   const tags =
     metricRecord.expand?.coloring_book_tags_via_book
-      ?.map(bookTag => bookTag.expand?.tag)
-      .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag?.id && tag?.name))
-      .map(tag => ({
-        id: tag.id ?? '',
-        userId: tag.user ?? '',
-        name: tag.name ?? '',
-        slug: tag.slug ?? '',
-        color: tag.color ?? '#14b8a6',
-        createdAt: tag.created ?? '',
-        updatedAt: tag.updated ?? '',
-      })) ?? [];
+      ?.map(bookTag => toTag(bookTag.expand?.tag ?? {}))
+      .filter(tag => tag !== null) ?? [];
 
   return {
     id: record.id,
@@ -256,14 +225,13 @@ function toBookDTO(record: ColoringBooksResponse): ColoringBookDTO {
 }
 
 function toPageDTO(record: ColoringPagesResponse): ColoringPageDTO {
-  const pageRecord = record as ColoringPageRecordWithMediums;
   return {
     id: record.id,
     bookId: record.book,
     pageNumber: record.page_number,
     status: record.status,
     photos: record.photos ?? [],
-    mediumIds: pageRecord.mediums ?? [],
+    mediumIds: record.mediums ?? [],
     revealedSubject: record.revealed_subject ?? '',
     revealedAt: record.revealed_at ?? '',
     startedAt: normalizeDateOnlyValue(record.started_at),
@@ -639,8 +607,7 @@ export class ColoringService {
     expectedUpdatedAt?: string
   ): Promise<ColoringPageDTO> {
     return ErrorHandler.handleAsync(async () => {
-      const nextPatch = { ...patch };
-      const payload = toPayload(nextPatch as Record<string, unknown>);
+      const payload = toPayload(patch as Record<string, unknown>);
       const pages = pb.collection(Collections.ColoringPages);
       const record =
         expectedUpdatedAt === undefined
@@ -650,10 +617,6 @@ export class ColoringService {
             });
       return toPageDTO(record);
     }, 'Coloring.updatePage');
-  }
-
-  static async deletePagePhoto(pageId: string, photoFilename: string): Promise<ColoringPageDTO> {
-    return this.updatePage(pageId, { 'photos-': [photoFilename] });
   }
 
   static async setMainPagePhoto(pageId: string, photoFilename: string): Promise<ColoringPageDTO> {

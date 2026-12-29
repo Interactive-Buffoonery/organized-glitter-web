@@ -99,21 +99,25 @@ describe('ProjectFormSections image lifecycle', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps a restored image removed after the user clears it', () => {
-    const file = new File(['image'], 'restored.jpg', { type: 'image/jpeg' });
-
+  function renderForm(
+    image: Pick<ProjectFormValues, 'imageFile' | 'imageUrl'>,
+    saved?: typeof savedProject
+  ) {
+    let latest: ProjectFormValues;
     function Harness() {
       const [formData, setFormData] = useState<ProjectFormValues>({
         title: 'Project',
         status: 'wishlist',
         company: '',
         artist: '',
-        imageFile: file,
+        ...image,
         imageRemoved: false,
         tags: [],
       });
+      latest = formData;
       return (
         <ProjectFormSections
+          savedProject={saved}
           formData={formData}
           companies={[]}
           artists={[]}
@@ -124,6 +128,13 @@ describe('ProjectFormSections image lifecycle', () => {
     }
 
     render(<Harness />);
+    return () => latest;
+  }
+
+  it('keeps a restored image removed after the user clears it', () => {
+    const file = new File(['image'], 'restored.jpg', { type: 'image/jpeg' });
+
+    renderForm({ imageFile: file });
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
     expect(screen.getByRole('img', { name: 'Project preview' })).not.toHaveAttribute('src');
   });
@@ -131,39 +142,17 @@ describe('ProjectFormSections image lifecycle', () => {
     [19, true],
     [20, false],
   ] as const)('removes a saved cover with %i album photos', async (count, archive) => {
-    let latest: ProjectFormValues | undefined;
-
-    function Harness() {
-      const [formData, setFormData] = useState<ProjectFormValues>({
-        title: 'Project',
-        status: 'wishlist',
-        company: '',
-        artist: '',
-        imageUrl: 'https://example.test/cover.jpg',
-        imageRemoved: false,
-        tags: [],
-      });
-      latest = formData;
-      return (
-        <ProjectFormSections
-          savedProject={{ ...savedProject, album: savedProject.album.slice(0, count) }}
-          formData={formData}
-          companies={[]}
-          artists={[]}
-          isSubmitting={false}
-          onChange={setFormData}
-        />
-      );
-    }
-
-    render(<Harness />);
+    const latest = renderForm(
+      { imageUrl: 'https://example.test/cover.jpg' },
+      { ...savedProject, album: savedProject.album.slice(0, count) }
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
     if (!archive) {
-      expect(latest?.imageRemoved).toBe(false);
+      expect(latest().imageRemoved).toBe(false);
       expect(screen.getByRole('alertdialog')).toHaveAccessibleName('Album full');
       fireEvent.click(screen.getByRole('button', { name: 'Delete photo' }));
     }
-    expect(latest).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });
+    expect(latest()).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Choose cover' })).toHaveFocus());
   });
 

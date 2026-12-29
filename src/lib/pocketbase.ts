@@ -16,7 +16,6 @@ import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 
 const pbLogger = createLogger('PocketBase');
 
-// Validate environment variables
 if (!POCKETBASE_URL) {
   pbLogger.error('❌ CRITICAL: Missing PocketBase URL configuration');
   throw new Error('PocketBase URL not configured');
@@ -30,7 +29,6 @@ pbLogger.debug('PocketBase Environment:', {
   hasUrl: !!POCKETBASE_URL,
 });
 
-// Create and configure PocketBase client
 export const pb = new PocketBase(POCKETBASE_URL) as TypedPocketBase;
 const sessionIdentityTracker = getSessionIdentityTracker(pb.authStore);
 const requestSessionIdentity = Symbol('requestSessionIdentity');
@@ -51,7 +49,6 @@ pb.autoCancellation(false);
 pb.autoClearAuthStore(false);
 
 if (import.meta.env.DEV || __APP_TEST_ENV__ === 'test') {
-  // Make PocketBase client available for debugging
   if (typeof window !== 'undefined') {
     (window as Window & { __pb?: TypedPocketBase; pb?: TypedPocketBase }).__pb = pb;
     (window as Window & { __pb?: TypedPocketBase; pb?: TypedPocketBase }).pb = pb;
@@ -106,13 +103,10 @@ function getConsecutiveRateLimitBucket(count: number): string {
   return '11+';
 }
 
-// Dynamic rate limiting that increases after 429s
 const getMinRequestInterval = () => {
-  // For authenticated users, use minimal rate limiting unless we hit 429s
   const isAuthenticated = pb.authStore.isValid;
 
   if (consecutiveRateLimits === 0) {
-    // No recent rate limits - use minimal delay for authenticated users
     return isAuthenticated ? 0 : baseInterval;
   }
 
@@ -135,7 +129,6 @@ pb.beforeSend = function (url: string, options: SessionTrackedOptions) {
     throw new Error('Your session expired. Sign in and try again.');
   }
 
-  // Add rate limiting with dynamic intervals
   const now = Date.now();
   const timeSinceLastRequest = now - lastRequestTime;
   const minInterval = getMinRequestInterval();
@@ -203,7 +196,6 @@ pb.afterSend = function (
   ) {
     reportInvalidSession(requestToken);
   }
-  // Handle 429 rate limit responses with exponential backoff
   if (response.status === 429) {
     consecutiveRateLimits++;
     capture(AnalyticsEvent.API_RATE_LIMITED, {
@@ -216,7 +208,6 @@ pb.afterSend = function (
       nextInterval: getMinRequestInterval(),
     });
   } else if (response.status >= 200 && response.status < 300) {
-    // Reset counter on successful requests
     if (consecutiveRateLimits > 0) {
       pbLogger.info('Rate limit cleared, resetting interval');
       consecutiveRateLimits = 0;
@@ -283,7 +274,6 @@ pb.afterSend = function (response: Response, data: unknown, options?: SessionTra
   return response.ok ? finished : finishSessionRequest!(response, data, options ?? {});
 };
 
-// Configure auth store options for better security
 pb.authStore.onChange((_token, record) => {
   if (import.meta.env.DEV) {
     pbLogger.debug('Auth state changed:', {
@@ -294,7 +284,6 @@ pb.authStore.onChange((_token, record) => {
   }
 });
 
-// Helper function to get file URL with validation
 export const getFileUrl = (
   record: { id: string; [key: string]: unknown },
   filename: string,
@@ -302,10 +291,8 @@ export const getFileUrl = (
 ): string => {
   if (!record || !filename) return '';
 
-  // Handle case where filename is already a relative path starting with '/'
   if (typeof filename === 'string' && filename.startsWith('/') && !filename.startsWith('//')) {
     pbLogger.warn('Detected relative path filename, this may cause 404 errors:', filename);
-    // Extract just the filename from the path
     const actualFilename = filename.split('/').pop();
     if (!actualFilename) return '';
     filename = actualFilename;
@@ -313,7 +300,6 @@ export const getFileUrl = (
 
   const url = pb.files.getURL(record, filename, thumb ? { thumb } : undefined);
 
-  // Validate the generated URL is absolute
   if (url && !url.startsWith('http') && !url.startsWith('//')) {
     pbLogger.error('Generated non-absolute URL for file:', { record: record.id, filename, url });
     return '';
@@ -339,12 +325,3 @@ export const resolveFileUrl = (
     thumb
   );
 };
-
-// Export PocketBase client configuration
-export const getPocketBaseConfig = () => ({
-  url: POCKETBASE_URL,
-  isLocal: POCKETBASE_URL.includes('localhost') || POCKETBASE_URL.includes('127.0.0.1'),
-});
-
-// Auth helpers (isAuthenticated, getCurrentUser, getCurrentUserId, logout)
-// have moved to @/services/auth. Import from there instead.

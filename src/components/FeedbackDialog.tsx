@@ -127,9 +127,6 @@ function feedbackDialogReducer(
   }
 }
 
-/**
- * A custom feedback dialog that allows users to submit feedback
- */
 function FeedbackDialog({
   isOpen,
   accountId,
@@ -244,7 +241,6 @@ function FeedbackDialog({
     dispatch({ type: 'submitStarted' });
 
     try {
-      // Send feedback via email
       const result = await sendFeedbackEmail({
         draftId: state.draftId,
         message: state.message.trim(),

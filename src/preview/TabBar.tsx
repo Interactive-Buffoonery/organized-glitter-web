@@ -62,7 +62,6 @@ export function TabBar({ avatarConfig }: { avatarConfig: AvatarConfig }) {
         avatarConfig={avatarConfig}
         userName={user?.name || user?.username}
         userEmail={user?.email}
-        triggerVariant="more"
         currentPage={sidebar && ['/profile', '/randomizer'].includes(pathname) ? '' : pathname}
       />
     </nav>

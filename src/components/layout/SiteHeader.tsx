@@ -25,14 +25,6 @@ interface SiteHeaderProps {
   authPending?: boolean;
 }
 
-/**
- * Renders the application's top header with brand link, authentication controls, and theme toggle.
- *
- * The header adjusts its visual style when the document is scrolled more than 20px.
- *
- * @param currentPage - Optional name of the current page; when `'Login'` or `'Register'` and the user is not authenticated, the header shows only the theme toggle instead of login/register buttons.
- * @returns The site header element containing the brand link, authentication/menu controls, and theme toggle.
- */
 export function SiteHeader({ currentPage = '', authPending = false }: SiteHeaderProps) {
   const { user } = useAuth();
   const location = useLocation();

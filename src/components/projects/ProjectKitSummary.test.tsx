@@ -34,12 +34,17 @@ describe('About this kit', () => {
 
   it.each([
     ['https://shop.example.com/kits/aurora?ref=1', 'https://shop.example.com/kits/aurora?ref=1'],
+    ['javascript:alert(1)', null],
     ['Etsy order 4417', null],
   ] as const)('shows the kit link %s by site name, linking only safe URLs', (sourceUrl, href) => {
     render(<ProjectKitAbout project={{ ...project, sourceUrl }} onEdit={vi.fn()} />);
 
     if (href) {
-      expect(screen.getByRole('link', { name: 'shop.example.com' })).toHaveAttribute('href', href);
+      const link = screen.getByRole('link', { name: 'shop.example.com' });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noreferrer');
+      expect(document.images).toHaveLength(0);
     } else {
       expect(screen.getByText(sourceUrl)).toBeVisible();
       expect(screen.queryByRole('link')).not.toBeInTheDocument();

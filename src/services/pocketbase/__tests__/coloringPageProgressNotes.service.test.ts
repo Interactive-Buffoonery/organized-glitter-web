@@ -4,8 +4,6 @@ const pbMock = vi.hoisted(() => {
   const collectionMethods = {
     getFullList: vi.fn().mockResolvedValue([]),
     getList: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
     delete: vi.fn().mockResolvedValue(true),
   };
 
@@ -36,8 +34,6 @@ const pbMock = vi.hoisted(() => {
   };
 });
 
-vi.mock('../base/latestNotes', () => ({ fetchLatestNotes: vi.fn().mockResolvedValue(null) }));
-
 vi.mock('@/lib/pocketbase', () => ({
   pb: pbMock.pb,
   getFileUrl: vi.fn((record: { id: string }, filename: string) =>
@@ -45,14 +41,7 @@ vi.mock('@/lib/pocketbase', () => ({
   ),
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 vi.mock('@/services/auth', () => ({
   getCurrentUserId: () => 'user-1',

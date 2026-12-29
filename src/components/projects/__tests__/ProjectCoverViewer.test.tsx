@@ -30,11 +30,6 @@ vi.mock('@/components/projects/ImageGallery', () => ({
     </>
   ),
 }));
-vi.mock('@/components/projects/ProjectCoverImageEditor', () => ({
-  default: ({ mode }: { mode?: string }) => (
-    <span>{mode === 'album' ? 'add-tile' : 'replace'}</span>
-  ),
-}));
 vi.mock('@/lib/pocketbase', () => ({
   resolveFileUrl: (_c: string, _id: string, file: string, thumb?: string) =>
     `/files/${file}${thumb ? `?thumb=${thumb}` : ''}`,

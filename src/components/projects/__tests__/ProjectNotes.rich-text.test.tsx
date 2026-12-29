@@ -35,7 +35,7 @@ afterEach(clearSessionDrafts);
 
 describe('ProjectNotes rich text', () => {
   it('offers to add a note for whitespace notes', () => {
-    render(<ProjectNotes notes={'  \n '} variant="pinned" />);
+    render(<ProjectNotes notes={'  \n '} />);
     expect(screen.getByRole('button', { name: 'Add note' })).toBeInTheDocument();
   });
 
@@ -43,7 +43,6 @@ describe('ProjectNotes rich text', () => {
     render(
       <ProjectNotes
         notes={'<p>Blue &amp; gold<br>Use 310</p><img src="/tracking"><script>hidden()</script>'}
-        variant="pinned"
       />
     );
     expect(screen.getByText('Blue & gold Use 310')).toBeVisible();
@@ -53,10 +52,10 @@ describe('ProjectNotes rich text', () => {
   it('keeps the older note readable while read-only during save', async () => {
     const notes = '<p>Original <strong>project details</strong></p>';
     const user = userEvent.setup();
-    const { rerender } = render(<ProjectNotes notes={notes} variant="pinned" />);
+    const { rerender } = render(<ProjectNotes notes={notes} />);
     await user.click(screen.getByRole('button', { name: 'Edit notes' }));
     expect(screen.getByRole('textbox', { name: 'Project notes' })).toHaveValue(notes);
-    rerender(<ProjectNotes notes={notes} variant="pinned" readOnly />);
+    rerender(<ProjectNotes notes={notes} readOnly />);
     expect(screen.getByText('Original project details')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Edit notes' })).not.toBeInTheDocument();
   });
@@ -112,7 +111,7 @@ describe('ProjectNotes rich text', () => {
     async notes => {
       const user = userEvent.setup();
       const onSave = vi.fn();
-      render(<ProjectNotes notes={notes} onSave={onSave} variant="inline" />);
+      render(<ProjectNotes notes={notes} onSave={onSave} />);
       expect(screen.getByText('Saved kit details')).toBeVisible();
       await user.click(screen.getByRole('button', { name: 'Edit notes' }));
       expect(screen.getByRole('textbox', { name: 'Project notes' })).toHaveValue(notes);

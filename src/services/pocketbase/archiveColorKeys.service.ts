@@ -1,5 +1,6 @@
 import { pb } from '@/lib/pocketbase';
 import { getCurrentUserId } from '@/services/auth';
+import { requireOwner } from './base/requireOwner';
 import { isSessionChangedError } from '@/services/auth/sessionRecovery';
 import type {
   ArchiveColorKey,
@@ -30,11 +31,6 @@ function isSignInFailure(error: unknown): boolean {
     !pb.authStore.isValid ||
     isSessionChangedError(error)
   );
-}
-
-function requireOwner(userId: string) {
-  if (!userId || getCurrentUserId() !== userId)
-    throw new Error('Your account changed. Reopen this page.');
 }
 
 export const ArchiveColorKeysService = {

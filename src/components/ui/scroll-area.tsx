@@ -25,23 +25,11 @@ function ScrollArea({
 }
 ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName;
 
-function ScrollBar({
-  className,
-  orientation = 'vertical',
-  ref,
-  ...props
-}: React.ComponentPropsWithRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>) {
+function ScrollBar() {
   return (
     <ScrollAreaPrimitive.ScrollAreaScrollbar
-      ref={ref}
-      orientation={orientation}
-      className={cn(
-        'flex touch-none transition-colors select-none',
-        orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
-        orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
-        className
-      )}
-      {...props}
+      orientation="vertical"
+      className="flex h-full w-2.5 touch-none border-l border-l-transparent p-[1px] transition-colors select-none"
     >
       <ScrollAreaPrimitive.ScrollAreaThumb className="bg-border relative flex-1 rounded-full" />
     </ScrollAreaPrimitive.ScrollAreaScrollbar>

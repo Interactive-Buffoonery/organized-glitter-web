@@ -95,12 +95,9 @@ export const queryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
-      // Cache for 5 minutes by default
       staleTime: 5 * 60 * 1000,
-      // Keep in cache for 10 minutes
       gcTime: 10 * 60 * 1000,
       retry: defaultQueryRetry,
-      // Retry delay that increases exponentially
       retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
       // Focus and reconnect refetch only queries that are already stale.
       refetchOnWindowFocus: true,

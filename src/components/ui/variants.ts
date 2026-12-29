@@ -1,9 +1,3 @@
-/**
- * Component variant utilities for ui components
- * @author @serabi
- * @created 2025-07-29
- */
-
 import { cva } from 'class-variance-authority';
 
 /**

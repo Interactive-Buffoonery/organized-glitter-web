@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { PROJECT_STATUS_DOT } from '@/utils/statusColors';
+import { PROJECT_STATUS_DOT, PROJECT_STATUS_LABEL } from '@/utils/statusColors';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { StatusSelect } from '@/components/shared/StatusSelect';
@@ -8,15 +8,8 @@ import type { ProjectFormValues, ProjectStatus } from '@/types/project';
 import { FieldError, Section, type ProjectFormFieldChange } from './ProjectFormSectionPrimitives';
 
 const STATUS_LABELS: Record<ProjectStatus, string> = {
-  wishlist: 'Wishlist',
+  ...PROJECT_STATUS_LABEL,
   purchased: 'Purchased',
-  stash: 'In stash',
-  kitted: 'Kitted up, not started',
-  progress: 'In progress',
-  onhold: 'On hold',
-  completed: 'Completed',
-  archived: 'Archived',
-  destashed: 'Destashed',
 };
 
 const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as ProjectStatus[]).map(value => ({

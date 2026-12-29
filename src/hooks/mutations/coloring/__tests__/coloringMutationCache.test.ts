@@ -35,7 +35,7 @@ describe('coloring mutation cache', () => {
     );
     client.setQueryData(key, []);
 
-    await refreshColoringBookAfterFormSave(client, 'book-1', 'update');
+    await refreshColoringBookAfterFormSave(client, 'update');
 
     expect(client.getQueryState(key)?.isInvalidated).toBe(true);
   });

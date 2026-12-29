@@ -84,8 +84,8 @@ The create mutation hook sets `queryKeys.coloring.books.detail(book.id)` and inv
 [
   queryKeys.coloring.books.all,
   queryKeys.coloring.pages.all,
-  queryKeys.coloring.books.detail(book.id),
   queryKeys.coloring.tags.stats(),
+  queryKeys.randomizerTargets.all,
 ];
 ```
 

@@ -10,11 +10,6 @@ type ProjectListCache = {
   [key: string]: unknown;
 };
 
-type ProjectDetailCache = {
-  id: string;
-  [key: string]: unknown;
-};
-
 const isProjectListCache = (value: unknown): value is ProjectListCache => {
   return (
     typeof value === 'object' &&
@@ -24,11 +19,11 @@ const isProjectListCache = (value: unknown): value is ProjectListCache => {
   );
 };
 
-const isProjectDetailCache = (value: unknown): value is ProjectDetailCache => {
+const isProjectDetailCache = (value: unknown): value is ProjectListItem => {
   return typeof value === 'object' && value !== null && 'id' in value;
 };
 
-export const patchProjectDetail = (cachedValue: unknown, patch: Partial<ProjectDetailCache>) => {
+export const patchProjectDetail = (cachedValue: unknown, patch: Partial<ProjectListItem>) => {
   if (!isProjectDetailCache(cachedValue)) return cachedValue;
   return { ...cachedValue, ...patch };
 };

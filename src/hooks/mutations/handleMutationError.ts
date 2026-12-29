@@ -9,14 +9,9 @@ const logger = createLogger('handleMutationError');
 const sentenceCase = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 /**
- * Normalizes a mutation error and surfaces it to the user.
- *
  * Routes the raw error through `ErrorHandler` so PocketBase validation
  * messages ("title is required", "company: invalid value") reach the toast
- * instead of being collapsed into a generic "<context> failed". Field-level
- * errors are logged for now and will be wired through to form fields in a
- * follow-up; surfacing them in the toast title gives users an actionable
- * message even before per-field rendering exists.
+ * instead of being collapsed into a generic "<context> failed".
  *
  * Cancelled requests are intentionally swallowed: PocketBase's auto-cancel
  * aborts the previous in-flight request when a newer one is issued with the

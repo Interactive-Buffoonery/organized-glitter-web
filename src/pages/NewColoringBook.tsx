@@ -75,7 +75,7 @@ const NewColoringBook = () => {
         onConfirmedSave,
       });
 
-      await refreshColoringBookAfterFormSave(queryClient, book.id, 'create');
+      await refreshColoringBookAfterFormSave(queryClient, 'create');
 
       if (tagSyncError) {
         notifySafely({

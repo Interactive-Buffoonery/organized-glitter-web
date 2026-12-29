@@ -1,43 +1,21 @@
-import React from 'react';
+import { makeClient, makeWrapper } from '@/hooks/mutations/__tests__/coloringQueryClient';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const {
-  captureMock,
-  coloringMock,
-  coloringTagsMock,
-  notifyMock,
-  pageProgressNotesMock,
-  publishersMock,
-  illustratorsMock,
-} = vi.hoisted(() => ({
+const { captureMock, coloringMock, coloringTagsMock, notifyMock } = vi.hoisted(() => ({
   captureMock: vi.fn(),
   coloringMock: {
-    createBook: vi.fn(),
-    updateBook: vi.fn(),
     createBookWithTags: vi.fn(),
     updateBookWithTags: vi.fn(),
     deleteBook: vi.fn(),
     getBookById: vi.fn(),
     getPageById: vi.fn(),
     listPages: vi.fn(),
-    updatePage: vi.fn(),
-    setMainPagePhoto: vi.fn(),
   },
   coloringTagsMock: {
-    deleteColoringTag: vi.fn(),
     updateColoringTag: vi.fn(),
   },
   notifyMock: vi.fn(),
-  pageProgressNotesMock: {
-    create: vi.fn(),
-    updateContent: vi.fn(),
-    delete: vi.fn(),
-    removeImage: vi.fn(),
-  },
-  publishersMock: { createIfNotExists: vi.fn() },
-  illustratorsMock: { createIfNotExists: vi.fn() },
 }));
 
 vi.mock('../../../../services/pocketbase/coloring.service', async importOriginal => {
@@ -56,22 +34,6 @@ vi.mock('@/hooks/useAuth', () => ({
 
 vi.mock('@/lib/notifications', () => ({
   notify: notifyMock,
-}));
-
-vi.mock('../../../../services/pocketbase/bookPublishers.service', () => ({
-  BookPublishersService: publishersMock,
-}));
-
-vi.mock('../../../../services/pocketbase/bookIllustrators.service', () => ({
-  BookIllustratorsService: illustratorsMock,
-}));
-
-vi.mock('../../../../services/pocketbase/coloringPageProgressNotes.service', () => ({
-  ColoringPageProgressNotesService: pageProgressNotesMock,
-}));
-
-vi.mock('@/hooks/useUserTimezone', () => ({
-  useUserTimezone: () => 'UTC',
 }));
 
 vi.mock('../../../../services/analytics-escape-hatch', () => ({
@@ -132,18 +94,6 @@ const page: ColoringPageDTO = {
   createdAt: '2026-01-01',
   updatedAt: '2026-01-01',
 };
-
-function makeWrapper(client: QueryClient) {
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return React.createElement(QueryClientProvider, { client }, children);
-  };
-}
-
-function makeClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-}
 
 describe('coloring mutation hooks', () => {
   beforeEach(() => {
@@ -217,6 +167,8 @@ describe('coloring mutation hooks', () => {
   it('refetches books and pages when a batched coloring book update fails', async () => {
     const client = makeClient();
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+    const detailKey = queryKeys.coloring.books.detail(book.id);
+    client.setQueryData(detailKey, book);
     coloringMock.updateBookWithTags.mockRejectedValue(new Error('Reduction interrupted'));
     const { result } = renderHook(() => useUpdateColoringBook(), { wrapper: makeWrapper(client) });
 
@@ -229,10 +181,8 @@ describe('coloring mutation hooks', () => {
       ).rejects.toThrow('Reduction interrupted');
     });
 
+    expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.books.all });
-    expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: queryKeys.coloring.books.detail(book.id),
-    });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.coloring.pages.all });
   });
 

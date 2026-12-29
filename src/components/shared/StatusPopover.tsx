@@ -11,7 +11,6 @@ export function StatusPopover<T extends string>({
   triggerRef,
   pending = false,
   saving = false,
-  align = 'start',
   onChange,
 }: {
   label: string;
@@ -20,7 +19,6 @@ export function StatusPopover<T extends string>({
   triggerRef?: RefObject<HTMLButtonElement | null>;
   pending?: boolean;
   saving?: boolean;
-  align?: 'start' | 'end';
   onChange: (value: T) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -49,7 +47,7 @@ export function StatusPopover<T extends string>({
         {saving && 'Saving status…'}
       </span>
       <PopoverContent
-        align={align}
+        align="end"
         aria-label={label}
         collisionPadding={12}
         className="border-border bg-card text-foreground max-h-[var(--radix-popover-content-available-height)] w-64 max-w-[calc(100vw-2rem)] space-y-0.5 overflow-y-auto overscroll-contain rounded-xl p-1.5"

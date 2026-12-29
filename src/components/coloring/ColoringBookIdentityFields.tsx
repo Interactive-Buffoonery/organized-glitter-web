@@ -53,7 +53,6 @@ export function ColoringBookIdentityFields({
           disabled={isSubmitting}
           placeholder="No publisher"
           createTitle="Add publisher"
-          createLabel="Add publisher"
           onChange={value => setField('publisher', value)}
           onCreate={onCreatePublisher}
         />
@@ -65,7 +64,6 @@ export function ColoringBookIdentityFields({
           disabled={isSubmitting}
           placeholder="No illustrator"
           createTitle="Add illustrator"
-          createLabel="Add illustrator"
           onChange={value => setField('illustrator', value)}
           onCreate={onCreateIllustrator}
         />

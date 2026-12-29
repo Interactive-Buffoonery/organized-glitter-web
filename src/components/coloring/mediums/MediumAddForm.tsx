@@ -29,7 +29,6 @@ const emptyValues: ColoringMediumFormValues = {
   notes: '',
 };
 
-/** Quick shows name and type; full adds brand, color count and notes. */
 export function MediumAddForm({
   fields,
   initialValues,

@@ -331,7 +331,6 @@ export const ColoringBookPagesSection = ({
                 id={`book-grid-page-${page.id}`}
                 list={list}
                 collections={canCollect ? pageCollections.get(page.id) : undefined}
-                square={layout.layout === 'tens' || layout.columns === 5}
                 onFocus={id => {
                   layout.lastPage.current = id;
                 }}

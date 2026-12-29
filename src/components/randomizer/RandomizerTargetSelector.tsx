@@ -147,7 +147,12 @@ export function RandomizerTargetSelector({
             >
               {isSelected && <Check className="size-3" />}
             </span>
-            <span className="bg-muted relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md">
+            <span
+              className={cn(
+                'bg-muted relative flex h-12 shrink-0 items-center justify-center overflow-hidden rounded-md',
+                target.targetType === 'coloring_page' ? 'w-9' : 'w-12'
+              )}
+            >
               {target.imageUrl ? (
                 <PrivateFileImage
                   src={target.imageUrl}

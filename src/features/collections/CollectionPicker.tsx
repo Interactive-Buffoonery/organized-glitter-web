@@ -56,7 +56,9 @@ export function HistoryLabel({ status }: { status?: string }) {
 export function CollectionTargetLabel({ item }: { item: CollectionTarget }) {
   return (
     <>
-      <span className="size-12 shrink-0 overflow-hidden rounded-md">
+      <span
+        className={`h-12 shrink-0 overflow-hidden rounded-md ${item.kind === 'page' ? 'w-9' : 'w-12'}`}
+      >
         <CollectionArtwork item={item} />
       </span>
       <span className="min-w-0 flex-1">

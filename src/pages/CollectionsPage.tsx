@@ -255,7 +255,12 @@ function MemberList({
                   <CollectionTargetLabel item={item} />
                 ) : (
                   <>
-                    <span className="aspect-square w-full overflow-hidden">
+                    <span
+                      className={cn(
+                        'w-full overflow-hidden',
+                        item.kind === 'page' ? 'aspect-[3/4]' : 'aspect-square'
+                      )}
+                    >
                       <CollectionArtwork item={item} />
                     </span>
                     <span className="px-3 wrap-anywhere">

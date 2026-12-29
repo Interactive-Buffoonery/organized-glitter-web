@@ -869,7 +869,16 @@ test('keeps the single project open while reviewing filters', async ({ page }) =
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByRole('group', { name: 'Kits', exact: true })).toBeVisible();
   await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'View project', exact: true })).toHaveAttribute(
+  const preview = page.getByRole('button', { name: 'Preview project', exact: true });
+  await preview.click();
+  const dialog = page.getByRole('dialog', { name: 'Project preview' });
+  await expect(dialog.getByRole('link', { name: 'Open full project' })).toHaveAttribute(
+    'href',
+    '/projects/' + (process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003')
+  );
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Local Active Kit', exact: true })).toHaveAttribute(
     'href',
     '/projects/' + (process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003')
   );

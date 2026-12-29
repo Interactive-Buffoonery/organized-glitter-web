@@ -1296,7 +1296,16 @@
         "required": false,
         "system": false,
         "type": "select",
-        "values": ["english", "spanish", "french", "german", "japanese", "other", "unknown"]
+        "values": [
+          "english",
+          "spanish",
+          "french",
+          "german",
+          "japanese",
+          "portuguese",
+          "other",
+          "unknown"
+        ]
       },
       {
         "hidden": false,
@@ -3259,6 +3268,17 @@
         "id": "json1797300000",
         "maxSize": 100000,
         "name": "home_pins",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json1798600000",
+        "maxSize": 100000,
+        "name": "randomizer_pins",
         "presentable": false,
         "required": false,
         "system": false,

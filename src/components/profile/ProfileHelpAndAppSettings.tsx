@@ -7,13 +7,7 @@ import { Button } from '@/components/ui/button';
 import { GlassPanel } from '@/components/ui/glass-panel';
 import { tipsEnabled } from '@/constants/tips';
 
-interface ProfileHelpAndAppSettingsProps {
-  currentPage?: string;
-}
-
-export function ProfileHelpAndAppSettings({
-  currentPage = 'Profile',
-}: ProfileHelpAndAppSettingsProps) {
+export function ProfileHelpAndAppSettings() {
   const {
     showInstallOption,
     showInstallDialog,
@@ -22,7 +16,7 @@ export function ProfileHelpAndAppSettings({
     isMacSafari,
     handleFeedback,
     handleInstallClick,
-  } = useAccountMenuActions(currentPage);
+  } = useAccountMenuActions('Profile');
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Layers } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -19,15 +19,17 @@ export function CollectionEntry({ className, entryId }: { className?: string; en
     <Button
       asChild
       variant="outline"
-      className={cn('min-h-11 gap-1 px-2 text-sm max-[360px]:text-xs lg:min-h-9', className)}
+      className={cn(
+        'min-h-11 gap-1 px-1 text-sm max-[360px]:gap-0 max-[360px]:text-xs lg:min-h-9',
+        className
+      )}
     >
       <Link
         id={entryId}
         to="/collections"
         state={{ returnTo: location.pathname + location.search, collectionHistory: true }}
       >
-        <Layers className="size-4 shrink-0 max-[360px]:hidden" aria-hidden />
-        Collections
+        Collections <ChevronRight className="size-4 shrink-0" aria-hidden />
       </Link>
     </Button>
   );

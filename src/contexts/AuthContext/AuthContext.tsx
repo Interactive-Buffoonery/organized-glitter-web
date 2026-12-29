@@ -77,6 +77,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [initialCheckComplete, setInitialCheckComplete] = useState(false);
   const isSigningOut = useRef(false);
+  const clearingAuthStore = useRef(false);
   const isInitializedRef = useRef(false);
   const activeUserIdRef = useRef<string | null>(null);
   const sessionTokensRef = useRef(new Set<string>());
@@ -215,8 +216,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             recordExists: !!record,
             recordId: record?.id,
           });
-          // Skip processing if we're in the middle of signing out or component is unmounted
-          if (isSigningOut.current || abortController.signal.aborted) {
+          // Only the synchronous local clear is handled by signOut itself.
+          if (clearingAuthStore.current || abortController.signal.aborted) {
             authLogger.debug('Skipping auth change during signout or after unmount');
             return;
           }
@@ -425,7 +426,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     try {
       authLogger.debug('Starting logout process...');
-      authLogout();
+      clearingAuthStore.current = true;
+      try {
+        authLogout();
+      } finally {
+        clearingAuthStore.current = false;
+      }
       retireSessionTokens(sessionTokensRef.current, departingUserId ?? null);
       sessionGenerationRef.current += 1;
       clearSessionDrafts(departingUserId);

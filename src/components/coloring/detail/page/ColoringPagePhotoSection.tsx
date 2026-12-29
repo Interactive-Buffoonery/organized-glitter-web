@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, type ChangeEvent, type Ref } from 'react';
 import { PhotoSourceMenu } from '@/components/image/PhotoSourceMenu';
+import { prefersPhotoSourceList } from '@/utils/ui/deviceDetection';
 import { ImagePlus } from 'lucide-react';
 import { ImageCropDialog } from '@/components/image/ImageCropDialog';
 import ImageGallery from '@/components/projects/ImageGallery';
@@ -73,7 +74,9 @@ export function ColoringPagePhotoSection({
 }: ColoringPagePhotoSectionProps) {
   const thumbnails = request ? ColoringService.getPagePhotoUrls(page, '480x600f') : [];
   const copy = useProgressPhoto('page', page.id);
-  const notes = useColoringPageProgressNotes(request ? page.id : null);
+  const showSources = !leadPhotoUrl && prefersPhotoSourceList();
+  const notes = useColoringPageProgressNotes(request || showSources ? page.id : null);
+  const hasProgressPhoto = notes.data?.some(note => note.imageUrl && note.imageFilename);
   const emptyUploadInputRef = useRef<HTMLInputElement>(null);
   const manageUploadInputRef = useRef<HTMLInputElement>(null);
 
@@ -104,9 +107,24 @@ export function ColoringPagePhotoSection({
               alt={`Page ${page.pageNumber} lead artwork`}
             />
           ) : (
-            <div className="bg-card border-border flex aspect-[5/4] w-full flex-col items-center justify-center gap-4 rounded-2xl border px-5 text-center">
-              <p className="text-foreground text-lg font-semibold">No photo yet</p>
-              <PhotoSourceMenu inputRef={emptyUploadInputRef} disabled={disabled}>
+            <div className="bg-card border-border flex aspect-[5/4] w-full flex-col items-center justify-center gap-4 rounded-2xl border px-[7%] py-3 text-center">
+              {!showSources && (
+                <p className="text-foreground text-lg font-semibold">No photo yet</p>
+              )}
+              <PhotoSourceMenu
+                directPhoto
+                inputRef={emptyUploadInputRef}
+                disabled={disabled}
+                sourceList={
+                  showSources
+                    ? {
+                        chooseProgress: hasProgressPhoto
+                          ? () => onOpen({ mode: 'choose' })
+                          : undefined,
+                      }
+                    : undefined
+                }
+              >
                 <Button type="button" className="min-h-11" disabled={disabled}>
                   Add a photo
                 </Button>
@@ -149,7 +167,12 @@ export function ColoringPagePhotoSection({
             onDelete={async filename => !!(await onPhotoDelete(filename))}
             addPhoto={
               <>
-                <PhotoSourceMenu inputRef={manageUploadInputRef} disabled={disabled}>
+                <PhotoSourceMenu
+                  sourceList={prefersPhotoSourceList() ? {} : undefined}
+                  directPhoto
+                  inputRef={manageUploadInputRef}
+                  disabled={disabled}
+                >
                   <Button
                     type="button"
                     variant="link"

@@ -247,7 +247,7 @@ export interface ArchiveImportAdapter {
   listExistingColoringBooks(): Promise<
     Array<{ id: string; title: string; publisher?: string; illustrator?: string; tags?: string[] }>
   >;
-  createColoringBook(book: ArchiveColoringBook, coverFile?: File): Promise<ColoringBookDTO>;
+  createColoringBook?(book: ArchiveColoringBook, coverFile?: File): Promise<ColoringBookDTO>;
   getArchiveColoringBookId?(
     archiveFingerprint: string,
     archiveBookRef: ArchiveColoringBook['ref']
@@ -579,38 +579,6 @@ function createDefaultArchiveImportAdapter(
         tags: book.tags?.map(tag => tag.name) ?? [],
       }));
     },
-    async createColoringBook(book, coverFile) {
-      const [publisher, illustrator] = await Promise.all([
-        resolveBookTaxonomyId(BookPublishersService, book.publisher, userId, assertSession),
-        resolveBookTaxonomyId(BookIllustratorsService, book.illustrator, userId, assertSession),
-      ]);
-      assertSession();
-      return ColoringService.createBook({
-        title: book.title,
-        publisher,
-        illustrator,
-        series: book.series,
-        theme: book.theme,
-        isbn: book.isbn,
-        publication_year: book.publicationYear,
-        edition: book.edition,
-        language: book.language || undefined,
-        source_url: book.sourceUrl,
-        date_purchased: book.datePurchased,
-        date_received: book.dateReceived,
-        date_started: book.dateStarted,
-        date_completed: book.dateCompleted,
-        book_format: book.bookFormat || undefined,
-        notes: book.notes,
-        cover_image: coverFile,
-        is_mystery: book.isMystery,
-        status: book.status,
-        total_pages: book.totalPages,
-        completed_pages: book.completedPages,
-        completion_percentage: book.completionPercentage,
-        last_activity_at: book.lastActivityAt,
-      });
-    },
     getArchiveColoringBookId(archiveFingerprint, archiveBookRef) {
       return deriveArchiveRecordId(userId, archiveFingerprint, archiveBookRef);
     },
@@ -695,7 +663,10 @@ function createDefaultArchiveImportAdapter(
 }
 
 function duplicateProjectKey(project: { title: string; sourceUrl?: string }): string {
-  return `${project.title.normalize('NFC').trim().toLowerCase()}|${project.sourceUrl?.normalize('NFC').trim().toLowerCase() ?? ''}`;
+  return JSON.stringify([
+    project.title.normalize('NFC').trim().toLowerCase(),
+    project.sourceUrl?.normalize('NFC').trim().toLowerCase() ?? '',
+  ]);
 }
 
 function createArchiveProjectId(): string {
@@ -709,9 +680,11 @@ function duplicateBookKey(book: {
   publisher?: string;
   illustrator?: string;
 }): string {
-  return `${book.title.trim().toLowerCase()}|${book.publisher?.trim().toLowerCase() ?? ''}|${
-    book.illustrator?.trim().toLowerCase() ?? ''
-  }`;
+  return JSON.stringify([
+    book.title.trim().toLowerCase(),
+    book.publisher?.trim().toLowerCase() ?? '',
+    book.illustrator?.trim().toLowerCase() ?? '',
+  ]);
 }
 
 function coloringMediumKey(medium: { name: string }): string {
@@ -985,7 +958,6 @@ export async function importArchiveBundle(
           tagsRestored: true,
         };
         projectCheckpoints.set(project.ref, checkpoint);
-        reservedArchiveProjectIds.add(checkpoint.projectId);
         recoveryStore?.saveProject(project.ref, checkpoint);
       }
       if (!checkpoint) {
@@ -996,7 +968,6 @@ export async function importArchiveBundle(
           tagsRestored: false,
         };
         projectCheckpoints.set(project.ref, checkpoint);
-        if (checkpoint.projectId) reservedArchiveProjectIds.add(checkpoint.projectId);
         recoveryStore?.saveProject(project.ref, checkpoint);
       }
 
@@ -1150,7 +1121,7 @@ export async function importArchiveBundle(
         ? { id: archiveRestore.bookId, title: book.title }
         : existingBook
           ? existingBook
-          : await adapter.createColoringBook(book, coverFile);
+          : await adapter.createColoringBook!(book, coverFile);
       const wasCreated = archiveRestore ? archiveRestore.created : !existingBook;
 
       if (recoveryStore && recoveryCheckpoint?.bookId === '' && !existingBook) {
@@ -1224,10 +1195,11 @@ export async function importArchiveBundle(
         recoveryStore?.saveBook(book.ref, newRecoveryCheckpoint);
       }
 
-      await adapter.addColoringBookTags(
-        createdBook.id,
-        existingBook ? Array.from(new Set([...(existingBook.tags ?? []), ...book.tags])) : book.tags
-      );
+      const tags = existingBook
+        ? Array.from(new Set([...(existingBook.tags ?? []), ...book.tags]))
+        : book.tags;
+      await adapter.addColoringBookTags(createdBook.id, tags);
+      if (existingBook) existingBook.tags = tags;
 
       for (const page of book.pages) {
         const createdPage = pagesByNumber.get(page.pageNumber);
@@ -1540,20 +1512,26 @@ export async function importArchiveBundle(
       result.collections = {
         ...emptyCollectionImportCounts(),
         incomplete: bundle.manifest.collections.length,
-        skippedMemberships: bundle.manifest.collections.reduce(
+        unavailableMemberships: bundle.manifest.collections.reduce(
           (count, collection) => count + collection.memberRefs.length,
           0
         ),
       };
     } else {
       try {
-        await restoreArchiveCollections(
-          bundle.manifest,
-          result,
-          confirmedMembers,
-          recoveryStore,
-          collectionRestore
-        );
+        await restoreArchiveCollections(bundle.manifest, result, confirmedMembers, recoveryStore, {
+          ...collectionRestore,
+          loadThumbnail: async path => {
+            const entry = bundle.zip.file(path);
+            if (!entry) return;
+            return readBoundedBlob(
+              entry,
+              8 * 1024 * 1024,
+              extractionBudget,
+              MAX_ARCHIVE_EXPANDED_BYTES
+            );
+          },
+        });
       } catch (error) {
         result.errors.push(
           error instanceof Error ? error.message : 'Collection restore was interrupted.'

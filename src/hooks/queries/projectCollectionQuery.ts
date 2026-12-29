@@ -21,15 +21,11 @@ const UNDATED_SENTINEL_FIELD_BY_SORT_FIELD: Partial<
   width: 'width_has_value',
 };
 
-const buildProjectCollectionCriteria = (
-  filters: ProjectCollectionFilterInput
-): ProjectFilterCriteria => toProjectFilterCriteria(filters);
-
 export const buildProjectStatusCountFilters = (
   filters: ProjectCollectionFilterInput
 ): DashboardStatusCountsParams['filters'] => {
   // Status counts intentionally share the trimmed search gate used by list queries.
-  const criteria = buildProjectCollectionCriteria(filters);
+  const criteria = toProjectFilterCriteria(filters);
 
   return {
     company: criteria.company,
@@ -65,7 +61,7 @@ export const getProjectUndatedSentinelField = (
 
 export const buildProjectUndatedCountFilters = (
   filters: ProjectCollectionFilterInput
-): ProjectFilterCriteria => buildProjectCollectionCriteria(filters);
+): ProjectFilterCriteria => toProjectFilterCriteria(filters);
 
 const buildProjectUndatedCountParams = (
   sortField: DashboardValidSortField,

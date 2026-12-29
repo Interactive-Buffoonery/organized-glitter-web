@@ -94,7 +94,6 @@ export function blanksToFill(kit: GemsFlowKit, library: GemsFlowLibraryKit): Gem
 
 export interface GemsFlowKitMatch {
   kit: GemsFlowKit;
-  /** `imported`: the restored id exists. `match`: same kit by title, company and details. */
   kind: 'new' | 'match' | 'imported';
   libraryId?: string;
 }

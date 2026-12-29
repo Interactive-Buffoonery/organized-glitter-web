@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHookWithProviders, waitFor } from '@/test-utils';
+// pb-boundary-ignore: simulate network failures while exercising the real collection services
+import { pb } from '@/lib/pocketbase';
 import { useRandomizer } from '../useRandomizer';
 import type { RandomizerTarget } from '@/types/randomizer';
 
@@ -108,15 +110,6 @@ const coloringPageTarget: RandomizerTarget = {
   },
 };
 
-const createDeferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(resolvePromise => {
-    resolve = resolvePromise;
-  });
-
-  return { promise, resolve };
-};
-
 describe('useRandomizer', () => {
   const createSpinMutateAsync = vi.fn();
   const saveRandomizerNextUpMutateAsync = vi.fn();
@@ -181,6 +174,56 @@ describe('useRandomizer', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    pb.authStore.clear();
+  });
+
+  it('keeps a single result mounted while refreshing and replaces a removed winner', async () => {
+    vi.stubEnv('OG_BETA_FEATURES', 'og-collections,og-collection-randomizer');
+    vi.stubEnv('VITE_POCKETBASE_URL', 'http://localhost:8090');
+    const user = 'user12345678901';
+    const id = 'weekend12345678';
+    const exp = Math.floor(Date.now() / 1000) + 600;
+    pb.authStore.save(`test.${btoa(JSON.stringify({ exp }))}.test`, { id: user, verified: true });
+    // Only fail the network lookup, keeping the real scope query and retry behavior.
+    const lookup = vi.spyOn(pb.collection('craft_collections'), 'getList').mockResolvedValue({
+      items: [{ id, user, name: 'Weekend' }],
+      page: 1,
+      perPage: 1,
+      totalPages: 1,
+      totalItems: 1,
+    });
+    window.history.replaceState({}, '', '/randomizer?collection=' + id);
+    mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget, coloringPageTarget] });
+    const { result, rerender } = renderHookWithProviders(() => useRandomizer());
+    await waitFor(() => expect(result.current.stats.canSpin).toBe(true));
+    await act(async () => result.current.handleSpinComplete(coloringPageTarget));
+    const metadata = result.current.lastSpinMetadata;
+    expect(metadata?.target.id).toBe(coloringPageTarget.id);
+    lookup.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.refetchCollectionScope();
+    });
+    await waitFor(() => expect(result.current.scopeState).toBe('unavailable'));
+    await act(async () => {
+      await result.current.refetchCollectionScope();
+    });
+    await waitFor(() => expect(result.current.scopeState).toBe('ready'));
+    expect(result.current.lastSpinResult).toStrictEqual(coloringPageTarget);
+    expect(result.current.lastSpinMetadata).toStrictEqual(metadata);
+
+    mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget], isFetching: true });
+    rerender();
+    expect(result.current.lastSpinResult).toStrictEqual(diamondTarget);
+    expect(result.current.lastSpinMetadata).toBeNull();
+    expect(result.current.isCheckingScope).toBe(true);
+    const section = { widthCm: 3, heightCm: 4 };
+    await act(async () => result.current.handleSectionChange(section));
+    mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget] });
+    rerender();
+    expect(result.current.sectionDraft).toStrictEqual(section);
+    expect(updateSpinMetadataMutateAsync).not.toHaveBeenCalled();
   });
 
   it('hides the previous craft pool while a different craft loads', async () => {
@@ -229,7 +272,6 @@ describe('useRandomizer', () => {
     expect(result.current.getDefaultDiamondProgressNote()).toBe(
       'The randomizer picked this diamond art project: Aurora Wolves'
     );
-    expect(result.current.getDefaultDiamondProgressNote()).not.toContain('Source: Randomizer');
 
     await act(async () => {
       await result.current.saveDiamondProgressNote(result.current.getDefaultDiamondProgressNote());
@@ -285,7 +327,7 @@ describe('useRandomizer', () => {
   });
 
   it('does not restore or record a pending page pick after the mode changes', async () => {
-    const pages = createDeferred<RandomizerTarget[]>();
+    const pages = Promise.withResolvers<RandomizerTarget[]>();
     mocks.listColoringPageTargets.mockReturnValue(pages.promise);
     const { result } = renderHookWithProviders(() => useRandomizer());
 

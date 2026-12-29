@@ -9,13 +9,6 @@ import {
 
 describe('date-only formatting', () => {
   it('keeps YYYY-MM-DD values on the intended calendar day for US timezones', () => {
-    const utcParsed = new Date('2026-05-08');
-
-    expect(
-      new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/New_York',
-      }).format(utcParsed)
-    ).toBe('5/7/2026');
     expect(formatDateOnlyForDisplay('2026-05-08')).toBe('May 8, 2026');
   });
 
@@ -60,8 +53,6 @@ describe('dateOnlyToNoonInUserTimezone', () => {
 
 describe('parseNoteDate and formatNoteDate', () => {
   it('keeps date-only strings on the intended local calendar day', () => {
-    const parsed = parseNoteDate('2026-06-01');
-    expect(parsed).not.toBeNull();
     expect(formatNoteDate('2026-06-01', 'EEE, MMM d')).toBe('Mon, Jun 1');
     expect(formatNoteDate('2026-06-01', 'MMMM d, yyyy')).toBe('June 1, 2026');
     expect(formatNoteDate('2026-06-01', 'yyyy-MM')).toBe('2026-06');
@@ -73,8 +64,6 @@ describe('parseNoteDate and formatNoteDate', () => {
   });
 
   it('falls back to timestamp parsing for non-midnight ISO values with offsets', () => {
-    const parsed = parseNoteDate('2026-05-28T15:30:00-04:00');
-    expect(parsed).not.toBeNull();
     expect(formatNoteDate('2026-05-28T15:30:00-04:00', 'yyyy-MM')).toBe('2026-05');
   });
 

@@ -27,13 +27,7 @@ export function DeletionBootstrap({ children }: { children: ReactNode }) {
       setFinishing(false);
     }
   };
-  if (!recovery.ready)
-    return (
-      <div role="status" className="p-6">
-        Checking account recovery…
-      </div>
-    );
-  if (recovery.fenceChecking)
+  if (!recovery.ready || recovery.fenceChecking)
     return (
       <div role="status" className="p-6">
         Checking account recovery…

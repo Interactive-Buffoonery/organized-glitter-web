@@ -46,6 +46,12 @@ const ConfirmEmailChange = () => {
     }
   }, [token, navigate]);
 
+  useEffect(() => {
+    if (!success) return;
+    const redirect = window.setTimeout(() => navigate('/login'), 3000);
+    return () => window.clearTimeout(redirect);
+  }, [success, navigate]);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
@@ -76,11 +82,6 @@ const ConfirmEmailChange = () => {
 
         // Clear form
         setPassword('');
-
-        // Redirect to login after 3 seconds
-        setTimeout(() => {
-          navigate('/login');
-        }, 3000);
       } else {
         throw new Error(result.error || 'Email change confirmation failed');
       }

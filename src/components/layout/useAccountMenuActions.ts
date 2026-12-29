@@ -55,7 +55,7 @@ export function useAccountMenuActions(currentPage = 'Page'): AccountMenuActions 
         await promptInstall();
         return;
       } catch {
-        // User dismissed or prompt failed; fall through to manual instructions.
+        // Prompt failed; fall through to manual instructions.
       }
     }
     setShowInstallDialog(true);

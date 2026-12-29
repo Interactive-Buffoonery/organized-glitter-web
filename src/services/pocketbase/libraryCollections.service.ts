@@ -28,23 +28,33 @@ export type CollectionMetadata = Pick<
   CraftCollection,
   'name' | 'description' | 'start_day' | 'end_day'
 >;
-export type CollectionVisibility = { kits: boolean; pages: boolean; history: boolean };
+export type CollectionHistory = { archived: boolean; destashed: boolean };
+export type CollectionVisibility = {
+  kits: boolean;
+  pages: boolean;
+  history: boolean | CollectionHistory;
+};
 export type CollectionTarget = CollectionMember & {
   title: string;
   subtitle?: string;
+  status?: string;
   bookId?: string;
   image?: string;
 };
-export type CollectionBook = { id: string; title: string };
+export type CollectionBook = { id: string; title: string; status?: string };
 type PageRecord = ColoringPagesResponse<{ book?: ColoringBooksResponse }>;
 type MemberRecord = { id: string; parent: string; project?: string; page?: string };
-type PickerOptions = { page: number; search: string; history: boolean };
+type PickerOptions = { page: number; search: string; history: boolean | CollectionHistory };
 type ItemPickerOptions = PickerOptions & { kind: CollectionMember['kind']; bookId?: string };
 const parents = () => pb.collection('craft_collections');
 const join = (kind: CollectionMember['kind']) =>
   pb.collection(kind === 'project' ? 'craft_collection_projects' : 'craft_collection_pages');
 const options = (signal?: AbortSignal) => ({ requestKey: null, signal });
 const PAGE_SIZE = 30;
+// PocketBase refuses creates past 20 per 5 seconds by default. Waiting this long in total
+// fits a full 100-item save.
+const ADD_RETRY_MS = 1000;
+const ADD_RETRY_LIMIT_MS = 45_000;
 
 function ownerSession(user: string) {
   const session = captureSessionIdentity();
@@ -61,7 +71,8 @@ function projectTarget(record: ProjectsResponse): CollectionTarget {
     kind: 'project',
     id: record.id,
     title: record.title,
-    image: resolveFileUrl('projects', record.id, record.image ?? '', '320x320f'),
+    status: record.status,
+    image: resolveFileUrl('projects', record.id, record.image ?? '', COLORING_THUMBNAIL),
   };
 }
 
@@ -72,6 +83,7 @@ function pageTarget(record: PageRecord): CollectionTarget {
     kind: 'page',
     id: record.id,
     bookId: record.book,
+    status: book?.status,
     title: subject || `Page ${record.page_number}`,
     subtitle: subject
       ? `${book?.title ?? 'Coloring book'}, Page ${record.page_number}`
@@ -83,11 +95,17 @@ function pageTarget(record: PageRecord): CollectionTarget {
   };
 }
 
-function catalogFilter(user: string, kind: CollectionMember['kind'], history: boolean) {
+function catalogFilter(
+  user: string,
+  kind: CollectionMember['kind'],
+  history: boolean | CollectionHistory
+) {
   const path = kind === 'page' ? 'book.' : '';
   return [
     pb.filter(`${path}user = {:user}`, { user }),
-    ...(!history ? [`${path}status != "archived"`, `${path}status != "destashed"`] : []),
+    ...(['archived', 'destashed'] as const)
+      .filter(status => !(typeof history === 'boolean' ? history : history[status]))
+      .map(status => `${path}status != "${status}"`),
   ];
 }
 
@@ -99,7 +117,7 @@ async function coverTargets(
   user: string,
   kind: CollectionMember['kind'],
   ids: string[],
-  history: boolean,
+  history: boolean | CollectionHistory,
   signal?: AbortSignal
 ) {
   const unique = [...new Set(ids)];
@@ -112,7 +130,7 @@ async function coverTargets(
       const page = await pb.collection('projects').getList<ProjectsResponse>(1, chunk.length, {
         ...options(signal),
         filter,
-        fields: 'id,title,image',
+        fields: 'id,title,status,image',
         skipTotal: true,
       });
       return page.items.map(projectTarget);
@@ -122,7 +140,7 @@ async function coverTargets(
       filter,
       expand: 'book',
       fields:
-        'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.is_mystery',
+        'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
       skipTotal: true,
     });
     return page.items.map(pageTarget);
@@ -220,7 +238,7 @@ export async function listCollectionBooks(
         ...catalogFilter(user, 'project', input.history),
         ...(input.search ? [pb.filter('title ~ {:search}', { search: input.search })] : []),
       ].join(' && '),
-      fields: 'id,title',
+      fields: 'id,title,status',
       sort: 'title,id',
     });
   check();
@@ -249,7 +267,7 @@ export async function listCollectionTargets(
       ...options(signal),
       filter: filter.join(' && '),
       sort: 'title_sort,id',
-      fields: 'id,title,image',
+      fields: 'id,title,status,image',
     });
     check();
     return { ...result, items: result.items.map(projectTarget) };
@@ -268,7 +286,8 @@ export async function listCollectionTargets(
     filter: filter.join(' && '),
     expand: 'book',
     sort: 'book.title,page_number,id',
-    fields: 'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.is_mystery',
+    fields:
+      'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
   });
   check();
   return { ...result, items: result.items.map(pageTarget) };
@@ -292,6 +311,17 @@ export async function listTargetMembership(
   });
   check();
   return result.items.flatMap(row => row[kind] ?? []);
+}
+
+export async function listBookMemberships(user: string, book: string, signal?: AbortSignal) {
+  const check = ownerSession(user);
+  const rows = await join('page').getFullList<{ parent: string; page: string }>({
+    ...options(signal),
+    filter: pb.filter('page.book = {:book} && parent.user = {:user}', { book, user }),
+    fields: 'parent,page',
+  });
+  check();
+  return rows;
 }
 
 async function findExistingCollection(user: string, restoreKey: string) {
@@ -358,6 +388,7 @@ export async function deleteLibraryCollection(user: string, id: string) {
 export async function saveLibraryMembership(user: string, changes: MembershipChange[]) {
   if (changes.length > COLLECTION_EDIT_LIMIT) throw new Error('Too many membership changes');
   const check = ownerSession(user);
+  const retryUntil = Date.now() + ADD_RETRY_LIMIT_MS;
   const results = await mapWithConcurrency(changes, 4, async change => {
     const { parent, item, present } = change;
     const service = join(item.kind);
@@ -372,12 +403,24 @@ export async function saveLibraryMembership(user: string, changes: MembershipCha
       check();
       return result.items[0];
     };
-    try {
-      const existing = await find();
-      if (present && !existing) {
+    const add = async (): Promise<void> => {
+      check();
+      try {
         await service.create({ parent, [item.kind]: item.id }, options());
-      } else if (!present && existing) {
-        await service.delete(existing.id, options());
+      } catch (error) {
+        if ((error as { status?: number }).status !== 429 || Date.now() >= retryUntil) throw error;
+        await new Promise(resolve => setTimeout(resolve, ADD_RETRY_MS));
+        if (Date.now() >= retryUntil) throw error;
+        return add();
+      }
+    };
+    try {
+      if (present) {
+        // A unique index rejects repeats, and the lookup below counts them as saved.
+        await add();
+      } else {
+        const existing = await find();
+        if (existing) await service.delete(existing.id, options());
       }
       check();
       return null;

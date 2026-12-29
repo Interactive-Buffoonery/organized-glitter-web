@@ -9,6 +9,7 @@ import {
 import {
   COLLECTION_DESCRIPTION_LIMIT,
   COLLECTION_NAME_LIMIT,
+  validateCollectionDates,
 } from '@/features/collections/libraryCollectionModel';
 import type {
   ArchiveWarning,
@@ -43,12 +44,6 @@ function assertArray(value: unknown, name: string): asserts value is unknown[] {
 }
 
 const RESTORE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-function isCivilDay(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 function validateArchiveCollections(
   manifest: OrganizedGlitterArchiveManifestV1,
@@ -87,10 +82,7 @@ function validateArchiveCollections(
     if (
       typeof collection.start_day !== 'string' ||
       typeof collection.end_day !== 'string' ||
-      ((collection.start_day !== '' || collection.end_day !== '') &&
-        (!isCivilDay(collection.start_day) ||
-          !isCivilDay(collection.end_day) ||
-          collection.start_day > collection.end_day))
+      validateCollectionDates(collection.start_day, collection.end_day) !== null
     ) {
       throw new Error('Archive contains an invalid collection date range');
     }

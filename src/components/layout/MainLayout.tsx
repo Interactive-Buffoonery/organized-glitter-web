@@ -4,6 +4,7 @@ import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import BottomNavigation from './BottomNavigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useBodyClass } from '@/hooks/useBodyClass';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
@@ -36,12 +37,13 @@ const MainLayout = memo(
     const isLoggedIn = !!user;
     const showBottomNav = !authPending && isLoggedIn && (mobile || isMobile);
     const reserveBottomNavSpace = (isLoggedIn || authPending) && (mobile || isMobile);
+    useBodyClass(
+      'browser-page-tint',
+      !mobile && (!hideNav || currentPage === 'Library' || currentPage === 'Overview')
+    );
     const rootLayoutClassName = cn(
       'aurora-bg flex flex-1 flex-col',
       hideNav && 'site-header-safe-area',
-      !mobile &&
-        (!hideNav || currentPage === 'Library' || currentPage === 'Overview') &&
-        'browser-page-tint',
       rootClassName
     );
     const skipLink = (

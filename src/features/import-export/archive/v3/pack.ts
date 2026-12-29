@@ -20,9 +20,8 @@ import type {
   ArchiveItemWithoutDigestV3,
   ArchivePartManifestV3,
   ArchiveWarning,
-  ColoringPageMetadata,
 } from './types';
-import { validateArchiveManifestV3 } from './validate';
+import { pageMetadataFor, validateArchiveManifestV3 } from './validate';
 
 const DEFAULT_ARCHIVE_TARGET_BYTES = 128 * 1024 * 1024;
 export const DEFAULT_ARCHIVE_HARD_LIMIT_BYTES = 512 * 1024 * 1024;
@@ -77,13 +76,10 @@ export interface ArchivePackOptions {
   hardLimitBytes?: number;
   maxEntries?: number;
   signal?: AbortSignal;
-  /** Diagnostic hook used to verify partition planning remains linear. */
-  onPartitionItemSerialized?: (itemId: string) => void;
 }
 
 export interface ArchivePartPlan {
   manifest: ArchivePartManifestV3;
-  manifestBytes: Uint8Array;
   exactByteLength: number;
   filename: string;
   /** Internal pass-two sources; consumers should treat the plan as immutable. */
@@ -152,7 +148,6 @@ async function measure(source: ArchiveAssetSource, signal?: AbortSignal): Promis
         throw new Error(`Asset ${source.assetId} returned a non-byte chunk`);
       length += value.byteLength;
       if (length > MAX_ARCHIVE_ENTRY_BYTES) throw new Error(`Asset ${source.assetId} is too large`);
-      if (!Number.isSafeInteger(length)) throw new Error(`Asset ${source.assetId} is too large`);
       hash.update(value);
       crc = crc32Update(crc, value);
     }
@@ -235,7 +230,6 @@ function finalPart(
   manifest: ArchivePartManifestV3;
   bytes: Uint8Array;
   size: number;
-  entries: number;
   centralDirectoryBytes: number;
 } {
   const items = expandAtoms(atoms);
@@ -256,7 +250,6 @@ function finalPart(
         byteLength: a.descriptor.byteLength,
       })),
     ]),
-    entries: 1 + assets.length,
     centralDirectoryBytes:
       centralDirectoryEntryBytes(MANIFEST_PATH) +
       assets.reduce((sum, asset) => sum + centralDirectoryEntryBytes(asset.descriptor.path), 0),
@@ -466,7 +459,6 @@ function freezePlan(atoms: readonly PackingAtom[], options: ArchivePackOptions):
     validateArchiveManifestV3(measured.manifest);
     return Object.freeze({
       manifest: deepFreeze(measured.manifest),
-      manifestBytes: measured.bytes,
       exactByteLength: measured.size,
       filename: `organized-glitter-backup-${options.backupId}-part-${String(index + 1).padStart(width, '0')}-of-${String(count).padStart(width, '0')}.zip`,
       assets: Object.freeze(
@@ -482,12 +474,6 @@ function freezePlan(atoms: readonly PackingAtom[], options: ArchivePackOptions):
     hardLimitBytes: hard,
     logicalItemCount: atoms.length,
   });
-}
-
-function pageMetadataFor(item: ArchiveItemV3): ColoringPageMetadata | undefined {
-  if (item.kind === 'coloring-page') return item.metadata;
-  if (item.parent?.kind === 'coloring-page') return item.parent.metadata as ColoringPageMetadata;
-  return undefined;
 }
 
 function buildPackingAtoms(items: readonly MeasuredItem[]): PackingAtom[] {
@@ -526,14 +512,7 @@ function buildPackingAtoms(items: readonly MeasuredItem[]): PackingAtom[] {
 function compareMeasuredItems(left: MeasuredItem, right: MeasuredItem): number {
   const kind = compareCodePoints(left.item.kind, right.item.kind);
   if (kind !== 0) return kind;
-  const itemId = compareCodePoints(left.item.itemId, right.item.itemId);
-  if (itemId !== 0) return itemId;
-  const leftRole = left.item.assets[0]?.role ?? '';
-  const rightRole = right.item.assets[0]?.role ?? '';
-  if (leftRole !== rightRole) return compareCodePoints(leftRole, rightRole);
-  const leftPosition = left.item.kind === 'asset' ? left.item.metadata.position : -1;
-  const rightPosition = right.item.kind === 'asset' ? right.item.metadata.position : -1;
-  return leftPosition - rightPosition;
+  return compareCodePoints(left.item.itemId, right.item.itemId);
 }
 
 function compareCodePoints(left: string, right: string): number {
@@ -586,7 +565,6 @@ export async function prepareArchivePlan(
       digest: calculateItemDigest(itemWithoutDigest),
     } as ArchiveItemV3;
     const canonicalByteLength = utf8Length(canonicalJson(item));
-    options.onPartitionItemSerialized?.(item.itemId);
     measured.push({ item, assets, canonicalByteLength });
   }
   return freezePlan(buildPackingAtoms(measured), detachedOptions);

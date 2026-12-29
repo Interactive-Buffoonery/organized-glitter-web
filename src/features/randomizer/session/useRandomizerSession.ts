@@ -367,10 +367,10 @@ export const useRandomizerSession = ({
   useEffect(resetResult, [resetResult, resultSessionKey]);
 
   useEffect(() => {
-    if (storedSpinResult && !currentWinner && !isCheckingScope && !error && !isLoadingTargets) {
+    if (storedSpinResult && !currentWinner && !error && !isLoadingTargets) {
       resetResult();
     }
-  }, [storedSpinResult, currentWinner, isCheckingScope, error, isLoadingTargets, resetResult]);
+  }, [storedSpinResult, currentWinner, error, isLoadingTargets, resetResult]);
 
   const setMode = useCallback(
     (nextMode: WheelMode) => {

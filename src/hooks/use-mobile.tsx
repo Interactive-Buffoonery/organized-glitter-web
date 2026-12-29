@@ -20,6 +20,7 @@ const checkTouchDevice = (): boolean => {
 };
 
 interface DeviceInfo {
+  isMeasuring: boolean;
   isMobile: boolean;
   isPhone: boolean;
   isTouchDevice: boolean;
@@ -33,6 +34,7 @@ interface DeviceInfo {
 
 export function useMobileDevice() {
   const [deviceInfo, setDeviceInfo] = React.useState<DeviceInfo>({
+    isMeasuring: true,
     isMobile: false,
     isPhone: false,
     isTouchDevice: false,
@@ -66,6 +68,7 @@ export function useMobileDevice() {
       const isTablet = touchDevice && width >= BREAKPOINTS.sm && width < BREAKPOINTS.xl;
 
       setDeviceInfo({
+        isMeasuring: false,
         isMobile: screenSizeMobile,
         isPhone: width < BREAKPOINTS.sm,
         isTouchDevice: touchDevice,

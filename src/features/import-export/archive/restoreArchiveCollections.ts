@@ -51,6 +51,10 @@ export function emptyCollectionImportCounts(): NonNullable<ArchiveImportResult['
   };
 }
 
+function approvalKey(ref: ArchiveCollectionMemberRef, destination: string) {
+  return JSON.stringify([ref, destination]);
+}
+
 export function collectionDecisions(
   checkpoint: CollectionRecoveryCheckpoint | undefined,
   parentId: string
@@ -65,7 +69,10 @@ export function collectionDecisions(
     skipped,
     action(ref: ArchiveCollectionMemberRef, destination: string) {
       if (skipped.has(ref)) return 'skip';
-      return resumeNew || approved.has(destination) ? 'add' : 'review';
+      // Older checkpoints recorded only the destination after an all-items approval.
+      return resumeNew || approved.has(approvalKey(ref, destination)) || approved.has(destination)
+        ? 'add'
+        : 'review';
     },
   };
 }
@@ -223,7 +230,7 @@ export async function restoreArchiveCollections(
       );
       assertSession();
       for (const { member, ref } of forReview) {
-        if (selected.has(ref)) approved.add(memberKey(member));
+        if (selected.has(ref)) approved.add(approvalKey(ref, memberKey(member)));
         else skipped.add(ref);
       }
       recovery.saveCollection(key, {

@@ -4,7 +4,7 @@ import { createArchiveImportRecoveryStore } from '../archiveImportRecovery';
 import { validateArchiveManifest } from '../archiveManifest';
 import { createArchiveZipFromData, type ArchiveExportSourceData } from '../exportArchive';
 import { readOrganizedGlitterArchive } from '../importArchive';
-import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
+import { pb } from '@/lib/pocketbase';
 import { collectionDecisions, restoreArchiveCollections } from '../restoreArchiveCollections';
 import type { ArchiveCollection } from '../types';
 import { prepareArchivePlan } from '../v3/pack';
@@ -175,13 +175,21 @@ it('resumes only approved destinations and keeps deliberate skips apart from new
 
 it('asks again on retry if verification failed after a collection review', async () => {
   const parent = { ...collection, user: 'owner', id: 'saved', updated: 'before' };
-  const lookup = vi
-    .spyOn(ArchiveCollectionsService, 'findByRestoreKey')
-    .mockResolvedValueOnce(parent)
+  const exp = Math.floor(Date.now() / 1000) + 600;
+  pb.authStore.save(`test.${btoa(JSON.stringify({ exp }))}.test`, {
+    id: parent.user,
+    verified: true,
+  });
+  // Interrupt only the verification request so recovery runs against the real archive service.
+  const response = { items: [parent], page: 1, perPage: 2, totalPages: 1, totalItems: 1 };
+  vi.spyOn(pb.collection('craft_collections'), 'getList')
+    .mockResolvedValueOnce(response)
     .mockRejectedValueOnce(new Error('offline'))
-    .mockResolvedValue({ ...parent, updated: 'after', name: 'Renamed' });
-  const list = vi.spyOn(ArchiveCollectionsService, 'listMembers').mockResolvedValue([]);
-  const add = vi.spyOn(ArchiveCollectionsService, 'ensureMember').mockResolvedValue(true);
+    .mockResolvedValue({ ...response, items: [{ ...parent, updated: 'after', name: 'Renamed' }] });
+  const projects = pb.collection('craft_collection_projects');
+  vi.spyOn(projects, 'getFullList').mockResolvedValue([]);
+  vi.spyOn(pb.collection('craft_collection_pages'), 'getFullList').mockResolvedValue([]);
+  const add = vi.spyOn(projects, 'create').mockResolvedValue({ id: 'unexpected' });
   const confirm = vi.fn().mockResolvedValueOnce(['project:kit']).mockResolvedValue([]);
   const retry = () =>
     restoreArchiveCollections(
@@ -195,6 +203,14 @@ it('asks again on retry if verification failed after a collection review', async
         coloringMediums: [],
         diamondProjects: [
           {
+            ref: 'project:skip',
+            oldId: 'skip',
+            title: 'Skipped',
+            status: 'stash',
+            tags: [],
+            progressNotes: [],
+          },
+          {
             ref: 'project:kit',
             oldId: 'kit',
             title: 'Kit',
@@ -203,7 +219,7 @@ it('asks again on retry if verification failed after a collection review', async
             progressNotes: [],
           },
         ],
-        collections: [{ ...collection, memberRefs: ['project:kit'] }],
+        collections: [{ ...collection, memberRefs: ['project:kit', 'project:skip'] }],
       },
       {
         success: true,
@@ -216,11 +232,11 @@ it('asks again on retry if verification failed after a collection review', async
         deferredPagePhotoCount: 0,
         matchedExistingRecordCount: 1,
         archiveSchemaVersion: 6,
-        refMap: { 'project:kit': 'dest' },
+        refMap: { 'project:kit': 'dest', 'project:skip': 'other' },
         warnings: [],
         errors: [],
       },
-      new Set(['project:kit']),
+      new Set(['project:kit', 'project:skip']),
       createArchiveImportRecoveryStore('owner', 'verification'),
       { userId: 'owner', assertSession: () => {}, confirm }
     );
@@ -228,10 +244,11 @@ it('asks again on retry if verification failed after a collection review', async
     await retry();
     await retry();
     expect(add).not.toHaveBeenCalled();
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(
+      confirm.mock.calls.map(([review]) => review.additions.map(({ ref }: { ref: string }) => ref))
+    ).toStrictEqual([['project:kit', 'project:skip'], ['project:kit']]);
   } finally {
-    lookup.mockRestore();
-    list.mockRestore();
-    add.mockRestore();
+    vi.restoreAllMocks();
+    pb.authStore.clear();
   }
 });

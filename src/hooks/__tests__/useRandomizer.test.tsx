@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHookWithProviders, waitFor } from '@/test-utils';
+import { pb } from '@/lib/pocketbase';
 import { useRandomizer } from '../useRandomizer';
 import type { RandomizerTarget } from '@/types/randomizer';
 
@@ -19,18 +20,6 @@ const { mocks } = vi.hoisted(() => ({
     useAddColoringPageProgressNoteMutation: vi.fn(),
     listColoringPageTargets: vi.fn(),
   },
-}));
-
-vi.mock('@/features/collections/flags', () => ({
-  collectionsEnabled: () => true,
-  collectionSpinsEnabled: () => true,
-}));
-
-vi.mock('@/hooks/queries/useCollectionScope', () => ({
-  useCollectionScope: (ids: string[] | null) => ({
-    collections: ids?.map(id => ({ id, name: 'Weekend' })) ?? [],
-    isFetching: false,
-  }),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -184,25 +173,55 @@ describe('useRandomizer', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    pb.authStore.clear();
   });
 
   it('keeps a single result mounted while refreshing and replaces a removed winner', async () => {
-    window.history.replaceState({}, '', '/randomizer?collection=weekend');
+    vi.stubEnv('OG_BETA_FEATURES', 'og-collections,og-collection-randomizer');
+    vi.stubEnv('VITE_POCKETBASE_URL', 'http://localhost:8090');
+    const user = 'user12345678901';
+    const id = 'weekend12345678';
+    const exp = Math.floor(Date.now() / 1000) + 600;
+    pb.authStore.save(`test.${btoa(JSON.stringify({ exp }))}.test`, { id: user, verified: true });
+    // Only fail the network lookup, keeping the real scope query and retry behavior.
+    const lookup = vi.spyOn(pb.collection('craft_collections'), 'getList').mockResolvedValue({
+      items: [{ id, user, name: 'Weekend' }],
+      page: 1,
+      perPage: 1,
+      totalPages: 1,
+      totalItems: 1,
+    });
+    window.history.replaceState({}, '', '/randomizer?collection=' + id);
     mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget, coloringPageTarget] });
     const { result, rerender } = renderHookWithProviders(() => useRandomizer());
+    await waitFor(() => expect(result.current.stats.canSpin).toBe(true));
     await act(async () => result.current.handleSpinComplete(coloringPageTarget));
-    expect(result.current.lastSpinResult).toEqual(coloringPageTarget);
+    const metadata = result.current.lastSpinMetadata;
+    expect(metadata?.target.id).toBe(coloringPageTarget.id);
+    lookup.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.refetchCollectionScope();
+    });
+    await waitFor(() => expect(result.current.scopeState).toBe('unavailable'));
+    await act(async () => {
+      await result.current.refetchCollectionScope();
+    });
+    await waitFor(() => expect(result.current.scopeState).toBe('ready'));
+    expect(result.current.lastSpinResult).toStrictEqual(coloringPageTarget);
+    expect(result.current.lastSpinMetadata).toStrictEqual(metadata);
 
     mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget], isFetching: true });
     rerender();
-    expect(result.current.lastSpinResult).toEqual(diamondTarget);
+    expect(result.current.lastSpinResult).toStrictEqual(diamondTarget);
     expect(result.current.lastSpinMetadata).toBeNull();
     expect(result.current.isCheckingScope).toBe(true);
     const section = { widthCm: 3, heightCm: 4 };
     await act(async () => result.current.handleSectionChange(section));
     mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget] });
     rerender();
-    expect(result.current.sectionDraft).toEqual(section);
+    expect(result.current.sectionDraft).toStrictEqual(section);
     expect(updateSpinMetadataMutateAsync).not.toHaveBeenCalled();
   });
 

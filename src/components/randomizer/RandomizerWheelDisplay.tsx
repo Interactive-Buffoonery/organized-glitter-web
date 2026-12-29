@@ -330,6 +330,7 @@ export function WheelGraphic({
 }
 
 export function WheelActionRow({
+  spinButtonRef,
   secondary,
   targets,
   spinLabel,
@@ -339,6 +340,7 @@ export function WheelActionRow({
 }: {
   targets: RandomizerTarget[];
   spinLabel: string;
+  spinButtonRef: React.RefObject<HTMLButtonElement | null>;
   secondary?: boolean;
   actionAriaLabel: string;
   state: WheelState;
@@ -358,6 +360,7 @@ export function WheelActionRow({
       >
         <Button
           type="button"
+          ref={spinButtonRef}
           onClick={onSpin}
           disabled={state.isDisabled || state.isSpinning || targets.length === 0}
           variant={secondary ? 'outline' : 'default'}

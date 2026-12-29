@@ -181,11 +181,17 @@ function ProjectRandomizerSession({
   const singleMatch =
     hasLoadedTargetsSuccessfully && availableTargets.length === 1 && directResult != null;
   const showWheel = hasLoadedTargetsSuccessfully && stats.selectedCount > 1;
+  const winnerRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (activeResultGeneration != null && window.matchMedia('(max-width: 1023px)').matches) {
+      winnerRef.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [activeResultGeneration]);
   const renderResult = (actions?: React.ReactNode) => (
     <RandomizerResultPanel
       singleMatch={singleMatch}
       wheelActions={actions}
-      generation={activeResultGeneration}
+      winnerRef={winnerRef}
       target={lastSpinResult}
       section={sectionDraft}
       onSectionChange={handleSectionChange}

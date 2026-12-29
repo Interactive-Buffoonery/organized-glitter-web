@@ -38,7 +38,7 @@ interface RandomizerResultPanelProps {
   target: RandomizerTarget | null;
   singleMatch: boolean;
   wheelActions?: React.ReactNode;
-  generation?: number | null;
+  winnerRef: RefObject<HTMLDivElement | null>;
   section: RandomizerSection | null;
   onSectionChange: (section: RandomizerSection) => void | Promise<void>;
   progressNote: RandomizerNoteAction;
@@ -197,7 +197,7 @@ export function RandomizerResultPanel({
   section,
   singleMatch,
   wheelActions,
-  generation,
+  winnerRef,
   onSectionChange,
   progressNote,
   randomizerNote,
@@ -207,12 +207,6 @@ export function RandomizerResultPanel({
   onClear,
 }: RandomizerResultPanelProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const winner = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (generation != null && window.matchMedia('(max-width: 1023px)').matches) {
-      winner.current?.scrollIntoView?.({ block: 'nearest' });
-    }
-  }, [generation]);
   const pagePickerHasFocus = useRef(false);
   useLayoutEffect(() => {
     if (
@@ -236,7 +230,7 @@ export function RandomizerResultPanel({
             ? `Selected page: ${target.title}`
             : ''}
       </p>
-      <div ref={winner} className="scroll-mb-24 space-y-4">
+      <div ref={winnerRef} className="scroll-mb-24 space-y-4">
         <ResultHeader
           collectionNames={collectionNames}
           target={target}

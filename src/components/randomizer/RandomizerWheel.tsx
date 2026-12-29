@@ -65,6 +65,14 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
       : `${spinLabel} from ${itemCount} ${countUnit(itemCount, 'item')}`;
   const [isSpinning, setIsSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const spinButton = useRef<HTMLButtonElement>(null);
+  const restoreSpinFocus = useRef(false);
+  React.useLayoutEffect(() => {
+    if (disabled || isSpinning || !restoreSpinFocus.current) return;
+    restoreSpinFocus.current = false;
+    if (document.activeElement === document.body)
+      spinButton.current?.focus({ preventScroll: true });
+  }, [disabled, isSpinning, spinLabel]);
   const wheelRef = useRef<HTMLDivElement>(null);
   /** Active spin completion listener cleanup so it can be cleared on unmount */
   const spinCompletionCleanupRef = useRef<(() => void) | null>(null);
@@ -94,6 +102,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     )
       return;
 
+    restoreSpinFocus.current = document.activeElement === spinButton.current;
     if (beforeSpin) {
       const check = {};
       spinCheckRef.current = check;
@@ -272,6 +281,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
 
   const actions = (
     <WheelActionRow
+      spinButtonRef={spinButton}
       secondary={!!renderResult}
       targets={targets}
       spinLabel={spinLabel}

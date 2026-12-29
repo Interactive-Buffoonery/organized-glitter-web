@@ -97,7 +97,10 @@ vi.mock('@/services/pocketbase/colorReferences.service', () => ({
   ColorReferencesService: serviceMocks.colorReferencesService,
 }));
 
-vi.mock('@/services/auth', () => serviceMocks.auth);
+vi.mock('@/services/auth', async () => ({
+  ...serviceMocks.auth,
+  onAuthChange: (await import('@/services/auth/state')).onAuthChange,
+}));
 
 vi.mock('@/services/pocketbase/companies.service', () => ({
   CompaniesService: serviceMocks.companiesService,
@@ -491,6 +494,9 @@ describe('archive export', () => {
   });
 
   it('aborts export when a related record changes during ZIP creation', async () => {
+    serviceMocks.auth.getCurrentUser.mockReturnValue({ id: 'user-1', verified: true });
+    // Full backups also read collection tables through the PocketBase boundary.
+    serviceMocks.pocketbase.collection.mockReturnValue({ getFullList: async () => [] });
     serviceMocks.projectsService.getAllForUser.mockResolvedValue([]);
     serviceMocks.progressNotesService.listAllForUser
       .mockResolvedValueOnce([])

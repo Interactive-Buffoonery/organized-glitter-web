@@ -19,7 +19,10 @@ import type {
   ArchiveV3ImportProgress,
   ArchiveV3ImportResult,
 } from '@/features/import-export/archive/v3/import';
-import type { ArchiveImportResult } from '@/features/import-export/archive/types';
+import type {
+  ArchiveImportResult,
+  ArchiveCollectionMemberRef,
+} from '@/features/import-export/archive/types';
 import type { CollectionMembershipReview } from '@/features/import-export/archive/restoreArchiveCollections';
 import {
   invalidateImportExportQueries,
@@ -57,10 +60,7 @@ function legacyProperties(result: ArchiveImportResult) {
 }
 
 function legacyDescription(result: ArchiveImportResult): string {
-  const collections = result.collections;
-  const base = collections
-    ? `${collections.created} collections created, ${collections.skipped} skipped, and ${collections.incomplete} incomplete. ${collections.addedMemberships} memberships added. See the import summary for library items.`
-    : `${result.createdProjectCount} diamond project${result.createdProjectCount === 1 ? '' : 's'} and ${result.createdColoringBookCount} coloring book${result.createdColoringBookCount === 1 ? '' : 's'} imported.`;
+  const base = `${result.createdProjectCount} diamond project${result.createdProjectCount === 1 ? '' : 's'} and ${result.createdColoringBookCount} coloring book${result.createdColoringBookCount === 1 ? '' : 's'} imported.`;
   if (result.skippedPagePhotoCount === 0) return base;
   return `${base} ${result.skippedPagePhotoCount} archived page photo${result.skippedPagePhotoCount === 1 ? '' : 's'} skipped; see warning details for pages.`;
 }
@@ -95,7 +95,7 @@ export function useDataArchiveImport() {
   const [error, setError] = useState<string | null>(null);
   const [collectionReview, setCollectionReview] = useState<{
     review: CollectionMembershipReview;
-    decide: (approved: boolean) => void;
+    decide: (selected: readonly ArchiveCollectionMemberRef[]) => void;
   } | null>(null);
 
   useEffect(() => {
@@ -161,20 +161,20 @@ export function useDataArchiveImport() {
         const dispatched = await importOrganizedGlitterArchives(files, {
           signal: controller.signal,
           confirmCollectionMemberships: review =>
-            new Promise<boolean>(resolve => {
+            new Promise<readonly ArchiveCollectionMemberRef[]>(resolve => {
               if (
                 controller.signal.aborted ||
                 !mounted.current ||
                 getCurrentUserId() !== accountId
               ) {
-                resolve(false);
+                resolve([]);
                 return;
               }
-              const abort = () => decide(false);
-              const decide = (approved: boolean) => {
+              const abort = () => decide([]);
+              const decide = (selected: readonly ArchiveCollectionMemberRef[]) => {
                 controller.signal.removeEventListener('abort', abort);
                 if (mounted.current) setCollectionReview(null);
-                resolve(approved);
+                resolve(selected);
               };
               controller.signal.addEventListener('abort', abort, { once: true });
               setCollectionReview({ review, decide });
@@ -226,7 +226,7 @@ export function useDataArchiveImport() {
             'archive_import'
           );
         }
-        if (mounted.current && getCurrentUserId() === accountId) {
+        if (!legacy?.collections && mounted.current && getCurrentUserId() === accountId) {
           const success = legacy?.success ?? v3!.success;
           notify({
             kind: success ? 'success' : 'warning',

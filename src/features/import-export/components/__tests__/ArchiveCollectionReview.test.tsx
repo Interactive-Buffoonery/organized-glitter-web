@@ -10,7 +10,7 @@ it('returns only the chosen typed item when a kit and page share an ID', async (
     <ArchiveCollectionReview
       review={{
         saved,
-        archived: saved,
+        archived: { ...saved, restore_key: 'spring' },
         additions: [
           { ref: 'project:same', kind: 'project', label: 'Rain' },
           { ref: 'coloring-page:same', kind: 'page', label: 'Flowers, page 2' },

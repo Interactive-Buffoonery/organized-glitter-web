@@ -311,7 +311,7 @@ test.describe('local import/export workflows', () => {
     const originalIds = await expectImportExportData(pb);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export full archive' }).click();
+    await page.getByRole('button', { name: 'Download full backup' }).click();
     const download = await downloadPromise;
     const archivePath = path.join(tempDir, 'organized-glitter-export.zip');
     await download.saveAs(archivePath);
@@ -345,11 +345,16 @@ test.describe('local import/export workflows', () => {
       await expect(
         restorePage.getByRole('heading', { name: 'Archive import summary' })
       ).toBeVisible({ timeout: 45_000 });
-      await expect(
-        restorePage.getByText(
-          /3 diamond projects, 0 coloring books, 1 progress notes, and 2 photos imported\./
-        )
-      ).toBeVisible();
+      const summary = restorePage.getByRole('group', { name: 'Archive import result' });
+      for (const [label, value] of [
+        ['Diamond projects created', '3'],
+        ['Progress notes created', '1'],
+        ['Photos imported', '2'],
+      ]) {
+        await expect(
+          summary.getByRole('term').filter({ hasText: label }).locator('..').getByRole('definition')
+        ).toHaveText(value);
+      }
       await expectImportExportData(pb);
     } finally {
       await restoreContext.close();
@@ -445,7 +450,7 @@ test.describe('local import/export workflows', () => {
     await save(1, 'Partial');
     await openDataSettings(page);
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export full archive' }).click();
+    await page.getByRole('button', { name: 'Download full backup' }).click();
     const archive = path.join(tempDir, 'journal.zip');
     await (await download).saveAs(archive);
     const storageState = await page.context().storageState();

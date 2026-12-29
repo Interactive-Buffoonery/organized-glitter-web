@@ -43,7 +43,12 @@ describe('private file URLs', () => {
     mocks.getToken.mockReset();
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
+  });
 
   it('never shows an old account token after an account switch', async () => {
     const { promise, resolve: resolveOldToken } = Promise.withResolvers<string>();
@@ -117,4 +122,82 @@ describe('private file URLs', () => {
       `${fileUrl}&token=replacement-token`
     );
   });
+
+  it.each([
+    {
+      loads: 'load',
+      device: 'a sharp screen',
+      pixelRatio: 3,
+      shown: '',
+      larger: ['960x1200f', null],
+    },
+    {
+      loads: 'load',
+      device: 'a small screen',
+      pixelRatio: 1,
+      shown: 'thumb=480x600f&',
+      larger: [],
+    },
+    {
+      loads: 'fail',
+      device: 'a sharp screen',
+      pixelRatio: 3,
+      shown: 'thumb=480x600f&',
+      larger: ['960x1200f'],
+    },
+  ])(
+    'fits the photo to $device when larger copies $loads',
+    async ({ loads, pixelRatio, shown, larger }) => {
+      const requested: (string | null)[] = [];
+      const original = 'https://pb.example/api/files/projects/project-1/photo.jpg';
+      const widths: Record<string, number> = { '480x600f': 450, '960x1200f': 900 };
+      // jsdom has no layout, scrolling or image decoding, so those browser APIs are stand-ins.
+      const photo = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get');
+      photo.mockImplementation(function (this: HTMLImageElement) {
+        return widths[new URL(this.src).searchParams.get('thumb') ?? ''] ?? 1536;
+      });
+      vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(4000);
+      vi.spyOn(HTMLImageElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+      vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+      HTMLImageElement.prototype.decode = function () {
+        requested.push(new URL(this.src).searchParams.get('thumb'));
+        return loads === 'load' ? Promise.resolve() : Promise.reject(new Error('offline'));
+      };
+      vi.stubGlobal('devicePixelRatio', pixelRatio);
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(private report: (entries: { isIntersecting: boolean }[]) => void) {}
+          observe = () => this.report([{ isIntersecting: true }]);
+          disconnect = () => {};
+        }
+      );
+      mocks.getToken.mockResolvedValue('token');
+      const onLoad = vi.fn();
+      const onError = vi.fn();
+      render(
+        <PrivateFileTokenProvider>
+          <PrivateFileImage
+            src={`${original}?thumb=480x600f`}
+            alt="Private photo"
+            style={{ objectFit: 'cover' }}
+            onLoad={onLoad}
+            onError={onError}
+          />
+        </PrivateFileTokenProvider>
+      );
+      await act(async () => {});
+      const image = screen.getByRole('img', { name: 'Private photo' });
+      expect(image).toHaveAttribute('src', `${original}?thumb=480x600f&token=token`);
+
+      fireEvent.load(image);
+      await act(async () => {});
+      if (larger.length > 1) fireEvent.load(image); // A browser fires this for the swapped file.
+
+      expect(image).toHaveAttribute('src', `${original}?${shown}token=token`);
+      expect(requested).toEqual(larger);
+      expect(onLoad).toHaveBeenCalledTimes(1);
+      expect(onError).not.toHaveBeenCalled();
+    }
+  );
 });

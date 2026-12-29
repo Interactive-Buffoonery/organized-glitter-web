@@ -15,7 +15,14 @@ import {
   Plus,
   Shuffle,
 } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,6 +61,11 @@ import {
   type CollectionTarget,
   type CollectionHistory,
 } from '@/services/pocketbase/libraryCollections.service';
+
+function setPageParam(next: URLSearchParams, field: 'kits' | 'pages', value: number) {
+  if (value === 1) next.delete(field);
+  else next.set(field, String(value));
+}
 
 function readPage(value: string | null) {
   const page = Number(value);
@@ -326,8 +338,7 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
   }
   function updateView(field: 'kits' | 'pages', value: number) {
     const next = new URLSearchParams(params);
-    if (value === 1) next.delete(field);
-    else next.set(field, String(value));
+    setPageParam(next, field, value);
     setParams(next, { replace: true, state: location.state, preventScrollReset: true });
   }
   const { back } = useCollectionReturn('/collections', 'collection');
@@ -387,6 +398,24 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
       );
     }
   }
+  const lastKitPage = Math.max(1, kits.data?.totalPages ?? kitPage);
+  const lastColorPage = Math.max(1, pages.data?.totalPages ?? colorPage);
+  const kitOverflow = kitsEnabled && kits.isSuccess && !kits.isFetching && kitPage > lastKitPage;
+  const colorOverflow =
+    pagesEnabled && pages.isSuccess && !pages.isFetching && colorPage > lastColorPage;
+  if (kitOverflow || colorOverflow) {
+    const next = new URLSearchParams(params);
+    if (kitOverflow) setPageParam(next, 'kits', lastKitPage);
+    if (colorOverflow) setPageParam(next, 'pages', lastColorPage);
+    return (
+      <Navigate
+        replace
+        to={{ pathname: location.pathname, search: next.toString(), hash: location.hash }}
+        state={location.state}
+      />
+    );
+  }
+
   const controls = (
     <SegmentedControl<View>
       ariaLabel="Collection view"

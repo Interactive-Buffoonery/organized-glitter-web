@@ -4,19 +4,9 @@ interface FallbackImageProps {
   alt: string;
   className?: string;
   originalUrl?: string;
-  error?: string;
 }
 
-/**
- * Enhanced fallback image component that displays when an image fails to load
- * This provides a nicer experience than broken image placeholders
- */
-const FallbackImage: React.FC<FallbackImageProps> = ({
-  alt,
-  className = '',
-  originalUrl,
-  error,
-}) => {
+const FallbackImage: React.FC<FallbackImageProps> = ({ alt, className = '', originalUrl }) => {
   // Generate a background color based on the alt text for variety
   const generateColorFromString = (str: string): string => {
     let hash = 0;
@@ -24,23 +14,19 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
       hash = str.charCodeAt(i) + ((hash << 5) - hash);
     }
 
-    // Generate hue between 0-360 for HSL
     const hue = Math.abs(hash) % 360;
     return `hsl(${hue}, 65%, 75%)`;
   };
 
   const bgColor = generateColorFromString(alt);
 
-  // Create short display text from alt
   const displayText = alt.length > 30 ? `${alt.substring(0, 27)}...` : alt;
 
-  // Determine if this is a Supabase storage URL issue
   const isSupabaseStorageError = originalUrl?.includes('supabase.co/storage');
   const isSignedUrlError = originalUrl?.includes('token=');
 
-  // Create helpful error message
   const getErrorMessage = (): string => {
-    if (!error && !originalUrl) return 'No image available';
+    if (!originalUrl) return 'No image available';
 
     if (isSupabaseStorageError && isSignedUrlError) {
       return 'Image link expired';
@@ -48,10 +34,6 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
 
     if (isSupabaseStorageError) {
       return 'Storage error';
-    }
-
-    if (error?.includes('Failed to load')) {
-      return 'Failed to load';
     }
 
     return 'Image unavailable';
@@ -70,7 +52,6 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
         role="img"
         title={originalUrl ? `${errorMessage}: ${originalUrl}` : errorMessage}
       >
-        {/* Icon based on error type */}
         {isSupabaseStorageError && isSignedUrlError ? (
           // Clock icon for expired signed URLs
           <svg
@@ -105,18 +86,15 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
           </svg>
         )}
 
-        {/* Main text */}
         <p className="bg-background/80 mb-1 max-w-full rounded px-3 py-1 text-center text-sm font-medium">
           {displayText}
         </p>
 
-        {/* Error message */}
         <p className="bg-background/60 text-muted-foreground max-w-full rounded px-2 py-0.5 text-center text-xs">
           {errorMessage}
         </p>
       </div>
 
-      {/* Debug info in development */}
       {import.meta.env.DEV && originalUrl && (
         <details className="mt-2 text-xs">
           <summary className="text-background/70 hover:text-background cursor-pointer">
@@ -126,11 +104,6 @@ const FallbackImage: React.FC<FallbackImageProps> = ({
             <div>
               <strong>URL:</strong> {originalUrl}
             </div>
-            {error && (
-              <div>
-                <strong>Error:</strong> {error}
-              </div>
-            )}
           </div>
         </details>
       )}

@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 const EditProjectSkeleton = () => {
   return (
     <div className="container mx-auto px-4 py-6">
-      {/* Header Skeleton */}
       <div className="mb-6 flex items-center justify-between">
         <div className="space-y-2">
           <Skeleton className="h-8 w-48" />
@@ -16,7 +15,6 @@ const EditProjectSkeleton = () => {
         </div>
       </div>
 
-      {/* Form Skeleton */}
       <Card>
         <CardHeader>
           <Skeleton className="h-6 w-32" />
@@ -107,7 +105,6 @@ const EditProjectSkeleton = () => {
             <Skeleton className="h-48 w-full rounded-md" />
           </div>
 
-          {/* Action Buttons */}
           <div className="flex justify-end gap-x-4 pt-4">
             <Skeleton className="h-10 w-20" />
             <Skeleton className="h-10 w-32" />

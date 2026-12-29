@@ -23,15 +23,9 @@ interface ProjectEditDrawerProps {
   projectId: string | undefined;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved?: () => void;
 }
 
-const ProjectEditDrawer = ({
-  projectId,
-  isOpen,
-  onOpenChange,
-  onSaved,
-}: ProjectEditDrawerProps) => {
+const ProjectEditDrawer = ({ projectId, isOpen, onOpenChange }: ProjectEditDrawerProps) => {
   const { isPhone } = useMobileDevice();
   const phoneDrawerStyle = useKeyboardSafeViewportStyle(isPhone && isOpen);
   const queryClient = useQueryClient();
@@ -72,7 +66,6 @@ const ProjectEditDrawer = ({
     const ok = await handleSubmit(formData);
     if (ok) {
       await queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(projectId) });
-      onSaved?.();
       onOpenChange(false);
     }
   };
@@ -116,7 +109,6 @@ const ProjectEditDrawer = ({
         {draft.storageFailed && <DraftStorageError />}
         {conflict && project && (
           <EditConflictPanel
-            itemName="project"
             detailPath={`/projects/${project.id}`}
             onUseLatest={() => recoverAndFocus(useLatestRevision)}
           />

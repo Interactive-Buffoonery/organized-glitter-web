@@ -160,6 +160,22 @@ const NoteEditor = ({
     />
   );
 
+  const imageUpload = (
+    <ImageUpload
+      openPhoto={openPhoto}
+      imageFile={imageFile}
+      statusText={imageAnnouncement}
+      onChange={handleImageChange}
+      onGooglePhoto={previewPhoto}
+      onClearImage={handleClearImage}
+      isCompressing={isCompressing}
+      compressionProgress={compressionProgress}
+      disabled={areInputsDisabled}
+      error={errors.image}
+      onCropImage={handleOpenCropDialog}
+    />
+  );
+
   const formFields = (
     <>
       {recovery}
@@ -170,19 +186,7 @@ const NoteEditor = ({
         error={errors.date}
       />
 
-      <ImageUpload
-        openPhoto={openPhoto}
-        imageFile={imageFile}
-        statusText={imageAnnouncement}
-        onChange={handleImageChange}
-        onGooglePhoto={previewPhoto}
-        onClearImage={handleClearImage}
-        isCompressing={isCompressing}
-        compressionProgress={compressionProgress}
-        disabled={areInputsDisabled}
-        error={errors.image}
-        onCropImage={handleOpenCropDialog}
-      />
+      {imageUpload}
 
       {cropDialog}
 
@@ -242,20 +246,7 @@ const NoteEditor = ({
           aria-label={isColoringComposer ? 'Progress note' : 'Add a progress note'}
           className="min-h-20 resize-y border-0 bg-transparent p-1 shadow-none"
         />
-        {imageFile && (
-          <ImageUpload
-            imageFile={imageFile}
-            statusText={imageAnnouncement}
-            onChange={handleImageChange}
-            onGooglePhoto={previewPhoto}
-            onClearImage={handleClearImage}
-            onCropImage={handleOpenCropDialog}
-            isCompressing={isCompressing}
-            compressionProgress={compressionProgress}
-            disabled={areInputsDisabled}
-            error={errors.image}
-          />
-        )}
+        {imageFile && imageUpload}
         <input
           ref={fileInputRef}
           type="file"

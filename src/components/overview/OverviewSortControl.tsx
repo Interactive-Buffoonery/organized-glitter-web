@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import { ArrowUpDown, ChevronDown } from 'lucide-react';
 import { usePostHog } from '@posthog/react';
 
@@ -69,10 +69,8 @@ export function OverviewSortControl({ value, onValueChange }: OverviewSortContro
   const isMobile = useIsMobile();
   const titleId = useId();
   const descriptionId = useId();
-  const selectedOption = useMemo(
-    () => OVERVIEW_SORT_OPTIONS.find(option => option.id === value) ?? OVERVIEW_SORT_OPTIONS[0],
-    [value]
-  );
+  const selectedOption =
+    OVERVIEW_SORT_OPTIONS.find(option => option.id === value) ?? OVERVIEW_SORT_OPTIONS[0];
 
   const handleSelect = (option: OverviewSortOption) => {
     onValueChange(option.id);

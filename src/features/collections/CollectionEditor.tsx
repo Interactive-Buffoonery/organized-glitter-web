@@ -37,6 +37,7 @@ export function CollectionEditor({
   const id = useId();
   const [collection] = useState(initialCollection);
   const [draft, setDraft] = useState<CollectionMetadata>(collection ?? blank);
+  const [showDates, setShowDates] = useState(Boolean(collection?.start_day || collection?.end_day));
   const [mode, setMode] = useState<'edit' | 'delete' | 'discard'>('edit');
   const [error, setError] = useState('');
   const restoreKey = useRef<string | undefined>(undefined);
@@ -172,44 +173,56 @@ export function CollectionEditor({
                 onChange={event => change('description', event.target.value)}
               />
             </label>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium">Dates (optional)</h3>
+            {showDates ? (
+              <>
+                {' '}
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-medium">Dates (optional)</h3>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+
+                    onClick={() => {
+                      setDraft(previous => ({ ...previous, start_day: '', end_day: '' }));
+                      setShowDates(false);
+                      setError('');
+                    }}
+                  >
+                    Remove dates
+                  </Button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid min-w-0 gap-1.5 text-sm font-medium">
+                    <label htmlFor={`${id}-start`}>Start date</label>
+                    <DateField
+                      id={`${id}-start`}
+                      value={draft.start_day}
+                      onChange={value => change('start_day', value)}
+                      calendarLabel="start date"
+                    />
+                  </div>
+                  <div className="grid min-w-0 gap-1.5 text-sm font-medium">
+                    <label htmlFor={`${id}-end`}>End date</label>
+                    <DateField
+                      id={`${id}-end`}
+                      value={draft.end_day}
+                      onChange={value => change('end_day', value)}
+                      calendarLabel="end date"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
               <Button
                 type="button"
-                variant="ghost"
-                size="sm"
-                disabled={!draft.start_day && !draft.end_day}
-                onClick={() => {
-                  setDraft(previous => ({ ...previous, start_day: '', end_day: '' }));
-                  setError('');
-                }}
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => setShowDates(true)}
               >
-                Clear
+                Add dates (optional)
               </Button>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid min-w-0 gap-1.5 text-sm font-medium">
-                <label htmlFor={`${id}-start`}>Start date</label>
-                <DateField
-                  id={`${id}-start`}
-                  value={draft.start_day}
-                  onChange={value => change('start_day', value)}
-                  calendarLabel="start date"
-                />
-              </div>
-              <div className="grid min-w-0 gap-1.5 text-sm font-medium">
-                <label htmlFor={`${id}-end`}>End date</label>
-                <DateField
-                  id={`${id}-end`}
-                  value={draft.end_day}
-                  onChange={value => change('end_day', value)}
-                  calendarLabel="end date"
-                />
-              </div>
-            </div>
-            <p className="text-muted-foreground text-sm">
-              View notes starts with this date range. You can always see all dates.
-            </p>
+            )}
           </fieldset>
           {error && <p role="alert">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">

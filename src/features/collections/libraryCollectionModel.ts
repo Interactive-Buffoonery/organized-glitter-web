@@ -28,6 +28,17 @@ export function updateMembershipDraft(
   return change.present === wasPresent ? otherChanges : [...otherChanges, change];
 }
 
+export function craftCounts(projectCount: number, pageCount: number) {
+  return (
+    [
+      projectCount && `${projectCount} ${projectCount === 1 ? 'kit' : 'kits'}`,
+      pageCount && `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`,
+    ]
+      .filter(Boolean)
+      .join(' and ') || 'No items'
+  );
+}
+
 export function collectionDateRange({
   start_day,
   end_day,
@@ -35,7 +46,11 @@ export function collectionDateRange({
   if (!start_day) return '';
   const start = formatDateOnlyForDisplay(start_day, 'MMM d, yyyy') || start_day;
   if (start_day === end_day) return start;
-  return `${start} to ${formatDateOnlyForDisplay(end_day, 'MMM d, yyyy') || end_day}`;
+  const sameYear = start_day.slice(0, 4) === end_day.slice(0, 4);
+  const sameMonth = start_day.slice(0, 7) === end_day.slice(0, 7);
+  const first = sameYear ? formatDateOnlyForDisplay(start_day, 'MMM d') : start;
+  const last = formatDateOnlyForDisplay(end_day, sameMonth ? 'd, yyyy' : 'MMM d, yyyy');
+  return `${first || start}–${last || end_day}`;
 }
 
 function isCivilDay(value: string) {

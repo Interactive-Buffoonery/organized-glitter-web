@@ -101,6 +101,8 @@ const EMPTY_OVERVIEW_DATA: OverviewData = {
 const MIN_NOTE_TARGET_SEARCH_LENGTH = 2;
 const PROJECT_NOTE_TARGET_FIELDS =
   'id,user,title,image,updated,created,status,company,artist,expand.company.name,expand.artist.name';
+const PAGE_NOTE_TARGET_FIELDS =
+  'id,book,page_number,photos,updated,expand.book.id,expand.book.title,expand.book.cover_image';
 const PAGE_NOTE_TARGET_EXPAND = 'book,book.publisher,book.illustrator';
 const MONTH_DAY_FORMATTER = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -302,8 +304,9 @@ export class OverviewService {
         canUseColoring
           ? pb.collection(Collections.ColoringPages).getFullList<ExpandedColoringPageRecord>({
               filter: buildPageNoteTargetFilter(userId, searchTerm),
+              fields: PAGE_NOTE_TARGET_FIELDS,
               sort: '-updated',
-              expand: PAGE_NOTE_TARGET_EXPAND,
+              expand: 'book',
               requestKey: null,
               signal: options.signal,
             })

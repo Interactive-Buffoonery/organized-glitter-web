@@ -145,6 +145,51 @@ try {
     [pins]
   );
   assert.deepEqual(await otherAccount.collection('user_dashboard_settings').getFullList(), []);
+  const readNext = async client =>
+    (await client.send('/api/randomizer/pins', { method: 'GET' })).pins;
+  const saveNext = (client, previous, next) =>
+    client.send('/api/randomizer/pins', { method: 'POST', body: { previous, next } });
+  const legacy = {
+    version: 1,
+    targets: {
+      diamond: {
+        id: projects[0].id,
+        targetType: 'diamond_project',
+        savedAt: '2026-05-01T00:00:00Z',
+      },
+      'coloring-book': {
+        id: books[0].id,
+        targetType: 'coloring_book',
+        savedAt: '2026-06-01T00:00:00Z',
+      },
+      'coloring-page': {
+        id: pages[0].id,
+        targetType: 'coloring_page',
+        savedAt: '2026-04-01T00:00:00Z',
+      },
+    },
+  };
+  const row = owner.collection('user_dashboard_settings');
+  await row.update(settings[0].id, { randomizer_next_up: legacy });
+  const migrated = [
+    'coloring_book:' + books[0].id,
+    'diamond_project:' + projects[0].id,
+    'coloring_page:' + pages[0].id,
+  ];
+  assert.deepEqual(await readNext(owner), migrated);
+  const order = ['diamond_project:' + projects[1].id, ...migrated];
+  await saveNext(owner, migrated, order);
+  await row.update(settings[0].id, { randomizer_next_up: { version: 1, targets: {} } });
+  assert.deepEqual(await readNext(secondDevice), order);
+  assert.deepEqual(await readNext(otherAccount), []);
+  await assert.rejects(saveNext(secondDevice, migrated, []), error => error.status === 409);
+  assert.deepEqual((await row.getOne(settings[0].id)).home_pins, pins);
+  await saveNext(secondDevice, order, []);
+  await row.update(settings[0].id, { randomizer_next_up: legacy });
+  assert.deepEqual(await readNext(owner), []);
+  console.log(
+    'Next up: legacy picks, independent Home pins, stale saves and second device verified.'
+  );
   await savePins(secondDevice, pins, []);
   assert.deepEqual(
     (await owner.collection('user_dashboard_settings').getOne(settings[0].id)).home_pins,

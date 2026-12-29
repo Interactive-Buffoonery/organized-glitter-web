@@ -205,10 +205,14 @@ feed. Keep both indexes aligned with the committed collection schema.
 
 ## Dashboard settings JSON fields
 
-`user_dashboard_settings.randomizer_next_up` stores durable per-mode randomizer
-pins separately from `randomizer_spins`. The app normalizes malformed values
-back to `{ "version": 1, "targets": {} }` and writes only this column when a
-user saves or clears a next-up pick.
+`GET /api/randomizer/pins` reads ordered `targetType:id` keys from
+`user_dashboard_settings.randomizer_pins`. Until the first edit, it reads
+legacy `randomizer_next_up` picks newest first. POST sends `previous` and
+`next` arrays. A stale order returns 409. An empty saved array stays empty.
+Older clients can still edit their per-mode picks independently. Only a GET
+404 selects legacy per-mode editing without reordering. Other errors leave
+the list unavailable. Deploy the migration before the hooks. Home pins use
+a separate field.
 
 `user_dashboard_settings.user` is unique because all settings fields share one
 row. Deploy `pb_migrations/1788705263_updated_user_dashboard_settings.js` only

@@ -42,12 +42,14 @@
  * ```
  */
 export const generateSlug = (text: string): string => {
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-zA-Z0-9]+/g, '-') // Replace non-alphanumeric chars with hyphens
-    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+  return (
+    text
+      .toString()
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, '-') // Replace non-alphanumeric chars with hyphens
+      .replace(/^-+|-+$/g, '') || 'tag'
+  );
 };
 
 /**
@@ -88,11 +90,6 @@ export const generateUniqueSlug = async (
   maxAttempts: number = 100
 ): Promise<string> => {
   const baseSlug = generateSlug(text);
-
-  // If base slug is empty after processing, use a fallback
-  if (!baseSlug) {
-    return generateUniqueSlug('tag', checkExists, maxAttempts);
-  }
 
   // Check if base slug is available
   const baseExists = await checkExists(baseSlug);

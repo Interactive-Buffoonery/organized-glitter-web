@@ -137,7 +137,13 @@ export function DefinitionTerm({ children, definition }: DefinitionTermProps) {
         type="button"
         aria-describedby={isOpen ? id : undefined}
         className="decoration-primary/45 hover:text-foreground focus-visible:ring-ring rounded-sm underline decoration-dotted underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
-        onClick={() => setIsOpen(current => !current)}
+        onClick={event => {
+          event.currentTarget.focus();
+          setIsOpen(true);
+        }}
+        onKeyDown={event => {
+          if (event.key === 'Escape') setIsOpen(false);
+        }}
         onFocus={() => setIsOpen(true)}
         onBlur={() => setIsOpen(false)}
       >
@@ -213,6 +219,7 @@ export function StatsLegend({
 }) {
   const keys = (['diamond', 'coloring'] as const).filter(craft => show[craft]);
   if (isLoading) return <Skeleton className="h-8 w-64 max-w-full" />;
+  if (!keys.length) return null;
   return (
     <div
       role="group"

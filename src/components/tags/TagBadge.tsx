@@ -1,31 +1,19 @@
 import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
 import { Tag } from '@/types/tag';
-import { cn } from '@/lib/utils';
 
 interface TagBadgeProps {
   tag: Tag;
   onRemove?: () => void;
   removable?: boolean;
-  className?: string;
-  size?: 'sm' | 'md' | 'lg';
 }
 
-export function TagBadge({
-  tag,
-  onRemove,
-  removable = false,
-  className,
-  size = 'sm',
-}: TagBadgeProps) {
+export function TagBadge({ tag, onRemove, removable = false }: TagBadgeProps) {
   return (
     <Badge
       variant="secondary"
-      size={size}
-      className={cn(
-        'text-foreground cursor-default gap-1 rounded-md text-center font-medium',
-        className
-      )}
+      size="sm"
+      className="text-foreground cursor-default gap-1 rounded-md text-center font-medium"
       style={{
         backgroundColor: `${tag.color}20`,
         borderColor: `${tag.color}80`,

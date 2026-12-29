@@ -1,18 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
+import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { DashboardSettingsService } from '@/services/pocketbase/dashboardSettings.service';
-import { DEFAULT_RANDOMIZER_NEXT_UP, type RandomizerNextUpPreferences } from '@/types/randomizer';
-import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 
-export const useRandomizerNextUp = (userId: string | undefined) => {
-  return useQuery<RandomizerNextUpPreferences>({
+export const useRandomizerNextUp = (userId: string | undefined) =>
+  useQuery({
     queryKey: queryKeys.dashboardSettings.randomizerNextUp(userId ?? 'anonymous'),
-    queryFn: async () => {
-      if (!userId) return { ...DEFAULT_RANDOMIZER_NEXT_UP, targets: {} };
-      return DashboardSettingsService.getRandomizerNextUp(userId);
-    },
+    queryFn: () => DashboardSettingsService.getRandomizerNextUp(userId!),
     enabled: Boolean(userId),
-    ...queryFreshness('frequent'),
-    placeholderData: { ...DEFAULT_RANDOMIZER_NEXT_UP, targets: {} },
+    ...queryFreshness('activity'),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
-};

@@ -1,3 +1,4 @@
+import { ClientResponseError } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import type { AuthResult } from './types';
@@ -34,6 +35,16 @@ export const confirmEmailVerification = async (token: string): Promise<AuthResul
   }
 };
 
+function emailRequestError(error: unknown): string | undefined {
+  if (error instanceof ClientResponseError) {
+    if (error.status === 429) return 'Too many requests. Please wait a moment and try again.';
+    if (error.status === 400) return 'Please check the email address and try again.';
+  }
+  if (ErrorHandler.isNetworkError(error)) {
+    return 'Network connection failed. Please check your connection and try again.';
+  }
+}
+
 export const requestEmailChange = async (newEmail: string): Promise<AuthResult> => {
   const normalizedEmail = normalizeEmail(newEmail);
 
@@ -42,12 +53,8 @@ export const requestEmailChange = async (newEmail: string): Promise<AuthResult> 
     await pb.collection('users').requestEmailChange(normalizedEmail);
     return { success: true };
   } catch (error) {
-    authLogger.error('Email change request failed:', error);
-    const handledError = ErrorHandler.handleError(error, 'Email change request');
-    return {
-      success: false,
-      error: ErrorHandler.getUserMessage(handledError) || 'Failed to request email change',
-    };
+    authLogger.warn('Email change request failed');
+    return { success: false, error: emailRequestError(error) };
   }
 };
 
@@ -74,11 +81,7 @@ export const requestVerification = async (email: string): Promise<AuthResult> =>
     await pb.collection('users').requestVerification(normalizedEmail);
     return { success: true };
   } catch (error) {
-    authLogger.error('Verification request failed:', error);
-    const handledError = ErrorHandler.handleError(error, 'Verification request');
-    return {
-      success: false,
-      error: ErrorHandler.getUserMessage(handledError) || 'Failed to send verification email',
-    };
+    authLogger.warn('Verification request failed');
+    return { success: false, error: emailRequestError(error) };
   }
 };

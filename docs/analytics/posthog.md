@@ -406,14 +406,16 @@ The build sends this value and the fixed ID `organized-glitter-web-beta-build`
 to the US flags endpoint with the public project key. It sends no visitor data.
 Missing configuration, timeout or evaluation failure leaves features off.
 
-| Flag                 | Scope                                     |
-| -------------------- | ----------------------------------------- |
-| `og-kit-details`     | Costs, rating, outcome and drill coverage |
-| `og-kit-time`        | Time totals and sessions                  |
-| `og-gemsflow-import` | Reserved for the importer                 |
-| `og-kit-colors`      | Kit color charts and symbols              |
-| `og-spare-drills`    | Reserved for spare drills                 |
-| `og-custom-colors`   | Reserved for custom colors                |
+| Flag                       | Scope                                       |
+| -------------------------- | ------------------------------------------- |
+| `og-collections`           | Private collections in Library and Notes    |
+| `og-collection-randomizer` | Collection spins. Requires `og-collections` |
+| `og-kit-details`           | Costs, rating, outcome and drill coverage   |
+| `og-kit-time`              | Time totals and sessions                    |
+| `og-gemsflow-import`       | Reserved for the importer                   |
+| `og-kit-colors`            | Kit color charts and symbols                |
+| `og-spare-drills`          | Reserved for spare drills                   |
+| `og-custom-colors`         | Reserved for custom colors                  |
 
 For private iPhone and iPad builds, set
 `OG_CAPACITOR_KIT_FEATURES=og-kit-details,og-kit-time` when bundling Glitter Dev.

@@ -111,6 +111,37 @@ function adapter(overrides: Partial<BulkPhotoImportAdapter> = {}): BulkPhotoImpo
 }
 
 describe('bulk photo import', () => {
+  it.each([
+    ['東京', '京都', false],
+    ['!!!', '***', false],
+    ['!\uFE0F', '*\uFE0F', false],
+    ['Ｃａｆé 東京', ' cafe\u0301-東京 ', true],
+    ['Café', 'Caf', false],
+    ['किताब', 'कतब', false],
+    ['Care Bears™', 'Care Bears', true],
+    ['Fox ½', 'Fox', true],
+  ] as const)('matches manifest title %s against %s', (title, saved, confirmed) => {
+    const [row] = analyzePhotoFiles(
+      [{ file: imageFile('cover.jpg') }],
+      { ...library, diamondProjects: [{ ...library.diamondProjects[0], title: saved }] },
+      [{ path: 'cover.jpg', title }]
+    );
+    expect(row.confirmed).toBe(confirmed);
+  });
+
+  it.each([
+    ['Starry Fox/cover.jpg', 'project-progress-note', true],
+    ['Forest Animals/cover.jpg', 'project-progress-note', false],
+    ['page-1.jpg', 'coloring-page-progress-note', true],
+  ] as const)('keeps manifest instructions for %s', (path, targetType, confirmed) => {
+    const metadata = { date: '2024-05-10', note: 'Finished the sky' };
+    const [row] = analyzePhotoFiles([{ file: imageFile('cover.jpg'), path }], library, [
+      { path, targetType, ...metadata },
+    ]);
+    expect(row).toMatchObject({ ...metadata, confirmed });
+    expect(row.targetType).toBe(confirmed ? targetType : undefined);
+  });
+
   it('returns only supported fields from a valid JSON array', () => {
     expect(
       parsePhotoImportJson(
@@ -335,34 +366,19 @@ describe('bulk photo import', () => {
   });
 
   it('serializes coloring page photo appends for the same page', async () => {
-    const rows: BulkPhotoReviewRow[] = [
-      {
-        id: 'row-1',
-        file: imageFile('page-12-a.jpg'),
-        path: 'Forest Animals/page-12-a.jpg',
-        targetType: 'coloring-page-photo',
-        targetId: 'page-1',
-        targetLabel: 'Forest Animals, page 12',
-        confidence: 'high',
-        reason: 'test',
-        confirmed: true,
-        excluded: false,
-        overwrite: false,
-      },
-      {
-        id: 'row-2',
-        file: imageFile('page-12-b.jpg'),
-        path: 'Forest Animals/page-12-b.jpg',
-        targetType: 'coloring-page-photo',
-        targetId: 'page-1',
-        targetLabel: 'Forest Animals, page 12',
-        confidence: 'high',
-        reason: 'test',
-        confirmed: true,
-        excluded: false,
-        overwrite: false,
-      },
-    ];
+    const rows = ['a', 'b'].map((suffix, index): BulkPhotoReviewRow => ({
+      id: `row-${index + 1}`,
+      file: imageFile(`page-12-${suffix}.jpg`),
+      path: `Forest Animals/page-12-${suffix}.jpg`,
+      targetType: 'coloring-page-photo',
+      targetId: 'page-1',
+      targetLabel: 'Forest Animals, page 12',
+      confidence: 'high',
+      reason: 'test',
+      confirmed: true,
+      excluded: false,
+      overwrite: false,
+    }));
     const appendColoringPagePhoto = vi
       .fn()
       .mockResolvedValueOnce({ ...library.coloringPages[0], photos: ['a.jpg'] })

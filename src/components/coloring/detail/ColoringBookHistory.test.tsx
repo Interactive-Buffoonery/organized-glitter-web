@@ -44,7 +44,6 @@ it('builds the grid month list from photo entries and opens the originating page
   renderWithProviders(
     <ColoringBookHistoryEntries
       bookId="book"
-      isMystery={false}
       pages={pages}
       notes={[notes[0], notes[2]]}
       returnTo="/dashboard?craft=coloring"
@@ -66,20 +65,39 @@ it('builds the grid month list from photo entries and opens the originating page
   );
 });
 
-it('omits unrevealed progress text and photos from book history', async () => {
+it('includes unrevealed progress text and photos from book history', async () => {
   const user = userEvent.setup();
   renderWithProviders(
     <ColoringBookHistoryEntries
       bookId="book"
-      isMystery
       pages={pages}
       notes={notes}
       returnTo="/dashboard?craft=coloring"
     />
   );
 
-  expect(screen.queryByText('Secret subject')).toBeNull();
-  expect(screen.queryByRole('link', { name: 'Page 7' })).toBeNull();
+  expect(screen.getByText('Secret subject')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Page 7' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Grid' }));
-  expect(screen.queryByRole('button', { name: /^View page 7 progress/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /^View page 7 progress/ })).toBeVisible();
+});
+
+it('loads the thumbnail in the grid and the original once a photo is opened', async () => {
+  const user = userEvent.setup();
+  const original = '/api/files/coloring_page_progress_notes/photo/fox.jpg';
+  renderWithProviders(
+    <ColoringBookHistoryEntries
+      bookId="book"
+      isMystery={false}
+      pages={pages}
+      notes={[{ ...notes[2], imageUrl: original }]}
+      returnTo="/dashboard?craft=coloring"
+    />
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Grid' }));
+  const tile = screen.getByRole('button', { name: /^View page 4 progress/ });
+  expect(screen.getByAltText('')).toHaveAttribute('src', `${original}?thumb=480x600f`);
+  await user.click(tile);
+  expect(screen.getByRole('img')).toHaveAttribute('src', original);
 });

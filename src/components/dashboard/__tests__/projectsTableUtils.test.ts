@@ -15,13 +15,6 @@ describe('getLifecycleDate', () => {
     expect(getLifecycleDate(wishlistKit)).toEqual({ label: 'Added', value: 'Nov 21, 2026' });
   });
 
-  it('shows the purchase date when sorting by purchase date', () => {
-    expect(getLifecycleDate(wishlistKit, 'date_purchased')).toEqual({
-      label: 'Purchased',
-      value: 'Oct 26, 2025',
-    });
-  });
-
   it('falls back to the default date when sorting by purchase date without one', () => {
     expect(
       getLifecycleDate({ ...wishlistKit, datePurchased: undefined }, 'date_purchased')

@@ -201,7 +201,7 @@ function resolveRequest(e) {
 function notify(app, record, resolved) {
   const recipient = resolved
     ? record.getString('email')
-    : String($os.getenv('FEEDBACK_TO_EMAIL') || '').trim();
+    : require(`${__hooks}/hook_settings.js`).get(app, 'FEEDBACK_TO_EMAIL');
   if (!recipient) {
     app
       .logger()

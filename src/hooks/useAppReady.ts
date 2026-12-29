@@ -68,18 +68,14 @@ export function markAppReady() {
  * Hide the splash without setting `data-app-ready`. The 30s failsafe stays armed.
  */
 export function hideSplash() {
-  dispatchAppLoadedIfSplashVisible();
-}
-
-function isSplashOverlayVisible(overlay: HTMLElement | null) {
-  return Boolean(overlay && overlay.style.display !== 'none');
-}
-
-function dispatchAppLoadedIfSplashVisible() {
   const overlay = document.getElementById('app-loading');
   if (!isSplashOverlayVisible(overlay)) return;
 
   window.dispatchEvent(new CustomEvent('app-loaded'));
+}
+
+function isSplashOverlayVisible(overlay: HTMLElement | null) {
+  return Boolean(overlay && overlay.style.display !== 'none');
 }
 
 function dispatchAppLoadedIfStartupShellPresent() {

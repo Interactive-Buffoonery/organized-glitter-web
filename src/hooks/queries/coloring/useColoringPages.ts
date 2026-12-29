@@ -28,12 +28,5 @@ export function useColoringPages(filters: ColoringPagesListOptions | undefined) 
     });
   }, [query.data, queryClient]);
 
-  return {
-    data: query.data,
-    isLoading: query.isLoading,
-    isError: query.isError,
-    error: query.error,
-    isFetching: query.isFetching,
-    refetch: query.refetch,
-  };
+  return query;
 }

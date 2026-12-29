@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createArchiveImportRecoveryStore } from '../archiveImportRecovery';
 import { validateArchiveManifest } from '../archiveManifest';
 import { createArchiveZipFromData, type ArchiveExportSourceData } from '../exportArchive';
 import { readOrganizedGlitterArchive } from '../importArchive';
+// pb-boundary-ignore: simulate network failures while exercising the real collection services
+import { pb } from '@/lib/pocketbase';
+import { collectionDecisions, restoreArchiveCollections } from '../restoreArchiveCollections';
 import type { ArchiveCollection } from '../types';
 import { prepareArchivePlan } from '../v3/pack';
 
@@ -150,4 +153,103 @@ describe('collection archive ZIP', () => {
       )
     ).toBeUndefined();
   });
+});
+
+it('resumes only approved destinations and keeps deliberate skips apart from newly matched items', () => {
+  const store = createArchiveImportRecoveryStore('restore-review', 'partial');
+  store.saveCollection(restoreKey, {
+    collectionId: 'saved',
+    completed: false,
+    approvedMembers: ['["project:kit","project:dest"]'],
+    skippedRefs: ['coloring-page:skipped'],
+  });
+  const checkpoint = createArchiveImportRecoveryStore('restore-review', 'partial').getCollection(
+    restoreKey
+  );
+  const decisions = collectionDecisions(checkpoint, 'saved');
+  expect(decisions.action('project:kit', 'project:dest')).toBe('add');
+  expect(decisions.action('coloring-page:skipped', 'page:dest')).toBe('skip');
+  expect(decisions.action('project:other', 'project:dest')).toBe('review');
+  expect(decisions.action('project:kit', 'project:changed')).toBe('review');
+  expect(decisions.action('coloring-page:unmatched', 'page:other')).toBe('review');
+});
+
+it('asks again on retry if verification failed after a collection review', async () => {
+  const parent = { ...collection, user: 'owner', id: 'saved', updated: 'before' };
+  const exp = Math.floor(Date.now() / 1000) + 600;
+  pb.authStore.save(`test.${btoa(JSON.stringify({ exp }))}.test`, {
+    id: parent.user,
+    verified: true,
+  });
+  // Interrupt only the verification request so recovery runs against the real archive service.
+  const response = { items: [parent], page: 1, perPage: 2, totalPages: 1, totalItems: 1 };
+  vi.spyOn(pb.collection('craft_collections'), 'getList')
+    .mockResolvedValueOnce(response)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue({ ...response, items: [{ ...parent, updated: 'after', name: 'Renamed' }] });
+  const projects = pb.collection('craft_collection_projects');
+  vi.spyOn(projects, 'getFullList').mockResolvedValue([]);
+  vi.spyOn(pb.collection('craft_collection_pages'), 'getFullList').mockResolvedValue([]);
+  const add = vi.spyOn(projects, 'create').mockResolvedValue({ id: 'unexpected' });
+  const confirm = vi.fn().mockResolvedValueOnce(['project:kit']).mockResolvedValue([]);
+  const retry = () =>
+    restoreArchiveCollections(
+      {
+        source: 'organized-glitter',
+        schemaVersion: 6,
+        exportedAt: '',
+        files: [],
+        warnings: [],
+        coloringBooks: [],
+        coloringMediums: [],
+        diamondProjects: [
+          {
+            ref: 'project:skip',
+            oldId: 'skip',
+            title: 'Skipped',
+            status: 'stash',
+            tags: [],
+            progressNotes: [],
+          },
+          {
+            ref: 'project:kit',
+            oldId: 'kit',
+            title: 'Kit',
+            status: 'stash',
+            tags: [],
+            progressNotes: [],
+          },
+        ],
+        collections: [{ ...collection, memberRefs: ['project:kit', 'project:skip'] }],
+      },
+      {
+        success: true,
+        createdProjectCount: 0,
+        createdColoringBookCount: 0,
+        createdProgressNoteCount: 0,
+        importedPhotoCount: 0,
+        skippedRecordCount: 0,
+        skippedPagePhotoCount: 0,
+        deferredPagePhotoCount: 0,
+        matchedExistingRecordCount: 1,
+        archiveSchemaVersion: 6,
+        refMap: { 'project:kit': 'dest', 'project:skip': 'other' },
+        warnings: [],
+        errors: [],
+      },
+      new Set(['project:kit', 'project:skip']),
+      createArchiveImportRecoveryStore('owner', 'verification'),
+      { userId: 'owner', assertSession: () => {}, confirm }
+    );
+  try {
+    await retry();
+    await retry();
+    expect(add).not.toHaveBeenCalled();
+    expect(
+      confirm.mock.calls.map(([review]) => review.additions.map(({ ref }: { ref: string }) => ref))
+    ).toStrictEqual([['project:kit', 'project:skip'], ['project:kit']]);
+  } finally {
+    vi.restoreAllMocks();
+    pb.authStore.clear();
+  }
 });

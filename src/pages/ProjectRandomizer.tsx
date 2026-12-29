@@ -234,7 +234,9 @@ function ProjectRandomizerSession({
           : undefined
       }
       collectionNames={
-        lastSpinMetadata?.collectionNames ?? selectedCollections.map(item => item.name)
+        collectionIds?.length === 1
+          ? undefined
+          : (lastSpinMetadata?.collectionNames ?? selectedCollections.map(item => item.name))
       }
       onClear={directResult ? undefined : clearLastResult}
     />
@@ -317,9 +319,11 @@ function ProjectRandomizerSession({
             aria-label="Make a pick"
             className={cn(
               'min-w-0',
-              canUseCollectionSpins
-                ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1'
-                : 'md:col-start-2 md:row-span-2 md:row-start-1'
+              hasNoTargets
+                ? 'col-start-1 row-start-2'
+                : canUseCollectionSpins
+                  ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1'
+                  : 'md:col-start-2 md:row-span-2 md:row-start-1'
             )}
           >
             <div className="flex min-w-0 flex-col items-center">

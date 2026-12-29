@@ -201,7 +201,8 @@ function NotesJournal({
                 <NotesSearch {...filters} />
                 <div className="flex flex-wrap items-center gap-x-2 empty:hidden">
                   {count &&
-                    !(journal.datesForQuery && tally === 0) &&
+                    !emptySelection &&
+                    tally !== 0 &&
                     (locallyFiltered || !feed.loadArchive) && (
                       <p className="text-muted-foreground text-sm" role="status">
                         {count}

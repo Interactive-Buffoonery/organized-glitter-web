@@ -1,5 +1,5 @@
 import { formatCompanyAndArtist } from '@/components/shared/libraryPresentation';
-import React, { useCallback, useId } from 'react';
+import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { ProjectType } from '@/types/project';
@@ -24,10 +24,6 @@ const ProjectTableCardComponent = ({
 }: ProjectTableCardProps) => {
   const detailsId = useId();
 
-  const openProject = useCallback(() => {
-    onNavigate(project.id);
-  }, [onNavigate, project.id]);
-
   const lifecycleDate = getLifecycleDate(project, sortField);
   const companyAndArtist = formatCompanyAndArtist(project);
 
@@ -35,7 +31,7 @@ const ProjectTableCardComponent = ({
     <button
       id={`library-item-kit-table-card-${project.id}`}
       type="button"
-      onClick={openProject}
+      onClick={() => onNavigate(project.id)}
       className={cn(
         'text-card-foreground focus-visible:ring-ring group flex w-full items-center gap-2 overflow-hidden py-3 pr-11! pl-2 text-left [--art-width:36px] focus-visible:ring-2 focus-visible:outline-none max-[360px]:[--art-width:28px]',
         isRecentlyEdited ? 'bg-accent/10' : 'bg-card hover:bg-muted/50'

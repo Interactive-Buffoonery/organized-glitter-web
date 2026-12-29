@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/hooks/queries/queryKeys';
 import {
   ColoringService,
   type ColoringBookDTO,
@@ -7,7 +9,7 @@ import {
 import { useColoringBook } from '@/hooks/queries/coloring/useColoringBook';
 import { useColoringMediums } from '@/hooks/queries/coloring/useColoringMediums';
 import { useColoringPage } from '@/hooks/queries/coloring/useColoringPage';
-import { useColoringPages } from '@/hooks/queries/coloring/useColoringPages';
+import { useColoringBookPages } from '@/hooks/queries/coloring/useColoringBookPages';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import type { ColoringMediumRecord } from '@/types/coloringMedium';
@@ -53,20 +55,35 @@ export function useColoringPageDetailData({
   pageId,
   userId,
 }: UseColoringPageDetailDataInput): UseColoringPageDetailDataResult {
+  const queryClient = useQueryClient();
   const userTimezone = useUserTimezone();
   const bookQuery = useColoringBook(bookId);
   const pageQuery = useColoringPage(pageId);
-  const pagesQuery = useColoringPages(
-    bookId ? { bookId, sort: 'page_number', perPage: 500 } : undefined
-  );
+  const pagesQuery = useColoringBookPages(bookId);
   const mediumsQuery = useColoringMediums(userId);
 
   const loadedPage = pageQuery.data ?? undefined;
   const book = bookQuery.data;
   const isPageBookMismatch = Boolean(loadedPage && book && loadedPage.bookId !== book.id);
   const page = isPageBookMismatch ? undefined : loadedPage;
-  const allPages = pagesQuery.data?.items ?? [];
+  const allPages = pagesQuery.data ?? [];
   const currentIndex = page ? allPages.findIndex(item => item.id === page.id) : -1;
+
+  const previousPage = currentIndex > 0 ? allPages[currentIndex - 1] : null;
+  const nextPage = currentIndex >= 0 ? (allPages[currentIndex + 1] ?? null) : null;
+  const { dataUpdatedAt, isStale, isSuccess } = pagesQuery;
+
+  useEffect(() => {
+    if (!isSuccess || isStale) return;
+    for (const neighbor of [previousPage, nextPage]) {
+      if (!neighbor) continue;
+      const key = queryKeys.coloring.pages.detail(neighbor.id);
+      // Existing details own their result, including pending requests and denials.
+      if (!queryClient.getQueryState(key)) {
+        queryClient.setQueryData(key, neighbor, { updatedAt: dataUpdatedAt });
+      }
+    }
+  }, [queryClient, previousPage, nextPage, dataUpdatedAt, isStale, isSuccess]);
 
   const pagePhotoUrls = useMemo(() => (page ? ColoringService.getPagePhotoUrls(page) : []), [page]);
 
@@ -92,8 +109,7 @@ export function useColoringPageDetailData({
     pagePhotoUrls,
     mediums: mediumsQuery.data?.items ?? [],
     isMediumsLoading: mediumsQuery.isLoading,
-    previousPage: currentIndex > 0 ? allPages[currentIndex - 1] : null,
-    nextPage:
-      currentIndex >= 0 && currentIndex < allPages.length - 1 ? allPages[currentIndex + 1] : null,
+    previousPage,
+    nextPage,
   };
 }

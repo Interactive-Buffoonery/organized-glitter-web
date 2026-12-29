@@ -5,7 +5,6 @@ import type { LibraryFilter } from './libraryFilters';
 
 interface ResultsSummaryBarProps {
   totalItems?: number;
-  totalItemsIsEstimate?: boolean;
   isLoading: boolean;
   showCount?: boolean;
   singlePage?: boolean;
@@ -17,7 +16,6 @@ interface ResultsSummaryBarProps {
 
 export default function ResultsSummaryBar({
   totalItems,
-  totalItemsIsEstimate = false,
   isLoading,
   showCount = true,
   singlePage,
@@ -30,7 +28,7 @@ export default function ResultsSummaryBar({
   const countLabel =
     isLoading || totalItems === undefined
       ? `Loading ${item}s…`
-      : `${totalItems.toLocaleString()}${totalItemsIsEstimate ? '+' : ''} ${item}${totalItems === 1 ? '' : 's'}`;
+      : `${totalItems.toLocaleString()} ${item}${totalItems === 1 ? '' : 's'}`;
   const showClear = filters.length > 1 || (!showCount && filters.length > 0);
   return (
     <div

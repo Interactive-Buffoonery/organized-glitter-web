@@ -1,6 +1,10 @@
+import { memberKey } from '@/features/collections/libraryCollectionModel';
 import type { CollectionMember, CraftCollection } from '@/features/collections/types';
 import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
-import type { ArchiveImportRecoveryStore } from './archiveImportRecovery';
+import type {
+  ArchiveImportRecoveryStore,
+  CollectionRecoveryCheckpoint,
+} from './archiveImportRecovery';
 import type {
   ArchiveCollection,
   ArchiveCollectionMemberRef,
@@ -11,27 +15,66 @@ import type {
 type CollectionMetadata = Pick<CraftCollection, 'name' | 'description' | 'start_day' | 'end_day'>;
 
 export interface CollectionMembershipReview {
-  archived: CollectionMetadata;
+  archived: CollectionMetadata & { restore_key: string };
   saved: CollectionMetadata;
-  additions: Array<{ kind: CollectionMember['kind']; label: string }>;
+  additions: Array<{
+    ref: ArchiveCollectionMemberRef;
+    kind: CollectionMember['kind'];
+    label: string;
+    thumbnail?: () => Promise<Blob | undefined>;
+  }>;
   keptMembershipCount: number;
   unavailableMembershipCount: number;
 }
 
-export type ConfirmCollectionMemberships = (review: CollectionMembershipReview) => Promise<boolean>;
+export type ConfirmCollectionMemberships = (
+  review: CollectionMembershipReview
+) => Promise<readonly ArchiveCollectionMemberRef[]>;
 
 export interface RestoreArchiveCollectionsOptions {
   userId: string;
   assertSession: () => void;
   confirm?: ConfirmCollectionMemberships;
+  loadThumbnail?: (path: string) => Promise<Blob | undefined>;
 }
 
 export function emptyCollectionImportCounts(): NonNullable<ArchiveImportResult['collections']> {
-  return { created: 0, skipped: 0, incomplete: 0, addedMemberships: 0, skippedMemberships: 0 };
+  return {
+    created: 0,
+    skipped: 0,
+    incomplete: 0,
+    addedMemberships: 0,
+    skippedMemberships: 0,
+    unavailableMemberships: 0,
+    failedMemberships: 0,
+    summaries: [],
+  };
 }
 
-function memberKey(member: CollectionMember) {
-  return `${member.kind}:${member.id}`;
+function approvalKey(ref: ArchiveCollectionMemberRef, destination: string) {
+  return JSON.stringify([ref, destination]);
+}
+
+export function collectionDecisions(
+  checkpoint: CollectionRecoveryCheckpoint | undefined,
+  parentId: string
+) {
+  const pending =
+    checkpoint?.collectionId === parentId && !checkpoint.completed ? checkpoint : undefined;
+  const resumeNew = pending && pending.approvedMembers === undefined;
+  const approved = new Set(pending?.approvedMembers);
+  const skipped = new Set(pending?.skippedRefs);
+  return {
+    approved,
+    skipped,
+    action(ref: ArchiveCollectionMemberRef, destination: string) {
+      if (skipped.has(ref)) return 'skip';
+      // Older checkpoints recorded only the destination after an all-items approval.
+      return resumeNew || approved.has(approvalKey(ref, destination)) || approved.has(destination)
+        ? 'add'
+        : 'review';
+    },
+  };
 }
 
 function reviewMetadata({ name, description, start_day, end_day }: CollectionMetadata) {
@@ -43,13 +86,22 @@ export async function restoreArchiveCollections(
   result: ArchiveImportResult,
   confirmed: ReadonlySet<ArchiveCollectionMemberRef>,
   recovery: ArchiveImportRecoveryStore,
-  { userId, assertSession, confirm }: RestoreArchiveCollectionsOptions
+  { userId, assertSession, confirm, loadThumbnail }: RestoreArchiveCollectionsOptions
 ) {
   const counts = (result.collections = emptyCollectionImportCounts());
   const labels = new Map<ArchiveCollectionMemberRef, string>();
-  for (const project of manifest.diamondProjects) labels.set(project.ref, project.title);
+  const photos = new Map<ArchiveCollectionMemberRef, string>();
+  for (const project of manifest.diamondProjects) {
+    labels.set(project.ref, project.title);
+    const photo = project.coverPhotoPath ?? project.albumPhotoPaths?.[0];
+    if (photo) photos.set(project.ref, photo);
+  }
   for (const book of manifest.coloringBooks) {
-    for (const page of book.pages) labels.set(page.ref, `${book.title}, page ${page.pageNumber}`);
+    for (const page of book.pages) {
+      labels.set(page.ref, `${book.title}, page ${page.pageNumber}`);
+      const photo = page.photoPaths[0] ?? book.coverPhotoPath;
+      if (photo) photos.set(page.ref, photo);
+    }
   }
   const destinationCounts = new Map<string, number>();
   for (const ref of labels.keys()) {
@@ -99,10 +151,10 @@ export async function restoreArchiveCollections(
       };
       if (destinationCounts.get(memberKey(member)) === 1) candidates.push({ member, ref });
     }
-    const unavailable = collection.memberRefs.length - candidates.length;
+
     if (!parent && checkpoint?.collectionId) {
       counts.incomplete += 1;
-      counts.skippedMemberships += collection.memberRefs.length;
+      counts.unavailableMemberships += collection.memberRefs.length;
       result.errors.push(
         `${collection.name}: the previously restored collection is no longer available.`
       );
@@ -122,87 +174,111 @@ export async function restoreArchiveCollections(
         if (!parent) throw error;
       }
       assertSession();
-      recovery.saveCollection(key, { collectionId: parent.id, completed: false });
+      recovery.saveCollection(key, {
+        collectionId: parent.id,
+        completed: false,
+        approvedMembers: createdHere ? undefined : [],
+      });
     }
 
     const parentId = parent.id;
-    const pending = recovery.getCollection(key);
-    const canResume =
-      pending && !pending.completed && (!pending.collectionId || pending.collectionId === parentId);
-    const resumeNewCollection = canResume && pending.approvedMembers === undefined;
-    const approvedMembers = new Set(canResume ? pending.approvedMembers : []);
+    const { approved, skipped, action } = collectionDecisions(
+      recovery.getCollection(key),
+      parentId
+    );
     const savedMembers = await ArchiveCollectionsService.listMembers(userId, parentId);
     assertSession();
     const savedMemberKeys = new Set(savedMembers.map(memberKey));
+    const matched = new Set(candidates.map(({ ref }) => ref));
+    const labelFor = (ref: ArchiveCollectionMemberRef) => labels.get(ref) || 'Unnamed library item';
+    const unavailable = collection.memberRefs
+      .filter(ref => !matched.has(ref) && !skipped.has(ref))
+      .map(labelFor);
+    const summary = {
+      key,
+      name: parent.name,
+      created: createdHere,
+      added: 0,
+      skipped: 0,
+      unavailable,
+      failed: [] as string[],
+    };
+    counts.summaries.push(summary);
+    counts.unavailableMemberships += unavailable.length;
     const missing = candidates.filter(({ member }) => !savedMemberKeys.has(memberKey(member)));
-    const forReview = resumeNewCollection
-      ? []
-      : missing.filter(({ member }) => !approvedMembers.has(memberKey(member)));
-    let declined = 0;
+    const forReview = missing.filter(
+      ({ member, ref }) => action(ref, memberKey(member)) === 'review'
+    );
     if (forReview.length > 0) {
-      const approved = await confirm?.({
-        archived: reviewMetadata(collection),
-        saved: reviewMetadata(parent),
-        additions: forReview.map(({ member, ref }) => ({
-          kind: member.kind,
-          label: labels.get(ref) ?? 'Unnamed library item',
-        })),
-        keptMembershipCount: savedMembers.length,
-        unavailableMembershipCount: unavailable,
-      });
+      if (!confirm) throw new Error('Review required for missing items.');
+      const selected = new Set(
+        await confirm({
+          archived: { ...reviewMetadata(collection), restore_key: key },
+          saved: reviewMetadata(parent),
+          additions: forReview.map(({ member, ref }) => {
+            const path = photos.get(ref);
+            return {
+              ref,
+              kind: member.kind,
+              label: labelFor(ref),
+              thumbnail: path && loadThumbnail ? () => loadThumbnail(path) : undefined,
+            };
+          }),
+          keptMembershipCount: savedMembers.length,
+          unavailableMembershipCount: unavailable.length,
+        })
+      );
       assertSession();
-      if (!approved) {
-        declined = forReview.length;
-        result.warnings.push({
-          code: 'collection-memberships-not-approved',
-          message: `${collection.name}: ${declined} missing memberships were left for review.`,
+      for (const { ref } of forReview) {
+        if (!selected.has(ref)) skipped.add(ref);
+      }
+      const saveDecisions = () =>
+        recovery.saveCollection(key, {
+          collectionId: parentId,
+          completed: false,
+          approvedMembers: [...approved],
+          skippedRefs: [...skipped],
         });
-      } else {
+      saveDecisions();
+      if (selected.size) {
         const latest = await ArchiveCollectionsService.findByRestoreKey(userId, key);
         assertSession();
         if (latest?.id !== parentId || latest.updated !== parent.updated) {
+          approved.clear();
+          saveDecisions();
           throw new Error('The collection changed during review.');
         }
-        for (const { member } of forReview) approvedMembers.add(memberKey(member));
+        for (const { member, ref } of forReview) {
+          if (selected.has(ref)) approved.add(approvalKey(ref, memberKey(member)));
+        }
+        saveDecisions();
       }
     }
-    if (approvedMembers.size > 0) {
-      recovery.saveCollection(key, {
-        collectionId: parentId,
-        completed: false,
-        approvedMembers: [...approvedMembers],
-      });
-    }
-
-    let failed = 0;
-    for (const { member } of missing) {
-      if (!resumeNewCollection && !approvedMembers.has(memberKey(member))) continue;
+    summary.skipped = skipped.size;
+    counts.skippedMemberships += summary.skipped;
+    for (const { member, ref } of missing) {
+      if (action(ref, memberKey(member)) !== 'add') continue;
       assertSession();
       try {
         if (await ArchiveCollectionsService.ensureMember(userId, parentId, member, assertSession)) {
           counts.addedMemberships += 1;
+          summary.added += 1;
         }
       } catch {
         assertSession();
-        failed += 1;
+        summary.failed.push(labelFor(ref));
+        counts.failedMemberships += 1;
       }
     }
-    if (unavailable + failed + declined > 0) {
+    if (unavailable.length || summary.failed.length) {
       counts.incomplete += 1;
-      counts.skippedMemberships += unavailable + failed + declined;
-      if (unavailable > 0) {
-        result.errors.push(
-          `${collection.name}: ${unavailable} memberships had no confirmed project or page.`
-        );
-      }
-      if (failed > 0) {
-        result.errors.push(
-          `${collection.name}: ${failed} memberships could not be saved. Retry the same backup.`
-        );
-      }
       return;
     }
-    recovery.saveCollection(key, { collectionId: parentId, completed: true });
+    recovery.saveCollection(key, {
+      collectionId: parentId,
+      completed: true,
+      skippedRefs: [...skipped],
+    });
     if (missing.length === 0 && !createdHere) counts.skipped += 1;
   }
 }

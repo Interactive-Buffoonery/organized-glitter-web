@@ -45,7 +45,6 @@ export async function invalidateImportExportQueries(
     queryClient.invalidateQueries({ queryKey: ['libraryCollections'] }),
     queryClient.invalidateQueries({ queryKey: queryKeys.randomizerTargets.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.tags.all }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.tags.stats() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.books.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.pages.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.coloring.pageProgressNotes.all }),

@@ -10,7 +10,6 @@ const state = vi.hoisted(() => ({
   history: vi.fn(),
   mark: vi.fn(),
   unmark: vi.fn(),
-  picker: vi.fn(),
 }));
 vi.mock('../useStreakMode', () => ({ useStreakMode: () => ({ mode: state.mode }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: state.user }) }));
@@ -21,7 +20,6 @@ vi.mock('@/services/pocketbase/craftingStreak.service', () => ({
 }));
 vi.mock('@/components/notes-feed/NoteTargetPicker', () => ({
   NoteTargetPicker: (props: { open: boolean; initialDate?: string }) => {
-    state.picker(props);
     return props.open ? <div role="dialog" aria-label={`Note for ${props.initialDate}`} /> : null;
   },
 }));
@@ -47,7 +45,6 @@ beforeEach(() => {
   state.history.mockReset();
   state.mark.mockReset();
   state.unmark.mockReset();
-  state.picker.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 

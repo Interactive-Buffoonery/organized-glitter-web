@@ -34,7 +34,6 @@ export function DiamondSectionHelper({
   if (!isOpen) {
     return (
       <div className="border-border/60 space-y-3 border-t pt-4">
-        <h3 className="text-foreground text-sm font-semibold">Want to pick a section?</h3>
         <Button type="button" variant="glass" size="sm" onClick={() => setIsOpen(true)}>
           <Dice5 className="mr-2 size-4" />
           Pick a section

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeAnalyticsPath } from '../useAnalytics';
+import { sanitizeAnalyticsPath } from '@/utils/analytics/sanitizePath';
 
 describe('sanitizeAnalyticsPath', () => {
   it('redacts auth tokens from analytics paths', () => {

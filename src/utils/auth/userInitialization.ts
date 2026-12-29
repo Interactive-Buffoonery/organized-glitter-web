@@ -35,16 +35,11 @@ export const initializeUser = (): void => {
       localStorage.removeItem('user');
       return;
     }
-
-    // User initialization logic here if needed
-    if (import.meta.env.DEV) {
-      userInitLogger.debug('User initialized:', { id: user.id, email: user.email });
+  } catch {
+    try {
+      localStorage.removeItem('user');
+    } catch {
+      userInitLogger.warn('User storage unavailable');
     }
-  } catch (error) {
-    if (import.meta.env.DEV) {
-      userInitLogger.error('Failed to initialize user:', error);
-    }
-    // Clear corrupted data
-    localStorage.removeItem('user');
   }
 };

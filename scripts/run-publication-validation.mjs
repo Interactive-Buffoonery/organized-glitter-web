@@ -151,8 +151,11 @@ const scannerArgs = config => [
   '--no-banner',
 ];
 
+// T3 Code keeps private checkpoint commits under refs/t3. They are never published.
+const completeHistory = '--exclude=refs/t3/* --all';
+
 export function historyLogOpts(baseSha, runCommand = commandResult) {
-  if (!baseSha) return '--all';
+  if (!baseSha) return completeHistory;
   const rulesChanged = runCommand('git', [
     'diff',
     '--quiet',
@@ -161,14 +164,19 @@ export function historyLogOpts(baseSha, runCommand = commandResult) {
     '--',
     '.gitleaks.toml',
   ]);
-  return rulesChanged.status === 0 ? `${baseSha}..HEAD` : '--all';
+  return rulesChanged.status === 0 ? `${baseSha}..HEAD` : completeHistory;
 }
 
-export function publicationScanPlan(repository, trackedTree, currentSourceTree, logOpts = '--all') {
+export function publicationScanPlan(
+  repository,
+  trackedTree,
+  currentSourceTree,
+  logOpts = completeHistory
+) {
   const config = path.join(repository, '.gitleaks.toml');
   return [
     {
-      label: logOpts === '--all' ? 'complete Git history' : `Git history ${logOpts}`,
+      label: logOpts === completeHistory ? 'complete Git history' : `Git history ${logOpts}`,
       target: repository,
       args: ['git', `--log-opts=${logOpts}`, ...scannerArgs(config)],
     },

@@ -1,5 +1,4 @@
 import { notify } from '@/lib/notifications';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useEffectEvent, useRef } from 'react';
 import {
   Command,
@@ -13,15 +12,21 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { Plus, Hash } from 'lucide-react';
 import { TagBadge } from './TagBadge';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import { TagService } from '@/services/pocketbase/tags.service';
 import { Tag } from '@/types/tag';
 import { createTagOrReuseMatch, findTagByName } from '@/utils/tagNames';
 
 import { cn } from '@/lib/utils';
 import { logger } from '@/utils/logger';
-import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
+import { useProjectTagMutation } from '@/hooks/mutations/useProjectTagMutation';
 
 const EMPTY_INITIAL_TAGS: Tag[] = [];
+
+interface TagChanges {
+  confirmed: boolean;
+  pending: number;
+}
 
 interface InlineTagManagerProps {
   projectId?: string | null | undefined;
@@ -38,19 +43,24 @@ export function InlineTagManager({
   className,
   maxTags = 10,
 }: InlineTagManagerProps) {
-  const queryClient = useQueryClient();
+  const changeTag = useProjectTagMutation(projectId);
   const [projectTags, setProjectTags] = useState<Tag[]>(initialTags);
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const latestAction = useRef(0);
+  const searchRevision = useRef(0);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Define loadAvailableTags before using it in useEffect
   const loadAvailableTags = useEffectEvent(async () => {
+    const session = captureSessionIdentity();
+    const revision = searchRevision.current;
     try {
       const response = await TagService.getUserTags({ search: searchQuery });
+      if (!isCurrentSessionIdentity(session) || revision !== searchRevision.current) return;
       if (response.status === 'success') {
         setAvailableTags(response.data);
       } else {
@@ -63,6 +73,7 @@ export function InlineTagManager({
         // Don't clear existing availableTags state to preserve previous suggestions
       }
     } catch (error) {
+      if (!isCurrentSessionIdentity(session) || revision !== searchRevision.current) return;
       // Handle unexpected errors (network issues, etc.)
       logger.error('Error loading available tags:', { error });
       notify({
@@ -92,7 +103,10 @@ export function InlineTagManager({
     onTagsChangeRef.current = onTagsChange;
   }, [onTagsChange]);
 
+  const currentTags = useRef(initialTags);
+  const tagChanges = useRef(new Map<string, TagChanges>());
   const updateProjectTags = useCallback((nextTags: Tag[]) => {
+    currentTags.current = nextTags;
     setProjectTags(nextTags);
     onTagsChangeRef.current?.(nextTags);
   }, []);
@@ -125,8 +139,62 @@ export function InlineTagManager({
   // Filter suggestions (exclude already selected tags)
   const suggestions = availableTags.filter(tag => !projectTags.some(pt => pt.id === tag.id));
 
-  const handleAddTag = async (tag: Tag) => {
-    if (projectTags.length >= maxTags) {
+  const persistTagChange = async (
+    action: 'add' | 'remove',
+    tagId: string,
+    rollback: () => void
+  ) => {
+    const session = captureSessionIdentity();
+    const key = JSON.stringify([session.epoch, projectId, tagId]);
+    const changes = tagChanges.current.get(key) ?? { confirmed: action === 'remove', pending: 0 };
+    changes.pending++;
+    tagChanges.current.set(key, changes);
+    try {
+      const response = await changeTag({ action, tagId });
+      if (!isCurrentSessionIdentity(session)) return;
+      if (response.status === 'error') throw response.error;
+      changes.confirmed = action === 'add';
+    } catch (error) {
+      if (!isCurrentSessionIdentity(session)) return;
+      if (changes.pending > 1 || changes.confirmed === (action === 'add')) return;
+      logger.error('Error updating project tag:', { action, error });
+      rollback();
+      notify({
+        kind: 'error',
+        title: action === 'add' ? 'Failed to add tag' : 'Failed to remove tag',
+        description:
+          action === 'add'
+            ? 'The tag was not added. Please try again.'
+            : 'The tag was not removed. Please try again.',
+      });
+    } finally {
+      changes.pending--;
+      if (!changes.pending) tagChanges.current.delete(key);
+    }
+  };
+
+  const startTagAction = () => {
+    const action = ++latestAction.current;
+    const session = captureSessionIdentity();
+    const revision = searchRevision.current;
+    setIsLoading(true);
+    return (result?: 'close' | void) => {
+      if (latestAction.current !== action) return;
+      setIsLoading(false);
+      if (
+        result === 'close' &&
+        isCurrentSessionIdentity(session) &&
+        revision === searchRevision.current
+      ) {
+        setSearchQuery('');
+        setIsOpen(false);
+      }
+    };
+  };
+
+  const handleAddTag = async (tag: Tag): Promise<'close' | void> => {
+    if (currentTags.current.some(item => item.id === tag.id)) return;
+    if (currentTags.current.length >= maxTags) {
       notify({
         kind: 'error',
         title: 'Tag limit reached',
@@ -135,68 +203,12 @@ export function InlineTagManager({
       return;
     }
 
-    setIsLoading(true);
+    const undoAdd = () => updateProjectTags(currentTags.current.filter(item => item.id !== tag.id));
+    updateProjectTags([...currentTags.current, tag]);
 
-    // Optimistic update - capture state before update for potential revert
-    const originalTagsSnapshot = projectTags;
-    const optimisticTags = [...originalTagsSnapshot, tag];
-    updateProjectTags(optimisticTags);
+    if (projectId) await persistTagChange('add', tag.id, undoAdd);
 
-    // Only call service if projectId is valid (i.e., for existing projects)
-    if (projectId) {
-      try {
-        const response = await TagService.addTagToProject(projectId, tag.id);
-
-        if (response.status === 'error') {
-          // Revert optimistic update if service call failed
-          updateProjectTags(originalTagsSnapshot);
-          notify({
-            kind: 'error',
-            title: 'Add tag failed',
-            description: 'Failed to add tag to project. Please try again.',
-          });
-        } else {
-          invalidateStatsQueries(queryClient, 'diamond');
-          // Success - no need for toast, operation was successful
-          // Tag synchronization on save provides additional safety
-        }
-      } catch (error) {
-        // Handle unexpected errors (network issues, service exceptions, etc.)
-        logger.error('Error adding tag to project:', { error });
-        // Revert optimistic update if service call threw an exception
-        updateProjectTags(originalTagsSnapshot);
-
-        // Check if this is an auto-cancellation error
-        const errorMessage = error instanceof Error ? error.message : '';
-        const isCancelledError =
-          errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
-
-        if (isCancelledError) {
-          notify({
-            kind: 'info',
-            title: 'Tag will be saved with project',
-            description:
-              'The tag operation was cancelled due to rapid changes, but it will be properly saved when you save the project.',
-          });
-          // Keep the tag in the UI since it will be saved with the project.
-          // We just reverted to `originalTagsSnapshot`, so re-apply the add
-          // on top of that known state.
-          updateProjectTags([...originalTagsSnapshot, tag]);
-        } else {
-          notify({
-            kind: 'error',
-            title: 'Failed to add tag',
-            description:
-              'The tag is visible but may not be saved. It will be synchronized when you save the project.',
-          });
-        }
-      }
-    }
-    // For new projects (no projectId), tags are managed locally and will be saved when project is created
-
-    setIsLoading(false);
-    setSearchQuery('');
-    setIsOpen(false);
+    return 'close';
   };
 
   const handleCreateAndAddTag = async () => {
@@ -232,99 +244,70 @@ export function InlineTagManager({
       return;
     }
 
-    setIsLoading(true);
+    const session = captureSessionIdentity();
     setIsCreating(true);
+    const finish = startTagAction();
+    let result: 'close' | void = undefined;
+    try {
+      // PocketBase ~ only folds ASCII case, so match against the full list.
+      const existing = await TagService.getUserTags();
+      if (!isCurrentSessionIdentity(session)) return;
+      const match =
+        existing.status === 'success' ? findTagByName(existing.data, trimmedQuery) : null;
+      if (match) {
+        result = await handleAddTag(match);
+        return;
+      }
 
-    // PocketBase `~` only folds ASCII case, so match against the full list.
-    const existing = await TagService.getUserTags();
-    const match = existing.status === 'success' ? findTagByName(existing.data, trimmedQuery) : null;
-    if (match) {
-      await handleAddTag(match);
-      setIsLoading(false);
+      const createResponse = await createTagOrReuseMatch(
+        trimmedQuery,
+        () => TagService.createTag({ name: trimmedQuery, color: '#14b8a6' }),
+        async () => (isCurrentSessionIdentity(session) ? TagService.getUserTags() : existing)
+      );
+
+      if (!isCurrentSessionIdentity(session)) return;
+      if (createResponse.status === 'success') {
+        result = await handleAddTag(createResponse.data);
+      } else {
+        notify({
+          kind: 'error',
+          title: 'Tag creation failed',
+          description: createResponse.error?.message || 'Failed to create tag. Please try again.',
+        });
+      }
+    } finally {
+      finish(result);
       setIsCreating(false);
-      return;
     }
+  };
 
-    const createResponse = await createTagOrReuseMatch(
-      trimmedQuery,
-      () => TagService.createTag({ name: trimmedQuery, color: '#14b8a6' }),
-      () => TagService.getUserTags()
-    );
-
-    if (createResponse.status === 'success') {
-      await handleAddTag(createResponse.data);
-      setAvailableTags(prev => [
-        ...prev.filter(tag => tag.id !== createResponse.data.id),
-        createResponse.data,
-      ]);
-    } else {
-      notify({
-        kind: 'error',
-        title: 'Tag creation failed',
-        description: createResponse.error?.message || 'Failed to create tag. Please try again.',
-      });
+  const handleSelectTag = async (tag: Tag) => {
+    const finish = startTagAction();
+    let result: 'close' | void = undefined;
+    try {
+      result = await handleAddTag(tag);
+    } finally {
+      finish(result);
     }
-
-    setIsLoading(false);
-    setIsCreating(false);
   };
 
   const handleRemoveTag = async (tagToRemove: Tag) => {
-    setIsLoading(true);
+    const index = currentTags.current.findIndex(tag => tag.id === tagToRemove.id);
+    if (index < 0) return;
 
-    // Optimistic update - capture state before update for potential revert
-    const originalTagsSnapshot = projectTags;
-    updateProjectTags(originalTagsSnapshot.filter(t => t.id !== tagToRemove.id));
+    const undoRemoval = () => {
+      const tags = currentTags.current;
+      if (tags.some(tag => tag.id === tagToRemove.id)) return;
+      updateProjectTags([...tags.slice(0, index), tagToRemove, ...tags.slice(index)]);
+    };
+    updateProjectTags(currentTags.current.filter(tag => tag.id !== tagToRemove.id));
 
-    // Only call service if projectId is valid
-    if (projectId) {
-      try {
-        const response = await TagService.removeTagFromProject(projectId, tagToRemove.id);
-
-        if (response.status === 'error') {
-          // Revert optimistic update if service call failed
-          updateProjectTags(originalTagsSnapshot);
-          notify({
-            kind: 'error',
-            title: 'Remove tag failed',
-            description: 'Failed to remove tag from project. Please try again.',
-          });
-        } else {
-          invalidateStatsQueries(queryClient, 'diamond');
-          // Success - no need for toast, operation was successful
-          // Tag synchronization on save provides additional safety
-        }
-      } catch (error) {
-        logger.error('Error removing tag from project:', { error });
-        // Revert optimistic update if service call threw an exception
-        updateProjectTags(originalTagsSnapshot);
-
-        // Check if this is an auto-cancellation error
-        const errorMessage = error instanceof Error ? error.message : '';
-        const isCancelledError =
-          errorMessage.includes('autocancelled') || errorMessage.includes('cancelled');
-
-        if (isCancelledError) {
-          notify({
-            kind: 'info',
-            title: 'Tag removal will be saved with project',
-            description:
-              'The tag removal was cancelled due to rapid changes, but will be properly saved when you save the project.',
-          });
-          // Don't revert the UI since the change will be saved with the project
-        } else {
-          notify({
-            kind: 'error',
-            title: 'Failed to remove tag',
-            description:
-              'The tag appears removed but may not be saved. It will be synchronized when you save the project.',
-          });
-        }
-      }
+    const finish = startTagAction();
+    try {
+      if (projectId) await persistTagChange('remove', tagToRemove.id, undoRemoval);
+    } finally {
+      finish();
     }
-    // For new projects, tags are managed locally and will be saved when project is created
-
-    setIsLoading(false);
   };
 
   return (
@@ -344,7 +327,13 @@ export function InlineTagManager({
       )}
 
       {/* Add Tag Interface */}
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover
+        open={isOpen}
+        onOpenChange={open => {
+          searchRevision.current++;
+          setIsOpen(open);
+        }}
+      >
         <PopoverTrigger asChild>
           <Button
             type="button"
@@ -363,7 +352,10 @@ export function InlineTagManager({
               <CommandInput
                 placeholder="Search or create tags..."
                 value={searchQuery}
-                onValueChange={setSearchQuery}
+                onValueChange={value => {
+                  searchRevision.current++;
+                  setSearchQuery(value);
+                }}
                 onKeyDown={e => {
                   // Prevent the popover from closing when space is pressed
                   if (e.key === ' ') {
@@ -390,7 +382,7 @@ export function InlineTagManager({
                     <CommandItem
                       key={tag.id}
                       value={tag.name}
-                      onSelect={() => handleAddTag(tag)}
+                      onSelect={() => handleSelectTag(tag)}
                       className="flex cursor-pointer items-center gap-2"
                     >
                       <div className="size-3 rounded-full" style={{ backgroundColor: tag.color }} />

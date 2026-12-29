@@ -225,22 +225,19 @@ export class ColoringTagService {
         for (const tagId of tagIds) {
           counts[tagId] = { books: result.counts[tagId] ?? 0, pages: [] };
         }
-        const links = await pb
-          .collection('coloring_page_tags')
-          .getFullList<{
-            tag: string;
-            page: string;
-            expand?: {
-              page?: { book: string; page_number: number; expand?: { book?: { title: string } } };
-            };
-          }>({
-            filter: pb.filter('page.book.user = {:user}', { user: userId }),
-            expand: 'page.book',
-            fields:
-              'tag,page,expand.page.book,expand.page.page_number,expand.page.expand.book.title',
-            sort: 'page.book.title,page.page_number,id',
-            requestKey: null,
-          });
+        const links = await pb.collection('coloring_page_tags').getFullList<{
+          tag: string;
+          page: string;
+          expand?: {
+            page?: { book: string; page_number: number; expand?: { book?: { title: string } } };
+          };
+        }>({
+          filter: pb.filter('page.book.user = {:user}', { user: userId }),
+          expand: 'page.book',
+          fields: 'tag,page,expand.page.book,expand.page.page_number,expand.page.expand.book.title',
+          sort: 'page.book.title,page.page_number,id',
+          requestKey: null,
+        });
         for (const link of links) {
           const page = link.expand?.page;
           if (!page?.expand?.book) throw new Error('Could not load tagged pages.');

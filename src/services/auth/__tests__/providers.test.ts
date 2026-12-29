@@ -4,7 +4,6 @@ const {
   authWithOAuth2Mock,
   listAuthMethodsMock,
   listExternalAuthsMock,
-  sendMock,
   sessionState,
   saveMock,
   verificationAuthWithOAuth2Mock,
@@ -13,7 +12,6 @@ const {
   authWithOAuth2Mock: vi.fn(),
   listAuthMethodsMock: vi.fn(),
   listExternalAuthsMock: vi.fn(),
-  sendMock: vi.fn(),
   sessionState: {
     current: { accountId: 'user-1' as string | null, generation: 0, epoch: 'epoch-a' },
   },
@@ -49,17 +47,10 @@ vi.mock('@/lib/pocketbase', () => ({
       listAuthMethods: listAuthMethodsMock,
       listExternalAuths: listExternalAuthsMock,
     })),
-    send: sendMock,
   },
 }));
 
-vi.mock('@/utils/logger', () => ({
-  createLogger: () => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/logger', () => import('@/test-utils/logger'));
 
 vi.mock('@/services/auth/sessionIdentity', () => ({
   captureSessionIdentity: () => ({ ...sessionState.current }),
@@ -126,12 +117,10 @@ describe('OAuth provider service', () => {
   });
 
   it('does not publish a detached OAuth proof after the session is replaced', async () => {
-    let resolveVerification!: (value: { record: { id: string } }) => void;
-    verificationAuthWithOAuth2Mock.mockReturnValue(
-      new Promise(resolve => {
-        resolveVerification = resolve;
-      })
-    );
+    const { promise, resolve: resolveVerification } = Promise.withResolvers<{
+      record: { id: string };
+    }>();
+    verificationAuthWithOAuth2Mock.mockReturnValue(promise);
 
     const resultPromise = requestOAuthSignInMethodProof('google', 'link', 'discord', 'user-1');
     expect(verificationAuthWithOAuth2Mock).toHaveBeenCalledOnce();

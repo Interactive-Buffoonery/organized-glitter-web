@@ -4,7 +4,6 @@ const pbMock = vi.hoisted(() => {
   const collectionMethods = {
     create: vi.fn(),
     getList: vi.fn(),
-    getFullList: vi.fn(),
     getOne: vi.fn(),
     update: vi.fn(),
   };

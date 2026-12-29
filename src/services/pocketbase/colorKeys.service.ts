@@ -1,6 +1,6 @@
 import { ClientResponseError } from 'pocketbase';
 import { pb } from '@/lib/pocketbase';
-import { getCurrentUserId } from '@/services/auth';
+import { requireOwner } from './base/requireOwner';
 import {
   parseColorKeyInput,
   parseSymbolRequestInput,
@@ -21,11 +21,6 @@ export type SymbolRequestPreview = { description: string; thumbnail: string };
 // ponytail: bounded history scan; move to a server endpoint if users outgrow 500 recent keys.
 const HISTORY_LIMIT = 500;
 const REQUEST_BATCH_SIZE = 50;
-
-function requireOwner(userId: string) {
-  if (!userId || getCurrentUserId() !== userId)
-    throw new Error('Your account changed. Reopen this page.');
-}
 
 const keys = () => pb.collection(Collections.ColoringPageColorKeys);
 

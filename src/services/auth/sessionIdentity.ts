@@ -1,11 +1,7 @@
 import { pb } from '@/lib/pocketbase';
 import { getSessionIdentityTracker, type SessionIdentity } from './sessionEpoch';
 
-export {
-  createSessionIdentityTracker,
-  type SessionIdentity,
-  type SessionIdentityTracker,
-} from './sessionEpoch';
+export { createSessionIdentityTracker, type SessionIdentity } from './sessionEpoch';
 
 const sessionIdentityTracker = getSessionIdentityTracker(pb.authStore);
 

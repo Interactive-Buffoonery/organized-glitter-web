@@ -48,7 +48,8 @@ export function PageTags({ user, page }: { user: string; page: string }) {
               <TagBadge
                 key={link.id}
                 tag={tag}
-                removable={!mutation.isPending}
+                removable
+                disabled={mutation.isPending}
                 onRemove={() =>
                   mutation.mutate(async () => {
                     await removePageTag(user, link.id);
@@ -165,8 +166,13 @@ export function PageTagPicker({
         {tags.isPending && <p role="status">Loading tags…</p>}
         {choices?.map(tag =>
           bulk ? (
-            <label key={tag.id} className="flex min-h-11 items-center gap-2">
+            <label
+              htmlFor={'page-tag-' + tag.id}
+              key={tag.id}
+              className="flex min-h-11 items-center gap-2"
+            >
               <Checkbox
+                id={'page-tag-' + tag.id}
                 checked={selected.includes(tag.id)}
                 disabled={mutation.isPending}
                 onCheckedChange={() => toggle(tag.id)}

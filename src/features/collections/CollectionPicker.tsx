@@ -246,7 +246,7 @@ export function CollectionPicker({
               browsingBooks
                 ? 'Search books or tags'
                 : kind === 'page'
-                  ? 'Search this book’s pages'
+                  ? 'Search pages or tags'
                   : 'Search kits or tags'
             }
             value={search}

@@ -96,6 +96,7 @@ export function CollectionFilter({ value, onChange, summary }: FilterProps) {
       {(options.hasNextPage || search || q || rows.length > 10) && (
         <Input
           type="search"
+          className="shrink-0"
           placeholder="Search collections"
           aria-label="Search collections"
           value={search}
@@ -164,8 +165,8 @@ export function CollectionFilter({ value, onChange, summary }: FilterProps) {
               <span
                 className={
                   checked
-                    ? 'bg-primary text-primary-foreground rounded-sm'
-                    : 'size-4 rounded-sm border border-current'
+                    ? 'bg-primary text-primary-foreground shrink-0 rounded-sm'
+                    : 'size-4 shrink-0 rounded-sm border border-current'
                 }
               >
                 {checked && <Check aria-hidden size={16} />}
@@ -213,7 +214,11 @@ export function CollectionFilter({ value, onChange, summary }: FilterProps) {
             <DrawerContent
               aria-describedby={undefined}
               className="ph-no-capture mt-0 gap-2 overflow-hidden px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-              style={{ ...viewport, height: 'auto' }}
+              style={{
+                ...viewport,
+                height: 'auto',
+                maxHeight: `min(90dvh, ${viewport.maxHeight})`,
+              }}
               onCloseAutoFocus={event => {
                 event.preventDefault();
                 triggerRef.current?.focus({ preventScroll: true });

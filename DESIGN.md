@@ -176,6 +176,12 @@ Use the shared color names in components. [Base colors](src/index.css) and [pale
 - Group related controls in one `GlassPanel`, such as the Library filters. Use `Section` and 24px of space on either side of a thin divider between groups. Skip the divider above the first group.
 - Keep panels separate. Reuse the [panel's border, blur and shadow](docs/design-system/glass.md). Avoid nested panels, white overlays and a shadow on every item.
 
+## Keep familiar actions consistent across screens
+
+When an action appears on another screen, reuse its component, label, icon and placement. Keep spacing, gestures and feedback consistent so people can use what they learned elsewhere. Adapt the layout to the space available while keeping controls in the same relative order.
+
+For example, Home and Randomizer’s **Next up** each have their own pins and saved order. Both use the same row layout, with a drag handle on the left, a thumbnail and project details in the middle, and actions on the right. Both offer **Reorder** with up and down arrows as an alternative to dragging.
+
 ## Actions and forms
 
 | Action                                            | Treatment                                                                     |

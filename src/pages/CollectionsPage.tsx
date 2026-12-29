@@ -1,8 +1,13 @@
+import SegmentedControl from '@/components/shared/SegmentedControl';
+import { useAppReady } from '@/hooks/useAppReady';
+import { cn } from '@/lib/utils';
 import { useRef, useState } from 'react';
 import {
   CalendarDays,
-  Layers,
-  LockKeyhole,
+  Grid,
+  List,
+  ChevronRight,
+  Search,
   NotebookPen,
   Pencil,
   Plus,
@@ -21,20 +26,31 @@ import {
   useCollectionTargets,
   useLibraryCollection,
 } from '@/hooks/queries/useLibraryCollections';
-import { CollectionArtwork } from '@/features/collections/CollectionArtwork';
+import { CollectionArtwork, Mosaic } from '@/features/collections/CollectionArtwork';
 import {
   CollectionBack,
-  CollectionDialog,
   CollectionLoadError,
   CollectionPager,
 } from '@/features/collections/CollectionControls';
 import { useCollectionReturn } from '@/features/collections/useCollectionReturn';
 import { CollectionEditor } from '@/features/collections/CollectionEditor';
-import { CollectionPicker, CollectionTargetLabel } from '@/features/collections/CollectionPicker';
+import {
+  CollectionPicker,
+  CollectionTargetLabel,
+  CollectionHistoryFilters,
+  HistoryLabel,
+} from '@/features/collections/CollectionPicker';
 import { collectionSpinsEnabled, collectionsEnabled } from '@/features/collections/flags';
-import { collectionDateRange, memberKey } from '@/features/collections/libraryCollectionModel';
+import {
+  collectionDateRange,
+  craftCounts,
+  memberKey,
+} from '@/features/collections/libraryCollectionModel';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
-import type { CollectionTarget } from '@/services/pocketbase/libraryCollections.service';
+import type {
+  CollectionTarget,
+  CollectionHistory,
+} from '@/services/pocketbase/libraryCollections.service';
 
 function readPage(value: string | null) {
   const page = Number(value);
@@ -43,25 +59,6 @@ function readPage(value: string | null) {
 
 function itemCount(total: number) {
   return `${total} ${total === 1 ? 'item' : 'items'}`;
-}
-
-function Mosaic({ items }: { items: CollectionTarget[] }) {
-  if (!items.length) {
-    return (
-      <span className="bg-primary/10 text-primary flex h-24 items-center justify-center">
-        <Layers className="size-7" aria-hidden />
-      </span>
-    );
-  }
-  return (
-    <span className="bg-secondary flex h-24 overflow-hidden">
-      {items.map(item => (
-        <span key={memberKey(item)} className="min-w-0 flex-1">
-          <CollectionArtwork item={item} />
-        </span>
-      ))}
-    </span>
-  );
 }
 
 function CollectionShelf({ user }: { user: string }) {
@@ -81,6 +78,7 @@ function CollectionShelf({ user }: { user: string }) {
     history: false,
   };
   const shelf = useCollectionShelf(user, page, search, visibility, !verticals.isLoading);
+  const showSearch = Boolean(query || search || page > 1 || shelf.data?.items.length);
   const path = location.pathname + location.search;
   const source = { returnTo: path, collectionHistory: true };
 
@@ -104,22 +102,30 @@ function CollectionShelf({ user }: { user: string }) {
           <Plus aria-hidden /> New collection
         </Button>
       </div>
-      <Input
-        type="search"
-        aria-label="Search collections"
-        placeholder="Search collections"
-        maxLength={80}
-        value={query}
-        className="max-w-md"
-        onChange={event => {
-          const value = event.target.value;
-          setParams(value ? { q: value } : {}, {
-            replace: true,
-            state: location.state,
-            preventScrollReset: true,
-          });
-        }}
-      />
+      {showSearch && (
+        <div className="relative max-w-md">
+          <Search
+            aria-hidden
+            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          />
+          <Input
+            className="min-h-11 pl-10 text-base"
+            type="search"
+            aria-label="Search collections"
+            placeholder="Search collections"
+            maxLength={80}
+            value={query}
+            onChange={event => {
+              const value = event.target.value;
+              setParams(value ? { q: value } : {}, {
+                replace: true,
+                state: location.state,
+                preventScrollReset: true,
+              });
+            }}
+          />
+        </div>
+      )}
       {shelf.isError ? (
         <CollectionLoadError
           label="Could not load collections."
@@ -140,8 +146,8 @@ function CollectionShelf({ user }: { user: string }) {
                 <Mosaic items={collection.covers} />
                 <span className="block p-3">
                   <strong className="block wrap-anywhere">{collection.name}</strong>
-                  <span className="text-muted-foreground block text-sm">
-                    {itemCount(collection.projectCount + collection.pageCount)}
+                  <span className="text-muted-foreground block text-sm whitespace-pre-line">
+                    {craftCounts(collection.projectCount, collection.pageCount, '\n')}
                   </span>
                   {collection.start_day && (
                     <span className="text-muted-foreground block text-sm">
@@ -159,7 +165,7 @@ function CollectionShelf({ user }: { user: string }) {
             ? 'No matching collections.'
             : page > 1
               ? 'No collections on this page.'
-              : 'Group kits and coloring pages from your Library.'}
+              : 'Group diamond painting kits and/or coloring pages from your Library.'}
         </p>
       )}
       <CollectionPager
@@ -172,9 +178,6 @@ function CollectionShelf({ user }: { user: string }) {
           setParams(value, { replace: true, state: location.state });
         }}
       />
-      <p className="border-border/60 text-muted-foreground flex items-center gap-2 border-t pt-4 text-sm">
-        <LockKeyhole className="size-4" aria-hidden /> Only you can see your collections.
-      </p>
       {create && (
         <CollectionEditor
           user={user}
@@ -190,50 +193,114 @@ function CollectionShelf({ user }: { user: string }) {
   );
 }
 
-function MemberList({ items, from }: { items: CollectionTarget[]; from: string }) {
+type View = 'list' | 'grid';
+
+function MemberList({
+  items,
+  from,
+  view,
+  label,
+}: {
+  items: CollectionTarget[];
+  from: string;
+  view: View;
+  label: string;
+}) {
   if (!items.length) return null;
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
-      {items.map(item => {
-        const path =
-          item.kind === 'project'
-            ? `/projects/${item.id}`
-            : item.bookId &&
-              getColoringPageDetailPath(item.bookId, item.id, '/dashboard?craft=coloring');
-        if (!path) return null;
-        return (
-          <li key={memberKey(item)}>
-            <Link
-              id={`collection-item-${memberKey(item)}`}
-              to={path}
-              state={{ from: 'collection', returnTo: from, collectionHistory: true }}
-              className="border-border/60 hover:bg-secondary focus-visible:ring-ring flex h-full items-center gap-3 rounded-md border p-2 focus-visible:ring-2"
-            >
-              <CollectionTargetLabel item={item} />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">{label}</h2>
+      <ul
+        className={cn('grid gap-3', view === 'grid' && 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4')}
+      >
+        {items.map(item => {
+          const path =
+            item.kind === 'project'
+              ? `/projects/${item.id}`
+              : item.bookId &&
+                getColoringPageDetailPath(item.bookId, item.id, '/dashboard?craft=coloring');
+          if (!path) return null;
+          return (
+            <li key={memberKey(item)}>
+              <Link
+                id={`collection-item-${memberKey(item)}`}
+                to={path}
+                state={{ from: 'collection', returnTo: from, collectionHistory: true }}
+                className={cn(
+                  'border-border/60 bg-card hover:bg-secondary focus-visible:ring-ring flex h-full gap-3 overflow-hidden rounded-lg border focus-visible:ring-2',
+                  view === 'grid' ? 'flex-col pb-3' : 'items-center p-2'
+                )}
+              >
+                {view === 'list' ? (
+                  <>
+                    <CollectionTargetLabel item={item} />
+                    <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                  </>
+                ) : (
+                  <>
+                    <span className="aspect-square w-full overflow-hidden">
+                      <CollectionArtwork item={item} />
+                    </span>
+                    <span className="px-3 wrap-anywhere">
+                      <strong className="block">{item.title}</strong>
+                      <HistoryLabel status={item.status} />
+                      {item.subtitle && (
+                        <span className="text-muted-foreground text-sm">{item.subtitle}</span>
+                      )}
+                    </span>
+                  </>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
 function CollectionDetail({ user, id }: { user: string; id: string }) {
-  const [dialog, setDialog] = useState<'editor' | 'picker' | 'spin' | null>(null);
+  const [dialog, setDialog] = useState<'editor' | 'picker' | null>(null);
+  const preference = 'og:collection-layout:' + user;
+  const [view, setView] = useState<View>(() => {
+    try {
+      return localStorage.getItem(preference) === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  function changeView(next: View) {
+    setView(next);
+    try {
+      localStorage.setItem(preference, next);
+    } catch {
+      // The selection still works in browsers that block storage.
+    }
+  }
   const trigger = useRef<HTMLButtonElement | null>(null);
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const kitPage = readPage(params.get('kits'));
   const colorPage = readPage(params.get('pages'));
-  const history = params.get('history') === '1';
-  function updateView(field: 'kits' | 'pages' | 'history', value: number) {
+  const legacyHistory = params.get('history') === '1';
+  const history = {
+    archived: legacyHistory || params.get('archived') === '1',
+    destashed: legacyHistory || params.get('destashed') === '1',
+  };
+  function updateHistory(value: CollectionHistory) {
     const next = new URLSearchParams(params);
-    if (field === 'history') {
-      next.delete('kits');
-      next.delete('pages');
-      if (value) next.set('history', '1');
-      else next.delete('history');
-    } else if (value === 1) next.delete(field);
+    next.delete('history');
+    next.delete('kits');
+    next.delete('pages');
+    for (const status of ['archived', 'destashed'] as const) {
+      if (value[status]) next.set(status, '1');
+      else next.delete(status);
+    }
+    setParams(next, { replace: true, state: location.state, preventScrollReset: true });
+  }
+  function updateView(field: 'kits' | 'pages', value: number) {
+    const next = new URLSearchParams(params);
+    if (value === 1) next.delete(field);
     else next.set(field, String(value));
     setParams(next, { replace: true, state: location.state, preventScrollReset: true });
   }
@@ -259,8 +326,6 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
   const total = count.data && count.data.projects + count.data.pages;
   const spinKits = kitsEnabled && Boolean(count.data?.projects);
   const spinPages = pagesEnabled && Boolean(count.data?.pages);
-  const spinHref = (coloring: boolean) =>
-    `/randomizer?collection=${id}${coloring ? '&mode=coloring-page' : ''}`;
   const visible =
     (kitsEnabled ? (kits.data?.totalItems ?? 0) : 0) +
     (pagesEnabled ? (pages.data?.totalItems ?? 0) : 0);
@@ -307,23 +372,24 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
           <h1 className="font-handwritten text-4xl leading-tight wrap-anywhere">
             {collection.data.name}
           </h1>
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            {collection.data.start_day && (
-              <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="size-4" aria-hidden />{' '}
-                {collectionDateRange(collection.data)}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <LockKeyhole className="size-4" aria-hidden /> Private
-            </span>
-          </div>
+          {collection.data.start_day && (
+            <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+              <CalendarDays className="size-4" aria-hidden />
+              {collectionDateRange(collection.data)}
+            </p>
+          )}
           {collection.data.description && (
             <p className="wrap-anywhere whitespace-pre-wrap">{collection.data.description}</p>
           )}
-          <div className="flex flex-wrap gap-2">
+          {total === 0 && (
+            <p className="text-muted-foreground">
+              Choose diamond painting kits and/or coloring pages from your Library.
+            </p>
+          )}
+          <div className={cn('flex flex-wrap gap-2', !!total && 'max-sm:[&>a]:flex-1')}>
             <Button
               type="button"
+              className={total ? 'max-sm:w-full' : undefined}
               disabled={verticals.isLoading}
               onClick={event => {
                 trigger.current = event.currentTarget;
@@ -339,48 +405,41 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
                     <NotebookPen aria-hidden /> View notes
                   </Link>
                 </Button>
-                {collectionSpinsEnabled() &&
-                  (spinKits || spinPages) &&
-                  (spinKits && spinPages ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={event => {
-                        trigger.current = event.currentTarget;
-                        setDialog('spin');
-                      }}
-                    >
+                {collectionSpinsEnabled() && (spinKits || spinPages) && (
+                  <Button asChild variant="secondary">
+                    <Link to={'/randomizer?collection=' + id} state={{ fromCollection: id }}>
                       <Shuffle aria-hidden /> Randomizer
-                    </Button>
-                  ) : (
-                    <Button asChild variant="secondary">
-                      <Link to={spinHref(spinPages)} state={{ fromCollection: id }}>
-                        <Shuffle aria-hidden /> Randomizer
-                      </Link>
-                    </Button>
-                  ))}
+                    </Link>
+                  </Button>
+                )}
               </>
             )}
           </div>
-          <div className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-            <h2 className="text-lg font-semibold">
-              {total === undefined ? 'Items' : itemCount(total)}
-            </h2>
-            {!!total && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={verticals.isLoading}
-                onClick={event => {
-                  trigger.current = event.currentTarget;
-                  setDialog('picker');
-                }}
-              >
-                <Layers aria-hidden /> Manage
-              </Button>
-            )}
-          </div>
+          {(hidden > 0 || history.archived || history.destashed) && (
+            <div>
+              <CollectionHistoryFilters history={history} onChange={updateHistory} />
+              {hidden > 0 && (
+                <p className="text-muted-foreground text-sm">
+                  {itemCount(hidden)} hidden.
+                  {(!kitsEnabled && count.data?.projects) || (!pagesEnabled && count.data?.pages)
+                    ? ' Enable the other craft in Settings to show its items.'
+                    : ''}
+                </p>
+              )}
+            </div>
+          )}
+          {visible > 0 && (
+            <SegmentedControl<View>
+              ariaLabel="Collection view"
+              className="w-fit"
+              value={view}
+              options={[
+                { value: 'list', label: 'List', icon: List },
+                { value: 'grid', label: 'Grid', icon: Grid },
+              ]}
+              onValueChange={changeView}
+            />
+          )}
           {failed ? (
             <CollectionLoadError
               label="Could not load members."
@@ -392,15 +451,16 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
             />
           ) : pending ? (
             <p role="status">Loading members…</p>
-          ) : total === 0 ? (
-            <p className="text-muted-foreground">
-              Choose kits or individual coloring pages from your Library.
-            </p>
-          ) : (
+          ) : total === 0 ? null : (
             <>
               {kitsEnabled && kits.data && (
                 <>
-                  <MemberList items={kits.data.items} from={source} />
+                  <MemberList
+                    items={kits.data.items}
+                    from={source}
+                    view={view}
+                    label={craftCounts(kits.data.totalItems, 0)}
+                  />
                   <CollectionPager
                     page={kitPage}
                     label="Kit results pages"
@@ -411,7 +471,12 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               )}
               {pagesEnabled && pages.data && (
                 <>
-                  <MemberList items={pages.data.items} from={source} />
+                  <MemberList
+                    items={pages.data.items}
+                    from={source}
+                    view={view}
+                    label={craftCounts(0, pages.data.totalItems)}
+                  />
                   <CollectionPager
                     page={colorPage}
                     label="Coloring results pages"
@@ -419,26 +484,6 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
                     onChange={next => updateView('pages', next)}
                   />
                 </>
-              )}
-              {(hidden > 0 || history) && (
-                <div className="text-muted-foreground space-y-2 text-sm">
-                  {hidden > 0 && (
-                    <p>
-                      {visible === 0 ? 'All members are hidden.' : `${itemCount(hidden)} hidden.`}{' '}
-                      {!kitsEnabled || !pagesEnabled
-                        ? 'Enable the other craft in Settings to show its items.'
-                        : ''}
-                    </p>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => updateView('history', history ? 0 : 1)}
-                  >
-                    {history ? 'Hide archived and destashed' : 'Show archived and destashed'}
-                  </Button>
-                </div>
               )}
             </>
           )}
@@ -457,25 +502,11 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               parent={id}
               title={collection.data.name}
               memberCount={total ?? 0}
+              projectCount={count.data?.projects}
+              pageCount={count.data?.pages}
               visibility={{ kits: kitsEnabled, pages: pagesEnabled, history }}
               onClose={close}
             />
-          )}
-          {dialog === 'spin' && (
-            <CollectionDialog title="Choose a craft" onClose={close}>
-              <div className="grid gap-2">
-                <Button asChild variant="outline">
-                  <Link to={spinHref(false)} state={{ fromCollection: id }}>
-                    Diamond paintings
-                  </Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link to={spinHref(true)} state={{ fromCollection: id }}>
-                    Coloring pages
-                  </Link>
-                </Button>
-              </div>
-            </CollectionDialog>
           )}
         </>
       )}
@@ -486,6 +517,7 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
 export default function CollectionsPage() {
   const { user } = useAuth();
   const { id } = useParams();
+  useAppReady();
   if (!user || !collectionsEnabled()) return null;
   return (
     <MainLayout currentPage="Library">

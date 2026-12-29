@@ -11,6 +11,8 @@ export function betaFeature(key: (typeof betaKeys)[number]): boolean {
     const loopback = (host: string) => ['localhost', '127.0.0.1', '[::1]'].includes(host);
     if (loopback(site.hostname) && ['http:', 'https:'].includes(site.protocol))
       return devBackend || loopback(new URL(backend).hostname);
+    if (backend === 'https://data.organizedglitter.app')
+      return import.meta.env.OG_BETA_SITE === 'true' && isBetaOrigin(site.origin);
     if (!devBackend) return false;
     if (import.meta.env.MODE === 'capacitor')
       return (

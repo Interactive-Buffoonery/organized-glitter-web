@@ -229,8 +229,8 @@ const ColoringBookEditDrawer = ({ bookId, isOpen, onOpenChange }: ColoringBookEd
           <Button
             className="min-h-11"
             variant="ghost"
-            type="reset"
-            form={FORM_ID}
+            type="button"
+            onClick={() => handleOpenChange(false)}
             disabled={submitting}
           >
             Cancel

@@ -1,3 +1,4 @@
+import { mergeCraftTargets } from '@/features/randomizer/session/randomizerSession';
 import { useQuery } from '@tanstack/react-query';
 import { RandomizerTargetsService } from '@/services/pocketbase/randomizerTargets.service';
 import type { RandomizerEligibility, RandomizerMode } from '@/types/randomizer';
@@ -18,12 +19,21 @@ export function useRandomizerTargets({
   eligibility,
   collectionIds = null,
   enabled = true,
-}: UseRandomizerTargetsParams) {
+  mixed = false,
+}: UseRandomizerTargetsParams & { mixed?: boolean }) {
   const listKey = queryKeys.randomizerTargets.list(userId ?? '', mode, eligibility);
   return useQuery({
-    queryKey: collectionIds === null ? listKey : [...listKey, collectionIds],
-    queryFn: ({ signal }) =>
-      RandomizerTargetsService.listTargets(userId!, mode, eligibility, { collectionIds, signal }),
+    queryKey: collectionIds === null ? listKey : [...listKey, collectionIds, mixed],
+    queryFn: async ({ signal }) => {
+      const load = (craft: RandomizerMode) =>
+        RandomizerTargetsService.listTargets(userId!, craft, eligibility, {
+          collectionIds,
+          signal,
+        });
+      if (!mixed || !collectionIds) return load(mode);
+      const [kits, pages] = await Promise.all([load('diamond'), load('coloring-page')]);
+      return mergeCraftTargets(kits, pages);
+    },
     enabled: Boolean(userId) && enabled && collectionIds?.length !== 0,
     ...queryFreshness('interactive'),
     ...(collectionIds === null

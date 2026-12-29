@@ -19,7 +19,10 @@ import type {
   ArchiveV3ImportProgress,
   ArchiveV3ImportResult,
 } from '@/features/import-export/archive/v3/import';
-import type { ArchiveImportResult } from '@/features/import-export/archive/types';
+import type {
+  ArchiveImportResult,
+  ArchiveCollectionMemberRef,
+} from '@/features/import-export/archive/types';
 import type { CollectionMembershipReview } from '@/features/import-export/archive/restoreArchiveCollections';
 import {
   invalidateImportExportQueries,
@@ -57,10 +60,7 @@ function legacyProperties(result: ArchiveImportResult) {
 }
 
 function legacyDescription(result: ArchiveImportResult): string {
-  const collections = result.collections;
-  const base = collections
-    ? `${collections.created} collections created, ${collections.skipped} skipped, and ${collections.incomplete} incomplete. ${collections.addedMemberships} memberships added. See the import summary for library items.`
-    : `${result.createdProjectCount} diamond project${result.createdProjectCount === 1 ? '' : 's'} and ${result.createdColoringBookCount} coloring book${result.createdColoringBookCount === 1 ? '' : 's'} imported.`;
+  const base = `${result.createdProjectCount} diamond project${result.createdProjectCount === 1 ? '' : 's'} and ${result.createdColoringBookCount} coloring book${result.createdColoringBookCount === 1 ? '' : 's'} imported.`;
   if (result.skippedPagePhotoCount === 0) return base;
   return `${base} ${result.skippedPagePhotoCount} archived page photo${result.skippedPagePhotoCount === 1 ? '' : 's'} skipped; see warning details for pages.`;
 }
@@ -95,7 +95,7 @@ export function useDataArchiveImport() {
   const [error, setError] = useState<string | null>(null);
   const [collectionReview, setCollectionReview] = useState<{
     review: CollectionMembershipReview;
-    decide: (approved: boolean) => void;
+    decide: (selected: readonly ArchiveCollectionMemberRef[]) => void;
   } | null>(null);
 
   useEffect(() => {
@@ -161,20 +161,20 @@ export function useDataArchiveImport() {
         const dispatched = await importOrganizedGlitterArchives(files, {
           signal: controller.signal,
           confirmCollectionMemberships: review =>
-            new Promise<boolean>(resolve => {
+            new Promise<readonly ArchiveCollectionMemberRef[]>(resolve => {
               if (
                 controller.signal.aborted ||
                 !mounted.current ||
                 getCurrentUserId() !== accountId
               ) {
-                resolve(false);
+                resolve([]);
                 return;
               }
-              const abort = () => decide(false);
-              const decide = (approved: boolean) => {
+              const abort = () => decide([]);
+              const decide = (selected: readonly ArchiveCollectionMemberRef[]) => {
                 controller.signal.removeEventListener('abort', abort);
                 if (mounted.current) setCollectionReview(null);
-                resolve(approved);
+                resolve(selected);
               };
               controller.signal.addEventListener('abort', abort, { once: true });
               setCollectionReview({ review, decide });
@@ -191,48 +191,50 @@ export function useDataArchiveImport() {
           setLastResult(legacy);
           setV3Result(v3);
         }
-        if (legacy || v3) {
-          captureImportExportEvent(AnalyticsEvent.ARCHIVE_IMPORT_COMPLETED, {
-            ...(legacy
-              ? legacyProperties(legacy)
-              : {
-                  source: 'archive' as const,
-                  status: getImportExportStatus({
-                    success: v3!.success,
-                    records:
-                      v3!.createdItemCount + v3!.scaffoldedItemCount + v3!.alreadyAppliedItemCount,
-                    errors: v3!.errors.length + v3!.conflicts.length,
-                    warnings: v3!.missingPartNumbers.length,
-                  }),
-                  records: v3!.createdItemCount,
-                  created_library_items: v3!.createdLibraryItemCount,
-                  existing_records: v3!.alreadyAppliedItemCount,
-                  prepared_records: v3!.scaffoldedItemCount,
+        captureImportExportEvent(AnalyticsEvent.ARCHIVE_IMPORT_COMPLETED, {
+          ...(legacy
+            ? legacyProperties(legacy)
+            : {
+                source: 'archive' as const,
+                status: getImportExportStatus({
+                  success: v3!.success,
+                  records:
+                    v3!.createdItemCount + v3!.scaffoldedItemCount + v3!.alreadyAppliedItemCount,
                   errors: v3!.errors.length + v3!.conflicts.length,
-                  skipped: 0,
                   warnings: v3!.missingPartNumbers.length,
-                  imported_photos: v3!.restoredAssetCount,
-                  archive_schema_version: 3,
                 }),
-            duration_ms: getDurationMs(startedAt),
-          });
-          // Never refresh old-account data into a newly signed-in account's cache.
-          if (sameAccount && (legacy || v3!.itemResults.length > 0)) {
-            await refreshImportExportQueriesBestEffort(
-              () =>
-                invalidateImportExportQueries(queryClient, legacy ? legacyProjectIds(legacy) : [], {
-                  exceptionSource: 'archive_import',
-                  archiveSchemaVersion: dispatched.schemaVersion,
-                }),
-              'archive_import'
-            );
-          }
+                records: v3!.createdItemCount,
+                created_library_items: v3!.createdLibraryItemCount,
+                existing_records: v3!.alreadyAppliedItemCount,
+                prepared_records: v3!.scaffoldedItemCount,
+                errors: v3!.errors.length + v3!.conflicts.length,
+                skipped: 0,
+                warnings: v3!.missingPartNumbers.length,
+                imported_photos: v3!.restoredAssetCount,
+                archive_schema_version: 3,
+              }),
+          duration_ms: getDurationMs(startedAt),
+        });
+        // Never refresh old-account data into a newly signed-in account's cache.
+        if (sameAccount && (legacy || v3!.itemResults.length > 0)) {
+          await refreshImportExportQueriesBestEffort(
+            () =>
+              invalidateImportExportQueries(queryClient, legacy ? legacyProjectIds(legacy) : [], {
+                exceptionSource: 'archive_import',
+                archiveSchemaVersion: dispatched.schemaVersion,
+              }),
+            'archive_import'
+          );
         }
-        if (mounted.current && getCurrentUserId() === accountId) {
+        if (!legacy?.collections && mounted.current && getCurrentUserId() === accountId) {
           const success = legacy?.success ?? v3!.success;
           notify({
             kind: success ? 'success' : 'warning',
-            title: success ? 'Archive import complete' : 'Archive import completed with issues',
+            title: v3?.stoppedAtPart
+              ? `Archive import stopped at Part ${v3.stoppedAtPart}`
+              : success
+                ? 'Archive import complete'
+                : 'Archive import completed with issues',
             description: legacy ? legacyDescription(legacy) : v3Description(v3!),
           });
         }

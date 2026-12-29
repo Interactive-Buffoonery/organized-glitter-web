@@ -79,7 +79,11 @@ export function useHomeActions(userId: string) {
         const result = await page.mutateAsync({
           pageId: item.id,
           expectedUpdatedAt: before.updatedAt,
-          command: { type: 'set-status', status: complete ? 'completed' : 'on_hold' },
+          command: {
+            type: 'set-status',
+            status: complete ? 'completed' : 'on_hold',
+            ...(complete && !before.completedAt && { completedAt: '' }),
+          },
         });
         return async () => {
           verify();
@@ -104,6 +108,7 @@ export function useHomeActions(userId: string) {
         currentStatus: 'progress',
         expectedRevision: before.revision ?? 0,
       });
+      if (result.recovered) return undefined;
       return async () => {
         verify();
         const latest = await projectsService.getOne(item.id);
@@ -120,8 +125,10 @@ export function useHomeActions(userId: string) {
     },
     onSuccess: (undo, { complete, item }) => {
       feedback('success');
+      const label = complete ? 'Completed' : 'On hold';
+      if (!undo) return notifyStatusChanged(label);
       notifyStatusChanged(
-        complete ? 'Completed' : 'On hold',
+        label,
         () => {
           void undo().catch(() =>
             notify({

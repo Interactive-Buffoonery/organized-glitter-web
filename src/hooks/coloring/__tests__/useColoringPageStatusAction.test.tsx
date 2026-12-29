@@ -1,27 +1,18 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ColoringPageDTO } from '@/services/pocketbase/coloring.service';
+import { makePage as makeBasePage } from './coloringPageFixture';
 
 const { notifyStatusChangedMock } = vi.hoisted(() => ({ notifyStatusChangedMock: vi.fn() }));
 vi.mock('@/lib/notifications', () => ({ notifyStatusChanged: notifyStatusChangedMock }));
 
 import { useColoringPageStatusAction } from '../useColoringPageStatusAction';
 
-const makePage = (overrides: Partial<ColoringPageDTO> = {}): ColoringPageDTO => ({
-  id: 'page-1',
-  bookId: 'book-1',
-  pageNumber: 1,
-  status: 'in_progress',
-  photos: [],
-  mediumIds: [],
-  revealedSubject: '',
-  revealedAt: '',
-  startedAt: '',
-  completedAt: '',
-  createdAt: '2026-01-01',
-  updatedAt: '2026-01-01',
-  ...overrides,
-});
+const makePage = (overrides: Partial<ColoringPageDTO> = {}): ColoringPageDTO =>
+  makeBasePage({
+    status: 'in_progress',
+    ...overrides,
+  });
 
 const setup = (page: ColoringPageDTO, updated: ColoringPageDTO | null) => {
   const execute = vi.fn().mockResolvedValue(updated);
@@ -47,6 +38,20 @@ describe('useColoringPageStatusAction', () => {
     expect(execute).toHaveBeenLastCalledWith(
       'page-1',
       { type: 'set-status', status: 'in_progress', undoOf: '2026-01-01' },
+      { failureTitle: 'Status update failed' }
+    );
+  });
+
+  it('keeps an undated completion undated on undo', async () => {
+    const { execute, changeStatus } = setup(
+      makePage({ status: 'completed', completedAt: '' }),
+      makePage({ status: 'in_progress', completedAt: '' })
+    );
+    await changeStatus('in_progress');
+    undoLastChange();
+    expect(execute).toHaveBeenLastCalledWith(
+      'page-1',
+      { type: 'set-status', status: 'completed', completedAt: '', undoOf: '2026-01-01' },
       { failureTitle: 'Status update failed' }
     );
   });

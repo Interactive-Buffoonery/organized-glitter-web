@@ -75,7 +75,7 @@ const tidyHex = (value: string) => {
 };
 
 export function ColorKeyEntry({ target, ...props }: ColorKeyEntryProps) {
-  const formKey = `${target.row?.id ?? 'new'}:${target.symbol}`;
+  const formKey = target.row?.id ?? `new:${target.symbol}`;
   const [changed, setChanged] = useState<{ formKey: string; symbol: string } | null>(null);
   const [goneKey, setGoneKey] = useState('');
   const gone = goneKey === formKey;
@@ -88,7 +88,9 @@ export function ColorKeyEntry({ target, ...props }: ColorKeyEntryProps) {
       label={target.row && !gone ? `Edit color: ${name}` : `Add a color: ${name}`}
       target={target}
       symbol={symbol}
-      onSymbolChange={picked => setChanged({ formKey, symbol: picked })}
+      onSymbolChange={picked =>
+        setChanged(picked === target.symbol ? null : { formKey, symbol: picked })
+      }
       gone={gone}
       onGone={() => setGoneKey(formKey)}
       onRequestSymbol={
@@ -106,6 +108,13 @@ export function ColorKeyEntry({ target, ...props }: ColorKeyEntryProps) {
     />
   );
 }
+
+function useDraftField<T>(saved: T, equal = Object.is) {
+  const [edit, setEdit] = useState<T>();
+  return [edit ?? saved, (value: T) => setEdit(equal(value, saved) ? undefined : value)] as const;
+}
+
+const sameCodes = (a: string[], b: string[]) => a.join('\n') === b.join('\n');
 
 function EntryForm({
   pageId,
@@ -135,12 +144,12 @@ function EntryForm({
   const id = useId();
   const { row } = target;
   const triedInput = useRef<HTMLInputElement>(null);
-  const [code, setCode] = useState(row?.code ?? '');
-  const [colorName, setColorName] = useState(row?.color_name ?? '');
-  const [swatch, setSwatch] = useState(row?.swatch ?? '');
-  const [tried, setTried] = useState<string[]>(row?.tried ?? []);
+  const [code, setCode] = useDraftField(row?.code ?? '');
+  const [colorName, setColorName] = useDraftField(row?.color_name ?? '');
+  const [swatch, setSwatch] = useDraftField(row?.swatch ?? '');
+  const [tried, setTried] = useDraftField(row?.tried ?? [], sameCodes);
   const [triedDraft, setTriedDraft] = useState('');
-  const [note, setNote] = useState(row?.note ?? '');
+  const [note, setNote] = useDraftField(row?.note ?? '');
   const [error, setError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -174,8 +183,8 @@ function EntryForm({
     if (!showSuggestions) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActiveSuggestion(index => (index + step + suggestions.length) % suggestions.length);
+      if (event.key === 'ArrowDown') setActiveSuggestion(index => (index + 1) % suggestions.length);
+      else setActiveSuggestion(index => (index <= 0 ? suggestions.length - 1 : index - 1));
     } else if (event.key === 'Enter' && activeSuggestion >= 0) {
       event.preventDefault();
       applySuggestion(suggestions[activeSuggestion]);
@@ -189,7 +198,7 @@ function EntryForm({
     if (locked) return;
     const value = triedDraft.trim();
     if (!value || tried.length >= COLOR_KEY_LIMITS.tried) return;
-    setTried(values => (values.includes(value) ? values : [...values, value]));
+    setTried(tried.includes(value) ? tried : [...tried, value]);
     setTriedDraft('');
   };
 
@@ -197,10 +206,10 @@ function EntryForm({
     const nextButton = event.currentTarget
       .closest('li')
       ?.nextElementSibling?.querySelector<HTMLButtonElement>('button');
-    flushSync(() => setTried(values => values.filter(item => item !== value)));
+    flushSync(() => setTried(tried.filter(item => item !== value)));
     (nextButton ?? triedInput.current)?.focus();
   };
-  const tidySwatch = () => setSwatch(tidyHex);
+  const tidySwatch = () => setSwatch(tidyHex(swatch));
 
   const draft = triedDraft.trim();
   const input = {
@@ -209,21 +218,18 @@ function EntryForm({
     code,
     color_name: colorName,
     swatch: tidyHex(swatch),
-    tried:
-      draft && !tried.includes(draft) && tried.length < COLOR_KEY_LIMITS.tried
-        ? [...tried, draft]
-        : tried,
+    tried: draft && !tried.includes(draft) ? [...tried, draft] : tried,
     note,
   };
-  const changed =
-    !row ||
-    gone ||
-    input.symbol !== row.symbol ||
-    input.code !== row.code ||
-    input.color_name !== row.color_name ||
-    input.swatch !== row.swatch ||
-    input.note !== row.note ||
-    input.tried.join('\n') !== (row.tried ?? []).join('\n');
+  const patch = {
+    ...(input.symbol !== row?.symbol && { symbol }),
+    ...(code !== row?.code && { code }),
+    ...(colorName !== row?.color_name && { color_name: colorName }),
+    ...(input.swatch !== tidyHex(row?.swatch ?? '') && { swatch: input.swatch }),
+    ...(note !== (row?.note ?? '') && { note }),
+    ...(!sameCodes(input.tried, row?.tried ?? []) && { tried: input.tried }),
+  };
+  const changed = !row || gone || Object.keys(patch).length > 0;
 
   const saving = useRef<Promise<boolean> | null>(null);
 
@@ -242,7 +248,7 @@ function EntryForm({
   const store = async () => {
     setError(null);
     try {
-      if (row && !gone) await update.mutateAsync({ id: row.id, input });
+      if (row && !gone) await update.mutateAsync({ id: row.id, input: patch });
       else await create.mutateAsync({ ...input, position: positionForNew });
     } catch (saveError) {
       if (row && !gone && saveError instanceof ClientResponseError && saveError.status === 404) {
@@ -503,7 +509,7 @@ function EntryForm({
             spellCheck={false}
             className="h-11 font-mono"
             maxLength={COLOR_KEY_LIMITS.code}
-            disabled={tried.length >= COLOR_KEY_LIMITS.tried}
+            disabled={!triedDraft && tried.length >= COLOR_KEY_LIMITS.tried}
             readOnly={locked}
             value={triedDraft}
             onChange={event => setTriedDraft(event.target.value)}

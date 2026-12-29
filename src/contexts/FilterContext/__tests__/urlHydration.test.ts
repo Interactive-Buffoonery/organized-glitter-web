@@ -57,3 +57,7 @@ describe('diamond pagination URL', () => {
     });
   });
 });
+
+it('ignores inherited property names in status links', () => {
+  expect(parse('status=constructor').activeStatus).toBeUndefined();
+});

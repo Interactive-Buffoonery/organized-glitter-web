@@ -10,6 +10,7 @@ export type ColoringPageCommand =
       type: 'set-status';
       status: ColoringPagesStatusOptions;
       completedAt?: string;
+      expectedUpdatedAt?: string;
       undoOf?: string;
     }
   | { type: 'set-started-date'; startedAt: string }

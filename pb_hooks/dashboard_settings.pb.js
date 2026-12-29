@@ -142,3 +142,38 @@ routerAdd(
   $apis.requireAuth('users'),
   $apis.bodyLimit(210000)
 );
+
+routerAdd(
+  'GET',
+  '/api/randomizer/pins',
+  e => {
+    if (!e.auth.getBool('verified')) throw new ForbiddenError();
+    const { readPins } = require(`${__hooks}/randomizer_pins.js`);
+    const { pins } = readPins(e.app, e.auth.id);
+    return e.json(200, { pins });
+  },
+  $apis.requireAuth('users')
+);
+
+routerAdd(
+  'POST',
+  '/api/randomizer/pins',
+  e => {
+    if (!e.auth.getBool('verified')) throw new ForbiddenError();
+    const { previous, next } = e.requestInfo().body;
+    const { readPins, validPins } = require(`${__hooks}/randomizer_pins.js`);
+    if (!validPins(previous) || !validPins(next))
+      throw new BadRequestError('Invalid Next up pins.');
+    e.app.runInTransaction(app => {
+      const { settings, pins } = readPins(app, e.auth.id);
+      if (JSON.stringify(pins) !== JSON.stringify(previous)) {
+        throw new ApiError(409, 'Next up changed on another device.');
+      }
+      settings.set('randomizer_pins', JSON.stringify(next));
+      app.save(settings);
+    });
+    return e.json(200, { pins: next });
+  },
+  $apis.requireAuth('users'),
+  $apis.bodyLimit(210000)
+);

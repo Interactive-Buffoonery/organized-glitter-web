@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { textLinkActionClass } from '@/components/ui/variants';
 import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { cn } from '@/lib/utils';
+import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
 import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
@@ -159,7 +160,7 @@ export function NoteGridPhoto({ item }: { item: Note }) {
           className="bg-muted block aspect-square w-full overflow-hidden"
         >
           <PrivateFileImage
-            src={imageUrl}
+            src={photoThumbnailUrl(imageUrl)}
             alt=""
             loading="lazy"
             className="size-full object-cover"

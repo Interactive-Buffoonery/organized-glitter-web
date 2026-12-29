@@ -47,8 +47,6 @@ const grid = (isPlaceholderProjects: boolean, projects: ProjectType[] = [wishlis
         isLoadingProjects: false,
         isFetchingProjects: isPlaceholderProjects,
         isPlaceholderProjects,
-        errorProjects: null,
-        refetchProjects: vi.fn(),
       }}
     />
   </MemoryRouter>

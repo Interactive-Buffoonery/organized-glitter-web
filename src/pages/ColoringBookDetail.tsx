@@ -91,6 +91,7 @@ const ColoringBookDetail = () => {
   const updatePending = updateBook.isPending || updateStatus.isPending;
   const deleteBook = useDeleteColoringBook();
   const syncBookTags = useSyncColoringBookTags();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [editDrawerOpen, setEditDrawerOpen] = useState(() =>
     id && user?.id
       ? hasSessionDraft(sessionDraftKeys.coloringBookEdit(id, 'drawer'), user.id)
@@ -388,7 +389,7 @@ const ColoringBookDetail = () => {
           </div>
 
           <aside
-            className="group/details contents lg:col-start-2 lg:row-start-1 lg:block"
+            className="contents lg:col-start-2 lg:row-start-1 lg:block"
             aria-label="Book details"
           >
             <div className="order-2 space-y-1">
@@ -404,11 +405,14 @@ const ColoringBookDetail = () => {
               </p>
             </div>
             {highlights.length > 0 && (
-              <div className="hidden lg:mt-2 lg:block lg:group-has-[details[open]]/details:hidden">
+              <div className={detailsOpen ? 'hidden' : 'hidden lg:mt-2 lg:block'}>
                 <DetailFields items={highlights} onEdit={openEditDrawer} />
               </div>
             )}
-            <details className="group border-border/60 order-6 min-w-0 lg:mt-6 lg:border-t lg:pt-4">
+            <details
+              onToggle={event => setDetailsOpen(event.currentTarget.open)}
+              className="group border-border/60 order-6 min-w-0 lg:mt-6 lg:border-t lg:pt-4"
+            >
               <summary className="hover:text-link focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-base font-semibold tracking-tight focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 About this book
                 <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />

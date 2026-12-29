@@ -16,6 +16,12 @@ import {
   type ColoringPageMetadata,
 } from './types';
 
+export function pageMetadataFor(item: ArchiveItemV3): ColoringPageMetadata | undefined {
+  if (item.kind === 'coloring-page') return item.metadata;
+  if (item.parent?.kind === 'coloring-page') return item.parent.metadata as ColoringPageMetadata;
+  return undefined;
+}
+
 const sha = z.string().regex(/^[0-9a-f]{64}$/);
 const id = z.string().min(1).max(255);
 const optionalText = z.string().optional();
@@ -78,7 +84,17 @@ const book = strict({
   publicationYear: z.number().int().optional(),
   edition: optionalText,
   language: z
-    .enum(['', 'english', 'spanish', 'french', 'german', 'japanese', 'other', 'unknown'])
+    .enum([
+      '',
+      'english',
+      'spanish',
+      'french',
+      'german',
+      'japanese',
+      'portuguese',
+      'other',
+      'unknown',
+    ])
     .optional(),
   sourceUrl: optionalText,
   datePurchased: optionalText,
@@ -311,12 +327,7 @@ export function validateArchiveManifestV3(
   const result = { ...base, items } as ArchivePartManifestV3;
   const itemIndex = new Map(items.map((item, index) => [item.itemId, index]));
   for (const [index, item] of items.entries()) {
-    const pageMetadata =
-      item.kind === 'coloring-page'
-        ? item.metadata
-        : item.parent?.kind === 'coloring-page'
-          ? (item.parent.metadata as ColoringPageMetadata)
-          : undefined;
+    const pageMetadata = pageMetadataFor(item);
     if (pageMetadata) {
       for (const mediumItemId of pageMetadata.mediumItemIds) {
         const dependencyIndex = itemIndex.get(mediumItemId);

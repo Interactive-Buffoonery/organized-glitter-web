@@ -193,6 +193,7 @@ export function ColoringBookForm({
     draft => {
       restoredSessionDraft.current = draft;
       setValues(draft.values);
+      setPreviewUrl(draft.values.coverImageRemoved ? '' : (coverUrl ?? ''));
       setCropFile(draft.cropFile);
       setStatusBeforeDateChange(draft.statusBeforeDateChange ?? null);
       setMissingPhoto(draft.missingPhoto ?? false);
@@ -292,7 +293,7 @@ export function ColoringBookForm({
     return focusWhenRootInteractive(document.getElementById(saveButtonId));
   }, [expectedRevisionOverride, saveButtonId]);
   const [fieldErrors, setFieldErrors] = useState<ColoringBookFormFieldErrors>({});
-  const [previewUrl, setPreviewUrl] = useState(coverUrl ?? '');
+  const [previewUrl, setPreviewUrl] = useState(values.coverImageRemoved ? '' : (coverUrl ?? ''));
   const cropSourceUrl = usePrivateFileUrl(coverUrl);
   const [recropFile, setRecropFile] = useState<File | null>(null);
   const [loadingCover, setLoadingCover] = useState(false);

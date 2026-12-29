@@ -534,8 +534,17 @@ export async function removePageTag(user: string, id: string) {
   check();
 }
 
-export async function addPageTags(user: string, pages: string[], tags: string[]) {
+export async function addPageTags(
+  user: string,
+  pages: string[],
+  tags: string[],
+  archiveRestore = false
+) {
   const check = ownerSession(user);
-  await pb.send('/api/og/page-tags', { ...options(), method: 'POST', body: { pages, tags } });
+  await pb.send('/api/og/page-tags', {
+    ...options(),
+    method: 'POST',
+    body: { pages, tags, archiveRestore },
+  });
   check();
 }

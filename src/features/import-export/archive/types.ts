@@ -114,6 +114,7 @@ export interface ArchiveColoringPage {
   ref: `coloring-page:${string}`;
   oldId: string;
   pageNumber: number;
+  tags?: string[];
   /** The printed color strip. */
   colorReference?: ArchiveColorReference;
   /** The user's own swatch sheet. Absent in archives from before swatch photos. */
@@ -173,6 +174,8 @@ export interface ArchiveColoringBook {
 export type ArchiveCollectionMemberRef = ArchiveDiamondProject['ref'] | ArchiveColoringPage['ref'];
 
 export interface ArchiveCollection {
+  autoProjectTag?: string;
+  autoPageTag?: string;
   restore_key: string;
   name: string;
   description: string;

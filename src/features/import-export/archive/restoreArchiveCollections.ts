@@ -32,6 +32,9 @@ export type ConfirmCollectionMemberships = (
 ) => Promise<readonly ArchiveCollectionMemberRef[]>;
 
 export interface RestoreArchiveCollectionsOptions {
+  resolveRules?: (
+    collection: ArchiveCollection
+  ) => Promise<Pick<CraftCollection, 'auto_project_tag' | 'auto_page_tag'>>;
   userId: string;
   assertSession: () => void;
   confirm?: ConfirmCollectionMemberships;
@@ -86,7 +89,7 @@ export async function restoreArchiveCollections(
   result: ArchiveImportResult,
   confirmed: ReadonlySet<ArchiveCollectionMemberRef>,
   recovery: ArchiveImportRecoveryStore,
-  { userId, assertSession, confirm, loadThumbnail }: RestoreArchiveCollectionsOptions
+  { userId, assertSession, confirm, loadThumbnail, resolveRules }: RestoreArchiveCollectionsOptions
 ) {
   const counts = (result.collections = emptyCollectionImportCounts());
   const labels = new Map<ArchiveCollectionMemberRef, string>();
@@ -164,7 +167,11 @@ export async function restoreArchiveCollections(
     if (!parent) {
       recovery.saveCollection(key, { collectionId: '', completed: false });
       try {
-        parent = await ArchiveCollectionsService.create(userId, collection);
+        const hasRules = collection.autoProjectTag || collection.autoPageTag;
+        if (hasRules && !resolveRules) throw new Error('Collection rule restore is unavailable.');
+        const rules = hasRules ? await resolveRules!(collection) : {};
+        assertSession();
+        parent = await ArchiveCollectionsService.create(userId, collection, rules);
         createdHere = true;
         counts.created += 1;
       } catch (error) {

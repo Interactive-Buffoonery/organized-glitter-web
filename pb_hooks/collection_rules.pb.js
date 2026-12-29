@@ -1,5 +1,15 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+// Restore membership from the saved list, including any manual exclusions.
+onRecordCreateRequest(
+  e => {
+    if (e.requestInfo().query.archiveRestore === '1') e.record.set('og_archive_restore', true);
+    e.next();
+  },
+  'craft_collections',
+  'project_tags'
+);
+
 onRecordCreateExecute(
   e => require(`${__hooks}/collection_rules.js`).apply(e, true),
   'craft_collections',
@@ -62,10 +72,25 @@ routerAdd(
         const link = new Record(collection);
         link.set('page', row.page);
         link.set('tag', row.tag);
+        if (e.requestInfo().body.archiveRestore === true) link.set('og_archive_restore', true);
         tx.save(link);
       }
     });
     return e.json(200, { saved: true });
+  },
+  $apis.requireAuth('users')
+);
+
+routerAdd(
+  'GET',
+  '/api/og/tag-restore',
+  e => {
+    if (!e.auth.getBool('verified')) throw new ForbiddenError();
+    e.app.findCollectionByNameOrId('coloring_page_tags');
+    const fields = e.app.findCollectionByNameOrId('craft_collections').fields;
+    return e.json(200, {
+      supported: !!(fields.getByName('auto_page_tag') && fields.getByName('auto_project_tag')),
+    });
   },
   $apis.requireAuth('users')
 );

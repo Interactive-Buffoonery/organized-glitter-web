@@ -199,7 +199,8 @@ export class TagService {
   static async addTagToProject(
     projectId: string,
     tagId: string,
-    isSessionCurrent?: () => boolean
+    isSessionCurrent?: () => boolean,
+    archiveRestore = false
   ): Promise<ServiceResponse<void>> {
     const identity = captureSessionIdentity();
     const ensureSessionCurrent = () => {
@@ -213,7 +214,12 @@ export class TagService {
         // on (project, tag) rejects repeats.
         for (let attempt = 1; ; attempt++) {
           try {
-            await pb.collection(Collections.ProjectTags).create({ project: projectId, tag: tagId });
+            await pb
+              .collection(Collections.ProjectTags)
+              .create(
+                { project: projectId, tag: tagId },
+                ...(archiveRestore ? [{ query: { archiveRestore: '1' } }] : [])
+              );
             break;
           } catch (error) {
             if (!(error instanceof ClientResponseError)) throw error;

@@ -39,7 +39,7 @@ describe('collection archive ZIP', () => {
       const memberRefs = ['project:kit', 'coloring-page:page'] as const;
       const { blob } = await createArchiveZipFromData({
         ...emptySource,
-        pageTags: withTags ? new Map([['page', ['Garden', 'Spring']]]) : undefined,
+        pageTags: withTags ? { page: ['Garden', 'Spring'] } : undefined,
         projects: [
           {
             id: 'kit',

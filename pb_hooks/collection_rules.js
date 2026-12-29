@@ -50,6 +50,7 @@ function apply(e, creating) {
           throw new BadRequestError('Invalid collection tag.');
       }
       e.next();
+      if (creating && record.getBool('og_archive_restore')) return;
       for (const kind of changes) {
         const insert = `INSERT INTO craft_collection_${kind}s (id,parent,${kind},created,updated)
           SELECT substr(lower(hex(randomblob(8))),1,15)`;

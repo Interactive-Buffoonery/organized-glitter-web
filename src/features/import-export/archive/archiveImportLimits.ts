@@ -255,6 +255,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
             `The archive exceeds 100,000 color keys at page ${pageName} in ${bookName}.`
           );
       }
+      if ('tags' in page) addNested(page.tags, 'page tags');
       if ('mediumRefs' in page) addNested(page.mediumRefs, 'medium references');
       for (const reference of [
         'colorReference' in page ? page.colorReference : undefined,

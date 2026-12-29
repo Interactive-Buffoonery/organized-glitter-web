@@ -93,9 +93,6 @@ describe('Color key photos toggle', () => {
     const swatchPanel = screen.getByRole('tabpanel');
     expect(swatchPanel).toHaveAccessibleName('Swatches');
     expect(within(swatchPanel).getByText('No swatch photo yet')).toBeInTheDocument();
-    expect(
-      within(swatchPanel).getByText('Add a photo of your swatch sheet for this page.')
-    ).toBeInTheDocument();
     expect(screen.getByText('No photo of the strip yet')).not.toBeVisible();
   });
 

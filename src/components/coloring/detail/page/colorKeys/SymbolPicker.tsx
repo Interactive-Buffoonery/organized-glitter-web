@@ -17,7 +17,7 @@ import {
   type SymbolGroupId,
 } from '@/features/coloring/colorKeys/symbols';
 import { cn } from '@/lib/utils';
-import { ColorKeySheet } from './ColorKeySheet';
+import { DetailSheet as ColorKeySheet } from '@/components/shared/DetailSheet';
 import { SymbolGlyph } from './SymbolGlyph';
 import { readRecentSymbols, rememberRecentSymbol } from './recentSymbols';
 import { symbolName } from './symbolName';
@@ -235,7 +235,6 @@ function PickerBody({
         aria-label="Symbols"
         tabIndex={0}
         aria-activedescendant={total ? optionId(activeIndex) : undefined}
-        data-columns={COLUMNS}
         onKeyDown={onListKeyDown}
         className="group focus-visible:ring-ring/50 space-y-4 rounded-md outline-none focus-visible:ring-[3px]"
       >

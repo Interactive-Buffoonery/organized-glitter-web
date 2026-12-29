@@ -1,6 +1,5 @@
 import type { ColoringMediumType } from '@/types/coloringMedium';
 
-// Every user-facing string for picking and adding coloring mediums.
 export const MEDIUM_TYPE_LABELS: Record<ColoringMediumType, string> = {
   colored_pencil: 'Colored pencil',
   alcohol_marker: 'Alcohol marker',

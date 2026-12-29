@@ -1,3 +1,4 @@
+import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { within } from '@testing-library/react';
@@ -159,10 +160,7 @@ describe('EditColoringBook page', () => {
   beforeEach(() => {
     navigateMock.mockReset();
     useParamsMock.mockReset().mockReturnValue({ id: 'book-123' });
-    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
-    Element.prototype.setPointerCapture ??= vi.fn();
-    Element.prototype.releasePointerCapture ??= vi.fn();
-    Element.prototype.scrollIntoView ??= vi.fn();
+    installPointerAndScrollStubs();
     updateBookMutateAsync.mockReset().mockResolvedValue({ book: { id: 'book-123' } });
     notifyMock.mockReset();
     loggerErrorMock.mockReset();

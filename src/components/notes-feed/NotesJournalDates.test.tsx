@@ -67,4 +67,7 @@ it('recovers from an empty range without leaving the collection', async () => {
   expect(screen.getByRole('heading', { name: 'No notes for December 1–10' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Show all dates' }));
   expect(screen.getByText('collection=weekend')).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'No notes in this collection yet' })
+  ).toBeInTheDocument();
 });

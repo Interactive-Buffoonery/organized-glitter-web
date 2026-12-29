@@ -40,7 +40,10 @@ describe('collection dates', () => {
 
 it('reserves the last tile for page artwork when four kits have photos', () => {
   const kits = ['a', 'b', 'c', 'd'].map(id => ({ id, image: id }));
-  const pages = [{ id: 'blank' }, { id: 'drawing', image: 'drawing' }];
+  const pages = [
+    { id: 'blank', image: '' },
+    { id: 'drawing', image: 'drawing' },
+  ];
   expect(collectionCovers(kits, pages).map(item => item.id)).toStrictEqual([
     'a',
     'b',

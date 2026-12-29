@@ -21,7 +21,6 @@ const headers = [
   'Tags', // 16
 ];
 
-// Sample data rows to demonstrate the CSV format and expected data.
 const sampleRow1 = [
   'Enchanted Forest',
   'Diamond Art Club',
@@ -99,17 +98,9 @@ const sampleRow4 = [
   'landscape; mountains; sunset',
 ];
 
-/**
- * Generates the CSV template string with headers and sample data.
- * @returns {string} The CSV template as a string.
- */
 const generateCSVTemplate = (): string => {
-  // Ensure headers are used as the first row.
-  // Subsequent rows are sample data, matching the header order.
   const rows = [headers, sampleRow1, sampleRow2, sampleRow3, sampleRow4];
 
-  // Converts each row array into a CSV formatted string.
-  // Cells are wrapped in double quotes, and internal double quotes are escaped.
   return rows
     .map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
     .join('\r\n');

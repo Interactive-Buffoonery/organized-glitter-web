@@ -1,12 +1,8 @@
 /**
- * Regression tests for csvValidation.normalizeStatus.
- *
  * The CSV import pipeline calls validateProjectData() which calls normalizeStatus().
  * Any status enum value omitted from STATUS_MAPPING gets silently rewritten to
- * "wishlist" (line 197-206), which is indistinguishable from the user having
+ * "wishlist", which is indistinguishable from the user having
  * typed "wishlist" themselves - classic data-corruption failure mode.
- *
- * Related: PR #143 Codex review (https://github.com/serabi/organized-glitter/pull/143).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,7 +13,6 @@ import {
   validateProjectData,
 } from '../csvValidation';
 
-// Pure CSV normalization tests cover invalid values without requiring a backend import.
 describe('CSV enum aliases', () => {
   it.each(['constructor', '__proto__', ' Constructor ', ' __PROTO__ ', 'toString'])(
     'rejects inherited object property %j across enum fields',

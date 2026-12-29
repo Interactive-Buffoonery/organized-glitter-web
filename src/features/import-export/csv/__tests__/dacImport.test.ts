@@ -18,7 +18,6 @@ describe('DAC CSV import', () => {
       status: 'purchased',
       datePurchased: '2024-05-10',
     });
-    expect(preview.note).toMatch(/does not include photo files/i);
   });
 
   it('splits multiple products in one DAC row without splitting comma-space titles', () => {

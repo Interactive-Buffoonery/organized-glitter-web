@@ -145,6 +145,24 @@ function reviewOptions(options: BulkTargetOption[]) {
   };
 }
 
+function targetPatch(
+  option: BulkTargetOption | undefined,
+  targetType: BulkPhotoTargetType | undefined
+): Partial<BulkPhotoReviewRow> {
+  const coverBlocked = Boolean(option?.hasCover && targetType?.endsWith('-cover'));
+  return {
+    targetId: option?.id,
+    targetLabel: option?.label,
+    confirmed: Boolean(option && !coverBlocked),
+    excluded: !option || coverBlocked,
+    overwrite: false,
+    skipReasonCode: coverBlocked ? 'existing-cover' : undefined,
+    skipReason: coverBlocked
+      ? 'Existing cover will not be overwritten unless you opt in.'
+      : undefined,
+  };
+}
+
 interface ReviewControls {
   targetOptions: Record<BulkPhotoTargetKind, ReturnType<typeof reviewOptions>>;
   updateRow: BulkPhotoImportState['updateRow'];
@@ -188,19 +206,7 @@ const BulkPhotoReviewFields = React.memo(function BulkPhotoReviewFields({
               row.targetType &&
               kindForTargetType(targetType) === kindForTargetType(row.targetType);
             const option = sameKind && row.targetId ? targets?.byId.get(row.targetId) : undefined;
-            const coverBlocked = Boolean(option?.hasCover && targetType?.endsWith('-cover'));
-            updateRow(row.id, {
-              targetType,
-              targetId: option?.id,
-              targetLabel: option?.label,
-              confirmed: Boolean(option && !coverBlocked),
-              excluded: !option || coverBlocked,
-              overwrite: false,
-              skipReasonCode: coverBlocked ? 'existing-cover' : undefined,
-              skipReason: coverBlocked
-                ? 'Existing cover will not be overwritten unless you opt in.'
-                : undefined,
-            });
+            updateRow(row.id, { targetType, ...targetPatch(option, targetType) });
           }}
         >
           <option value="">Unmatched</option>
@@ -223,18 +229,7 @@ const BulkPhotoReviewFields = React.memo(function BulkPhotoReviewFields({
           onChange={event => {
             const targetId = event.target.value;
             const option = targets?.byId.get(targetId);
-            const coverBlocked = Boolean(option?.hasCover && row.targetType?.endsWith('-cover'));
-            updateRow(row.id, {
-              targetId: option?.id,
-              targetLabel: option?.label,
-              confirmed: Boolean(option && !coverBlocked),
-              excluded: !option || coverBlocked,
-              overwrite: false,
-              skipReasonCode: coverBlocked ? 'existing-cover' : undefined,
-              skipReason: coverBlocked
-                ? 'Existing cover will not be overwritten unless you opt in.'
-                : undefined,
-            });
+            updateRow(row.id, targetPatch(option, row.targetType));
           }}
         >
           <option value="">Choose target</option>

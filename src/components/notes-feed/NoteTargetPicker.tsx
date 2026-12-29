@@ -2,7 +2,7 @@ import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Gem, Image as ImageIcon, Palette, Search } from 'lucide-react';
+import { ChevronRight, Grid3x3, Highlighter, Image as ImageIcon, Search } from 'lucide-react';
 
 import { ProgressNoteDialog } from '@/components/projects/ProgressNoteDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -52,8 +52,8 @@ const MODE_COPY = {
 } as const;
 
 const CRAFT_ICON = {
-  'diamond-project': Gem,
-  'coloring-page': Palette,
+  'diamond-project': Grid3x3,
+  'coloring-page': Highlighter,
 } as const;
 
 function TargetRow({
@@ -92,8 +92,8 @@ function TargetRow({
       </span>
 
       <span className="min-w-0">
-        <span className="text-foreground group-hover:text-primary flex items-center gap-1.5 text-sm font-semibold transition-colors">
-          <CraftIcon aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
+        <span className="text-foreground group-hover:text-primary flex items-start gap-1.5 text-sm font-semibold transition-colors">
+          <CraftIcon aria-hidden="true" className="text-muted-foreground h-[1lh] w-3.5 shrink-0" />
           <span
             className={target.kind === 'coloring-page' ? 'line-clamp-2 wrap-anywhere' : 'truncate'}
           >

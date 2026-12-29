@@ -71,7 +71,7 @@ Show More on swipe only when the menu has actions beyond the first two. Keep Pau
 - Give full-width rows and every Library Grid card a visible More button with the item name in its accessible label. Support Shift+F10 on Library items and keep hidden shortcuts out of the tab order.
 - Keep reordering on the Home grip separate from swiping. Show a grip only when two or more pins can be reordered. Keep an open progress form intact when other pins change.
 
-When Library artwork is missing, center Sparkles for a kit or BookOpen for a coloring book. Use the foreground color on a mix of 14% palette primary and 86% card.
+When Library artwork is missing, center Grid3x3 for a kit or BookOpen for a coloring book. Use the foreground color on a mix of 14% palette primary and 86% card.
 
 In kit Grid, keep colored status text on the left and dimensions and drill shape on the right. Wrap measurements below the status on narrow cards. On the smallest cards, keep measurements available to screen readers and shrink the visible More icon while preserving its 44px target.
 

@@ -1,7 +1,7 @@
 import { mobile } from '@/preview/mobile';
 import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
-import { Gem, Palette, type LucideIcon } from 'lucide-react';
+import { Grid3x3, Highlighter, type LucideIcon } from 'lucide-react';
 
 import ProgressNoteForm from '@/components/projects/ProgressNoteForm';
 import {
@@ -40,8 +40,8 @@ interface ProgressNoteDialogProps {
 }
 
 const TARGET_KIND_ICONS: Record<ProgressNoteDialogTargetKind, LucideIcon> = {
-  'diamond-project': Gem,
-  'coloring-page': Palette,
+  'diamond-project': Grid3x3,
+  'coloring-page': Highlighter,
 };
 
 function ProgressNoteTargetThumbnail({ target }: { target: ProgressNoteDialogTarget }) {

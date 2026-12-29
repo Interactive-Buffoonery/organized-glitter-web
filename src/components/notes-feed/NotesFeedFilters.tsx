@@ -30,6 +30,7 @@ export interface NotesFeedFilterState extends ArchiveControls {
   sourceKey: string;
   photosOnly: boolean;
   sources: Array<{ key: string; title: string }>;
+  collectionOnly: boolean;
   hasActiveFilters: boolean;
   activePopoverFilterCount: number;
   onCraftChange: (craft: NotesFeedTab) => void;

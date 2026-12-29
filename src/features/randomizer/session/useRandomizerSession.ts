@@ -34,14 +34,12 @@ import {
   targetKey,
 } from './randomizerSession';
 
+import { DIAMOND_STATUS_OPTIONS, PAGE_STATUS_OPTIONS } from '../statusOptions';
+
 const logger = createLogger('useRandomizerSession');
 const EMPTY_TARGETS: RandomizerTarget[] = [];
-const UNFINISHED_COLORING_PAGE_STATUSES = [
-  'not_started',
-  'palette_chosen',
-  'in_progress',
-  'on_hold',
-];
+const UNFINISHED_COLORING_PAGE_STATUSES = PAGE_STATUS_OPTIONS.map(option => option.value);
+const KIT_STATUSES = DIAMOND_STATUS_OPTIONS.map(option => option.value);
 
 type CreateSpin = (params: {
   user: string;
@@ -217,14 +215,14 @@ export const useRandomizerSession = ({
     mode: isScoped ? 'diamond' : normalizedMode === 'all' ? 'diamond' : normalizedMode,
     collectionIds,
     enabled: isScoped
-      ? canLoadTargets && canUseDiamond
+      ? canLoadTargets && (canUseDiamond || canCheckPresence)
       : canCheckPresence && hasExplicitEmptySelection,
   });
   const pagePresence = useRandomizerHasTargets({
     userId,
     mode: 'coloring-page',
     collectionIds,
-    enabled: isScoped && canLoadTargets && canUseColoring,
+    enabled: isScoped && canLoadTargets && (canUseColoring || canCheckPresence),
   });
   const hasKits = canUseDiamond && scopedPresence.data;
   const hasPages = canUseColoring && pagePresence.data;
@@ -235,6 +233,33 @@ export const useRandomizerSession = ({
         ? 'coloring-page'
         : null;
   const displayMode = mixed && singleCraft ? singleCraft : normalizedMode;
+  const checkKits =
+    isScoped && canCheckPresence && !!hasKits && (mixed || displayMode === 'diamond');
+  const checkPages =
+    isScoped && canCheckPresence && !!hasPages && (mixed || displayMode === 'coloring-page');
+  const eligibleKits = useRandomizerHasTargets({
+    userId,
+    collectionIds,
+    mode: 'diamond',
+    enabled: checkKits,
+    statuses: KIT_STATUSES,
+  });
+  const eligiblePages = useRandomizerHasTargets({
+    userId,
+    collectionIds,
+    mode: 'coloring-page',
+    enabled: checkPages,
+    statuses: UNFINISHED_COLORING_PAGE_STATUSES,
+  });
+  const canExpandFilters =
+    (checkKits && eligibleKits.data === true) || (checkPages && eligiblePages.data === true);
+  const checkingRecovery =
+    isScoped &&
+    canCheckPresence &&
+    (scopedPresence.isLoading ||
+      pagePresence.isLoading ||
+      (checkKits && eligibleKits.isLoading) ||
+      (checkPages && eligiblePages.isLoading));
   const directResult = !error && selectedTargets.length === 1 ? selectedTargets[0] : null;
   const pickedPageFromBook =
     normalizedMode === 'coloring-book' && storedSpinResult?.targetType === 'coloring_page';
@@ -811,7 +836,9 @@ export const useRandomizerSession = ({
     canUseCollectionSpins,
     scopeState,
     isCheckingScope,
-    emptyCollection: hasKits === false && hasPages === false,
+    canExpandFilters,
+    checkingRecovery,
+    emptyCollection: scopedPresence.data === false && pagePresence.data === false,
     canRetryScope: hasCollectionSelection && canUseCollectionSpins,
     refetchCollectionScope,
     refetchTargets,

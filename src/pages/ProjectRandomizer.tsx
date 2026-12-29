@@ -106,6 +106,8 @@ function ProjectRandomizerSession({
     canUseCollectionSpins: collectionsAvailable,
     scopeState,
     emptyCollection,
+    canExpandFilters,
+    checkingRecovery,
     canRetryScope,
     beforeSpin,
     isCheckingScope,
@@ -302,6 +304,7 @@ function ProjectRandomizerSession({
             )}
             {showFilters && (
               <RandomizerControlsPanel
+                highlightFilters={canExpandFilters}
                 count={hasLoadedTargetsSuccessfully ? stats.totalTargets : null}
                 mode={mode}
                 eligibility={eligibility}
@@ -377,7 +380,7 @@ function ProjectRandomizerSession({
                     />
                   )}
 
-                  {hasNoTargets && isScoped && (
+                  {hasNoTargets && isScoped && !checkingRecovery && !canExpandFilters && (
                     <Alert className="max-w-lg text-left">
                       <Lightbulb className="size-4" />
                       <AlertDescription>

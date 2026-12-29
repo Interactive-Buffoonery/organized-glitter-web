@@ -50,12 +50,14 @@ export function useRandomizerHasTargets({
   mode,
   collectionIds = null,
   enabled,
-}: Omit<UseRandomizerTargetsParams, 'eligibility'>) {
+  statuses,
+}: Omit<UseRandomizerTargetsParams, 'eligibility'> & { statuses?: string[] }) {
   const presenceKey = queryKeys.randomizerTargets.presence(userId ?? '', mode);
+  const scopeKey = collectionIds === null ? presenceKey : [...presenceKey, collectionIds];
   return useQuery({
-    queryKey: collectionIds === null ? presenceKey : [...presenceKey, collectionIds],
+    queryKey: statuses ? [...scopeKey, statuses] : scopeKey,
     queryFn: ({ signal }) =>
-      RandomizerTargetsService.hasTargets(userId!, mode, { collectionIds, signal }),
+      RandomizerTargetsService.hasTargets(userId!, mode, { collectionIds, signal, statuses }),
     enabled: Boolean(userId) && enabled && collectionIds?.length !== 0,
     /* eslint-disable no-restricted-syntax -- one-off presence check, never cached */
     staleTime: 0,

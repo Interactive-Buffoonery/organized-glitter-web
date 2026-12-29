@@ -33,17 +33,21 @@ export function DiamondSectionHelper({
 
   if (!isOpen) {
     return (
-      <div className="border-border/60 space-y-3 border-t pt-4">
-        <Button type="button" variant="glass" size="sm" onClick={() => setIsOpen(true)}>
-          <Dice5 className="mr-2 size-4" />
-          Pick a section
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="glass"
+        size="sm"
+        className="h-auto min-h-9 px-1 whitespace-normal data-has-icon:px-1"
+        onClick={() => setIsOpen(true)}
+      >
+        <Dice5 className="hidden size-4 @min-[320px]:block" />
+        Pick a section
+      </Button>
     );
   }
 
   return (
-    <div className="border-border/60 space-y-4 border-t pt-4">
+    <div className="w-full space-y-4">
       <h3 className="text-sm font-semibold">Pick a section</h3>
       <fieldset>
         <legend className="sr-only">Pick by</legend>

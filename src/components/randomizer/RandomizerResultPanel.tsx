@@ -245,26 +245,26 @@ export function RandomizerResultPanel({
       </div>
 
       {target.targetType === 'diamond_project' && (
-        <DiamondSectionHelper
-          key={`${target.targetType}:${target.id}`}
-          target={target}
-          section={section}
-          onSectionChange={onSectionChange}
-        />
-      )}
-
-      {target.targetType === 'diamond_project' && (
-        <RandomizerNoteDialog
-          defaultContent={progressNote.getDefault()}
-          triggerLabel="Save progress note"
-          title="Save progress note"
-          description="Add an optional progress note to the selected diamond painting."
-          textareaLabel="Progress note"
-          onSave={progressNote.onSave}
-          key={target.id}
-          disabled={progressNote.disabled}
-          isSaving={progressNote.isSaving}
-        />
+        <div className="border-border/60 @container flex flex-wrap gap-2 border-t pt-4 [&>button]:flex-1">
+          <DiamondSectionHelper
+            key={`${target.targetType}:${target.id}`}
+            target={target}
+            section={section}
+            onSectionChange={onSectionChange}
+          />
+          <RandomizerNoteDialog
+            defaultContent={progressNote.getDefault()}
+            projectAction
+            triggerLabel="Save progress note"
+            title="Save progress note"
+            description="Add an optional progress note to the selected diamond painting."
+            textareaLabel="Progress note"
+            onSave={progressNote.onSave}
+            key={target.id}
+            disabled={progressNote.disabled}
+            isSaving={progressNote.isSaving}
+          />
+        </div>
       )}
 
       {target.targetType === 'coloring_book' && pagePicker && (

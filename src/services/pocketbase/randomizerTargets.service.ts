@@ -237,7 +237,7 @@ export class RandomizerTargetsService {
   static async hasTargets(
     userId: string,
     mode: RandomizerMode,
-    { collectionIds, signal }: TargetListOptions = {}
+    { collectionIds, signal, statuses }: TargetListOptions & { statuses?: string[] } = {}
   ): Promise<boolean> {
     if (isBlockedScope(mode, collectionIds)) return false;
     return ErrorHandler.handleAsync(async () => {
@@ -251,6 +251,7 @@ export class RandomizerTargetsService {
       const result = await pb.collection(collection).getList(1, 1, {
         filter: [
           pb.filter(`${ownerField} = {:userId}`, { userId }),
+          statuses ? buildStatusFilter('status', statuses) : '',
           buildCollectionFilter(mode, collectionIds),
         ]
           .filter(Boolean)

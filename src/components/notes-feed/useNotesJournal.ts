@@ -105,13 +105,8 @@ export function useNotesJournal(
     Number(photosOnly) +
     Number(!journal.includeArchived) +
     Number(!journal.includeDestashed);
-  const filtered =
-    count > 0 ||
-    tab !== 'all' ||
-    !!search.trim() ||
-    grid ||
-    journal.collections !== null ||
-    !!journal.dates;
+  const otherFilters = count > 0 || tab !== 'all' || !!search.trim() || grid || !!journal.dates;
+  const filtered = otherFilters || journal.collections !== null;
   const hasStatusExclusions = !journal.includeArchived || !journal.includeDestashed;
 
   function resetWindow() {
@@ -172,6 +167,7 @@ export function useNotesJournal(
     photosOnly,
     sources,
     hasActiveFilters: filtered,
+    collectionOnly: journal.collections?.length === 1 && !otherFilters && items.length === 0,
     activePopoverFilterCount: count,
     onCraftChange: value => {
       setTab(value);

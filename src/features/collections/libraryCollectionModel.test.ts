@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   collectionDateRange,
+  collectionCovers,
   updateMembershipDraft,
   validateCollectionDates,
 } from './libraryCollectionModel';
@@ -35,4 +36,24 @@ describe('collection dates', () => {
   ])('validates a civil day range from %s to %s', (start, end, expected) => {
     expect(validateCollectionDates(start, end)).toBe(expected);
   });
+});
+
+it('reserves the last tile for page artwork when four kits have photos', () => {
+  const kits = ['a', 'b', 'c', 'd'].map(id => ({ id, image: id }));
+  const pages = [
+    { id: 'blank', image: '' },
+    { id: 'drawing', image: 'drawing' },
+  ];
+  expect(collectionCovers(kits, pages).map(item => item.id)).toStrictEqual([
+    'a',
+    'b',
+    'c',
+    'drawing',
+  ]);
+  expect(collectionCovers(kits, [pages[0]]).map(item => item.id)).toStrictEqual([
+    'a',
+    'b',
+    'c',
+    'd',
+  ]);
 });

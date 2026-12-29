@@ -353,6 +353,7 @@ function NotesJournal({
                           : undefined
                       }
                       craft={craft}
+                      collectionOnly={filters.collectionOnly}
                       hasActiveFilters={hasActiveFilters}
                       onClearFilters={onClearFilters}
                     />

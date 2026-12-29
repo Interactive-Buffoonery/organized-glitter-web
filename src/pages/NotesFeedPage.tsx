@@ -202,7 +202,7 @@ function NotesJournal({
                 <div className="flex flex-wrap items-center gap-x-2 empty:hidden">
                   {count &&
                     !emptySelection &&
-                    tally !== 0 &&
+                    (tally !== 0 || unavailable) &&
                     (locallyFiltered || !feed.loadArchive) && (
                       <p className="text-muted-foreground text-sm" role="status">
                         {count}

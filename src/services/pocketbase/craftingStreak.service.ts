@@ -68,7 +68,7 @@ export class CraftingStreakService {
     return pb.collection(Collections.CraftingDayMarks).getFullList<CraftingDay>({
       filter: pb.filter('user = {:userId}', { userId }),
       fields: 'day,craft,projects,pages',
-      sort: 'day,craft',
+      sort: 'day,id',
       requestKey: null,
     });
   }
@@ -112,14 +112,14 @@ export class CraftingStreakService {
       Collections.CraftingDayMarks,
       'user = {:userId}',
       { userId },
-      'day',
+      'day,craft',
       signal
     );
     signal?.throwIfAborted();
     return {
       noteDates: notes.map(row => savedDay(row.date)).filter((day): day is string => !!day),
       slots: activity.map(row => row.slot),
-      marks: marks.map(row => ({ id: row.id, day: row.day })),
+      marks: marks.map(row => ({ id: row.id, day: row.day, craft: row.craft })),
     };
   }
 

@@ -70,7 +70,7 @@ export const ArchiveCollectionsService = {
       ]);
     } catch (cause) {
       throw new Error(
-        'Could not confirm that this server can restore version 6 backups with collections. Try again on the current web app.',
+        'Could not confirm that this server can restore backups with collections. Try again on the current web app.',
         { cause }
       );
     }

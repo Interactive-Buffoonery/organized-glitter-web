@@ -1612,7 +1612,7 @@ export async function importOrganizedGlitterArchive(
     if (bundle.manifest.collections) {
       if (!collectionsEnabled()) {
         throw new Error(
-          'This backup contains collections and requires a version 6 reader. Restore it on the current web app with Collections available.'
+          'To restore this backup, use the updated Organized Glitter web app with Collections available.'
         );
       }
       await ArchiveCollectionsService.assertRestoreAvailable(userId, importSession.signal);

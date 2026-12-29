@@ -109,7 +109,7 @@ function Week({ week }: { week: WeekDay[] }) {
       tone: 'default',
       run: () => setNoteDay(day.day),
     };
-    if (day.status === 'activity') return [addNote];
+    if (day.status === 'activity' || (day.status === 'marked' && !day.markId)) return [addNote];
     if (day.status === 'marked') {
       return [
         addNote,

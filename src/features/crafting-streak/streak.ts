@@ -1,4 +1,5 @@
 export interface DayMark {
+  craft?: string;
   id: string;
   day: string;
 }
@@ -68,10 +69,12 @@ export function craftingWeek(
   const today = localDay(now, timeZone);
   const active = new Set(activityDays);
   const marked = new Map(marks.map(mark => [mark.day, mark.id]));
+  const classified = new Set(marks.filter(mark => mark.craft).map(mark => mark.day));
   return Array.from({ length: 7 }, (_, index): WeekDay => {
     const day = shiftDay(today, index - 6);
     const isToday = index === 6;
     if (active.has(day)) return { day, status: 'activity', isToday };
+    if (classified.has(day)) return { day, status: 'marked', isToday };
     const markId = marked.get(day);
     return markId ? { day, status: 'marked', isToday, markId } : { day, status: 'none', isToday };
   });

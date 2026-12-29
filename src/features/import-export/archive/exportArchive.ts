@@ -403,7 +403,7 @@ function createArchiveManifestFromData(
     };
   });
 
-  const craftingDays = data.craftingDays?.map(({ day, craft, projects, pages }) => ({
+  const craftingDays = data.craftingDays?.map(({ day, craft = '', projects = [], pages = [] }) => ({
     day,
     craft,
     memberRefs: [

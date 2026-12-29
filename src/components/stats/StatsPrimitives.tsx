@@ -234,6 +234,15 @@ export function StatsLegend({
         const diamond = craft === 'diamond';
         return (
           <span key={craft} className="inline-block">
+            {keys.length > 1 && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'mr-1 inline-block size-[0.75em] rounded-[3px]',
+                  diamond ? 'bg-primary' : coloringBarClass
+                )}
+              />
+            )}
             <strong className="text-link text-[1.2em] font-semibold tabular-nums">
               {formatStatsNumber(count)}
             </strong>{' '}

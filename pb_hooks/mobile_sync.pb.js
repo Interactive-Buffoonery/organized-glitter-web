@@ -37,13 +37,10 @@ routerAdd(
         'user = {:owner} && page.book.user = {:owner}',
       ],
     ];
+    const metadata = ['id', 'collectionId', 'collectionName', 'created', 'updated'];
     const fields = {
       projects: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
+        ...metadata,
         'user',
         'title',
         'company',
@@ -64,11 +61,7 @@ routerAdd(
         'image',
       ],
       coloring_books: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
+        ...metadata,
         'user',
         'title',
         'series',
@@ -95,11 +88,7 @@ routerAdd(
         'language',
       ],
       coloring_pages: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
+        ...metadata,
         'book',
         'page_number',
         'status',
@@ -110,33 +99,25 @@ routerAdd(
         'mediums',
         'started_at',
       ],
-      progress_notes: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
-        'project',
-        'content',
-        'date',
-        'image',
-      ],
-      coloring_page_progress_notes: [
-        'id',
-        'collectionId',
-        'collectionName',
-        'created',
-        'updated',
-        'user',
-        'page',
-        'content',
-        'date',
-        'image',
-      ],
+      progress_notes: [...metadata, 'project', 'content', 'date', 'image'],
+      coloring_page_progress_notes: [...metadata, 'user', 'page', 'content', 'date', 'image'],
     };
     let oversized = false;
     e.app.runInTransaction(txApp => {
       let count = 0;
+      const loadRecords = (collection, filter) => {
+        const records = txApp.findRecordsByFilter(
+          collection,
+          filter,
+          'id',
+          maxRecords - count + 1,
+          0,
+          { owner }
+        );
+        count += records.length;
+        if (count > maxRecords) oversized = true;
+        return records;
+      };
       const labels = {};
       const taxonomy = [
         'companies',
@@ -149,19 +130,8 @@ routerAdd(
       ];
       for (let t = 0; t < taxonomy.length; t += 1) {
         const collection = taxonomy[t];
-        const records = txApp.findRecordsByFilter(
-          collection,
-          'user = {:owner}',
-          'id',
-          maxRecords - count + 1,
-          0,
-          { owner }
-        );
-        count += records.length;
-        if (count > maxRecords) {
-          oversized = true;
-          return;
-        }
+        const records = loadRecords(collection, 'user = {:owner}');
+        if (oversized) return;
         labels[collection] = {};
         for (let i = 0; i < records.length; i += 1) {
           const source = records[i].publicExport();
@@ -193,19 +163,8 @@ routerAdd(
       for (let j = 0; j < joinPlans.length; j += 1) {
         const [collection, parentField, relationField, relationCollection, filter] = joinPlans[j];
         joins[collection] = {};
-        const records = txApp.findRecordsByFilter(
-          collection,
-          filter,
-          'id',
-          maxRecords - count + 1,
-          0,
-          { owner }
-        );
-        count += records.length;
-        if (count > maxRecords) {
-          oversized = true;
-          return;
-        }
+        const records = loadRecords(collection, filter);
+        if (oversized) return;
         for (let i = 0; i < records.length; i += 1) {
           const source = records[i].publicExport();
           const label = labels[relationCollection][source[relationField]];
@@ -223,19 +182,8 @@ routerAdd(
       const booksById = {};
       for (let p = 0; p < plans.length; p += 1) {
         const [key, collection, filter] = plans[p];
-        const records = txApp.findRecordsByFilter(
-          collection,
-          filter,
-          'id',
-          maxRecords - count + 1,
-          0,
-          { owner }
-        );
-        count += records.length;
-        if (count > maxRecords) {
-          oversized = true;
-          return;
-        }
+        const records = loadRecords(collection, filter);
+        if (oversized) return;
         const allowed = fields[collection];
         for (let i = 0; i < records.length; i += 1) {
           const source = records[i].publicExport();
@@ -417,17 +365,12 @@ routerAdd(
         return;
       }
       if (recordOwner !== owner) return;
-      const getOwnedLabel = (collection, id, titleField) => {
+      const getOwnedLabel = (collection, id) => {
         if (!id) return null;
         try {
           const related = txApp.findRecordById(collection, id);
           if (related.getString('user') !== owner) return null;
-          const label = { id, [titleField]: related.getString(titleField) };
-          if (collection === 'tags' || collection === 'coloring_tags') {
-            label.slug = related.getString('slug');
-            label.color = related.getString('color');
-          }
-          return label;
+          return { id, name: related.getString('name') };
         } catch (_err) {
           return null;
         }
@@ -453,8 +396,8 @@ routerAdd(
         const item = typeof raw === 'string' ? JSON.parse(raw) : JSON.parse(JSON.stringify(raw));
         const expand = {};
         if (body.collection === 'projects') {
-          const company = getOwnedLabel('companies', item.company, 'name');
-          const artist = getOwnedLabel('artists', item.artist, 'name');
+          const company = getOwnedLabel('companies', item.company);
+          const artist = getOwnedLabel('artists', item.artist);
           if (company) expand.company = company;
           if (artist) expand.artist = artist;
           const tags = txApp.findRecordsByFilter(
@@ -476,8 +419,8 @@ routerAdd(
             })
             .filter(Boolean);
         } else if (body.collection === 'coloring_books') {
-          const publisher = getOwnedLabel('book_publishers', item.publisher, 'name');
-          const illustrator = getOwnedLabel('book_illustrators', item.illustrator, 'name');
+          const publisher = getOwnedLabel('book_publishers', item.publisher);
+          const illustrator = getOwnedLabel('book_illustrators', item.illustrator);
           if (publisher) expand.publisher = publisher;
           if (illustrator) expand.illustrator = illustrator;
           const tags = txApp.findRecordsByFilter(
@@ -504,7 +447,7 @@ routerAdd(
             expand.book = { id: book.getString('id'), title: book.getString('title'), user: owner };
           const mediumIds = Array.isArray(item.mediums) ? item.mediums : [];
           expand.mediums = mediumIds
-            .map(id => getOwnedLabel('coloring_mediums', id, 'name'))
+            .map(id => getOwnedLabel('coloring_mediums', id))
             .filter(Boolean);
         }
         item.expand = expand;

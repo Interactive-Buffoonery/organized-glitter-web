@@ -65,14 +65,6 @@ routerAdd(
       'coloring-color-key',
       'asset',
     ];
-    const roles = [
-      'project-cover',
-      'project-progress-note',
-      'coloring-book-cover',
-      'coloring-page-photo',
-      'coloring-page-progress-note',
-      'coloring-swatch-photo',
-    ];
     const roleFields = {
       'project-cover': ['projects', 'image'],
       'project-progress-note': ['progress_notes', 'image'],
@@ -81,6 +73,7 @@ routerAdd(
       'coloring-page-progress-note': ['coloring_page_progress_notes', 'image'],
       'coloring-swatch-photo': ['coloring_page_color_references', 'photos'],
     };
+    const roles = Object.keys(roleFields);
     const isId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9:._-]{0,254}$/.test(value);
     const isDigest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
     const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -710,7 +703,6 @@ routerAdd(
           existingJoins.add(id);
         });
       };
-      const validateParent = parent => validateDescriptor(parent, 0);
       const createProject = archiveItem => {
         const m = archiveItem.metadata;
         if (typeof m.title !== 'string' || !m.title.trim() || typeof m.status !== 'string') {
@@ -787,7 +779,7 @@ routerAdd(
       };
       let scaffoldedParentCount = 0;
       const ensureParent = (parent, countScaffold = true) => {
-        validateParent(parent);
+        validateDescriptor(parent, 0);
         const existingReceipt = findReceipt(parent.itemId);
         if (existingReceipt && existingReceipt.getString('descriptor_digest') !== parent.digest) {
           throw new ApiError(409, 'Archive parent descriptor conflicts with an earlier part.', {
@@ -1152,16 +1144,15 @@ routerAdd(
           if (batch.length < 100) break;
         }
         const previousLive = live.filter(name => name !== receipt.getString('stored_filename'));
+        const compareReceipts = (a, b) =>
+          a.getInt('asset_position') - b.getInt('asset_position') ||
+          a.getString('item_id').localeCompare(b.getString('item_id'));
         const previousRestored = rows
           .filter(
             row =>
               row.id !== receipt.id && previousLive.indexOf(row.getString('stored_filename')) !== -1
           )
-          .sort(
-            (a, b) =>
-              a.getInt('asset_position') - b.getInt('asset_position') ||
-              a.getString('item_id').localeCompare(b.getString('item_id'))
-          )
+          .sort(compareReceipts)
           .map(row => row.getString('stored_filename'));
         const previousUserFiles = previousLive.filter(
           name => previousRestored.indexOf(name) === -1
@@ -1170,11 +1161,7 @@ routerAdd(
         const userChangedOrder = baseline.some((name, index) => name !== previousLive[index]);
         const restored = rows
           .filter(row => live.indexOf(row.getString('stored_filename')) !== -1)
-          .sort(
-            (a, b) =>
-              a.getInt('asset_position') - b.getInt('asset_position') ||
-              a.getString('item_id').localeCompare(b.getString('item_id'))
-          )
+          .sort(compareReceipts)
           .map(row => row.getString('stored_filename'));
         const userFiles = live.filter(name => restored.indexOf(name) === -1);
         const ordered = restored.concat(userFiles);

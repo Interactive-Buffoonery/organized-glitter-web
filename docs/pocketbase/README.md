@@ -69,7 +69,9 @@ Deploy the updated `coloring.pb.js` before the web build that offers guarded
 page status Undo. Undo sends the saved page's `updated` value in
 `X-OG-Expected-Page-Updated`. The hook checks it in the same transaction as
 the write and returns HTTP 409 if the page has changed. Ordinary page edits
-omit the header. This check requires no migration.
+omit the header. This check requires no migration. Upload
+`coloring_helpers.js` before `coloring.pb.js`; page and book saves fail without
+it.
 
 PocketBase migrations are deployed by explicitly selecting the migration files for
 the current change, uploading only those files over SFTP, and then running the

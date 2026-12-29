@@ -114,7 +114,7 @@ describe('TagTable dashboard link', () => {
   });
 
   it('shows page-only tag usage and explains how to remove the tag', () => {
-    expect(screen.getAllByText('1 coloring page')[0]).toBeVisible();
+    fireEvent.click(screen.getAllByText('1 coloring page')[0]);
     expect(screen.getAllByRole('link', { name: 'Flowers, page 4' })[0]).toHaveAttribute(
       'href',
       expect.stringContaining('/coloring/book-one/pages/page-one')

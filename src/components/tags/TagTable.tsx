@@ -47,7 +47,7 @@ type TagTableEntry = {
 
 const getDeleteDescription = ({ tag, vocabulary }: TagTableEntry) =>
   vocabulary === 'coloring'
-    ? `This permanently deletes the coloring tag "${tag.name}". A tag that is still used by a coloring book cannot be deleted; remove it from those books first.`
+    ? `This permanently deletes the coloring tag "${tag.name}". If the tag is in use, remove it from books and pages first.`
     : `This permanently deletes the tag "${tag.name}". A tag that is still used by a diamond project cannot be deleted; remove it from those projects first.`;
 
 const ProjectCountSkeleton = () => (
@@ -130,7 +130,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
     refetch: refetchTagStats,
   } = useTagStats(tagIds);
   const {
-    data: coloringBookCounts = {},
+    data: coloringUsage = {},
     isLoading: loadingColoringCounts,
     error: coloringStatsError,
     refetch: refetchColoringTagStats,
@@ -231,7 +231,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
       ) : null}
       {coloringStatsError ? (
         <UsageErrorAlert
-          message="Coloring book tag usage is unavailable."
+          message="Coloring tag usage is unavailable."
           retryLabel="Retry coloring tag usage"
           onRetry={() => void refetchColoringTagStats()}
         />
@@ -241,7 +241,8 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
         <TableBody>
           {rows.map(({ tag, vocabulary }) => {
             const diamondProjectCount = projectCounts[tag.id] ?? 0;
-            const coloringBookCount = coloringBookCounts[tag.id] ?? 0;
+            const coloringBookCount = coloringUsage[tag.id]?.books ?? 0;
+            const pages = coloringUsage[tag.id]?.pages ?? [];
             const isUsageLoading = vocabulary === 'diamond' ? loadingCounts : loadingColoringCounts;
             const usageError = vocabulary === 'diamond' ? statsError : coloringStatsError;
 
@@ -264,15 +265,34 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                   {diamondProjectCount === 1 ? 'diamond project' : 'diamond projects'}
                 </Link>
               </div>
-            ) : vocabulary === 'coloring' && coloringBookCount > 0 ? (
+            ) : vocabulary === 'coloring' && (coloringBookCount > 0 || pages.length > 0) ? (
               <div className="flex flex-col items-start gap-1">
-                <Link
-                  to={`/dashboard?craft=coloring&tags=${encodeURIComponent(tag.id)}`}
-                  className="text-link flex items-center transition-colors hover:underline"
-                >
-                  <FileText className="mr-1 size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
-                  {coloringBookCount} {coloringBookCount === 1 ? 'coloring book' : 'coloring books'}
-                </Link>
+                {coloringBookCount > 0 && (
+                  <Link
+                    to={`/dashboard?craft=coloring&tags=${encodeURIComponent(tag.id)}`}
+                    className="text-link flex items-center transition-colors hover:underline"
+                  >
+                    <FileText className="mr-1 size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
+                    {coloringBookCount}{' '}
+                    {coloringBookCount === 1 ? 'coloring book' : 'coloring books'}
+                  </Link>
+                )}
+                {pages.length > 0 && (
+                  <details className="text-sm">
+                    <summary className="text-link cursor-pointer">
+                      {pages.length} {pages.length === 1 ? 'coloring page' : 'coloring pages'}
+                    </summary>
+                    {pages.map(page => (
+                      <Link
+                        key={page.id}
+                        className="text-link block hover:underline"
+                        to={`/coloring/${page.book}/pages/${page.id}`}
+                      >
+                        {page.title}, page {page.number}
+                      </Link>
+                    ))}
+                  </details>
+                )}
               </div>
             ) : (
               <span className="text-muted-foreground text-sm">No usage</span>

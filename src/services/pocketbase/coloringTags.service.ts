@@ -13,6 +13,10 @@ import { createLogger } from '@/utils/logger';
 import { isSessionChangedError } from '@/services/auth/sessionRecovery';
 import { listAllPages } from '@/services/pocketbase/base/listAllPages';
 
+type TagUsage = {
+  books: number;
+  pages: { id: string; book: string; title: string; number: number }[];
+};
 const logger = createLogger('ColoringTagService');
 const COLORING_TAGS_COLLECTION = 'coloring_tags';
 const TAG_COLORS = TAG_COLOR_PALETTE.map(color => color.hex);
@@ -208,10 +212,10 @@ export class ColoringTagService {
 
   static async getBulkColoringTagStats(
     tagIds: string[]
-  ): Promise<ServiceResponse<Record<string, number>>> {
-    return withAuthentication(async () => {
+  ): Promise<ServiceResponse<Record<string, TagUsage>>> {
+    return withAuthentication(async userId => {
       try {
-        const counts = Object.fromEntries(tagIds.map(tagId => [tagId, 0]));
+        const counts: Record<string, TagUsage> = Object.create(null);
         if (tagIds.length === 0) return createSuccessResponse(counts);
 
         const result = await pb.send<{ counts: Record<string, number> }>(
@@ -219,7 +223,33 @@ export class ColoringTagService {
           { method: 'GET' }
         );
         for (const tagId of tagIds) {
-          counts[tagId] = result.counts[tagId] ?? 0;
+          counts[tagId] = { books: result.counts[tagId] ?? 0, pages: [] };
+        }
+        const links = await pb
+          .collection('coloring_page_tags')
+          .getFullList<{
+            tag: string;
+            page: string;
+            expand?: {
+              page?: { book: string; page_number: number; expand?: { book?: { title: string } } };
+            };
+          }>({
+            filter: pb.filter('page.book.user = {:user}', { user: userId }),
+            expand: 'page.book',
+            fields:
+              'tag,page,expand.page.book,expand.page.page_number,expand.page.expand.book.title',
+            sort: 'page.book.title,page.page_number,id',
+            requestKey: null,
+          });
+        for (const link of links) {
+          const page = link.expand?.page;
+          if (!page?.expand?.book) throw new Error('Could not load tagged pages.');
+          counts[link.tag]?.pages.push({
+            id: link.page,
+            book: page.book,
+            title: page.expand.book.title,
+            number: page.page_number,
+          });
         }
 
         return createSuccessResponse(counts);

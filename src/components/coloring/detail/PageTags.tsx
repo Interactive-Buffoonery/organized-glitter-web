@@ -53,6 +53,7 @@ export function PageTags({ user, page }: { user: string; page: string }) {
                 onRemove={() =>
                   mutation.mutate(async () => {
                     await removePageTag(user, link.id);
+                    await client.invalidateQueries({ queryKey: queryKeys.coloring.tags.stats() });
                     await client.invalidateQueries({ queryKey: linksKey(user, page) });
                   })
                 }
@@ -137,6 +138,7 @@ export function PageTagPicker({
           ids = [result.data.id];
         }
         await addPageTags(user, pages, ids);
+        await client.invalidateQueries({ queryKey: queryKeys.coloring.tags.stats() });
         await client.invalidateQueries({ queryKey: linksKey(user) });
       },
       {

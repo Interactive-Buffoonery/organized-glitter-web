@@ -184,6 +184,7 @@ export function sanitizeImageFileName(name: string): string {
   return name.replace(/[#?%&=]/g, '_').replace(/\s+/g, '-');
 }
 
+/** Cloud-synced iOS photos can arrive with an empty MIME type, so infer it from the extension. */
 export function normalizeImageFile(file: File): File {
   const sanitizedName = sanitizeImageFileName(file.name);
   const inferredType = isSupportedImageMime(file.type)

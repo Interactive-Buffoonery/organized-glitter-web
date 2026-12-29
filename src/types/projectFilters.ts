@@ -36,6 +36,7 @@ export interface ProjectSort {
 
 export interface ProjectQueryOptions {
   checkTableColumns?: boolean;
+  skipTotal?: boolean;
   /** Filter criteria */
   filters: ProjectFilters;
   sort: ProjectSort;
@@ -56,10 +57,7 @@ export interface ProjectQueryResult {
   tableColumns?: { company: boolean; size: boolean; shape: boolean };
   /** Project records */
   projects: Project[];
-  /** Total number of items. When totalItemsIsEstimate is true this is a lower bound (items.length) because PocketBase's skipTotal optimization suppressed the count query. */
   totalItems: number;
-  /** True when totalItems was derived from items.length because PocketBase returned -1 under skipTotal and the page was full. UI should display a "+" suffix. */
-  totalItemsIsEstimate: boolean;
   /** Total number of pages */
   totalPages: number;
   currentPage: number;

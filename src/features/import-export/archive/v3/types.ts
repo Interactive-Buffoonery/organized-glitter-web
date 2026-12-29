@@ -100,7 +100,16 @@ export interface ColoringBookMetadata {
   isbn?: string;
   publicationYear?: number;
   edition?: string;
-  language?: '' | 'english' | 'spanish' | 'french' | 'german' | 'japanese' | 'other' | 'unknown';
+  language?:
+    | ''
+    | 'english'
+    | 'spanish'
+    | 'french'
+    | 'german'
+    | 'japanese'
+    | 'portuguese'
+    | 'other'
+    | 'unknown';
   sourceUrl?: string;
   datePurchased?: string;
   dateReceived?: string;

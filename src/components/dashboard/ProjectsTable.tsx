@@ -3,7 +3,7 @@ import { LibraryRow } from '@/components/library/LibraryRow';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { PROJECT_FILTER_STATUS_LABEL, PROJECT_STATUS_DOT } from '@/utils/statusColors';
 import React from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { SortIndicator } from '@/components/library/SortIndicator';
 import { Button } from '@/components/ui/button';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -16,14 +16,12 @@ import { getLifecycleDate } from './projectsTableUtils';
 import ProjectTableCard, { kitTableColumns } from './ProjectTableCard';
 import ProjectThumbnail from './ProjectThumbnail';
 
-const EMPTY_DIVIDERS: DividerPoint[] = [];
-
 interface ProjectsTableProps {
   projects: ProjectType[];
   tableColumns?: import('@/types/projectFilters').ProjectQueryResult['tableColumns'];
   sortField: DashboardValidSortField;
   /** Sort that produced the rows on screen; differs from sortField while new rows load. */
-  rowsSortField?: DashboardValidSortField;
+  rowsSortField: DashboardValidSortField;
   sortDirection: 'asc' | 'desc';
   onSort: (sortField: DashboardValidSortField, sortDirection: 'asc' | 'desc') => void;
   onNavigate: (projectId: string) => void;
@@ -32,25 +30,19 @@ interface ProjectsTableProps {
    * Sort-aware group dividers. When the user sorts by Company/Artist/Status/date,
    * divider rows are injected between groups.
    */
-  dividers?: DividerPoint[];
+  dividers: DividerPoint[];
 }
-
-const SortIndicator = ({ active, direction }: { active: boolean; direction: 'asc' | 'desc' }) => {
-  if (!active) return <ArrowUpDown className="text-muted-foreground size-4" aria-hidden="true" />;
-  if (direction === 'asc') return <ArrowUp className="size-4" aria-hidden="true" />;
-  return <ArrowDown className="size-4" aria-hidden="true" />;
-};
 
 const ProjectsTable = ({
   projects,
   tableColumns,
   sortField,
-  rowsSortField = sortField,
+  rowsSortField,
   sortDirection,
   onSort,
   onNavigate,
   recentlyEditedProjectId,
-  dividers = EMPTY_DIVIDERS,
+  dividers,
 }: ProjectsTableProps) => {
   const dividerByIndex = React.useMemo(
     () => new Map(dividers.map(d => [d.insertBeforeIndex, d])),

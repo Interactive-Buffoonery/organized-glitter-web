@@ -17,12 +17,6 @@ export interface TagStatsResult {
 
 /**
  * Custom hook for fetching tag statistics (project counts) with optimized caching
- *
- * Features:
- * - 5-minute cache for better performance
- * - Automatic retry on network errors
- * - Optimistic updates support
- * - Request deduplication
  */
 export function useTagStats(tagIds: string[]): TagStatsResult {
   const { user } = useAuth();

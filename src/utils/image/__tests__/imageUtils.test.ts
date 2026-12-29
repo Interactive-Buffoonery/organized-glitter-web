@@ -1,12 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createCroppedImageFile } from '../imageUtils';
 
 describe('createCroppedImageFile', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
   it('rejects invalid crop inputs before touching the canvas', async () => {
     await expect(
       createCroppedImageFile(

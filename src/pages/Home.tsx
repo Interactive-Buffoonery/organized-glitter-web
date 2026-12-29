@@ -27,8 +27,8 @@ const Home = () => {
   useAppReady();
   usePageMetadata(PAGE_METADATA);
 
-  const { ref: featRef, isVisible: featVisible } = useScrollReveal({ threshold: 0.15 });
-  const { ref: sigRef, isVisible: sigVisible } = useScrollReveal({ threshold: 0.15 });
+  const { ref: featRef, isVisible: featVisible } = useScrollReveal();
+  const { ref: sigRef, isVisible: sigVisible } = useScrollReveal();
 
   return (
     <MainLayout currentPage="Home" rootClassName="home-marketing-bg">

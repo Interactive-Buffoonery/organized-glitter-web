@@ -53,3 +53,7 @@ export const shouldShowIOSInstallPrompt = (): boolean => {
 export const shouldShowMacOSInstallPrompt = (): boolean => {
   return isMacOSSafari() && !isStandalone();
 };
+
+export const prefersPhotoSourceList = () =>
+  !window.organizedGlitter?.desktop &&
+  (isIOS() || window.matchMedia?.('(pointer: coarse)').matches);

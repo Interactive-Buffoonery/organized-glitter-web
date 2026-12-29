@@ -25,6 +25,7 @@ import { useColoringPagePhotoManager } from '@/hooks/coloring/useColoringPagePho
 import { useColoringPageStatusAction } from '@/hooks/coloring/useColoringPageStatusAction';
 import { useAppReady } from '@/hooks/useAppReady';
 import { useAuth } from '@/hooks/useAuth';
+import { DetailToolbar } from '@/components/ui/detail-toolbar';
 import { usePageMetadata } from '@/hooks/usePageMetadata';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import {
@@ -158,7 +159,7 @@ const ColoringPageDetail = () => {
         primary={pageRetry.announcement}
         secondary={pagesRetry.announcement}
       />
-      <div className="palette-sticky-row detail-toolbar bg-background/85 sticky top-[var(--site-header-total-height)] z-20 backdrop-blur-md transition-colors duration-200">
+      <DetailToolbar>
         <ColoringPageNavigation
           book={book}
           previousPage={previousPage}
@@ -168,7 +169,7 @@ const ColoringPageDetail = () => {
           onEdit={() => setEditOpen(true)}
           onLogProgress={focusProgressComposer}
         />
-      </div>
+      </DetailToolbar>
       <section className="mx-auto max-w-[1200px] space-y-6 px-5 pb-16 lg:px-7 lg:pt-4 lg:pb-20">
         {failure && (
           <ColoringDetailRefreshNotice

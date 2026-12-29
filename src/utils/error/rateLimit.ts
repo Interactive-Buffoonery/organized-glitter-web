@@ -96,13 +96,11 @@ class RequestQueue {
 const requestQueue = new RequestQueue(2);
 
 async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, initialDelay = 2000): Promise<T> {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+  for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
     } catch (error: unknown) {
-      lastError = error;
+      if (attempt + 1 >= maxRetries) throw error;
 
       const isRateLimited = handleRateLimitError(error);
       const isNetworkError =
@@ -124,8 +122,6 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, initialDelay =
       await delay(delayMs);
     }
   }
-
-  throw lastError; // If we've exhausted all retries, throw the last error
 }
 
 export async function queuedPbRequest<T>(operation: () => Promise<T>): Promise<T> {

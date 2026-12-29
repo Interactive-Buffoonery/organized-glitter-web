@@ -14,10 +14,7 @@ interface ProtectedRouteProps {
 
 const protectedRouteLogger = createLogger('ProtectedRoute');
 
-/**
- * Inner component that handles the auth logic after hooks are called
- */
-const ProtectedRouteInner: React.FC<ProtectedRouteProps> = ({ children }) => {
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { user, isLoading, initialCheckComplete } = useAuth();
   const location = useLocation();
   // Hide splash while auth settles, but do not complete the 30s failsafe.
@@ -40,7 +37,6 @@ const ProtectedRouteInner: React.FC<ProtectedRouteProps> = ({ children }) => {
   // mid-navigation mismatches are ignored.
   useLocationMismatchWarning(location.pathname);
 
-  // Wait for auth loading to complete and initial check to finish
   if (isLoading || !initialCheckComplete) {
     protectedRouteLogger.debug('Showing loading state for:', location.pathname, {
       isLoading,
@@ -86,27 +82,4 @@ const ProtectedRouteInner: React.FC<ProtectedRouteProps> = ({ children }) => {
   });
 
   return <React.Fragment key={user.id}>{children}</React.Fragment>;
-};
-
-/**
- * Protected route wrapper that requires authentication
- * Redirects to login if user is not authenticated
- */
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  try {
-    return <ProtectedRouteInner>{children}</ProtectedRouteInner>;
-  } catch (error) {
-    protectedRouteLogger.error('Failed to render protected route:', error);
-    // Fallback to loading state
-    return (
-      <div
-        className="flex min-h-screen items-center justify-center gap-2"
-        role="status"
-        aria-live="polite"
-      >
-        <LoadingSpinner className="size-12" />
-        <span className="text-muted-foreground">Initializing authentication…</span>
-      </div>
-    );
-  }
 };

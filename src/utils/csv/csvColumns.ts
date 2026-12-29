@@ -1,15 +1,10 @@
-/**
- * Expected CSV column mappings with possible header variations
- */
 export const EXPECTED_COLUMNS = {
-  // Required fields
   title: {
     aliases: ['title', 'name', 'project name', 'project title', 'project_name', 'project_title'],
     required: true,
     description: 'Project title or name',
   },
 
-  // Core project fields
   status: {
     aliases: ['status', 'state', 'project status', 'project_status'],
     required: false,
@@ -29,7 +24,6 @@ export const EXPECTED_COLUMNS = {
     description: 'Artist or designer name',
   },
 
-  // Dimensions
   width: {
     aliases: ['width'],
     required: false,
@@ -48,7 +42,6 @@ export const EXPECTED_COLUMNS = {
     description: 'Combined dimensions (e.g., "30x40")',
   },
 
-  // Project details
   drillShape: {
     aliases: ['drill shape', 'shape', 'drill_shape'],
     required: false,
@@ -74,7 +67,6 @@ export const EXPECTED_COLUMNS = {
     description: 'Drill type',
   },
 
-  // Dates
   datePurchased: {
     aliases: ['date purchased', 'date_purchased', 'purchase date', 'purchased'],
     required: false,
@@ -99,7 +91,6 @@ export const EXPECTED_COLUMNS = {
     description: 'Date when project was completed (YYYY-MM-DD)',
   },
 
-  // Additional fields
   generalNotes: {
     aliases: ['notes', 'general notes', 'general_notes', 'description'],
     required: false,

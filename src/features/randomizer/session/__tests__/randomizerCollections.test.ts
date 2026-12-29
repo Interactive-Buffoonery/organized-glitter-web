@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_RANDOMIZER_ELIGIBILITY, type RandomizerTarget } from '@/types/randomizer';
 import {
   buildRandomizerUrl,
+  buildSpinMetadata,
+  mergeCraftTargets,
   normalizeRandomizerMode,
   parseRandomizerSearch,
   resolveTargetSelection,
@@ -64,4 +66,49 @@ describe('Randomizer collection bookmarks', () => {
       normalizeRandomizerMode(parsed.mode, parsed.collectionIds, canUseDiamond, canUseColoring)
     ).toBe(mode);
   });
+});
+
+const page: RandomizerTarget = {
+  ...kit,
+  mode: 'coloring-page',
+  targetType: 'coloring_page',
+  title: 'Garden, page 4',
+  href: '/coloring/garden/pages/kit-a',
+};
+
+it('gives overlapping members one slot each and keeps same-ID pages selectable apart from kits', () => {
+  const targets = mergeCraftTargets([kit, kit], [page, page]);
+  expect(targets).toStrictEqual([kit, page]);
+  const selection = resolveTargetSelection(
+    '?collection=shire&items=coloring-page:kit-a',
+    'all',
+    targets
+  );
+  expect([...selection.ids]).toStrictEqual(['coloring-page:kit-a']);
+});
+
+it('reopens a collection on all crafts unless a specific tab was bookmarked', () => {
+  expect(parseRandomizerSearch('?collection=shire').mode).toBe('all');
+  const url = buildRandomizerUrl('https://example.test/randomizer', {
+    mode: 'diamond',
+    collectionIds: ['shire'],
+    eligibility: DEFAULT_RANDOMIZER_ELIGIBILITY,
+    selectedTargetIds: new Set(),
+    selection: 'default',
+  });
+  expect(new URL(url).searchParams.get('mode')).toBe('diamond');
+});
+
+it('records a mixed page win under Pages with its destination and collection snapshot', () => {
+  const metadata = buildSpinMetadata({
+    target: page,
+    mode: 'all',
+    collectionNames: ['Shire'],
+    eligibility: DEFAULT_RANDOMIZER_ELIGIBILITY,
+    selectedTargetIds: ['kit-a', 'kit-a'],
+    selectedTargets: [kit, page],
+  });
+  expect(metadata.mode).toBe('coloring-page');
+  expect(metadata.target.href).toBe('/coloring/garden/pages/kit-a');
+  expect(metadata.collectionNames).toStrictEqual(['Shire']);
 });

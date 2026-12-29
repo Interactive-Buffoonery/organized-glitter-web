@@ -111,21 +111,19 @@ export const ArchiveCollectionsService = {
   async listForExport(userId: string): Promise<Array<CollectionRow & ArchiveCollection>> {
     requireOwner(userId);
     const [rows, projects, pages] = await Promise.all([
-      pb
-        .collection(parents)
-        .getFullList<
-          CollectionRow & {
-            expand?: { auto_project_tag?: { name: string }; auto_page_tag?: { name: string } };
-          }
-        >({
-          filter: pb.filter('user = {:user}', { user: userId }),
-          expand: 'auto_project_tag,auto_page_tag',
-          fields:
-            parentFields +
-            ',auto_project_tag,auto_page_tag,expand.auto_project_tag.name,expand.auto_page_tag.name',
-          sort: 'id',
-          requestKey: null,
-        }),
+      pb.collection(parents).getFullList<
+        CollectionRow & {
+          expand?: { auto_project_tag?: { name: string }; auto_page_tag?: { name: string } };
+        }
+      >({
+        filter: pb.filter('user = {:user}', { user: userId }),
+        expand: 'auto_project_tag,auto_page_tag',
+        fields:
+          parentFields +
+          ',auto_project_tag,auto_page_tag,expand.auto_project_tag.name,expand.auto_page_tag.name',
+        sort: 'id',
+        requestKey: null,
+      }),
       listProjects(userId),
       listPages(userId),
     ]);

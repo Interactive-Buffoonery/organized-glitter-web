@@ -165,7 +165,14 @@ try {
     const future = await createKit(account, 'Another');
     await client.collection('project_tags').create({ project: future.id, tag: kitTag.id });
     assert.equal((await membersOf(client, projectJoin, parent.id)).length, 2);
-    await links.create({ page: second.id, tag: tag.id });
+    const bulk = client =>
+      client.send('/api/og/page-tags', {
+        method: 'POST',
+        body: { pages: [first.id, second.id], tags: [tag.id] },
+      });
+    await reject(bulk(other.client), 400);
+    await bulk(client);
+    await bulk(client);
     await links.delete(link.id);
     assert.deepEqual(await pages(), [first.id, second.id].sort());
     const removed = (await membersOf(client, pageJoin, parent.id)).find(

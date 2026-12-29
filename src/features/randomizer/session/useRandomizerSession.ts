@@ -236,16 +236,13 @@ export const useRandomizerSession = ({
         : null;
   const displayMode = mixed && singleCraft ? singleCraft : normalizedMode;
   const directResult = !error && selectedTargets.length === 1 ? selectedTargets[0] : null;
+  const pickedPageFromBook =
+    normalizedMode === 'coloring-book' && storedSpinResult?.targetType === 'coloring_page';
   const currentWinner = storedSpinResult
-    ? (availableTargets.find(
+    ? (selectedTargets.find(
         target =>
           target.id === storedSpinResult.id && target.targetType === storedSpinResult.targetType
-      ) ??
-      (!isScoped &&
-      (!directResult ||
-        (normalizedMode === 'coloring-book' && storedSpinResult.targetType === 'coloring_page'))
-        ? storedSpinResult
-        : null))
+      ) ?? (!isScoped && (pickedPageFromBook || !directResult) ? storedSpinResult : null))
     : null;
   const lastSpinResult = currentWinner ?? directResult;
 

@@ -134,18 +134,19 @@ export const useRandomizer = () => {
     order?.version === 1 ? Object.values(order.targets).map(nextUpKey) : (order?.pins ?? []);
   const replacesNextUp =
     order?.version === 1 && Boolean(lastSpinResult && order.targets[lastSpinResult.mode]);
-  const enabledKeys = keys
-    .filter(key => (key.startsWith('diamond_project:') ? canUseDiamond : canUseColoring))
-    .sort();
+  const enabledKeys = keys.filter(key =>
+    key.startsWith('diamond_project:') ? canUseDiamond : canUseColoring
+  );
+  const pinIds = [...enabledKeys].sort();
   const pinned = useQuery({
-    queryKey: [...queryKeys.randomizerTargets.all, user?.id, 'pins', enabledKeys],
-    queryFn: ({ signal }) =>
-      RandomizerTargetsService.listPinnedTargets(user!.id, enabledKeys, signal),
+    queryKey: [...queryKeys.randomizerTargets.all, user?.id, 'pins', pinIds],
+    queryFn: ({ signal }) => RandomizerTargetsService.listPinnedTargets(user!.id, pinIds, signal),
     enabled: Boolean(user?.id) && !isLoadingVerticals && enabledKeys.length > 0,
     ...queryFreshness('interactive'),
     refetchOnMount: 'always',
+    placeholderData: (previous, query) => (query?.queryKey[1] === user?.id ? previous : undefined),
   });
-  const randomizerNextUp = visibleNextUp(keys, session.availableTargets, pinned.data);
+  const randomizerNextUp = visibleNextUp(enabledKeys, session.availableTargets, pinned.data);
   const activeNextUpTarget =
     lastSpinResult && keys.includes(nextUpKey(lastSpinResult)) ? lastSpinResult : null;
   const canSaveNextUp =

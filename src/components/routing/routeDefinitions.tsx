@@ -7,6 +7,7 @@ import {
   LegacyNewColoringBookRedirect,
   ProfileListRedirect,
 } from '@/components/routing/routeRedirects';
+import { trackerPage } from '@/components/routing/trackerPage';
 import { collectionsEnabled } from '@/features/collections/flags';
 import { drillLists } from '@/lib/drillLists';
 import NotFound from '@/pages/NotFound';
@@ -33,29 +34,29 @@ const CollectionsPage = collectionsEnabled()
   : NotFound;
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const NewProject = lazy(() => import('@/pages/NewProjectRouter'));
-const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
-const EditProject = lazy(() => import('@/pages/EditProject'));
+const ProjectDetail = trackerPage(() => import('@/pages/ProjectDetail'));
+const EditProject = trackerPage(() => import('@/pages/EditProject'));
 const ChangePassword = lazy(() => import('@/pages/ChangePassword.tsx'));
 const ChangeEmail = lazy(() => import('@/pages/ChangeEmail'));
 const ConfirmEmailChange = lazy(() => import('@/pages/ConfirmEmailChange'));
 const DeleteAccount = lazy(() => import('@/pages/DeleteAccount'));
 const Options = lazy(() => import('@/pages/Options'));
-const CompanyList = lazy(() => import('@/pages/CompanyList'));
-const ArtistList = lazy(() => import('@/pages/ArtistList'));
+const CompanyList = trackerPage(() => import('@/pages/CompanyList'));
+const ArtistList = trackerPage(() => import('@/pages/ArtistList'));
 const TagList = lazy(() => import('@/pages/TagList'));
-const BookPublisherList = lazy(() => import('@/pages/BookPublisherList'));
-const BookIllustratorList = lazy(() => import('@/pages/BookIllustratorList'));
-const ColoringMediumList = lazy(() => import('@/pages/ColoringMediumList'));
+const BookPublisherList = trackerPage(() => import('@/pages/BookPublisherList'));
+const BookIllustratorList = trackerPage(() => import('@/pages/BookIllustratorList'));
+const ColoringMediumList = trackerPage(() => import('@/pages/ColoringMediumList'));
 const Support = lazy(() => import('@/pages/Support'));
 const SupportSuccess = lazy(() => import('@/pages/SupportSuccess'));
 const ProjectRandomizer = lazy(() => import('@/pages/ProjectRandomizer'));
 const Stats = lazy(() => import('@/pages/Stats'));
 const NotesFeedPage = lazy(() => import('@/pages/NotesFeedPage'));
-const ColoringDashboard = lazy(() => import('@/pages/ColoringDashboard'));
-const EditColoringBook = lazy(() => import('@/pages/EditColoringBook'));
-const ColoringBookDetail = lazy(() => import('@/pages/ColoringBookDetail'));
-const ColoringPageDetail = lazy(() => import('@/pages/ColoringPageDetail'));
-const ColoringPageColors = lazy(() => import('@/pages/ColoringPageColors'));
+const ColoringDashboard = trackerPage(() => import('@/pages/ColoringDashboard'));
+const EditColoringBook = trackerPage(() => import('@/pages/EditColoringBook'));
+const ColoringBookDetail = trackerPage(() => import('@/pages/ColoringBookDetail'));
+const ColoringPageDetail = trackerPage(() => import('@/pages/ColoringPageDetail'));
+const ColoringPageColors = trackerPage(() => import('@/pages/ColoringPageColors'));
 
 export type RouteVerticalAccess = 'public' | 'shared' | 'diamond_painting' | 'coloring_books';
 
@@ -66,7 +67,7 @@ export interface RouteMetadata {
 
 export interface RouteDef {
   path: string;
-  element: ComponentType;
+  element: ComponentType & { preload?: () => void };
   verticalAccess: RouteVerticalAccess;
   metadata: RouteMetadata;
   pageOwnsMetadata?: boolean;
@@ -322,7 +323,7 @@ export const APP_ROUTES: RouteDef[] = [
   ...(import.meta.env.OG_BETA_FEATURES
     ? drillLists.map(({ label, href, collection }): RouteDef => ({
         path: href,
-        element: lazy(async () => {
+        element: trackerPage(async () => {
           const { DrillList } = await import('@/pages/DrillList');
           return { default: () => <DrillList collection={collection} title={label} /> };
         }),

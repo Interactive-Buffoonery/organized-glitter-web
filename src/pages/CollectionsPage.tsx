@@ -34,7 +34,12 @@ import {
 } from '@/features/collections/CollectionControls';
 import { useCollectionReturn } from '@/features/collections/useCollectionReturn';
 import { CollectionEditor } from '@/features/collections/CollectionEditor';
-import { CollectionPicker, CollectionTargetLabel } from '@/features/collections/CollectionPicker';
+import {
+  CollectionPicker,
+  CollectionTargetLabel,
+  CollectionHistoryFilters,
+  HistoryLabel,
+} from '@/features/collections/CollectionPicker';
 import { collectionSpinsEnabled, collectionsEnabled } from '@/features/collections/flags';
 import {
   collectionDateRange,
@@ -42,7 +47,10 @@ import {
   memberKey,
 } from '@/features/collections/libraryCollectionModel';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
-import type { CollectionTarget } from '@/services/pocketbase/libraryCollections.service';
+import type {
+  CollectionTarget,
+  CollectionHistory,
+} from '@/services/pocketbase/libraryCollections.service';
 
 function readPage(value: string | null) {
   const page = Number(value);
@@ -235,6 +243,7 @@ function MemberList({
                     </span>
                     <span className="px-3 wrap-anywhere">
                       <strong className="block">{item.title}</strong>
+                      <HistoryLabel status={item.status} />
                       {item.subtitle && (
                         <span className="text-muted-foreground text-sm">{item.subtitle}</span>
                       )}
@@ -273,15 +282,25 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
   const location = useLocation();
   const kitPage = readPage(params.get('kits'));
   const colorPage = readPage(params.get('pages'));
-  const history = params.get('history') === '1';
-  function updateView(field: 'kits' | 'pages' | 'history', value: number) {
+  const legacyHistory = params.get('history') === '1';
+  const history = {
+    archived: legacyHistory || params.get('archived') === '1',
+    destashed: legacyHistory || params.get('destashed') === '1',
+  };
+  function updateHistory(value: CollectionHistory) {
     const next = new URLSearchParams(params);
-    if (field === 'history') {
-      next.delete('kits');
-      next.delete('pages');
-      if (value) next.set('history', '1');
-      else next.delete('history');
-    } else if (value === 1) next.delete(field);
+    next.delete('history');
+    next.delete('kits');
+    next.delete('pages');
+    for (const status of ['archived', 'destashed'] as const) {
+      if (value[status]) next.set(status, '1');
+      else next.delete(status);
+    }
+    setParams(next, { replace: true, state: location.state, preventScrollReset: true });
+  }
+  function updateView(field: 'kits' | 'pages', value: number) {
+    const next = new URLSearchParams(params);
+    if (value === 1) next.delete(field);
     else next.set(field, String(value));
     setParams(next, { replace: true, state: location.state, preventScrollReset: true });
   }
@@ -395,6 +414,19 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               </>
             )}
           </div>
+          {(hidden > 0 || history.archived || history.destashed) && (
+            <div>
+              <CollectionHistoryFilters history={history} onChange={updateHistory} />
+              {hidden > 0 && (
+                <p className="text-muted-foreground text-sm">
+                  {itemCount(hidden)} hidden.
+                  {(!kitsEnabled && count.data?.projects) || (!pagesEnabled && count.data?.pages)
+                    ? ' Enable the other craft in Settings to show its items.'
+                    : ''}
+                </p>
+              )}
+            </div>
+          )}
           {visible > 0 && (
             <SegmentedControl<View>
               ariaLabel="Collection view"
@@ -452,26 +484,6 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
                   />
                 </>
               )}
-              {(hidden > 0 || history) && (
-                <div className="text-muted-foreground space-y-2 text-sm">
-                  {hidden > 0 && (
-                    <p>
-                      {visible === 0 ? 'All members are hidden.' : `${itemCount(hidden)} hidden.`}{' '}
-                      {!kitsEnabled || !pagesEnabled
-                        ? 'Enable the other craft in Settings to show its items.'
-                        : ''}
-                    </p>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => updateView('history', history ? 0 : 1)}
-                  >
-                    {history ? 'Hide archived and destashed' : 'Show archived and destashed'}
-                  </Button>
-                </div>
-              )}
             </>
           )}
           {dialog === 'editor' && (
@@ -489,6 +501,8 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               parent={id}
               title={collection.data.name}
               memberCount={total ?? 0}
+              projectCount={count.data?.projects}
+              pageCount={count.data?.pages}
               visibility={{ kits: kitsEnabled, pages: pagesEnabled, history }}
               onClose={close}
             />

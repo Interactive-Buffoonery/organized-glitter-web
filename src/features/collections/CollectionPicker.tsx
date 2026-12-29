@@ -44,7 +44,7 @@ export function CollectionHistoryFilters({
   );
 }
 
-function HistoryLabel({ status }: { status?: string }) {
+export function HistoryLabel({ status }: { status?: string }) {
   if (status !== 'archived' && status !== 'destashed') return null;
   return (
     <span className="text-muted-foreground block text-sm font-normal">

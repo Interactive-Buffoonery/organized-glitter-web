@@ -178,7 +178,7 @@ const ProjectDetail = () => {
   };
 
   const handleUpdateNotes = async (newNotes: string): Promise<void> => {
-    if (!projectId || !project) return;
+    if (!projectId) return;
     await updateNotesMutation.mutateAsync({ projectId, notes: newNotes });
   };
 

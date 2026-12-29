@@ -19,6 +19,7 @@ import { ExternalLink, History, Trash2, ChevronDown } from 'lucide-react';
 import { useSpinHistory } from '@/hooks/queries/useSpinHistory';
 import { useSpinHistoryCount } from '@/hooks/queries/useSpinHistoryCount';
 import { RANDOMIZER_MODE_LABELS, RANDOMIZER_TARGET_TYPE_LABELS } from '@/types/randomizer';
+import { countUnit } from '@/utils/countUnit';
 import { createLogger } from '@/utils/logger';
 import type {
   RandomizerMode,
@@ -142,7 +143,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
   };
   const activeModeFilter = modeFilter !== 'all' && !isModeVisible(modeFilter) ? 'all' : modeFilter;
   const visibleModeFilters = HISTORY_MODE_FILTERS.filter(filter => {
-    if (filter.value === 'all') return canUseDiamond && canUseColoring;
+    if (filter.value === 'all') return canUseColoring;
     return isModeVisible(filter.value);
   });
   const visibleHistory = history.filter(spin => isModeVisible(getSpinMode(spin.metadata)));
@@ -393,11 +394,9 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
       )}
 
       {/* Footer note */}
-      {history.length > 0 && (
+      {filteredHistory.length > 0 && (
         <p className="text-muted-foreground mt-2 text-center text-xs">
-          {showAll
-            ? `Showing all ${history.length} spins`
-            : `Showing last ${Math.min(history.length, 8)} spins`}
+          Showing {filteredHistory.length} {countUnit(filteredHistory.length, 'spin')}
         </p>
       )}
     </div>

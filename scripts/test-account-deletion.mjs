@@ -712,6 +712,64 @@ try {
   assert.equal(followup.body.length, 1);
   assert.match(followup.body[0].html, /5 open requests/);
   assert.match(followup.body[0].html, /1 new\b/);
+  // Only one job is due. The other account must veto a shared PostHog profile.
+  db.exec(`UPDATE account_deletion_jobs SET next_attempt = '2099-01-01';
+    UPDATE account_deletion_jobs SET next_attempt = '', next_alert = '' WHERE id = 'pendingjob00001'`);
+  writeFileSync(
+    path.join(config, 'config.json'),
+    JSON.stringify({
+      FEEDBACK_TO_EMAIL: 'owner@example.test',
+      POSTHOG_CLEANUP_READ_KEY: 'disposable-read',
+    }),
+    { mode: 0o600 }
+  );
+  const { posthog } = fixture;
+  const user = 'pendingid000001';
+  const cleanup = () => jobs().find(job => job.user_id === user);
+  const retry = async () => {
+    db.prepare("UPDATE account_deletion_jobs SET next_attempt = '' WHERE user_id = ?").run(user);
+    const response = await runReminder();
+    assert.equal(response.status, 200);
+    return response.body;
+  };
+  posthog.people = [['person', [user, other.id]]];
+  await retry();
+  assert.equal(cleanup().last_error, 'active_account');
+  posthog.people = [['person', [user, 'device1']]];
+  const [ready] = await retry();
+  assert.match(ready.html, /Delete person/);
+  assert.doesNotMatch(ready.html, /pendingid000001|device1|disposable-read/);
+  assert.deepEqual(JSON.parse(cleanup().posthog_target), {
+    distinctIds: [user, 'device1'],
+    ready: true,
+  });
+  posthog.people = [];
+  await retry();
+  const waiting = cleanup();
+  assert.equal(waiting.posthog_status, 'requested');
+  assert.equal(
+    Date.parse(waiting.next_attempt) - Date.parse(waiting.posthog_requested_at),
+    7 * 86400000
+  );
+  db.prepare(
+    "UPDATE account_deletion_jobs SET posthog_requested_at = '2000-01-01 00:00:00.000Z' WHERE user_id = ?"
+  ).run(user);
+  for (const counts of [[0], [0, 1], [1, 0]]) {
+    posthog.counts = counts;
+    await retry();
+    assert.equal(cleanup().posthog_status, 'blocked');
+    assert.equal(cleanup().posthog_verified_at, '');
+    assert.deepEqual(JSON.parse(cleanup().posthog_target).distinctIds, [user, 'device1']);
+  }
+  posthog.counts = [0, 0];
+  await retry();
+  assert.match(
+    posthog.queries.at(-1),
+    /events WHERE distinct_id IN \('pendingid000001','device1'\).*session_replay_events WHERE distinct_id IN \('pendingid000001','device1'\)/
+  );
+  assert.equal(cleanup().posthog_status, 'completed');
+  assert.ok(Date.parse(cleanup().posthog_verified_at));
+  assert.equal(JSON.parse(cleanup().posthog_target), null);
   console.log(
     'Account deletion: authentication, proof binding, rollback, retry, cascades, Apple queue, legacy collection deletes, reminders, and retention passed.'
   );

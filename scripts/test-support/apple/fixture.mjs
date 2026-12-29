@@ -3,7 +3,15 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, openSync, closeSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  closeSync,
+  writeFileSync,
+} from 'node:fs';
 import { getFreePort as freePort } from '../../loopback-port.mjs';
 import path from 'node:path';
 import { installPocketBase, POCKETBASE_VERSION } from '../../install-pocketbase.mjs';
@@ -17,13 +25,30 @@ export async function startAppleFixture({ enabled = true } = {}) {
   const migrationsDir = path.join(runDir, 'pb_migrations');
   const dataDir = path.join(runDir, 'pb_data');
   const revokeRequests = [];
+  const posthog = { people: [], counts: [], queries: [] };
   let revokeStatus = 503;
   mkdirSync(hooksDir);
   mkdirSync(migrationsDir);
 
   const oauthServer = createServer((incoming, outgoing) => {
     outgoing.setHeader('Content-Type', 'application/json');
-    if (incoming.url === '/token') {
+    if (
+      incoming.url === '/api/projects/166350/query/' &&
+      incoming.method === 'POST' &&
+      incoming.headers.authorization === 'Bearer disposable-read'
+    ) {
+      let body = '';
+      incoming.on('data', chunk => (body += chunk));
+      incoming.on('end', () => {
+        const sql = JSON.parse(body).query.query;
+        posthog.queries.push(sql);
+        outgoing.end(
+          JSON.stringify({
+            results: sql.includes('person_distinct_ids') ? posthog.people : [posthog.counts],
+          })
+        );
+      });
+    } else if (incoming.url === '/token') {
       let body = '';
       incoming.on('data', chunk => (body += chunk));
       incoming.on('end', () => {
@@ -130,6 +155,13 @@ export async function startAppleFixture({ enabled = true } = {}) {
     ]) {
       copyFileSync(path.join(root, 'pb_hooks', file), path.join(hooksDir, file));
     }
+    // Exercise the real HTTP client without modifying a live PostHog person.
+    const cleanup = readFileSync(path.join(root, 'pb_hooks/posthog_cleanup.js'), 'utf8');
+    assert.ok(cleanup.includes('https://us.posthog.com/api/'));
+    writeFileSync(
+      path.join(hooksDir, 'posthog_cleanup.js'),
+      cleanup.replaceAll('https://us.posthog.com/api/', oauthUrl + '/api/')
+    );
     copyFileSync(
       path.join(root, 'pb_hooks/native_apple.js'),
       path.join(hooksDir, 'native_apple.production.js')
@@ -177,6 +209,7 @@ export async function startAppleFixture({ enabled = true } = {}) {
         OG_APPLE_SIGN_IN: enabled ? 'enabled' : '',
         FEEDBACK_TO_EMAIL: '',
         POSTHOG_PROJECT_KEY: '',
+        POSTHOG_CLEANUP_READ_KEY: '',
         TEST_APPLE_OAUTH_URL: oauthUrl,
         APPLE_NATIVE_CLIENT_ID: '',
         APPLE_TEAM_ID: '',
@@ -211,6 +244,7 @@ export async function startAppleFixture({ enabled = true } = {}) {
       logPath,
       close,
       revokeRequests,
+      posthog,
       setRevokeStatus(status) {
         revokeStatus = status;
       },

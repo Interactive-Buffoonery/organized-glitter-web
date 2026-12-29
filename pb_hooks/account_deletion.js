@@ -16,6 +16,8 @@ module.exports = {
     return job;
   },
   remindPending(app) {
+    const key = require(`${__hooks}/hook_settings.js`).get(app, 'POSTHOG_CLEANUP_READ_KEY');
+    if (key) require(`${__hooks}/posthog_cleanup.js`).checkDue(app, key);
     const now = new DateTime();
     const rows = arrayOf(new DynamicModel({ ids: '', total: 0, fresh: 0 }));
     // One due request brings the entire open queue onto the same weekly schedule.
@@ -26,11 +28,12 @@ module.exports = {
       SELECT json_group_array(id) AS ids, count(*) AS total,
              count(*) FILTER (WHERE alerted_at = '') AS fresh
       FROM account_deletion_jobs
-      WHERE posthog_status != 'completed' OR posthog_verified_at = ''
+      WHERE (posthog_status != 'completed' OR posthog_verified_at = '')
+        AND ({:automated} = 0 OR posthog_status != 'requested' OR next_attempt <= {:now})
       HAVING min(next_alert) <= {:now}
     `
       )
-      .bind({ now: now.string() })
+      .bind({ now: now.string(), automated: key ? 1 : 0 })
       .all(rows);
     if (!rows.length) return;
     const { ids, total, fresh } = rows[0];
@@ -43,14 +46,25 @@ module.exports = {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
+    const steps = key
+      ? `<ol>
+        <li>Open the production admin below and select <b>account_deletion_jobs</b>.</li>
+        <li>Only use rows marked <b>pending</b> with <b>"ready": true</b> in <b>posthog_target</b>. Copy the <b>user_id</b>.</li>
+        <li>Search <a href="https://us.posthog.com/project/166350/persons">PostHog Persons</a> for that exact ID. Stop if the linked IDs differ from the saved list or the match is unclear.</li>
+        <li>Choose <b>Delete person</b> and include events and recordings. Repeat for each ready row.</li>
+        </ol>
+        <p>You're done. We save the IDs and check again seven days after the profile disappears. No PocketBase edits needed.</p>
+        <p>Leave blocked rows alone. Check <b>last_error</b> in the guide below if they persist.</p>`
+      : '<p>Automatic checks are off. Leave these records alone until the read key is configured.</p>';
     app.newMailClient().send(
       new MailerMessage({
         from: { address: meta.senderAddress, name: meta.senderName },
         to: [{ address: recipient }],
         subject: 'PostHog deletion requests',
         html: `<p>${total} open request${total === 1 ? '' : 's'} (${fresh} new) on ${server}.</p>
+        ${steps}
         <p><a href="https://data.organizedglitter.app/_/">Production admin</a><br>
-        <a href="https://github.com/Interactive-Buffoonery/organized-glitter-web/blob/main/docs/pocketbase/account-deletion.md">Steps</a></p>`,
+        <a href="https://github.com/Interactive-Buffoonery/organized-glitter-web/blob/main/docs/pocketbase/account-deletion.md">Cleanup guide</a></p>`,
       })
     );
 

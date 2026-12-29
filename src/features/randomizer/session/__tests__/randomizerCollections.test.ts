@@ -112,3 +112,21 @@ it('records a mixed page win under Pages with its destination and collection sna
   expect(metadata.target.href).toBe('/coloring/garden/pages/kit-a');
   expect(metadata.collectionNames).toStrictEqual(['Shire']);
 });
+
+it('remembers Books while switching collection tabs so Entire Library can reopen it', () => {
+  const input = {
+    collectionIds: ['shire'],
+    eligibility: DEFAULT_RANDOMIZER_ELIGIBILITY,
+    selectedTargetIds: new Set<string>(),
+    selection: 'default' as const,
+  };
+  const mixed = buildRandomizerUrl('https://example.test/randomizer?mode=coloring-book', {
+    ...input,
+    mode: 'all',
+  });
+  const kits = buildRandomizerUrl(mixed, { ...input, mode: 'diamond' });
+  const { libraryMode } = parseRandomizerSearch(new URL(kits).search);
+  expect(libraryMode).toBe('coloring-book');
+  const library = buildRandomizerUrl(kits, { ...input, collectionIds: null, mode: libraryMode });
+  expect(new URL(library).searchParams.has('libraryMode')).toBe(false);
+});

@@ -107,6 +107,24 @@ it('marks a missed day from its menu', async () => {
   expect(state.mark).toHaveBeenCalledWith('one', '2026-11-15');
 });
 
+it('keeps the old unmark action away from restored crafts', async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  state.history.mockResolvedValue({
+    ...empty,
+    marks: [
+      { id: 'one', day: '2026-11-15', craft: 'diamond' },
+      { id: 'two', day: '2026-11-15', craft: 'coloring' },
+    ],
+  });
+  show();
+  await user.click(
+    await screen.findByRole('button', { name: 'Sunday, November 15, marked by you. Options' })
+  );
+  const menu = await screen.findByRole('menu');
+  expect(within(menu).queryByText('Unmark this day')).not.toBeInTheDocument();
+  expect(within(menu).getByText('Add a note for this day')).toBeInTheDocument();
+});
+
 it('unmarks a marked day and offers only notes for an activity day', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   state.history.mockResolvedValue({

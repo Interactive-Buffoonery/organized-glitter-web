@@ -9,7 +9,7 @@ import {
 
 export function useMembershipDraft(user: string, onSave: () => void) {
   const [changes, setChanges] = useState<MembershipChange[]>([]);
-  const [failed, setFailed] = useState<string[]>([]);
+  const [failed, setFailed] = useState<MembershipChange[]>([]);
   const [partialSave, setPartialSave] = useState(false);
   const [discard, setDiscard] = useState(false);
   const mutation = useLibraryCollectionMutation<MembershipChange[]>();
@@ -41,11 +41,11 @@ export function useMembershipDraft(user: string, onSave: () => void) {
       });
       setChanges(remaining);
       setPartialSave(remaining.length > 0 && remaining.length < changes.length);
-      setFailed(remaining.map(entry => entry.label));
+      setFailed(remaining);
       if (!remaining.length) onSave();
     } catch {
       setPartialSave(false);
-      setFailed(changes.map(entry => entry.label));
+      setFailed(changes);
     }
   }
 
@@ -55,7 +55,7 @@ export function useMembershipDraft(user: string, onSave: () => void) {
     setAdditions,
     save,
     pending: mutation.isPending,
-    failed,
+    failed: failed.filter(entry => changes.includes(entry)).map(entry => entry.label),
     partialSave,
     discard,
     setDiscard,

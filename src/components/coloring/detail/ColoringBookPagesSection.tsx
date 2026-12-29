@@ -351,11 +351,11 @@ export const ColoringBookPagesSection = ({
             onSaved={() => {
               setChoosing(false);
               setSelection(null);
-              focusPage(selected[0].id);
             }}
             onCloseAutoFocus={event => {
               event.preventDefault();
-              addButton.current?.focus({ preventScroll: true });
+              if (addButton.current) addButton.current.focus({ preventScroll: true });
+              else focusPage(selected[0].id);
             }}
           />
         </Suspense>

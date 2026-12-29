@@ -73,11 +73,18 @@ export default function ItemCollectionEditor({
   const memberships = selection ? bulk : single;
   const draft = useMembershipDraft(user, onSaved ?? onClose);
   const rows = shelf.data?.items ?? [];
+  const pinned = page === 1 ? created : [];
   const collections = [
-    ...created
-      .filter(entry => page === 1 && !rows.some(row => row.id === entry.id))
-      .map(entry => ({ ...entry, covers: [], projectCount: 0, pageCount: 0 })),
-    ...rows,
+    ...pinned.map(
+      entry =>
+        rows.find(row => row.id === entry.id) ?? {
+          ...entry,
+          covers: [],
+          projectCount: 0,
+          pageCount: 0,
+        }
+    ),
+    ...rows.filter(row => !pinned.some(entry => entry.id === row.id)),
   ];
   const create = useLibraryCollectionMutation<LibraryCollection>();
 
@@ -153,7 +160,10 @@ export default function ItemCollectionEditor({
               maxLength={COLLECTION_NAME_LIMIT}
               disabled={create.isPending}
               required
-              onChange={event => setName(event.target.value)}
+              onChange={event => {
+                setName(event.target.value);
+                setInlineError('');
+              }}
             />
           </label>
           {inlineError && <p role="alert">{inlineError}</p>}

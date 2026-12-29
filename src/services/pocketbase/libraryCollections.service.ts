@@ -284,7 +284,7 @@ export async function listCollectionBooks(
 }
 
 export function collectionPageSearchFilter(search: string) {
-  if ('page'.includes(search.toLowerCase())) return '';
+  if (!search || search.toLowerCase() === 'page') return '';
   const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
   return pageNumber
     ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })

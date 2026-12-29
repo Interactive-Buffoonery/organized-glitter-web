@@ -30,3 +30,22 @@ describe('CSV export serializers', () => {
     expect(escapeCsvField("'Plain")).toBe("''Plain");
   });
 });
+
+it('keeps coloring page tags with their own page, including commas and semicolons', async () => {
+  const { buildColoringPageCsvRows, coloringPagesToCsv } = await import('../csvExport');
+  const rows = buildColoringPageCsvRows({
+    books: [{ id: 'b', title: 'Gardens' }],
+    pagesByBookId: {
+      b: [1, 2].map(pageNumber => ({ id: String(pageNumber), bookId: 'b', pageNumber })),
+    },
+    coloringMediums: [],
+    coloringPageProgressNotes: [],
+    pageTags: { '2': ['Blue, green', 'A;B'] },
+  });
+  const csv = coloringPagesToCsv(rows);
+  expect(csv.split('\n')[0]).toMatch(/,Tags\r?$/);
+  const { parseColoringTags } = await import('@/features/import-export/csv/coloringTagCsv');
+  expect(parseColoringTags(csv)).toMatchObject([
+    { title: 'Gardens', page: 2, tags: ['Blue, green', 'A;B'] },
+  ]);
+});

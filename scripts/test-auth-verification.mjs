@@ -1,7 +1,8 @@
+import { setupSuperuser, serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import PocketBase from 'pocketbase';
@@ -27,10 +28,7 @@ let binary =
     version: POCKETBASE_BASELINE_VERSION,
     destination: path.join(root, `.tmp/pocketbase-cache/${POCKETBASE_BASELINE_VERSION}/pocketbase`),
   }));
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const adminEmail = 'auth-verification-admin@localhost.test';
 const password = 'auth-verification-fixture-password';
@@ -39,10 +37,7 @@ const migrationName = readdirSync(path.join(root, 'pb_migrations')).find(fileNam
 );
 assert.ok(migrationName, 'Missing verified-auth migration');
 
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 
 let processHandle;
 let processOutput = '';
@@ -50,13 +45,7 @@ const startPocketBase = async () => {
   processOutput = '';
   processHandle = spawn(
     binary,
-    [
-      'serve',
-      `--http=127.0.0.1:${port}`,
-      `--dir=${dataDir}`,
-      `--hooksDir=${path.join(root, 'pb_hooks')}`,
-      `--migrationsDir=${migrationsDir}`,
-    ],
+    serveArgs(port, dataDir, path.join(root, 'pb_hooks'), migrationsDir),
     { stdio: ['ignore', 'pipe', 'pipe'] }
   );
   processHandle.stdout.on('data', chunk => {

@@ -1,7 +1,8 @@
+import { setupSuperuser, serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, existsSync } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
 import { installPocketBase } from './install-pocketbase.mjs';
@@ -12,27 +13,15 @@ const directory = mkdtempSync(path.join(root, '.tmp/color-reference-test-'));
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
 });
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const dataDir = path.join(directory, 'pb_data');
 const adminEmail = 'color-reference-admin@localhost.test';
 const password = 'color-reference-fixture-password';
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 const processHandle = spawn(
   binary,
-  [
-    'serve',
-    `--http=127.0.0.1:${port}`,
-    `--dir=${dataDir}`,
-    `--hooksDir=${path.join(root, 'pb_hooks')}`,
-    `--migrationsDir=${path.join(directory, 'migrations')}`,
-  ],
+  serveArgs(port, dataDir, path.join(root, 'pb_hooks'), path.join(directory, 'migrations')),
   { stdio: 'ignore' }
 );
 let stopping = false;
@@ -305,9 +294,7 @@ try {
   await check(
     'archive restores are atomic, retryable and never overwrite another reference',
     async () => {
-      reference = (
-        await save(owner, pages[0].id, 'restore', { notes, restoreKey: 'archive:page' }, [photo()])
-      ).reference;
+      await save(owner, pages[0].id, 'restore', { notes, restoreKey: 'archive:page' }, [photo()]);
       reference = (
         await save(
           owner,
@@ -351,16 +338,19 @@ try {
     // The untouched offset 1 continuation survives the offset 0 recovery.
     assert.notEqual(reference.photos.indexOf(offsetOneFilename), -1);
   });
-  await check('legacy bare restore receipts stay valid until their photo is removed', async () => {
-    const legacyBook = await admin.collection('coloring_books').create({
-      title: 'Legacy restore receipt fixture',
-      user: user.id,
-      total_pages: 1,
-      status: 'in_progress',
-    });
-    const legacyPage = (
-      await admin.collection('coloring_pages').getFullList({ filter: `book = '${legacyBook.id}'` })
+  const kindFixturePage = async title => {
+    const fixtureBook = await admin
+      .collection('coloring_books')
+      .create({ title, user: user.id, total_pages: 1, status: 'in_progress' });
+    const fixturePage = (
+      await admin.collection('coloring_pages').getFullList({ filter: `book = '${fixtureBook.id}'` })
     )[0];
+    return { fixtureBook, fixturePage };
+  };
+  await check('legacy bare restore receipts stay valid until their photo is removed', async () => {
+    const { fixtureBook: legacyBook, fixturePage: legacyPage } = await kindFixturePage(
+      'Legacy restore receipt fixture'
+    );
     let legacyReference = (
       await save(owner, legacyPage.id, 'restore', { notes: 'legacy', restoreKey: 'legacy:page' }, [
         photo(),
@@ -393,17 +383,7 @@ try {
   await check(
     'legacy receipt recovery restores the removed sheet without duplicating its neighbor',
     async () => {
-      const fixtureBook = await admin.collection('coloring_books').create({
-        title: 'Legacy multi-sheet recovery',
-        user: user.id,
-        total_pages: 1,
-        status: 'in_progress',
-      });
-      const fixturePage = (
-        await admin
-          .collection('coloring_pages')
-          .getFullList({ filter: `book = '${fixtureBook.id}'` })
-      )[0];
+      const { fixtureBook, fixturePage } = await kindFixturePage('Legacy multi-sheet recovery');
       const values = { notes: 'Archived notes', restoreKey: 'legacy-multiple' };
       let result = await save(owner, fixturePage.id, 'restore', values, [photo()]);
       result = await save(owner, fixturePage.id, 'restore', { ...values, restoreOffset: 1 }, [
@@ -427,15 +407,7 @@ try {
     }
   );
   await check('restoring a removed first sheet preserves deliberately cleared notes', async () => {
-    const fixtureBook = await admin.collection('coloring_books').create({
-      title: 'Cleared restore notes',
-      user: user.id,
-      total_pages: 1,
-      status: 'in_progress',
-    });
-    const fixturePage = (
-      await admin.collection('coloring_pages').getFullList({ filter: `book = '${fixtureBook.id}'` })
-    )[0];
+    const { fixtureBook, fixturePage } = await kindFixturePage('Cleared restore notes');
     const values = { notes: 'Archived notes', restoreKey: 'cleared-notes' };
     await save(owner, fixturePage.id, 'restore', values, [photo()]);
     const initial = await save(owner, fixturePage.id, 'restore', { ...values, restoreOffset: 1 }, [
@@ -477,15 +449,6 @@ try {
       error => error.status === 400
     );
   });
-  const kindFixturePage = async title => {
-    const fixtureBook = await admin
-      .collection('coloring_books')
-      .create({ title, user: user.id, total_pages: 1, status: 'in_progress' });
-    const fixturePage = (
-      await admin.collection('coloring_pages').getFullList({ filter: `book = '${fixtureBook.id}'` })
-    )[0];
-    return { fixtureBook, fixturePage };
-  };
   await check('a page keeps a separate strip and swatch reference', async () => {
     const { fixtureBook, fixturePage } = await kindFixturePage('Kind fixture');
     const strip = (await save(owner, fixturePage.id, 'photos', { requestId: 'kind-a' }, [photo()]))
@@ -607,12 +570,7 @@ try {
     assert.equal(existsSync(filePath), false);
   });
   await check('account deletion cascades through references and files', async () => {
-    const book2 = await admin
-      .collection('coloring_books')
-      .create({ title: 'Account fixture', user: user.id, total_pages: 1, status: 'in_progress' });
-    const page2 = (
-      await admin.collection('coloring_pages').getFullList({ filter: `book = '${book2.id}'` })
-    )[0];
+    const { fixtureBook: book2, fixturePage: page2 } = await kindFixturePage('Account fixture');
     reference = (await save(owner, page2.id, 'photos', { requestId: 'account' }, [photo()]))
       .reference;
     const filePath = path.join(

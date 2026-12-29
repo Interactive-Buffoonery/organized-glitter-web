@@ -78,7 +78,6 @@
     "mobile:ios-sim": "node e2e/screen-review/ios-simulator-review.mjs",
     "deadcode:knip": "VITE_APP_VERSION=deadcode-sweep knip --no-progress --include exports",
     "deadcode:ts-prune": "ts-prune -p tsconfig.json",
-    "postinstall": "echo 'Skipping optional dependencies' || true",
     "pr:create": "pnpm test:pr && gh pr create",
     "setup": "node scripts/setup.mjs",
     "pb:types": "dotenv -e .env -- sh -c 'PB_TYPEGEN_URL=\"$POCKETBASE_URL\" PB_TYPEGEN_EMAIL=\"$POCKETBASE_ADMIN_EMAIL\" PB_TYPEGEN_PASSWORD=\"$POCKETBASE_ADMIN_PASSWORD\" pocketbase-typegen --env --out src/types/pocketbase.types.ts'",

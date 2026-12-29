@@ -124,7 +124,7 @@ const ensureVerifiedGitleaks = async () => {
   const release = resolveGitleaksArchive();
   const hostDir = path.join(cacheRoot, `${process.platform}-${process.arch}`);
   const archivePath = path.join(hostDir, release.archive);
-  const binaryPath = path.join(hostDir, process.platform === 'win32' ? 'gitleaks.exe' : 'gitleaks');
+  const binaryPath = path.join(hostDir, 'gitleaks');
   mkdirSync(hostDir, { recursive: true });
   if (!existsSync(archivePath)) writeFileSync(archivePath, await download(release.url));
   assertChecksum(archivePath, release.sha256);

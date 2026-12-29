@@ -1,10 +1,6 @@
-# Local planning / agent artifacts
-.pi/
-
 # Build outputs
 dist/
 build/
-blog/dist/
 blog/.astro/
 blog/.generated/
 

@@ -84,14 +84,12 @@ const EditTagDialog = ({ tag, vocabulary = 'diamond', onCompactDelete }: EditTag
     }
 
     const updates: Partial<TagFormValues> = { name: tagName.trim(), color: selectedColor };
-    if (vocabulary === 'coloring') {
-      const initialTag = initialTagRef.current;
-      if (updates.name === initialTag.name.trim()) delete updates.name;
-      if (updates.color === initialTag.color) delete updates.color;
-      if (updates.name === undefined && updates.color === undefined) {
-        setIsDialogOpen(false);
-        return;
-      }
+    const initialTag = initialTagRef.current;
+    if (updates.name === initialTag.name.trim()) delete updates.name;
+    if (updates.color === initialTag.color) delete updates.color;
+    if (updates.name === undefined && updates.color === undefined) {
+      setIsDialogOpen(false);
+      return;
     }
 
     updateTagMutation.mutate(

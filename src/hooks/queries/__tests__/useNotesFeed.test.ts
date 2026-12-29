@@ -21,7 +21,7 @@ vi.mock('@/lib/pocketbase', async importOriginal => {
 import { toFeedItem } from '../useNotesFeed';
 
 describe('toFeedItem', () => {
-  it('requests a 100x100 PocketBase thumb for source covers while keeping note photos full-size', () => {
+  it('requests covers sharp enough for high-res screens while keeping note photos full-size', () => {
     const dto: NotesFeedItemDTO = {
       id: 'diamond:n1',
       craft: 'diamond',
@@ -49,14 +49,14 @@ describe('toFeedItem', () => {
     expect(getFileUrlMock).toHaveBeenCalledWith(
       { id: 'proj-1', collectionName: Collections.Projects },
       'cover.jpg',
-      '100x100'
+      '480x600f'
     );
     expect(getFileUrlMock).toHaveBeenCalledWith(
       { id: 'n1', collectionName: Collections.ProgressNotes },
       'progress.jpg'
     );
     expect(item.source.coverUrl).toBe(
-      'https://pb.example/api/files/projects/proj-1/cover.jpg?thumb=100x100'
+      'https://pb.example/api/files/projects/proj-1/cover.jpg?thumb=480x600f'
     );
     expect(item.imageUrl).toBe('https://pb.example/api/files/progress_notes/n1/progress.jpg');
   });

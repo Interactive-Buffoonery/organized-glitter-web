@@ -117,7 +117,7 @@ export const useRandomizerSession = ({
   const [search, setSearch] = useState(() =>
     typeof window === 'undefined' ? '' : window.location.search
   );
-  const { mode, eligibility, collectionIds } = useMemo(
+  const { mode, libraryMode, eligibility, collectionIds } = useMemo(
     () => parseRandomizerSearch(search),
     [search]
   );
@@ -386,7 +386,7 @@ export const useRandomizerSession = ({
       const nextIds = ids === null ? null : normalizeCollectionIds(ids);
       if (JSON.stringify(nextIds) === JSON.stringify(collectionIds)) return;
       const safeMode = normalizeRandomizerMode(
-        nextIds === null ? normalizedMode : 'all',
+        nextIds === null ? libraryMode : 'all',
         nextIds,
         canUseDiamond,
         canUseColoring
@@ -402,7 +402,7 @@ export const useRandomizerSession = ({
       canUseDiamond,
       collectionIds,
       eligibility,
-      normalizedMode,
+      libraryMode,
       resetResult,
       updateUrlParams,
     ]

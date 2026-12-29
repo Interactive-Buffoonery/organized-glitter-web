@@ -2,11 +2,15 @@ import {
   DEFAULT_RANDOMIZER_ELIGIBILITY,
   type RandomizerEligibility,
   type WheelMode,
+  type RandomizerMode,
   type RandomizerSpinMetadata,
   type RandomizerTarget,
 } from '@/types/randomizer';
 
-const VALID_MODES: WheelMode[] = ['diamond', 'coloring-book', 'coloring-page'];
+function libraryCraft(value: string | null): RandomizerMode {
+  return value === 'coloring-book' || value === 'coloring-page' ? value : 'diamond';
+}
+
 const EMPTY_SELECTION_PARAM = 'none';
 
 function readListParam(params: URLSearchParams, key: string, fallback: string[]): string[] {
@@ -20,6 +24,7 @@ function readListParam(params: URLSearchParams, key: string, fallback: string[])
 
 export function parseRandomizerSearch(search: string): {
   mode: WheelMode;
+  libraryMode: RandomizerMode;
   eligibility: RandomizerEligibility;
   collectionIds: string[] | null;
 } {
@@ -29,14 +34,12 @@ export function parseRandomizerSearch(search: string): {
     collectionIds: params.has('collection')
       ? normalizeCollectionIds(params.getAll('collection'))
       : null,
+    libraryMode: libraryCraft(params.has('collection') ? params.get('libraryMode') : modeParam),
     mode:
-      modeParam === 'all' && params.has('collection')
+      params.has('collection') &&
+      (modeParam === 'all' || (!modeParam && !params.has('projects') && !params.has('items')))
         ? 'all'
-        : VALID_MODES.includes(modeParam as WheelMode)
-          ? (modeParam as WheelMode)
-          : params.has('collection') && !params.has('projects') && !params.has('items')
-            ? 'all'
-            : 'diamond',
+        : libraryCraft(modeParam),
     eligibility: {
       diamondStatuses: readListParam(
         params,
@@ -121,6 +124,10 @@ export function buildRandomizerUrl(
   }
 ): string {
   const url = new URL(currentHref);
+  if (input.collectionIds == null) url.searchParams.delete('libraryMode');
+  else if (!url.searchParams.has('collection')) {
+    url.searchParams.set('libraryMode', libraryCraft(url.searchParams.get('mode')));
+  }
   if (
     (input.mode === 'diamond' && input.collectionIds == null) ||
     (input.mode === 'all' && input.selection === 'default')

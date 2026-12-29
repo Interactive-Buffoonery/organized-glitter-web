@@ -169,6 +169,8 @@ function ProjectRandomizerSession({
   );
   const canUseCollectionSpins =
     collectionsAvailable && (isScoped || Boolean(shelf.data?.items.length));
+  const kitCount = mixed ? selectedTargets.filter(target => target.mode === 'diamond').length : 0;
+  const pageCount = selectedTargets.length - kitCount;
   const selectorTitle = getSelectorTitle(mode);
   const spinLabel = canUseCollectionSpins && lastSpinResult ? 'Spin again' : getSpinLabel(mode);
   const emptyCopy = getEmptyCopy(mode);
@@ -318,6 +320,12 @@ function ProjectRandomizerSession({
                 <RandomizerLoadingState />
               ) : (
                 <>
+                  {kitCount > 0 && pageCount > 0 && (
+                    <p className="text-muted-foreground mb-3 text-sm font-medium" role="status">
+                      {kitCount} {countUnit(kitCount, 'kit')} and {pageCount}{' '}
+                      {countUnit(pageCount, 'page')}
+                    </p>
+                  )}
                   {(!isScoped || (stats.hasSelection && !directResult)) && (
                     <RandomizerWheel
                       sessionKey={spinSessionKey}

@@ -105,6 +105,18 @@ export default defineConfig({
         storageState: STORAGE_STATE,
       },
     },
+    ...(process.env.E2E_SCREEN_REVIEW === '1'
+      ? [
+          ['desktop', 'Desktop Chrome'],
+          ['mobile-chrome', 'Pixel 5'],
+          ['mobile-safari', 'iPhone 13'],
+        ].map(([name, device]) => ({
+          name: `screen-review-${name}`,
+          testMatch: '**/screen-review/screen-review.spec.ts',
+          dependencies: ['setup'],
+          use: { ...devices[device], storageState: STORAGE_STATE },
+        }))
+      : []),
     ...(process.env.E2E_CAPTURE_EXAMPLES === '1'
       ? [
           {

@@ -235,13 +235,17 @@ export const useRandomizerSession = ({
         ? 'coloring-page'
         : null;
   const displayMode = mixed && singleCraft ? singleCraft : normalizedMode;
-  const directResult =
-    isScoped && !error && selectedTargets.length === 1 ? selectedTargets[0] : null;
+  const directResult = !error && selectedTargets.length === 1 ? selectedTargets[0] : null;
   const currentWinner = storedSpinResult
     ? (availableTargets.find(
         target =>
           target.id === storedSpinResult.id && target.targetType === storedSpinResult.targetType
-      ) ?? (isScoped ? null : storedSpinResult))
+      ) ??
+      (!isScoped &&
+      (!directResult ||
+        (normalizedMode === 'coloring-book' && storedSpinResult.targetType === 'coloring_page'))
+        ? storedSpinResult
+        : null))
     : null;
   const lastSpinResult = currentWinner ?? directResult;
 
@@ -536,7 +540,7 @@ export const useRandomizerSession = ({
         error ||
         isLoadingTargets ||
         isScopeUnavailable ||
-        selectedTargetIds.size === 0
+        selectedTargetIds.size < 2
       )
         return;
       const matchingTarget = active.targets.find(
@@ -777,7 +781,7 @@ export const useRandomizerSession = ({
   const stats = {
     totalTargets,
     selectedCount,
-    canSpin: selectedCount > 0 && !isLoadingTargets && !isCheckingScope && !error,
+    canSpin: selectedCount > 1 && !isLoadingTargets && !isCheckingScope && !error,
     hasTargets: totalTargets > 0,
     hasSelection: selectedCount > 0,
   };
@@ -802,7 +806,7 @@ export const useRandomizerSession = ({
     mixed,
     showCraftSelector:
       !isScoped || Boolean((hasPages && hasKits) || (singleCraft && displayMode !== singleCraft)),
-    directResult: Boolean(directResult),
+    directResult: Boolean(directResult && !currentWinner),
     spinSessionKey,
     eligibility,
     collectionIds,

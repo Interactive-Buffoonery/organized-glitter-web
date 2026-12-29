@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { tagsOptions } from '@/hooks/queries/shared/queryOptionsFactory';
-import { useColoringTags } from '@/hooks/queries/coloring/useColoringTags';
+import { useColoringTagsForUser } from '@/hooks/queries/coloring/useColoringTags';
 import {
   previewCollectionRules,
   type LibraryCollection,
@@ -20,7 +20,7 @@ export function CollectionRules({
   change: (key: keyof CollectionMetadata, value: string) => void;
 }) {
   const kits = useQuery(tagsOptions(user));
-  const pages = useColoringTags();
+  const pages = useColoringTagsForUser(user);
   const project =
     draft.auto_project_tag === collection?.auto_project_tag ? '' : draft.auto_project_tag || '';
   const page = draft.auto_page_tag === collection?.auto_page_tag ? '' : draft.auto_page_tag || '';

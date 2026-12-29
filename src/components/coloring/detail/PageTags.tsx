@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CollectionDialog } from '@/features/collections/CollectionControls';
-import { useColoringTags } from '@/hooks/queries/coloring/useColoringTags';
+import { useColoringTagsForUser } from '@/hooks/queries/coloring/useColoringTags';
 import { useLibraryCollectionMutation } from '@/hooks/mutations/useLibraryCollectionMutation';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import {
@@ -29,7 +29,7 @@ const linksKey = (user: string, page?: string) => [
 ];
 
 export function PageTags({ user, page }: { user: string; page: string }) {
-  const tags = useColoringTags();
+  const tags = useColoringTagsForUser(user);
   const links = useQuery({
     queryKey: linksKey(user, page),
     queryFn: ({ signal }) => pageTagLinks(user, page, signal),
@@ -98,7 +98,7 @@ export function PageTagPicker({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const tags = useColoringTags();
+  const tags = useColoringTagsForUser(user);
   const client = useQueryClient();
   const mutation = useLibraryCollectionMutation<void>();
   const [search, setSearch] = useState('');

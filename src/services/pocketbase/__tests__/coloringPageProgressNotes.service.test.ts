@@ -36,8 +36,10 @@ const pbMock = vi.hoisted(() => {
 
 vi.mock('@/lib/pocketbase', () => ({
   pb: pbMock.pb,
-  getFileUrl: vi.fn((record: { id: string }, filename: string) =>
-    record.id && filename ? `https://files.test/${record.id}/${filename}` : ''
+  getFileUrl: vi.fn((record: { id: string }, filename: string, thumb?: string) =>
+    record.id && filename
+      ? `https://files.test/${record.id}/${filename}${thumb ? `?thumb=${thumb}` : ''}`
+      : ''
   ),
 }));
 
@@ -158,7 +160,7 @@ describe('ColoringPageProgressNotesService', () => {
     expect(pbMock.collectionMethods.delete).toHaveBeenCalledWith('note-3');
   });
 
-  it('maps each book page to its newest note image with a lean query', async () => {
+  it('maps each book page to its newest note thumbnail with a lean query', async () => {
     pbMock.collectionMethods.getFullList.mockResolvedValue([
       { id: 'note-new', page: 'page-1', image: 'new.jpg' },
       { id: 'note-old', page: 'page-1', image: 'old.jpg' },
@@ -171,8 +173,8 @@ describe('ColoringPageProgressNotesService', () => {
         bookId: 'book-1',
       })
     ).resolves.toEqual({
-      'page-1': 'https://files.test/note-new/new.jpg',
-      'page-2': 'https://files.test/note-2/two.jpg',
+      'page-1': 'https://files.test/note-new/new.jpg?thumb=480x600f',
+      'page-2': 'https://files.test/note-2/two.jpg?thumb=480x600f',
     });
 
     const [options] = pbMock.collectionMethods.getFullList.mock.calls[0];

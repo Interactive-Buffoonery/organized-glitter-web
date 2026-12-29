@@ -9,3 +9,6 @@ export type FileToken = {
 };
 
 export const PrivateFileTokenContext = createContext<FileToken | null>(null);
+
+/** Photos already shown this session, by address without the token. */
+export const loadedPhotoUrls = new Set<string>();

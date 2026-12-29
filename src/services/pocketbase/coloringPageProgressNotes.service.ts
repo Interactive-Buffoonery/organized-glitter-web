@@ -14,6 +14,7 @@ import { mapWithConcurrency } from './base/mapWithConcurrency';
 import { fetchLatestNotes } from './base/latestNotes';
 import { noteFeedFilters, type NoteFeedScope } from './base/noteFeedScope';
 import { noteCursorFilter, type NoteListCursor } from './base/noteListCursor';
+import { COLORING_THUMBNAIL } from './coloringThumbnails';
 
 const logger = createLogger('ColoringPageProgressNotesService');
 const LATEST_NOTE_QUERY_CONCURRENCY = 6;
@@ -262,7 +263,8 @@ export class ColoringPageProgressNotesService {
       for (const note of notes) {
         images[note.page] ??= getFileUrl(
           { id: note.id, collectionName: Collections.ColoringPageProgressNotes },
-          note.image
+          note.image,
+          COLORING_THUMBNAIL
         );
       }
       return images;

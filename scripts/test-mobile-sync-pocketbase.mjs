@@ -547,6 +547,28 @@ try {
     patch: { mediums: [otherMedium.id] },
   });
   assert.equal(foreignMedium.status, 400);
+  const ownerPages = ownerClient.collection('coloring_pages');
+  for (const [name, save] of [
+    [
+      "create with another account's medium",
+      () => ownerPages.create({ book: book.id, page_number: 99, mediums: [otherMedium.id] }),
+    ],
+    [
+      "update with another account's medium",
+      () => ownerPages.update(page.id, { mediums: [otherMedium.id] }),
+    ],
+    [
+      'update with a missing medium',
+      () => ownerPages.update(page.id, { mediums: ['missingmedium00'] }),
+    ],
+  ]) {
+    await assert.rejects(
+      save,
+      error => error.status === 400 && error.response.message === 'Invalid medium reference.',
+      name
+    );
+  }
+  assert.deepEqual((await ownerPages.getOne(page.id)).mediums, []);
   await admin.collection('coloring_books').delete(book.id);
   assert.equal(
     (await request(ownerClient, 'apply', pageOperation)).status,

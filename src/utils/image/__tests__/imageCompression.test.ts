@@ -15,12 +15,9 @@ function createMockFile(name: string, sizeMB: number, type = 'image/jpeg'): File
 }
 
 const baseConfig: CompressionConfig = {
-  maxSizeMB: 5.0,
   maxWidthOrHeight: 2048,
-  initialQuality: 0.98,
   targetSize: 5 * 1024 * 1024,
   maxUploadSize: 50 * 1024 * 1024,
-  warningSize: 25 * 1024 * 1024,
   label: 'test',
   getAdaptiveOptions: () => ({
     maxSizeMB: 5.0,

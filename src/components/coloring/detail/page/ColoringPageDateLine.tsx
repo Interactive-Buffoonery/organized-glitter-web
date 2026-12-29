@@ -2,19 +2,25 @@ import { Button } from '@/components/ui/button';
 import { formatDetailDate } from '@/components/shared/detailDates';
 
 export function ColoringPageDateLine({
+  showMissingFinish = true,
   startedAt,
   completedAt,
   revealedAt,
   userTimezone,
   onEdit,
 }: {
+  showMissingFinish?: boolean;
   startedAt: string;
   completedAt: string;
   revealedAt?: string;
   userTimezone: string;
   onEdit: (field: 'startedAt' | 'revealedAt' | 'completedAt') => void;
 }) {
-  const missing = !startedAt ? 'startedAt' : !completedAt ? 'completedAt' : null;
+  const missing = !startedAt
+    ? 'startedAt'
+    : showMissingFinish && !completedAt
+      ? 'completedAt'
+      : null;
   const dates = [
     { field: 'startedAt', label: 'Started', value: startedAt, addLabel: 'add start date' },
     { field: 'revealedAt', label: 'Revealed', value: revealedAt, addLabel: 'Edit reveal date' },

@@ -118,7 +118,6 @@ const EditProjectSession = () => {
     });
     try {
       await handleSubmit(formData);
-      pageLogger.info('✅ Manual save completed successfully', { projectId: id });
     } catch (error) {
       pageLogger.error('❌ Manual save failed', { projectId: id, error });
       logger.error('Error submitting form:', error);

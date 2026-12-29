@@ -7,8 +7,6 @@ import { AnalyticsEvent } from '@/services/analytics-events';
 import { isStandalone, isIOS, isSafari } from '@/utils/ui/deviceDetection';
 import { sanitizeAnalyticsPath } from '@/utils/analytics/sanitizePath';
 
-export { sanitizeAnalyticsPath } from '@/utils/analytics/sanitizePath';
-
 /**
  * Hook that wires PostHog analytics into the React lifecycle:
  * - Fires a one-time session-context event on mount

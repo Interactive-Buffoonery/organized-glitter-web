@@ -1,34 +1,34 @@
+import { targetKey } from '@/features/randomizer/session/randomizerSession';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useId, useMemo, useRef, useState } from 'react';
 import { Check, Image as ImageIcon } from 'lucide-react';
 import { StatusPill } from '@/components/shared/StatusPill';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import type { RandomizerTarget } from '@/types/randomizer';
 
 interface RandomizerTargetSelectorProps {
   title?: string;
+  mixed?: boolean;
   targets: RandomizerTarget[];
   selectedTargetIds: Set<string>;
   onTargetToggle: (targetId: string) => void;
   onSelectAll: () => void;
   onSelectNone: () => void;
   isLoading?: boolean;
-  disableScrollArea?: boolean;
   compact?: boolean;
 }
 
 export function RandomizerTargetSelector({
   title = 'Projects',
+  mixed = false,
   targets,
   selectedTargetIds,
   onTargetToggle,
   onSelectAll,
   onSelectNone,
   isLoading = false,
-  disableScrollArea = false,
   compact = false,
 }: RandomizerTargetSelectorProps) {
   const searchId = useId();
@@ -42,10 +42,11 @@ export function RandomizerTargetSelector({
   const wheelNumbers = useMemo(() => {
     const numbers = new Map<string, number>();
     for (const target of targets) {
-      if (selectedTargetIds.has(target.id)) numbers.set(target.id, numbers.size + 1);
+      if (selectedTargetIds.has(targetKey(target, mixed)))
+        numbers.set(targetKey(target, mixed), numbers.size + 1);
     }
     return numbers;
-  }, [targets, selectedTargetIds]);
+  }, [targets, selectedTargetIds, mixed]);
 
   if (isLoading) {
     return (
@@ -80,26 +81,28 @@ export function RandomizerTargetSelector({
     );
   }
 
-  const selectedCount = targets.filter(target => selectedTargetIds.has(target.id)).length;
+  const selectedCount = targets.filter(target =>
+    selectedTargetIds.has(targetKey(target, mixed))
+  ).length;
 
   const list = (
     <div ref={listRef} className="border-border/60 divide-border/60 divide-y border-y">
       {visibleTargets.map((target, index) => {
-        const isSelected = selectedTargetIds.has(target.id);
+        const isSelected = selectedTargetIds.has(targetKey(target, mixed));
 
         return (
           <button
-            key={target.id}
+            key={targetKey(target, mixed)}
             type="button"
             aria-pressed={isSelected}
-            aria-label={`${isSelected ? 'Deselect' : 'Select'} ${target.title}. ${isSelected ? `Wheel number ${wheelNumbers.get(target.id)}. ` : ''}${
+            aria-label={`${isSelected ? 'Deselect' : 'Select'} ${target.title}. ${isSelected ? `Wheel number ${wheelNumbers.get(targetKey(target, mixed))}. ` : ''}${
               target.statusLabel
             }. ${target.subtitle || 'No details'}`}
-            onClick={() => onTargetToggle(target.id)}
+            onClick={() => onTargetToggle(targetKey(target, mixed))}
             onKeyDown={event => {
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                onTargetToggle(target.id);
+                onTargetToggle(targetKey(target, mixed));
               }
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
@@ -146,7 +149,12 @@ export function RandomizerTargetSelector({
             </span>
             <span className="bg-muted relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md">
               {target.imageUrl ? (
-                <PrivateFileImage src={target.imageUrl} alt="" className="size-full object-cover" />
+                <PrivateFileImage
+                  src={target.imageUrl}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover"
+                />
               ) : (
                 <ImageIcon className="text-muted-foreground size-5" aria-hidden="true" />
               )}
@@ -169,7 +177,7 @@ export function RandomizerTargetSelector({
 
             {isSelected && (
               <span className="text-muted-foreground text-xs tabular-nums" aria-hidden="true">
-                {wheelNumbers.get(target.id)}
+                {wheelNumbers.get(targetKey(target, mixed))}
               </span>
             )}
           </button>
@@ -238,8 +246,7 @@ export function RandomizerTargetSelector({
           No items match your search.
         </p>
       )}
-      {visibleTargets.length > 0 &&
-        (disableScrollArea ? list : <ScrollArea className="min-h-0 flex-1">{list}</ScrollArea>)}
+      {visibleTargets.length > 0 && list}
     </div>
   );
 }

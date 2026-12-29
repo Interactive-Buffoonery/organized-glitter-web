@@ -72,6 +72,17 @@ vi.mock('@/components/projects/form-sections/ProjectCoverImageSection', () => ({
   ),
 }));
 
+const savedProject = {
+  id: 'kit',
+  userId: 'owner',
+  title: 'Project',
+  status: 'wishlist' as const,
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+  imageUrl: 'https://example.test/cover.jpg',
+  album: Array.from({ length: 20 }, (_, i) => `photo-${i}.jpg`),
+};
+
 describe('ProjectFormSections image lifecycle', () => {
   beforeEach(() => {
     compressImageMock.mockReset();
@@ -88,7 +99,10 @@ describe('ProjectFormSections image lifecycle', () => {
     vi.unstubAllGlobals();
   });
 
-  function renderForm(image: Pick<ProjectFormValues, 'imageFile' | 'imageUrl'>) {
+  function renderForm(
+    image: Pick<ProjectFormValues, 'imageFile' | 'imageUrl'>,
+    saved?: typeof savedProject
+  ) {
     let latest: ProjectFormValues;
     function Harness() {
       const [formData, setFormData] = useState<ProjectFormValues>({
@@ -103,6 +117,7 @@ describe('ProjectFormSections image lifecycle', () => {
       latest = formData;
       return (
         <ProjectFormSections
+          savedProject={saved}
           formData={formData}
           companies={[]}
           artists={[]}
@@ -124,13 +139,19 @@ describe('ProjectFormSections image lifecycle', () => {
     expect(screen.getByRole('img', { name: 'Project preview' })).not.toHaveAttribute('src');
   });
   it.each([
-    ['Keep in album', true],
-    ['Delete photo', false],
-  ])('asks before removing a saved cover (%s)', async (choice, archive) => {
-    const latest = renderForm({ imageUrl: 'https://example.test/cover.jpg' });
+    [19, true],
+    [20, false],
+  ] as const)('removes a saved cover with %i album photos', async (count, archive) => {
+    const latest = renderForm(
+      { imageUrl: 'https://example.test/cover.jpg' },
+      { ...savedProject, album: savedProject.album.slice(0, count) }
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
-    expect(latest().imageRemoved).toBe(false);
-    fireEvent.click(await screen.findByRole('button', { name: choice }));
+    if (!archive) {
+      expect(latest().imageRemoved).toBe(false);
+      expect(screen.getByRole('alertdialog')).toHaveAccessibleName('Album full');
+      fireEvent.click(screen.getByRole('button', { name: 'Delete photo' }));
+    }
     expect(latest()).toMatchObject({ imageRemoved: true, archivePreviousImage: archive });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Choose cover' })).toHaveFocus());
   });
@@ -141,6 +162,7 @@ describe('ProjectFormSections image lifecycle', () => {
   ])('returns focus to the remove button on cancel when %s', async (_label, focusFirst) => {
     render(
       <ProjectFormSections
+        savedProject={savedProject}
         formData={{
           title: 'Project',
           status: 'wishlist',

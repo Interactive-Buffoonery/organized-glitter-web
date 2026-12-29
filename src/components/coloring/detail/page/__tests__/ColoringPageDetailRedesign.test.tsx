@@ -138,25 +138,23 @@ describe('Coloring page detail redesign', () => {
     const { rerender } = render(
       <FinishDatePrompt status="in_progress" completedAt="" {...props} />
     );
-    expect(screen.queryByText('Did you finish it today?')).toBeNull();
+    expect(screen.queryByText('Finish date (optional)')).toBeNull();
     rerender(<FinishDatePrompt status="completed" completedAt="2026-10-24" {...props} />);
-    expect(screen.queryByText('Did you finish it today?')).toBeNull();
+    expect(screen.queryByText('Finish date (optional)')).toBeNull();
     rerender(<FinishDatePrompt status="completed" completedAt="" {...props} />);
-    expect(screen.getByText('Did you finish it today?')).toBeInTheDocument();
+    expect(screen.getByText('Finish date (optional)')).toBeInTheDocument();
   });
 
-  it('supports today, picking a date and dismissing the prompt', async () => {
+  it('supports today and choosing a date', async () => {
     const today = vi.fn();
     const pick = vi.fn();
     render(
       <FinishDatePrompt status="completed" completedAt="" onToday={today} onPickDate={pick} />
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, today' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
     expect(today).toHaveBeenCalledOnce();
-    await userEvent.click(screen.getByRole('button', { name: 'Pick a date' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
     expect(pick).toHaveBeenCalledOnce();
-    await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(screen.queryByText('Did you finish it today?')).toBeNull();
   });
 
   it('uses the revealed subject as its single title and keeps book context', () => {

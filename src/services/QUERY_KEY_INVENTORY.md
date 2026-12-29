@@ -184,14 +184,12 @@ Source: `src/hooks/queries/queryKeys.ts` + `randomizerQueryKeys` in `useSpinHist
 | ------------------------------------- | ----------------------------------------- | ----------------------------- |
 | `['user']`                            | `queryKeys.user.all`                      | Top-level invalidation target |
 | `['user', 'profile', hash]`           | `queryKeys.user.profile(userId)`          | User profile data             |
-| `['user', 'beta-tester', hash]`       | `queryKeys.user.betaTesterStatus(userId)` | Beta tester flag              |
 | `['user', 'optimistic-avatar', hash]` | `queryKeys.user.optimisticAvatar(userId)` | Optimistic avatar URL         |
 
 **Invalidated by:**
 
 - Update timezone -> `user.profile(userId)`, `['auth']`
-- Update beta tester -> `user.betaTesterStatus(userId)`, `user.profile(userId)`
-- Upload avatar -> `user.optimisticAvatar(userId)` (set/removed), `user.profile(userId)`
+- Upload avatar -> Profile refetches `user.profile(userId)` after AvatarManager uploads the file
 - Remove avatar -> `user.optimisticAvatar(userId)` (removed), `user.profile(userId)`
 
 ### stats

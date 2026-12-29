@@ -2,8 +2,7 @@ import Papa from 'papaparse';
 
 import type { ProjectCreateDTO } from '@/types/project';
 import { getCsvCalendarDay, readCsvText } from '@/utils/csv/csvImport';
-import { safeDateString } from '@/utils/date/dateHelpers';
-import { parseDateOnlyAsLocalDate } from '@/utils/date/timezoneUtils';
+import { parseDateOnlyAsLocalDate, toUserDateString } from '@/utils/date/timezoneUtils';
 
 const DAC_PRODUCTS_HEADER = 'Products';
 const DAC_DATE_HEADER = 'Date';
@@ -70,7 +69,7 @@ function parseOrderDate(value: string): string | undefined {
   if (!day || !parseDateOnlyAsLocalDate(day)) return undefined;
 
   // Only convert timestamps to UTC after checking the original calendar day.
-  return value.includes(':') ? safeDateString(value) || undefined : day;
+  return value.includes(':') ? toUserDateString(value) || undefined : day;
 }
 
 export function parseDacCsvContent(csvContent: string): DacCsvPreview {
@@ -94,11 +93,28 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
 
   parsed.data.forEach((row, rowIndex) => {
     const rowNumber = rowIndex + 2;
+    if (Array.isArray(row.__parsed_extra) && row.__parsed_extra.some(value => value.trim())) {
+      skippedRowCount++;
+      warnings.push({
+        row: rowNumber,
+        message:
+          'We skipped importing this order because it has extra fields. Please put quotes around values containing commas then re-upload this CSV.',
+      });
+      return;
+    }
     const products = getCaseInsensitiveValue(row, DAC_PRODUCTS_HEADER);
     const rawDate = getCaseInsensitiveValue(row, DAC_DATE_HEADER);
 
-    if (!products) {
+    const rawTitles = splitRawProducts(products);
+    if (rawTitles.length === 0) {
       skippedRowCount += 1;
+      // Spreadsheets can save blank rows, which are not orders.
+      if (rawDate) {
+        warnings.push({
+          row: rowNumber,
+          message: "We skipped this order because it doesn't list any products.",
+        });
+      }
       return;
     }
 
@@ -110,7 +126,6 @@ export function parseDacCsvContent(csvContent: string): DacCsvPreview {
       });
     }
 
-    const rawTitles = splitRawProducts(products);
     const titles = rawTitles.filter(product => product.length > 1);
     const skippedProductCount = rawTitles.length - titles.length;
     if (skippedProductCount > 0) {

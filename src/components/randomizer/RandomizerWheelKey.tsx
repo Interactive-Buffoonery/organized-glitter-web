@@ -1,3 +1,4 @@
+import { targetKey } from '@/features/randomizer/session/randomizerSession';
 import { useState } from 'react';
 import { ListOrdered } from 'lucide-react';
 
@@ -122,7 +123,7 @@ function WheelKeyRows({
     <ol className="space-y-2">
       {targets.map((target, index) => (
         <li
-          key={target.id}
+          key={targetKey(target)}
           className="grid grid-cols-[2rem_0.875rem_minmax(0,1fr)] items-center gap-3"
         >
           <span className="text-muted-foreground text-right text-sm font-medium tabular-nums">
@@ -130,11 +131,11 @@ function WheelKeyRows({
           </span>
           <span
             className="border-border size-3.5 rounded-sm border"
-            style={{ backgroundColor: getColor(target.id) }}
+            style={{ backgroundColor: getColor(targetKey(target)) }}
             aria-hidden="true"
           />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-medium">{target.title}</span>
+            <span className="block text-sm font-medium break-words">{target.title}</span>
             {(target.subtitle || target.statusLabel) && (
               <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1 text-xs">
                 {target.subtitle && <span className="truncate">{target.subtitle}</span>}

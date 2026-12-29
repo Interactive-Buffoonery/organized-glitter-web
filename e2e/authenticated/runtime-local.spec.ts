@@ -124,6 +124,7 @@ test('find a kit, save a note and import photos across review layouts', async ({
     await detail.scrollIntoViewIfNeeded();
     await capture('Desktop review');
     await page.setViewportSize({ width: 320, height: 800 });
+    await expect(page.getByRole('row', { includeHidden: true })).toHaveCount(0);
     const card = page
       .getByRole('article')
       .filter({ hasText: 'detail.jpg', hasNot: page.getByRole('article') });

@@ -55,14 +55,12 @@ function parent(
     kind === 'coloring-book'
       ? bookMetadata
       : { pageNumber: 1, status: 'not_started' as const, mediumItemIds: [] };
-  const unsigned = {
+  const descriptor = {
     itemId,
     kind,
     ...(parent ? { parent } : {}),
     metadata,
-    assets: [],
   };
-  const { assets: _, ...descriptor } = unsigned;
   return { ...descriptor, digest: calculateParentDescriptorDigest(descriptor) };
 }
 function item(itemId: string, assets: ArchiveAssetSource[] = []): ArchiveSourceItemV3 {

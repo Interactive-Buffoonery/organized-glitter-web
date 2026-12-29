@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ColoringBookCard, type ColoringBookCardData } from './ColoringBookCard';
@@ -22,6 +22,9 @@ describe('coloring book card', () => {
         <ColoringBookListRow book={illustratedBook} />
       </MemoryRouter>
     );
+    expect(
+      within(screen.getByRole('listitem')).getByRole('link', { name: /Example Book/ })
+    ).toBeVisible();
     expect(screen.getByText('Example Illustrator')).toBeInTheDocument();
     expect(screen.queryByText('No publisher')).not.toBeInTheDocument();
     expect(screen.getByText('10 pages')).toBeInTheDocument();

@@ -1,3 +1,5 @@
+import { projectsToCsv } from '../csvExport';
+import { validateProjectData } from '../csvValidation';
 import { describe, expect, it } from 'vitest';
 import {
   findLibraryMatches,
@@ -5,14 +7,16 @@ import {
   parseCsvToProjects,
 } from '@/utils/csv/csvImport';
 
-describe.each([
+const csvParsers = [
   { name: 'CSV content', parse: parseCsvToProjects },
   {
     name: 'CSV file',
     parse: (csv: string) =>
       parseCsvFileToProjects(new File([csv], 'dimensions.csv', { type: 'text/csv' })),
   },
-])('combined dimensions from $name', ({ parse }) => {
+];
+
+describe.each(csvParsers)('combined dimensions from $name', ({ parse }) => {
   it.each([
     ['30.5 x 40.5', 30.5, 40.5],
     ['30.25X40.75', 30.25, 40.75],
@@ -64,14 +68,7 @@ describe('CSV import serializers', () => {
   });
 });
 
-describe.each([
-  { name: 'CSV content', parse: parseCsvToProjects },
-  {
-    name: 'CSV file',
-    parse: (csv: string) =>
-      parseCsvFileToProjects(new File([csv], 'dates.csv', { type: 'text/csv' })),
-  },
-])('invalid dates from $name', ({ parse }) => {
+describe.each(csvParsers)('invalid dates from $name', ({ parse }) => {
   it('keeps unparseable date cells and the CSV row for validation', async () => {
     const csv = [
       'Title,Date Purchased,Date Received,Date Started,Date Completed',
@@ -95,14 +92,7 @@ describe.each([
   });
 });
 
-describe.each([
-  { name: 'CSV content', parse: parseCsvToProjects },
-  {
-    name: 'CSV file',
-    parse: (csv: string) =>
-      parseCsvFileToProjects(new File([csv], 'lines.csv', { type: 'text/csv' })),
-  },
-])('CSV record lines from $name', ({ parse }) => {
+describe.each(csvParsers)('CSV record lines from $name', ({ parse }) => {
   it.each(['\n', '\r\n', '\r'])(
     'reports the physical start line of each record (%j)',
     async newline => {
@@ -325,4 +315,24 @@ describe('dimension units', () => {
       true,
     ]);
   });
+});
+
+it('preserves canvas and drill materials alongside existing notes', async () => {
+  const csv = projectsToCsv([
+    {
+      id: 'kit',
+      userId: 'user',
+      title: 'Sky',
+      status: 'wishlist',
+      createdAt: '2024-01-01',
+      updatedAt: '2024-01-01',
+      canvasType: 'Cotton',
+      drillType: 'Resin',
+      generalNotes: 'Keep me',
+    },
+  ]);
+  const { projects } = await parseCsvToProjects(csv);
+  expect(validateProjectData(projects[0]).correctedData.generalNotes).toBe(
+    'Keep me\nCanvas type: Cotton\nDrill type: Resin'
+  );
 });

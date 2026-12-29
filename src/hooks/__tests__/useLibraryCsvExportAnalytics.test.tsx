@@ -77,16 +77,6 @@ describe('library CSV export analytics', () => {
     vi.clearAllMocks();
     serviceMocks.auth.isAuthenticated.mockReturnValue(true);
     serviceMocks.auth.getCurrentUser.mockReturnValue({ id: 'user-1' });
-    serviceMocks.projectsService.getAllForUser.mockResolvedValue([
-      {
-        id: 'project-1',
-        userId: 'user-1',
-        title: 'Starry Fox',
-        status: 'purchased',
-        createdAt: '',
-        updatedAt: '',
-      },
-    ]);
   });
 
   it('does not download a partial coloring page export when the complete page read fails', async () => {

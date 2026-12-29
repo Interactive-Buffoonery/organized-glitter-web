@@ -1,9 +1,3 @@
-/**
- * Artist Management Table Component
- * @author @serabi
- * @created 2025-01-09
- */
-
 import { useRef, useState } from 'react';
 import {
   Table,
@@ -32,20 +26,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-/**
- * Props interface for the ArtistTable component
- */
 interface ArtistTableProps {
   artists: ArtistListItem[];
   loading: boolean;
 }
 
-/**
- * ArtistTable Component
- *
- * Renders a data table displaying user artists with management functionality.
- * Features include editing capabilities and secure deletion.
- */
 const ArtistTable = ({ artists, loading }: ArtistTableProps) => {
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
   const [artistToDelete, setArtistToDelete] = useState<ArtistListItem | null>(null);

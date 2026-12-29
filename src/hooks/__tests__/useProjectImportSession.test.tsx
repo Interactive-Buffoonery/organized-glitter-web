@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ClientResponseError } from 'pocketbase';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const network = vi.hoisted(() => ({ create: vi.fn() }));
 
@@ -114,5 +114,26 @@ describe('CSV import session ownership', () => {
     expect(
       network.create.mock.calls.map(([collection, data]) => [collection, data.user, data.title])
     ).toStrictEqual([['projects', 'user-1', 'Private kit']]);
+  });
+});
+
+it('reports skipped Diamond Art Club orders after the import finishes', async () => {
+  onTestFinished(clearTestSession);
+  signInForTest('user-1');
+  network.create.mockReset().mockResolvedValue({ id: 'project-1', title: 'First kit' });
+  const { result } = renderHook(() => useProjectImport(), { wrapper });
+
+  await act(async () => {
+    await result.current.importDacProjectsFromCSV(
+      new File(
+        ['Products,Date\nFirst kit,2026-01-01\nSecond kit, Deluxe,2026-01-02\n'],
+        'orders.csv'
+      )
+    );
+  });
+
+  expect(result.current.importStats).toMatchObject({
+    successful: 1,
+    validationIssues: [{ row: 3, message: expect.stringContaining('extra fields') }],
   });
 });

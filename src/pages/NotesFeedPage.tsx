@@ -199,11 +199,13 @@ function NotesJournal({
             {journal.enabled && (
               <div className="space-y-2 pb-1">
                 <NotesSearch {...filters} />
-                {count && (locallyFiltered || !feed.loadArchive) && (
-                  <p className="text-muted-foreground text-sm" role="status">
-                    {count}
-                  </p>
-                )}
+                {count &&
+                  !(journal.datesForQuery && tally === 0) &&
+                  (locallyFiltered || !feed.loadArchive) && (
+                    <p className="text-muted-foreground text-sm" role="status">
+                      {count}
+                    </p>
+                  )}
               </div>
             )}
             {journal.enabled && filters.groups.length > 0 && (

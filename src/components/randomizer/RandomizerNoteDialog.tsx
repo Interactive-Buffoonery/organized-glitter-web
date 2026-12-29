@@ -1,4 +1,5 @@
 import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
+import { SquarePen } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 interface RandomizerNoteDialogProps {
   defaultContent: string;
+  projectAction?: boolean;
   triggerLabel?: string;
   title?: string;
   description?: string;
@@ -25,6 +27,7 @@ interface RandomizerNoteDialogProps {
 
 export function RandomizerNoteDialog({
   defaultContent,
+  projectAction,
   triggerLabel = 'Save page note',
   title = 'Save page note',
   description = 'Add an optional note to the selected coloring page.',
@@ -52,7 +55,15 @@ export function RandomizerNoteDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="glass" size="sm">
+        <Button
+          type="button"
+          variant="glass"
+          size="sm"
+          className={
+            projectAction ? 'h-auto min-h-9 px-1 whitespace-normal data-has-icon:px-1' : undefined
+          }
+        >
+          {projectAction && <SquarePen className="hidden size-4 @min-[320px]:block" />}
           {triggerLabel}
         </Button>
       </DialogTrigger>

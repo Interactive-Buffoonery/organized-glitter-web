@@ -12,6 +12,7 @@ import {
 
 interface RandomizerControlsPanelProps {
   count: number | null;
+  highlightFilters?: boolean;
   mode: WheelMode;
   eligibility: RandomizerEligibility;
   onEligibilityChange: (patch: Partial<RandomizerEligibility>) => void;
@@ -106,6 +107,7 @@ export function RandomizerCollectionControl({
 
 export function RandomizerControlsPanel({
   count,
+  highlightFilters,
   mode,
   eligibility,
   onEligibilityChange,
@@ -149,7 +151,7 @@ export function RandomizerControlsPanel({
         </p>
         <Button
           type="button"
-          variant={open ? 'secondary' : 'outline'}
+          variant={open ? 'secondary' : highlightFilters ? 'default' : 'outline'}
           size="touch"
           aria-expanded={open}
           aria-controls={panelId}

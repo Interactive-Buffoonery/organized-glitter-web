@@ -3,6 +3,11 @@ import { SlidersHorizontal } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { CollectionFilter } from '@/features/collections/CollectionFilter';
+import {
+  DIAMOND_STATUS_OPTIONS,
+  BOOK_STATUS_OPTIONS,
+  PAGE_STATUS_OPTIONS,
+} from '@/features/randomizer/statusOptions';
 import { cn } from '@/lib/utils';
 import {
   RANDOMIZER_MODE_LABELS,
@@ -18,25 +23,6 @@ interface RandomizerControlsPanelProps {
   onEligibilityChange: (patch: Partial<RandomizerEligibility>) => void;
   onResetEligibility: () => void;
 }
-
-const DIAMOND_STATUS_OPTIONS = [
-  { value: 'progress', label: 'In progress' },
-  { value: 'kitted', label: 'Kitted up' },
-  { value: 'onhold', label: 'On hold' },
-];
-
-const BOOK_STATUS_OPTIONS = [
-  { value: 'purchased', label: 'Purchased' },
-  { value: 'in_stash', label: 'In library' },
-  { value: 'in_progress', label: 'In progress' },
-];
-
-const PAGE_STATUS_OPTIONS = [
-  { value: 'not_started', label: 'Not started' },
-  { value: 'palette_chosen', label: 'Palette chosen' },
-  { value: 'in_progress', label: 'In progress' },
-  { value: 'on_hold', label: 'On hold' },
-];
 
 function toggleValue(values: string[], value: string): string[] {
   return values.includes(value) ? values.filter(item => item !== value) : [...values, value];

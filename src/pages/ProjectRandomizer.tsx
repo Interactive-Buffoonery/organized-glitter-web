@@ -106,6 +106,8 @@ function ProjectRandomizerSession({
     canUseCollectionSpins: collectionsAvailable,
     scopeState,
     emptyCollection,
+    canExpandFilters,
+    checkingRecovery,
     canRetryScope,
     beforeSpin,
     isCheckingScope,
@@ -176,7 +178,6 @@ function ProjectRandomizerSession({
   const hasLoadedTargetsSuccessfully = !isLoadingTargets && !error && !scopeUnavailable;
   const hasNoTargets = hasLoadedTargetsSuccessfully && !stats.hasTargets;
   const hasNoSelection = hasLoadedTargetsSuccessfully && stats.hasTargets && !stats.hasSelection;
-  const noCollectionMatches = hasNoTargets && scopeState === 'no-matches' && !emptyCollection;
   const showFilters = !scopeUnavailable && scopeState !== 'empty-selection';
 
   const singleMatch =
@@ -303,7 +304,7 @@ function ProjectRandomizerSession({
             )}
             {showFilters && (
               <RandomizerControlsPanel
-                highlightFilters={noCollectionMatches}
+                highlightFilters={canExpandFilters}
                 count={hasLoadedTargetsSuccessfully ? stats.totalTargets : null}
                 mode={mode}
                 eligibility={eligibility}
@@ -379,7 +380,7 @@ function ProjectRandomizerSession({
                     />
                   )}
 
-                  {hasNoTargets && isScoped && !noCollectionMatches && (
+                  {hasNoTargets && isScoped && !checkingRecovery && !canExpandFilters && (
                     <Alert className="max-w-lg text-left">
                       <Lightbulb className="size-4" />
                       <AlertDescription>

@@ -31,6 +31,8 @@ interface ImageGalleryProps {
   album?: Album;
   dialog?: { open: boolean; onOpenChange: (open: boolean) => void };
   imageUrl: string;
+  /** Smaller file for the preview. The opened photo always uses `imageUrl`. */
+  previewUrl?: string;
   alt: string;
   instagramStyle?: boolean;
   naturalPreview?: boolean;
@@ -49,6 +51,7 @@ const ImageGallery = ({
   dialog,
   album,
   imageUrl,
+  previewUrl,
   alt,
   instagramStyle = false,
   naturalPreview = false,
@@ -72,6 +75,7 @@ const ImageGallery = ({
         open={open}
         key={`${imageUrl}:${retryNonce}`}
         imageUrl={imageUrl}
+        previewUrl={previewUrl}
         canOpenInNewTab={privateImageUrl === imageUrl}
         alt={alt}
         instagramStyle={instagramStyle}
@@ -92,7 +96,7 @@ const ImageGallery = ({
 type ImageGalleryBodyProps = { open: boolean } & Required<
   Pick<ImageGalleryProps, 'instagramStyle' | 'naturalPreview' | 'previewFit' | 'size'>
 > &
-  Pick<ImageGalleryProps, 'imageUrl' | 'alt' | 'overlay' | 'previewClassName'> & {
+  Pick<ImageGalleryProps, 'imageUrl' | 'previewUrl' | 'alt' | 'overlay' | 'previewClassName'> & {
     album?: Album;
     canOpenInNewTab: boolean;
     retryNonce: number;
@@ -103,6 +107,7 @@ type ImageGalleryBodyProps = { open: boolean } & Required<
 const ImageGalleryBody = ({
   open,
   imageUrl,
+  previewUrl,
   album,
   canOpenInNewTab,
   alt,
@@ -157,7 +162,7 @@ const ImageGalleryBody = ({
                 <ImageErrorBoundary alt={alt} originalUrl={imageUrl}>
                   <div className="relative size-full">
                     <ImageContent
-                      imageUrl={imageUrl}
+                      imageUrl={previewUrl ?? imageUrl}
                       alt={alt}
                       previewFit={previewFit}
                       retryNonce={retryNonce}

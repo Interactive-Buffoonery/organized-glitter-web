@@ -65,7 +65,7 @@ function projectTarget(record: ProjectsResponse): CollectionTarget {
     kind: 'project',
     id: record.id,
     title: record.title,
-    image: resolveFileUrl('projects', record.id, record.image ?? '', '320x320f'),
+    image: resolveFileUrl('projects', record.id, record.image ?? '', COLORING_THUMBNAIL),
   };
 }
 

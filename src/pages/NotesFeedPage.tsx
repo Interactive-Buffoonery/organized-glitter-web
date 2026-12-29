@@ -344,6 +344,14 @@ function NotesJournal({
                     <NotesFeedEmptyState
                       dates={journal.datesForQuery}
                       showAllDates={showAllDates}
+                      showTextNotes={
+                        grid || filters.photosOnly
+                          ? () => {
+                              if (grid) filters.onGrid();
+                              filters.onPhotosOnlyChange(false);
+                            }
+                          : undefined
+                      }
                       craft={craft}
                       hasActiveFilters={hasActiveFilters}
                       onClearFilters={onClearFilters}

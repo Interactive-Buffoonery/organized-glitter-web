@@ -27,6 +27,7 @@ function rangeLabel({ from, to }: NoteDayRange) {
 interface NotesFeedEmptyStateProps {
   dates: NoteDayRange | null;
   showAllDates: () => void;
+  showTextNotes?: () => void;
   craft: NotesFeedEmptyStateCraft;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
@@ -35,6 +36,7 @@ interface NotesFeedEmptyStateProps {
 export function NotesFeedEmptyState({
   dates,
   showAllDates,
+  showTextNotes,
   craft,
   hasActiveFilters,
   onClearFilters,
@@ -43,10 +45,10 @@ export function NotesFeedEmptyState({
     return (
       <div className="space-y-4 py-7 text-center">
         <h2 className="text-foreground text-base font-semibold">
-          No notes for {rangeLabel(dates)}
+          No {showTextNotes ? 'photos' : 'notes'} for {rangeLabel(dates)}
         </h2>
-        <Button type="button" onClick={showAllDates}>
-          Show all dates
+        <Button type="button" onClick={showTextNotes ?? showAllDates}>
+          {showTextNotes ? 'Show all notes' : 'Show all dates'}
         </Button>
       </div>
     );

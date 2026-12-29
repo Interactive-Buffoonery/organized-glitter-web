@@ -156,6 +156,66 @@ describe('color key mutations', () => {
     }
   );
 
+  it('sends every moved row without waiting for the one before it', async () => {
+    const rows = [row('a', 0), row('b', 1), row('c', 2)];
+    client.setQueryData(listKey, rows);
+    const replies: (() => void)[] = [];
+    service.update.mockImplementation(
+      (id: string, _user: string, input: { position: number }) =>
+        new Promise(resolve => replies.push(() => resolve(row(id, input.position))))
+    );
+    const { result } = renderHook(() => useReorderColorKeys('page', 'owner'), { wrapper });
+    let pending: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      pending = result.current.mutateAsync([rows[2], rows[0], rows[1]]);
+    });
+    await vi.waitFor(() => expect(replies).toHaveLength(3));
+    await act(async () => {
+      replies.forEach(reply => reply());
+      await pending;
+    });
+  });
+
+  it.each([
+    ['another save finishes after the failure', 400, false],
+    ['the failed save landed but its reply was lost', 0, true],
+    ['the failed save landed behind a gateway error', 502, true],
+  ])('puts every position back on the server when %s', async (_, status, landed) => {
+    const rows = [row('a', 0), row('b', 1), row('c', 2)];
+    client.setQueryData(listKey, rows);
+    const server = new Map(rows.map(key => [key.id, key.position]));
+    const failure = new ClientResponseError({ status });
+    let finishLate = () => {};
+    service.update.mockImplementation(
+      async (id: string, _user: string, input: { position: number }) => {
+        const call = service.update.mock.calls.length;
+        if (call === 2) await new Promise<void>(resolve => (finishLate = resolve));
+        if (call !== 1 || landed) server.set(id, input.position);
+        if (call === 1) throw failure;
+        return row(id, input.position);
+      }
+    );
+    const { result } = renderHook(() => useReorderColorKeys('page', 'owner'), { wrapper });
+    let caught: unknown;
+    let pending: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      pending = result.current.mutateAsync([rows[2], rows[1], rows[0]]).catch(error => {
+        caught = error;
+      });
+    });
+    await act(async () => {
+      finishLate();
+      await pending;
+    });
+    expect(caught).toBe(failure);
+    expect([...server]).toStrictEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ]);
+    expect(client.getQueryData(listKey)).toStrictEqual(rows);
+  });
+
   it('fills an empty page with the setup rows', async () => {
     client.setQueryData(listKey, []);
     client.setQueryData(historyKey, []);

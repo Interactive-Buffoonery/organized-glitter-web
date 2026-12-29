@@ -16,7 +16,6 @@ import { useColoringPageStatusAction } from '@/hooks/coloring/useColoringPageSta
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
-vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({ useColorKeys: () => ({}) }));
 
 const selectedIds = ['pencil'];
 const noMediums: string[] = [];

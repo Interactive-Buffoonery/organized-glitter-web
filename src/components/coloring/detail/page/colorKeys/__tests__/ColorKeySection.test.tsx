@@ -37,13 +37,6 @@ vi.mock('@/hooks/queries/coloring/useColorKeys', () => ({
   useColorKeyHistory: () => ({ data: state.history }),
   useSymbolRequests: () => ({ data: state.requests }),
 }));
-// A page with a strip photo, so a pinned copy would have something to show.
-vi.mock('@/hooks/queries/coloring/useColorReference', () => ({
-  useColorReference: () => ({ data: { photos: ['sheet.jpg'] } }),
-  useColorReferenceImages: () => ({
-    data: [{ filename: 'sheet.jpg', thumbnail: '/t.jpg', tile: '/tile.jpg', original: '/o.jpg' }],
-  }),
-}));
 vi.mock('@/hooks/mutations/coloring/useColorKeyMutations', () => ({
   useSetupColorKeys: () => ({ mutateAsync: state.setup, isPending: false }),
   useCreateColorKey: () => ({ mutateAsync: state.create, isPending: false }),
@@ -846,7 +839,7 @@ describe('Color key entry', () => {
 describe('Symbol requests', () => {
   const REQUEST = 'abcdefghijklmno';
 
-  async function sendPhoto(user: ReturnType<typeof userEvent.setup>, usePhoto = true) {
+  async function submitPhoto(user: ReturnType<typeof userEvent.setup>, usePhoto = true) {
     await user.click(screen.getByRole('button', { name: /Can't find your symbol/ }));
     const dialog = screen.getByRole('dialog', { name: 'Send us a symbol' });
     await user.upload(
@@ -860,6 +853,11 @@ describe('Symbol requests', () => {
         })
       );
     await user.click(within(dialog).getByRole('button', { name: 'Send' }));
+    return dialog;
+  }
+
+  async function sendPhoto(user: ReturnType<typeof userEvent.setup>, usePhoto = true) {
+    await submitPhoto(user, usePhoto);
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Send us a symbol' })).toBeNull()
     );
@@ -899,13 +897,7 @@ describe('Symbol requests', () => {
       .mockResolvedValueOnce(key('r', 1, `r:${REQUEST}`));
     render(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
     await user.click(screen.getByRole('button', { name: 'Add symbol' }));
-    await user.click(screen.getByRole('button', { name: /Can't find your symbol/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Send us a symbol' });
-    await user.upload(
-      within(dialog).getByLabelText('Photo'),
-      new File(['photo'], 'symbol.jpg', { type: 'image/jpeg' })
-    );
-    await user.click(within(dialog).getByRole('button', { name: 'Send' }));
+    const dialog = await submitPhoto(user);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       "We got your photo, but couldn't add it to this page."
     );
@@ -928,13 +920,7 @@ describe('Symbol requests', () => {
     state.create.mockRejectedValue(new Error('offline'));
     render(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
     await user.click(screen.getByRole('button', { name: 'Add symbol' }));
-    await user.click(screen.getByRole('button', { name: /Can't find your symbol/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Send us a symbol' });
-    await user.upload(
-      within(dialog).getByLabelText('Photo'),
-      new File(['photo'], 'symbol.jpg', { type: 'image/jpeg' })
-    );
-    await user.click(within(dialog).getByRole('button', { name: 'Send' }));
+    const dialog = await submitPhoto(user);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       "We got your photo, but couldn't add it to this page."
     );
@@ -955,12 +941,7 @@ describe('Symbol requests', () => {
     state.create.mockResolvedValue(key('r', 6, `r:${REQUEST}`));
     const { rerender } = render(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
     await user.click(screen.getByRole('button', { name: 'Add symbol' }));
-    await user.click(screen.getByRole('button', { name: /Can't find your symbol/ }));
-    await user.upload(
-      screen.getByLabelText('Photo'),
-      new File(['photo'], 'symbol.jpg', { type: 'image/jpeg' })
-    );
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await submitPhoto(user);
     state.rows = [key('a', 0, 'u:0031'), key('b', 5, 'u:0032')];
     rerender(<ColorKeySection pageId="page-1" bookLabel="Lost Ocean, page 4" />);
     resolve({ id: REQUEST });

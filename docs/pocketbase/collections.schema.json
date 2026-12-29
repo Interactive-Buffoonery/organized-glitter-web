@@ -3272,6 +3272,17 @@
         "required": false,
         "system": false,
         "type": "json"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json1798600000",
+        "maxSize": 100000,
+        "name": "randomizer_pins",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
       }
     ],
     "indexes": [

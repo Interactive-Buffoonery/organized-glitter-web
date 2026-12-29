@@ -337,6 +337,8 @@ test('kit Back restores the Overview or Library entry and handles direct links',
       await expect(page.getByRole('radiogroup', { name: 'Sort activity' })).toBeHidden();
 
       const kit = page.getByRole('link', { name: /^Local Active Kit\b/ });
+      const showAll = page.getByRole('button', { name: /^Show all \(/ });
+      if (await showAll.isVisible()) await showAll.click();
       await kit.focus();
       await kit.evaluate(element =>
         element.scrollIntoView({ block: 'start', behavior: 'instant' })

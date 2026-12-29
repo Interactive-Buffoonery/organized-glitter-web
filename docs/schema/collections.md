@@ -44,7 +44,8 @@ compatible clients. Color-reference photos are already protected.
 | `user_dashboard_settings.navigation_context`          | Optional JSON object for diamond-painting dashboard navigation state. Clients should tolerate missing or partial values.             |
 | `user_dashboard_settings.vertical_enabled`            | JSON object with `diamond_painting` and `coloring_books` booleans. Hook rejects both false and fills default when missing on create. |
 | `user_dashboard_settings.coloring_navigation_context` | Optional JSON object for coloring dashboard navigation state. Clients should tolerate missing or partial values.                     |
-| `user_dashboard_settings.randomizer_next_up`          | Optional JSON object for randomizer next-up state. Clients should tolerate missing or partial values.                                |
+| `user_dashboard_settings.randomizer_next_up`          | Legacy per-mode Randomizer picks, used until the first edit to the ordered list.                                                     |
+| `user_dashboard_settings.randomizer_pins`             | Ordered Randomizer keys. Null reads legacy picks. An empty array means all picks were removed.                                       |
 | `user_yearly_stats.status_breakdown`                  | JSON object keyed by project status with numeric counts.                                                                             |
 | `account_deletions.usage_snapshot`                    | JSON object capturing account usage at deletion request time. Admin/read-only reporting data.                                        |
 
@@ -391,7 +392,7 @@ allows spin editing.
 Required fields: `user`.
 
 JSON fields: `navigation_context`, `vertical_enabled`,
-`coloring_navigation_context`, `randomizer_next_up`.
+`coloring_navigation_context`, `randomizer_next_up`, `randomizer_pins`, `home_pins`.
 
 Relations: `user` cascades.
 

@@ -1512,20 +1512,26 @@ export async function importArchiveBundle(
       result.collections = {
         ...emptyCollectionImportCounts(),
         incomplete: bundle.manifest.collections.length,
-        skippedMemberships: bundle.manifest.collections.reduce(
+        unavailableMemberships: bundle.manifest.collections.reduce(
           (count, collection) => count + collection.memberRefs.length,
           0
         ),
       };
     } else {
       try {
-        await restoreArchiveCollections(
-          bundle.manifest,
-          result,
-          confirmedMembers,
-          recoveryStore,
-          collectionRestore
-        );
+        await restoreArchiveCollections(bundle.manifest, result, confirmedMembers, recoveryStore, {
+          ...collectionRestore,
+          loadThumbnail: async path => {
+            const entry = bundle.zip.file(path);
+            if (!entry) return;
+            return readBoundedBlob(
+              entry,
+              8 * 1024 * 1024,
+              extractionBudget,
+              MAX_ARCHIVE_EXPANDED_BYTES
+            );
+          },
+        });
       } catch (error) {
         result.errors.push(
           error instanceof Error ? error.message : 'Collection restore was interrupted.'

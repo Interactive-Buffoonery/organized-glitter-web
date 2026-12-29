@@ -66,14 +66,12 @@ Interactive item selection with comprehensive keyboard and screen reader support
 
 ### RandomizerNextUpPanel
 
-Durable per-mode next-up pins are rendered as flat list rows on desktop and as
-a compact strip on mobile.
+Next up shows the saved items in the current pool, in their shared order.
 
-- **Screen Reader Labels**: View and clear actions name the saved target and
-  mode.
-- **Touch Targets**: Icon buttons use the shared button sizing primitives.
-- **Mode Context**: Each saved target includes the randomizer mode label so
-  mixed diamond, book, and page pins do not rely on color alone.
+- Links open the current kit, page or book. Unpin buttons name the item.
+- With two or more items, use the grip to drag or choose Reorder for named
+  up and down buttons. Unavailable arrows keep keyboard focus.
+- Reordering leaves hidden items in their original positions.
 
 ### Edge States
 

@@ -21,7 +21,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useMetadata } from '@/contexts/MetadataContext';
-import { collectionsEnabled } from '@/features/collections/flags';
 import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from '@/features/import-export/archive/archiveManifestJson';
 import type {
   ArchiveWarning,
@@ -128,8 +127,8 @@ function ArchiveResultAlert({ result }: { result: ArchiveExportResult }) {
         {result.filename && <p>{result.filename}</p>}
         {result.archiveSchemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION && (
           <p>
-            This is a version 6 backup with collections. Restore it in an updated app or on the
-            current web app. Keep an older backup until you verify this one.
+            This is a version 6 backup with collections. Restore it in an updated app with
+            Collections available. Keep an older backup until you verify this one.
           </p>
         )}
         {hasWarnings && (
@@ -155,18 +154,41 @@ function ArchiveImportResultContent({ result }: { result: ArchiveImportResult })
   const [showAllErrors, setShowAllErrors] = useState(false);
   const [visibleErrorCount, setVisibleErrorCount] = useState(100);
   const hiddenErrorCount = Math.max(result.errors.length - 4 - visibleErrorCount, 0);
-  const pagePhotoSkipSummary =
-    result.skippedPagePhotoCount > 0
-      ? `, including ${result.skippedPagePhotoCount} archived page photo${
-          result.skippedPagePhotoCount === 1 ? '' : 's'
-        }`
-      : '';
-
+  const collections = result.collections;
+  const additions = [
+    { label: 'Diamond projects created', value: result.createdProjectCount },
+    { label: 'Coloring books created', value: result.createdColoringBookCount },
+    { label: 'Progress notes created', value: result.createdProgressNoteCount },
+    { label: 'Photos imported', value: result.importedPhotoCount },
+  ].filter(item => item.value > 0);
+  const details = [
+    { label: 'Existing records matched', value: result.matchedExistingRecordCount },
+    { label: 'Records skipped', value: result.skippedRecordCount },
+    { label: 'Page photos skipped', value: result.skippedPagePhotoCount },
+    { label: 'Page photos deferred', value: result.deferredPagePhotoCount },
+    { label: 'Collections unchanged', value: collections?.skipped ?? 0 },
+    { label: 'Incomplete collections', value: collections?.incomplete ?? 0 },
+    { label: 'Unmatched items', value: collections?.unavailableMemberships ?? 0 },
+    { label: 'Items that failed to save', value: collections?.failedMemberships ?? 0 },
+    { label: 'Warnings', value: result.warnings.length },
+    { label: 'Errors', value: result.errors.length },
+  ].filter(item => item.value > 0);
+  const summaries =
+    collections?.summaries.filter(
+      item =>
+        item.created || item.added || item.skipped || item.unavailable.length || item.failed.length
+    ) ?? [];
+  const summaryRef = useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (collections) summaryRef.current?.focus();
+  }, [collections]);
   return (
     <Alert
       variant={result.success ? 'default' : 'destructive'}
       role="group"
       aria-label="Archive import result"
+      ref={summaryRef}
+      tabIndex={-1}
     >
       {result.success ? <Check className="size-4" /> : <AlertCircle className="size-4" />}
       <AlertTitle>
@@ -177,51 +199,39 @@ function ArchiveImportResultContent({ result }: { result: ArchiveImportResult })
             : 'Archive import completed with issues'}
       </AlertTitle>
       <AlertDescription className="space-y-4">
-        <p>
-          {result.createdProjectCount} diamond projects, {result.createdColoringBookCount} coloring
-          books, {result.createdProgressNoteCount} progress notes, and {result.importedPhotoCount}{' '}
-          photos imported. {result.matchedExistingRecordCount} existing records matched,{' '}
-          {result.skippedRecordCount} records skipped{pagePhotoSkipSummary},{' '}
-          {result.warnings.length} warnings, {result.errors.length} errors.
-        </p>
-        <CountGrid
-          items={[
-            {
-              label: 'Diamond projects created',
-              value: result.createdProjectCount,
-            },
-            {
-              label: 'Coloring books created',
-              value: result.createdColoringBookCount,
-            },
-            {
-              label: 'Progress notes created',
-              value: result.createdProgressNoteCount,
-            },
-            { label: 'Photos imported', value: result.importedPhotoCount },
-            {
-              label: 'Existing records matched',
-              value: result.matchedExistingRecordCount,
-            },
-            { label: 'Records skipped', value: result.skippedRecordCount },
-            {
-              label: 'Page photos skipped',
-              value: result.skippedPagePhotoCount,
-            },
-            { label: 'Warnings', value: result.warnings.length },
-            { label: 'Errors', value: result.errors.length },
-          ]}
-        />
-        {result.collections && (
-          <CountGrid
-            items={[
-              { label: 'Collection records created', value: result.collections.created },
-              { label: 'Collections skipped', value: result.collections.skipped },
-              { label: 'Incomplete collections', value: result.collections.incomplete },
-              { label: 'Memberships added', value: result.collections.addedMemberships },
-              { label: 'Memberships skipped', value: result.collections.skippedMemberships },
-            ]}
-          />
+        {additions.length > 0 && <CountGrid items={additions} />}
+        {summaries.length > 0 && (
+          <ul className="space-y-3 wrap-anywhere">
+            {summaries.map(item => (
+              <li key={item.key}>
+                <p className="font-medium">{item.name}</p>
+                {item.created && <p>Collection created</p>}
+                {item.added > 0 && <p>{pluralize(item.added, 'item')} added</p>}
+                {item.skipped > 0 && <p>You skipped {pluralize(item.skipped, 'item')}.</p>}
+                {item.unavailable.length > 0 && (
+                  <p>
+                    Could not match {item.unavailable.join(', ')}. Check your library for missing or
+                    duplicate items and retry this backup.
+                  </p>
+                )}
+                {item.failed.length > 0 && (
+                  <p>
+                    Could not save {item.failed.join(', ')}. Retry this backup to finish adding
+                    these items.
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!summaries.length && !additions.length && result.success && <p>Nothing new to add.</p>}
+        {details.length > 0 && (
+          <details>
+            <summary className="min-h-11 cursor-pointer py-3 font-medium">
+              View restore details
+            </summary>
+            <CountGrid items={details} />
+          </details>
         )}
         {!result.success && result.errors.length > 0 && (
           <div>
@@ -518,7 +528,7 @@ function ExportTask({
             disabled={disabled || archiveExportLoading}
           >
             <FileArchive className="mr-2 size-4" />
-            Export full archive
+            Download full backup
           </Button>
           <div className="flex flex-wrap items-center gap-2">
             <FormatChip>.zip</FormatChip>
@@ -529,12 +539,10 @@ function ExportTask({
             </span>
           </div>
         </div>
-        {collectionsEnabled() && (
-          <p className="text-muted-foreground text-sm">
-            Full backups include your collections and their memberships. Backups with collections
-            require an updated app or the current web app to restore.
-          </p>
-        )}
+        <p className="text-muted-foreground text-sm">
+          Full backups include collections and their items. To restore them, use an updated app with
+          Collections available. Keep your previous backup until you verify the new one.
+        </p>
 
         <div className="border-border/50 space-y-3 border-t pt-4">
           <p className="text-muted-foreground text-xs font-semibold">
@@ -1101,6 +1109,7 @@ export function DataImportExportSections({
         />
         {collectionReview && (
           <ArchiveCollectionReview
+            key={collectionReview.review.archived.restore_key}
             review={collectionReview.review}
             decide={collectionReview.decide}
           />

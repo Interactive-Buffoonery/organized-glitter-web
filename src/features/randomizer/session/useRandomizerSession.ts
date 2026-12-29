@@ -17,7 +17,7 @@ import { createLogger } from '@/utils/logger';
 import { getStructuredErrorReason } from '@/utils/error/structuredErrorReason';
 import type {
   RandomizerEligibility,
-  RandomizerMode,
+  WheelMode,
   RandomizerSection,
   RandomizerSpinMetadata,
   RandomizerTarget,
@@ -31,6 +31,7 @@ import {
   parseRandomizerSearch,
   reconcileTargetPool,
   resolveTargetSelection,
+  targetKey,
 } from './randomizerSession';
 
 const logger = createLogger('useRandomizerSession');
@@ -116,7 +117,7 @@ export const useRandomizerSession = ({
   const [search, setSearch] = useState(() =>
     typeof window === 'undefined' ? '' : window.location.search
   );
-  const { mode, eligibility, collectionIds } = useMemo(
+  const { mode, libraryMode, eligibility, collectionIds } = useMemo(
     () => parseRandomizerSearch(search),
     [search]
   );
@@ -165,9 +166,11 @@ export const useRandomizerSession = ({
   const normalizedMode = isLoadingVerticals
     ? mode
     : normalizeRandomizerMode(mode, collectionIds, canUseDiamond, canUseColoring);
+  const mixed = normalizedMode === 'all';
   const targetsQuery = useRandomizerTargets({
     userId,
-    mode: normalizedMode,
+    mode: mixed ? 'diamond' : normalizedMode,
+    mixed,
     eligibility,
     collectionIds,
     enabled: canLoadTargets,
@@ -202,8 +205,8 @@ export const useRandomizerSession = ({
     [search, normalizedMode, availableTargets]
   );
   const selectedTargets = useMemo(
-    () => availableTargets.filter(target => selection.ids.has(target.id)),
-    [availableTargets, selection]
+    () => availableTargets.filter(target => selection.ids.has(targetKey(target, mixed))),
+    [availableTargets, mixed, selection]
   );
   const selectedTargetIds = selection.ids;
   const hasExplicitEmptySelection = new URLSearchParams(search).get('items') === 'none';
@@ -211,28 +214,36 @@ export const useRandomizerSession = ({
     canLoadTargets && !isLoadingTargets && !error && availableTargets.length === 0;
   const scopedPresence = useRandomizerHasTargets({
     userId,
-    mode: normalizedMode,
+    mode: isScoped ? 'diamond' : normalizedMode === 'all' ? 'diamond' : normalizedMode,
     collectionIds,
-    enabled: canCheckPresence && (isScoped || hasExplicitEmptySelection),
+    enabled: isScoped
+      ? canLoadTargets && canUseDiamond
+      : canCheckPresence && hasExplicitEmptySelection,
   });
-  const otherMode: RandomizerMode = normalizedMode === 'diamond' ? 'coloring-page' : 'diamond';
-  const canUseOtherMode = otherMode === 'diamond' ? canUseDiamond : canUseColoring;
-  const otherCraftPresence = useRandomizerHasTargets({
+  const pagePresence = useRandomizerHasTargets({
     userId,
-    mode: otherMode,
+    mode: 'coloring-page',
     collectionIds,
-    enabled:
-      canCheckPresence &&
-      hasCollectionSelection &&
-      canUseOtherMode &&
-      scopedPresence.data === false,
+    enabled: isScoped && canLoadTargets && canUseColoring,
   });
-  const lastSpinResult = storedSpinResult
+  const hasKits = canUseDiamond && scopedPresence.data;
+  const hasPages = canUseColoring && pagePresence.data;
+  const singleCraft =
+    hasKits && hasPages === false
+      ? 'diamond'
+      : hasPages && hasKits === false
+        ? 'coloring-page'
+        : null;
+  const displayMode = mixed && singleCraft ? singleCraft : normalizedMode;
+  const directResult =
+    isScoped && !error && selectedTargets.length === 1 ? selectedTargets[0] : null;
+  const currentWinner = storedSpinResult
     ? (availableTargets.find(
         target =>
           target.id === storedSpinResult.id && target.targetType === storedSpinResult.targetType
-      ) ?? storedSpinResult)
+      ) ?? (isScoped ? null : storedSpinResult))
     : null;
+  const lastSpinResult = currentWinner ?? directResult;
 
   const resultSessionKey = JSON.stringify([poolKey, spinRevision]);
   const spinSessionKey = JSON.stringify([
@@ -270,7 +281,7 @@ export const useRandomizerSession = ({
 
   const updateUrlParams = useCallback(
     (
-      nextMode: RandomizerMode,
+      nextMode: WheelMode,
       nextEligibility: RandomizerEligibility,
       ids: ReadonlySet<string>,
       options: {
@@ -355,8 +366,14 @@ export const useRandomizerSession = ({
 
   useEffect(resetResult, [resetResult, resultSessionKey]);
 
+  useEffect(() => {
+    if (storedSpinResult && !currentWinner && canLoadTargets && targetsQuery.data && !error) {
+      resetResult();
+    }
+  }, [storedSpinResult, currentWinner, canLoadTargets, targetsQuery.data, error, resetResult]);
+
   const setMode = useCallback(
-    (nextMode: RandomizerMode) => {
+    (nextMode: WheelMode) => {
       const safeMode = normalizeRandomizerMode(
         nextMode,
         collectionIds,
@@ -374,7 +391,7 @@ export const useRandomizerSession = ({
       const nextIds = ids === null ? null : normalizeCollectionIds(ids);
       if (JSON.stringify(nextIds) === JSON.stringify(collectionIds)) return;
       const safeMode = normalizeRandomizerMode(
-        normalizedMode,
+        nextIds === null ? libraryMode : 'all',
         nextIds,
         canUseDiamond,
         canUseColoring
@@ -390,7 +407,7 @@ export const useRandomizerSession = ({
       canUseDiamond,
       collectionIds,
       eligibility,
-      normalizedMode,
+      libraryMode,
       resetResult,
       updateUrlParams,
     ]
@@ -462,7 +479,7 @@ export const useRandomizerSession = ({
     (
       target: RandomizerTarget,
       options: {
-        mode?: RandomizerMode;
+        mode?: WheelMode;
         eligibility?: RandomizerEligibility;
         selectedTargetIds?: string[];
         selectedTargets?: RandomizerTarget[];
@@ -471,11 +488,12 @@ export const useRandomizerSession = ({
       buildSpinMetadata({
         target,
         mode: options.mode ?? normalizedMode,
+        collectionNames: collections.map(collection => collection.name),
         eligibility: options.eligibility ?? eligibility,
-        selectedTargetIds: options.selectedTargetIds ?? [...selectedTargetIds],
+        selectedTargetIds: options.selectedTargetIds ?? selectedTargets.map(item => item.id),
         selectedTargets: options.selectedTargets ?? selectedTargets,
       }),
-    [eligibility, normalizedMode, selectedTargetIds, selectedTargets]
+    [collections, eligibility, normalizedMode, selectedTargets]
   );
 
   const persistSectionMetadata = useCallback(
@@ -554,7 +572,7 @@ export const useRandomizerSession = ({
             typeof selectedTarget.selectedMetadata.artist === 'string'
               ? selectedTarget.selectedMetadata.artist
               : undefined,
-          selected_projects: Array.from(selectedTargetIds),
+          selected_projects: metadata.selectedTargetIds,
           metadata,
         });
 
@@ -709,6 +727,10 @@ export const useRandomizerSession = ({
 
   const handleSectionChange = useCallback(
     async (section: RandomizerSection) => {
+      if (directResult && !currentWinner) {
+        updateResult({ sectionDraft: section });
+        return;
+      }
       if (
         activeResultGeneration === null ||
         activeResultGeneration !== resultOperationGeneration.current
@@ -734,7 +756,15 @@ export const useRandomizerSession = ({
         metadata: nextMetadata,
       });
     },
-    [activeResultGeneration, lastSpinMetadata, lastSpinRecordId, persistSectionMetadata, userId]
+    [
+      directResult,
+      currentWinner,
+      activeResultGeneration,
+      lastSpinMetadata,
+      lastSpinRecordId,
+      persistSectionMetadata,
+      userId,
+    ]
   );
 
   const clearLastResult = useCallback(() => {
@@ -764,7 +794,15 @@ export const useRandomizerSession = ({
             : 'no-matches';
 
   return {
-    mode: normalizedMode,
+    mode:
+      normalizedMode === 'all'
+        ? (lastSpinResult?.mode ?? singleCraft ?? 'diamond')
+        : normalizedMode,
+    wheelMode: displayMode,
+    mixed,
+    showCraftSelector:
+      !isScoped || Boolean((hasPages && hasKits) || (singleCraft && displayMode !== singleCraft)),
+    directResult: Boolean(directResult),
     spinSessionKey,
     eligibility,
     collectionIds,
@@ -772,10 +810,7 @@ export const useRandomizerSession = ({
     canUseCollectionSpins,
     scopeState,
     isCheckingScope,
-    hasScopedCraftMembers: scopedPresence.data,
-    hasOtherCraftMembers: otherCraftPresence.data,
-    otherMode,
-    canUseOtherMode,
+    emptyCollection: hasKits === false && hasPages === false,
     canRetryScope: hasCollectionSelection && canUseCollectionSpins,
     refetchCollectionScope,
     refetchTargets,
@@ -784,7 +819,8 @@ export const useRandomizerSession = ({
     selectedTargets,
     selectedTargetIds,
     lastSpinResult,
-    sectionDraft,
+    lastSpinMetadata: currentWinner ? lastSpinMetadata : null,
+    sectionDraft: storedSpinResult && !currentWinner ? null : sectionDraft,
     stats,
     isLoadingTargets,
     isPickingPageFromBook,

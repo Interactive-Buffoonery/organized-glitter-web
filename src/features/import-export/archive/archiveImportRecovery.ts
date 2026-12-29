@@ -46,6 +46,7 @@ export interface CollectionRecoveryCheckpoint {
   collectionId: string;
   completed: boolean;
   approvedMembers?: string[];
+  skippedRefs?: string[];
 }
 
 interface ArchiveImportRecoveryState {
@@ -533,7 +534,10 @@ export function createArchiveImportRecoveryStore(
           typeof checkpoint.completed === 'boolean' &&
           (checkpoint.approvedMembers === undefined ||
             (Array.isArray(checkpoint.approvedMembers) &&
-              checkpoint.approvedMembers.every(member => typeof member === 'string')))
+              checkpoint.approvedMembers.every(member => typeof member === 'string'))) &&
+          (checkpoint.skippedRefs === undefined ||
+            (Array.isArray(checkpoint.skippedRefs) &&
+              checkpoint.skippedRefs.every(ref => typeof ref === 'string')))
         ) {
           return checkpoint as CollectionRecoveryCheckpoint;
         }

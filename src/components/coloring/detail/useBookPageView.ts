@@ -53,7 +53,7 @@ export function useBookPageView(
     const target =
       last && visible(last)
         ? last
-        : Array.from(container.current?.querySelectorAll('a') ?? []).find(visible);
+        : Array.from(container.current?.querySelectorAll('a, button') ?? []).find(visible);
     if (target) anchor.current = { target, top: target.getBoundingClientRect().top };
   }
 

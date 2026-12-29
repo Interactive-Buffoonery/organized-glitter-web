@@ -1,3 +1,4 @@
+import { isPocketBaseFileUrl } from '@/hooks/usePrivateFileUrl';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { ExternalLink, History, ChevronDown } from 'lucide-react';
 import { useSpinHistory } from '@/hooks/queries/useSpinHistory';
 import { useSpinHistoryCount } from '@/hooks/queries/useSpinHistoryCount';
-import { RANDOMIZER_MODE_LABELS, RANDOMIZER_TARGET_TYPE_LABELS } from '@/types/randomizer';
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { countUnit } from '@/utils/countUnit';
 import { createLogger } from '@/utils/logger';
 import type {
@@ -145,7 +146,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
       {filteredHistory.map((spin, index) => {
         const metadata = spin.metadata;
         const metadataTarget = metadata?.target ?? null;
-        const spinMode = getSpinMode(metadata);
         const targetTitle = metadataTarget?.title || spin.project_title;
         const targetSubtitle =
           // Older spins saved their subtitle with dots.
@@ -153,9 +153,6 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
           [spin.project_company, spin.project_artist].filter(Boolean).join(', ');
         const targetHref =
           metadataTarget?.href || (spin.project ? `/projects/${spin.project}` : '');
-        const typeLabel = metadataTarget?.targetType
-          ? RANDOMIZER_TARGET_TYPE_LABELS[metadataTarget.targetType]
-          : 'Diamond painting';
         const optionCount =
           metadata?.selectedTargetIds?.length ?? (spin.selected_projects as string[])?.length ?? 0;
 
@@ -165,26 +162,34 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
             className="hover:bg-secondary/60 dark:hover:bg-accent/20 py-3 transition-colors"
           >
             <div className="flex items-start justify-between gap-3">
+              {metadataTarget?.imageUrl && isPocketBaseFileUrl(metadataTarget.imageUrl) && (
+                <PrivateFileImage
+                  src={metadataTarget.imageUrl}
+                  loading="lazy"
+                  alt=""
+                  className="size-12 shrink-0 rounded-md object-cover"
+                />
+              )}
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <p className="min-w-0 truncate font-medium">{targetTitle}</p>
-                  <Badge variant="outline" className="text-xs">
-                    {typeLabel}
-                  </Badge>
-                  <Badge variant="secondary" className="text-xs">
-                    {RANDOMIZER_MODE_LABELS[spinMode]}
-                  </Badge>
+                  <p className="min-w-0 font-medium break-words">{targetTitle}</p>
                   {index === 0 && (
                     <Badge variant="secondary" className="text-xs">
                       Latest
                     </Badge>
                   )}
                 </div>
+                {Array.isArray(metadata?.collectionNames) &&
+                  metadata.collectionNames.length > 0 && (
+                    <p className="text-primary text-sm break-words">
+                      {metadata.collectionNames.join(', ')}
+                    </p>
+                  )}
                 {targetSubtitle && (
                   <p className="text-muted-foreground mb-1 truncate text-sm">{targetSubtitle}</p>
                 )}
                 <p className="text-muted-foreground text-sm">
-                  {formatDate(spin.spun_at)}, {optionCount} options
+                  {formatDate(spin.spun_at)}, {optionCount} {countUnit(optionCount, 'option')}
                 </p>
               </div>
 

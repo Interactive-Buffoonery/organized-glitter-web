@@ -9,7 +9,6 @@ import {
   type ColorReferenceKind,
 } from '@/services/pocketbase/colorReferences.service';
 import JSZip from 'jszip';
-import { collectionsEnabled } from '@/features/collections/flags';
 import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
 import { validateArchiveManifest } from './archiveManifest';
 import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from './archiveManifestJson';
@@ -604,7 +603,12 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     ColoringPageProgressNotesService.listAllForUser({ userId: user.id }),
     ColorReferencesService.list(user.id),
     ArchiveColorKeysService.list(user.id),
-    collectionsEnabled() ? ArchiveCollectionsService.listForExport(user.id) : undefined,
+    ArchiveCollectionsService.listForExport(user.id).catch(cause => {
+      throw new Error(
+        'Could not verify your collections. Sign in with a verified account and retry the full backup.',
+        { cause }
+      );
+    }),
   ]);
 
   const coloringPagesByBookId = await ColoringService.listAllPagesByBook(
@@ -666,18 +670,16 @@ export async function exportArchiveZip(options: CreateArchiveZipOptions = {}): P
 }> {
   const sourceUserId = getCurrentUser()?.id;
   let switched = false;
-  const unsubscribe = collectionsEnabled()
-    ? onAuthChange((_token, user) => {
-        if (user?.id !== sourceUserId) switched = true;
-      })
-    : undefined;
+  const unsubscribe = onAuthChange((_token, user) => {
+    if (user?.id !== sourceUserId) switched = true;
+  });
   try {
     return await exportStableArchive(
       options,
       () => switched || getCurrentUser()?.id !== sourceUserId
     );
   } finally {
-    unsubscribe?.();
+    unsubscribe();
   }
 }
 

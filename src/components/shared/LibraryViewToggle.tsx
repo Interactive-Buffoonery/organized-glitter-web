@@ -1,4 +1,4 @@
-import { Grid, List, Table } from 'lucide-react';
+import { Grid2X2, List, Table } from 'lucide-react';
 import SegmentedControl from '@/components/shared/SegmentedControl';
 
 type LibraryViewType = 'grid' | 'list' | 'table';
@@ -9,7 +9,7 @@ interface LibraryViewToggleProps {
 }
 
 const viewOptions = [
-  { value: 'grid' as const, label: 'Grid', icon: Grid },
+  { value: 'grid' as const, label: 'Grid', icon: Grid2X2 },
   { value: 'list' as const, label: 'List', icon: List },
   { value: 'table' as const, label: 'Table', icon: Table },
 ];

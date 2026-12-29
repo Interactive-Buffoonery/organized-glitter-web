@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CalendarDays,
-  Grid,
+  Grid2X2,
   List,
   CircleMinus,
   Search,
@@ -412,7 +412,7 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
       value={view}
       options={[
         { value: 'list', label: 'List', icon: List },
-        { value: 'grid', label: 'Grid', icon: Grid },
+        { value: 'grid', label: 'Grid', icon: Grid2X2 },
       ]}
       onValueChange={changeView}
     />

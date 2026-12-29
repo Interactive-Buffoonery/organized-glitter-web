@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Gem, History, Palette } from 'lucide-react';
+import { Grid3x3, Highlighter, History } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import MarkdownContent from '@/components/notes/MarkdownContent';
@@ -20,7 +20,7 @@ function useJournalReturn(item: Note) {
 }
 
 export function SourceCover({ item, large = false }: { item: Note; large?: boolean }) {
-  const Icon = item.kind === 'diamond' ? Gem : Palette;
+  const Icon = item.kind === 'diamond' ? Grid3x3 : Highlighter;
   return (
     <span
       aria-hidden="true"

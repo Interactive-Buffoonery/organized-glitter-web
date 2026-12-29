@@ -2,7 +2,7 @@ import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Gem, Image as ImageIcon, Palette, Search } from 'lucide-react';
+import { ChevronRight, Grid3x3, Highlighter, Image as ImageIcon, Search } from 'lucide-react';
 
 import { ProgressNoteDialog } from '@/components/projects/ProgressNoteDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -52,8 +52,8 @@ const MODE_COPY = {
 } as const;
 
 const CRAFT_ICON = {
-  'diamond-project': Gem,
-  'coloring-page': Palette,
+  'diamond-project': Grid3x3,
+  'coloring-page': Highlighter,
 } as const;
 
 function TargetRow({

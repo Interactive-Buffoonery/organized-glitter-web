@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Gem, BookOpen, CheckCircle2, MinusCircle } from 'lucide-react';
+import { BookOpen, CheckCircle2, Grid3x3, MinusCircle } from 'lucide-react';
 import { usePostHog } from '@posthog/react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
@@ -84,7 +84,7 @@ export function ColoringWalkthroughDialog({ open, onClose }: Props) {
           <fieldset className="mt-5 min-w-0">
             <legend className="font-semibold">What do you want to track?</legend>
             <ToggleRow
-              icon={<Gem className="size-[18px]" aria-hidden="true" />}
+              icon={<Grid3x3 className="size-[18px]" aria-hidden="true" />}
               title="Diamond paintings"
               checked={diamond}
               onChange={next => void persist('diamond_painting', next)}

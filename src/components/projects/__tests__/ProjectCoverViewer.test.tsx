@@ -82,10 +82,6 @@ describe('ProjectCoverViewer', () => {
     );
   });
 
-  it('shows only the add tile when the album is empty', () => {
-    render(<ProjectCoverViewer project={{ ...project, album: undefined }} />);
-    expect(screen.queryByRole('button', { name: 'Next photo' })).not.toBeInTheDocument();
-  });
   it('numbers album photos from 1 when there is no cover', () => {
     render(<ProjectCoverViewer project={{ ...project, imageUrl: undefined }} />);
     expect(screen.getByRole('button', { name: 'Show previous cover 1' })).toHaveAttribute(

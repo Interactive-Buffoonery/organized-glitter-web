@@ -197,45 +197,27 @@ export class ProjectsService {
 
       const queryStartTime = performance.now();
 
-      // Keep the skipped-total path for valid pages. An empty later page needs
-      // an exact bound so a shared URL can return to the last real page.
-      const result = await ErrorHandler.handleAsync(async () => {
-        const isDeepSearch = options.filters.searchAllFields === true;
-        const isAnySearchOnFirstPage = Boolean(
-          options.filters.searchTerm && options.filters.searchTerm.trim() && page === 1
-        );
-        const queryOptions = {
-          filter,
-          sort,
-          expand,
-          fields,
-          skipTotal: isDeepSearch || isAnySearchOnFirstPage,
-        };
-        const pageResult = await pb.collection('projects').getList(page, pageSize, queryOptions);
-
-        if (page > 1 && pageResult.totalItems === -1 && pageResult.items.length === 0) {
-          return pb.collection('projects').getList(page, pageSize, {
-            ...queryOptions,
-            skipTotal: false,
-          });
-        }
-
-        return pageResult;
-      }, 'Project query');
+      const result = await ErrorHandler.handleAsync(
+        () =>
+          pb.collection('projects').getList(page, pageSize, {
+            filter,
+            sort,
+            expand,
+            fields,
+            skipTotal: options.skipTotal,
+          }),
+        'Project query'
+      );
 
       const queryEndTime = performance.now();
       const queryDuration = queryEndTime - queryStartTime;
 
       const projects = result.items.map(toExpandedProject);
 
-      // PocketBase returns totalItems === -1 when skipTotal is set (see above).
-      // Derive a displayable count from items.length. If the page is full we
-      // don't know the true total, so we expose that uncertainty via
-      // totalItemsIsEstimate and let the UI render a "+" suffix.
+      // The unpaged preview only needs to know whether to load another batch.
       const rawTotal = result.totalItems;
       const pageIsFull = result.items.length === pageSize;
       const totalItems = rawTotal === -1 ? result.items.length : rawTotal;
-      const totalItemsIsEstimate = rawTotal === -1 && pageIsFull;
       const totalPages = rawTotal === -1 ? (pageIsFull ? page + 1 : page) : result.totalPages;
 
       if (this.enablePerformanceLogging) {
@@ -249,7 +231,6 @@ export class ProjectsService {
             queryDuration: `${Math.round(queryDuration)}ms`,
             itemsReturned: projects.length,
             totalItems,
-            totalItemsIsEstimate,
             totalPages,
             performanceBreakdown: {
               query: `${Math.round(queryDuration)}ms`,
@@ -260,7 +241,6 @@ export class ProjectsService {
           logger.debug(`Query completed in ${Math.round(totalDuration)}ms`, {
             itemsReturned: projects.length,
             totalItems,
-            totalItemsIsEstimate,
           });
         }
       }
@@ -295,7 +275,6 @@ export class ProjectsService {
         projects,
         tableColumns,
         totalItems,
-        totalItemsIsEstimate,
         totalPages,
         currentPage: page,
         pageSize,

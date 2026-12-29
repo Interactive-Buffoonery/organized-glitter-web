@@ -184,8 +184,16 @@ export const useImageUpload = (
       if (file) {
         logger.log('File selected:', { name: file.name, type: file.type, size: file.size });
 
-        // Clear any previous errors when a new file is selected
         setState(prev => ({ ...prev, error: null }));
+
+        const rejectSelection = (error: string) => {
+          if (uploadContext === 'project-image') {
+            setState(prev => ({ ...prev, error }));
+            return;
+          }
+          replacePreviewUrl(null);
+          setState(prev => ({ ...prev, error, file: null, preview: null, processedFile: null }));
+        };
 
         if (
           !isSupportedImageMime(file.type.toLowerCase()) &&
@@ -193,14 +201,7 @@ export const useImageUpload = (
         ) {
           logger.error('Invalid file type:', file.type);
           const errorMsg = `Invalid file type "${file.type || 'unknown'}". Please select a JPG, PNG, GIF, WebP, or HEIC image.`;
-          replacePreviewUrl(null);
-          setState(prev => ({
-            ...prev,
-            error: errorMsg,
-            file: null,
-            preview: null,
-            processedFile: null,
-          }));
+          rejectSelection(errorMsg);
 
           notify({ kind: 'error', title: 'Invalid file type', description: errorMsg });
 
@@ -241,14 +242,7 @@ export const useImageUpload = (
           const fileSizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100; // Round to 2 decimal places
           logger.error('File too large:', file.size, 'bytes (', fileSizeMB, 'MB)');
           const errorMsg = `File size is ${fileSizeMB}MB, which exceeds the ${maxSizeMB}MB upload limit for ${imageType} images.`;
-          replacePreviewUrl(null);
-          setState(prev => ({
-            ...prev,
-            error: errorMsg,
-            file: null,
-            preview: null,
-            processedFile: null,
-          }));
+          rejectSelection(errorMsg);
 
           notify({ kind: 'error', title: 'File too large', description: errorMsg });
 
@@ -372,20 +366,6 @@ export const useImageUpload = (
         else if (uploadContext === 'project-image') {
           logger.log('[useImageUpload] Project image selected, checking if compression needed');
 
-          // Set initial state with the original file
-          const preview = URL.createObjectURL(file);
-          replacePreviewUrl(preview);
-          setState(prev => ({
-            ...prev,
-            file,
-            preview,
-            processedFile,
-            error: null,
-            isReplacement: true,
-            isCompressing: false,
-            compressionProgress: null,
-          }));
-
           // Compress in background if needed (> 5MB)
           if (file.size > 5 * 1024 * 1024) {
             logger.log('[useImageUpload] File size over 5MB, compressing...');
@@ -403,11 +383,6 @@ export const useImageUpload = (
                       lastModified: compressedFile.lastModified,
                     })
                   : compressedFile;
-
-              setState(prev => ({
-                ...prev,
-                processedFile: finalFile,
-              }));
 
               returnFile = finalFile;
             } catch (compressionError) {
@@ -427,6 +402,7 @@ export const useImageUpload = (
                 title: 'Image compression failed',
                 description: 'Unable to optimize image. Please try a smaller file.',
               });
+              scheduleInputReset(input);
 
               return null;
             }
@@ -434,6 +410,19 @@ export const useImageUpload = (
             logger.log('[useImageUpload] File size under 5MB, no compression needed');
             returnFile = processedFile;
           }
+
+          const preview = URL.createObjectURL(file);
+          replacePreviewUrl(preview);
+          setState(prev => ({
+            ...prev,
+            file,
+            preview,
+            processedFile: returnFile,
+            error: null,
+            isReplacement: true,
+            isCompressing: false,
+            compressionProgress: null,
+          }));
         } else {
           // For non-project images, use existing logic
           const preview = URL.createObjectURL(file);
@@ -502,7 +491,6 @@ export const useImageUpload = (
     [replacePreviewUrl]
   );
 
-  // Return state and handlers
   return {
     ...state,
     handleImageChange,

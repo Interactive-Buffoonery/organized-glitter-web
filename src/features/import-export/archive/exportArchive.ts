@@ -9,7 +9,6 @@ import {
   type ColorReferenceKind,
 } from '@/services/pocketbase/colorReferences.service';
 import JSZip from 'jszip';
-import { collectionsEnabled } from '@/features/collections/flags';
 import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
 import { validateArchiveManifest } from './archiveManifest';
 import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from './archiveManifestJson';
@@ -102,10 +101,6 @@ function getExtension(filename: string): string {
   return filename.match(/\.([a-zA-Z0-9]+)$/)?.[1]?.toLowerCase() || 'jpg';
 }
 
-function fileEntry(entry: ArchiveFileEntry): ArchiveFileEntry {
-  return entry;
-}
-
 function makeProjectCoverPath(projectId: string, filename: string): string {
   return `photos/projects/${projectId}/cover.${getExtension(filename)}`;
 }
@@ -155,7 +150,7 @@ function createArchiveManifestFromData(
   ): string[] =>
     filenames.map((originalFilename, index) => {
       const path = makePath(originalFilename, index + 1);
-      files.push(fileEntry({ ...entry, path, originalFilename }));
+      files.push({ ...entry, path, originalFilename });
       return path;
     });
   const notesByProject = new Map<string, ProgressNoteListItem[]>();
@@ -200,15 +195,13 @@ function createArchiveManifestFromData(
       : undefined;
 
     if (coverPhotoPath && project.imageUrl) {
-      files.push(
-        fileEntry({
-          path: coverPhotoPath,
-          role: 'project-cover',
-          recordRef: projectRef,
-          field: 'image',
-          originalFilename: project.imageUrl,
-        })
-      );
+      files.push({
+        path: coverPhotoPath,
+        role: 'project-cover',
+        recordRef: projectRef,
+        field: 'image',
+        originalFilename: project.imageUrl,
+      });
     }
 
     const albumPhotoPaths = addPhotos(
@@ -224,15 +217,13 @@ function createArchiveManifestFromData(
         : undefined;
 
       if (imagePath && note.imageFilename) {
-        files.push(
-          fileEntry({
-            path: imagePath,
-            role: 'project-progress-note',
-            recordRef: noteRef,
-            field: 'image',
-            originalFilename: note.imageFilename,
-          })
-        );
+        files.push({
+          path: imagePath,
+          role: 'project-progress-note',
+          recordRef: noteRef,
+          field: 'image',
+          originalFilename: note.imageFilename,
+        });
       }
 
       return {
@@ -277,15 +268,13 @@ function createArchiveManifestFromData(
       : undefined;
 
     if (coverPhotoPath && book.coverImage) {
-      files.push(
-        fileEntry({
-          path: coverPhotoPath,
-          role: 'coloring-book-cover',
-          recordRef: bookRef,
-          field: 'cover_image',
-          originalFilename: book.coverImage,
-        })
-      );
+      files.push({
+        path: coverPhotoPath,
+        role: 'coloring-book-cover',
+        recordRef: bookRef,
+        field: 'cover_image',
+        originalFilename: book.coverImage,
+      });
     }
 
     const pages: ArchiveColoringPage[] = (data.coloringPagesByBookId[book.id] ?? []).map(page => {
@@ -326,15 +315,13 @@ function createArchiveManifestFromData(
           : undefined;
 
         if (imagePath && note.imageFilename) {
-          files.push(
-            fileEntry({
-              path: imagePath,
-              role: 'coloring-page-progress-note',
-              recordRef: noteRef,
-              field: 'image',
-              originalFilename: note.imageFilename,
-            })
-          );
+          files.push({
+            path: imagePath,
+            role: 'coloring-page-progress-note',
+            recordRef: noteRef,
+            field: 'image',
+            originalFilename: note.imageFilename,
+          });
         }
 
         return {
@@ -616,7 +603,12 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     ColoringPageProgressNotesService.listAllForUser({ userId: user.id }),
     ColorReferencesService.list(user.id),
     ArchiveColorKeysService.list(user.id),
-    collectionsEnabled() ? ArchiveCollectionsService.listForExport(user.id) : undefined,
+    ArchiveCollectionsService.listForExport(user.id).catch(cause => {
+      throw new Error(
+        'Could not verify your collections. Sign in with a verified account and retry the full backup.',
+        { cause }
+      );
+    }),
   ]);
 
   const coloringPagesByBookId = await ColoringService.listAllPagesByBook(
@@ -678,18 +670,16 @@ export async function exportArchiveZip(options: CreateArchiveZipOptions = {}): P
 }> {
   const sourceUserId = getCurrentUser()?.id;
   let switched = false;
-  const unsubscribe = collectionsEnabled()
-    ? onAuthChange((_token, user) => {
-        if (user?.id !== sourceUserId) switched = true;
-      })
-    : undefined;
+  const unsubscribe = onAuthChange((_token, user) => {
+    if (user?.id !== sourceUserId) switched = true;
+  });
   try {
     return await exportStableArchive(
       options,
       () => switched || getCurrentUser()?.id !== sourceUserId
     );
   } finally {
-    unsubscribe?.();
+    unsubscribe();
   }
 }
 

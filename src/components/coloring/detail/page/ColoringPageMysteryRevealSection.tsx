@@ -65,7 +65,7 @@ export function ColoringPageMysteryRevealSection({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="revealed-date">Revealed on</Label>
+            <Label htmlFor="revealed-date">Revealed on (optional)</Label>
             <DateField
               id="revealed-date"
               value={revealedDate}

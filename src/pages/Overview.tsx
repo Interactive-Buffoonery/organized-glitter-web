@@ -92,7 +92,6 @@ const Overview = () => {
   const { logPerformanceReport } = usePerformanceMonitoring({
     enabled: true,
     componentName: 'Overview Page',
-    trackToAnalytics: false,
   });
 
   const displayName = useMemo(() => profile?.username || '', [profile?.username]);

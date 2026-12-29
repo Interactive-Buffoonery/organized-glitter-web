@@ -24,20 +24,6 @@ vi.mock('@/services/pocketbase/tags.service', () => ({ TagService: {} }));
 vi.mock('@/utils/error/rateLimit', () => ({
   queuedPbRequest: <T>(operation: () => Promise<T>) => operation(),
 }));
-vi.mock('@/services/pocketbase/importTags.service', () => ({
-  ImportTagsService: { listUserTags: vi.fn(async () => []) },
-}));
-vi.mock('@/lib/notifications', () => ({ notify: vi.fn() }));
-vi.mock('@/features/import-export/importExportTelemetry', () => ({
-  captureImportExportEvent: vi.fn(),
-  captureImportExportException: vi.fn(),
-  getDurationMs: vi.fn(() => 0),
-  getImportExportStatus: vi.fn(() => 'partial'),
-}));
-vi.mock('@/features/import-export/archive/importInvalidation', () => ({
-  invalidateImportExportQueries: vi.fn(async () => undefined),
-  refreshImportExportQueriesBestEffort: vi.fn(async (refresh: () => Promise<void>) => refresh()),
-}));
 
 import { useImportCreateProject } from '@/hooks/useImportCreateProject';
 import { clearTestSession, signInForTest } from '@/services/auth/__tests__/testSession';
@@ -52,15 +38,8 @@ describe('CSV project relation resolution', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     signInForTest('user-1');
-    mocks.company.findByName.mockReset();
-    mocks.artist.findByName.mockReset();
     mocks.isAuthenticated.mockReturnValue(true);
     mocks.getCurrentUser.mockReturnValue({ id: 'user-1' });
-    mocks.company.findByName.mockResolvedValue({ id: 'company-existing' });
-    mocks.artist.findByName.mockResolvedValue({ id: 'artist-existing' });
-    mocks.company.create.mockResolvedValue({ id: 'company-new' });
-    mocks.artist.create.mockResolvedValue({ id: 'artist-new' });
-    mocks.saveProject.mockResolvedValue({ id: 'project-created' });
   });
 
   it.each(['company', 'artist'] as const)(

@@ -8,8 +8,6 @@ export interface DividerPoint {
   insertBeforeIndex: number;
   /** Label rendered next to the divider line. */
   label: string;
-  /** True for the trailing "no value" group (e.g. undated kits, no-company). */
-  isTrailingGroup: boolean;
 }
 
 export interface SortDividerConfig {
@@ -68,7 +66,6 @@ const buildDateDividers = (
     {
       insertBeforeIndex: idx,
       label: `Kits with no ${friendlyName}${countLabel}`,
-      isTrailingGroup: true,
     },
   ];
 };
@@ -99,7 +96,6 @@ const buildGroupDividers = <T extends string | null>(
     dividers.push({
       insertBeforeIndex: index,
       label: isEmpty ? emptyLabel : resolveLabel(key),
-      isTrailingGroup: isEmpty,
     });
     previousKey = key;
   });
@@ -138,22 +134,12 @@ export const useSortDividers = (
     }
 
     // Group-by sorts: divider at every group boundary.
-    if (sortField === 'company') {
+    if (sortField === 'company' || sortField === 'artist') {
       const dividers = buildGroupDividers(
         projects,
-        project => project.company ?? null,
+        project => project[sortField] ?? null,
         key => key ?? '',
-        'Kits with no company'
-      );
-      return dividers.length === 0 ? EMPTY_CONFIG : { hasDividers: true, dividers };
-    }
-
-    if (sortField === 'artist') {
-      const dividers = buildGroupDividers(
-        projects,
-        project => project.artist ?? null,
-        key => key ?? '',
-        'Kits with no artist'
+        `Kits with no ${sortField}`
       );
       return dividers.length === 0 ? EMPTY_CONFIG : { hasDividers: true, dividers };
     }

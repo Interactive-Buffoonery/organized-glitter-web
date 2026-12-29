@@ -1,9 +1,3 @@
-/**
- * Hook for managing PWA installation prompt and state
- * @author @serabi
- * @created 2025-08-02
- */
-
 import { useState, useEffect, useCallback } from 'react';
 import { createLogger } from '@/utils/logger';
 import { shouldShowMacOSInstallPrompt } from '@/utils/ui/deviceDetection';
@@ -28,13 +22,10 @@ interface PWAInstallState {
   isInstalled: boolean;
   isPromptDismissed: boolean;
   canShowPrompt: boolean;
-  promptEvent: BeforeInstallPromptEvent | null;
 }
 
 interface PWAInstallActions {
   promptInstall: () => Promise<void>;
-  dismissPrompt: () => void;
-  resetDismissal: () => void;
 }
 
 type PWAInstallHook = PWAInstallState & PWAInstallActions;
@@ -68,18 +59,12 @@ const safeLocalStorage = {
   },
 };
 
-/**
- * Custom hook for managing PWA installation state and user interactions
- * @returns PWA installation state and actions
- */
 export const usePWAInstall = (): PWAInstallHook => {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isPromptDismissed, setIsPromptDismissed] = useState(false);
   const [canShowPrompt, setCanShowPrompt] = useState(false);
 
-  // Check if prompt was previously dismissed
   const checkDismissalStatus = useCallback(() => {
     const dismissedTimestamp = safeLocalStorage.getItem(DISMISSAL_KEY);
     if (dismissedTimestamp) {
@@ -96,9 +81,7 @@ export const usePWAInstall = (): PWAInstallHook => {
     }
   }, []);
 
-  // Check if PWA is already installed
   const checkInstallStatus = useCallback(() => {
-    // Check if running in standalone mode (installed PWA)
     const isStandaloneMode = window.matchMedia('(display-mode: standalone)').matches;
     const isInWebAppiOS = (window.navigator as ExtendedNavigator)?.standalone === true;
     const isInstalled = isStandaloneMode || isInWebAppiOS;
@@ -107,7 +90,6 @@ export const usePWAInstall = (): PWAInstallHook => {
     logger.debug('PWA install status checked', { isInstalled, isStandaloneMode, isInWebAppiOS });
   }, []);
 
-  // Handle beforeinstallprompt event
   useEffect(() => {
     let interactionTimer: ReturnType<typeof setTimeout> | undefined;
     let macOSPromptTimer: ReturnType<typeof setTimeout> | undefined;
@@ -117,7 +99,6 @@ export const usePWAInstall = (): PWAInstallHook => {
       const promptEvent = event as BeforeInstallPromptEvent;
 
       setPromptEvent(promptEvent);
-      setIsInstallable(true);
 
       logger.debug('BeforeInstallPrompt event captured', {
         platforms: promptEvent.platforms,
@@ -132,7 +113,6 @@ export const usePWAInstall = (): PWAInstallHook => {
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
-      setIsInstallable(false);
       setPromptEvent(null);
       setCanShowPrompt(false);
       logger.info('PWA installed successfully');
@@ -141,7 +121,6 @@ export const usePWAInstall = (): PWAInstallHook => {
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
-    // Initial checks
     checkDismissalStatus();
     checkInstallStatus();
 
@@ -167,7 +146,6 @@ export const usePWAInstall = (): PWAInstallHook => {
     };
   }, [checkDismissalStatus, checkInstallStatus]);
 
-  // Dismiss the install prompt
   const dismissPrompt = useCallback(() => {
     const now = Date.now().toString();
     safeLocalStorage.setItem(DISMISSAL_KEY, now);
@@ -176,13 +154,15 @@ export const usePWAInstall = (): PWAInstallHook => {
     logger.debug('Install prompt dismissed');
   }, []);
 
-  // Prompt user to install PWA
   const promptInstall = useCallback(async (): Promise<void> => {
     if (!promptEvent) {
       logger.warn('No install prompt event available');
       return;
     }
 
+    // Consume this single-use event before another one can arrive.
+    setPromptEvent(null);
+    setCanShowPrompt(false);
     try {
       await promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
@@ -192,30 +172,17 @@ export const usePWAInstall = (): PWAInstallHook => {
       if (outcome === 'dismissed') {
         dismissPrompt();
       }
-
-      // Clear the prompt event as it can only be used once
-      setPromptEvent(null);
-      setCanShowPrompt(false);
     } catch (error) {
       logger.error('Error showing install prompt', error);
+      throw error;
     }
   }, [promptEvent, dismissPrompt]);
 
-  // Reset dismissal (for testing or user preference reset)
-  const resetDismissal = useCallback(() => {
-    safeLocalStorage.removeItem(DISMISSAL_KEY);
-    setIsPromptDismissed(false);
-    logger.debug('Install prompt dismissal reset');
-  }, []);
-
   return {
-    isInstallable,
+    isInstallable: promptEvent !== null,
     isInstalled,
     isPromptDismissed,
     canShowPrompt: canShowPrompt && !isInstalled && !isPromptDismissed,
-    promptEvent,
     promptInstall,
-    dismissPrompt,
-    resetDismissal,
   };
 };

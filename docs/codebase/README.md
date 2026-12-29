@@ -125,7 +125,9 @@ backend sharing is contract-first and app-to-app source imports are not allowed.
 
 The protected routes `/collections` and `/collections/:id` live under Library. [CollectionsPage](../../src/pages/CollectionsPage.tsx) uses [Library collection services](../../src/services/pocketbase/libraryCollections.service.ts). The [shared picker](../../src/features/collections/CollectionFilter.tsx) resolves up to 30 selected IDs for the signed-in account. In Notes and Randomizer, repeat `collection` in the URL for multiple selections. An empty value means nothing selected. Omitting the parameter means Entire Library. If a selected collection is unavailable, resolve the error before reading or spinning.
 
-For the dev build set `OG_BETA_FEATURES=og-collections,og-collection-randomizer` and use a loopback database or a dedicated branch preview with the dev database. For the packaged dev client use `OG_CAPACITOR_KIT_FEATURES` with the same keys and the dev database. Omit the second key to check Library and Notes alone. Keep production and the production-backed preview off. Apply the additive migration and matching hooks before enabling the preview. To withdraw it, disable the flags and retain existing data and backup support.
+For the dev build set `OG_BETA_FEATURES=og-collections,og-collection-randomizer` and use a loopback database or a dedicated branch preview with the dev database. For the packaged dev client use `OG_CAPACITOR_KIT_FEATURES` with the same keys and the dev database. Omit the second key to check Library and Notes alone. The [beta build](../analytics/posthog.md#beta-releases) reads the same keys from PostHog. Beta uses production records. Verify migrations and hooks on a disposable database and the dev database before applying them to production. Use the example account for beta review. Never run seeders or automated suites there.
+
+Main ignores these flags. To withdraw the preview, disable both flags and rebuild beta. Retain existing data and verify backup access before rolling back.
 
 ## Library pagination
 

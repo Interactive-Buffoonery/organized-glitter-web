@@ -25,6 +25,7 @@ const PATTERN_FORMATTERS: Record<string, (date: Date) => string> = {
   'MMMM yyyy': date => `${monthLong.format(date)} ${date.getFullYear()}`,
   'MMM d, yyyy': date => `${monthShort.format(date)} ${date.getDate()}, ${date.getFullYear()}`,
   'MMMM d, yyyy': date => `${monthLong.format(date)} ${date.getDate()}, ${date.getFullYear()}`,
+  'd, yyyy': date => `${date.getDate()}, ${date.getFullYear()}`,
   'MMM d': date => `${monthShort.format(date)} ${date.getDate()}`,
   EEE: date => weekdayShort.format(date),
   'EEE, MMM d': date =>

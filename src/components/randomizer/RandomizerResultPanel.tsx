@@ -2,6 +2,7 @@ import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { Pin, Shuffle, X } from 'lucide-react';
+import { StatusPill } from '@/components/shared/StatusPill';
 import { Button } from '@/components/ui/button';
 import { RandomizerPreview } from './RandomizerPreview';
 import { DiamondSectionHelper } from './DiamondSectionHelper';
@@ -35,6 +36,7 @@ type NextUpAction = {
 
 interface RandomizerResultPanelProps {
   target: RandomizerTarget | null;
+  singleMatch: boolean;
   wheelActions?: React.ReactNode;
   generation?: number | null;
   section: RandomizerSection | null;
@@ -51,11 +53,13 @@ function ResultHeader({
   target,
   collectionNames,
   onClear,
+  singleMatch,
   headingRef,
 }: {
   target: RandomizerTarget;
   collectionNames?: string[];
   onClear?: () => void;
+  singleMatch: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
@@ -76,6 +80,14 @@ function ResultHeader({
             {target.title}
           </Link>
         </h2>
+        {singleMatch && (
+          <div className="mt-1">
+            <StatusPill
+              label={target.statusLabel}
+              dotClassName={target.statusDotClassName ?? 'bg-muted-foreground'}
+            />
+          </div>
+        )}
         {target.subtitle && <p className="text-muted-foreground mt-1 text-sm">{target.subtitle}</p>}
       </div>
       {onClear && (
@@ -183,6 +195,7 @@ function ColoringPageResultDetails({ randomizerNote }: { randomizerNote: Randomi
 export function RandomizerResultPanel({
   target,
   section,
+  singleMatch,
   wheelActions,
   generation,
   onSectionChange,
@@ -228,6 +241,7 @@ export function RandomizerResultPanel({
           collectionNames={collectionNames}
           target={target}
           onClear={onClear}
+          singleMatch={singleMatch}
           headingRef={headingRef}
         />
         <div className="flex flex-wrap items-center justify-between gap-4">

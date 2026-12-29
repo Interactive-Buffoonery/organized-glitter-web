@@ -178,9 +178,12 @@ function ProjectRandomizerSession({
   const hasNoSelection = hasLoadedTargetsSuccessfully && stats.hasTargets && !stats.hasSelection;
   const showFilters = !scopeUnavailable && scopeState !== 'empty-selection';
 
+  const singleMatch =
+    hasLoadedTargetsSuccessfully && availableTargets.length === 1 && directResult != null;
   const showWheel = hasLoadedTargetsSuccessfully && stats.selectedCount > 1;
   const renderResult = (actions?: React.ReactNode) => (
     <RandomizerResultPanel
+      singleMatch={singleMatch}
       wheelActions={actions}
       generation={activeResultGeneration}
       target={lastSpinResult}
@@ -474,7 +477,7 @@ function ProjectRandomizerSession({
               </AccordionItem>
             </Accordion>
           </section>
-          {showFilters && (isLoadingTargets || stats.hasTargets) && (
+          {showFilters && !singleMatch && (isLoadingTargets || stats.hasTargets) && (
             <section aria-label="Choose items" className="min-w-0">
               {targetSelector}
             </section>

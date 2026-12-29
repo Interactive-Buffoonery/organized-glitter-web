@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { ClientResponseError } from 'pocketbase';
 import { colorKeysKey } from '@/hooks/queries/coloring/useColorKeys';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { getCurrentUserId } from '@/services/auth';
+import { normalizeError } from '@/services/errors';
 import {
   ColorKeysService,
   type ColorKey,
@@ -88,10 +88,11 @@ export function useDeleteColorKey(pageId: string, userId: string) {
 }
 
 /** A dropped connection or gateway error can hide a save that reached the server. */
-const mayHaveSaved = (result: PromiseSettledResult<ColorKey>) =>
-  result.status === 'fulfilled' ||
-  (result.reason instanceof ClientResponseError &&
-    (result.reason.status === 0 || result.reason.status >= 500));
+const mayHaveSaved = (result: PromiseSettledResult<ColorKey>) => {
+  if (result.status === 'fulfilled') return true;
+  const { status } = normalizeError(result.reason, 'Color key reorder');
+  return status === 0 || (status !== undefined && status >= 500);
+};
 
 /**
  * Saves `ordered` as positions 0 to n-1, one PATCH per row that moved, all sent together.

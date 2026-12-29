@@ -127,6 +127,19 @@ test.describe('local project creation with a cover', () => {
     await cleanupRunProjects(pb);
   });
 
+  test('keeps the chosen cover visible after rejecting a replacement', async ({ page }) => {
+    await fillProjectWithCover(page, `${runPrefix} replacement`);
+    const preview = page.getByRole('img', { name: 'Project preview' });
+    const original = await preview.getAttribute('src');
+    await page.getByLabel('Replace image file picker').setInputFiles({
+      name: 'drawing.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg/>'),
+    });
+    await expect(page.getByText(/^Invalid file type "image\/svg\+xml"/).first()).toBeVisible();
+    await expect(preview).toHaveAttribute('src', original!);
+  });
+
   test('saves one project and uploads its cover in the create request', async ({ page }) => {
     const title = `${runPrefix} success`;
     const writes = captureProjectWrites(page);

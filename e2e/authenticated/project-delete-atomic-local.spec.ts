@@ -114,6 +114,30 @@ test.describe('local atomic project deletion', () => {
     fixture = undefined;
   });
 
+  test('archives a kit from the status menu after removing its tag', async ({ page }) => {
+    fixture = {};
+    const { projectId, projectTagId } = await createFixture(pb, fixture);
+    await page.goto(`/projects/${projectId}`);
+    const removed = page.waitForResponse(
+      response =>
+        response.url().endsWith(`/project_tags/records/${projectTagId}`) &&
+        response.request().method() === 'DELETE'
+    );
+    await page.getByRole('button', { name: `Remove Atomic delete ${runId} tag` }).click();
+    expect((await removed).status()).toBe(204);
+
+    await page.getByRole('button', { name: 'Kit status: In progress' }).click();
+    const saved = page.waitForResponse(
+      response =>
+        response.url().includes(`/projects/records/${projectId}`) &&
+        response.request().method() === 'PATCH'
+    );
+    await page.getByRole('button', { name: 'Archived', exact: true }).click();
+    expect((await saved).status()).toBe(200);
+    await expect(page.getByRole('button', { name: 'Kit status: Archived' })).toBeVisible();
+    expect((await pb.collection('projects').getOne(projectId)).status).toBe('archived');
+  });
+
   test('keeps children when deletion fails, then cascades children while preserving the tag', async ({
     page,
   }) => {

@@ -219,6 +219,17 @@ export interface ArchiveImportResult {
     incomplete: number;
     addedMemberships: number;
     skippedMemberships: number;
+    unavailableMemberships: number;
+    failedMemberships: number;
+    summaries: Array<{
+      key: string;
+      name: string;
+      created: boolean;
+      added: number;
+      skipped: number;
+      unavailable: string[];
+      failed: string[];
+    }>;
   };
   archiveSchemaVersion: OrganizedGlitterArchiveManifestV1['schemaVersion'];
   refMap: Partial<Record<ArchiveRef, string>>;

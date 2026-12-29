@@ -2,7 +2,7 @@
   --accent-ink: color-mix(in srgb, hsl(var(--primary)) 68%, hsl(var(--foreground)));
 }
 
-.aurora-bg:has(> .preview-sidebar) {
+body.has-sidebar .aurora-bg {
   --bottom-nav-total-height: env(safe-area-inset-bottom);
   padding-inline-start: calc(190px + env(safe-area-inset-left));
 }

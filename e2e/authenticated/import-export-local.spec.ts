@@ -185,6 +185,7 @@ const expectImportExportData = async (pb: PocketBase) => {
     notes.some(note => note.image),
     'bulk photo import added a progress note image'
   ).toBe(true);
+  return projects.map(project => project.id).sort();
 };
 
 test.describe('local import/export workflows', () => {
@@ -261,10 +262,10 @@ test.describe('local import/export workflows', () => {
       page.getByText('2 imported, 1 skipped, 0 failed, 1 progress notes created, 0 overwrites.')
     ).toBeVisible();
 
-    await expectImportExportData(pb);
+    const originalIds = await expectImportExportData(pb);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export full archive' }).click();
+    await page.getByRole('button', { name: 'Download full backup' }).click();
     const download = await downloadPromise;
     const archivePath = path.join(tempDir, 'organized-glitter-export.zip');
     await download.saveAs(archivePath);
@@ -281,7 +282,9 @@ test.describe('local import/export workflows', () => {
     await expect(page.getByRole('heading', { name: 'Archive import summary' })).toBeVisible({
       timeout: 45_000,
     });
-    await expect(page.getByText('Records skipped', { exact: true })).toBeVisible();
+    expect((await getProjectsByPrefix(pb)).map(project => project.id).sort()).toStrictEqual(
+      originalIds
+    );
 
     await deleteRunProjectsOnly(pb);
     const restoreContext = await browser.newContext({
@@ -296,11 +299,16 @@ test.describe('local import/export workflows', () => {
       await expect(
         restorePage.getByRole('heading', { name: 'Archive import summary' })
       ).toBeVisible({ timeout: 45_000 });
-      await expect(
-        restorePage.getByText(
-          /3 diamond projects, 0 coloring books, 1 progress notes, and 2 photos imported\./
-        )
-      ).toBeVisible();
+      const summary = restorePage.getByRole('group', { name: 'Archive import result' });
+      for (const [label, value] of [
+        ['Diamond projects created', '3'],
+        ['Progress notes created', '1'],
+        ['Photos imported', '2'],
+      ]) {
+        await expect(
+          summary.getByRole('term').filter({ hasText: label }).locator('..').getByRole('definition')
+        ).toHaveText(value);
+      }
       await expectImportExportData(pb);
     } finally {
       await restoreContext.close();
@@ -396,7 +404,7 @@ test.describe('local import/export workflows', () => {
     await save(1, 'Partial');
     await openDataSettings(page);
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export full archive' }).click();
+    await page.getByRole('button', { name: 'Download full backup' }).click();
     const archive = path.join(tempDir, 'journal.zip');
     await (await download).saveAs(archive);
     const storageState = await page.context().storageState();
@@ -439,12 +447,20 @@ test.describe('local import/export workflows', () => {
       await route.continue();
     });
 
+    const expectPhotoRestore = async (target: Page, created: number) => {
+      const summary = target.getByRole('group', { name: 'Archive import result' });
+      for (const label of ['Progress notes created', 'Photos imported']) {
+        const term = summary.getByRole('term').filter({ hasText: label });
+        if (created === 0) await expect(term).toHaveCount(0);
+        else await expect(term.locator('..').getByRole('definition')).toHaveText(String(created));
+      }
+      if (created === 0) await expect(summary.getByText('Nothing new to add.')).toBeVisible();
+    };
+
     for (const created of [3, 1, 0]) {
       await page.reload();
       await restore(page, archive);
-      await expect(
-        page.getByText(`${created} progress notes, and ${created} photos imported.`)
-      ).toBeVisible();
+      await expectPhotoRestore(page, created);
       const notes = await getProgressNotes(pb, project.id);
       expect(notes.filter(note => note.image && !note.content)).toHaveLength(4);
       expect(
@@ -478,9 +494,7 @@ test.describe('local import/export workflows', () => {
         await restore(target, archive);
         const copy = await getProjectByTitle(pb, project.title);
         expect((await getProgressNotes(pb, copy.id)).filter(note => note.image)).toHaveLength(5);
-        await expect(
-          target.getByText(`${created} progress notes, and ${created} photos imported.`)
-        ).toBeVisible();
+        await expectPhotoRestore(target, created);
         await target.reload();
       }
     } finally {

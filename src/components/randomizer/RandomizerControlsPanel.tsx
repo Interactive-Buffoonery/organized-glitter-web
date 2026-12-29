@@ -6,12 +6,12 @@ import { cn } from '@/lib/utils';
 import {
   RANDOMIZER_MODE_LABELS,
   type RandomizerEligibility,
-  type RandomizerMode,
+  type WheelMode,
 } from '@/types/randomizer';
 
 interface RandomizerControlsPanelProps {
   statusRef: React.Ref<HTMLFieldSetElement>;
-  mode: RandomizerMode;
+  mode: WheelMode;
   eligibility: RandomizerEligibility;
   compact?: boolean;
   onEligibilityChange: (patch: Partial<RandomizerEligibility>) => void;
@@ -37,14 +37,6 @@ const PAGE_STATUS_OPTIONS = [
   { value: 'on_hold', label: 'On hold' },
 ];
 
-export function allRandomizerStatuses(mode: RandomizerMode): Partial<RandomizerEligibility> {
-  if (mode === 'coloring-book')
-    return { bookStatuses: BOOK_STATUS_OPTIONS.map(option => option.value) };
-  if (mode === 'coloring-page')
-    return { pageStatuses: PAGE_STATUS_OPTIONS.map(option => option.value) };
-  return { diamondStatuses: DIAMOND_STATUS_OPTIONS.map(option => option.value) };
-}
-
 function toggleValue(values: string[], value: string): string[] {
   return values.includes(value) ? values.filter(item => item !== value) : [...values, value];
 }
@@ -56,15 +48,17 @@ export function RandomizerCraftSelector({
   canUseBooks = true,
   onModeChange,
 }: {
-  mode: RandomizerMode;
+  mode: WheelMode;
   canUseDiamond: boolean;
   canUseColoring: boolean;
   canUseBooks?: boolean;
-  onModeChange: (mode: RandomizerMode) => void;
+  onModeChange: (mode: WheelMode) => void;
 }) {
-  const modes = (['diamond', 'coloring-book', 'coloring-page'] as const).filter(value =>
-    value === 'diamond' ? canUseDiamond : canUseColoring
-  );
+  const modes: WheelMode[] = !canUseBooks
+    ? ['all', 'diamond', 'coloring-page']
+    : (['diamond', 'coloring-book', 'coloring-page'] as const).filter(value =>
+        value === 'diamond' ? canUseDiamond : canUseColoring
+      );
 
   return (
     <div role="group" aria-label="Craft" className="border-border/60 mb-6 flex border-b">
@@ -73,7 +67,6 @@ export function RandomizerCraftSelector({
           key={value}
           type="button"
           aria-pressed={mode === value}
-          disabled={value === 'coloring-book' && !canUseBooks}
           onClick={() => onModeChange(value)}
           className={cn(
             'focus-visible:ring-ring/50 min-h-11 min-w-0 flex-1 border-b-2 px-2 py-3 text-sm font-semibold whitespace-normal focus-visible:ring-[3px] disabled:opacity-50 sm:flex-none sm:px-4',
@@ -82,7 +75,13 @@ export function RandomizerCraftSelector({
               : 'text-muted-foreground hover:text-foreground border-transparent'
           )}
         >
-          {RANDOMIZER_MODE_LABELS[value]}
+          {value === 'all'
+            ? 'All crafts'
+            : canUseBooks
+              ? RANDOMIZER_MODE_LABELS[value]
+              : value === 'diamond'
+                ? 'Kits'
+                : 'Pages'}
         </button>
       ))}
     </div>
@@ -115,24 +114,32 @@ export function RandomizerControlsPanel({
   onEligibilityChange,
   onResetEligibility,
 }: RandomizerControlsPanelProps) {
-  const statusOptions =
-    mode === 'coloring-book'
-      ? BOOK_STATUS_OPTIONS
-      : mode === 'coloring-page'
-        ? PAGE_STATUS_OPTIONS
-        : DIAMOND_STATUS_OPTIONS;
-  const activeStatuses =
-    mode === 'coloring-book'
-      ? eligibility.bookStatuses
-      : mode === 'coloring-page'
-        ? eligibility.pageStatuses
-        : eligibility.diamondStatuses;
-  const statusKey =
-    mode === 'coloring-book'
-      ? 'bookStatuses'
-      : mode === 'coloring-page'
-        ? 'pageStatuses'
-        : 'diamondStatuses';
+  const groups = [
+    {
+      mode: 'diamond',
+      key: 'diamondStatuses',
+      legend: mode === 'all' ? 'Kit status' : 'Project status',
+      options: DIAMOND_STATUS_OPTIONS,
+      noun: 'projects',
+    },
+    {
+      mode: 'coloring-book',
+      key: 'bookStatuses',
+      legend: 'Book status',
+      options: BOOK_STATUS_OPTIONS,
+      noun: 'books',
+    },
+    {
+      mode: 'coloring-page',
+      key: 'pageStatuses',
+      legend: 'Page status',
+      options: PAGE_STATUS_OPTIONS,
+      noun: 'pages',
+    },
+  ] as const;
+  const visibleGroups = groups.filter(group =>
+    mode === 'all' ? group.mode !== 'coloring-book' : group.mode === mode
+  );
 
   return (
     <div
@@ -141,44 +148,37 @@ export function RandomizerControlsPanel({
         compact && 'border-border/60 border-b pb-3'
       )}
     >
-      <fieldset
-        ref={statusRef}
-        tabIndex={-1}
-        className="focus:outline-ring scroll-my-24 space-y-2 rounded-lg focus:outline-2 focus:outline-offset-4"
-      >
-        <legend className="text-foreground text-sm font-semibold">
-          {mode === 'coloring-book'
-            ? 'Book status'
-            : mode === 'coloring-page'
-              ? 'Page status'
-              : 'Project status'}
-        </legend>
-        {!compact && (
-          <p className="text-muted-foreground text-sm">
-            Include{' '}
-            {mode === 'coloring-book' ? 'books' : mode === 'coloring-page' ? 'pages' : 'projects'}{' '}
-            with these statuses.
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {statusOptions.map(option => (
-            <label
-              key={option.value}
-              className="flex min-h-11 cursor-pointer items-center gap-2 pr-4 text-sm font-medium"
-            >
-              <Checkbox
-                checked={activeStatuses.includes(option.value)}
-                onCheckedChange={() =>
-                  onEligibilityChange({
-                    [statusKey]: toggleValue(activeStatuses, option.value),
-                  } as Partial<RandomizerEligibility>)
-                }
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {visibleGroups.map(({ key: statusKey, options: statusOptions, legend, noun }, index) => (
+        <fieldset
+          key={statusKey}
+          ref={index === 0 ? statusRef : undefined}
+          tabIndex={-1}
+          className="focus:outline-ring scroll-my-24 space-y-2 rounded-lg focus:outline-2 focus:outline-offset-4"
+        >
+          <legend className="text-foreground text-sm font-semibold">{legend}</legend>
+          {!compact && (
+            <p className="text-muted-foreground text-sm">Include {noun} with these statuses.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {statusOptions.map(option => (
+              <label
+                key={option.value}
+                className="flex min-h-11 cursor-pointer items-center gap-2 pr-4 text-sm font-medium"
+              >
+                <Checkbox
+                  checked={eligibility[statusKey].includes(option.value)}
+                  onCheckedChange={() =>
+                    onEligibilityChange({
+                      [statusKey]: toggleValue(eligibility[statusKey], option.value),
+                    } as Partial<RandomizerEligibility>)
+                  }
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
 
       <Button
         type="button"

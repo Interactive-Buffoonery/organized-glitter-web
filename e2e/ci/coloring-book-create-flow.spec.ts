@@ -318,8 +318,17 @@ test.describe('coloring book UI creation', () => {
       await expect(changer).toBeFocused();
       await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
       await expect(bookInLibrary).toHaveText('In library');
-      const [, , completedPage] = await readRecords();
-      expect(completedPage.completed_at).toBeTruthy();
+      expect((await readRecords())[2].completed_at).toBe('');
+      const completedPage = await client
+        .collection('coloring_pages')
+        .update<ColoringPageRecord>(active.id, {
+          completed_at: '2025-01-15',
+        });
+      await client.collection('coloring_pages').update(active.id, { status: 'in_progress' });
+      await page.reload();
+      await expect(changer).toHaveText('In progress');
+      await completeWithKeyboard();
+      await expect.poll(readStatuses).toStrictEqual(['in_stash', 'not_started', 'completed']);
 
       const changeFromCompleted = async () => {
         await changer.click();

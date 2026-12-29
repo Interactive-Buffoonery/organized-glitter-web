@@ -188,7 +188,7 @@ html[data-palette] .safari-edge-tint--top {
       translate: 0 -8px;
     }
 
-    html[data-palette]:has(.browser-page-tint) .page-atmosphere::before {
+    html[data-palette] .browser-page-tint .page-atmosphere::before {
       content: '';
       position: absolute;
       inset: 0 0 auto;
@@ -208,9 +208,7 @@ html[data-palette] .site-header-safe-area[data-scrolled='false'] + main .palette
 
 /* One backdrop spans the navigation and detail actions. Keep the compacted
    space in the document so crossing the scroll threshold doesn't move content. */
-.site-header-safe-area[data-scrolled='true']:has(+ main .detail-toolbar):not(
-    :has(+ main .preview-project-pane)
-  ) {
+body.has-detail-toolbar:not(.has-project-pane) .site-header-safe-area[data-scrolled='true'] {
   background-color: transparent;
   border-color: transparent;
   -webkit-backdrop-filter: none;

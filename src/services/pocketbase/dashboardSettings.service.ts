@@ -3,6 +3,14 @@
  * @author @serabi
  */
 
+import { ClientResponseError } from 'pocketbase';
+import type {
+  LegacyNextUp,
+  LegacyPick,
+  NextUpOrder,
+  RandomizerMode,
+  RandomizerTargetType,
+} from '@/types/randomizer';
 import { pb } from '@/lib/pocketbase';
 import {
   captureSessionIdentity,
@@ -12,14 +20,6 @@ import {
 import { UserDashboardSettingsResponse } from '@/types/pocketbase.types';
 import { ErrorHandler } from './base/ErrorHandler';
 import { createLogger } from '@/utils/logger';
-import {
-  DEFAULT_RANDOMIZER_NEXT_UP,
-  type RandomizerMode,
-  type RandomizerNextUpPreferences,
-  type RandomizerNextUpTarget,
-  type RandomizerTargetType,
-} from '@/types/randomizer';
-
 const logger = createLogger('DashboardSettingsService');
 
 export type VerticalToggles = {
@@ -36,10 +36,6 @@ type SettingsRowWithVerticals = UserDashboardSettingsResponse & {
   vertical_enabled?: VerticalToggles | null;
 };
 
-type SettingsRowWithRandomizerNextUp = UserDashboardSettingsResponse & {
-  randomizer_next_up?: unknown | null;
-};
-
 const RANDOMIZER_MODES: RandomizerMode[] = ['diamond', 'coloring-book', 'coloring-page'];
 const RANDOMIZER_TARGET_TYPES: RandomizerTargetType[] = [
   'diamond_project',
@@ -47,23 +43,9 @@ const RANDOMIZER_TARGET_TYPES: RandomizerTargetType[] = [
   'coloring_page',
 ];
 
-function normalizeVerticalToggles(value: unknown): VerticalToggles {
-  if (value && typeof value === 'object') {
-    const v = value as Partial<VerticalToggles>;
-    const normalized = {
-      diamond_painting: v.diamond_painting === true,
-      coloring_books: v.coloring_books === true,
-    };
-    return normalized.diamond_painting || normalized.coloring_books
-      ? normalized
-      : { ...DEFAULT_VERTICAL_TOGGLES };
-  }
-  return { ...DEFAULT_VERTICAL_TOGGLES };
-}
-
-function createDefaultRandomizerNextUp(): RandomizerNextUpPreferences {
+function createDefaultRandomizerNextUp(): LegacyNextUp {
   return {
-    version: DEFAULT_RANDOMIZER_NEXT_UP.version,
+    version: 1,
     targets: {},
   };
 }
@@ -72,10 +54,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function normalizeNextUpTarget(
-  mode: RandomizerMode,
-  value: unknown
-): RandomizerNextUpTarget | null {
+function normalizeNextUpTarget(mode: RandomizerMode, value: unknown): LegacyPick | null {
   if (!isPlainRecord(value)) return null;
 
   const { id, targetType, title, subtitle, href, savedAt } = value;
@@ -105,7 +84,7 @@ function normalizeNextUpTarget(
   };
 }
 
-export function normalizeRandomizerNextUp(value: unknown): RandomizerNextUpPreferences {
+export function normalizeRandomizerNextUp(value: unknown): LegacyNextUp {
   if (!isPlainRecord(value) || value.version !== 1) {
     return createDefaultRandomizerNextUp();
   }
@@ -115,7 +94,7 @@ export function normalizeRandomizerNextUp(value: unknown): RandomizerNextUpPrefe
     return createDefaultRandomizerNextUp();
   }
 
-  const targets: RandomizerNextUpPreferences['targets'] = {};
+  const targets: LegacyNextUp['targets'] = {};
 
   RANDOMIZER_MODES.forEach(mode => {
     const target = normalizeNextUpTarget(mode, rawTargets[mode]);
@@ -128,6 +107,20 @@ export function normalizeRandomizerNextUp(value: unknown): RandomizerNextUpPrefe
     version: 1,
     targets,
   };
+}
+
+function normalizeVerticalToggles(value: unknown): VerticalToggles {
+  if (value && typeof value === 'object') {
+    const v = value as Partial<VerticalToggles>;
+    const normalized = {
+      diamond_painting: v.diamond_painting === true,
+      coloring_books: v.coloring_books === true,
+    };
+    return normalized.diamond_painting || normalized.coloring_books
+      ? normalized
+      : { ...DEFAULT_VERTICAL_TOGGLES };
+  }
+  return { ...DEFAULT_VERTICAL_TOGGLES };
 }
 
 function assertAtLeastOneVerticalEnabled(verticals: VerticalToggles) {
@@ -332,48 +325,47 @@ export class DashboardSettingsService {
     }, 'DashboardSettings.getColoringNavigationContext');
   }
 
-  /**
-   * Read durable per-mode randomizer pins. Malformed JSON falls back to an
-   * empty preference set so the randomizer can keep loading safely.
-   */
-  static async getRandomizerNextUp(userId: string): Promise<RandomizerNextUpPreferences> {
-    return ErrorHandler.handleAsync(async () => {
-      try {
-        const record = (await pb
-          .collection('user_dashboard_settings')
-          .getFirstListItem(
-            pb.filter('user = {:userId}', { userId })
-          )) as SettingsRowWithRandomizerNextUp;
-        return normalizeRandomizerNextUp(record.randomizer_next_up);
-      } catch (error) {
-        const handled = ErrorHandler.handleError(error, 'DashboardSettings.getRandomizerNextUp');
-        if (handled.type === 'not_found') {
-          return createDefaultRandomizerNextUp();
-        }
-        throw handled;
-      }
-    }, 'DashboardSettings.getRandomizerNextUp');
+  static async getRandomizerNextUp(userId: string): Promise<NextUpOrder> {
+    const session = captureSessionIdentity();
+    if (session.accountId !== userId) throw new Error('Account changed');
+    let result: { pins: string[] };
+    try {
+      result = await pb.send('/api/randomizer/pins', { method: 'GET', requestKey: null });
+    } catch (error) {
+      if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
+      if (!isCurrentSessionIdentity(session)) throw new Error('Account changed');
+      const rows = await pb.collection('user_dashboard_settings').getList(1, 1, {
+        filter: pb.filter('user = {:userId}', { userId }),
+        fields: 'randomizer_next_up',
+        requestKey: null,
+      });
+      if (!isCurrentSessionIdentity(session)) throw new Error('Account changed');
+      return normalizeRandomizerNextUp(rows.items[0]?.randomizer_next_up);
+    }
+    if (!isCurrentSessionIdentity(session) || !Array.isArray(result.pins))
+      throw new Error('Could not load Next up.');
+    return { version: 2, pins: result.pins };
   }
 
-  /**
-   * Save durable per-mode randomizer pins. Writes only the
-   * `randomizer_next_up` column so spin history and dashboard context stay
-   * isolated from this preference.
-   */
-  static async saveRandomizerNextUp(
-    userId: string,
-    randomizerNextUp: RandomizerNextUpPreferences
-  ): Promise<string> {
-    return saveSettingsField(
-      userId,
-      'randomizer_next_up',
-      normalizeRandomizerNextUp(randomizerNextUp)
-    );
+  static async saveRandomizerNextUp(userId: string, previous: NextUpOrder, next: NextUpOrder) {
+    const session = captureSessionIdentity();
+    if (session.accountId !== userId || previous.version !== next.version)
+      throw new Error('Account or storage changed');
+    if (next.version === 1) {
+      await saveSettingsField(userId, 'randomizer_next_up', next);
+    } else if (previous.version === 2) {
+      const result = await pb.send<{ pins: string[] }>('/api/randomizer/pins', {
+        method: 'POST',
+        body: { previous: previous.pins, next: next.pins },
+        requestKey: null,
+      });
+      if (JSON.stringify(result.pins) !== JSON.stringify(next.pins))
+        throw new Error('Could not save Next up.');
+    }
+    if (!isCurrentSessionIdentity(session)) throw new Error('Account changed');
+    return next;
   }
 
-  /**
-   * Save vertical-toggle preferences (upsert).
-   */
   static async saveVerticalToggles(userId: string, verticals: VerticalToggles): Promise<string> {
     assertAtLeastOneVerticalEnabled(verticals);
 

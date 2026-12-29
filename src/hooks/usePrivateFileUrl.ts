@@ -36,7 +36,7 @@ function resolvePrivateFileUrl(fileUrl: string, token: string): string {
   return url.toString();
 }
 
-function isPocketBaseFileUrl(fileUrl: string): boolean {
+export function isPocketBaseFileUrl(fileUrl: string): boolean {
   let url: URL;
   try {
     url = new URL(fileUrl);

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   countCollectionMembers,
   getLibraryCollection,
+  listBookMemberships,
   listCollectionBooks,
   listCollectionShelf,
   listCollectionTargets,
@@ -101,5 +102,17 @@ export function useTargetMembership(
     enabled: Boolean(user && parent && ids.length),
     queryKey: ['libraryCollections', user, 'targetMembership', parent, kind, ids],
     queryFn: ({ signal }) => listTargetMembership(user, parent, kind, ids, signal),
+  });
+}
+
+export function useBookMemberships(user: string, book: string | undefined) {
+  return useQuery({
+    ...settings,
+    enabled: Boolean(user && book),
+    queryKey: ['libraryCollections', user, 'bookMemberships', book],
+    queryFn: ({ signal }) => {
+      if (!book) throw new Error('Choose a book');
+      return listBookMemberships(user, book, signal);
+    },
   });
 }

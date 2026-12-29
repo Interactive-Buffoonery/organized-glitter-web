@@ -4,6 +4,7 @@ import { createArchiveImportRecoveryStore } from '../archiveImportRecovery';
 import { validateArchiveManifest } from '../archiveManifest';
 import { createArchiveZipFromData, type ArchiveExportSourceData } from '../exportArchive';
 import { readOrganizedGlitterArchive } from '../importArchive';
+// pb-boundary-ignore: simulate network failures while exercising the real collection services
 import { pb } from '@/lib/pocketbase';
 import { collectionDecisions, restoreArchiveCollections } from '../restoreArchiveCollections';
 import type { ArchiveCollection } from '../types';

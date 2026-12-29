@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHookWithProviders, waitFor } from '@/test-utils';
+// pb-boundary-ignore: simulate network failures while exercising the real collection services
 import { pb } from '@/lib/pocketbase';
 import { useRandomizer } from '../useRandomizer';
 import type { RandomizerTarget } from '@/types/randomizer';

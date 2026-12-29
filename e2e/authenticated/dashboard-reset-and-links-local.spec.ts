@@ -861,7 +861,11 @@ test('keeps a progress note draft when Overview switches to bottom navigation', 
 });
 
 test('keeps the single project open while reviewing filters', async ({ page }) => {
-  await page.goto('/randomizer');
+  await page.goto('/randomizer?diamondStatus=progress,stash');
+  await page.getByRole('button', { name: /Spin the wheel/ }).press('Enter');
+  await expect(page.getByRole('button', { name: /Spin again from/ })).toBeFocused({
+    timeout: 12000,
+  });
   const choices = page.getByRole('region', { name: 'Choose items' });
   await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
   await choices.getByRole('button', { name: 'Deselect all', exact: true }).click();

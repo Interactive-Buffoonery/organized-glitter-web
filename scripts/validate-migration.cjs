@@ -201,7 +201,7 @@ function splitTopLevelArguments(source) {
 }
 
 function extractFunctionBody(source) {
-  const arrowIndex = source.indexOf('=>');
+  const arrowIndex = /^(?:async\s+)?function\b/.test(source) ? -1 : source.indexOf('=>');
   const searchStart = arrowIndex === -1 ? 0 : arrowIndex + 2;
   const openBrace = source.indexOf('{', searchStart);
 

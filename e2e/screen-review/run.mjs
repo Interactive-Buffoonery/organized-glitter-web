@@ -18,6 +18,7 @@ const testEnv = {
   ...process.env,
   VITE_APP_VERSION: 'playwright-screen-review',
   VERCEL_ENV: 'test',
+  E2E_SCREEN_REVIEW: '1',
 };
 
 const isCI = testEnv.CI === 'true';
@@ -77,7 +78,7 @@ if (reportResult.error) {
   console.error(reportResult.error.message);
 }
 
-const playwrightStatus = playwrightResult.error ? 1 : (playwrightResult.status ?? 0);
-const reportStatus = reportResult.error ? 1 : (reportResult.status ?? 0);
+const playwrightStatus = playwrightResult.error ? 1 : (playwrightResult.status ?? 1);
+const reportStatus = reportResult.error ? 1 : (reportResult.status ?? 1);
 
 process.exit(playwrightStatus || reportStatus);

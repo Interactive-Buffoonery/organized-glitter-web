@@ -9,6 +9,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'nod
 import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import PocketBase from 'pocketbase';
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { installPocketBase } from './install-pocketbase.mjs';
 
 const root = process.cwd();
@@ -74,7 +75,7 @@ admin.autoCancellation(false);
 
 try {
   for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error(`PocketBase stopped: ${output}`);
+    if (hasExited(server) || i > 100) throw new Error(`PocketBase stopped: ${output}`);
     try {
       await admin.health.check();
       break;
@@ -697,10 +698,5 @@ try {
   console.error(output);
   throw error;
 } finally {
-  if (server.exitCode === null) {
-    await new Promise(resolve => {
-      server.once('exit', resolve);
-      server.kill('SIGTERM');
-    });
-  }
+  await stopPocketBase(server);
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { hasExited } from './pocketbase-process.mjs';
 import { spawn } from 'node:child_process';
 import {
   chmodSync,
@@ -43,7 +44,7 @@ const waitFor = async (check, processHandle, label) => {
 
 const stopProcess = processHandle =>
   new Promise(resolve => {
-    if (!processHandle || processHandle.exitCode !== null) {
+    if (!processHandle || hasExited(processHandle)) {
       resolve();
       return;
     }

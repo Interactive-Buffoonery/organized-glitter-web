@@ -1,9 +1,3 @@
-/**
- * Unit tests for URL param → FilterState hydration.
- * @author @serabi
- * @created 2026-04-12
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   getDiamondPaginationFromUrl,

@@ -14,7 +14,6 @@ import { MEDIUM_TYPE_LABELS, mediumCopy } from './mediumCopy';
 
 export const MANAGE_MEDIUMS_PATH = '/options/coloring-mediums';
 
-/** The full list: right sheet on desktop, bottom drawer on phones. */
 export function MediumPickerSheet({
   picker,
   total,

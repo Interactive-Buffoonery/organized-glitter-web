@@ -1,9 +1,3 @@
-/**
- * Filter types
- * @author @serabi
- * @created 2025-08-02
- */
-
 import { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
 import { ProjectFilterStatus } from '@/types/project';
 
@@ -14,10 +8,6 @@ import { ProjectFilterStatus } from '@/types/project';
  */
 export type DashboardViewType = 'grid' | 'list' | 'table';
 
-/**
- * Valid values accepted from persisted storage. Used for runtime validation
- * when reading back the user's last-selected view.
- */
 const VALID_VIEW_TYPES: readonly DashboardViewType[] = ['grid', 'list', 'table'] as const;
 
 /**
@@ -44,9 +34,6 @@ const readPersistedViewType = (): DashboardViewType | null => {
   }
 };
 
-/**
- * Core filter state
- */
 export interface FilterState {
   // Server-side filters
   activeStatus: ProjectFilterStatus;
@@ -62,15 +49,12 @@ export interface FilterState {
   searchAllFields: boolean;
   selectedTags: string[];
 
-  // Sorting
   sortField: DashboardValidSortField;
   sortDirection: 'asc' | 'desc';
 
-  // Pagination
   currentPage: number;
   pageSize: number;
 
-  // View
   viewType: DashboardViewType;
 }
 
@@ -155,10 +139,6 @@ export const getActiveFilterResetPatch = (): Partial<FilterState> => {
  *   1. Persisted `localStorage['dashboard-view-type']` (validated against the
  *      3-value union), if present and valid.
  *   2. Device default: `'list'` on mobile phones, `'grid'` otherwise.
- *
- * No migration is needed for pre-existing `'grid'` / `'list'` storage values;
- * they remain valid under the widened union. Invalid/unknown values fall
- * through to the device default.
  */
 export const getDefaultFilters = (isMobilePhone = false): FilterState => {
   const persistedViewType = readPersistedViewType();

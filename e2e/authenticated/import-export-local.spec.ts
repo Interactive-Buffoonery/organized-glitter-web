@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createClient, deleteRecord } from '../fixtures/local-client';
-import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
+import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 type ProjectRecord = {
   id: string;
@@ -190,11 +190,6 @@ const expectImportExportData = async (pb: PocketBase) => {
 
 test.describe('local import/export workflows', () => {
   test.describe.configure({ timeout: 120_000 });
-
-  test.skip(
-    !isLocalUrl(pocketBaseUrl),
-    `Import/export E2E tests only run against local PocketBase, got ${pocketBaseUrl}`
-  );
 
   let pb: PocketBase;
   let tempDir: string;

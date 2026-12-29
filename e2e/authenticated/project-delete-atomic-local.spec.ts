@@ -4,7 +4,7 @@ import type PocketBase from 'pocketbase';
 import { randomUUID } from 'node:crypto';
 
 import { createClient, deleteRecord as safeDelete } from '../fixtures/local-client';
-import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
+import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 type FixtureIds = {
   noteId?: string;
@@ -91,11 +91,6 @@ const deleteProjectFromDetail = async (page: Page) => {
 test.describe('local atomic project deletion', () => {
   test.describe.configure({ timeout: 60_000 });
   test.use({ serviceWorkers: 'block' });
-
-  test.skip(
-    !isLocalUrl(appUrl) || !isLocalUrl(pocketBaseUrl),
-    `Project delete E2E tests only run against local targets, got ${appUrl} and ${pocketBaseUrl}`
-  );
 
   let pb: PocketBase;
   let fixture: FixtureIds | undefined;

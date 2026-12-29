@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import PocketBase from 'pocketbase';
+import type PocketBase from 'pocketbase';
+
 import { randomUUID } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
 
+import { createClient, deleteRecord } from '../fixtures/local-client';
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
-const email = process.env.E2E_TEST_EMAIL;
-const password = process.env.E2E_TEST_PASSWORD;
 
 interface ColoringBookRecord {
   id: string;
@@ -61,14 +61,8 @@ test.describe('coloring book UI creation', () => {
 
   test.beforeAll(async () => {
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Coloring book UI creation' });
-    if (!email || !password) {
-      throw new Error('Missing E2E_TEST_EMAIL or E2E_TEST_PASSWORD for coloring book UI creation.');
-    }
-
-    pb = new PocketBase(pocketBaseUrl);
-    await pb.collection('users').authWithPassword(email, password);
-    userId = pb.authStore.record?.id ?? '';
-    if (!userId) throw new Error('PocketBase did not return an authenticated E2E user.');
+    pb = await createClient(pocketBaseUrl, 'coloring book UI creation');
+    userId = pb.authStore.record!.id;
   });
 
   test.afterAll(async () => {
@@ -78,13 +72,7 @@ test.describe('coloring book UI creation', () => {
       filter: pb.filter('user = {:userId} && title = {:title}', { userId, title }),
     });
     for (const book of books) {
-      try {
-        await pb.collection('coloring_books').delete(book.id);
-      } catch (error) {
-        const status =
-          typeof error === 'object' && error && 'status' in error ? error.status : null;
-        if (status !== 404) throw error;
-      }
+      await deleteRecord(pb, 'coloring_books', book.id);
     }
   });
 
@@ -131,14 +119,8 @@ test.describe('coloring book UI creation', () => {
       await expect(editor).toBeVisible();
       await editor.getByLabel('Notes').fill(`Unsent note at ${viewport.width}`);
 
-      let releaseSave: () => void = () => {};
-      let saveStarted: () => void = () => {};
-      const pendingSave = new Promise<void>(resolve => {
-        releaseSave = resolve;
-      });
-      const started = new Promise<void>(resolve => {
-        saveStarted = resolve;
-      });
+      const { promise: pendingSave, resolve: releaseSave } = Promise.withResolvers<void>();
+      const { promise: started, resolve: saveStarted } = Promise.withResolvers<void>();
       const bookUpdateRoute = /\/api\/collections\/coloring_books\/records\/[^/]+\/?$/;
       await page.route(bookUpdateRoute, async route => {
         if (route.request().method() !== 'PATCH') return route.continue();

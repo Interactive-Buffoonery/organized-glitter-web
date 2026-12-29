@@ -4,6 +4,8 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { MockDynamicModel } from './appContext.js';
+
 const STATS_ROUTES = [
   'GET /api/stats/summary',
   'GET /api/stats/completions',
@@ -21,12 +23,6 @@ const STATS_ROUTES = [
   'GET /api/stats/coloring/completion-times',
   'GET /api/stats/coloring/collection',
 ];
-
-class MockDynamicModel {
-  constructor(defaults = {}) {
-    Object.assign(this, defaults);
-  }
-}
 
 class MockForbiddenError extends Error {
   constructor(message) {
@@ -68,22 +64,11 @@ function loadStatsHook() {
   return { context, requireAuthMiddleware, routes };
 }
 
-function createEvent({ query = {}, userId = 'user-123', verified = true } = {}) {
-  const queryParams = new Map(
-    Object.entries(query).map(([key, value]) => [key, value == null ? '' : String(value)])
-  );
-
+function createEvent({ verified = true } = {}) {
   return {
     auth: {
       getBool: vi.fn(fieldName => fieldName === 'verified' && verified),
-      getString: vi.fn(fieldName => (fieldName === 'id' ? userId : '')),
-    },
-    request: {
-      url: {
-        query: () => ({
-          get: key => queryParams.get(key) ?? '',
-        }),
-      },
+      getString: vi.fn(fieldName => (fieldName === 'id' ? 'user-123' : '')),
     },
     json: vi.fn((status, body) => ({
       status,
@@ -113,11 +98,6 @@ function createQueryApp(results) {
           calls.push(call);
 
           return {
-            one: model => {
-              const result = pendingResults.shift();
-              expect(result?.kind).toBe('one');
-              Object.assign(model, result.data);
-            },
             all: target => {
               const result = pendingResults.shift();
               expect(result?.kind).toBe('all');
@@ -130,12 +110,12 @@ function createQueryApp(results) {
   };
 }
 
-function invokeRoute(loadedHook, path, { query = {}, results }) {
+function invokeRoute(loadedHook, path, { results }) {
   const route = loadedHook.routes.find(item => item.path === path);
   expect(route, `${path} should be registered`).toBeTruthy();
 
   const app = createQueryApp(results);
-  const event = createEvent({ query });
+  const event = createEvent();
   loadedHook.context.$app = app;
 
   const response = route.handler(event);

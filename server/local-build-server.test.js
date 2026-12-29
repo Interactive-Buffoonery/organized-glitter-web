@@ -7,18 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createLocalBuildRequestHandler } from './local-build-server.js';
 
-const sendMock = vi.hoisted(() => vi.fn());
-
-vi.mock('resend', () => ({
-  Resend: vi.fn(function Resend() {
-    return {
-      emails: {
-        send: sendMock,
-      },
-    };
-  }),
-}));
-
 function listen(server) {
   return new Promise(resolve => {
     server.listen(0, '127.0.0.1', () => {
@@ -41,14 +29,13 @@ function close(server) {
 }
 
 function request(port, path, options = {}) {
-  const { body, chunks, headers = {}, method = 'GET' } = options;
+  const { headers = {} } = options;
 
   return new Promise((resolve, reject) => {
     const req = http.request(
       {
         host: '127.0.0.1',
         headers,
-        method,
         path,
         port,
       },
@@ -69,15 +56,7 @@ function request(port, path, options = {}) {
 
     req.on('error', reject);
 
-    if (chunks) {
-      for (const chunk of chunks) {
-        req.write(chunk);
-      }
-      req.end();
-      return;
-    }
-
-    req.end(body);
+    req.end();
   });
 }
 
@@ -90,7 +69,6 @@ describe('Local build server static files', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     staticDir = await fs.mkdtemp(path.join(os.tmpdir(), 'organized-glitter-static-'));
     await fs.writeFile(path.join(staticDir, 'index.html'), '<main>Static landing</main>');
-    await fs.writeFile(path.join(staticDir, 'app.html'), '<main>SPA shell</main>');
   });
 
   afterEach(async () => {
@@ -147,11 +125,6 @@ describe('Local build server PostHog proxy', () => {
         status: 200,
       })
     );
-  }
-
-  function fetchTargetUrl(fetchSpy) {
-    const target = fetchSpy.mock.calls[0][0];
-    return target instanceof URL ? target : new URL(target);
   }
 
   it('does not forward private client headers to PostHog', async () => {

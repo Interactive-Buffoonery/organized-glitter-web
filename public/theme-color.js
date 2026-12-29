@@ -51,25 +51,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (typeof MutationObserver === 'undefined') return;
 
-    var observer = new MutationObserver(function (mutations) {
-      mutations.forEach(function (mutation) {
-        if (mutation.attributeName === 'class' || mutation.attributeName === 'data-theme') {
-          updateThemeColor();
-        }
-      });
-    });
+    var observer = new MutationObserver(updateThemeColor);
 
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class', 'data-theme'],
     });
-
-    if (document.body) {
-      observer.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class', 'data-theme'],
-      });
-    }
   } catch (e) {
     // Theme color is cosmetic, so do not break the app.
   }

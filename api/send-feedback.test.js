@@ -76,13 +76,7 @@ describe('send-feedback API logging', () => {
   });
 
   it('does not send feedback CORS allow headers to disallowed browser origins', async () => {
-    const req = {
-      method: 'OPTIONS',
-      headers: {
-        origin: 'https://attacker.example',
-      },
-      body: undefined,
-    };
+    const req = { ...makeReq(undefined, 'https://attacker.example'), method: 'OPTIONS' };
     const res = makeRes();
 
     await handler(req, res);
@@ -96,13 +90,7 @@ describe('send-feedback API logging', () => {
   });
 
   it('sends feedback CORS allow headers to allowed browser origins', async () => {
-    const req = {
-      method: 'OPTIONS',
-      headers: {
-        origin: 'http://localhost:5173',
-      },
-      body: undefined,
-    };
+    const req = { ...makeReq(undefined, 'http://localhost:5173'), method: 'OPTIONS' };
     const res = makeRes();
 
     await handler(req, res);
@@ -120,7 +108,6 @@ describe('send-feedback API logging', () => {
     sendMock.mockResolvedValueOnce({ error: null });
     const req = makeReq({
       ...feedbackBody,
-      accountEmail: 'account@example.test',
       userId: 'user_123',
     });
     const res = makeRes();
@@ -137,6 +124,7 @@ describe('send-feedback API logging', () => {
   });
 
   it.each([
+    ['unknown fields', { role: 'admin' }, 'Request body contains unsupported fields'],
     ['invalid reply email', { email: 'not-an-email' }, 'email must be a valid email address'],
     [
       'oversized reply email',
@@ -171,21 +159,6 @@ describe('send-feedback API logging', () => {
 
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ error });
-    expect(sendMock).not.toHaveBeenCalled();
-  });
-
-  it('returns 400 when unknown fields are present', async () => {
-    configureFeedbackEnv();
-    const req = makeReq({
-      ...feedbackBody,
-      role: 'admin',
-    });
-    const res = makeRes();
-
-    await handler(req, res);
-
-    expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({ error: 'Request body contains unsupported fields' });
     expect(sendMock).not.toHaveBeenCalled();
   });
 

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { appContext, hookGlobals } from './appContext.js';
+import { appContext, hookGlobals, MockContext, MockDynamicModel } from './appContext.js';
 
 class MockRecord {
   constructor(collectionOrData = {}) {
@@ -49,25 +49,6 @@ class MockRecord {
   }
 }
 
-class MockDynamicModel {
-  constructor(defaults = {}) {
-    Object.assign(this, defaults);
-  }
-}
-
-class MockContext {
-  constructor(parent = null, key = '', value = undefined) {
-    this.parent = parent;
-    this.key = key;
-    this.storedValue = value;
-  }
-
-  value(key) {
-    if (key === this.key) return this.storedValue;
-    return this.parent?.value?.(key);
-  }
-}
-
 class MockApiError extends Error {
   constructor(statusOrMessage, messageOrData = {}, data = {}) {
     const hasStatus = typeof statusOrMessage === 'number';
@@ -85,7 +66,7 @@ class MockValidationError {
 }
 
 function loadHook() {
-  const handlers = { create: [], update: [], requestUpdate: [], delete: [], routes: [] };
+  const handlers = { create: [], update: [], routes: [] };
   const hookPath = resolve(process.cwd(), 'pb_hooks/coloring.pb.js');
   const code = readFileSync(hookPath, 'utf8');
 
@@ -125,9 +106,8 @@ function loadHook() {
     $apis: { requireAuth: vi.fn(() => ({ name: 'requireAuth' })) },
     onRecordCreate: (handler, collection) => handlers.create.push({ handler, collection }),
     onRecordUpdate: (handler, collection) => handlers.update.push({ handler, collection }),
-    onRecordUpdateRequest: (handler, collection) =>
-      handlers.requestUpdate.push({ handler, collection }),
-    onRecordDelete: (handler, collection) => handlers.delete.push({ handler, collection }),
+    onRecordUpdateRequest: () => {},
+    onRecordDelete: () => {},
     routerAdd: (method, path, handler, middleware) =>
       handlers.routes.push({ method, path, handler, middleware }),
   });

@@ -20,13 +20,6 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
 }
 
-/* Once JS adds .is-fading the splash stops capturing pointer events.
-   #root stays inert until the shell finishes hiding, so the app underneath
-   is not interactable during the fade. */
-#app-loading.is-fading {
-  pointer-events: none;
-}
-
 #app-loading > div {
   box-sizing: border-box;
   text-align: center;
@@ -81,7 +74,6 @@
 }
 
 #app-loading p {
-  /* General paragraph inside loading */
   color: #765669;
   font-size: 1rem;
   margin: 0;
@@ -158,7 +150,6 @@
   outline-color: #caa4f9;
 }
 
-/* Keyframes for spinner animation */
 @keyframes spin {
   to {
     transform: rotate(360deg);

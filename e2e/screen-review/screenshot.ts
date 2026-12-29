@@ -1,18 +1,10 @@
 import type { Page } from '@playwright/test';
 
-export type ScreenshotMode = 'fullPage' | 'viewport';
-
 const MAX_SAFE_FULL_PAGE_SCREENSHOT_HEIGHT = 30_000;
 const MAX_REASONABLE_DOCUMENT_HEIGHT = 120_000;
 const MAX_SAFE_EXPANDED_VIEWPORT_HEIGHT = 30_000;
 
 const MOBILE_PROJECT_PATTERN = /mobile/i;
-
-interface ChooseScreenshotModeInput {
-  projectName: string;
-  documentHeight: number;
-  deviceScaleFactor?: number;
-}
 
 interface AssertReasonableDocumentHeightInput {
   screenTitle: string;
@@ -25,23 +17,6 @@ interface CaptureScreenReviewScreenshotInput {
   projectName: string;
   screenTitle: string;
 }
-
-export const chooseScreenshotMode = ({
-  projectName,
-  documentHeight,
-  deviceScaleFactor = 1,
-}: ChooseScreenshotModeInput): ScreenshotMode => {
-  const bitmapHeight = documentHeight * deviceScaleFactor;
-
-  if (
-    MOBILE_PROJECT_PATTERN.test(projectName) &&
-    bitmapHeight > MAX_SAFE_FULL_PAGE_SCREENSHOT_HEIGHT
-  ) {
-    return 'viewport';
-  }
-
-  return 'fullPage';
-};
 
 export const assertReasonableDocumentHeight = ({
   screenTitle,
@@ -81,7 +56,11 @@ export const captureScreenReviewScreenshot = async ({
 
   assertReasonableDocumentHeight({ screenTitle, documentHeight });
 
-  const mode = chooseScreenshotMode({ projectName, documentHeight, deviceScaleFactor });
+  const bitmapHeight = documentHeight * deviceScaleFactor;
+  const mode =
+    MOBILE_PROJECT_PATTERN.test(projectName) && bitmapHeight > MAX_SAFE_FULL_PAGE_SCREENSHOT_HEIGHT
+      ? 'viewport'
+      : 'fullPage';
   const viewport = page.viewportSize();
   const canExpandViewport =
     mode === 'fullPage' &&

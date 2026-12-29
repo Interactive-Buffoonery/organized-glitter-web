@@ -78,10 +78,7 @@ test('manages each enabled tag vocabulary through Manage Lists and the old URL',
       vertical_enabled: { diamond_painting: true, coloring_books: false },
     });
     // Hold the first list until the new tag shows, so the refresh cannot reuse it.
-    let releaseFirstList = () => {};
-    const firstListReleased = new Promise<void>(resolve => {
-      releaseFirstList = resolve;
-    });
+    const { promise: firstListReleased, resolve: releaseFirstList } = Promise.withResolvers<void>();
     let heldFirstList = false;
     await page.route(
       url => url.pathname === '/api/collections/tags/records',

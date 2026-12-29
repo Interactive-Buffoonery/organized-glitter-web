@@ -8,20 +8,10 @@ import { browserSpecInventory } from './browser-inventory.mjs';
 
 const e2eDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const findSpecs = async directory => {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map(entry => {
-      const entryPath = path.join(directory, entry.name);
-      if (entry.isDirectory()) return findSpecs(entryPath);
-      return entry.isFile() && entry.name.endsWith('.spec.ts') ? [entryPath] : [];
-    })
-  );
-  return nested.flat();
-};
-
 test('classifies every Playwright spec exactly once', async () => {
-  const files = (await findSpecs(e2eDir))
+  const files = (await readdir(e2eDir, { recursive: true, withFileTypes: true }))
+    .filter(entry => entry.isFile() && entry.name.endsWith('.spec.ts'))
+    .map(entry => path.join(entry.parentPath, entry.name))
     .map(file => path.relative(e2eDir, file).split(path.sep).join('/'))
     .sort();
   const classified = Object.values(browserSpecInventory).flat().sort();

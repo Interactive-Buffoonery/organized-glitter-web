@@ -38,15 +38,9 @@ if [ -n "$lan_host" ]; then
 fi
 
 allowed_origins=${LOCAL_POCKETBASE_ALLOWED_ORIGINS:-$(IFS=,; echo "${default_origins[*]}")}
-display_api_url="http://localhost:${pb_port}"
+display_api_url="http://${lan_host:-localhost}:${pb_port}"
 display_admin_url="${display_api_url}/_/"
 
-if [ -n "$lan_host" ]; then
-  display_api_url="http://${lan_host}:${pb_port}"
-  display_admin_url="${display_api_url}/_/"
-fi
-
-mkdir -p local-pb-db
 mkdir -p local-pb-db/pb_data
 mkdir -p local-pb-db/pb_hooks
 

@@ -4,21 +4,6 @@ import vm from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
-class ApiError extends Error {
-  constructor(status, message, data = {}) {
-    super(message);
-    this.status = status;
-    this.data = data;
-  }
-}
-
-class ValidationError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-  }
-}
-
 function record(fields) {
   return {
     id: String(fields.id ?? ''),
@@ -29,15 +14,10 @@ function record(fields) {
   };
 }
 
-function loadModule(path, globals = {}) {
+function loadModule(path) {
   const module = { exports: {} };
   vm.runInNewContext(readFileSync(resolve(process.cwd(), path), 'utf8'), {
-    ApiError,
-    BadRequestError: Error,
-    Record: class {},
-    ValidationError,
     module,
-    ...globals,
   });
   return module.exports;
 }

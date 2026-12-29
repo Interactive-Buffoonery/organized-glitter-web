@@ -14,30 +14,21 @@ test('a controlling service worker preserves route and missing-page responses', 
   await page.goto('/login');
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
-  const knownPage = await context.newPage();
-  try {
-    const knownRoute = await knownPage.goto('/login?returnTo=%2Foverview');
-    expect(knownRoute?.status()).toBe(200);
-    expect(knownRoute?.fromServiceWorker()).toBe(true);
-  } finally {
-    await knownPage.close();
-  }
-
-  const unknownPage = await context.newPage();
-  try {
-    const unknownRoute = await unknownPage.goto('/not-a-real-cutover-route?source=pwa');
-    expect(unknownRoute?.status()).toBe(404);
-    expect(unknownRoute?.fromServiceWorker()).toBe(false);
-  } finally {
-    await unknownPage.close();
-  }
-
-  const nestedUnknownPage = await context.newPage();
-  try {
-    const nestedUnknownRoute = await nestedUnknownPage.goto('/projects/example/not-a-route');
-    expect(nestedUnknownRoute?.status()).toBe(404);
-  } finally {
-    await nestedUnknownPage.close();
+  for (const [path, status, fromWorker] of [
+    ['/login?returnTo=%2Foverview', 200, true],
+    ['/not-a-real-cutover-route?source=pwa', 404, false],
+    ['/projects/example/not-a-route', 404],
+    ['/updates/removed-post/?source=pwa', 404, false],
+    ['/assets/missing-cutover.js', 404],
+  ] as const) {
+    const tab = await context.newPage();
+    try {
+      const response = await tab.goto(path);
+      expect(response?.status(), path).toBe(status);
+      if (fromWorker !== undefined) expect(response?.fromServiceWorker(), path).toBe(fromWorker);
+    } finally {
+      await tab.close();
+    }
   }
 
   for (const route of ['/about', '/links', '/privacy', '/terms']) {
@@ -55,22 +46,6 @@ test('a controlling service worker preserves route and missing-page responses', 
     }
   }
 
-  const missingBlogPage = await context.newPage();
-  try {
-    const response = await missingBlogPage.goto('/updates/removed-post/?source=pwa');
-    expect(response?.status()).toBe(404);
-    expect(response?.fromServiceWorker()).toBe(false);
-  } finally {
-    await missingBlogPage.close();
-  }
-
-  const assetPage = await context.newPage();
-  try {
-    const missingAsset = await assetPage.goto('/assets/missing-cutover.js');
-    expect(missingAsset?.status()).toBe(404);
-  } finally {
-    await assetPage.close();
-  }
   expect(backendOrigins.length).toBeGreaterThan(0);
   expect(backendOrigins.every(origin => origin === 'http://localhost:4183')).toBe(true);
 });

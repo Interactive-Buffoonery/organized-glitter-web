@@ -1,6 +1,6 @@
 export const PUBLIC_PAGE_PATHS = ['/about', '/links', '/privacy', '/terms', '/contact'];
 
-// Keep this list in sync with APP_ROUTES. app-route-policy.test.js enforces parity.
+// Keep this list in sync with APP_ROUTES.
 export const APP_ROUTE_PATHS = [
   '/',
   '/login',

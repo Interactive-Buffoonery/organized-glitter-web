@@ -32,14 +32,9 @@ function record(fields) {
   };
 }
 
-function event({
-  guarded = false,
-  action = 'create',
-  parentOwner = 'owner',
-  tagOwner = 'owner',
-} = {}) {
+function event(tagOwner) {
   const parent = {
-    getString: field => (field === 'user' ? parentOwner : ''),
+    getString: field => (field === 'user' ? 'owner' : ''),
     revision: 0,
   };
   const tag = { getString: field => (field === 'user' ? tagOwner : '') };
@@ -52,7 +47,7 @@ function event({
     saved.revision += 1;
   });
   const app = {
-    context: () => ({ value: () => guarded }),
+    context: () => ({ value: () => false }),
     findRecordById,
     save,
     runInTransaction: vi.fn(callback => callback(app)),
@@ -63,7 +58,7 @@ function event({
     record: record({ project: 'project-1', tag: 'tag-1' }),
     next,
   };
-  return { e, app, next, findRecordById, save, parent, action };
+  return { e, next, save };
 }
 
 const relation = { parent: 'projects', parentField: 'project', tags: 'tags' };
@@ -110,7 +105,7 @@ describe('tag revision helper', () => {
   });
 
   it('rejects an unguarded join with a different tag owner before writing', () => {
-    const { e, next, save } = event({ tagOwner: 'other-owner' });
+    const { e, next, save } = event('other-owner');
 
     expect(() => loadHelpers().reviseTagParent(e, relation, 'create')).toThrow(BadRequestError);
     expect(next).not.toHaveBeenCalled();

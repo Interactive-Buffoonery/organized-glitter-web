@@ -1,0 +1,34 @@
+<!-- Error State — sibling of #root so React's createRoot() does not remove it.
+         Static HTML/CSS only: must work when React never mounts. No stack dumps. -->
+<div id="app-error" role="alert" aria-live="assertive" aria-hidden="true">
+  <div class="error-card">
+    <span class="error-tape error-tape--peach" aria-hidden="true"></span>
+    <span class="error-tape error-tape--lav" aria-hidden="true"></span>
+
+    <div class="error-icon" aria-hidden="true">!</div>
+
+    <h2 tabindex="-1">Something went wrong</h2>
+
+    <p class="error-body">
+      Organized Glitter couldn’t finish loading. This usually clears with a refresh. Don’t worry!
+      Your projects and coloring books are safe.
+    </p>
+
+    <button type="button" id="retry-button">Try again</button>
+
+    <p class="contact-support-text">
+      Still stuck?
+      <a href="mailto:contact@example.invalid?subject=App%20won%27t%20load">Email support</a>
+    </p>
+  </div>
+</div>
+
+<!-- Suppress benign ResizeObserver errors before any other script loads -->
+<script>
+  window.addEventListener('error', function (e) {
+    if (e.message && e.message.includes('ResizeObserver')) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  });
+</script>

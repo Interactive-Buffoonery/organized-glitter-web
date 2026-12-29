@@ -6,7 +6,7 @@ export { requireFixtureOrSkip } from '../fixtures/local-safety';
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 
 interface AxeScanOptions {
-  include?: string | string[];
+  include?: string;
   disableRules?: string[];
 }
 
@@ -41,13 +41,7 @@ export async function createAxeBuilder(page: Page, options: AxeScanOptions = {})
 
   const builder = new AxeBuilder({ page }).withTags([...wcagTags]).exclude('#app-loading');
 
-  const includes = Array.isArray(options.include)
-    ? options.include
-    : options.include
-      ? [options.include]
-      : [];
-
-  includes.forEach(selector => builder.include(selector));
+  if (options.include) builder.include(options.include);
 
   if (options.disableRules?.length) {
     builder.disableRules(options.disableRules);
@@ -71,16 +65,7 @@ export async function expectNoStructuralAxeViolations(page: Page, options: AxeSc
 }
 
 export async function waitForAnyVisible(locators: Locator[], timeout: number) {
-  const result = await Promise.any(
-    locators.map(async locator => {
-      await locator.waitFor({ state: 'visible', timeout });
-      return locator;
-    })
-  ).catch((error: unknown) => error);
-
-  if (result instanceof Error) {
-    throw result;
-  }
+  await Promise.any(locators.map(locator => locator.waitFor({ state: 'visible', timeout })));
 }
 
 export const pressEscape = async (page: Page) => {

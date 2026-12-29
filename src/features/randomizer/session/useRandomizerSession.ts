@@ -215,14 +215,14 @@ export const useRandomizerSession = ({
     mode: isScoped ? 'diamond' : normalizedMode === 'all' ? 'diamond' : normalizedMode,
     collectionIds,
     enabled: isScoped
-      ? canLoadTargets && canUseDiamond
+      ? canLoadTargets && (canUseDiamond || canCheckPresence)
       : canCheckPresence && hasExplicitEmptySelection,
   });
   const pagePresence = useRandomizerHasTargets({
     userId,
     mode: 'coloring-page',
     collectionIds,
-    enabled: isScoped && canLoadTargets && canUseColoring,
+    enabled: isScoped && canLoadTargets && (canUseColoring || canCheckPresence),
   });
   const hasKits = canUseDiamond && scopedPresence.data;
   const hasPages = canUseColoring && pagePresence.data;
@@ -838,7 +838,7 @@ export const useRandomizerSession = ({
     isCheckingScope,
     canExpandFilters,
     checkingRecovery,
-    emptyCollection: hasKits === false && hasPages === false,
+    emptyCollection: scopedPresence.data === false && pagePresence.data === false,
     canRetryScope: hasCollectionSelection && canUseCollectionSpins,
     refetchCollectionScope,
     refetchTargets,

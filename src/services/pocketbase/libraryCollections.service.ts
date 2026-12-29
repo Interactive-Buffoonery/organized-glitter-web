@@ -245,6 +245,14 @@ export async function listCollectionBooks(
   return result;
 }
 
+export function collectionPageSearchFilter(search: string) {
+  if (!search) return '';
+  const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
+  return pageNumber
+    ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
+    : pb.filter('revealed_subject ~ {:search}', { search });
+}
+
 export async function listCollectionTargets(
   user: string,
   input: ItemPickerOptions,
@@ -273,14 +281,8 @@ export async function listCollectionTargets(
     return { ...result, items: result.items.map(projectTarget) };
   }
   if (bookId) filter.push(pb.filter('book = {:bookId}', { bookId }));
-  if (search) {
-    const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
-    filter.push(
-      pageNumber
-        ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
-        : pb.filter('revealed_subject ~ {:search}', { search })
-    );
-  }
+  const pageFilter = collectionPageSearchFilter(search);
+  if (pageFilter) filter.push(pageFilter);
   const result = await pb.collection('coloring_pages').getList<PageRecord>(page, PAGE_SIZE, {
     ...options(signal),
     filter: filter.join(' && '),

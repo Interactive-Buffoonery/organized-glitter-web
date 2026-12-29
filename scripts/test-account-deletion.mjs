@@ -749,6 +749,13 @@ try {
     currentIds: [user, 'device1'],
     ready: true,
   });
+  posthog.people = [
+    ['person', [user]],
+    ['other', ['device1']],
+  ];
+  await retry();
+  assert.equal(cleanup().posthog_status, 'blocked');
+  assert.equal(JSON.parse(cleanup().posthog_target).ready, false);
   posthog.people = [['person', [user]]];
   await retry();
   assert.deepEqual(JSON.parse(cleanup().posthog_target), {

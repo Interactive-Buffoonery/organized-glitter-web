@@ -72,9 +72,8 @@ function decide({ saved, people, counts, elapsed, distinctIds }, active) {
   return { status: 'completed', target: null };
 }
 
-function inspect(job, key, now) {
+function inspect(job, key, now, saved) {
   const user = job.getString('user_id');
-  const saved = JSON.parse(job.getString('posthog_target') || 'null');
   const requested = job.getString('posthog_requested_at');
   if (
     !saved &&
@@ -132,8 +131,10 @@ function checkDue(app, key) {
   );
   for (const job of jobs) {
     let observation;
+    let saved;
     try {
-      observation = inspect(job, key, now);
+      saved = JSON.parse(job.getString('posthog_target') || 'null');
+      observation = inspect(job, key, now, saved);
     } catch (_) {
       // Never log vendor responses, IDs or credentials.
     }
@@ -160,6 +161,7 @@ function checkDue(app, key) {
       current.set('posthog_status', status);
       current.set('last_error', result.error || '');
       if (result.target !== undefined) current.set('posthog_target', result.target);
+      else if (saved?.ready) current.set('posthog_target', { ...saved, ready: false });
       if (status === 'pending') current.set('posthog_requested_at', '');
       if (status === 'requested' && !current.getString('posthog_requested_at')) {
         current.set('posthog_requested_at', now);

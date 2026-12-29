@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { hasExited } from './pocketbase-process.mjs';
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
@@ -120,7 +120,7 @@ export async function waitForHttp(
   let lastError = null;
 
   while (Date.now() - startedAt < timeoutMs) {
-    if (processHandle && (processHandle.exitCode !== null || processHandle.signalCode)) {
+    if (processHandle && hasExited(processHandle)) {
       throw new Error(
         `${label} exited before becoming ready with status ${processHandle.exitCode}.`
       );
@@ -612,18 +612,6 @@ export function validateManagedPlaywrightReport(report, suite) {
   return { expected: passed, skipped: 0, total: tests.length };
 }
 
-const stopProcess = async processHandle => {
-  if (!processHandle || hasExited(processHandle) || processHandle.killed) return;
-  processHandle.kill('SIGTERM');
-  await new Promise(resolve => {
-    const timeout = setTimeout(resolve, 5_000);
-    processHandle.once('exit', () => {
-      clearTimeout(timeout);
-      resolve();
-    });
-  });
-};
-
 export const writeReport = ({
   appUrl,
   env,
@@ -869,8 +857,8 @@ export async function runLocalReleaseQa(argv = process.argv.slice(2)) {
     failure = error instanceof Error ? error.message : String(error);
     console.error(redactQaCredentials(failure, env));
   } finally {
-    await stopProcess(appProcess);
-    await stopProcess(pbProcess);
+    await stopPocketBase(appProcess, 5_000);
+    await stopPocketBase(pbProcess, 5_000);
     for (const handle of handles) closeSync(handle);
     writeReport({
       appUrl,

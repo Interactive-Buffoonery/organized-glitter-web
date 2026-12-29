@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import PocketBase from 'pocketbase';
+import { hasExited } from '../pocketbase-process.mjs';
 
 export function setupSuperuser(binary, adminEmail, password, dataDir) {
   const setup = spawnSync(
@@ -38,7 +39,7 @@ export const accountFactory = (admin, url, password) => async username => {
 export async function loginWhenReady(admin, server, output, email, password, options = {}) {
   const attempts = options.attempts ?? 100;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    if (server.exitCode !== null) throw new Error(`PocketBase stopped: ${output()}`);
+    if (hasExited(server)) throw new Error(`PocketBase stopped: ${output()}`);
     try {
       await admin.health.check();
     } catch {

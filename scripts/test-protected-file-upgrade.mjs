@@ -3,7 +3,7 @@
 // End-to-end PocketBase upgrade check: existing records and files survive, and
 // each protected URL obeys the owner collection View rule. Optional rotation
 // checks revocation separately from authorization.
-import { hasExited } from './pocketbase-process.mjs';
+import { hasExited, stopPocketBase } from './pocketbase-process.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -108,7 +108,7 @@ const start = async binary => {
     } catch {}
   });
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (server.exitCode !== null)
+    if (hasExited(server))
       throw new Error(`PocketBase exited while starting ${stage}; see ${runDir}`);
     try {
       if ((await fetch(`${url}/api/health`)).ok) return;
@@ -117,17 +117,7 @@ const start = async binary => {
   }
   throw new Error(`PocketBase did not start ${stage}; see ${runDir}`);
 };
-const stop = async () => {
-  if (!server || hasExited(server)) return;
-  const current = server;
-  current.kill('SIGTERM');
-  await Promise.race([
-    new Promise(resolve => current.once('exit', resolve)),
-    new Promise(resolve => setTimeout(resolve, 5000)),
-  ]);
-  if (!hasExited(current)) current.kill('SIGKILL');
-  server = undefined;
-};
+const stop = () => stopPocketBase(server, 5_000);
 const login = async (identity, collection = 'users') => {
   const client = new PocketBase(url);
   client.autoCancellation(false);

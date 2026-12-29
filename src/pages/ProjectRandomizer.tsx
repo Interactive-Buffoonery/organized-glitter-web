@@ -125,6 +125,7 @@ function ProjectRandomizerSession({
     sectionDraft,
     stats,
     isLoadingTargets,
+    lastPoolWasEmpty,
     isCreatingSpin,
     isSavingNextUp,
     isSavingProgressNote,
@@ -177,6 +178,7 @@ function ProjectRandomizerSession({
   const scopeUnavailable = scopeState === 'unavailable';
   const hasLoadedTargetsSuccessfully = !isLoadingTargets && !error && !scopeUnavailable;
   const hasNoTargets = hasLoadedTargetsSuccessfully && !stats.hasTargets;
+  const useEmptyLayout = hasNoTargets || (isLoadingTargets && lastPoolWasEmpty);
   const hasNoSelection = hasLoadedTargetsSuccessfully && stats.hasTargets && !stats.hasSelection;
   const showFilters = !scopeUnavailable && scopeState !== 'empty-selection';
 
@@ -319,7 +321,7 @@ function ProjectRandomizerSession({
             aria-label="Make a pick"
             className={cn(
               'min-w-0',
-              hasNoTargets
+              useEmptyLayout
                 ? 'col-start-1 row-start-2'
                 : canUseCollectionSpins
                   ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1'
@@ -490,11 +492,14 @@ function ProjectRandomizerSession({
               </AccordionItem>
             </Accordion>
           </section>
-          {showFilters && !singleMatch && (isLoadingTargets || stats.hasTargets) && (
-            <section aria-label="Choose items" className="min-w-0">
-              {targetSelector}
-            </section>
-          )}
+          {showFilters &&
+            !useEmptyLayout &&
+            !singleMatch &&
+            (isLoadingTargets || stats.hasTargets) && (
+              <section aria-label="Choose items" className="min-w-0">
+                {targetSelector}
+              </section>
+            )}
         </div>
       </div>
     </MainLayout>

@@ -851,6 +851,7 @@ export const useRandomizerSession = ({
     lastSpinMetadata: currentWinner ? lastSpinMetadata : null,
     sectionDraft: storedSpinResult && !currentWinner ? null : sectionDraft,
     stats,
+    lastPoolWasEmpty: settledPool.key !== '' && settledPool.targets.length === 0,
     isLoadingTargets,
     isPickingPageFromBook,
     error,

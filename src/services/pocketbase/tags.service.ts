@@ -6,6 +6,7 @@ import { ServiceResponse, createSuccessResponse, createErrorResponse } from '@/t
 import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
 import { Collections, TagsResponse } from '@/types/pocketbase.types';
 import { withAuthentication } from './base/withAuthentication';
+import { expectedRevisionOptions } from '@/services/pocketbase/expectedRevision';
 import { createFilter } from '@/services/pocketbase/base/filterBuilder';
 import { createLogger } from '@/utils/logger';
 import { generateSlug } from '@/utils/ui/slugify';
@@ -179,6 +180,17 @@ export class TagService {
         return createErrorResponse(error as Error);
       }
     });
+  }
+
+  /** Link all of a new project's tags in one save. PocketBase links every tag or none. */
+  static async setNewProjectTags(
+    projectId: string,
+    tagIds: string[],
+    revision?: number
+  ): Promise<void> {
+    await pb
+      .collection(Collections.Projects)
+      .update(projectId, { og_tag_ids: JSON.stringify(tagIds) }, expectedRevisionOptions(revision));
   }
 
   /**

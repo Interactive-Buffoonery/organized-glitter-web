@@ -159,7 +159,20 @@ export const useImportCreateProject = () => {
           errors: [] as string[],
         };
 
-        for (const tagId of data.tagIds) {
+        const { tagIds } = data;
+        let unlinkedTagIds = tagIds;
+        try {
+          await request(() =>
+            TagService.setNewProjectTags(newProject.id, tagIds, newProject.revision)
+          );
+          tagResults.successfulTags = tagIds.length;
+          unlinkedTagIds = [];
+        } catch (error) {
+          if (isSessionChangedError(error)) throw error;
+          logger.warn('Could not save all tags at once, linking them one at a time', error);
+        }
+
+        for (const tagId of unlinkedTagIds) {
           if (!tagId.trim()) {
             logger.debug('Skipping empty tag ID'); // Should not happen if tagIds are validated
             tagResults.failedTags++;

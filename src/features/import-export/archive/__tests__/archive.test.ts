@@ -523,6 +523,11 @@ describe('archive export', () => {
 describe('archive import', () => {
   it('creates records in dependency order and maps old refs to new IDs', async () => {
     const manifest = validManifest({
+      schemaVersion: 7,
+      craftingDays: [
+        { day: '2024-05-10', craft: 'diamond', memberRefs: ['project:old-project'] },
+        { day: '2024-05-10', craft: 'coloring', memberRefs: ['coloring-page:old-page'] },
+      ],
       diamondProjects: [
         {
           ref: 'project:old-project',
@@ -589,6 +594,9 @@ describe('archive import', () => {
     zip.file('photos/coloring-books/old-book/pages/1/1.jpg', new Blob(['page']));
     const calls: string[] = [];
     const adapter = makeImportAdapter({
+      async restoreCraftingDay({ craft, projects, pages }) {
+        calls.push(`day:${craft}:${projects.join(',')}:${pages.join(',')}`);
+      },
       createDiamondProject: vi.fn().mockImplementation(async () => {
         calls.push('create-project');
         return { id: 'new-project' };
@@ -667,6 +675,8 @@ describe('archive import', () => {
       'page-metadata:new-page',
       'page-photos:new-page',
       'page-note:new-page',
+      'day:diamond:new-project:',
+      'day:coloring::new-page',
     ]);
     expect(adapter.restoreColoringPageMetadata).toHaveBeenCalledWith({
       pageId: 'new-page',

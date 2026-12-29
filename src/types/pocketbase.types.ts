@@ -492,6 +492,9 @@ export type CraftingActivityRecord = {
 }
 
 export type CraftingDayMarksRecord = {
+	craft?: "diamond" | "coloring"
+	pages?: RecordIdString[]
+	projects?: RecordIdString[]
 	created: IsoAutoDateString
 	day: string
 	id: string

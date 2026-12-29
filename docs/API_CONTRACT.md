@@ -289,9 +289,11 @@ snapshot and apply allowlist. Released native builds can ignore them.
 crafting collection. Clients convert slots to local days in the user's time zone.
 
 `crafting_day_marks` stores manual crafting days as `day` (`YYYY-MM-DD`, local to
-the user). Owners create with `{ user, day }` and remove by deleting the record.
-Updates are rejected. Creates outside UTC today minus 8 days through UTC today
-plus 1 day return HTTP 400, as does a duplicate day.
+the user). Verified owners can save one mark per day and craft (`diamond`,
+`coloring`, or blank for older clients). Only the owner's matching `projects`
+or `pages` list can change. Creates accept UTC today minus 8 through plus 1.
+`POST /api/og/crafting-days/restore` accepts `{ user, day, craft, projects, pages }`
+for the verified caller and also accepts older dates. It merges links by ID.
 
 The streak counts a day with a progress note, an activity slot, or a mark. Both
 collections are online-only in mobile sync v1 and are absent from its snapshot

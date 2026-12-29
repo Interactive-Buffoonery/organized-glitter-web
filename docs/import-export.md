@@ -30,10 +30,11 @@ Archive backup is the recommended first step before large imports or restore wor
 
 CSV exports exclude photos and progress note images. No photo-only export format exists.
 
-Crafting streak data is not archived. `crafting_activity` is derived from saved
-changes, so a restore records fresh activity for the restoring user. Manual
-`crafting_day_marks` only apply to the visible week and the server rejects older
-days, so they could not be restored on a later date.
+Full ZIP backups with manual crafting days use version 7. Restore matches the
+signed-in user's exact calendar day and craft, including days with no recorded
+craft. It combines saved selections with existing ones using restored kit and
+page IDs. Missing matches are reported. Derived activity slots stay out of the
+archive. Restoring projects can record new activity.
 
 ## Organized Glitter CSV
 
@@ -298,7 +299,8 @@ the server is outdated.
 
 ### Version 6 single-ZIP backups with Collections
 
-A full backup with collections uses version 6. Accounts with no collections
+A full backup with collections uses version 6, or version 7 if it includes
+manual crafting days. Accounts with neither
 keep using the existing single-ZIP formats. CSV and multipart version 3 have
 no collection data. Only offer a multipart account export after checking the
 source collection count. Use the single ZIP when the account has collections.
@@ -412,7 +414,7 @@ References:
 
 ## Color reference archive extension
 
-Archive exports use schema version 2, version 4 when color keys are present, or version 5 when kit cover albums are present.
+Without collections or manual crafting days, archive exports use schema version 2, version 4 when color keys are present, or version 5 when kit cover albums are present.
 Version 1 remains importable; older
 application versions reject version 2 rather than silently losing color references.
 Each coloring page can contain `colorReference` with a portable reference, exact

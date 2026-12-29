@@ -385,6 +385,7 @@ try {
   }
 
   const marks = 'crafting_day_marks';
+
   const utcDay = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
   const mark = await a.client.collection(marks).create({ user: a.user.id, day: utcDay(-6) });
   assert.equal(mark.day, utcDay(-6));
@@ -403,6 +404,64 @@ try {
   await a.client.collection(marks).delete(mark.id);
   assert.equal((await a.client.collection(marks).getFullList()).length, 1);
 
+  const maker = await account('day-maker');
+  const user = maker.user.id;
+  const days = maker.client.collection(marks);
+  const kit = owner =>
+    admin
+      .collection('projects')
+      .create({ user: owner, title: 'Test kit', status: 'stash', kit_category: 'full' });
+  const first = await kit(user);
+  const second = await kit(user);
+  const foreign = await kit(b.user.id);
+  const dayBook = await admin
+    .collection('coloring_books')
+    .create({ user, title: 'Day book', total_pages: 2, status: 'in_progress' });
+  const pages = await admin
+    .collection('coloring_pages')
+    .getFullList({ filter: 'book = "' + dayBook.id + '"' });
+  const diamond = { user, day: utcDay(-8), craft: 'diamond', projects: [first.id, second.id] };
+  const saved = await days.create(diamond);
+  assert.deepEqual(saved.projects, diamond.projects);
+  const coloring = await days.create({ user, day: diamond.day, craft: 'coloring' });
+  assert.deepEqual(coloring.pages, []);
+  const pageIds = pages.map(page => page.id);
+  assert.equal(pageIds.length, 2);
+  assert.deepEqual((await days.update(coloring.id, { pages: pageIds })).pages, pageIds);
+  const otherBook = await admin.collection('coloring_books').create({
+    user: b.user.id,
+    title: 'Another book',
+    total_pages: 1,
+    status: 'in_progress',
+  });
+  const otherPage = await admin
+    .collection('coloring_pages')
+    .getFirstListItem('book = "' + otherBook.id + '"');
+  await reject(days.update(coloring.id, { pages: [otherPage.id] }), 400);
+  await reject(days.create(diamond), 400);
+  await reject(days.update(saved.id, { projects: [foreign.id] }), 400);
+  await reject(days.update(saved.id, { pages: pageIds }), 400);
+  await reject(days.update(saved.id, { craft: 'coloring' }), 403);
+  await reject(days.update(saved.id, { user: b.user.id }), 403);
+  await reject(b.client.collection(marks).update(saved.id, { projects: [] }), 404);
+  await admin.collection('projects').delete(first.id);
+  assert.deepEqual((await days.getOne(saved.id)).projects, [second.id]);
+  await admin.collection('coloring_books').delete(dayBook.id);
+  assert.deepEqual((await days.getOne(coloring.id)).pages, []);
+  const restore = body =>
+    maker.client.send('/api/og/crafting-days/restore', {
+      method: 'POST',
+      body: { user, day: '2020-02-29', craft: 'diamond', projects: [], pages: [], ...body },
+    });
+  await reject(restore({ projects: [foreign.id] }), 400);
+  await reject(restore({ projects: [first.id] }), 400);
+  await reject(restore({ craft: 'coloring', pages: pageIds }), 400);
+  await reject(restore({ day: '2021-02-29' }), 400);
+  await reject(restore({ day: utcDay(10) }), 400);
+  await restore({ projects: [second.id] });
+  await restore({});
+  assert.deepEqual((await days.getFirstListItem('day="2020-02-29"')).projects, [second.id]);
+  assert.equal((await days.getFullList()).length, 3);
   await admin.collection('users').delete(a.user.id);
   assert.deepEqual(await activityOf(a.user.id), [], 'activity cascades with the account');
   assert.deepEqual(

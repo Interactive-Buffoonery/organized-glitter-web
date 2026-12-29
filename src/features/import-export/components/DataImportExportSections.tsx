@@ -21,7 +21,10 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useMetadata } from '@/contexts/MetadataContext';
-import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from '@/features/import-export/archive/archiveManifestJson';
+import {
+  COLLECTION_ARCHIVE_SCHEMA_VERSION,
+  CRAFTING_ARCHIVE_SCHEMA_VERSION,
+} from '@/features/import-export/archive/archiveManifestJson';
 import type {
   ArchiveWarning,
   ArchiveImportResult,
@@ -125,6 +128,13 @@ function ArchiveResultAlert({ result }: { result: ArchiveExportResult }) {
       <AlertTitle>{hasWarnings ? 'Archive exported with warnings' : 'Archive exported'}</AlertTitle>
       <AlertDescription className="space-y-3">
         {result.filename && <p>{result.filename}</p>}
+        {result.archiveSchemaVersion === CRAFTING_ARCHIVE_SCHEMA_VERSION && (
+          <p>
+            Use the updated Organized Glitter web app to restore your crafting days. If your backup
+            includes collections, make sure Collections is available. Keep your previous backup
+            until you verify this one.
+          </p>
+        )}
         {result.archiveSchemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION && (
           <p>
             This is a version 6 backup with collections. Restore it in an updated app with

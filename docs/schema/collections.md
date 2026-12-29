@@ -505,10 +505,9 @@ write. Migration `1792700005` backfills slots from existing `created` and
 ### `crafting_day_marks` (base)
 
 Days a user marks as crafting days by hand. Required `user` relation cascades on
-account deletion. Required `day` text is `YYYY-MM-DD`. Unique index: (`user`,
-`day`). Both timestamps are autodates.
-
-Verified owners can create, list, view, and delete their own marks. Updates are
-not allowed. A create hook rejects days that are not real calendar dates or fall
-outside UTC today minus 8 days through UTC today plus 1 day, which covers the
-visible week in every time zone.
+account deletion. Required `day` text is `YYYY-MM-DD`. Each user can have one
+mark per day and craft (`diamond`, `coloring`, or blank for legacy marks).
+Verified owners can read, create and delete marks, and edit only their project
+selections. Diamond marks link to owned `projects`, coloring marks to owned
+coloring `pages`. Deleting a linked record preserves the day. Normal creates
+accept UTC today minus 8 through plus 1. Archive restore also accepts older days.

@@ -45,7 +45,7 @@ it('reads notes, activity and marks for the user', async () => {
     'id,date',
     'id,date',
     'id,slot',
-    'id,day',
+    'id,day,craft',
   ]);
   const filters = filter.mock.calls.map(c => c[0]).join(' ');
   expect(filters).toContain('project.user');

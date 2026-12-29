@@ -56,7 +56,31 @@ async function readAll(
   }
 }
 
+export interface CraftingDay {
+  day: string;
+  craft: 'diamond' | 'coloring' | '';
+  projects: string[];
+  pages: string[];
+}
+
 export class CraftingStreakService {
+  static listForExport(userId: string) {
+    return pb.collection(Collections.CraftingDayMarks).getFullList<CraftingDay>({
+      filter: pb.filter('user = {:userId}', { userId }),
+      fields: 'day,craft,projects,pages',
+      sort: 'day,id',
+      requestKey: null,
+    });
+  }
+
+  static restoreDay(userId: string, mark: CraftingDay) {
+    return pb.send<void>('/api/og/crafting-days/restore', {
+      method: 'POST',
+      body: { ...mark, user: userId },
+      requestKey: null,
+    });
+  }
+
   static async history(userId: string, now: Date, signal?: AbortSignal): Promise<CraftingHistory> {
     const notes = [
       ...(await readAll(
@@ -88,14 +112,14 @@ export class CraftingStreakService {
       Collections.CraftingDayMarks,
       'user = {:userId}',
       { userId },
-      'day',
+      'day,craft',
       signal
     );
     signal?.throwIfAborted();
     return {
       noteDates: notes.map(row => savedDay(row.date)).filter((day): day is string => !!day),
       slots: activity.map(row => row.slot),
-      marks: marks.map(row => ({ id: row.id, day: row.day })),
+      marks: marks.map(row => ({ id: row.id, day: row.day, craft: row.craft })),
     };
   }
 

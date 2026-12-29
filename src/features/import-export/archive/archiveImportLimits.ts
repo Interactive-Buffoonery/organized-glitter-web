@@ -192,6 +192,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
   diamondProjects?: unknown;
   coloringMediums?: unknown;
   coloringBooks?: unknown;
+  craftingDays?: unknown;
   collections?: unknown;
   warnings?: unknown;
 }): void {
@@ -200,6 +201,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
     ['diamond projects', manifest.diamondProjects],
     ['coloring mediums', manifest.coloringMediums],
     ['coloring books', manifest.coloringBooks],
+    ['crafting days', manifest.craftingDays],
     ['collections', manifest.collections],
     ['warnings', manifest.warnings],
   ] as const;
@@ -264,6 +266,8 @@ export function assertArchiveManifestRecordLimits(manifest: {
     }
   }
   const collections = Array.isArray(manifest.collections) ? manifest.collections : [];
+  const days = Array.isArray(manifest.craftingDays) ? manifest.craftingDays : [];
+  for (const day of days) addNested(day?.memberRefs, 'crafting day projects');
   let memberships = 0;
   for (const collection of collections) {
     if (collection && typeof collection === 'object' && Array.isArray(collection.memberRefs)) {
@@ -274,6 +278,7 @@ export function assertArchiveManifestRecordLimits(manifest: {
     }
   }
   const topLevelRecords =
+    days.length +
     collections.length +
     (Array.isArray(manifest.diamondProjects) ? manifest.diamondProjects.length : 0) +
     (Array.isArray(manifest.coloringBooks) ? manifest.coloringBooks.length : 0) +

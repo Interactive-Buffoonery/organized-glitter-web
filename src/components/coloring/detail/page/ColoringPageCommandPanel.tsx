@@ -1,6 +1,6 @@
 import { ItemCollectionsSection } from '@/features/collections/ItemCollectionsSection';
 import { collectionsEnabled } from '@/features/collections/flags';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ColorsSummary } from './ColorsSummary';
 import { DetailFields } from '@/components/shared/DetailFields';
 import { Button } from '@/components/ui/button';
@@ -62,6 +62,10 @@ export function ColoringPageCommandPanel({
   const today = getCurrentDateInUserTimezone(userTimezone);
   const editPage = () => onEditOpenChange(true);
   const isDatesOpen = editingDate !== null;
+  const datesSection = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (isDatesOpen) datesSection.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [isDatesOpen]);
   const unsavedDates =
     lifecycleDates.startedAtDraft !== lifecycleDates.startedAtValue ||
     lifecycleDates.completedAtDraft !== lifecycleDates.completedAtValue;
@@ -88,7 +92,11 @@ export function ColoringPageCommandPanel({
           disabled={statusAction.isPending}
           saving={statusAction.isSavingStatus}
         />
-        <section aria-label="Page dates" className="border-border/60 mt-6 border-t pt-4">
+        <section
+          ref={datesSection}
+          aria-label="Page dates"
+          className="border-border/60 mt-6 border-t pt-4 max-lg:scroll-mb-[calc(var(--bottom-nav-total-height)+1rem)]"
+        >
           <div className="flex items-center justify-between gap-2">
             <SectionHeading>Page dates</SectionHeading>
             <Button

@@ -46,7 +46,6 @@ export const useUpdateThemePreferenceMutation = () => {
     },
     onSuccess: (_, { userId, themePreference }) => {
       logger.info('Successfully updated theme preference', { userId, themePreference });
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.profile(userId) });
       queryClient.invalidateQueries({ queryKey: ['auth'] });
     },
     onError: (error, { userId, themePreference }, context) => {

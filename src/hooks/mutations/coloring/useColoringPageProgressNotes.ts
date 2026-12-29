@@ -10,7 +10,7 @@ import { AnalyticsEvent } from '@/services/analytics-events';
 import { ColoringPageProgressNotesService } from '@/services/pocketbase/coloringPageProgressNotes.service';
 import { handleMutationError } from '@/hooks/mutations/handleMutationError';
 import { invalidateNotesFeedQueries } from '@/hooks/queries/notesFeedCache';
-import { toUserDateString } from '@/utils/date/timezoneUtils';
+import { toProgressNoteDate } from '@/utils/date/timezoneUtils';
 import { createLogger } from '@/utils/logger';
 import type { MarkdownString } from '@/types/markdown';
 import { invalidateStatsQueries } from '@/hooks/mutations/statsInvalidation';
@@ -61,11 +61,7 @@ export const useAddColoringPageProgressNoteMutation = () => {
         submissionId?: string;
       };
     }) => {
-      const convertedDate = (() => {
-        if (!noteData.date) return '';
-        if (/^\d{4}-\d{2}-\d{2}$/.test(noteData.date)) return noteData.date;
-        return toUserDateString(noteData.date, userTimezone) || '';
-      })();
+      const convertedDate = toProgressNoteDate(noteData.date, userTimezone);
 
       return ColoringPageProgressNotesService.create({
         page: pageId,

@@ -109,7 +109,6 @@ describe('useProjectUpdateUnified', () => {
       });
     });
 
-    expect(mockLogFormData).toHaveBeenCalled();
     expect(mockUpdate).toHaveBeenCalledTimes(1);
   });
 

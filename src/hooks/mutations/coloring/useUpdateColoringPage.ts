@@ -97,17 +97,11 @@ export function useUpdateColoringPage(
         const previousCount = context?.previousPage?.photos.length ?? 0;
         const nextCount = data.photos.length;
         const delta = nextCount - previousCount;
-        if (delta > 0) {
+        if (delta !== 0) {
           capture(
-            AnalyticsEvent.COLORING_PAGE_PHOTO_ADDED,
-            getColoringPageAnalyticsProperties(data, undefined, {
-              surface,
-              photo_delta: delta,
-            })
-          );
-        } else if (delta < 0) {
-          capture(
-            AnalyticsEvent.COLORING_PAGE_PHOTO_DELETED,
+            delta > 0
+              ? AnalyticsEvent.COLORING_PAGE_PHOTO_ADDED
+              : AnalyticsEvent.COLORING_PAGE_PHOTO_DELETED,
             getColoringPageAnalyticsProperties(data, undefined, {
               surface,
               photo_delta: delta,

@@ -1,9 +1,5 @@
+import { mergeSortedRows } from './mergeSortedRows';
 import { notify } from '@/lib/notifications';
-
-/**
- * Artist mutation hooks delegating to ArtistsService
- * @author @serabi
- */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -29,25 +25,15 @@ const logger = createLogger('ArtistMutations');
 /**
  * Merges an updated artist into cached `ArtistListItem[]` queries so the table
  * reflects the new name before the background refetch resolves (same class as #108).
- * Exported for unit tests.
  */
-export function mergeUpdatedArtistIntoArtistQueriesCache(
+function mergeUpdatedArtistIntoArtistQueriesCache(
   data: unknown,
   id: string,
   patch: Pick<ArtistListItem, 'name'>
 ): unknown {
   if (!Array.isArray(data)) return data;
 
-  let changed = false;
-  const next = (data as ArtistListItem[]).map(item => {
-    if (item.id === id) {
-      changed = true;
-      return { ...item, ...patch };
-    }
-    return item;
-  });
-  if (!changed) return data;
-  return next.sort((a, b) => a.name.localeCompare(b.name));
+  return mergeSortedRows(data as ArtistListItem[], id, patch);
 }
 
 export function insertCreatedArtistIntoArtistQueriesCache(

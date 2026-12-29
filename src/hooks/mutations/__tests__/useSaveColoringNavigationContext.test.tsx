@@ -1,5 +1,4 @@
-import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeClient, makeWrapper } from '@/hooks/mutations/__tests__/coloringQueryClient';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -20,18 +19,6 @@ vi.mock('@/services/pocketbase/dashboardSettings.service', () => ({
   },
 }));
 
-function makeClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-}
-
-function makeWrapper(client: QueryClient) {
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  };
-}
-
 function makeNavigationContext(
   overrides: Partial<PersistedColoringFilterState> = {}
 ): ColoringNavigationContext {
@@ -48,14 +35,9 @@ describe('useSaveColoringNavigationContext', () => {
   it('serializes saves so older preference state cannot finish last', async () => {
     const client = makeClient();
     const userId = 'user-1';
-    let resolveFirst: ((value: string) => void) | undefined;
+    const { promise, resolve: resolveFirst } = Promise.withResolvers<string>();
     saveColoringNavigationContextMock
-      .mockImplementationOnce(
-        () =>
-          new Promise<string>(resolve => {
-            resolveFirst = resolve;
-          })
-      )
+      .mockReturnValueOnce(promise)
       .mockResolvedValueOnce('settings-1');
 
     const { result } = renderHook(() => useSaveColoringNavigationContext(userId), {
@@ -72,7 +54,7 @@ describe('useSaveColoringNavigationContext', () => {
     });
 
     await waitFor(() => expect(saveColoringNavigationContextMock).toHaveBeenCalledTimes(1));
-    resolveFirst?.('settings-1');
+    resolveFirst('settings-1');
     await act(async () => {
       await firstSave!;
       await secondSave!;

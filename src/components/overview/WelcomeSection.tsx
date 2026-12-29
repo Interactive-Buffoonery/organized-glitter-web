@@ -1,6 +1,6 @@
 import { CompactHomeLink } from '@/components/layout/CompactHomeLink';
 import { mobile } from '@/preview/mobile';
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { LatestUpdates } from './LatestUpdates';
 import { AddItemMenu } from '@/components/layout/AddItemMenu';
 import { useMobileDevice } from '@/hooks/use-mobile';
@@ -12,6 +12,14 @@ interface WelcomeSectionProps {
   displayName: string;
   verticals: UseEnabledVerticalsResult;
   isLoadingProfile?: boolean;
+}
+
+function formatToday() {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  }).format(new Date());
 }
 
 function WelcomeSectionComponent({
@@ -28,13 +36,18 @@ function WelcomeSectionComponent({
     return trimmed.split(/\s+/)[0];
   }, [displayName]);
 
-  const todayLabel = useMemo(
-    () =>
-      new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(
-        new Date()
-      ),
-    []
-  );
+  const [todayLabel, setTodayLabel] = useState(formatToday);
+  useEffect(() => {
+    const update = () => setTodayLabel(formatToday());
+    const timer = window.setInterval(update, 60_000);
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
 
   return (
     <header className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-5">

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { updateMembershipDraft, validateCollectionDates } from './libraryCollectionModel';
+import {
+  collectionDateRange,
+  updateMembershipDraft,
+  validateCollectionDates,
+} from './libraryCollectionModel';
 
 describe('collection membership draft', () => {
   it('keeps edits for a kit and an exact page independent across picker results', () => {
@@ -16,6 +20,12 @@ describe('collection membership draft', () => {
 });
 
 describe('collection dates', () => {
+  it('shows the month and year only once for a range within a month', () => {
+    expect(collectionDateRange({ start_day: '2027-04-01', end_day: '2027-04-30' })).toBe(
+      'Apr 1–30, 2027'
+    );
+  });
+
   it.each([
     ['', '', null],
     ['2028-02-29', '2028-02-29', null],

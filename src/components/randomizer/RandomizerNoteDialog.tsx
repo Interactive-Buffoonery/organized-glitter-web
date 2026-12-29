@@ -1,5 +1,5 @@
 import { useAutomaticReloadBlocker } from '@/utils/pwa/automaticReload';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,6 +19,7 @@ interface RandomizerNoteDialogProps {
   description?: string;
   textareaLabel?: string;
   isSaving?: boolean;
+  disabled?: boolean;
   onSave: (content: string) => Promise<void>;
 }
 
@@ -29,17 +30,12 @@ export function RandomizerNoteDialog({
   description = 'Add an optional note to the selected coloring page.',
   textareaLabel = 'Page note',
   isSaving = false,
+  disabled = false,
   onSave,
 }: RandomizerNoteDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [content, setContent] = useState(defaultContent);
   useAutomaticReloadBlocker(isOpen || isSaving);
-
-  useEffect(() => {
-    if (isOpen) {
-      setContent(defaultContent);
-    }
-  }, [defaultContent, isOpen]);
 
   const handleSave = async () => {
     if (!content.trim()) return;
@@ -48,7 +44,13 @@ export function RandomizerNoteDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={open => {
+        if (open) setContent(defaultContent);
+        setIsOpen(open);
+      }}
+    >
       <DialogTrigger asChild>
         <Button type="button" variant="glass" size="sm">
           {triggerLabel}
@@ -71,7 +73,11 @@ export function RandomizerNoteDialog({
           <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
             Cancel
           </Button>
-          <Button type="button" disabled={!content.trim() || isSaving} onClick={handleSave}>
+          <Button
+            type="button"
+            disabled={!content.trim() || isSaving || disabled}
+            onClick={handleSave}
+          >
             {isSaving ? 'Saving...' : 'Save note'}
           </Button>
         </DialogFooter>

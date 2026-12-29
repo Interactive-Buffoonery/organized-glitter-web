@@ -11,14 +11,12 @@ export interface FetchArchiveFileInput {
 }
 
 export interface FetchArchiveFileResult {
-  entry: ArchiveFileEntry;
   blob?: Blob;
   warning?: ArchiveWarning;
 }
 
 function photoFetchWarning(entry: ArchiveFileEntry, message: string): FetchArchiveFileResult {
   return {
-    entry,
     warning: {
       code: 'photo-fetch-failed',
       message,
@@ -65,7 +63,6 @@ export async function fetchPocketBaseFile(
     }
 
     return {
-      entry: input.entry,
       blob: await response.blob(),
     };
   } catch (error) {

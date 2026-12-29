@@ -12,29 +12,16 @@ import ProjectThumbnail from './ProjectThumbnail';
 interface ProjectListRowProps {
   project: ProjectType;
   sortField?: DashboardValidSortField;
-  onClick?: () => void;
-  onNavigate?: (projectId: string) => void;
-  skipImageLoading?: boolean;
+  onNavigate: (projectId: string) => void;
   isRecentlyEdited?: boolean;
 }
 
 const ProjectListRowComponent = ({
   project,
   sortField,
-  onClick,
   onNavigate,
-  skipImageLoading = false,
   isRecentlyEdited = false,
 }: ProjectListRowProps) => {
-  const openProject = useCallback(() => {
-    if (onNavigate) {
-      onNavigate(project.id);
-      return;
-    }
-
-    onClick?.();
-  }, [onClick, onNavigate, project.id]);
-
   const handleProjectClick = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>) => {
       if (
@@ -48,14 +35,10 @@ const ProjectListRowComponent = ({
         return;
       }
 
-      if (!onNavigate && !onClick) {
-        return;
-      }
-
       event.preventDefault();
-      openProject();
+      onNavigate(project.id);
     },
-    [onClick, onNavigate, openProject]
+    [onNavigate, project.id]
   );
 
   const compact = useCompactLibrary();
@@ -84,7 +67,7 @@ const ProjectListRowComponent = ({
         aria-label={linkLabel}
         onClick={handleProjectClick}
         className={cn(
-          'text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
+          'text-card-foreground focus-visible:ring-ring group flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-colors duration-200 [--art-width:72px] focus-visible:ring-2 focus-visible:outline-none',
           compact ? 'items-center p-2' : 'items-center gap-3.5 p-[7px] pr-12 text-sm',
           isRecentlyEdited
             ? 'border-accent bg-accent/10 ring-accent ring-opacity-50 ring-2'
@@ -99,11 +82,7 @@ const ProjectListRowComponent = ({
               : 'h-[69px] w-[92px] overflow-hidden rounded-lg [&_svg]:size-7'
           )}
         >
-          <ProjectThumbnail
-            imageUrl={project.imageUrl}
-            title={project.title}
-            skipImageLoading={skipImageLoading}
-          />
+          <ProjectThumbnail imageUrl={project.imageUrl} title={project.title} />
         </div>
 
         <div

@@ -1,5 +1,5 @@
 import { formatLocalDate } from '@/utils/date/timezoneUtils';
-import { Project, Tag } from '@/types/shared';
+import { Project } from '@/types/shared';
 import { logger } from '@/utils/logger';
 import { neutralizeCsvFormulaField } from '@/utils/csv/csvFormulaSafety';
 
@@ -69,17 +69,11 @@ export interface ColoringPageCsvRow {
   progressNoteCount: number;
 }
 
-/**
- * Converts an array of projects to CSV format
- * @param projects Array of projects to convert
- * @returns CSV string with headers
- */
 export const projectsToCsv = (projects: Project[]): string => {
   if (!projects || projects.length === 0) {
     return '';
   }
 
-  // Define headers for CSV
   const headers = [
     'Title',
     'Status',
@@ -121,10 +115,9 @@ export const projectsToCsv = (projects: Project[]): string => {
     formatDate(project.dateStarted),
     formatDate(project.dateCompleted),
     project.generalNotes,
-    formatTags(project.tags),
+    project.tags?.map(tag => tag.name).join('; '),
   ]);
 
-  // Combine headers and rows
   const csvContent = stringifyCsv(headers, rows);
 
   return csvContent;
@@ -237,22 +230,15 @@ export function coloringPagesToCsv(pages: ColoringPageCsvRow[]): string {
   );
 }
 
-/**
- * Download data as a CSV file
- * @param csvData CSV data as string
- * @param filename Name for the downloaded file
- */
 export const downloadCsv = (csvData: string, filename: string = 'projects-export.csv'): void => {
   if (!csvData) {
     logger.error('No CSV data to download');
     return;
   }
 
-  // Create a blob from the CSV data
   const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
 
-  // Create a link and trigger the download
   const link = document.createElement('a');
   link.setAttribute('href', url);
   link.setAttribute('download', filename);
@@ -262,17 +248,10 @@ export const downloadCsv = (csvData: string, filename: string = 'projects-export
   link.click();
   document.body.removeChild(link);
 
-  // Clean up the URL
   URL.revokeObjectURL(url);
 };
 
-/**
- * Escapes a field for CSV format
- * @param field The field value to escape (can be any type, will be converted to string)
- * @returns The escaped field value as a string
- */
 export const escapeCsvField = (field: unknown): string => {
-  // Convert to string, handling null/undefined
   const rawField = field === null || field === undefined ? '' : String(field);
   const strField = neutralizeCsvFormulaField(rawField);
 
@@ -291,18 +270,12 @@ const stringifyCsv = (headers: string[], rows: unknown[][]): string => {
   return [headers.join(','), ...rows.map(row => row.map(escapeCsvField).join(','))].join('\n');
 };
 
-/**
- * Format a date string for CSV (or return empty string if no date)
- * @param dateString Date string to format
- * @returns Formatted date or empty string
- */
 const formatDate = (dateString: string | undefined): string => {
   if (!dateString) {
     return '';
   }
 
   try {
-    // If the date string is already in YYYY-MM-DD format, return it as-is
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
       return dateString;
     }
@@ -310,7 +283,6 @@ const formatDate = (dateString: string | undefined): string => {
     // For ISO strings or other formats, parse and format to avoid timezone issues
     const date = new Date(dateString);
 
-    // Check if the date is valid
     if (isNaN(date.getTime())) {
       return dateString; // Return original if invalid
     }
@@ -320,17 +292,4 @@ const formatDate = (dateString: string | undefined): string => {
     logger.error('Error formatting date:', error);
     return dateString;
   }
-};
-
-/**
- * Format tags array for CSV (semicolon-separated tag names)
- * @param tags Array of tags to format
- * @returns Semicolon-separated tag names or empty string
- */
-const formatTags = (tags: Tag[] | undefined): string => {
-  if (!tags || tags.length === 0) {
-    return '';
-  }
-
-  return tags.map(tag => tag.name).join('; ');
 };

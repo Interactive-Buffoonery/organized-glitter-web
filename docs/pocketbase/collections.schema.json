@@ -6670,6 +6670,34 @@
         "presentable": false,
         "system": false,
         "type": "autodate"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_1219621782",
+        "help": "",
+        "hidden": false,
+        "id": "rel_auto_project_tag",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "auto_project_tag",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_2820000007",
+        "help": "",
+        "hidden": false,
+        "id": "rel_auto_page_tag",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "auto_page_tag",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
       }
     ],
     "indexes": [
@@ -6835,6 +6863,66 @@
     "indexes": [
       "CREATE UNIQUE INDEX idx_craft_collection_pages_pair ON craft_collection_pages (parent, page)",
       "CREATE INDEX idx_craft_collection_pages_target ON craft_collection_pages (page, parent)"
+    ],
+    "system": false
+  },
+  {
+    "id": "pbc_1798800000",
+    "listRule": "@request.auth.verified = true && page.book.user = @request.auth.id",
+    "viewRule": "@request.auth.verified = true && page.book.user = @request.auth.id",
+    "createRule": "@request.auth.verified = true && page.book.user = @request.auth.id && tag.user = @request.auth.id",
+    "updateRule": null,
+    "deleteRule": "@request.auth.verified = true && page.book.user = @request.auth.id",
+    "name": "coloring_page_tags",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "pbc_2820000004",
+        "help": "",
+        "hidden": false,
+        "id": "relation_page",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "page",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "pbc_2820000007",
+        "help": "",
+        "hidden": false,
+        "id": "relation_tag",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "tag",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_page_tag_pair ON coloring_page_tags (page, tag)",
+      "CREATE INDEX idx_page_tag_reverse ON coloring_page_tags (tag, page)"
     ],
     "system": false
   }

@@ -84,8 +84,11 @@ try {
     false
   );
   await stop(server);
-  const migration = '1797400000_create_craft_collections.js';
-  copyFileSync(path.join(root, 'pb_migrations', migration), path.join(migrationsDir, migration));
+  for (const migration of [
+    '1797400000_create_craft_collections.js',
+    '1798800000_page_tag_rules.js',
+  ])
+    copyFileSync(path.join(root, 'pb_migrations', migration), path.join(migrationsDir, migration));
   server = await serve();
 
   const makeOwner = async username => {
@@ -130,41 +133,47 @@ try {
 
   await test('rules add existing and future matches independently and preserve manual edits', async () => {
     const account = await makeOwner('autorules');
-    const {client,id:user}=account;
-    const data={user,name:'Garden',color:'#14b8a6',slug:'garden'};
-    const kitTag=await client.collection('tags').create(data);
-    const tag=await client.collection('coloring_tags').create(data);
-    const kit=await createKit(account,'Garden');
-    const book=await createBook(account,'Flowers',3);
-    const [first,second,third]=await pagesOf(client,book.id);
-    await client.collection('coloring_book_tags').create({book:book.id,tag:tag.id});
-    const links=client.collection('coloring_page_tags');
-    const link=await links.create({page:first.id,tag:tag.id});
-    await reject(other.client.collection('coloring_page_tags').create({page:second.id,tag:tag.id}),400);
-    await reject(createParent(other,'Wrong owner',{auto_page_tag:tag.id}),400);
-    await client.collection('project_tags').create({project:kit.id,tag:kitTag.id});
-    const parent=await createParent(account,'Garden',{auto_page_tag:tag.id});
-    const pages=async()=> (await membersOf(client,pageJoin,parent.id)).map(row=>row.page).sort();
-    assert.deepEqual(await pages(),[first.id]);
-    assert.equal((await membersOf(client,projectJoin,parent.id)).length,0);
-    await client.collection(parentName).update(parent.id,{auto_project_tag:kitTag.id});
-    assert.equal((await membersOf(client,projectJoin,parent.id))[0].project,kit.id);
-    const future=await createKit(account,'Another');
-    await client.collection('project_tags').create({project:future.id,tag:kitTag.id});
-    assert.equal((await membersOf(client,projectJoin,parent.id)).length,2);
-    await links.create({page:second.id,tag:tag.id});
+    const { client, id: user } = account;
+    const data = { user, name: 'Garden', color: '#14b8a6', slug: 'garden' };
+    const kitTag = await client.collection('tags').create(data);
+    const tag = await client.collection('coloring_tags').create(data);
+    const kit = await createKit(account, 'Garden');
+    const book = await createBook(account, 'Flowers', 3);
+    const [first, second, third] = await pagesOf(client, book.id);
+    await client.collection('coloring_book_tags').create({ book: book.id, tag: tag.id });
+    const links = client.collection('coloring_page_tags');
+    const link = await links.create({ page: first.id, tag: tag.id });
+    await reject(
+      other.client.collection('coloring_page_tags').create({ page: second.id, tag: tag.id }),
+      400
+    );
+    await reject(createParent(other, 'Wrong owner', { auto_page_tag: tag.id }), 400);
+    await client.collection('project_tags').create({ project: kit.id, tag: kitTag.id });
+    const parent = await createParent(account, 'Garden', { auto_page_tag: tag.id });
+    const pages = async () =>
+      (await membersOf(client, pageJoin, parent.id)).map(row => row.page).sort();
+    assert.deepEqual(await pages(), [first.id]);
+    assert.equal((await membersOf(client, projectJoin, parent.id)).length, 0);
+    await client.collection(parentName).update(parent.id, { auto_project_tag: kitTag.id });
+    assert.equal((await membersOf(client, projectJoin, parent.id))[0].project, kit.id);
+    const future = await createKit(account, 'Another');
+    await client.collection('project_tags').create({ project: future.id, tag: kitTag.id });
+    assert.equal((await membersOf(client, projectJoin, parent.id)).length, 2);
+    await links.create({ page: second.id, tag: tag.id });
     await links.delete(link.id);
-    assert.deepEqual(await pages(),[first.id,second.id].sort());
-    const removed=(await membersOf(client,pageJoin,parent.id)).find(row=>row.page===second.id);
+    assert.deepEqual(await pages(), [first.id, second.id].sort());
+    const removed = (await membersOf(client, pageJoin, parent.id)).find(
+      row => row.page === second.id
+    );
     await client.collection(pageJoin).delete(removed.id);
-    await client.collection(parentName).update(parent.id,{name:'Renamed'});
-    assert.deepEqual(await pages(),[first.id]);
-    await client.collection(parentName).update(parent.id,{auto_page_tag:''});
-    await links.create({page:third.id,tag:tag.id});
-    assert.deepEqual(await pages(),[first.id]);
+    await client.collection(parentName).update(parent.id, { name: 'Renamed' });
+    assert.deepEqual(await pages(), [first.id]);
+    await client.collection(parentName).update(parent.id, { auto_page_tag: '' });
+    await links.create({ page: third.id, tag: tag.id });
+    assert.deepEqual(await pages(), [first.id]);
     await client.collection('tags').delete(kitTag.id);
-    assert.equal((await client.collection(parentName).getOne(parent.id)).auto_project_tag,'');
-    assert.equal((await membersOf(client,projectJoin,parent.id)).length,2);
+    assert.equal((await client.collection(parentName).getOne(parent.id)).auto_project_tag, '');
+    assert.equal((await membersOf(client, projectJoin, parent.id)).length, 2);
   });
 
   await test('finds tagged kits and books once alongside untagged title matches', async () => {

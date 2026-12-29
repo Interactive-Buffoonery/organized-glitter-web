@@ -190,6 +190,11 @@ export interface OrganizedGlitterArchiveManifestV1 {
   diamondProjects: ArchiveDiamondProject[];
   coloringMediums: ArchiveColoringMedium[];
   coloringBooks: ArchiveColoringBook[];
+  craftingDays?: Array<{
+    day: string;
+    craft: 'diamond' | 'coloring' | '';
+    memberRefs: ArchiveCollectionMemberRef[];
+  }>;
   collections?: ArchiveCollection[];
   warnings: ArchiveWarning[];
 }

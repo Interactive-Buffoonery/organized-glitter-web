@@ -4,12 +4,14 @@ import { ALBUM_LIMIT } from '@/features/project-cover-album/coverAlbumCommands';
 import { assertArchiveManifestRecordLimits } from '@/features/import-export/archive/archiveImportLimits';
 import {
   COLLECTION_ARCHIVE_SCHEMA_VERSION,
+  CRAFTING_ARCHIVE_SCHEMA_VERSION,
   isLegacyArchiveSchemaVersion,
 } from '@/features/import-export/archive/archiveManifestJson';
 import {
   COLLECTION_DESCRIPTION_LIMIT,
   COLLECTION_NAME_LIMIT,
   validateCollectionDates,
+  isCivilDay,
 } from '@/features/collections/libraryCollectionModel';
 import type {
   ArchiveWarning,
@@ -50,7 +52,37 @@ function validateArchiveCollections(
   projects: Set<string>,
   pages: Set<string>
 ) {
-  if (manifest.schemaVersion !== COLLECTION_ARCHIVE_SCHEMA_VERSION) {
+  if (manifest.schemaVersion === CRAFTING_ARCHIVE_SCHEMA_VERSION) {
+    assertArray(manifest.craftingDays, 'crafting days');
+    if (!manifest.craftingDays.length) throw new Error('Missing crafting days');
+    const seen = new Set<string>();
+    for (const mark of manifest.craftingDays) {
+      if (
+        !mark ||
+        typeof mark.day !== 'string' ||
+        !isCivilDay(mark.day) ||
+        !['diamond', 'coloring', ''].includes(mark.craft) ||
+        !Array.isArray(mark.memberRefs)
+      ) {
+        throw new Error('Invalid crafting day');
+      }
+      const key = mark.day + ':' + mark.craft;
+      const allowed =
+        mark.craft === 'diamond' ? projects : mark.craft === 'coloring' ? pages : undefined;
+      if (
+        seen.has(key) ||
+        new Set(mark.memberRefs).size !== mark.memberRefs.length ||
+        mark.memberRefs.length > 10000 ||
+        mark.memberRefs.some(ref => !allowed?.has(ref))
+      ) {
+        throw new Error('Invalid crafting day or project reference');
+      }
+      seen.add(key);
+    }
+    if (manifest.collections === undefined) return;
+  } else if (manifest.craftingDays !== undefined) {
+    throw new Error('Crafting days require archive version 7');
+  } else if (manifest.schemaVersion !== COLLECTION_ARCHIVE_SCHEMA_VERSION) {
     if (manifest.collections !== undefined) {
       throw new Error('Archive collections require archive version 6');
     }

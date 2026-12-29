@@ -29,6 +29,10 @@ import {
   type RestoreArchiveCollectionsOptions,
 } from './restoreArchiveCollections';
 import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from './archiveManifestJson';
+import {
+  CraftingStreakService,
+  type CraftingDay,
+} from '@/services/pocketbase/craftingStreak.service';
 
 import type { MarkdownString } from '@/types/markdown';
 import { getCurrentUser, isAuthenticated } from '@/services/auth';
@@ -218,6 +222,7 @@ export interface ArchiveBundle {
 }
 
 export interface ArchiveImportAdapter {
+  restoreCraftingDay?(mark: CraftingDay): Promise<void>;
   restoreColorKeys?(
     pageId: string,
     pageRef: string,
@@ -520,6 +525,10 @@ function createDefaultArchiveImportAdapter(
   }
 
   return {
+    restoreCraftingDay(mark) {
+      assertSession();
+      return CraftingStreakService.restoreDay(userId, mark);
+    },
     getArchiveProgressNoteId: ref => deriveArchiveRecordId(userId, archiveFingerprint, ref),
     getProjectForNote(noteId) {
       assertSession();
@@ -835,13 +844,19 @@ export async function importArchiveBundle(
   recoveryStore?: ArchiveImportRecoveryStore,
   collectionRestore?: RestoreArchiveCollectionsOptions
 ): Promise<ArchiveImportResult> {
-  if (bundle.manifest.schemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION) {
+  if (bundle.manifest.schemaVersion >= COLLECTION_ARCHIVE_SCHEMA_VERSION)
     validateArchiveManifest(bundle.manifest);
+  if (bundle.manifest.craftingDays && !adapter.restoreCraftingDay)
+    throw new Error('Crafting day restore is unavailable.');
+  if (bundle.manifest.collections) {
     if (!collectionRestore || !recoveryStore) {
       throw new Error('Version 6 backups require collection restore support.');
     }
   }
-  const collectionRefs = new Set(bundle.manifest.collections?.flatMap(item => item.memberRefs));
+  const memberRefs = new Set([
+    ...(bundle.manifest.collections?.flatMap(item => item.memberRefs) ?? []),
+    ...(bundle.manifest.craftingDays?.flatMap(item => item.memberRefs) ?? []),
+  ]);
   const confirmedMembers = new Set<ArchiveCollectionMemberRef>();
   const extractionBudget = { expandedBytes: 0 };
   const warnings = [...bundle.warnings];
@@ -1022,7 +1037,7 @@ export async function importArchiveBundle(
       }
 
       result.refMap[project.ref] = created.id;
-      if (collectionRefs.has(project.ref)) confirmedMembers.add(project.ref);
+      if (memberRefs.has(project.ref)) confirmedMembers.add(project.ref);
       if (wasCreated) {
         result.createdProjectCount += 1;
         result.importedPhotoCount += createdPhotoCount;
@@ -1152,7 +1167,7 @@ export async function importArchiveBundle(
       const pages = archiveRestore?.pages ?? (await adapter.listColoringPages(createdBook.id));
       const pagesByNumber = new Map(pages.map(page => [page.pageNumber, page]));
       const ambiguousPageNumbers = new Set<number>();
-      if (collectionRefs.size && pagesByNumber.size !== pages.length) {
+      if (memberRefs.size && pagesByNumber.size !== pages.length) {
         const seen = new Set<number>();
         for (const page of pages) {
           if (seen.has(page.pageNumber)) ambiguousPageNumbers.add(page.pageNumber);
@@ -1280,7 +1295,7 @@ export async function importArchiveBundle(
         }
         if (metadataRestoreFailed) continue;
         if (
-          collectionRefs.has(page.ref) &&
+          memberRefs.has(page.ref) &&
           !ambiguousPageNumbers.has(page.pageNumber) &&
           (naturalKeyMatches.length <= 1 ||
             (archiveRestore && archiveRestore.bookId === archiveBookId))
@@ -1539,6 +1554,28 @@ export async function importArchiveBundle(
       }
     }
   }
+  if (adapter.restoreCraftingDay && bundle.manifest.craftingDays && !restoreStopped) {
+    for (const { day, craft, memberRefs } of bundle.manifest.craftingDays) {
+      const ids = memberRefs
+        .filter(ref => confirmedMembers.has(ref))
+        .map(ref => result.refMap[ref]);
+      if (ids.length !== memberRefs.length)
+        result.errors.push(`Some projects for ${day} could not be matched to that crafting day.`);
+      try {
+        await adapter.restoreCraftingDay({
+          day,
+          craft,
+          projects: craft === 'diamond' ? ids : [],
+          pages: craft === 'coloring' ? ids : [],
+        });
+      } catch (error) {
+        result.errors.push(
+          error instanceof Error ? error.message : 'Crafting day restore was interrupted.'
+        );
+        break;
+      }
+    }
+  }
   result.success = result.errors.length === 0 && !result.collections?.incomplete;
   return result;
 }
@@ -1571,7 +1608,7 @@ export async function importOrganizedGlitterArchive(
   return withArchiveImportLock(`organized-glitter:archive-import:${userId}`, async () => {
     assertSession();
     let collectionRestore: RestoreArchiveCollectionsOptions | undefined;
-    if (bundle.manifest.schemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION) {
+    if (bundle.manifest.collections) {
       if (!collectionsEnabled()) {
         throw new Error(
           'This backup contains collections and requires a version 6 reader. Restore it on the current web app with Collections available.'

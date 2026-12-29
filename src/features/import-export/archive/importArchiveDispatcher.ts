@@ -64,7 +64,7 @@ export async function importOrganizedGlitterArchives(
       return {
         schemaVersion,
         result:
-          schemaVersion === COLLECTION_ARCHIVE_SCHEMA_VERSION
+          schemaVersion >= COLLECTION_ARCHIVE_SCHEMA_VERSION
             ? await importOrganizedGlitterArchive(
                 files[0],
                 session,

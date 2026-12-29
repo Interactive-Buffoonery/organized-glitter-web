@@ -15,7 +15,16 @@ export function parseArchiveManifestJson(text: string): Record<string, unknown> 
 
 export const COLLECTION_ARCHIVE_SCHEMA_VERSION = 6;
 
-const SINGLE_ZIP_ARCHIVE_SCHEMA_VERSIONS = [1, 2, 4, 5, COLLECTION_ARCHIVE_SCHEMA_VERSION] as const;
+export const CRAFTING_ARCHIVE_SCHEMA_VERSION = 7;
+
+const SINGLE_ZIP_ARCHIVE_SCHEMA_VERSIONS = [
+  1,
+  2,
+  4,
+  5,
+  COLLECTION_ARCHIVE_SCHEMA_VERSION,
+  CRAFTING_ARCHIVE_SCHEMA_VERSION,
+] as const;
 
 export type LegacyArchiveSchemaVersion = (typeof SINGLE_ZIP_ARCHIVE_SCHEMA_VERSIONS)[number];
 

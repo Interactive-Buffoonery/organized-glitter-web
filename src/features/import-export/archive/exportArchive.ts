@@ -11,7 +11,14 @@ import {
 import JSZip from 'jszip';
 import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
 import { validateArchiveManifest } from './archiveManifest';
-import { COLLECTION_ARCHIVE_SCHEMA_VERSION } from './archiveManifestJson';
+import {
+  COLLECTION_ARCHIVE_SCHEMA_VERSION,
+  CRAFTING_ARCHIVE_SCHEMA_VERSION,
+} from './archiveManifestJson';
+import {
+  CraftingStreakService,
+  type CraftingDay,
+} from '@/services/pocketbase/craftingStreak.service';
 import {
   assertArchiveManifestRecordLimits,
   MAX_ARCHIVE_ENTRIES,
@@ -77,6 +84,7 @@ function addRestorableEntry(zip: JSZip, path: string, content: string | Blob): v
 }
 
 export interface ArchiveExportSourceData {
+  craftingDays?: CraftingDay[];
   collections?: Array<ArchiveCollection & { id: string; user: string; updated?: string }>;
   colorReferences?: ColorReference[];
   colorKeys?: ArchiveColorKeyRecord[];
@@ -395,6 +403,14 @@ function createArchiveManifestFromData(
     };
   });
 
+  const craftingDays = data.craftingDays?.map(({ day, craft, projects, pages }) => ({
+    day,
+    craft,
+    memberRefs: [
+      ...projects.map(id => `project:${id}` as const),
+      ...pages.map(id => `coloring-page:${id}` as const),
+    ],
+  }));
   const collections = data.collections?.map(
     ({ restore_key, name, description, start_day, end_day, memberRefs }) => ({
       restore_key,
@@ -411,7 +427,12 @@ function createArchiveManifestFromData(
       ? 4
       : 2;
   return {
-    schemaVersion: collections?.length ? COLLECTION_ARCHIVE_SCHEMA_VERSION : schemaVersion,
+    schemaVersion: craftingDays?.length
+      ? CRAFTING_ARCHIVE_SCHEMA_VERSION
+      : collections?.length
+        ? COLLECTION_ARCHIVE_SCHEMA_VERSION
+        : schemaVersion,
+    ...(craftingDays?.length ? { craftingDays } : {}),
     ...(collections?.length ? { collections } : {}),
     exportedAt,
     appVersion,
@@ -434,7 +455,7 @@ export async function createArchiveZipFromData(
 }> {
   const exportedAt = options.exportedAt ?? new Date().toISOString();
   const manifest = createArchiveManifestFromData(data, exportedAt, options.appVersion);
-  if (manifest.collections) validateArchiveManifest(manifest);
+  if (manifest.collections || manifest.craftingDays) validateArchiveManifest(manifest);
   else assertArchiveManifestRecordLimits(manifest);
   if (manifest.files.length + 4 > MAX_ARCHIVE_ENTRIES) {
     throw new Error('Archive contains too many entries to restore');
@@ -592,6 +613,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     colorReferences,
     colorKeys,
     collections,
+    craftingDays,
   ] = await Promise.all([
     projectsService.getAllForUser(user.id),
     ProgressNotesService.listAllForUser({ userId: user.id }),
@@ -609,6 +631,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
         { cause }
       );
     }),
+    CraftingStreakService.listForExport(user.id),
   ]);
 
   const coloringPagesByBookId = await ColoringService.listAllPagesByBook(
@@ -626,6 +649,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     colorReferences,
     colorKeys,
     collections,
+    craftingDays,
   };
 }
 

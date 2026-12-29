@@ -30,10 +30,11 @@ Archive backup is the recommended first step before large imports or restore wor
 
 CSV exports exclude photos and progress note images. No photo-only export format exists.
 
-Crafting streak data is not archived. `crafting_activity` is derived from saved
-changes, so a restore records fresh activity for the restoring user. Manual
-`crafting_day_marks` only apply to the visible week and the server rejects older
-days, so they could not be restored on a later date.
+Full ZIP backups with manual crafting days use version 7. Restore matches the
+signed-in user's exact calendar day and craft, including days with no recorded
+craft. It combines saved selections with existing ones using restored kit and
+page IDs. Missing matches are reported. Derived activity slots stay out of the
+archive. Restoring projects can record new activity.
 
 ## Organized Glitter CSV
 

@@ -56,7 +56,31 @@ async function readAll(
   }
 }
 
+export interface CraftingDay {
+  day: string;
+  craft: 'diamond' | 'coloring' | '';
+  projects: string[];
+  pages: string[];
+}
+
 export class CraftingStreakService {
+  static listForExport(userId: string) {
+    return pb.collection(Collections.CraftingDayMarks).getFullList<CraftingDay>({
+      filter: pb.filter('user = {:userId}', { userId }),
+      fields: 'day,craft,projects,pages',
+      sort: 'day,craft',
+      requestKey: null,
+    });
+  }
+
+  static restoreDay(userId: string, mark: CraftingDay) {
+    return pb.send<void>('/api/og/crafting-days/restore', {
+      method: 'POST',
+      body: { ...mark, user: userId },
+      requestKey: null,
+    });
+  }
+
   static async history(userId: string, now: Date, signal?: AbortSignal): Promise<CraftingHistory> {
     const notes = [
       ...(await readAll(

@@ -49,20 +49,39 @@ export const getCachedColoringBook = (queryClient: QueryClient, bookId: string) 
 // would delete the real ones on the next edit. When the tags are unsure, keep the last loaded
 // tags and revision with the saved fields: the server refuses an edit made from the older
 // revision.
-const cacheSavedBook = (
-  queryClient: QueryClient,
+const mergeSavedBook = (
+  cached: ColoringBookDTO,
   { book, tagSyncError, tagsUnconfirmed }: SaveBookWithTagsResult
-): void => {
+): ColoringBookDTO => {
+  if ((cached.revision ?? 0) > (book.revision ?? 0)) return cached;
+  return tagSyncError || tagsUnconfirmed
+    ? { ...cached, ...book, tags: cached.tags, revision: cached.revision }
+    : { ...cached, ...book };
+};
+
+const cacheSavedBook = (queryClient: QueryClient, result: SaveBookWithTagsResult): void => {
+  const { book, tagSyncError, tagsUnconfirmed } = result;
+  // A Library card sends its own revision when its status changes, so an old one is refused.
+  queryClient.setQueriesData<ListResult<ColoringBookDTO>>(
+    { queryKey: queryKeys.coloring.books.lists() },
+    list =>
+      list?.items?.some(item => item.id === book.id)
+        ? {
+            ...list,
+            items: list.items.map(item =>
+              item.id === book.id ? mergeSavedBook(item, result) : item
+            ),
+          }
+        : undefined
+  );
+
   const queryKey = queryKeys.coloring.books.detail(book.id);
   const cached = getCachedColoringBook(queryClient, book.id);
-  const tagsUnsure = tagSyncError || tagsUnconfirmed;
-  if ((cached?.revision ?? 0) > (book.revision ?? 0) || (tagsUnsure && !cached)) return;
+  if (!cached && (tagSyncError || tagsUnconfirmed)) return;
+  if ((cached?.revision ?? 0) > (book.revision ?? 0)) return;
   // A read that started before the save would put the old revision back.
   void queryClient.cancelQueries({ queryKey, exact: true });
-  queryClient.setQueryData(
-    queryKey,
-    tagsUnsure ? { ...book, tags: cached?.tags, revision: cached?.revision } : book
-  );
+  queryClient.setQueryData(queryKey, cached ? mergeSavedBook(cached, result) : book);
 };
 
 export const cacheCreatedColoringBook = (

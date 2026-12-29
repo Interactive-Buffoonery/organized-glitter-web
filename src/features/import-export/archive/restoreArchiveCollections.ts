@@ -229,28 +229,29 @@ export async function restoreArchiveCollections(
         })
       );
       assertSession();
-      for (const { member, ref } of forReview) {
-        if (selected.has(ref)) approved.add(approvalKey(ref, memberKey(member)));
-        else skipped.add(ref);
+      for (const { ref } of forReview) {
+        if (!selected.has(ref)) skipped.add(ref);
       }
-      recovery.saveCollection(key, {
-        collectionId: parentId,
-        completed: false,
-        approvedMembers: [...approved],
-        skippedRefs: [...skipped],
-      });
+      const saveDecisions = () =>
+        recovery.saveCollection(key, {
+          collectionId: parentId,
+          completed: false,
+          approvedMembers: [...approved],
+          skippedRefs: [...skipped],
+        });
+      saveDecisions();
       if (selected.size) {
         const latest = await ArchiveCollectionsService.findByRestoreKey(userId, key);
         assertSession();
         if (latest?.id !== parentId || latest.updated !== parent.updated) {
-          recovery.saveCollection(key, {
-            collectionId: parentId,
-            completed: false,
-            approvedMembers: [],
-            skippedRefs: [...skipped],
-          });
+          approved.clear();
+          saveDecisions();
           throw new Error('The collection changed during review.');
         }
+        for (const { member, ref } of forReview) {
+          if (selected.has(ref)) approved.add(approvalKey(ref, memberKey(member)));
+        }
+        saveDecisions();
       }
     }
     summary.skipped = skipped.size;

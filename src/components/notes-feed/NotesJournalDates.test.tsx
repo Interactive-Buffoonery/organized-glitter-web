@@ -25,12 +25,12 @@ function EmptyJournal() {
   );
 }
 
-function renderJournal() {
+function renderJournal(from = '2026-12-01', to = '2026-12-10') {
   renderWithProviders(
     <AuthProvider>
       <EmptyJournal />
     </AuthProvider>,
-    { initialRoute: '/notes?collection=weekend&from=2026-12-01&to=2026-12-10' }
+    { initialRoute: `/notes?collection=weekend&from=${from}&to=${to}` }
   );
 }
 
@@ -48,9 +48,14 @@ it('starts with filters collapsed on phones', () => {
   }
 });
 
-it('marks the current range as selected', () => {
-  renderJournal();
-  expect(screen.getByRole('button', { name: /Dec 1, 2026 to Dec 10, 2026/ })).toHaveAttribute(
+it.each([
+  ['2027-04-01', '2027-04-30', 'Apr 1–30, 2027'],
+  ['2027-04-15', '2027-05-15', 'Apr 15–May 15, 2027'],
+  ['2027-12-15', '2028-01-15', 'Dec 15, 2027–Jan 15, 2028'],
+  ['2027-04-01', '2027-04-01', 'Apr 1, 2027'],
+])('marks the compact range from %s to %s as selected', (from, to, label) => {
+  renderJournal(from, to);
+  expect(screen.getByRole('button', { name: label, exact: true })).toHaveAttribute(
     'aria-pressed',
     'true'
   );

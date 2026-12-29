@@ -1,3 +1,4 @@
+import { collectionTitleFilter } from '../src/services/pocketbase/collectionTitleFilter.ts';
 import { serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -126,6 +127,38 @@ try {
   const other = await makeOwner('collectionsother');
   const unverified = await makeOwner('collectionsunverified');
   await admin.collection('users').update(unverified.id, { verified: false });
+
+  await test('finds tagged kits and books once alongside untagged title matches', async () => {
+    const account = await makeOwner('pickertags');
+    const { client, id: user } = account;
+    for (const [table, relation, field, create] of [
+      ['projects', 'project_tags', 'project', createKit],
+      ['coloring_books', 'coloring_book_tags', 'book', createBook],
+    ]) {
+      const tags = await Promise.all(
+        ['Winter', 'Winter break', 'Spring'].map(name =>
+          client
+            .collection(field === 'book' ? 'coloring_tags' : 'tags')
+            .create({ user, name, color: '#14b8a6', slug: name.toLowerCase().replace(' ', '-') })
+        )
+      );
+      const tagged = await create(account, 'Pines', 1);
+      const titled = await create(account, 'Winter light', 1);
+      await create(account, 'Clouds', 1);
+      for (const tag of tags)
+        await client.collection(relation).create({ [field]: tagged.id, tag: tag.id });
+      const filter =
+        client.filter('user = {:user}', { user }) +
+        ' && ' +
+        collectionTitleFilter(client, field, 'wint');
+      const result = await client.collection(table).getList(1, 30, { filter, sort: 'title' });
+      assert.deepEqual(
+        result.items.map(item => item.id),
+        [tagged.id, titled.id]
+      );
+      assert.equal(result.totalItems, 2);
+    }
+  });
 
   await test('validates paired civil days and preserves the restore identity', async () => {
     const ownerParents = owner.client.collection(parentName);

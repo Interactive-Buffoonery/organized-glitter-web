@@ -386,9 +386,10 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
               Choose diamond painting kits and/or coloring pages from your Library.
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className={cn('flex flex-wrap gap-2', !!total && 'max-sm:[&>a]:flex-1')}>
             <Button
               type="button"
+              className={total ? 'max-sm:w-full' : undefined}
               disabled={verticals.isLoading}
               onClick={event => {
                 trigger.current = event.currentTarget;

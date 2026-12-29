@@ -119,7 +119,11 @@ function ResultActions({ target, nextUp }: { target: RandomizerTarget; nextUp?: 
           aria-pressed={isSavedNextUp}
         >
           <Pin className="mr-2 size-4" />
-          {isSavedNextUp ? 'Saved next up' : nextUp.replaces ? 'Replace next up' : 'Set as next up'}
+          {isSavedNextUp
+            ? 'Unpin from Next up'
+            : nextUp.replaces
+              ? 'Replace next up'
+              : 'Pin to Next up'}
         </Button>
       )}
     </div>

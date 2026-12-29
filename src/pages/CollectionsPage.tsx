@@ -107,7 +107,6 @@ function CollectionShelf({ user }: { user: string }) {
             placeholder="Search collections"
             maxLength={80}
             value={query}
-            className="max-w-md"
             onChange={event => {
               const value = event.target.value;
               setParams(value ? { q: value } : {}, {
@@ -140,10 +139,7 @@ function CollectionShelf({ user }: { user: string }) {
                 <span className="block p-3">
                   <strong className="block wrap-anywhere">{collection.name}</strong>
                   <span className="text-muted-foreground block text-sm whitespace-pre-line">
-                    {craftCounts(collection.projectCount, collection.pageCount).replace(
-                      ' and ',
-                      '\n'
-                    )}
+                    {craftCounts(collection.projectCount, collection.pageCount, '\n')}
                   </span>
                   {collection.start_day && (
                     <span className="text-muted-foreground block text-sm">

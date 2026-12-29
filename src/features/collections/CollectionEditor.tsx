@@ -175,14 +175,12 @@ export function CollectionEditor({
             </label>
             {showDates ? (
               <>
-                {' '}
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-medium">Dates (optional)</h3>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-
                     onClick={() => {
                       setDraft(previous => ({ ...previous, start_day: '', end_day: '' }));
                       setShowDates(false);

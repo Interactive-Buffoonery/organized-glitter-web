@@ -28,14 +28,14 @@ export function updateMembershipDraft(
   return change.present === wasPresent ? otherChanges : [...otherChanges, change];
 }
 
-export function craftCounts(projectCount: number, pageCount: number) {
+export function craftCounts(projectCount: number, pageCount: number, separator = ' and ') {
   return (
     [
       projectCount && `${projectCount} ${projectCount === 1 ? 'kit' : 'kits'}`,
       pageCount && `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`,
     ]
       .filter(Boolean)
-      .join(' and ') || 'No items'
+      .join(separator) || '0 items'
   );
 }
 

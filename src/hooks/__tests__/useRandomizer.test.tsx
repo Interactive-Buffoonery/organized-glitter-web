@@ -190,17 +190,20 @@ describe('useRandomizer', () => {
     window.history.replaceState({}, '', '/randomizer?collection=weekend');
     mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget, coloringPageTarget] });
     const { result, rerender } = renderHookWithProviders(() => useRandomizer());
-    await act(async () => result.current.handleSpinComplete(diamondTarget));
-    expect(result.current.lastSpinResult).toEqual(diamondTarget);
-
-    mocks.useRandomizerTargets.mockReturnValue({ data: [coloringPageTarget] });
-    rerender();
-    expect.soft(result.current.lastSpinResult).toEqual(coloringPageTarget);
-    expect.soft(result.current.lastSpinMetadata).toBeNull();
-    mocks.useRandomizerTargets.mockReturnValue({ data: [coloringPageTarget], isFetching: true });
-    rerender();
+    await act(async () => result.current.handleSpinComplete(coloringPageTarget));
     expect(result.current.lastSpinResult).toEqual(coloringPageTarget);
+
+    mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget], isFetching: true });
+    rerender();
+    expect(result.current.lastSpinResult).toEqual(diamondTarget);
+    expect(result.current.lastSpinMetadata).toBeNull();
     expect(result.current.isCheckingScope).toBe(true);
+    const section = { widthCm: 3, heightCm: 4 };
+    await act(async () => result.current.handleSectionChange(section));
+    mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget] });
+    rerender();
+    expect(result.current.sectionDraft).toEqual(section);
+    expect(updateSpinMetadataMutateAsync).not.toHaveBeenCalled();
   });
 
   it('hides the previous craft pool while a different craft loads', async () => {

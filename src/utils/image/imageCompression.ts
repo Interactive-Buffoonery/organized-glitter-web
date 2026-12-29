@@ -5,18 +5,14 @@ import { logger } from '@/utils/logger';
 interface ValidationResult {
   isValid: boolean;
   error?: string;
-  warnings?: string[];
 }
 
 export type ProgressCallback = (progress: number) => void;
 
 export interface CompressionConfig {
-  maxSizeMB: number;
   maxWidthOrHeight: number;
-  initialQuality: number;
   targetSize: number;
   maxUploadSize: number;
-  warningSize: number;
   label: string;
   getAdaptiveOptions: (file: File) => {
     maxSizeMB: number;
@@ -37,8 +33,6 @@ export function formatFileSize(bytes: number): string {
 
 export function createImageCompressor(config: CompressionConfig) {
   function validate(file: File): ValidationResult {
-    const warnings: string[] = [];
-
     if (file.size > config.maxUploadSize) {
       const sizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100;
       return {
@@ -56,16 +50,7 @@ export function createImageCompressor(config: CompressionConfig) {
       };
     }
 
-    if (file.size > config.warningSize) {
-      const sizeMB = Math.round((file.size / (1024 * 1024)) * 100) / 100;
-      warnings.push(`Large file (${sizeMB}MB) will take longer to process.`);
-    }
-
-    if (file.name.includes('#') || file.name.includes('?') || file.name.includes('%')) {
-      warnings.push('File name contains special characters that may cause upload issues.');
-    }
-
-    return { isValid: true, warnings: warnings.length > 0 ? warnings : undefined };
+    return { isValid: true };
   }
 
   async function compress(file: File, onProgress?: ProgressCallback): Promise<File> {
@@ -112,9 +97,5 @@ export function createImageCompressor(config: CompressionConfig) {
     }
   }
 
-  function shouldCompress(file: File): boolean {
-    return file.size > config.targetSize;
-  }
-
-  return { validate, compress, shouldCompress };
+  return { compress };
 }

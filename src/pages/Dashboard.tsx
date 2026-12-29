@@ -149,8 +149,6 @@ const DiamondDashboardPane: React.FC = () => {
             isFetchingProjects={dashboardData.isFetchingProjects}
             totalItems={dashboardData.totalItems}
             isLoadingProjects={dashboardData.isLoadingProjects}
-            showPageTitle={false}
-            showCreateButton={false}
           />
           <ProjectsSection dashboardData={dashboardData} isCorrectingPage={isCorrectingPage} />
         </div>

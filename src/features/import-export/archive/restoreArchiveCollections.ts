@@ -1,3 +1,4 @@
+import { memberKey } from '@/features/collections/libraryCollectionModel';
 import type { CollectionMember, CraftCollection } from '@/features/collections/types';
 import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
 import type { ArchiveImportRecoveryStore } from './archiveImportRecovery';
@@ -28,10 +29,6 @@ export interface RestoreArchiveCollectionsOptions {
 
 export function emptyCollectionImportCounts(): NonNullable<ArchiveImportResult['collections']> {
   return { created: 0, skipped: 0, incomplete: 0, addedMemberships: 0, skippedMemberships: 0 };
-}
-
-function memberKey(member: CollectionMember) {
-  return `${member.kind}:${member.id}`;
 }
 
 function reviewMetadata({ name, description, start_day, end_day }: CollectionMetadata) {

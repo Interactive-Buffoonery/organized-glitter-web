@@ -1,13 +1,3 @@
-/**
- * @fileoverview CSV column analysis and validation utilities
- *
- * Provides functions to analyze CSV headers, detect missing columns,
- * and provide user feedback about column mapping for CSV imports.
- *
- * @version 1.0.0
- * @since 2025-07-01
- */
-
 import Papa from 'papaparse';
 import { EXPECTED_COLUMNS } from '@/utils/csv/csvColumns';
 import { createLogger } from '@/utils/logger';
@@ -16,18 +6,13 @@ const logger = createLogger('CSVColumnAnalysis');
 
 type ExpectedColumnKey = keyof typeof EXPECTED_COLUMNS;
 
-/**
- * Result of column analysis
- */
 export interface ColumnAnalysisResult {
-  // Detected columns
   detectedColumns: Array<{
     csvHeader: string;
     mappedTo: ExpectedColumnKey;
     confidence: 'exact' | 'alias' | 'fuzzy';
   }>;
 
-  // Missing columns
   missingRequired: Array<{
     field: ExpectedColumnKey;
     description: string;
@@ -41,10 +26,8 @@ export interface ColumnAnalysisResult {
     defaultValue?: string;
   }>;
 
-  // Unmapped columns
   unmappedColumns: string[];
 
-  // Duplicate mappings
   duplicateMappings: Array<{
     field: ExpectedColumnKey;
     csvHeaders: string[];
@@ -52,7 +35,6 @@ export interface ColumnAnalysisResult {
     reason: string; // Why this header was selected
   }>;
 
-  // Summary
   summary: {
     totalCsvColumns: number;
     mappedColumns: number;
@@ -64,9 +46,6 @@ export interface ColumnAnalysisResult {
   };
 }
 
-/**
- * Analyze CSV headers and detect column mappings
- */
 function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
   const normalizedHeaders = csvHeaders.map(h => h.toLowerCase().trim());
   const detectedColumns: ColumnAnalysisResult['detectedColumns'] = [];
@@ -76,20 +55,8 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
   const duplicateMappings: ColumnAnalysisResult['duplicateMappings'] = [];
   const mappedHeaderIndices = new Set<number>();
 
-  // Track all potential mappings for each field to detect duplicates
-  const fieldMappings = new Map<
-    ExpectedColumnKey,
-    Array<{
-      csvHeader: string;
-      headerIndex: number;
-      confidence: 'exact' | 'alias' | 'fuzzy';
-      aliasIndex: number; // Position in aliases array (for priority)
-    }>
-  >();
-
   logger.debug('Analyzing CSV columns', { csvHeaders, normalizedHeaders });
 
-  // First pass: Find all potential mappings for each field
   for (const [fieldKey, fieldConfig] of Object.entries(EXPECTED_COLUMNS)) {
     const field = fieldKey as ExpectedColumnKey;
     const potentialMappings: Array<{
@@ -99,7 +66,6 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
       aliasIndex: number;
     }> = [];
 
-    // Check for matches against all aliases
     fieldConfig.aliases.forEach((alias: string, aliasIndex: number) => {
       const aliasNormalized = alias.toLowerCase().trim();
 
@@ -115,18 +81,7 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
       });
     });
 
-    if (potentialMappings.length > 0) {
-      fieldMappings.set(field, potentialMappings);
-    }
-  }
-
-  // Second pass: Process mappings and detect duplicates
-  for (const [fieldKey, fieldConfig] of Object.entries(EXPECTED_COLUMNS)) {
-    const field = fieldKey as ExpectedColumnKey;
-    const potentialMappings = fieldMappings.get(field);
-
-    if (!potentialMappings || potentialMappings.length === 0) {
-      // Track missing columns
+    if (potentialMappings.length === 0) {
       if (fieldConfig.required) {
         missingRequired.push({
           field,
@@ -144,7 +99,6 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
       continue;
     }
 
-    // Handle single mapping
     if (potentialMappings.length === 1) {
       const mapping = potentialMappings[0];
       detectedColumns.push({
@@ -153,9 +107,7 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
         confidence: mapping.confidence,
       });
       mappedHeaderIndices.add(mapping.headerIndex);
-    }
-    // Handle duplicate mappings
-    else {
+    } else {
       // Select the best mapping based on priority:
       // 1. Exact matches over aliases
       // 2. Earlier position in aliases array (higher priority)
@@ -181,7 +133,6 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
         return current.headerIndex < best.headerIndex ? current : best;
       });
 
-      // Add the selected mapping
       detectedColumns.push({
         csvHeader: bestMapping.csvHeader,
         mappedTo: field,
@@ -189,7 +140,6 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
       });
       mappedHeaderIndices.add(bestMapping.headerIndex);
 
-      // Track the duplicate mapping
       const reasonParts = [];
       if (bestMapping.confidence === 'exact') {
         reasonParts.push('exact field name match');
@@ -210,7 +160,6 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
     }
   }
 
-  // Find unmapped columns
   csvHeaders.forEach((header, index) => {
     if (!mappedHeaderIndices.has(index)) {
       unmappedColumns.push(header);
@@ -238,9 +187,6 @@ function analyzeCSVColumns(csvHeaders: string[]): ColumnAnalysisResult {
   return result;
 }
 
-/**
- * Generate detailed column validation message for user feedback
- */
 export function generateColumnValidationMessage(analysis: ColumnAnalysisResult): {
   message: string;
   severity: 'success' | 'warning' | 'error';
@@ -312,12 +258,10 @@ export function generateColumnValidationMessage(analysis: ColumnAnalysisResult):
  */
 export async function analyzeCSVFile(file: File): Promise<ColumnAnalysisResult> {
   return new Promise((resolve, reject) => {
-    // Use papaparse to parse just the header row
     Papa.parse(file, {
       header: false, // We want raw array data, not objects
       preview: 1, // Only parse the first row (headers)
       skipEmptyLines: true,
-      transformHeader: (name: string) => name.trim(), // Clean up header names
       complete: results => {
         try {
           if (results.errors && results.errors.length > 0) {
@@ -329,14 +273,12 @@ export async function analyzeCSVFile(file: File): Promise<ColumnAnalysisResult> 
             return;
           }
 
-          // Get the first row as headers
           const headerRow = results.data[0] as string[];
           if (!headerRow || headerRow.length === 0) {
             reject(new Error('CSV file has no columns in the header row'));
             return;
           }
 
-          // Clean and validate headers
           const headers = headerRow
             .map(header => (header || '').toString().trim())
             .filter(header => header.length > 0); // Remove empty headers

@@ -49,7 +49,7 @@ describe('randomizer session URL state', () => {
       mode: 'diamond',
       eligibility: emptyEligibility,
       selectedTargetIds: new Set(),
-      selection: 'none',
+      selection: 'explicit',
     });
     expect(parseRandomizerSearch(new URL(url).search).eligibility).toEqual(emptyEligibility);
   });
@@ -95,7 +95,7 @@ describe('randomizer session URL state', () => {
       buildRandomizerUrl(currentHref, {
         ...input,
         selectedTargetIds: new Set(),
-        selection: 'none',
+        selection: 'explicit',
       })
     );
     expect(empty.searchParams.get('items')).toBe('none');

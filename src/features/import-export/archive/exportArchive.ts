@@ -102,10 +102,6 @@ function getExtension(filename: string): string {
   return filename.match(/\.([a-zA-Z0-9]+)$/)?.[1]?.toLowerCase() || 'jpg';
 }
 
-function fileEntry(entry: ArchiveFileEntry): ArchiveFileEntry {
-  return entry;
-}
-
 function makeProjectCoverPath(projectId: string, filename: string): string {
   return `photos/projects/${projectId}/cover.${getExtension(filename)}`;
 }
@@ -155,7 +151,7 @@ function createArchiveManifestFromData(
   ): string[] =>
     filenames.map((originalFilename, index) => {
       const path = makePath(originalFilename, index + 1);
-      files.push(fileEntry({ ...entry, path, originalFilename }));
+      files.push({ ...entry, path, originalFilename });
       return path;
     });
   const notesByProject = new Map<string, ProgressNoteListItem[]>();
@@ -200,15 +196,13 @@ function createArchiveManifestFromData(
       : undefined;
 
     if (coverPhotoPath && project.imageUrl) {
-      files.push(
-        fileEntry({
-          path: coverPhotoPath,
-          role: 'project-cover',
-          recordRef: projectRef,
-          field: 'image',
-          originalFilename: project.imageUrl,
-        })
-      );
+      files.push({
+        path: coverPhotoPath,
+        role: 'project-cover',
+        recordRef: projectRef,
+        field: 'image',
+        originalFilename: project.imageUrl,
+      });
     }
 
     const albumPhotoPaths = addPhotos(
@@ -224,15 +218,13 @@ function createArchiveManifestFromData(
         : undefined;
 
       if (imagePath && note.imageFilename) {
-        files.push(
-          fileEntry({
-            path: imagePath,
-            role: 'project-progress-note',
-            recordRef: noteRef,
-            field: 'image',
-            originalFilename: note.imageFilename,
-          })
-        );
+        files.push({
+          path: imagePath,
+          role: 'project-progress-note',
+          recordRef: noteRef,
+          field: 'image',
+          originalFilename: note.imageFilename,
+        });
       }
 
       return {
@@ -277,15 +269,13 @@ function createArchiveManifestFromData(
       : undefined;
 
     if (coverPhotoPath && book.coverImage) {
-      files.push(
-        fileEntry({
-          path: coverPhotoPath,
-          role: 'coloring-book-cover',
-          recordRef: bookRef,
-          field: 'cover_image',
-          originalFilename: book.coverImage,
-        })
-      );
+      files.push({
+        path: coverPhotoPath,
+        role: 'coloring-book-cover',
+        recordRef: bookRef,
+        field: 'cover_image',
+        originalFilename: book.coverImage,
+      });
     }
 
     const pages: ArchiveColoringPage[] = (data.coloringPagesByBookId[book.id] ?? []).map(page => {
@@ -326,15 +316,13 @@ function createArchiveManifestFromData(
           : undefined;
 
         if (imagePath && note.imageFilename) {
-          files.push(
-            fileEntry({
-              path: imagePath,
-              role: 'coloring-page-progress-note',
-              recordRef: noteRef,
-              field: 'image',
-              originalFilename: note.imageFilename,
-            })
-          );
+          files.push({
+            path: imagePath,
+            role: 'coloring-page-progress-note',
+            recordRef: noteRef,
+            field: 'image',
+            originalFilename: note.imageFilename,
+          });
         }
 
         return {

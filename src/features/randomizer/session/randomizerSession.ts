@@ -2,7 +2,6 @@ import {
   DEFAULT_RANDOMIZER_ELIGIBILITY,
   type RandomizerEligibility,
   type RandomizerMode,
-  type RandomizerSection,
   type RandomizerSpinMetadata,
   type RandomizerTarget,
 } from '@/types/randomizer';
@@ -104,7 +103,7 @@ export function buildRandomizerUrl(
     eligibility: RandomizerEligibility;
     collectionIds?: string[] | null;
     selectedTargetIds: ReadonlySet<string>;
-    selection: 'default' | 'explicit' | 'none' | 'preserve';
+    selection: 'default' | 'explicit' | 'preserve';
   }
 ): string {
   const url = new URL(currentHref);
@@ -114,7 +113,6 @@ export function buildRandomizerUrl(
   if (input.selection !== 'preserve') {
     url.searchParams.delete('projects');
     if (input.selection === 'default') url.searchParams.delete('items');
-    else if (input.selection === 'none') url.searchParams.set('items', EMPTY_SELECTION_PARAM);
     else
       url.searchParams.set(
         'items',
@@ -173,14 +171,12 @@ export function buildSpinMetadata({
   eligibility,
   selectedTargetIds,
   selectedTargets,
-  section,
 }: {
   target: RandomizerTarget;
   mode: RandomizerMode;
   eligibility: RandomizerEligibility;
   selectedTargetIds: readonly string[];
   selectedTargets: readonly RandomizerTarget[];
-  section?: RandomizerSection;
 }): RandomizerSpinMetadata {
   return {
     version: 1,
@@ -205,10 +201,6 @@ export function buildSpinMetadata({
       title: selectedTarget.title,
       subtitle: selectedTarget.subtitle,
     })),
-    section: section
-      ? section.kind === 'number'
-        ? { ...section, candidates: [...section.candidates] }
-        : { ...section }
-      : undefined,
+    section: undefined,
   };
 }

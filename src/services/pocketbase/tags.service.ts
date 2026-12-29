@@ -287,7 +287,8 @@ export class TagService {
    */
   static async removeTagFromProject(
     projectId: string,
-    tagId: string
+    tagId: string,
+    isSessionCurrent?: () => boolean
   ): Promise<ServiceResponse<void>> {
     return withAuthentication(async (userId: string) => {
       try {
@@ -297,6 +298,7 @@ export class TagService {
           pb.collection(Collections.Tags).getOne(tagId, { fields: 'id,user' }),
         ]);
 
+        if (isSessionCurrent && !isSessionCurrent()) throw new SessionChangedError();
         if (project.user !== userId || tag.user !== userId) {
           return createErrorResponse(new Error('Unauthorized access'));
         }
@@ -306,6 +308,7 @@ export class TagService {
           filter: pb.filter('project = {:projectId} && tag = {:tagId}', { projectId, tagId }),
         });
 
+        if (isSessionCurrent && !isSessionCurrent()) throw new SessionChangedError();
         if (projectTags.items.length > 0) {
           await pb.collection(Collections.ProjectTags).delete(projectTags.items[0].id);
         }

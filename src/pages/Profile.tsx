@@ -10,7 +10,6 @@ import { resolveFileUrl } from '@/lib/pocketbase';
 import { useUserProfileQuery } from '@/hooks/queries/useUserProfileQuery';
 import { useAuth } from '@/hooks/useAuth';
 import { useAvatar } from '@/hooks/useAvatar';
-import ProfileHeader from '@/components/profile/ProfileHeader';
 import AccountSettings from '@/components/profile/AccountSettings';
 import { DataImportExportSections } from '@/features/import-export/components/DataImportExportSections';
 import { PalettePreferences } from '@/components/profile/PalettePreferences';
@@ -171,7 +170,13 @@ const Profile = () => {
     <MainLayout>
       <div className="container mx-auto max-w-5xl p-4 md:py-8">
         <div className="space-y-6">
-          <ProfileHeader />
+          <div className="mb-8">
+            <div className="flex w-full flex-col">
+              <h1 className="font-handwritten text-3xl leading-tight tracking-tight md:text-4xl">
+                Profile & settings
+              </h1>
+            </div>
+          </div>
 
           <Tabs
             value={activeTab}
@@ -224,7 +229,6 @@ const Profile = () => {
             <div className="mt-6">
               <TabsContent value="account" className="space-y-6">
                 <AccountSettings
-                  loading={profileLoading}
                   email={email}
                   name={name}
                   setName={setName}
@@ -298,7 +302,7 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="support" className="space-y-6">
-                <ProfileHelpAndAppSettings currentPage="Profile" />
+                <ProfileHelpAndAppSettings />
               </TabsContent>
             </div>
           </Tabs>

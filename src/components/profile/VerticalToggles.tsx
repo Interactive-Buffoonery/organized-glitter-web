@@ -13,10 +13,7 @@ type VerticalKey = 'diamond_painting' | 'coloring_books';
 /**
  * Hobby tracker switches that autosave on toggle.
  *
- * Optimistic flow: clicking a switch flips the local pending value
- * immediately and fires the mutation. On error, we roll back. We refuse
- * to persist a state where both trackers are off (would orphan the user
- * from any vertical), and surface that as inline copy without a toast.
+ * Keep one tracker enabled so the user always has a workspace.
  */
 export function VerticalToggles({ focusColoring = false }: { focusColoring?: boolean }) {
   const posthog = usePostHog();
@@ -46,9 +43,6 @@ export function VerticalToggles({ focusColoring = false }: { focusColoring?: boo
     const wouldBeBothOff = key === 'diamond_painting' ? !next && !coloring : !diamond && !next;
 
     if (wouldBeBothOff) {
-      // Block the toggle locally so the UI stays consistent with the
-      // server. The inline "pick at least one" copy below tells the user
-      // why nothing happened.
       return;
     }
 

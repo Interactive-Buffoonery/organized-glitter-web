@@ -62,7 +62,8 @@ export function MembershipSaveActions({
     <>
       {draft.failed.length > 0 && (
         <p role="alert" className="text-sm">
-          Could not save {draft.failed.join(', ')}. The other changes were saved.
+          Could not save {draft.failed.join(', ')}.
+          {draft.partialSave && ' The other changes were saved.'}
         </p>
       )}
       {draft.changes.length >= COLLECTION_EDIT_LIMIT && (

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePostHog } from '@posthog/react';
-import { Link } from 'react-router-dom';
 import { CollectionEntry } from '@/features/collections/CollectionControls';
 import { collectionsEnabled } from '@/features/collections/flags';
 import { Button } from '@/components/ui/button';
-import { ArrowUpDown, PlusCircle } from 'lucide-react';
+import { ArrowUpDown } from 'lucide-react';
 import SearchProjects from '@/components/dashboard/SearchProjects';
 import SortSheet from '@/components/dashboard/SortSheet';
 import DashboardFilterSheet from '@/components/dashboard/DashboardFilterSheet';
@@ -17,16 +16,12 @@ interface DashboardHeaderProps {
   isFetchingProjects: boolean;
   totalItems: number;
   isLoadingProjects: boolean;
-  showPageTitle?: boolean;
-  showCreateButton?: boolean;
 }
 
 const DashboardHeader = ({
   isFetchingProjects,
   totalItems,
   isLoadingProjects,
-  showPageTitle = true,
-  showCreateButton = true,
 }: DashboardHeaderProps) => {
   const { filters, searchDraftResetVersion } = useFilters();
   const { updateSearch, updateSearchAllFields } = useFilterHelpers();
@@ -70,11 +65,6 @@ const DashboardHeader = ({
 
   return (
     <div className="flex flex-col gap-4">
-      {showPageTitle && (
-        <h1 className="font-handwritten hidden text-4xl leading-tight tracking-tight lg:block">
-          Dashboard
-        </h1>
-      )}
       <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
         <div className="w-full lg:max-w-md xl:w-auto xl:min-w-[19rem] xl:flex-1">
           <SearchProjects
@@ -120,14 +110,6 @@ const DashboardHeader = ({
           </Button>
           <CollectionEntry entryId="library-item-collections-desktop" />
           <DashboardQuickViews />
-          {showCreateButton && (
-            <Button asChild variant="default" size="sm" className="pointer-coarse:min-h-11">
-              <Link to="/projects/new">
-                <PlusCircle className="mr-2 size-4" />
-                Add new project
-              </Link>
-            </Button>
-          )}
         </div>
       </div>
 

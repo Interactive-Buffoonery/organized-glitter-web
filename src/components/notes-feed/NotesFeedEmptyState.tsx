@@ -29,6 +29,7 @@ interface NotesFeedEmptyStateProps {
   showAllDates: () => void;
   showTextNotes?: () => void;
   craft: NotesFeedEmptyStateCraft;
+  collectionOnly: boolean;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
 }
@@ -38,6 +39,7 @@ export function NotesFeedEmptyState({
   showAllDates,
   showTextNotes,
   craft,
+  collectionOnly,
   hasActiveFilters,
   onClearFilters,
 }: NotesFeedEmptyStateProps) {
@@ -51,6 +53,14 @@ export function NotesFeedEmptyState({
           {showTextNotes ? 'Show all notes' : 'Show all dates'}
         </Button>
       </div>
+    );
+  }
+
+  if (collectionOnly) {
+    return (
+      <h2 className="text-foreground py-12 text-center text-base font-semibold">
+        No notes in this collection yet
+      </h2>
     );
   }
 

@@ -1,7 +1,7 @@
-import { BookOpen, Sparkles } from 'lucide-react';
+import { BookOpen, Grid3x3 } from 'lucide-react';
 
 export function LibraryArtworkPlaceholder({ kind }: { kind: 'kit' | 'book' }) {
-  const Icon = kind === 'kit' ? Sparkles : BookOpen;
+  const Icon = kind === 'kit' ? Grid3x3 : BookOpen;
 
   return (
     <span className="text-foreground flex size-full items-center justify-center bg-[color-mix(in_srgb,hsl(var(--primary))_14%,hsl(var(--card)))]">

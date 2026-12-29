@@ -1,5 +1,5 @@
 import { useId, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
-import { BookOpen, ChevronDown, ChevronRight, Gem } from 'lucide-react';
+import { ChevronDown, ChevronRight, Grid3x3, Highlighter } from 'lucide-react';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import SegmentedControl from '@/components/shared/SegmentedControl';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,9 @@ import {
   type CraftCounts,
   type CraftVisibility,
 } from '@/utils/stats';
+
+const coloringBarClass =
+  'palette-selected bg-secondary text-secondary-foreground ring-primary ring-1 ring-inset';
 
 export type CraftScope = 'all' | 'diamond' | 'coloring';
 
@@ -231,12 +234,16 @@ export function StatsLegend({
         const diamond = craft === 'diamond';
         return (
           <span key={craft} className="inline-block">
-            <strong
-              className={cn(
-                'text-[1.2em] font-semibold tabular-nums',
-                diamond ? 'text-link' : 'dark:text-aurora-teal text-[#106e64]'
-              )}
-            >
+            {keys.length > 1 && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'mr-1 inline-block size-[0.75em] rounded-[3px]',
+                  diamond ? 'bg-primary' : coloringBarClass
+                )}
+              />
+            )}
+            <strong className="text-link text-[1.2em] font-semibold tabular-nums">
               {formatStatsNumber(count)}
             </strong>{' '}
             {countUnit(count, diamond ? 'diamond painting' : 'coloring page')}
@@ -359,7 +366,10 @@ export function CompletionChart({
                     ) : null}
                     {show.coloring ? (
                       <span
-                        className="dark:bg-aurora-teal block w-[clamp(7px,21%,22px)] rounded-t-[16px] bg-[#168579]"
+                        className={cn(
+                          'block w-[clamp(7px,21%,22px)] rounded-t-[16px]',
+                          coloringBarClass
+                        )}
                         style={{ height: barHeight(column.counts.coloring) }}
                       />
                     ) : null}
@@ -397,7 +407,7 @@ export function FinishList({
   return (
     <ul aria-label={label} className="divide-border divide-y">
       {finishes.map(finish => {
-        const Icon = finish.craft === 'diamond' ? Gem : BookOpen;
+        const Icon = finish.craft === 'diamond' ? Grid3x3 : Highlighter;
         const duration = formatFinishDuration(finish.startedOn, finish.completedOn);
         return (
           <li
@@ -531,7 +541,7 @@ export function StatsRankList({
             aria-hidden="true"
             className={cn(
               'block h-[7px] rounded-[3px]',
-              craft === 'diamond' ? 'bg-primary' : 'dark:bg-aurora-teal bg-[#168579]'
+              craft === 'diamond' ? 'bg-primary' : coloringBarClass
             )}
             style={{ width: `${(100 * row.count) / max}%` }}
           />

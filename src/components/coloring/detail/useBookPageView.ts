@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Grid, List, ListOrdered } from 'lucide-react';
+import { Grid2X2, List, ListOrdered } from 'lucide-react';
 import { useLibraryWidth } from '@/components/shared/CompactLibrary';
 
 export type Layout = 'grid' | 'list' | 'tens';
 type Display = { layout: Layout; columns: number };
 export const options = [
-  { value: 'grid', label: 'Grid', icon: Grid },
+  { value: 'grid', label: 'Grid', icon: Grid2X2 },
   { value: 'list', label: 'List', icon: List },
   { value: 'tens', label: 'By tens', icon: ListOrdered },
 ] as const;

@@ -164,6 +164,22 @@ Use the shared color names in components. [Base colors](src/index.css) and [pale
 | Status                | Keep the existing status color, icon and label together. A person should still know the status in a grayscale screenshot.                                                     |
 | Delete and errors     | Pair `bg-destructive` with `text-destructive-foreground` on filled buttons. Use `text-destructive-text` for messages and icons. Dark mode needs a lighter red for small text. |
 
+### Show which craft it is
+
+Use the same icon and color for a craft on every screen.
+
+| Craft            | Icon          | Fill                                             |
+| ---------------- | ------------- | ------------------------------------------------ |
+| Diamond painting | `Grid3x3`     | `primary` with `primary-foreground`              |
+| Coloring         | `Highlighter` | `palette-selected` with a thin `primary` outline |
+
+- Use Lucide icons. Do not draw new ones.
+- Berry Cream has no `palette-selected` color. Use `secondary` with `secondary-foreground` there.
+- Keep `BookOpen` for an actual coloring book.
+- Use `Grid2X2` for a grid view button so it does not look like diamond painting.
+- Pair the color with the icon or a text label. Never rely on color alone.
+- Take craft colors from the palette. Do not add a fixed color for a craft.
+
 ## Layout and type
 
 - Put the page title above the content. Use `container mx-auto px-4 py-6` for the page. Let lists, photos, grids and text sit directly on it.

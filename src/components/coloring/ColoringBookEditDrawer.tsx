@@ -48,7 +48,8 @@ interface ColoringBookEditDrawerProps {
 const ColoringBookEditDrawer = ({ bookId, isOpen, onOpenChange }: ColoringBookEditDrawerProps) => {
   const navigate = useNavigate();
   const { user, isLoading: authLoading, initialCheckComplete } = useAuth();
-  const { isPhone } = useMobileDevice();
+  // Switching between Drawer and Sheet would remount the open form and lose unsaved edits.
+  const { isPhone } = useMobileDevice({ trackChanges: false });
   const phoneDrawerStyle = useKeyboardSafeViewportStyle(isPhone && isOpen);
   const bookQuery = useColoringBook(bookId);
   const publishersQuery = useBookPublishers(user?.id);

@@ -62,7 +62,7 @@ function afterRoute(e) {
   if (status >= 200 && status < 400) record(e.app, e.auth);
 }
 
-function validateMarkDay(day, nowMs) {
+function validateMarkDay(day, nowMs, restoring = false) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
   if (!match) throw new BadRequestError('Choose a valid day.');
   const year = Number(match[1]);
@@ -79,7 +79,7 @@ function validateMarkDay(day, nowMs) {
   }
   const todayMs = Math.floor(nowMs / DAY_MS) * DAY_MS;
   const offset = Math.round((dayMs - todayMs) / DAY_MS);
-  if (offset < -MARK_DAYS_BACK || offset > MARK_DAYS_AHEAD) {
+  if ((!restoring && offset < -MARK_DAYS_BACK) || offset > MARK_DAYS_AHEAD) {
     throw new BadRequestError('Only days from this week can be marked.');
   }
 }

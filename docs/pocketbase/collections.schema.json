@@ -5663,15 +5663,52 @@
         "presentable": false,
         "system": false,
         "type": "autodate"
+      },
+      {
+        "id": "select_day_craft",
+        "name": "craft",
+        "type": "select",
+        "maxSelect": 1,
+        "values": ["diamond", "coloring"],
+        "hidden": false,
+        "presentable": false,
+        "required": false,
+        "system": false
+      },
+      {
+        "id": "relation_day_projects",
+        "name": "projects",
+        "type": "relation",
+        "collectionId": "pbc_484305853",
+        "maxSelect": 10000,
+        "minSelect": 0,
+        "cascadeDelete": false,
+        "hidden": false,
+        "presentable": false,
+        "required": false,
+        "system": false
+      },
+      {
+        "id": "relation_day_pages",
+        "name": "pages",
+        "type": "relation",
+        "collectionId": "pbc_2820000004",
+        "maxSelect": 10000,
+        "minSelect": 0,
+        "cascadeDelete": false,
+        "hidden": false,
+        "presentable": false,
+        "required": false,
+        "system": false
       }
     ],
     "indexes": [
-      "CREATE UNIQUE INDEX idx_crafting_day_marks_user_day ON crafting_day_marks (user, day)"
+      "CREATE UNIQUE INDEX idx_crafting_day_marks_user_day_craft ON crafting_day_marks (user, day, craft)"
     ],
     "listRule": "@request.auth.verified = true && user = @request.auth.id",
     "viewRule": "@request.auth.verified = true && user = @request.auth.id",
     "createRule": "@request.auth.verified = true && user = @request.auth.id",
-    "updateRule": null,
+    "updateRule": "@request.auth.verified = true && user = @request.auth.id",
     "deleteRule": "@request.auth.verified = true && user = @request.auth.id"
   },
   {

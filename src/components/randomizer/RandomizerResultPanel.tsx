@@ -1,3 +1,4 @@
+import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Pin, Shuffle, X } from 'lucide-react';
@@ -38,38 +39,53 @@ interface RandomizerResultPanelProps {
   randomizerNote?: RandomizerNoteAction;
   pagePicker?: PagePickerAction;
   nextUp?: NextUpAction;
-  onClear: () => void;
+  collectionNames?: string[];
+  onClear?: () => void;
 }
 
 function ResultHeader({
   target,
+  collectionNames,
   onClear,
   headingRef,
 }: {
   target: RandomizerTarget;
-  onClear: () => void;
+  collectionNames?: string[];
+  onClear?: () => void;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <div>
+      {target.imageUrl && (
+        <PrivateFileImage
+          src={target.imageUrl}
+          alt=""
+          className="size-16 shrink-0 rounded-lg object-cover sm:size-20"
+        />
+      )}
+      <div className="min-w-0 flex-1 break-words">
         <p className="text-muted-foreground text-sm">
           Selected {RANDOMIZER_TARGET_TYPE_LABELS[target.targetType].toLowerCase()}
         </p>
+        {collectionNames?.length ? (
+          <p className="text-primary text-sm font-semibold">{collectionNames.join(', ')}</p>
+        ) : null}
         <h2 ref={headingRef} tabIndex={-1} className="text-foreground mt-1 text-xl font-semibold">
           {target.title}
         </h2>
         {target.subtitle && <p className="text-muted-foreground mt-1 text-sm">{target.subtitle}</p>}
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        onClick={onClear}
-        aria-label="Clear result"
-      >
-        <X className="size-4" />
-      </Button>
+      {onClear && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          onClick={onClear}
+          aria-label="Clear result"
+        >
+          <X className="size-4" />
+        </Button>
+      )}
     </div>
   );
 }
@@ -176,6 +192,7 @@ export function RandomizerResultPanel({
   randomizerNote,
   pagePicker,
   nextUp,
+  collectionNames,
   onClear,
 }: RandomizerResultPanelProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -202,7 +219,12 @@ export function RandomizerResultPanel({
             ? `Selected page: ${target.title}`
             : ''}
       </p>
-      <ResultHeader target={target} onClear={onClear} headingRef={headingRef} />
+      <ResultHeader
+        collectionNames={collectionNames}
+        target={target}
+        onClear={onClear}
+        headingRef={headingRef}
+      />
       <ResultActions target={target} nextUp={nextUp} />
 
       {target.targetType === 'diamond_project' && (

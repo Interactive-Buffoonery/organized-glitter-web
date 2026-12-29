@@ -1,5 +1,7 @@
 export type RandomizerMode = 'diamond' | 'coloring-book' | 'coloring-page';
 
+export type WheelMode = RandomizerMode | 'all';
+
 export type RandomizerTargetType = 'diamond_project' | 'coloring_book' | 'coloring_page';
 
 type RandomizerOwnership = 'owned' | 'wishlist' | 'all';
@@ -34,7 +36,9 @@ export type RandomizerSection =
 export interface RandomizerSpinMetadata {
   version: 1;
   mode: RandomizerMode;
+  collectionNames?: string[];
   target: {
+    imageUrl?: string;
     id: string;
     targetType: RandomizerTargetType;
     title: string;

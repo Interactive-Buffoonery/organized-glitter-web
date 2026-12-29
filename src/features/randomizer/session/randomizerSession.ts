@@ -1,12 +1,12 @@
 import {
   DEFAULT_RANDOMIZER_ELIGIBILITY,
   type RandomizerEligibility,
-  type RandomizerMode,
+  type WheelMode,
   type RandomizerSpinMetadata,
   type RandomizerTarget,
 } from '@/types/randomizer';
 
-const VALID_MODES: RandomizerMode[] = ['diamond', 'coloring-book', 'coloring-page'];
+const VALID_MODES: WheelMode[] = ['diamond', 'coloring-book', 'coloring-page'];
 const EMPTY_SELECTION_PARAM = 'none';
 
 function readListParam(params: URLSearchParams, key: string, fallback: string[]): string[] {
@@ -19,7 +19,7 @@ function readListParam(params: URLSearchParams, key: string, fallback: string[])
 }
 
 export function parseRandomizerSearch(search: string): {
-  mode: RandomizerMode;
+  mode: WheelMode;
   eligibility: RandomizerEligibility;
   collectionIds: string[] | null;
 } {
@@ -29,9 +29,14 @@ export function parseRandomizerSearch(search: string): {
     collectionIds: params.has('collection')
       ? normalizeCollectionIds(params.getAll('collection'))
       : null,
-    mode: VALID_MODES.includes(modeParam as RandomizerMode)
-      ? (modeParam as RandomizerMode)
-      : 'diamond',
+    mode:
+      modeParam === 'all' && params.has('collection')
+        ? 'all'
+        : VALID_MODES.includes(modeParam as WheelMode)
+          ? (modeParam as WheelMode)
+          : params.has('collection') && !params.has('projects') && !params.has('items')
+            ? 'all'
+            : 'diamond',
     eligibility: {
       diamondStatuses: readListParam(
         params,
@@ -58,11 +63,12 @@ export function normalizeCollectionIds(ids: readonly string[]): string[] {
 }
 
 export function normalizeRandomizerMode(
-  mode: RandomizerMode,
+  mode: WheelMode,
   collectionIds: string[] | null,
   canUseDiamond: boolean,
   canUseColoring: boolean
-): RandomizerMode {
+): WheelMode {
+  if (mode === 'all' && collectionIds === null) return canUseDiamond ? 'diamond' : 'coloring-book';
   if (!canUseColoring) return 'diamond';
   if (collectionIds !== null && (mode === 'coloring-book' || !canUseDiamond))
     return 'coloring-page';
@@ -70,9 +76,17 @@ export function normalizeRandomizerMode(
   return mode;
 }
 
+export function targetKey(target: RandomizerTarget, mixed = true) {
+  return mixed ? `${target.mode}:${target.id}` : target.id;
+}
+
+export function mergeCraftTargets(kits: RandomizerTarget[], pages: RandomizerTarget[]) {
+  return [...new Map([...kits, ...pages].map(target => [targetKey(target), target])).values()];
+}
+
 export function resolveTargetSelection(
   search: string,
-  mode: RandomizerMode,
+  mode: WheelMode,
   targets: RandomizerTarget[]
 ): { ids: Set<string>; omitSelection: boolean } {
   const params = new URLSearchParams(search);
@@ -88,7 +102,7 @@ export function resolveTargetSelection(
 
   const requestedIds =
     selectedParam && selectionParamKey ? readListParam(params, selectionParamKey, []) : [];
-  const availableIds = new Set(targets.map(target => target.id));
+  const availableIds = new Set(targets.map(target => targetKey(target, mode === 'all')));
   const validIds = requestedIds.filter(id => availableIds.has(id));
   if (validIds.length > 0 || (params.has('collection') && selectedParam !== null)) {
     return { ids: new Set(validIds), omitSelection: false };
@@ -99,7 +113,7 @@ export function resolveTargetSelection(
 export function buildRandomizerUrl(
   currentHref: string,
   input: {
-    mode: RandomizerMode;
+    mode: WheelMode;
     eligibility: RandomizerEligibility;
     collectionIds?: string[] | null;
     selectedTargetIds: ReadonlySet<string>;
@@ -107,7 +121,11 @@ export function buildRandomizerUrl(
   }
 ): string {
   const url = new URL(currentHref);
-  if (input.mode === 'diamond') url.searchParams.delete('mode');
+  if (
+    (input.mode === 'diamond' && input.collectionIds == null) ||
+    (input.mode === 'all' && input.selection === 'default')
+  )
+    url.searchParams.delete('mode');
   else url.searchParams.set('mode', input.mode);
 
   if (input.selection !== 'preserve') {
@@ -134,9 +152,9 @@ export function buildRandomizerUrl(
 
 function isSameTargetPool(current: RandomizerTarget[], next: RandomizerTarget[]): boolean {
   if (current.length !== next.length) return false;
-  const nextTargetsById = new Map(next.map(target => [target.id, target]));
+  const nextTargetsById = new Map(next.map(target => [targetKey(target), target]));
   return current.every(target => {
-    const nextTarget = nextTargetsById.get(target.id);
+    const nextTarget = nextTargetsById.get(targetKey(target));
     return (
       nextTarget != null &&
       target.mode === nextTarget.mode &&
@@ -159,29 +177,32 @@ export function reconcileTargetPool(
   next: RandomizerTarget[]
 ): RandomizerTarget[] {
   if (isSameTargetPool(current, next)) return current;
-  const nextById = new Map(next.map(target => [target.id, target]));
+  const nextById = new Map(next.map(target => [targetKey(target), target]));
   const sameIds =
-    current.length === next.length && current.every(target => nextById.has(target.id));
-  return sameIds ? current.map(target => nextById.get(target.id)!) : next;
+    current.length === next.length && current.every(target => nextById.has(targetKey(target)));
+  return sameIds ? current.map(target => nextById.get(targetKey(target))!) : next;
 }
 
 export function buildSpinMetadata({
   target,
-  mode,
+  collectionNames,
   eligibility,
   selectedTargetIds,
   selectedTargets,
 }: {
   target: RandomizerTarget;
-  mode: RandomizerMode;
+  mode: WheelMode;
+  collectionNames?: string[];
   eligibility: RandomizerEligibility;
   selectedTargetIds: readonly string[];
   selectedTargets: readonly RandomizerTarget[];
 }): RandomizerSpinMetadata {
   return {
     version: 1,
-    mode,
+    mode: target.mode,
+    ...(collectionNames?.length ? { collectionNames: [...collectionNames] } : {}),
     target: {
+      ...(target.imageUrl ? { imageUrl: target.imageUrl } : {}),
       id: target.id,
       targetType: target.targetType,
       title: target.title,

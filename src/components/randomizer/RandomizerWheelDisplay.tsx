@@ -1,3 +1,4 @@
+import { targetKey } from '@/features/randomizer/session/randomizerSession';
 import { countUnit } from '@/utils/countUnit';
 import type React from 'react';
 import { Button } from '@/components/ui/button';
@@ -124,7 +125,7 @@ export function WheelScreenReaderContent({
         <h3>Available items:</h3>
         <ul>
           {targets.map((target, index) => (
-            <li key={target.id}>
+            <li key={targetKey(target)}>
               {index + 1}. {target.title}
               {target.subtitle && <span>, {target.subtitle}</span>}
             </li>
@@ -149,7 +150,7 @@ function WheelSegment({
   textProps: WheelTextProps;
 }) {
   const startAngle = index * segmentAngle;
-  const colorHex = getWheelColor(target.id);
+  const colorHex = getWheelColor(targetKey(target));
   const textColor = getWheelTextColor(colorHex);
   const outlineColor = getWheelTextOutlineColor(textColor);
   const outlineOpacity = getWheelTextOutlineOpacity(textColor);
@@ -304,7 +305,7 @@ export function WheelGraphic({
         <svg className="absolute inset-0 size-full" viewBox={`0 0 ${wheelSize} ${wheelSize}`}>
           {targets.map((target, index) => (
             <WheelSegment
-              key={target.id}
+              key={targetKey(target)}
               target={target}
               index={index}
               segmentAngle={segmentAngle}

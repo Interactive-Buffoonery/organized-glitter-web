@@ -1,4 +1,5 @@
-import { createTestQueryClient, expect, it, renderHookWithProviders } from '@/test-utils';
+import { createTestQueryClient, expect, it, renderWithProviders, screen } from '@/test-utils';
+import { AuthProvider } from '@/contexts/AuthContext/AuthContext';
 import { useCreateSpin } from '@/hooks/mutations/useCreateSpin';
 import { useUpdateSpinMetadata } from '@/hooks/mutations/useUpdateSpinMetadata';
 import { queryKeys } from '@/hooks/queries/queryKeys';
@@ -21,19 +22,27 @@ it('shows the only library kit directly without offering a spin', () => {
       },
     ]
   );
-  const { result } = renderHookWithProviders(
-    () =>
-      useRandomizerSession({
-        userId,
-        canUseDiamond: true,
-        canUseColoring: false,
-        isLoadingVerticals: false,
-        createSpin: useCreateSpin().mutateAsync,
-        updateSpinMetadata: useUpdateSpinMetadata().mutateAsync,
-        listColoringPageTargets: RandomizerTargetsService.listColoringPageTargets,
-      }),
+  function Pick() {
+    const session = useRandomizerSession({
+      userId,
+      canUseDiamond: true,
+      canUseColoring: false,
+      isLoadingVerticals: false,
+      createSpin: useCreateSpin().mutateAsync,
+      updateSpinMetadata: useUpdateSpinMetadata().mutateAsync,
+      listColoringPageTargets: RandomizerTargetsService.listColoringPageTargets,
+    });
+    return session.stats.canSpin ? (
+      <button type="button">Spin</button>
+    ) : (
+      <a href={session.lastSpinResult?.href}>{session.lastSpinResult?.title}</a>
+    );
+  }
+  renderWithProviders(
+    <AuthProvider>
+      <Pick />
+    </AuthProvider>,
     { queryClient }
   );
-  expect(result.current.lastSpinResult?.href).toBe('/projects/kit');
-  expect(result.current.stats.canSpin).toBe(false);
+  expect(screen.getByRole('link', { name: 'Garden' })).toHaveAttribute('href', '/projects/kit');
 });

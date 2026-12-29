@@ -3,6 +3,7 @@ import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import type { CollectionMember, CraftCollection } from '@/features/collections/types';
 import {
   COLLECTION_EDIT_LIMIT,
+  collectionCovers,
   memberKey,
   type MembershipChange,
 } from '@/features/collections/libraryCollectionModel';
@@ -193,12 +194,10 @@ export async function listCollectionShelf(
     ...summaries,
     items: summaries.items.map(row => ({
       ...row,
-      covers: [
+      covers: collectionCovers(
         ...row.projectIds.map(id => available.get(memberKey({ kind: 'project', id }))),
-        ...row.pageIds.map(id => available.get(memberKey({ kind: 'page', id }))),
-      ]
-        .filter((item): item is CollectionTarget => Boolean(item?.image))
-        .slice(0, 4),
+        ...row.pageIds.map(id => available.get(memberKey({ kind: 'page', id })))
+      ),
     })),
   };
 }

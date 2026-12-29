@@ -13,6 +13,15 @@ export type MembershipChange = {
   present: boolean;
 };
 
+export function collectionCovers<T extends { image?: string }>(
+  projects: (T | undefined)[],
+  pages: (T | undefined)[]
+) {
+  const hasImage = (item: T | undefined): item is T => Boolean(item?.image);
+  const artwork = pages.filter(hasImage);
+  return [...projects.filter(hasImage).slice(0, artwork.length ? 3 : 4), ...artwork].slice(0, 4);
+}
+
 export function memberKey(item: CollectionMember) {
   return `${item.kind}:${item.id}`;
 }

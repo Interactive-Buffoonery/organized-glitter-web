@@ -15,6 +15,7 @@ import {
 type RandomizerNoteAction = {
   onSave: (content: string) => Promise<void>;
   getDefault: () => string;
+  disabled?: boolean;
   isSaving?: boolean;
 };
 
@@ -183,6 +184,7 @@ function ColoringPageResultDetails({ randomizerNote }: { randomizerNote: Randomi
       <RandomizerNoteDialog
         defaultContent={randomizerNote.getDefault()}
         onSave={randomizerNote.onSave}
+        disabled={randomizerNote.disabled}
         isSaving={randomizerNote.isSaving}
       />
     </div>
@@ -249,6 +251,8 @@ export function RandomizerResultPanel({
           description="Add an optional progress note to the selected diamond painting."
           textareaLabel="Progress note"
           onSave={progressNote.onSave}
+          key={target.id}
+          disabled={progressNote.disabled}
           isSaving={progressNote.isSaving}
         />
       )}
@@ -262,7 +266,7 @@ export function RandomizerResultPanel({
       )}
 
       {target.targetType === 'coloring_page' && randomizerNote && (
-        <ColoringPageResultDetails randomizerNote={randomizerNote} />
+        <ColoringPageResultDetails key={target.id} randomizerNote={randomizerNote} />
       )}
     </div>
   );

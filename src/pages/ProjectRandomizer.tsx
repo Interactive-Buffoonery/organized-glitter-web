@@ -446,6 +446,7 @@ function ProjectRandomizerSession({
                 progressNote={{
                   onSave: saveDiamondProgressNote,
                   getDefault: getDefaultDiamondProgressNote,
+                  disabled: isCheckingScope,
                   isSaving: isSavingProgressNote,
                 }}
                 randomizerNote={
@@ -453,6 +454,7 @@ function ProjectRandomizerSession({
                     ? {
                         onSave: saveRandomizerNote,
                         getDefault: getDefaultRandomizerNote,
+                        disabled: isCheckingScope,
                         isSaving: isSavingRandomizerNote,
                       }
                     : undefined
@@ -473,7 +475,7 @@ function ProjectRandomizerSession({
                         target: activeNextUpTarget,
                         replaces: replacesNextUp,
                         onToggle: toggleNextUpTarget,
-                        isSaving: isSavingNextUp,
+                        isSaving: isSavingNextUp || isCheckingScope,
                       }
                     : undefined
                 }

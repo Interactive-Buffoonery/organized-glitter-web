@@ -236,15 +236,14 @@ export const useRandomizerSession = ({
         : null;
   const displayMode = mixed && singleCraft ? singleCraft : normalizedMode;
   const directResult =
-    isScoped && !isCheckingScope && !error && selectedTargets.length === 1
-      ? selectedTargets[0]
-      : null;
-  const lastSpinResult = storedSpinResult
+    isScoped && !error && selectedTargets.length === 1 ? selectedTargets[0] : null;
+  const currentWinner = storedSpinResult
     ? (availableTargets.find(
         target =>
           target.id === storedSpinResult.id && target.targetType === storedSpinResult.targetType
       ) ?? (isScoped ? null : storedSpinResult))
-    : directResult;
+    : null;
+  const lastSpinResult = currentWinner ?? directResult;
 
   const resultSessionKey = JSON.stringify([poolKey, spinRevision]);
   const spinSessionKey = JSON.stringify([
@@ -366,6 +365,12 @@ export const useRandomizerSession = ({
   }, []);
 
   useEffect(resetResult, [resetResult, resultSessionKey]);
+
+  useEffect(() => {
+    if (storedSpinResult && !currentWinner && !isCheckingScope && !error && !isLoadingTargets) {
+      resetResult();
+    }
+  }, [storedSpinResult, currentWinner, isCheckingScope, error, isLoadingTargets, resetResult]);
 
   const setMode = useCallback(
     (nextMode: WheelMode) => {
@@ -722,7 +727,7 @@ export const useRandomizerSession = ({
 
   const handleSectionChange = useCallback(
     async (section: RandomizerSection) => {
-      if (directResult && !storedSpinResult) {
+      if (directResult && !currentWinner) {
         updateResult({ sectionDraft: section });
         return;
       }
@@ -753,7 +758,7 @@ export const useRandomizerSession = ({
     },
     [
       directResult,
-      storedSpinResult,
+      currentWinner,
       activeResultGeneration,
       lastSpinMetadata,
       lastSpinRecordId,
@@ -814,8 +819,8 @@ export const useRandomizerSession = ({
     selectedTargets,
     selectedTargetIds,
     lastSpinResult,
-    lastSpinMetadata,
-    sectionDraft,
+    lastSpinMetadata: currentWinner ? lastSpinMetadata : null,
+    sectionDraft: storedSpinResult && !currentWinner ? null : sectionDraft,
     stats,
     isLoadingTargets,
     isPickingPageFromBook,

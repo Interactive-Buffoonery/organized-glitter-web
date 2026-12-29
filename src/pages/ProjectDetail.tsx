@@ -1,35 +1,3 @@
-/**
- * @fileoverview Project Detail Page Component
- *
- * Main page component for displaying individual project details. Handles authentication,
- * navigation state management, and project data fetching with comprehensive error handling.
- * Integrates with the simplified navigation system for smooth user experience.
- *
- * Key Features:
- * - URL parameter-based project identification
- * - Authentication state verification
- * - Optimistic navigation data handling
- * - Comprehensive error boundary protection
- * - Mobile-responsive layout integration
- * - Navigation context preservation for edit workflows
- *
- * Navigation Integration:
- * - Handles navigation state from dashboard
- * - Preserves context for edit page transitions
- * - Supports optimistic navigation with cached data
- * - Back navigation with position restoration
- *
- * Error Handling:
- * - Project not found scenarios
- * - Authentication failures
- * - Network and loading errors
- * - Graceful degradation with user feedback
- *
- * @author serabi
- * @since 2025-07-03
- * @version 1.0.0 - Simplified navigation integration
- */
-
 import { useCompletionStatusConfirmation } from '@/hooks/useCompletionStatusConfirmation';
 import { getErrorMessage } from '@/services/errors';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
@@ -43,7 +11,6 @@ import { useMobileDevice } from '@/hooks/use-mobile';
 import { mobile } from '@/preview/mobile';
 import { ProjectLibrary } from '@/preview/ProjectLibrary';
 import { useProjectDetailQuery } from '@/hooks/queries/useProjectDetailQuery';
-import type { NavigationContext } from '@/hooks/useNavigateToProject';
 import ProjectEditDrawer from '@/components/projects/ProjectEditDrawer';
 import { hasSessionDraft } from '@/services/auth/sessionRecovery';
 import { ProjectStatus, ProjectType } from '@/types/project';
@@ -72,22 +39,6 @@ import { PROJECT_STATUS_LABEL } from '@/utils/statusColors';
 
 const logger = createLogger('ProjectDetail');
 
-/**
- * ProjectDetail Component
- *
- * Main component for rendering individual project detail pages. Orchestrates
- * authentication checks, project data fetching, navigation state handling,
- * and error boundaries for a robust user experience.
- *
- * Features:
- * - Automatic authentication verification with redirects
- * - Project data fetching with React Query integration
- * - Navigation state preservation for edit workflows
- * - Comprehensive error handling and loading states
- * - Mobile-responsive layout integration
- *
- * @returns JSX.Element The complete project detail page
- */
 const ProjectDetail = () => {
   const posthog = usePostHog();
   useAppReady();
@@ -103,13 +54,10 @@ const ProjectDetail = () => {
     user?.id ? hasSessionDraft(sessionDraftKeys.projectEdit(projectId, 'drawer'), user.id) : false
   );
 
-  // Check for optimistic navigation data in location state
   const navigationState = location.state as {
     fromNavigation?: boolean;
     projectId?: string;
     projectData?: ProjectType;
-    timestamp?: number;
-    navigationContext?: NavigationContext;
     from?: string;
     randomizerState?: {
       selectedProjects: string[];
@@ -117,7 +65,6 @@ const ProjectDetail = () => {
     };
   } | null;
 
-  // Check if we have optimistic project data from navigation
   const hasOptimisticData =
     navigationState?.fromNavigation &&
     navigationState?.projectData &&
@@ -248,7 +195,6 @@ const ProjectDetail = () => {
     );
   }
 
-  // Show not found state if project doesn't exist (but only after auth is confirmed and no optimistic data)
   if (
     !effectiveProject &&
     !loading &&
@@ -271,9 +217,6 @@ const ProjectDetail = () => {
     );
   }
 
-  // Cast project to ProjectType to ensure type safety
-  const typedProject: ProjectType = effectiveProject as ProjectType;
-
   return (
     <MainLayout>
       {dialog}
@@ -281,8 +224,8 @@ const ProjectDetail = () => {
       <div className={split ? 'text-foreground preview-project-pane' : 'text-foreground'}>
         <ProjectContentErrorBoundary projectId={projectId}>
           <ProjectDetailView
-            key={typedProject.id}
-            project={typedProject}
+            key={effectiveProject.id}
+            project={effectiveProject}
             isMobile={isMobile || (mobile && width < 1460)}
             navigationState={
               navigationState

@@ -1,5 +1,5 @@
+import './mockMainLayout';
 import '@testing-library/jest-dom/vitest';
-import React from 'react';
 import { within } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
@@ -22,36 +22,19 @@ import {
   SessionChangedError,
 } from '@/services/auth/sessionRecovery';
 
-const {
-  navigateMock,
-  createBookMutateAsync,
-  notifyMock,
-  loggerErrorMock,
-  createPublisherMutateAsync,
-  createIllustratorMutateAsync,
-  authState,
-} = vi.hoisted(() => ({
-  navigateMock: vi.fn(),
-  createBookMutateAsync: vi.fn(),
-  notifyMock: vi.fn(),
-  loggerErrorMock: vi.fn(),
-  createPublisherMutateAsync: vi.fn(),
-  createIllustratorMutateAsync: vi.fn(),
-  authState: { user: { id: 'user-123' } as { id: string } | null },
-}));
+const { navigateMock, createBookMutateAsync, notifyMock, loggerErrorMock, authState } = vi.hoisted(
+  () => ({
+    navigateMock: vi.fn(),
+    createBookMutateAsync: vi.fn(),
+    notifyMock: vi.fn(),
+    loggerErrorMock: vi.fn(),
+    authState: { user: { id: 'user-123' } as { id: string } | null },
+  })
+);
 
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return {
-    ...actual,
-    useNavigate: () => navigateMock,
-  };
-});
-
-vi.mock('@/components/layout/MainLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="main-layout">{children}</div>
-  ),
+vi.mock('react-router-dom', async importOriginal => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock,
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -75,13 +58,13 @@ vi.mock('@/hooks/mutations/coloring/useCreateColoringBook', () => ({
 
 vi.mock('@/hooks/mutations/coloring/useCreateBookPublisher', () => ({
   useCreateBookPublisher: () => ({
-    mutateAsync: createPublisherMutateAsync,
+    mutateAsync: vi.fn(),
   }),
 }));
 
 vi.mock('@/hooks/mutations/coloring/useCreateBookIllustrator', () => ({
   useCreateBookIllustrator: () => ({
-    mutateAsync: createIllustratorMutateAsync,
+    mutateAsync: vi.fn(),
   }),
 }));
 
@@ -89,17 +72,7 @@ vi.mock('@/services/pocketbase/coloringTags.service', () => ({
   ColoringTagService: {
     listColoringTags: async () => ({
       status: 'success',
-      data: [
-        {
-          id: 'coloring-tag-1',
-          userId: 'user-123',
-          name: 'Cozy',
-          slug: 'cozy',
-          color: '#14b8a6',
-          createdAt: '2026-01-01T00:00:00.000Z',
-          updatedAt: '2026-01-01T00:00:00.000Z',
-        },
-      ],
+      data: [],
     }),
     createColoringTag: async () => ({ status: 'success', data: null }),
   },
@@ -137,8 +110,6 @@ describe('NewColoringBook page', () => {
       .mockResolvedValue({ book: { id: 'book-123', title: 'Worlds' } });
     notifyMock.mockReset();
     loggerErrorMock.mockReset();
-    createPublisherMutateAsync.mockReset();
-    createIllustratorMutateAsync.mockReset();
     authState.user = { id: 'user-123' };
   });
 

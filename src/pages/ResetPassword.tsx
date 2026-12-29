@@ -11,7 +11,6 @@ import { buildResetConfirmationPath } from '@/utils/auth/resetLink';
 const ResetPassword = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Reset password');
 
   const navigate = useNavigate();

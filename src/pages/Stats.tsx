@@ -117,7 +117,6 @@ function getFallbackScope(
   canUseDiamond: boolean,
   canUseColoring: boolean
 ): CraftScope {
-  if (scope === 'all' && canUseDiamond && canUseColoring) return 'all';
   if (scope === 'diamond' && canUseDiamond) return 'diamond';
   if (scope === 'coloring' && canUseColoring) return 'coloring';
   if (canUseDiamond && canUseColoring) return 'all';

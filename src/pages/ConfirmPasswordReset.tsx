@@ -30,7 +30,6 @@ type PasswordField = 'password' | 'confirmPassword';
 const ConfirmPasswordReset = () => {
   useAppReady();
 
-  // Prevent search engines from indexing auth pages
   useNoIndexPage('Reset your password');
 
   const [password, setPassword] = useState('');
@@ -54,7 +53,6 @@ const ConfirmPasswordReset = () => {
     setErrorFields(fields);
   };
 
-  // Validate token on mount
   useEffect(() => {
     if (!token) {
       notify({
@@ -98,7 +96,6 @@ const ConfirmPasswordReset = () => {
     setLoading(true);
 
     try {
-      // Confirm password reset via auth service
       const result = await confirmPasswordReset(token, password, confirmPassword);
       if (!result.success) {
         throw new Error(result.error ?? 'Failed to reset password');
@@ -110,11 +107,9 @@ const ConfirmPasswordReset = () => {
         title: 'Password updated',
       });
 
-      // Clear form
       setPassword('');
       setConfirmPassword('');
 
-      // Redirect to login after 3 seconds
       if (redirectTimeoutRef.current) {
         clearTimeout(redirectTimeoutRef.current);
       }
@@ -133,7 +128,6 @@ const ConfirmPasswordReset = () => {
             : 'Failed to reset password. Please try again.';
       const normalizedErrorMessage = errorMessage.toLowerCase();
 
-      // Handle specific PocketBase errors
       if (
         normalizedErrorMessage.includes('token') ||
         normalizedErrorMessage.includes('expired') ||

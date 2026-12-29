@@ -1,11 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * Tag List page component
- * @author @serabi
- * @created 2025-01-09
- */
-
 import { useEffect } from 'react';
 import { ManageListsLayout } from '@/components/manage-lists/ManageListsLayout';
 import { Button } from '@/components/ui/button';
@@ -19,8 +13,6 @@ import { useAppReady } from '@/hooks/useAppReady';
 import { useColoringTags } from '@/hooks/queries/coloring/useColoringTags';
 
 /**
- * TagList Component
- *
  * Main page component for managing tags. Uses MetadataContext to access
  * cached tags data, preventing duplicate API calls.
  */
@@ -55,7 +47,6 @@ const TagList = () => {
         ? { message: 'Retrying coloring tags...', retryLabel: 'Retrying coloring tags' }
         : { message: 'Could not load coloring tags.', retryLabel: 'Retry coloring tags' };
 
-  // Handle errors from React Query - only fire toast when error state changes
   useEffect(() => {
     if (showDiamond && error.tags) {
       notify({ kind: 'error', title: 'Tags unavailable', description: 'Could not load tags' });

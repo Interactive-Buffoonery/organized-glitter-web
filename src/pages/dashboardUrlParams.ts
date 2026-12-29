@@ -26,10 +26,6 @@ export const DASHBOARD_FILTER_PARAM_NAMES: ReadonlyArray<string> = Array.from(
   ])
 );
 
-const deleteDashboardFilterParams = (searchParams: URLSearchParams) => {
-  DASHBOARD_FILTER_PARAM_NAMES.forEach(param => searchParams.delete(param));
-};
-
 export const getDashboardMode = (searchParams: URLSearchParams): DashboardMode => {
   const craft = searchParams.get('craft');
   if (craft === 'coloring') return 'coloring-books';
@@ -42,7 +38,7 @@ export const getDashboardModeSearchParams = (
 ): URLSearchParams => {
   const next = new URLSearchParams(current);
 
-  deleteDashboardFilterParams(next);
+  DASHBOARD_FILTER_PARAM_NAMES.forEach(param => next.delete(param));
 
   if (mode === 'coloring-books') {
     next.set('craft', 'coloring');

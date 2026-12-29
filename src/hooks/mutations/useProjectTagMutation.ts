@@ -31,6 +31,11 @@ export function useProjectTagMutation(projectId?: string | null) {
       onSuccess: async response => {
         if (!isCurrent() || response.status === 'error') return;
         invalidateStatsQueries(queryClient, 'diamond');
+        if (action === 'add') {
+          for (const key of ['libraryCollections', 'collections'])
+            void queryClient.invalidateQueries({ queryKey: [key, session.accountId] });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.randomizerTargets.all });
+        }
         void queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
         await queryClient.invalidateQueries({
           queryKey: queryKeys.projects.detail(projectId),

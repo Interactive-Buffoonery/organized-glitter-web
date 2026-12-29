@@ -346,7 +346,7 @@ export function BookCollectionEditor({
       <Input
         type="search"
         aria-label="Search pages"
-        placeholder="Search pages"
+        placeholder="Search pages or tags"
         value={search}
         onChange={event => {
           setSearch(event.target.value);

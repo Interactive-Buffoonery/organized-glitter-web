@@ -1,3 +1,4 @@
+import { PageTagPicker } from './PageTags';
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookPageView } from './BookPageView';
 import { useBookPageView } from './useBookPageView';
@@ -79,6 +80,7 @@ export const ColoringBookPagesSection = ({
   returnTo,
 }: ColoringBookPagesSectionProps) => {
   const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [tagging, setTagging] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const selectButton = useRef<HTMLButtonElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -160,7 +162,7 @@ export const ColoringBookPagesSection = ({
   }
 
   return (
-    <section ref={section} className={`scroll-mt-20 space-y-2 ${selecting ? 'max-lg:pb-24' : ''}`}>
+    <section ref={section} className={`scroll-mt-20 space-y-2 ${selecting ? 'max-lg:pb-36' : ''}`}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <SectionHeading>Pages</SectionHeading>
         {showPages && (
@@ -296,16 +298,28 @@ export const ColoringBookPagesSection = ({
               >
                 Cancel
               </Button>
-              <Button
-                ref={addButton}
-                type="button"
-                size="sm"
-                className="min-h-11 px-2 max-[360px]:text-xs"
-                disabled={!selected.length}
-                onClick={() => setChoosing(true)}
-              >
-                Add to collections
-              </Button>
+              <div className="flex w-full gap-2 sm:w-auto">
+                <Button
+                  type="button"
+                  className="min-h-11 flex-1 px-2 max-[360px]:text-xs"
+                  size="sm"
+                  variant="outline"
+                  disabled={!selected.length}
+                  onClick={() => setTagging(true)}
+                >
+                  + Add tags
+                </Button>
+                <Button
+                  ref={addButton}
+                  type="button"
+                  size="sm"
+                  className="min-h-11 px-2 max-[360px]:text-xs"
+                  disabled={!selected.length}
+                  onClick={() => setChoosing(true)}
+                >
+                  Add to collections
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -371,6 +385,17 @@ export const ColoringBookPagesSection = ({
       )}
       {showPages && !isLoading && filtered.length === 0 && (
         <p className="text-muted-foreground text-sm">No pages here yet.</p>
+      )}
+      {selecting && tagging && accountId && selected.length > 0 && (
+        <PageTagPicker
+          user={accountId}
+          pages={selected.map(page => page.id)}
+          onClose={() => setTagging(false)}
+          onSaved={() => {
+            setTagging(false);
+            cancelSelection();
+          }}
+        />
       )}
       {selecting && choosing && accountId && showPages && selected.length > 0 && (
         <Suspense fallback={<span role="status">Loading collections…</span>}>

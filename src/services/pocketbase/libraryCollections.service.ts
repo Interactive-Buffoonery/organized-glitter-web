@@ -28,7 +28,7 @@ type Summary = LibraryCollection & {
 
 export type CollectionMetadata = Pick<
   CraftCollection,
-  'name' | 'description' | 'start_day' | 'end_day'
+  'name' | 'description' | 'start_day' | 'end_day' | 'auto_project_tag' | 'auto_page_tag'
 >;
 export type CollectionHistory = { archived: boolean; destashed: boolean };
 export type CollectionVisibility = {
@@ -286,9 +286,16 @@ export async function listCollectionBooks(
 export function collectionPageSearchFilter(search: string) {
   if (!search || search.toLowerCase() === 'page') return '';
   const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
-  return pageNumber
+  const match = pageNumber
     ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
     : pb.filter('revealed_subject ~ {:search}', { search });
+  return (
+    '(' +
+    match +
+    ' || ' +
+    pb.filter('coloring_page_tags_via_page.tag.name ?~ {:search}', { search }) +
+    ')'
+  );
 }
 
 export async function listCollectionTargets(
@@ -491,4 +498,44 @@ export async function countCollectionMembers(user: string, id: string, signal?: 
   );
   check();
   return { projects: projects.totalItems, pages: pages.totalItems };
+}
+
+export async function previewCollectionRules(
+  user: string,
+  parent: string,
+  project: string,
+  page: string,
+  signal: AbortSignal
+) {
+  const check = ownerSession(user);
+  const result = await pb.send<{ kits: number; pages: number }>('/api/og/collection-matches', {
+    ...options(signal),
+    query: { parent, project, page },
+  });
+  check();
+  return result;
+}
+
+export async function pageTagLinks(user: string, page: string, signal: AbortSignal) {
+  const check = ownerSession(user);
+  const result = await pb
+    .collection('coloring_page_tags')
+    .getFullList<{ id: string; tag: string }>({
+      ...options(signal),
+      filter: pb.filter('page = {:page}', { page }),
+    });
+  check();
+  return result;
+}
+
+export async function removePageTag(user: string, id: string) {
+  const check = ownerSession(user);
+  await pb.collection('coloring_page_tags').delete(id, options());
+  check();
+}
+
+export async function addPageTags(user: string, pages: string[], tags: string[]) {
+  const check = ownerSession(user);
+  await pb.send('/api/og/page-tags', { ...options(), method: 'POST', body: { pages, tags } });
+  check();
 }

@@ -16,7 +16,10 @@ onRecordDeleteRequest(
       book_publishers: [['coloring_books', 'publisher', '=']],
       book_illustrators: [['coloring_books', 'illustrator', '=']],
       coloring_mediums: [['coloring_pages', 'mediums.id', '?=']],
-      coloring_tags: [['coloring_book_tags', 'tag', '=']],
+      coloring_tags: [
+        ['coloring_book_tags', 'tag', '='],
+        ['coloring_page_tags', 'tag', '='],
+      ],
     };
     const references = referencesByCollection[e.collection.name] || [];
     const recordId = e.record.getString('id');

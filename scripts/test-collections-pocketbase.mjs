@@ -150,6 +150,12 @@ try {
     await reject(createParent(other, 'Wrong owner', { auto_page_tag: tag.id }), 400);
     await client.collection('project_tags').create({ project: kit.id, tag: kitTag.id });
     const parent = await createParent(account, 'Garden', { auto_page_tag: tag.id });
+    assert.deepEqual(
+      await client.send('/api/og/collection-matches', {
+        query: { parent: parent.id, project: kitTag.id, page: tag.id },
+      }),
+      { kits: 1, pages: 0 }
+    );
     const pages = async () =>
       (await membersOf(client, pageJoin, parent.id)).map(row => row.page).sort();
     assert.deepEqual(await pages(), [first.id]);
@@ -171,6 +177,9 @@ try {
     await client.collection(parentName).update(parent.id, { auto_page_tag: '' });
     await links.create({ page: third.id, tag: tag.id });
     assert.deepEqual(await pages(), [first.id]);
+    await reject(client.collection('tags').delete(kitTag.id), 400);
+    for (const row of await client.collection('project_tags').getFullList())
+      await client.collection('project_tags').delete(row.id);
     await client.collection('tags').delete(kitTag.id);
     assert.equal((await client.collection(parentName).getOne(parent.id)).auto_project_tag, '');
     assert.equal((await membersOf(client, projectJoin, parent.id)).length, 2);

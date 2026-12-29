@@ -20,6 +20,7 @@ export const Collections = {
 	AuthStepUpProofs: "auth_step_up_proofs",
 	BookIllustrators: "book_illustrators",
 	BookPublishers: "book_publishers",
+	ColoringPageTags: "coloring_page_tags",
 	ColoringBookTags: "coloring_book_tags",
 	ColoringBooks: "coloring_books",
 	ColoringMediums: "coloring_mediums",
@@ -264,6 +265,12 @@ export type BookPublishersRecord = {
 	website_url?: string
 }
 
+export type ColoringPageTagsRecord = {
+	id: string
+	page: RecordIdString
+	tag: RecordIdString
+}
+
 export type ColoringBookTagsRecord = {
 	book: RecordIdString
 	id: string
@@ -472,6 +479,8 @@ export type CraftCollectionProjectsRecord = {
 }
 
 export type CraftCollectionsRecord = {
+	auto_page_tag?: RecordIdString
+	auto_project_tag?: RecordIdString
 	created: IsoAutoDateString
 	description?: string
 	end_day?: string
@@ -827,6 +836,7 @@ export type AuthStepUpAttemptsResponse<Texpand = unknown> = Required<AuthStepUpA
 export type AuthStepUpProofsResponse<Texpand = unknown> = Required<AuthStepUpProofsRecord> & BaseSystemFields<Texpand>
 export type BookIllustratorsResponse<Texpand = unknown> = Required<BookIllustratorsRecord> & BaseSystemFields<Texpand>
 export type BookPublishersResponse<Texpand = unknown> = Required<BookPublishersRecord> & BaseSystemFields<Texpand>
+export type ColoringPageTagsResponse<Texpand = unknown> = Required<ColoringPageTagsRecord> & BaseSystemFields<Texpand>
 export type ColoringBookTagsResponse<Texpand = unknown> = Required<ColoringBookTagsRecord> & BaseSystemFields<Texpand>
 export type ColoringBooksResponse<Texpand = unknown> = Required<ColoringBooksRecord> & BaseSystemFields<Texpand>
 export type ColoringMediumsResponse<Texpand = unknown> = Required<ColoringMediumsRecord> & BaseSystemFields<Texpand>
@@ -911,6 +921,7 @@ export type CollectionRecords = {
 	auth_step_up_proofs: AuthStepUpProofsRecord
 	book_illustrators: BookIllustratorsRecord
 	book_publishers: BookPublishersRecord
+	coloring_page_tags: ColoringPageTagsRecord
 	coloring_book_tags: ColoringBookTagsRecord
 	coloring_books: ColoringBooksRecord
 	coloring_mediums: ColoringMediumsRecord
@@ -958,6 +969,7 @@ export type CollectionResponses = {
 	auth_step_up_proofs: AuthStepUpProofsResponse
 	book_illustrators: BookIllustratorsResponse
 	book_publishers: BookPublishersResponse
+	coloring_page_tags: ColoringPageTagsResponse
 	coloring_book_tags: ColoringBookTagsResponse
 	coloring_books: ColoringBooksResponse
 	coloring_mediums: ColoringMediumsResponse

@@ -13,9 +13,9 @@ export const requireFixtureOrSkip = (message: string): never => {
 
 /**
  * Refuse mutating E2E work against non-loopback app/PocketBase URLs.
- * Managed local smoke/full runs fail when their target contract is broken.
- * Hosted preview runs skip instead, so they stay readable while mutations
- * remain blocked.
+ * CI and managed local smoke/full runs fail when their target contract is
+ * broken. Manual hosted preview runs skip instead, so they stay readable while
+ * mutations remain blocked.
  */
 export const assertLocalE2ETargets = ({
   appUrl,
@@ -27,8 +27,5 @@ export const assertLocalE2ETargets = ({
   specName: string;
 }) => {
   const reason = getLocalE2ESkipReason({ appUrl, pocketBaseUrl, specName });
-  if (reason === null) return;
-  const suite = process.env.E2E_QA_SUITE;
-  if (suite === 'smoke' || suite === 'full') throw new Error(reason);
-  test.skip(true, reason);
+  if (reason !== null) requireFixtureOrSkip(reason);
 };

@@ -30,6 +30,8 @@ retries. Inspect `.tmp/spacefast-preview-qa/<run-id>/` before rerunning.
 
 ## Local-safety guard behavior
 
-[`assertLocalE2ETargets`](fixtures/local-safety.ts) skips mutation tests if
-either URL is off localhost. Check each skip reason. Missing fixtures can also
-cause skips. In older reports, distinguish guard failures from product bugs.
+[`assertLocalE2ETargets`](fixtures/local-safety.ts) skips mutation tests in
+manual runs if either URL is off localhost. It fails them instead when `CI` is
+set or in managed `smoke` and `full` runs. Check each skip reason. Missing
+fixtures can also cause skips. In older reports, distinguish guard failures
+from product bugs.

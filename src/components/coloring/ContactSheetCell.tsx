@@ -73,7 +73,8 @@ export function ContactSheetCell({
         'inline-flex items-center gap-1 text-xs',
         list
           ? 'text-muted-foreground max-w-[32%] min-w-0'
-          : 'bg-background text-muted-foreground absolute right-1 bottom-1 rounded p-0.5'
+          : 'bg-background text-muted-foreground absolute right-1 bottom-1 rounded p-0.5',
+        !list && square && 'right-0 bottom-0 p-px [&_svg]:size-3'
       )}
     >
       <Layers aria-hidden className="size-3.5 shrink-0" />
@@ -117,7 +118,9 @@ export function ContactSheetCell({
             <span
               className={cn(
                 'text-muted-foreground font-handwritten absolute inset-0 grid place-items-center',
-                featured ? 'text-xl' : 'pt-1 font-sans text-lg font-bold tabular-nums sm:text-2xl'
+                featured ? 'text-xl' : 'pt-1 font-sans text-lg font-bold tabular-nums sm:text-2xl',
+                selection && square && 'items-end pb-0.5 text-sm sm:items-center sm:pt-4 sm:pb-0',
+                membership && square && 'pr-3'
               )}
             >
               {page.pageNumber}
@@ -143,24 +146,26 @@ export function ContactSheetCell({
         onFocus={event => onFocus?.(event.currentTarget.id)}
         className={cn(
           className,
-          'relative scroll-mt-56 text-left',
+          'relative scroll-mt-56 scroll-mb-[calc(var(--bottom-nav-total-height)+6rem)] text-left focus-visible:ring-offset-2',
+          list && 'w-full rounded-lg px-2',
           selection.checked && 'ring-primary bg-secondary ring-2'
         )}
         aria-label={`Select ${label}`}
-        aria-pressed={selection.checked}
+        role="checkbox"
+        aria-checked={selection.checked}
         onClick={selection.toggle}
       >
-        {content}
         <span
           aria-hidden
           className={cn(
-            'border-primary grid size-5 shrink-0 place-items-center rounded-full border',
-            !list && 'absolute top-0 left-0',
+            'border-primary grid size-5 shrink-0 place-items-center rounded-md border',
+            !list && 'absolute top-1 left-1 z-1',
             selection.checked ? 'bg-primary text-primary-foreground' : 'bg-background'
           )}
         >
           {selection.checked && <Check className="size-4" />}
         </span>
+        {content}
       </button>
     );
   }

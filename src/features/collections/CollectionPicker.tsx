@@ -242,10 +242,10 @@ export function CollectionPicker({
             aria-label="Search items"
             placeholder={
               browsingBooks
-                ? 'Search books'
+                ? 'Search books or tags'
                 : kind === 'page'
                   ? 'Search this book’s pages'
-                  : 'Search kits'
+                  : 'Search kits or tags'
             }
             value={search}
             onChange={event => {

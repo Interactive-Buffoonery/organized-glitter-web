@@ -1,3 +1,4 @@
+import { collectionTitleFilter } from './collectionTitleFilter';
 import type { ListResult } from 'pocketbase';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import type { CollectionMember, CraftCollection } from '@/features/collections/types';
@@ -241,7 +242,7 @@ export async function listCollectionBooks(
       ...options(signal),
       filter: [
         ...catalogFilter(user, 'project', input.history),
-        ...(input.search ? [pb.filter('title ~ {:search}', { search: input.search })] : []),
+        ...(input.search ? [collectionTitleFilter(pb, 'book', input.search)] : []),
       ].join(' && '),
       fields: 'id,title,status,cover_image',
       sort: 'title,id',
@@ -307,7 +308,7 @@ export async function listCollectionTargets(
     filter.push(pb.filter(`${via}.parent ?= {:parent}`, { parent: memberOf }));
   }
   if (kind === 'project') {
-    if (search) filter.push(pb.filter('title ~ {:search}', { search }));
+    if (search) filter.push(collectionTitleFilter(pb, 'project', search));
     const result = await pb.collection('projects').getList<ProjectsResponse>(page, PAGE_SIZE, {
       ...options(signal),
       filter: filter.join(' && '),

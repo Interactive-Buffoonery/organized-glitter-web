@@ -5,5 +5,6 @@ export function collectionTitleFilter(
   kind: 'project' | 'book',
   search: string
 ) {
-  return client.filter('title ~ {:search}', { search });
+  const tags = kind === 'project' ? 'project_tags_via_project' : 'coloring_book_tags_via_book';
+  return client.filter(`(title ~ {:search} || ${tags}.tag.name ?~ {:search})`, { search });
 }

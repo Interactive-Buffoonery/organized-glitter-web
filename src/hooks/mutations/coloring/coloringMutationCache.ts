@@ -11,6 +11,7 @@ import type {
   ColoringBookDTO,
   ColoringPageDTO,
   ColoringPagesListOptions,
+  SaveBookWithTagsResult,
   UpdateColoringPageInput,
 } from '@/services/pocketbase/coloring.service';
 import { createLogger } from '@/utils/logger';
@@ -44,9 +45,53 @@ const deferInvalidations = (
 export const getCachedColoringBook = (queryClient: QueryClient, bookId: string) =>
   queryClient.getQueryData<ColoringBookDTO>(queryKeys.coloring.books.detail(bookId));
 
-export const cacheCreatedColoringBook = (queryClient: QueryClient, book: ColoringBookDTO): void => {
+// The edit form saves the full tag list it starts from, so caching tags that may be wrong
+// would delete the real ones on the next edit. When the tags are unsure, keep the last loaded
+// tags and revision with the saved fields: the server refuses an edit made from the older
+// revision.
+const mergeSavedBook = (
+  cached: ColoringBookDTO,
+  { book, tagSyncError, tagsUnconfirmed }: SaveBookWithTagsResult
+): ColoringBookDTO => {
+  if ((cached.revision ?? 0) > (book.revision ?? 0)) return cached;
+  return tagSyncError || tagsUnconfirmed
+    ? { ...cached, ...book, tags: cached.tags, revision: cached.revision }
+    : { ...cached, ...book };
+};
+
+const cacheSavedBook = (queryClient: QueryClient, result: SaveBookWithTagsResult): void => {
+  const { book, tagSyncError, tagsUnconfirmed } = result;
+  // A Library card sends its own revision when its status changes, so an old one is refused.
+  queryClient.setQueriesData<ListResult<ColoringBookDTO>>(
+    { queryKey: queryKeys.coloring.books.lists() },
+    list =>
+      list?.items?.some(item => item.id === book.id)
+        ? {
+            ...list,
+            items: list.items.map(item =>
+              item.id === book.id ? mergeSavedBook(item, result) : item
+            ),
+          }
+        : undefined
+  );
+
+  const queryKey = queryKeys.coloring.books.detail(book.id);
+  const cached = getCachedColoringBook(queryClient, book.id);
+  if (!cached && (tagSyncError || tagsUnconfirmed)) return;
+  if ((cached?.revision ?? 0) > (book.revision ?? 0)) return;
+  // A read that started before the save would put the old revision back.
+  void queryClient.cancelQueries({ queryKey, exact: true });
+  queryClient.setQueryData(queryKey, cached ? mergeSavedBook(cached, result) : book);
+};
+
+export const cacheCreatedColoringBook = (
+  queryClient: QueryClient,
+  { book }: SaveBookWithTagsResult
+): void => {
   runPostWriteEffect(logger, 'Coloring book cache write failed after creation', () => {
-    queryClient.setQueryData(queryKeys.coloring.books.detail(book.id), book);
+    // Safe even when the tags are unsure: each saved tag raises the server's revision, so it
+    // refuses an edit made from this first revision.
+    cacheSavedBook(queryClient, { book });
   });
   deferInvalidations(
     queryClient,
@@ -55,9 +100,12 @@ export const cacheCreatedColoringBook = (queryClient: QueryClient, book: Colorin
   );
 };
 
-export const cacheUpdatedColoringBook = (queryClient: QueryClient, book: ColoringBookDTO): void => {
+export const cacheUpdatedColoringBook = (
+  queryClient: QueryClient,
+  result: SaveBookWithTagsResult
+): void => {
   runPostWriteEffect(logger, 'Coloring book cache write failed after update', () => {
-    queryClient.setQueryData(queryKeys.coloring.books.detail(book.id), book);
+    cacheSavedBook(queryClient, result);
   });
   deferInvalidations(
     queryClient,
@@ -80,7 +128,6 @@ export const clearDeletedColoringBook = async (
 ): Promise<void> => {
   const deletedQueries: QueryFilters[] = [
     { queryKey: queryKeys.coloring.books.detail(bookId) },
-    { queryKey: queryKeys.coloring.tags.book(bookId) },
     {
       queryKey: queryKeys.coloring.pages.all,
       predicate: query => {
@@ -157,14 +204,10 @@ export const refreshColoringBookAfterFormSave = (
     'reason'
   );
 
-export const refreshColoringBookTags = (queryClient: QueryClient, bookId: string): Promise<void> =>
+export const refreshColoringBookTags = (queryClient: QueryClient): Promise<void> =>
   settleInvalidations(
     queryClient,
-    [
-      queryKeys.coloring.books.all,
-      queryKeys.coloring.tags.book(bookId),
-      queryKeys.coloring.tags.stats(),
-    ],
+    [queryKeys.coloring.books.all, queryKeys.coloring.tags.stats()],
     'Coloring book tag cache refresh failed'
   );
 

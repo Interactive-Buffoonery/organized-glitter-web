@@ -148,7 +148,13 @@ export class ColoringTagService {
       }
     });
   }
-  static async getBookTags(bookId: string): Promise<ServiceResponse<Tag[]>> {
+  // With shownTagIds, only the difference between the two lists is saved, so
+  // tag changes made on another device are left alone.
+  static async syncBookTags(
+    bookId: string,
+    tagIds: string[],
+    shownTagIds?: string[]
+  ): Promise<ServiceResponse<void>> {
     return withAuthentication(async userId => {
       try {
         const book = await pb.collection(Collections.ColoringBooks).getOne(bookId, {
@@ -158,36 +164,9 @@ export class ColoringTagService {
           return createErrorResponse(new Error('Unauthorized access'));
         }
 
-        const result = await pb
-          .collection(Collections.ColoringBookTags)
-          .getList<ExpandedBookTag>(1, 200, {
-            filter: pb.filter('book = {:bookId}', { bookId }),
-            expand: 'tag',
-          });
-
-        return createSuccessResponse(
-          result.items
-            .map(record => toTag(record.expand?.tag ?? {}))
-            .filter((tag): tag is Tag => Boolean(tag))
-        );
-      } catch (error) {
-        logger.error('Error loading coloring book tags:', { error });
-        return createErrorResponse(error as Error);
-      }
-    });
-  }
-
-  static async syncBookTags(bookId: string, tagIds: string[]): Promise<ServiceResponse<void>> {
-    return withAuthentication(async userId => {
-      try {
-        const book = await pb.collection(Collections.ColoringBooks).getOne(bookId, {
-          fields: 'id,user',
-        });
-        if (book.user !== userId) {
-          return createErrorResponse(new Error('Unauthorized access'));
-        }
-
-        const uniqueTagIds = Array.from(new Set(tagIds.filter(Boolean)));
+        const next = new Set(tagIds.filter(Boolean));
+        const shown = new Set(shownTagIds);
+        const uniqueTagIds = Array.from(next).filter(tagId => !shown.has(tagId));
         const tags = await Promise.all(
           uniqueTagIds.map(tagId =>
             pb.collection(COLORING_TAGS_COLLECTION).getOne(tagId, { fields: 'id,user' })
@@ -204,7 +183,6 @@ export class ColoringTagService {
             filter: pb.filter('book = {:bookId}', { bookId }),
           });
         const existingByTag = new Map(existing.map(record => [record.tag, record.id]));
-        const next = new Set(uniqueTagIds);
 
         await Promise.all(
           uniqueTagIds
@@ -215,7 +193,7 @@ export class ColoringTagService {
         );
         await Promise.all(
           existing
-            .filter(record => !next.has(record.tag))
+            .filter(record => !next.has(record.tag) && (!shownTagIds || shown.has(record.tag)))
             .map(record => pb.collection(Collections.ColoringBookTags).delete(record.id))
         );
 

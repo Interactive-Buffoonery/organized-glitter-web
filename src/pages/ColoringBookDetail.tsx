@@ -27,7 +27,6 @@ import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
 import { useBookIllustrators } from '@/hooks/queries/coloring/useBookIllustrators';
 import { useBookPublishers } from '@/hooks/queries/coloring/useBookPublishers';
 import { useColoringBook } from '@/hooks/queries/coloring/useColoringBook';
-import { useColoringBookTags } from '@/hooks/queries/coloring/useColoringBookTags';
 import {
   useColoringBookPages,
   useColoringBookPagePhotos,
@@ -79,7 +78,6 @@ const ColoringBookDetail = () => {
   const retryPages = () => {
     void pagesRetry.retry(async () => !(await pagesQuery.refetch()).isError);
   };
-  const tagsQuery = useColoringBookTags(id);
   const publishersQuery = useBookPublishers(user?.id);
   const illustratorsQuery = useBookIllustrators(user?.id);
   const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
@@ -115,7 +113,7 @@ const ColoringBookDetail = () => {
             : 'Coloring book not found | Organized Glitter',
   });
   const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
-  const tags = book?.tags?.length ? book.tags : (tagsQuery.data ?? []);
+  const tags = book?.tags ?? [];
 
   const publisher = book?.publisherId
     ? publishersQuery.data?.items.find(item => item.id === book.publisherId)
@@ -183,6 +181,7 @@ const ColoringBookDetail = () => {
       const result = await syncBookTags.mutateAsync({
         bookId: book.id,
         tagIds: nextTags.map(tag => tag.id),
+        shownTagIds: tags.map(tag => tag.id),
       });
       if (isServiceResponseError(result)) {
         notify({

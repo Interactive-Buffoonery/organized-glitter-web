@@ -45,12 +45,13 @@ const TARGET_KIND_ICONS: Record<ProgressNoteDialogTargetKind, LucideIcon> = {
 };
 
 function ProgressNoteTargetThumbnail({ target }: { target: ProgressNoteDialogTarget }) {
+  const width = target.kind === 'coloring-page' ? 'w-9' : 'w-12';
   if (target.thumbnailUrl) {
     return (
       <PrivateFileImage
         src={target.thumbnailUrl}
         alt=""
-        className="size-12 shrink-0 rounded-lg object-cover"
+        className={`h-12 shrink-0 rounded-lg object-cover ${width}`}
         loading="lazy"
         decoding="async"
       />
@@ -63,7 +64,7 @@ function ProgressNoteTargetThumbnail({ target }: { target: ProgressNoteDialogTar
     <span
       data-testid={`progress-note-target-${target.kind}-fallback`}
       aria-hidden="true"
-      className="bg-muted text-muted-foreground border-border/60 flex size-12 shrink-0 items-center justify-center rounded-lg border"
+      className={`bg-muted text-muted-foreground border-border/60 flex h-12 shrink-0 items-center justify-center rounded-lg border ${width}`}
     >
       <CraftIcon aria-hidden="true" className="size-5" />
     </span>

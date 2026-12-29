@@ -75,7 +75,12 @@ function TargetRow({
         'transition-colors last:border-b-0 focus-visible:ring-[3px] focus-visible:outline-none'
       )}
     >
-      <span className="bg-muted relative block aspect-square overflow-hidden rounded-lg">
+      <span
+        className={cn(
+          'bg-muted relative block h-12 overflow-hidden rounded-lg',
+          target.kind === 'coloring-page' ? 'w-9' : 'w-12'
+        )}
+      >
         {target.thumbnailUrl ? (
           <PrivateFileImage
             src={target.thumbnailUrl}

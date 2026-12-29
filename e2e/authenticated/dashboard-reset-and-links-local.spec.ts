@@ -1,19 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
+import { createClient } from '../fixtures/local-client';
 import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
 const pocketBaseUrl = process.env.VITE_POCKETBASE_URL ?? 'http://localhost:8090';
-
-async function login() {
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-  if (!email || !password) throw new Error('Missing local E2E credentials.');
-  const pb = new PocketBase(pocketBaseUrl);
-  const { record: user } = await pb.collection('users').authWithPassword(email, password);
-  return { pb, user };
-}
 
 test.use({ serviceWorkers: 'block' });
 
@@ -206,10 +198,10 @@ test('focuses the coloring switch after tracker settings load in a new tab', asy
 
 test('keeps table metadata visible with a 240-character kit title', async ({ page }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Dashboard long title' });
-  const { pb, user } = await login();
+  const pb = await createClient(pocketBaseUrl, 'dashboard E2E tests');
   const title = 'A'.repeat(240);
   const project = await pb.collection('projects').create({
-    user: user.id,
+    user: pb.authStore.record!.id,
     title,
     company: 'localcompany001',
     status: 'stash',
@@ -374,13 +366,13 @@ test('kit Back restores the Overview or Library entry and handles direct links',
     }
   });
 
-  const { pb, user } = await login();
+  const pb = await createClient(pocketBaseUrl, 'dashboard E2E tests');
   const fixtureIds: string[] = [];
 
   try {
     for (const title of ['History kit A', 'History kit B', 'History kit C', 'History kit D']) {
       const project = await pb.collection('projects').create({
-        user: user.id,
+        user: pb.authStore.record!.id,
         title,
         status: 'completed',
         company: 'localcompany001',
@@ -513,10 +505,10 @@ test('returns from nested coloring pages to the original Library entry', async (
 
 test('keeps a pending company edit open and allows retry after failure', async ({ page }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Company edit dismissal' });
-  const { pb, user } = await login();
+  const pb = await createClient(pocketBaseUrl, 'dashboard E2E tests');
   const company = await pb
     .collection('companies')
-    .create({ user: user.id, name: 'Pending edit company' });
+    .create({ user: pb.authStore.record!.id, name: 'Pending edit company' });
   const updatePath = `**/api/collections/companies/records/${company.id}`;
   let attempts = 0;
   const { promise: started, resolve: saveStarted } = Promise.withResolvers<void>();
@@ -576,7 +568,7 @@ for (const { item, path, collection } of [
 ]) {
   test(`shows a new ${item} added before its list finishes loading`, async ({ page }) => {
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Add before list loads' });
-    const { pb } = await login();
+    const pb = await createClient(pocketBaseUrl, 'dashboard E2E tests');
     const name = `Early ${item}`;
     const { promise: firstListReleased, resolve: releaseFirstList } = Promise.withResolvers<void>();
     let heldFirstList = false;
@@ -642,11 +634,15 @@ for (const entry of managedLists) {
     page,
   }, testInfo) => {
     assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Compact row actions' });
-    const { pb, user } = await login();
+    const pb = await createClient(pocketBaseUrl, 'dashboard E2E tests');
     const collection = pb.collection(entry.collection);
     const name = 'AReallyLongNameForCheckingPhoneRows';
     const updatedName = 'RenamedLongNameForCheckingPhoneRows';
-    const record = await collection.create({ user: user.id, name, ...entry.fields });
+    const record = await collection.create({
+      user: pb.authStore.record!.id,
+      name,
+      ...entry.fields,
+    });
     let deleted = false;
 
     try {
@@ -959,10 +955,10 @@ test('Library action menus open without navigating away from a desktop row', asy
 
 async function createStatusKit(title: string, status = 'stash') {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Kit status' });
-  const { pb, user } = await login();
+  const pb = await createClient(pocketBaseUrl, 'dashboard E2E tests');
   const projects = pb.collection('projects');
   const project = await projects.create({
-    user: user.id,
+    user: pb.authStore.record!.id,
     title,
     status,
     kit_category: 'full',
@@ -1052,9 +1048,9 @@ test('kit detail allows a status change after archiving and reopening', async ({
 
 test('Library asks before reopening a kit with a completion date', async ({ page }) => {
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Library completed kit' });
-  const { pb, user } = await login();
+  const pb = await createClient(pocketBaseUrl, 'dashboard E2E tests');
   const project = await pb.collection('projects').create({
-    user: user.id,
+    user: pb.authStore.record!.id,
     title: 'Dated finished kit',
     status: 'completed',
     company: 'localcompany001',

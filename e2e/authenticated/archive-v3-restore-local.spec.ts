@@ -12,7 +12,7 @@ import type {
   ArchiveItemV3,
   ArchivePartManifestV3,
 } from '../../src/features/import-export/archive/v3/types';
-import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
+import { assertLocalE2ETargets } from '../fixtures/local-safety';
 const pbUrl = process.env.VITE_POCKETBASE_URL ?? 'http://127.0.0.1:8090';
 const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:3000';
 const runId = randomUUID();
@@ -77,7 +77,6 @@ async function recordsWithTitle(pb: PocketBase, title: string) {
 test.describe('local v3 archive restore', () => {
   test.describe.configure({ timeout: 120_000 });
   test.use({ serviceWorkers: 'block' });
-  test.skip(!isLocalUrl(pbUrl), `V3 restore E2E requires local PocketBase, got ${pbUrl}`);
 
   let user: PocketBase;
   let admin: PocketBase;

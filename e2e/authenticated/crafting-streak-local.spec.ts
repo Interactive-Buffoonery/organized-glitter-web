@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import PocketBase from 'pocketbase';
-import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
+import { assertLocalE2ETargets } from '../fixtures/local-safety';
 import { waitForScreenshotReady } from '../screen-review/assertions';
 
 test.use({ serviceWorkers: 'block' });
@@ -74,7 +74,6 @@ async function openDayMenu(page: Page, day: string, state: string, phone: boolea
 }
 
 test('home streak week, day marks and unavailable state', async ({ page }, testInfo) => {
-  test.skip(!isLocalUrl(appUrl) || !isLocalUrl(pocketBaseUrl), 'Disposable local backend only.');
   test.setTimeout(300_000);
   assertLocalE2ETargets({ appUrl, pocketBaseUrl, specName: 'Crafting streak' });
   const email = process.env.E2E_TEST_EMAIL;

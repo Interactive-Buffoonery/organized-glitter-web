@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createClient, deleteRecord } from '../fixtures/local-client';
-import { assertLocalE2ETargets, isLocalUrl } from '../fixtures/local-safety';
+import { assertLocalE2ETargets } from '../fixtures/local-safety';
 
 type ProjectRecord = {
   id: string;
@@ -102,11 +102,6 @@ const expectSingleMultipartCreate = (writes: ProjectWrite[]) => {
 
 test.describe('local project creation with a cover', () => {
   test.describe.configure({ timeout: 60_000 });
-
-  test.skip(
-    !isLocalUrl(appUrl) || !isLocalUrl(pocketBaseUrl),
-    `Project create E2E tests only run against local targets, got ${appUrl} and ${pocketBaseUrl}`
-  );
 
   let pb: PocketBase;
 

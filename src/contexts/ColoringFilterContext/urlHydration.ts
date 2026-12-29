@@ -1,9 +1,3 @@
-/**
- * URL parameter hydration for coloring filter state.
- *
- * Mirrors `src/contexts/FilterContext/urlHydration.ts` for the coloring vertical.
- */
-
 import {
   VALID_COLORING_SORT_FIELDS,
   getDefaultColoringFilters,
@@ -13,7 +7,7 @@ import {
   type ColoringSortField,
 } from './types';
 import { ColoringBooksStatusOptions } from '@/types/pocketbase.types';
-import { LIBRARY_PAGE_SIZES } from '@/constants/pagination';
+import { parsePositiveSafeInteger } from '@/constants/pagination';
 
 export const URL_COLORING_FILTER_PARAMS = [
   'status',
@@ -47,25 +41,13 @@ const parseMulti = (searchParams: URLSearchParams, key: string): string[] => {
   return Array.from(new Set(ids));
 };
 
-const parsePositiveSafeInteger = (value: string | null): number | undefined => {
-  if (value === null || !/^\d+$/.test(value)) return undefined;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
-};
-
 export function getColoringPaginationFromUrl(
   searchParams: URLSearchParams
 ): Pick<ColoringFilterState, 'currentPage' | 'pageSize'> {
-  const defaults = getDefaultColoringFilters();
   const page = parsePositiveSafeInteger(searchParams.get('page'));
   const pageSize = parsePositiveSafeInteger(searchParams.get('pageSize'));
 
-  return normalizeColoringPagination(
-    page ?? defaults.currentPage,
-    pageSize !== undefined && (LIBRARY_PAGE_SIZES as readonly number[]).includes(pageSize)
-      ? pageSize
-      : defaults.pageSize
-  );
+  return normalizeColoringPagination(page, pageSize);
 }
 
 export function setColoringPaginationParams(

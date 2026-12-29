@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { hasExited } from './pocketbase-process.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
@@ -626,7 +627,7 @@ export function validateManagedPlaywrightReport(report, suite) {
 }
 
 const stopProcess = async processHandle => {
-  if (!processHandle || processHandle.exitCode !== null || processHandle.killed) return;
+  if (!processHandle || hasExited(processHandle) || processHandle.killed) return;
   processHandle.kill('SIGTERM');
   await new Promise(resolve => {
     const timeout = setTimeout(resolve, 5_000);

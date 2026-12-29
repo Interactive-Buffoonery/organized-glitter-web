@@ -1,3 +1,4 @@
+import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import '@testing-library/jest-dom/vitest';
 import type { CSSProperties, ReactNode } from 'react';
 import { within } from '@testing-library/react';
@@ -230,21 +231,8 @@ describe('ColoringBookEditDrawer', () => {
     coverUrlMock.mockReset().mockReturnValue('');
     drawerPropsMock.mockClear();
     keyboardSafeViewportStyleMock.mockClear();
-    mobileDeviceMock.mockReturnValue({
-      isMobile: false,
-      isPhone: false,
-      isTouchDevice: false,
-      isMobileAndTouch: false,
-      isTablet: false,
-      isLandscape: false,
-      screenSize: 'lg',
-      width: 1024,
-      height: 768,
-    });
-    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
-    Element.prototype.setPointerCapture ??= vi.fn();
-    Element.prototype.releasePointerCapture ??= vi.fn();
-    Element.prototype.scrollIntoView ??= vi.fn();
+    mobileDeviceMock.mockReset();
+    installPointerAndScrollStubs();
   });
 
   it('waits for auth before judging book ownership, then shows unavailable for another account', () => {

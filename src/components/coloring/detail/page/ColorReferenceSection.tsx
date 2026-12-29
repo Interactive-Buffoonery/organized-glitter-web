@@ -153,15 +153,13 @@ function ColorReferenceEditor({
     setSaveError(null);
     if (change.action === 'photos' && !uploadNeedsRetry) {
       if (change.files.length + (query.data?.photos.length ?? 0) > MAX_PHOTOS) {
-        const message = photoLimitMessage;
-        notifyError(message);
-        setSaveError(message);
+        notifyError(photoLimitMessage);
+        setSaveError(photoLimitMessage);
         return;
       }
       if (change.files.reduce((size, file) => size + file.size, 0) > MAX_UPLOAD_BYTES) {
-        const message = UPLOAD_LIMIT_MESSAGE;
-        notifyError(message);
-        setSaveError(message);
+        notifyError(UPLOAD_LIMIT_MESSAGE);
+        setSaveError(UPLOAD_LIMIT_MESSAGE);
         return;
       }
     }
@@ -204,9 +202,9 @@ function ColorReferenceEditor({
   const current = Math.max(0, Math.min(shown, photoCount - 1));
   const currentFilename = query.data?.photos[current];
   const currentImage = images.data?.find(image => image.filename === currentFilename);
-  const addPhotoTrigger = (className?: string) => (
+  const addPhotoTrigger = (
     <DialogTrigger asChild>
-      <Button type="button" variant="outline" className={className} disabled={disabled}>
+      <Button type="button" variant="outline" disabled={disabled}>
         <ImagePlus className="size-4" aria-hidden="true" />
         Add photo
       </Button>
@@ -270,7 +268,7 @@ function ColorReferenceEditor({
                   >
                     Remove
                   </Button>
-                  {addPhotoTrigger()}
+                  {addPhotoTrigger}
                   {photoCount > 1 ? (
                     <div className="ml-auto flex items-center gap-1">
                       <Button
@@ -308,7 +306,7 @@ function ColorReferenceEditor({
                   <p className="text-muted-foreground text-sm">{copy.empty}</p>
                   {copy.hint ? <p className="text-muted-foreground text-sm">{copy.hint}</p> : null}
                 </div>
-                {addPhotoTrigger()}
+                {addPhotoTrigger}
               </div>
             ) : null}
           </>

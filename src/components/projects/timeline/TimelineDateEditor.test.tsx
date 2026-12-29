@@ -1,3 +1,4 @@
+import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import '@testing-library/jest-dom/vitest';
 import { act, render, screen } from '@testing-library/react';
 import { useState, type ComponentProps } from 'react';
@@ -34,11 +35,7 @@ describe('TimelineDateEditor', () => {
   beforeEach(() => {
     updateDatesMutationState.mutate.mockClear();
     updateDatesMutationState.isPending = false;
-
-    Element.prototype.hasPointerCapture ??= vi.fn(() => false);
-    Element.prototype.setPointerCapture ??= vi.fn();
-    Element.prototype.releasePointerCapture ??= vi.fn();
-    Element.prototype.scrollIntoView ??= vi.fn();
+    installPointerAndScrollStubs();
   });
 
   afterEach(() => vi.restoreAllMocks());

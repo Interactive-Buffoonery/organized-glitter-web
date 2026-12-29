@@ -7,14 +7,12 @@ import { getDefaultFilters } from '../types';
 
 const renderFilterState = ({
   initialFilters,
-  isMobilePhone = false,
 }: {
   initialFilters?: Partial<ReturnType<typeof getDefaultFilters>>;
-  isMobilePhone?: boolean;
 } = {}) =>
   renderHook(() => useFilterState(), {
     wrapper: ({ children }) => (
-      <FilterStateProvider initialFilters={initialFilters} isMobilePhone={isMobilePhone}>
+      <FilterStateProvider initialFilters={initialFilters} isMobilePhone={false}>
         {children}
       </FilterStateProvider>
     ),

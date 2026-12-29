@@ -101,7 +101,7 @@ export const ArchiveCollectionsService = {
     requireOwner(userId);
     const names: Record<string, string[]> = Object.create(null);
     for (const link of links) {
-      const name = link.expand?.tag?.name;
+      const name = link.expand?.tag?.name?.trim();
       if (!name) throw new Error('Could not read a coloring page tag. Try again.');
       (names[link.page] ??= []).push(name);
     }
@@ -141,8 +141,8 @@ export const ArchiveCollectionsService = {
       refs.push(`coloring-page:${page}`);
     }
     return rows.map(({ expand, ...row }) => {
-      const autoProjectTag = expand?.auto_project_tag?.name;
-      const autoPageTag = expand?.auto_page_tag?.name;
+      const autoProjectTag = expand?.auto_project_tag?.name?.trim();
+      const autoPageTag = expand?.auto_page_tag?.name?.trim();
       if ((row.auto_project_tag && !autoProjectTag) || (row.auto_page_tag && !autoPageTag))
         throw new Error('Could not read a collection rule. Try again.');
       return { ...row, autoProjectTag, autoPageTag, memberRefs: byParent.get(row.id)!.sort() };

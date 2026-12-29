@@ -24,6 +24,7 @@ import { useMetadata } from '@/contexts/MetadataContext';
 import {
   COLLECTION_ARCHIVE_SCHEMA_VERSION,
   CRAFTING_ARCHIVE_SCHEMA_VERSION,
+  TAG_ARCHIVE_SCHEMA_VERSION,
 } from '@/features/import-export/archive/archiveManifestJson';
 import type {
   ArchiveWarning,
@@ -128,6 +129,12 @@ function ArchiveResultAlert({ result }: { result: ArchiveExportResult }) {
       <AlertTitle>{hasWarnings ? 'Archive exported with warnings' : 'Archive exported'}</AlertTitle>
       <AlertDescription className="space-y-3">
         {result.filename && <p>{result.filename}</p>}
+        {result.archiveSchemaVersion === TAG_ARCHIVE_SCHEMA_VERSION && (
+          <p>
+            Restore this backup in an updated app that supports page tags and collection rules. Keep
+            your previous backup until you verify this one.
+          </p>
+        )}
         {result.archiveSchemaVersion === CRAFTING_ARCHIVE_SCHEMA_VERSION && (
           <p>
             Use the updated Organized Glitter web app to restore your crafting days. If your backup

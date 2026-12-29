@@ -860,20 +860,20 @@ test('keeps a progress note draft when Overview switches to bottom navigation', 
   await expect(page.getByRole('button', { name: 'Add new item' })).toBeFocused();
 });
 
-test('focuses status filters without changing the single project on the wheel', async ({
-  page,
-}) => {
+test('keeps the single project open while reviewing filters', async ({ page }) => {
   await page.goto('/randomizer');
   const choices = page.getByRole('region', { name: 'Choose items' });
   await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
   await choices.getByRole('button', { name: 'Deselect all', exact: true }).click();
   await choices.getByRole('button', { name: /^Select Local Active Kit/ }).click();
-  await page.getByRole('button', { name: 'Choose more projects' }).click();
-  await expect(choices.getByRole('group', { name: 'Project status' })).toBeFocused();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Kits', exact: true })).toBeVisible();
   await expect(choices.getByRole('button', { name: /Deselect Local Active Kit/ })).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: /Spin the wheel to randomly select from 1 item/ })
-  ).toBeEnabled();
+  await expect(page.getByRole('link', { name: 'View project', exact: true })).toHaveAttribute(
+    'href',
+    '/projects/' + (process.env.E2E_FIXTURE_PROJECT_ID ?? 'localproject003')
+  );
+  await expect(page.getByRole('button', { name: /Spin the wheel/ })).toHaveCount(0);
 });
 
 test('keeps phone overlays below the status bar', async ({ page }) => {

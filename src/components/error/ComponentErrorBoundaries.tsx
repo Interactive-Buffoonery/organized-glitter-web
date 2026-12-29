@@ -1,6 +1,7 @@
 import React, { ErrorInfo } from 'react';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { logger } from '@/utils/logger';
+import { HomeLoadFailure } from './HomeLoadFailure';
 import { Button } from '@/components/ui/button';
 import FallbackImage from '@/components/projects/FallbackImage';
 import { getContactEmail } from '@/lib/contactConfig';
@@ -226,83 +227,12 @@ export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
         hasInfrastructureError: false,
       }}
       fallback={({ resetErrorBoundary }) => (
-        <div className="container mx-auto px-4 py-8">
-          <div className="space-y-6 py-12 text-center">
-            <div className="bg-destructive/10 mx-auto flex size-16 items-center justify-center rounded-full">
-              <svg
-                className="text-destructive-text size-8"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-foreground text-2xl font-semibold">Something went wrong</h2>
-              <p className="text-muted-foreground mx-auto max-w-md">
-                There was an unexpected error loading your overview. Please try again.
-              </p>
-            </div>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
-              <Button
-                type="button"
-                onClick={() => resetErrorBoundary()}
-                variant="glass"
-                className="px-6 py-2"
-              >
-                Try again
-              </Button>
-              {onCacheRefresh && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    onCacheRefresh();
-                    resetErrorBoundary();
-                  }}
-                  className="px-6 py-2"
-                >
-                  Clear cache & retry
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => (window.location.href = '/dashboard')}
-                className="px-6 py-2"
-              >
-                Go to Library
-              </Button>
-            </div>
-            <div className="flex flex-col justify-center gap-3 text-sm sm:flex-row">
-              <button
-                type="button"
-                onClick={() =>
-                  openReportIssueEmail('Overview Page Error', {
-                    'Infrastructure Error': 'No',
-                    Timestamp: new Date().toISOString(),
-                  })
-                }
-                className="text-muted-foreground hover:text-foreground underline"
-              >
-                Report this issue
-              </button>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="text-muted-foreground hover:text-foreground underline"
-              >
-                Refresh page
-              </button>
-            </div>
-          </div>
-        </div>
+        <HomeLoadFailure
+          onRetry={() => {
+            onCacheRefresh?.();
+            resetErrorBoundary();
+          }}
+        />
       )}
     >
       {children}

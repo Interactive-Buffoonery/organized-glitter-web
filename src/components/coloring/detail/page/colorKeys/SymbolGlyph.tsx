@@ -13,16 +13,14 @@ import type { SymbolRequestPreview } from '@/services/pocketbase/colorKeys.servi
 export function SymbolGlyph({
   symbol,
   request,
-  className,
 }: {
   symbol: string;
   request?: SymbolRequestPreview;
-  className?: string;
 }) {
   const [failedThumbnail, setFailedThumbnail] = useState('');
   const parsed = parseSymbolId(symbol);
   const label = symbolLabel(symbol, { requestDescription: request?.description });
-  const frame = cn('inline-flex size-[1em] shrink-0 items-center justify-center', className);
+  const frame = 'inline-flex size-[1em] shrink-0 items-center justify-center';
 
   if (parsed?.kind === 'unicode') {
     return (

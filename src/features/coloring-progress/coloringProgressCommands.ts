@@ -44,6 +44,8 @@ const pageOnlyEffects = {
   shouldTrackMysteryReveal: false,
 } satisfies ColoringPageCommandEffects;
 
+const photoEffects = { ...pageOnlyEffects, shouldTrackPhotoDelta: true };
+
 const commandEffectsByType = {
   'set-status': {
     ...pageOnlyEffects,
@@ -61,18 +63,9 @@ const commandEffectsByType = {
     shouldRefreshBookProgress: true,
     shouldTrackStatusChange: true,
   },
-  'add-photos': {
-    ...pageOnlyEffects,
-    shouldTrackPhotoDelta: true,
-  },
-  'delete-photo': {
-    ...pageOnlyEffects,
-    shouldTrackPhotoDelta: true,
-  },
-  'set-main-photo': {
-    ...pageOnlyEffects,
-    shouldTrackPhotoDelta: true,
-  },
+  'add-photos': photoEffects,
+  'delete-photo': photoEffects,
+  'set-main-photo': photoEffects,
   'set-mediums': {
     ...pageOnlyEffects,
     shouldOptimisticallyUpdateDetail: true,
@@ -145,11 +138,11 @@ export const getColoringPageLifecycleDateRangeError = (
 ): string | null => {
   const changedValue = changedField === 'startedAt' ? startedAt : completedAt;
   if (isFutureDateOnly(changedValue, today)) {
-    return `${changedField === 'startedAt' ? 'Started' : 'Completed'} date cannot be in the future.`;
+    return `${changedField === 'startedAt' ? 'Started' : 'Finished'} date cannot be in the future.`;
   }
 
   if (startedAt && completedAt && completedAt < startedAt) {
-    return 'Completed date cannot be before started date.';
+    return 'Finished date cannot be before started date.';
   }
 
   return null;

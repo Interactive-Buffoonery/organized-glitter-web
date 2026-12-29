@@ -75,7 +75,7 @@ describe('coloring progress commands', () => {
         page,
         '2026-10-04'
       )
-    ).toThrow('Completed date cannot be before started date.');
+    ).toThrow('Finished date cannot be before started date.');
 
     expect(() =>
       assertColoringPageLifecycleDateRange(
@@ -83,7 +83,7 @@ describe('coloring progress commands', () => {
         { ...page, completedAt: '2026-04-18' },
         '2026-10-04'
       )
-    ).toThrow('Completed date cannot be before started date.');
+    ).toThrow('Finished date cannot be before started date.');
   });
 
   it.each([

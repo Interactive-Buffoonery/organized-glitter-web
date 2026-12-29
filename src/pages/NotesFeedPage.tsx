@@ -107,7 +107,8 @@ function NotesJournal({
       : emptySelection
         ? `0 ${itemLabel}s`
         : undefined;
-  const showStatusRecovery = journal.enabled && hasStatusExclusions && !unavailable;
+  const showStatusRecovery =
+    journal.enabled && !journal.datesForQuery && hasStatusExclusions && !unavailable;
   return (
     <div
       className={cn(
@@ -198,11 +199,32 @@ function NotesJournal({
             {journal.enabled && (
               <div className="space-y-2 pb-1">
                 <NotesSearch {...filters} />
-                {count && (locallyFiltered || !feed.loadArchive) && (
-                  <p className="text-muted-foreground text-sm" role="status">
-                    {count}
-                  </p>
-                )}
+                <div className="flex flex-wrap items-center gap-x-2 empty:hidden">
+                  {count &&
+                    !(journal.datesForQuery && tally === 0) &&
+                    (locallyFiltered || !feed.loadArchive) && (
+                      <p className="text-muted-foreground text-sm" role="status">
+                        {count}
+                      </p>
+                    )}
+                  {filters.groups.length > 0 && (
+                    <select
+                      aria-label="Jump to month"
+                      className="focus-visible:ring-ring ml-auto min-h-11 max-w-full bg-transparent text-sm font-semibold focus-visible:ring-2 min-[645px]:hidden"
+                      value=""
+                      onChange={event => filters.onJump(event.target.value)}
+                    >
+                      <option value="" disabled>
+                        Jump to month
+                      </option>
+                      {filters.groups.map(({ key, label }) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
               </div>
             )}
             {savedOutsideDates && journal.datesForQuery && (
@@ -320,6 +342,16 @@ function NotesJournal({
                 ) : (
                   !unavailable && (
                     <NotesFeedEmptyState
+                      dates={journal.datesForQuery}
+                      showAllDates={showAllDates}
+                      showTextNotes={
+                        grid || filters.photosOnly
+                          ? () => {
+                              if (grid) filters.onGrid();
+                              filters.onPhotosOnlyChange(false);
+                            }
+                          : undefined
+                      }
                       craft={craft}
                       hasActiveFilters={hasActiveFilters}
                       onClearFilters={onClearFilters}
@@ -345,11 +377,6 @@ function NotesJournal({
                   )
                 )}
               </>
-            )}
-            {journal.enabled && (
-              <div className="min-[645px]:hidden">
-                <MonthIndex {...filters} />
-              </div>
             )}
           </div>
         </div>

@@ -57,9 +57,6 @@ export function useNotesJournalUrl(lookup?: ReturnType<typeof useCollectionScope
     origin,
     ...journal,
     datesForQuery: effectiveJournalDates(journal),
-    suggestedName: journal.suggest
-      ? collections.find(collection => collection.id === journal.suggest)?.name
-      : undefined,
     ready: ready && !disabledSelection,
     error: disabledSelection || (selection !== null && selection.length > 0 && isError),
     validate: selection?.length ? lookup?.refetch : undefined,

@@ -19,10 +19,13 @@ function point({ touches }: TouchEvent) {
 
 export function PhotoViewer({
   album,
+  previewUrl,
   alt,
   close,
 }: {
   album: Album;
+  /** Already loaded smaller file for the first photo, shown until the photo arrives. */
+  previewUrl?: string;
   alt: string;
   close: () => void;
 }) {
@@ -30,15 +33,19 @@ export function PhotoViewer({
   const [pose, setPose] = useState(initial);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const start = useRef<{ at: ReturnType<typeof point>; pose: typeof initial } | null>(null);
   const tap = useRef({ time: 0, x: 0, y: 0 });
   const zoomed = pose.scale > 1;
   const count = album.urls.length;
+  const preview = index === album.index ? previewUrl : undefined;
+  const transform = `translate3d(${pose.x}px,${pose.y}px,0) scale(${pose.scale})`;
   function step(direction: number) {
     if (count < 2) return;
     setIndex(i => (i + direction + count) % count);
     setPose(initial);
     setError(false);
+    setLoaded(false);
     feedback('selection');
   }
   function move(e: TouchEvent) {
@@ -101,9 +108,13 @@ export function PhotoViewer({
           start.current = null;
         }}
       >
+        {preview && !loaded && (
+          <PrivateFileImage src={preview} alt="" draggable={false} style={{ transform }} />
+        )}
         {error ? (
           <button
             type="button"
+            className={preview ? 'relative rounded-full bg-black/70 px-4 py-2' : undefined}
             onClick={() => {
               setError(false);
               setRetry(n => n + 1);
@@ -117,11 +128,10 @@ export function PhotoViewer({
             src={album.urls[index]}
             alt={alt}
             draggable={false}
+            decoding={preview ? 'sync' : undefined}
+            onLoad={() => setLoaded(true)}
             onError={() => setError(true)}
-            style={{
-              transform:
-                'translate3d(' + pose.x + 'px,' + pose.y + 'px,0) scale(' + pose.scale + ')',
-            }}
+            style={{ transform }}
           />
         )}
       </div>

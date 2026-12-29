@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { textLinkActionClass } from '@/components/ui/variants';
 import type { NotesFeedItem as Note } from '@/hooks/queries/useNotesFeed';
 import { cn } from '@/lib/utils';
-import { photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
+import { photoPreviewUrl, photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 import { formatNoteDate } from '@/utils/date/timezoneUtils';
 import { extractVisibleNoteText } from '@/utils/progressNoteContent';
 
@@ -68,6 +68,7 @@ export function NotesFeedItem({
   const photo = imageUrl && (
     <ImageGallery
       imageUrl={imageUrl}
+      previewUrl={photoPreviewUrl(imageUrl)}
       alt={source.title + ', ' + formatNoteDate(item.date, 'MMMM d, yyyy')}
       naturalPreview
       previewFit="cover"
@@ -198,6 +199,7 @@ export function NoteGridPhoto({ item }: { item: Note }) {
           <ImageGallery
             dialog={{ open: zoomed, onOpenChange: setZoomed }}
             imageUrl={imageUrl}
+            previewUrl={photoPreviewUrl(imageUrl)}
             alt={label}
             previewFit="contain"
             size="full"

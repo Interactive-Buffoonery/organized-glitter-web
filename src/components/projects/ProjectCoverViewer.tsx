@@ -19,6 +19,7 @@ import { useProjectCoverAlbum } from '@/hooks/mutations/useProjectCoverAlbum';
 import { resolveFileUrl } from '@/lib/pocketbase';
 import { notifyError, notifySuccess } from '@/lib/notifications/notify';
 import { cn } from '@/lib/utils';
+import { photoPreviewUrl, photoThumbnailUrl } from '@/services/pocketbase/coloringThumbnails';
 import type { ProjectType } from '@/types/project';
 
 const COVER_KEY = 'cover';
@@ -41,7 +42,14 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
     thumbUrl: resolveFileUrl('projects', project.id, filename, '200x200'),
   }));
   const items: ViewerItem[] = project.imageUrl
-    ? [{ key: COVER_KEY, url: project.imageUrl, thumbUrl: project.imageUrl }, ...albumItems]
+    ? [
+        {
+          key: COVER_KEY,
+          url: project.imageUrl,
+          thumbUrl: photoThumbnailUrl(project.imageUrl),
+        },
+        ...albumItems,
+      ]
     : albumItems;
   const hasAlbum = albumItems.length > 0;
   const canStep = items.length > 1;
@@ -92,6 +100,7 @@ export function ProjectCoverViewer({ project }: { project: ProjectType }) {
           key={active.url}
           album={{ urls: items.map(item => item.url), index: activeIndex }}
           imageUrl={active.url}
+          previewUrl={isCover ? photoPreviewUrl(active.url) : undefined}
           alt={isCover ? project.title : `Previous cover of ${project.title}`}
           naturalPreview
           previewFit="contain"

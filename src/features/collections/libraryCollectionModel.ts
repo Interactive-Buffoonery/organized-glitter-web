@@ -8,7 +8,7 @@ export const COLLECTION_EDIT_LIMIT = 100;
 
 export type MembershipChange = {
   parent: string;
-  item: CollectionMember;
+  item: CollectionMember & { bookId?: string };
   label: string;
   present: boolean;
 };

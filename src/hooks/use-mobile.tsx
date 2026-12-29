@@ -31,7 +31,7 @@ interface DeviceInfo {
   height: number;
 }
 
-export function useMobileDevice() {
+export function useMobileDevice({ trackChanges = true } = {}) {
   const [deviceInfo, setDeviceInfo] = React.useState<DeviceInfo>({
     isMobile: false,
     isPhone: false,
@@ -78,17 +78,19 @@ export function useMobileDevice() {
       });
     };
 
+    updateDeviceInfo();
+    if (!trackChanges) return;
+
     mql.addEventListener('change', updateDeviceInfo);
     mqlTouch.addEventListener('change', updateDeviceInfo);
     window.addEventListener('resize', updateDeviceInfo);
-    updateDeviceInfo(); // Initial check
 
     return () => {
       mql.removeEventListener('change', updateDeviceInfo);
       mqlTouch.removeEventListener('change', updateDeviceInfo);
       window.removeEventListener('resize', updateDeviceInfo);
     };
-  }, []);
+  }, [trackChanges]);
 
   return deviceInfo;
 }

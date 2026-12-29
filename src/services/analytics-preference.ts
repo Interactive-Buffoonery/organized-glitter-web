@@ -163,7 +163,7 @@ export function initializeAnalyticsPreference(updateClient?: () => void): () => 
   if (isBetaSite()) {
     betaChoice = readBetaChoice();
     let verifiedToken: string | undefined;
-    const verify = (token?: string) => {
+    const verify = async (token?: string) => {
       const accountId = getCurrentUser()?.id;
       if (token && token === verifiedToken && accountId === verifiedBetaAccount) return;
       const check = ++generation;
@@ -172,20 +172,20 @@ export function initializeAnalyticsPreference(updateClient?: () => void): () => 
       betaVerificationPending = !!accountId;
       applyBetaChoice(betaChoice);
       if (!accountId) return;
-      void UsersService.verifySession(accountId)
-        .catch(() => {
-          if (check === generation) logger.warn('Beta analytics session could not be verified');
-          return false;
-        })
-        .then(valid => {
-          if (check !== generation) return;
-          betaVerificationPending = false;
-          if (valid && accountId === getCurrentUser()?.id) {
-            verifiedToken = token;
-            verifiedBetaAccount = accountId;
-          }
-          applyBetaChoice(betaChoice);
-        });
+      // The auth store commits its session epoch after the change listeners return.
+      if (token) await Promise.resolve();
+      if (check !== generation || accountId !== getCurrentUser()?.id) return;
+      const valid = await UsersService.verifySession(accountId).catch(() => {
+        if (check === generation) logger.warn('Beta analytics session could not be verified');
+        return false;
+      });
+      if (check !== generation) return;
+      betaVerificationPending = false;
+      if (valid && accountId === getCurrentUser()?.id) {
+        verifiedToken = token;
+        verifiedBetaAccount = accountId;
+      }
+      applyBetaChoice(betaChoice);
     };
     const retry = () => {
       if (betaChoice && !verifiedBetaAccount && !betaVerificationPending && getCurrentUser())

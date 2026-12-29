@@ -37,10 +37,14 @@ export function NotesJournalDates({ journal }: { journal: ReturnType<typeof useN
           }}
         >
           <DialogTrigger asChild>
-            <Button type="button" variant="outline">
+            <Button
+              type="button"
+              variant={allDates ? 'outline' : 'secondary'}
+              aria-pressed={!allDates}
+            >
               <CalendarDays aria-hidden />
-              {journal.dates
-                ? `${formatDateOnlyForDisplay(journal.dates.from, 'MMM d, yyyy')} to ${formatDateOnlyForDisplay(journal.dates.to, 'MMM d, yyyy')}`
+              {journal.datesForQuery
+                ? `${formatDateOnlyForDisplay(journal.datesForQuery.from, 'MMM d, yyyy')} to ${formatDateOnlyForDisplay(journal.datesForQuery.to, 'MMM d, yyyy')}`
                 : 'Dates'}
             </Button>
           </DialogTrigger>

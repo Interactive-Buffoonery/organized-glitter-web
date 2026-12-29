@@ -15,7 +15,11 @@ function EmptyJournal() {
     <>
       <NotesJournalDates journal={filters.journal} />
       <NotesJournalFilters filters={filters} />
-      <NotesFeedEmptyState {...filters} {...{ showAllDates }} />
+      <NotesFeedEmptyState
+        {...filters}
+        dates={filters.journal.datesForQuery}
+        showAllDates={showAllDates}
+      />
       <output>{params.toString()}</output>
     </>
   );
@@ -33,14 +37,14 @@ function renderJournal() {
 it('starts with filters collapsed on phones', () => {
   const width = window.innerWidth;
   try {
-    window.innerWidth = 390;
+    Object.assign(window, { innerWidth: 390 });
     renderJournal();
     expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
   } finally {
-    window.innerWidth = width;
+    Object.assign(window, { innerWidth: width });
   }
 });
 

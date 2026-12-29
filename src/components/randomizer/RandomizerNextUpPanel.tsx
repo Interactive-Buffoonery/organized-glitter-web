@@ -108,7 +108,7 @@ function NextUpRow({
   });
   return (
     <li
-      ref={ref}
+      ref={onReorder && keys.length > 1 ? ref : undefined}
       className="border-border/60 data-[dragging=true]:bg-card @container flex items-center border-b last:border-b-0"
       data-dragging={isDragging}
     >

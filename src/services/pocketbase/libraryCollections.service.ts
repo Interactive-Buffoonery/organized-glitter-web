@@ -195,8 +195,8 @@ export async function listCollectionShelf(
     items: summaries.items.map(row => ({
       ...row,
       covers: collectionCovers(
-        ...row.projectIds.map(id => available.get(memberKey({ kind: 'project', id }))),
-        ...row.pageIds.map(id => available.get(memberKey({ kind: 'page', id })))
+        row.projectIds.map(id => available.get(memberKey({ kind: 'project', id }))),
+        row.pageIds.map(id => available.get(memberKey({ kind: 'page', id })))
       ),
     })),
   };

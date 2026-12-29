@@ -70,10 +70,6 @@ function withCacheBust(url: string) {
   return url.includes('?') ? `${url}&_t=${Date.now()}` : `${url}?_t=${Date.now()}`;
 }
 
-function getCurrentIsoTimestamp() {
-  return new Date().toISOString();
-}
-
 function replaceImageSrc(children: React.ReactNode, src: string): React.ReactNode {
   return React.Children.map(children, child => {
     if (!React.isValidElement(child)) return child;

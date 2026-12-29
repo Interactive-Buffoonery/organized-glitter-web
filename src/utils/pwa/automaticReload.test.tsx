@@ -36,7 +36,7 @@ beforeEach(() => {
     'URL',
     Object.assign(URL, { createObjectURL: () => 'blob:test', revokeObjectURL: () => {} })
   );
-  signInForTest('user-1');
+  signInForTest('user-1', { verified: true });
 });
 
 afterEach(() => {

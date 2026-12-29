@@ -11,8 +11,12 @@ export function HomeLoadFailure({ headingRef, onRetry }: HomeLoadFailureProps) {
   const { user } = useAuth();
 
   return (
-    <div className="px-4 py-20 text-center">
-      <h1 ref={headingRef} tabIndex={-1} className="font-display mb-4 text-3xl">
+    <div className="px-4 pt-32 pb-20 text-center sm:pt-20">
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="font-handwritten mb-4 text-3xl leading-tight md:text-4xl"
+      >
         Home didn’t load
       </h1>
       <div className="flex flex-wrap justify-center gap-2">

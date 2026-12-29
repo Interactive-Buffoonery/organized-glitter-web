@@ -49,12 +49,20 @@ onRecordValidate(e => {
   const invalid = () => new BadRequestError('Choose your own projects for this craft.');
   if ((projects.length && craft !== 'diamond') || (pages.length && craft !== 'coloring'))
     throw invalid();
-  for (const id of projects) {
-    if (e.app.findRecordById('projects', id).getString('user') !== owner) throw invalid();
-  }
-  for (const id of pages) {
-    const book = e.app.findRecordById('coloring_pages', id).getString('book');
-    if (e.app.findRecordById('coloring_books', book).getString('user') !== owner) throw invalid();
+  const ids = projects.length ? projects : pages;
+  if (ids.length) {
+    const query = projects.length
+      ? 'SELECT COUNT(*) AS count FROM projects WHERE user = {:owner} AND id IN (SELECT value FROM json_each({:ids}))'
+      : `SELECT COUNT(*) AS count FROM coloring_pages p
+         JOIN coloring_books b ON b.id = p.book
+         WHERE b.user = {:owner} AND p.id IN (SELECT value FROM json_each({:ids}))`;
+    const owned = new DynamicModel({ count: 0 });
+    e.app
+      .db()
+      .newQuery(query)
+      .bind({ owner, ids: JSON.stringify(ids) })
+      .one(owned);
+    if (owned.count !== ids.length) throw invalid();
   }
   e.next();
 }, 'crafting_day_marks');

@@ -121,18 +121,13 @@ export function RandomizerControlsPanel({
       : mode === 'coloring-page'
         ? PAGE_STATUS_OPTIONS
         : DIAMOND_STATUS_OPTIONS;
-  const activeStatuses =
-    mode === 'coloring-book'
-      ? eligibility.bookStatuses
-      : mode === 'coloring-page'
-        ? eligibility.pageStatuses
-        : eligibility.diamondStatuses;
   const statusKey =
     mode === 'coloring-book'
       ? 'bookStatuses'
       : mode === 'coloring-page'
         ? 'pageStatuses'
         : 'diamondStatuses';
+  const activeStatuses = eligibility[statusKey];
 
   return (
     <div

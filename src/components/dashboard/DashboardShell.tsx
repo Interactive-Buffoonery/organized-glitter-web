@@ -28,12 +28,6 @@ const DASHBOARD_OPTIONS: Array<SegmentedControlOption<DashboardMode>> = [
   { value: 'coloring-books', label: 'Coloring books' },
 ];
 
-const getVisibleCraftOptions = (canUseDiamond: boolean, canUseColoring: boolean) =>
-  DASHBOARD_OPTIONS.filter(option => {
-    if (option.value === 'diamond') return canUseDiamond;
-    return canUseColoring;
-  });
-
 export function DashboardShell({
   activeMode,
   canUseDiamond,
@@ -44,7 +38,6 @@ export function DashboardShell({
   const [status, setStatus] = useState<HTMLDivElement | null>(null);
   const { user } = useAuth();
   const verticals = useEnabledVerticals(user?.id);
-  const craftOptions = getVisibleCraftOptions(canUseDiamond, canUseColoring);
 
   return (
     <div className="container mx-auto space-y-3 px-3 py-3 lg:space-y-8 lg:px-4 lg:py-8">
@@ -63,10 +56,10 @@ export function DashboardShell({
               <AddItemMenu placement="header" verticals={verticals} />
             </div>
           </div>
-          {craftOptions.length > 1 ? (
+          {canUseDiamond && canUseColoring ? (
             <SegmentedControl
               value={activeMode}
-              options={craftOptions}
+              options={DASHBOARD_OPTIONS}
               onValueChange={onModeChange}
               variant="solid"
               className="w-full sm:w-auto"

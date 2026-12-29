@@ -819,6 +819,7 @@ export const useRandomizerSession = ({
     availableTargets,
     selectedTargets,
     selectedTargetIds,
+    activeResultGeneration,
     lastSpinResult,
     lastSpinMetadata: currentWinner ? lastSpinMetadata : null,
     sectionDraft: storedSpinResult && !currentWinner ? null : sectionDraft,

@@ -69,4 +69,7 @@ const DrawerDescription = React.forwardRef<
 ));
 DrawerDescription.displayName = DrawerPrimitive.Description.displayName;
 
-export { Drawer, DrawerContent, DrawerTitle, DrawerDescription };
+const DrawerTrigger = DrawerPrimitive.Trigger;
+const DrawerClose = DrawerPrimitive.Close;
+
+export { DrawerTrigger, DrawerClose, Drawer, DrawerContent, DrawerTitle, DrawerDescription };

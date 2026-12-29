@@ -28,6 +28,7 @@ interface RandomizerWheelProps {
   beforeSpin?: () => Promise<boolean>;
   compact?: boolean;
   disabled?: boolean;
+  renderResult?: (actions: React.ReactNode) => React.ReactNode;
   spinLabel?: string;
   sessionKey?: string;
 }
@@ -53,6 +54,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   beforeSpin,
   compact = false,
   disabled = false,
+  renderResult,
   spinLabel = 'Spin',
 }) => {
   const itemCount = targets.length;
@@ -63,6 +65,14 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
       : `${spinLabel} from ${itemCount} ${countUnit(itemCount, 'item')}`;
   const [isSpinning, setIsSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const spinButton = useRef<HTMLButtonElement>(null);
+  const restoreSpinFocus = useRef(false);
+  React.useLayoutEffect(() => {
+    if (disabled || isSpinning || !restoreSpinFocus.current) return;
+    restoreSpinFocus.current = false;
+    if (document.activeElement === document.body)
+      spinButton.current?.focus({ preventScroll: true });
+  }, [disabled, isSpinning, spinLabel]);
   const wheelRef = useRef<HTMLDivElement>(null);
   /** Active spin completion listener cleanup so it can be cleared on unmount */
   const spinCompletionCleanupRef = useRef<(() => void) | null>(null);
@@ -92,6 +102,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     )
       return;
 
+    restoreSpinFocus.current = document.activeElement === spinButton.current;
     if (beforeSpin) {
       const check = {};
       spinCheckRef.current = check;
@@ -268,6 +279,17 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     isDisabled: disabled,
   };
 
+  const actions = (
+    <WheelActionRow
+      spinButtonRef={spinButton}
+      secondary={!!renderResult}
+      targets={targets}
+      spinLabel={spinLabel}
+      actionAriaLabel={actionAriaLabel}
+      state={wheelState}
+      onSpin={handleSpin}
+    />
+  );
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-5">
       <RandomizerWheelLiveRegions liveRegionRef={liveRegionRef} statusRef={statusRef} />
@@ -324,13 +346,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
         </p>
       )}
 
-      <WheelActionRow
-        targets={targets}
-        spinLabel={spinLabel}
-        actionAriaLabel={actionAriaLabel}
-        state={wheelState}
-        onSpin={handleSpin}
-      />
+      {renderResult ? renderResult(actions) : actions}
     </div>
   );
 };

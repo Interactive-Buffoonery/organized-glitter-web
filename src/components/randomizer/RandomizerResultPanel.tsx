@@ -1,12 +1,13 @@
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Pin, Shuffle, X } from 'lucide-react';
+import { Pin, Shuffle, X } from 'lucide-react';
+import { StatusPill } from '@/components/shared/StatusPill';
 import { Button } from '@/components/ui/button';
+import { RandomizerPreview } from './RandomizerPreview';
 import { DiamondSectionHelper } from './DiamondSectionHelper';
 import { RandomizerNoteDialog } from './RandomizerNoteDialog';
 import {
-  RANDOMIZER_TARGET_TYPE_LABELS,
   type RandomizerNextUpTarget,
   type RandomizerSection,
   type RandomizerTarget,
@@ -35,6 +36,9 @@ type NextUpAction = {
 
 interface RandomizerResultPanelProps {
   target: RandomizerTarget | null;
+  singleMatch: boolean;
+  wheelActions?: React.ReactNode;
+  winnerRef: RefObject<HTMLDivElement | null>;
   section: RandomizerSection | null;
   onSectionChange: (section: RandomizerSection) => void | Promise<void>;
   progressNote: RandomizerNoteAction;
@@ -49,11 +53,13 @@ function ResultHeader({
   target,
   collectionNames,
   onClear,
+  singleMatch,
   headingRef,
 }: {
   target: RandomizerTarget;
   collectionNames?: string[];
   onClear?: () => void;
+  singleMatch: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
@@ -66,15 +72,22 @@ function ResultHeader({
         />
       )}
       <div className="min-w-0 flex-1 break-words">
-        <p className="text-muted-foreground text-sm">
-          Selected {RANDOMIZER_TARGET_TYPE_LABELS[target.targetType].toLowerCase()}
-        </p>
         {collectionNames?.length ? (
           <p className="text-primary text-sm font-semibold">{collectionNames.join(', ')}</p>
         ) : null}
         <h2 ref={headingRef} tabIndex={-1} className="text-foreground mt-1 text-xl font-semibold">
-          {target.title}
+          <Link className="decoration-primary/50 underline underline-offset-4" to={target.href}>
+            {target.title}
+          </Link>
         </h2>
+        {singleMatch && (
+          <div className="mt-1">
+            <StatusPill
+              label={target.statusLabel}
+              dotClassName={target.statusDotClassName ?? 'bg-muted-foreground'}
+            />
+          </div>
+        )}
         {target.subtitle && <p className="text-muted-foreground mt-1 text-sm">{target.subtitle}</p>}
       </div>
       {onClear && (
@@ -95,31 +108,19 @@ function ResultHeader({
 function ResultActions({ target, nextUp }: { target: RandomizerTarget; nextUp?: NextUpAction }) {
   const isSavedNextUp =
     nextUp?.target?.id === target.id && nextUp.target.targetType === target.targetType;
-  const viewLabel =
-    target.targetType === 'diamond_project'
-      ? 'View project'
-      : target.targetType === 'coloring_book'
-        ? 'View book'
-        : 'View page';
-
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button asChild variant="glass">
-        <Link to={target.href}>
-          <ExternalLink className="mr-2 size-4" />
-          {viewLabel}
-        </Link>
-      </Button>
-
+    <div className="flex w-full flex-wrap gap-2 lg:w-auto">
+      <RandomizerPreview key={target.targetType + target.id} target={target} />
       {nextUp && (
         <Button
           type="button"
+          className="flex-1 px-2 sm:flex-none sm:px-4"
           variant={isSavedNextUp ? 'secondary' : 'outline'}
           onClick={() => nextUp.onToggle(target)}
           disabled={nextUp.isSaving}
           aria-pressed={isSavedNextUp}
         >
-          <Pin className="mr-2 size-4" />
+          <Pin className="hidden size-4 min-[360px]:block" />
           {isSavedNextUp
             ? 'Unpin from Next up'
             : nextUp.replaces
@@ -194,6 +195,9 @@ function ColoringPageResultDetails({ randomizerNote }: { randomizerNote: Randomi
 export function RandomizerResultPanel({
   target,
   section,
+  singleMatch,
+  wheelActions,
+  winnerRef,
   onSectionChange,
   progressNote,
   randomizerNote,
@@ -215,10 +219,10 @@ export function RandomizerResultPanel({
     pagePickerHasFocus.current = false;
   }, [target?.id, target?.targetType]);
 
-  if (!target) return null;
+  if (!target) return wheelActions ?? null;
 
   return (
-    <div className="border-border/60 mt-6 w-full max-w-xl space-y-4 border-t pt-4">
+    <div className="border-border/60 w-full max-w-xl space-y-4 border-t pt-4 first:mt-6">
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {pagePicker?.isPicking
           ? 'Picking a page…'
@@ -226,13 +230,19 @@ export function RandomizerResultPanel({
             ? `Selected page: ${target.title}`
             : ''}
       </p>
-      <ResultHeader
-        collectionNames={collectionNames}
-        target={target}
-        onClear={onClear}
-        headingRef={headingRef}
-      />
-      <ResultActions target={target} nextUp={nextUp} />
+      <div ref={winnerRef} className="scroll-mb-24 space-y-4">
+        <ResultHeader
+          collectionNames={collectionNames}
+          target={target}
+          onClear={onClear}
+          singleMatch={singleMatch}
+          headingRef={headingRef}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <ResultActions target={target} nextUp={nextUp} />
+          {wheelActions}
+        </div>
+      </div>
 
       {target.targetType === 'diamond_project' && (
         <DiamondSectionHelper

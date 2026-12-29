@@ -19,6 +19,8 @@ export interface RandomizerTarget {
   selectedMetadata: Record<string, unknown>;
   width?: number;
   height?: number;
+  drillShape?: 'round' | 'square';
+  completionPercentage?: number;
   totalDiamonds?: number;
 }
 

@@ -117,6 +117,7 @@ function ProjectRandomizerSession({
     selectedTargetIds,
     randomizerNextUp,
     activeNextUpTarget,
+    activeResultGeneration,
     lastSpinResult,
     lastSpinMetadata,
     sectionDraft,
@@ -166,7 +167,7 @@ function ProjectRandomizerSession({
   const canUseCollectionSpins =
     collectionsAvailable && (isScoped || Boolean(shelf.data?.items.length));
   const selectorTitle = getSelectorTitle(mode);
-  const spinLabel = canUseCollectionSpins && lastSpinResult ? 'Spin again' : getSpinLabel(mode);
+  const spinLabel = lastSpinResult ? 'Spin again' : getSpinLabel(mode);
   const emptyCopy = getEmptyCopy(mode);
   const collectionControl = React.useRef<HTMLDivElement>(null);
   const openCollectionPicker = () => collectionControl.current?.querySelector('button')?.click();
@@ -177,6 +178,65 @@ function ProjectRandomizerSession({
   const hasNoSelection = hasLoadedTargetsSuccessfully && stats.hasTargets && !stats.hasSelection;
   const showFilters = !scopeUnavailable && scopeState !== 'empty-selection';
 
+  const singleMatch =
+    hasLoadedTargetsSuccessfully && availableTargets.length === 1 && directResult != null;
+  const showWheel = hasLoadedTargetsSuccessfully && stats.selectedCount > 1;
+  const winnerRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (activeResultGeneration != null && window.matchMedia('(max-width: 1023px)').matches) {
+      winnerRef.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [activeResultGeneration]);
+  const renderResult = (actions?: React.ReactNode) => (
+    <RandomizerResultPanel
+      singleMatch={singleMatch}
+      wheelActions={actions}
+      winnerRef={winnerRef}
+      target={lastSpinResult}
+      section={sectionDraft}
+      onSectionChange={handleSectionChange}
+      progressNote={{
+        onSave: saveDiamondProgressNote,
+        getDefault: getDefaultDiamondProgressNote,
+        disabled: isCheckingScope,
+        isSaving: isSavingProgressNote,
+      }}
+      randomizerNote={
+        canSaveRandomizerNote
+          ? {
+              onSave: saveRandomizerNote,
+              getDefault: getDefaultRandomizerNote,
+              disabled: isCheckingScope,
+              isSaving: isSavingRandomizerNote,
+            }
+          : undefined
+      }
+      pagePicker={
+        canPickRandomPageFromBook
+          ? {
+              onPick: pickRandomPageFromBook,
+              isPicking: isPickingPageFromBook,
+              error: pagePickError,
+              errorReason: pagePickErrorReason,
+            }
+          : undefined
+      }
+      nextUp={
+        canSaveNextUp
+          ? {
+              target: activeNextUpTarget,
+              replaces: replacesNextUp,
+              onToggle: toggleNextUpTarget,
+              isSaving: isSavingNextUp || isCheckingScope,
+            }
+          : undefined
+      }
+      collectionNames={
+        lastSpinMetadata?.collectionNames ?? selectedCollections.map(item => item.name)
+      }
+      onClear={directResult ? undefined : clearLastResult}
+    />
+  );
   const targetSelector = (
     <RandomizerTargetSelector
       key={JSON.stringify([mode, collectionIds])}
@@ -304,7 +364,7 @@ function ProjectRandomizerSession({
                 <RandomizerLoadingState />
               ) : (
                 <>
-                  {stats.selectedCount > 1 && (
+                  {showWheel && (
                     <RandomizerWheel
                       sessionKey={spinSessionKey}
                       targets={selectedTargets}
@@ -313,6 +373,7 @@ function ProjectRandomizerSession({
                       compact={canUseCollectionSpins}
                       disabled={!stats.canSpin || isCreatingSpin}
                       spinLabel={spinLabel}
+                      renderResult={lastSpinResult ? renderResult : undefined}
                     />
                   )}
 
@@ -387,51 +448,7 @@ function ProjectRandomizerSession({
                   )}
                 </>
               )}
-              <RandomizerResultPanel
-                target={lastSpinResult}
-                section={sectionDraft}
-                onSectionChange={handleSectionChange}
-                progressNote={{
-                  onSave: saveDiamondProgressNote,
-                  getDefault: getDefaultDiamondProgressNote,
-                  disabled: isCheckingScope,
-                  isSaving: isSavingProgressNote,
-                }}
-                randomizerNote={
-                  canSaveRandomizerNote
-                    ? {
-                        onSave: saveRandomizerNote,
-                        getDefault: getDefaultRandomizerNote,
-                        disabled: isCheckingScope,
-                        isSaving: isSavingRandomizerNote,
-                      }
-                    : undefined
-                }
-                pagePicker={
-                  canPickRandomPageFromBook
-                    ? {
-                        onPick: pickRandomPageFromBook,
-                        isPicking: isPickingPageFromBook,
-                        error: pagePickError,
-                        errorReason: pagePickErrorReason,
-                      }
-                    : undefined
-                }
-                nextUp={
-                  canSaveNextUp
-                    ? {
-                        target: activeNextUpTarget,
-                        replaces: replacesNextUp,
-                        onToggle: toggleNextUpTarget,
-                        isSaving: isSavingNextUp || isCheckingScope,
-                      }
-                    : undefined
-                }
-                collectionNames={
-                  lastSpinMetadata?.collectionNames ?? selectedCollections.map(item => item.name)
-                }
-                onClear={directResult ? undefined : clearLastResult}
-              />
+              {!showWheel && renderResult()}
             </div>
             {(randomizerNextUp.length > 0 || nextUpFailed || !canUseCollectionSpins) && (
               <div className="mt-6">
@@ -466,7 +483,7 @@ function ProjectRandomizerSession({
               </AccordionItem>
             </Accordion>
           </section>
-          {showFilters && (isLoadingTargets || stats.hasTargets) && (
+          {showFilters && !singleMatch && (isLoadingTargets || stats.hasTargets) && (
             <section aria-label="Choose items" className="min-w-0">
               {targetSelector}
             </section>

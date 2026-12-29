@@ -330,6 +330,8 @@ export function WheelGraphic({
 }
 
 export function WheelActionRow({
+  spinButtonRef,
+  secondary,
   targets,
   spinLabel,
   actionAriaLabel,
@@ -338,6 +340,8 @@ export function WheelActionRow({
 }: {
   targets: RandomizerTarget[];
   spinLabel: string;
+  spinButtonRef: React.RefObject<HTMLButtonElement | null>;
+  secondary?: boolean;
   actionAriaLabel: string;
   state: WheelState;
   onSpin: () => void;
@@ -356,10 +360,12 @@ export function WheelActionRow({
       >
         <Button
           type="button"
+          ref={spinButtonRef}
           onClick={onSpin}
           disabled={state.isDisabled || state.isSpinning || targets.length === 0}
+          variant={secondary ? 'outline' : 'default'}
           size="lg"
-          className={`bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-3 text-base font-semibold ${
+          className={`px-8 py-3 text-base font-semibold ${
             state.isTouchDevice ? 'min-h-[48px] touch-manipulation active:scale-95' : ''
           } ${state.isMobile ? 'w-full' : ''} transition-transform duration-150`}
           aria-label={

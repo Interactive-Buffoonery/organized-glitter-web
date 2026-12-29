@@ -127,6 +127,7 @@ function toDiamondTarget(record: ExpandedProject): RandomizerTarget {
     href: `/projects/${record.id}`,
     statusLabel: PROJECT_STATUS_LABELS[record.status] ?? record.status,
     statusDotClassName: PROJECT_STATUS_DOT[record.status],
+    drillShape: record.drill_shape || undefined,
     width: record.width ?? undefined,
     height: record.height ?? undefined,
     totalDiamonds: record.total_diamonds ?? undefined,
@@ -157,6 +158,7 @@ function toBookTarget(record: ExpandedColoringBook): RandomizerTarget {
     subtitle,
     imageUrl,
     href: `/coloring/${record.id}`,
+    completionPercentage: record.total_pages > 0 ? record.completion_percentage : undefined,
     statusLabel: COLORING_BOOK_STATUS_LABEL[record.status],
     statusDotClassName: COLORING_BOOK_STATUS_DOT[record.status],
     selectedMetadata: {

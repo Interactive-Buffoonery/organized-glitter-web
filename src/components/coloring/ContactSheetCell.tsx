@@ -158,7 +158,7 @@ export function ContactSheetCell({
         <span
           aria-hidden
           className={cn(
-            'border-primary grid size-5 shrink-0 place-items-center rounded-md border',
+            'border-primary grid size-5 shrink-0 place-items-center rounded-[4px] border',
             !list && 'absolute top-1 left-1 z-1',
             selection.checked ? 'bg-primary text-primary-foreground' : 'bg-background'
           )}

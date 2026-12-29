@@ -1,3 +1,4 @@
+import { collectionDecisions } from '../restoreArchiveCollections';
 import { describe, expect, it } from 'vitest';
 
 import { createArchiveImportRecoveryStore } from '../archiveImportRecovery';
@@ -150,4 +151,22 @@ describe('collection archive ZIP', () => {
       )
     ).toBeUndefined();
   });
+});
+
+it('resumes only approved destinations and keeps deliberate skips apart from newly matched items', () => {
+  const store = createArchiveImportRecoveryStore('restore-review', 'partial');
+  store.saveCollection(restoreKey, {
+    collectionId: 'saved',
+    completed: false,
+    approvedMembers: ['project:dest'],
+    skippedRefs: ['coloring-page:skipped'],
+  });
+  const checkpoint = createArchiveImportRecoveryStore('restore-review', 'partial').getCollection(
+    restoreKey
+  );
+  const decisions = collectionDecisions(checkpoint, 'saved');
+  expect(decisions.action('project:kit', 'project:dest')).toBe('add');
+  expect(decisions.action('coloring-page:skipped', 'page:dest')).toBe('skip');
+  expect(decisions.action('project:kit', 'project:changed')).toBe('review');
+  expect(decisions.action('coloring-page:unmatched', 'page:other')).toBe('review');
 });

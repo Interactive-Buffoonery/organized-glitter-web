@@ -35,7 +35,7 @@ async function startAddingFox(failRemovalLookup = false) {
   signInForTest('owner');
   const queryClient = createTestQueryClient();
   const tag = { id: 'fox', name: 'Fox', slug: 'fox', color: '#123456', user: 'owner' };
-  // Hold the first PocketBase create and track what a fresh link lookup would return.
+  // Hold the first PocketBase create and track what a removal's link lookup would return.
   const first = Promise.withResolvers<void>();
   const removal = Promise.withResolvers<boolean>();
   let creates = 0;
@@ -55,7 +55,7 @@ async function startAddingFox(failRemovalLookup = false) {
     if (path.endsWith('/records')) {
       if (path.endsWith('/project_tags/records')) {
         lookups++;
-        if (failRemovalLookup && lookups === 2) throw new Error('Removal lookup failed');
+        if (failRemovalLookup && lookups === 1) throw new Error('Removal lookup failed');
       }
       const items = path.endsWith('/tags/records') ? [tag] : linked ? [{ id: 'link' }] : [];
       return { items, page: 1, perPage: 200, totalItems: items.length, totalPages: 1 };
@@ -105,7 +105,7 @@ it('keeps the trigger disabled until a queued removal finishes', async () => {
   const fox = await startAddingFox();
   await fox.remove();
   fox.first.resolve();
-  await waitFor(() => expect(fox.lookups()).toBe(2));
+  await waitFor(() => expect(fox.lookups()).toBe(1));
   const trigger = screen.getByRole('button', { name: 'Add tag' });
   expect(trigger).toBeDisabled();
   fox.removal.resolve(true);
@@ -116,7 +116,7 @@ it('restores a confirmed add when the queued delete fails', async () => {
   const fox = await startAddingFox();
   await fox.remove();
   fox.first.resolve();
-  await waitFor(() => expect(fox.lookups()).toBe(2));
+  await waitFor(() => expect(fox.lookups()).toBe(1));
   fox.removal.resolve(false);
   await fox.settled();
   expect(screen.getByRole('button', { name: 'Remove Fox tag' })).toBeVisible();
@@ -136,7 +136,7 @@ it('allows a successful re-add after both queued changes fail', async () => {
   fox.first.reject(new Error('First create failed'));
   await fox.settled();
   expect(screen.queryByRole('button', { name: 'Remove Fox tag' })).toBeNull();
-  expect(fox.lookups()).toBe(2);
+  expect(fox.lookups()).toBe(1);
   await fox.add();
   await fox.settled();
   expect(fox.linked()).toBe(true);
@@ -184,7 +184,7 @@ it('does not run a queued removal in another session', async () => {
   signInForTest('other');
   fox.first.resolve();
   await fox.settled();
-  expect(fox.lookups()).toBe(1);
+  expect(fox.lookups()).toBe(0);
 });
 
 it('restores only the failed removal when another tag was removed meanwhile', async () => {

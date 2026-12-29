@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { useState } from 'react';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -39,17 +39,11 @@ function DraftEditor() {
   );
 }
 
-function GateWithNavigation() {
-  const navigate = useNavigate();
+function GatedEditor() {
   return (
-    <>
-      <button type="button" onClick={() => navigate('/coloring/other/edit')}>
-        Another editor
-      </button>
-      <VerticalRouteGate requiredVertical="coloring_books">
-        <DraftEditor />
-      </VerticalRouteGate>
-    </>
+    <VerticalRouteGate requiredVertical="coloring_books">
+      <DraftEditor />
+    </VerticalRouteGate>
   );
 }
 
@@ -62,46 +56,26 @@ describe('VerticalRouteGate admission', () => {
   });
 
   it('keeps a mounted draft when a background refresh disables its tracker', () => {
-    const view = render(
-      <MemoryRouter>
-        <GateWithNavigation />
-      </MemoryRouter>
-    );
+    const view = render(<GatedEditor />, { wrapper: MemoryRouter });
     fireEvent.change(screen.getByRole('textbox', { name: 'Draft' }), {
       target: { value: 'Unsaved note' },
     });
     enabledVerticalsState.coloring_books = false;
-    view.rerender(
-      <MemoryRouter>
-        <GateWithNavigation />
-      </MemoryRouter>
-    );
+    view.rerender(<GatedEditor />);
     expect(screen.getByRole('textbox', { name: 'Draft' })).toHaveValue('Unsaved note');
   });
 
   it('reevaluates access when the account changes', () => {
-    const view = render(
-      <MemoryRouter>
-        <GateWithNavigation />
-      </MemoryRouter>
-    );
+    const view = render(<GatedEditor />, { wrapper: MemoryRouter });
     enabledVerticalsState.coloring_books = false;
     authState.user = { id: 'another-user' };
-    view.rerender(
-      <MemoryRouter>
-        <GateWithNavigation />
-      </MemoryRouter>
-    );
+    view.rerender(<GatedEditor />);
     expect(screen.queryByRole('textbox', { name: 'Draft' })).not.toBeInTheDocument();
   });
 
   it('rejects an initially disabled tracker', () => {
     enabledVerticalsState.coloring_books = false;
-    render(
-      <MemoryRouter>
-        <GateWithNavigation />
-      </MemoryRouter>
-    );
+    render(<GatedEditor />, { wrapper: MemoryRouter });
     expect(screen.queryByRole('textbox', { name: 'Draft' })).not.toBeInTheDocument();
   });
 });

@@ -105,7 +105,6 @@ const posthogOptions: Partial<PostHogConfig> = {
   disable_conversations: true,
   disable_web_experiments: true,
   save_campaign_params: false,
-  // Respect Do Not Track
   respect_dnt: true,
   persistence: 'localStorage',
   cross_subdomain_cookie: false,
@@ -147,10 +146,6 @@ const AnalyticsEffects: React.FC = () => {
   return null;
 };
 
-/**
- * Wraps children with the official PostHog React provider.
- * If either the key or host is missing, renders children without PostHog.
- */
 export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
     const stop = initializeAnalyticsPreference(updateClient);

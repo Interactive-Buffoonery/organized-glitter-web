@@ -1,9 +1,4 @@
 import { mobile } from '@/preview/mobile';
-/**
- * Bottom navigation bar component for mobile and tablet devices
- * @author @serabi
- * @created 2025-07-29
- */
 
 import { TabBar } from '@/preview/TabBar';
 import { memo } from 'react';
@@ -21,7 +16,6 @@ const BottomNavigation = memo(() => {
   const show = mobile || isMobile;
   useBodyClass('has-bottom-nav', show);
 
-  // Only show on mobile and tablet devices (< 1024px)
   if (!show) {
     return null;
   }

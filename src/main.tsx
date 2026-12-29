@@ -22,12 +22,8 @@ import { StrictMode, lazy, Suspense, type ComponentType } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
 import { initializeUser } from './utils/auth/userInitialization';
-import {
-  handleFatalError,
-  markAppMounted,
-  setupGlobalErrorHandlers,
-} from './utils/error/fatalErrorHandler';
-import { markAppMounted as markExceptionContextMounted } from './utils/error/exceptionContext';
+import { handleFatalError, setupGlobalErrorHandlers } from './utils/error/fatalErrorHandler';
+import { markAppMounted } from './utils/error/exceptionContext';
 import { logger } from './utils/logger';
 import { initializePerformanceMonitoring } from './utils/perf/performanceMonitoring';
 import { initializeChunkLoadingRetry } from './utils/perf/chunkLoadingRetry';
@@ -37,10 +33,6 @@ import './index.css';
 // Self-hosted fonts to avoid third-party font blockers
 import '@fontsource-variable/caveat/index.css';
 
-/**
- * Main application bootstrap and initialization
- */
-
 const shouldEnableReactQueryDevtools = import.meta.env.DEV && __APP_TEST_ENV__ !== 'test';
 
 if (__APP_TEST_ENV__ === 'test') {
@@ -49,7 +41,7 @@ if (__APP_TEST_ENV__ === 'test') {
   });
 }
 
-// Flip the mounted flags once the app reports itself live. `app-loaded` can
+// Flip the mounted flag once the app reports itself live. `app-loaded` can
 // also dismiss only the splash, so the root marker is the precise "real
 // content is ready" signal. Until then uncaught errors are still treated as
 // startup failures and remain fatal-UI-eligible.
@@ -58,11 +50,9 @@ const markAppLive = (): void => {
   if (root?.getAttribute('data-app-ready') !== 'true') return;
 
   markAppMounted();
-  markExceptionContextMounted();
   window.removeEventListener('app-loaded', markAppLive);
 };
 
-// Initialize application services
 const initializeApp = (): void => {
   initializeUser();
   setupGlobalErrorHandlers();
@@ -71,13 +61,11 @@ const initializeApp = (): void => {
   initializeChunkLoadingRetry();
   initializeResourceErrorTracking();
 
-  // Enable overview performance diagnostics in development
   if (import.meta.env.DEV) {
     import('./utils/overviewDiagnostics').then(m => m.enableDiagnosticConsoleAccess());
   }
 };
 
-// Get root element with error handling
 const getRootElement = (): HTMLElement => {
   const rootElement = document.getElementById('root');
   if (!rootElement) {
@@ -86,7 +74,6 @@ const getRootElement = (): HTMLElement => {
   return rootElement;
 };
 
-// Render the React application
 const renderApp = async (): Promise<void> => {
   try {
     logger.info('🚀 Starting Organized Glitter application...');
@@ -94,18 +81,15 @@ const renderApp = async (): Promise<void> => {
     const rootElement = getRootElement();
     const root = createRoot(rootElement);
 
-    // Conditionally define ReactQueryDevtools only in development
     let DevTools: ComponentType<{ initialIsOpen?: boolean }> | null = null;
     if (shouldEnableReactQueryDevtools) {
-      const ReactQueryDevtools = lazy(() =>
+      DevTools = lazy(() =>
         import('@tanstack/react-query-devtools').then(module => ({
           default: module.ReactQueryDevtools,
         }))
       );
-      DevTools = ReactQueryDevtools;
     }
 
-    // Render React app
     root.render(
       <StrictMode>
         <QueryClientProvider client={queryClient}>
@@ -144,13 +128,11 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Bootstrap the application
 const bootstrap = async (): Promise<void> => {
   initializeApp();
   await renderApp();
 };
 
-// Start the application
 bootstrap().catch(error => {
   handleFatalError(
     error instanceof Error ? error : new Error(String(error)),

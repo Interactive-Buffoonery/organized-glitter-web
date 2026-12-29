@@ -6,18 +6,11 @@ import { Button } from '@/components/ui/button';
 import FallbackImage from '@/components/projects/FallbackImage';
 import { getContactEmail } from '@/lib/contactConfig';
 
-// ── Shared Helpers ──────────────────────────────────────────────────────────────
-
-/**
- * Logs an error caught by a component error boundary with standardized context,
- * and safely invokes an optional onError callback.
- */
 function logBoundaryError(
   message: string,
   context: Record<string, unknown>,
   error: Error,
-  errorInfo: ErrorInfo,
-  onError?: (error: Error, errorInfo: ErrorInfo) => void
+  errorInfo: ErrorInfo
 ) {
   logger.error(message, {
     ...context,
@@ -30,20 +23,8 @@ function logBoundaryError(
     },
     componentStack: errorInfo?.componentStack,
   });
-
-  if (onError) {
-    try {
-      onError(error, errorInfo);
-    } catch (e) {
-      logger.error('Error in error boundary callback', e as Error);
-    }
-  }
 }
 
-/**
- * Opens a pre-filled mailto link for reporting an error, including diagnostic
- * fields and the current URL.
- */
 function openReportIssueEmail(
   subject: string,
   fields: Record<string, string | undefined>,
@@ -87,12 +68,6 @@ function replaceImageSrc(children: React.ReactNode, src: string): React.ReactNod
   });
 }
 
-// ── ProjectContentErrorBoundary ─────────────────────────────────────────────────
-
-/**
- * Error boundary specifically for project content sections.
- * Isolates errors in project displays from affecting the rest of the UI.
- */
 interface ProjectContentErrorBoundaryProps {
   children: React.ReactNode;
   projectId?: string;
@@ -170,18 +145,11 @@ export const ProjectContentErrorBoundary: React.FC<ProjectContentErrorBoundaryPr
   );
 };
 
-// ── ImageErrorBoundary ──────────────────────────────────────────────────────────
-
-/**
- * Error boundary for image components.
- * Handles image loading failures gracefully with a fallback placeholder.
- */
 interface ImageErrorBoundaryProps {
   children: React.ReactNode;
   alt?: string;
   originalUrl?: string;
   className?: string;
-  onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
 export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
@@ -189,7 +157,6 @@ export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
   alt = 'Image',
   originalUrl,
   className = '',
-  onError,
 }) => {
   const [cacheBustedUrl, setCacheBustedUrl] = React.useState<string | null>(null);
   const activeUrl = cacheBustedUrl ?? originalUrl;
@@ -201,8 +168,7 @@ export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
           'Error loading image',
           { component: 'Image', alt, originalUrl: activeUrl },
           error,
-          errorInfo,
-          onError
+          errorInfo
         )
       }
       errorContext={{
@@ -237,39 +203,28 @@ export const ImageErrorBoundary: React.FC<ImageErrorBoundaryProps> = ({
   );
 };
 
-// ── OverviewErrorBoundary ───────────────────────────────────────────────────────
-
-/**
- * Overview-specific error boundary with cache refresh capability.
- * Provides graceful degradation for overview page component errors.
- */
 interface OverviewErrorBoundaryProps {
   children: React.ReactNode;
   onCacheRefresh?: () => void;
-  hasInfrastructureError?: boolean;
-  onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
 export const OverviewErrorBoundary: React.FC<OverviewErrorBoundaryProps> = ({
   children,
   onCacheRefresh,
-  hasInfrastructureError = false,
-  onError,
 }) => {
   return (
     <ErrorBoundary
       onError={(error, errorInfo) =>
         logBoundaryError(
           'Error in overview component',
-          { component: 'Overview', hasInfrastructureError },
+          { component: 'Overview', hasInfrastructureError: false },
           error,
-          errorInfo,
-          onError
+          errorInfo
         )
       }
       errorContext={{
         component: 'Overview',
-        hasInfrastructureError,
+        hasInfrastructureError: false,
       }}
       fallback={({ resetErrorBoundary }) => (
         <HomeLoadFailure

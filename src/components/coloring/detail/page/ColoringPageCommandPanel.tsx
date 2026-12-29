@@ -55,16 +55,24 @@ export function ColoringPageCommandPanel({
   const { requestChange, dialog, triggerRef } = useCompletionStatusConfirmation({
     subject: 'page',
   });
-  const [isDatesOpen, setIsDatesOpen] = useState(false);
+  const [editingDate, setEditingDate] = useState<'startedAt' | 'completedAt' | null>(null);
   const selectedMediums = mediums.filter(medium =>
     mediumSelection.selectedMediumIds.includes(medium.id)
   );
   const today = getCurrentDateInUserTimezone(userTimezone);
   const editPage = () => onEditOpenChange(true);
-  const editDate = () => setIsDatesOpen(true);
+  const isDatesOpen = editingDate !== null;
+  const unsavedDates =
+    lifecycleDates.startedAtDraft !== lifecycleDates.startedAtValue ||
+    lifecycleDates.completedAtDraft !== lifecycleDates.completedAtValue;
+  const closeDates = () => {
+    lifecycleDates.setStartedAtDraft(lifecycleDates.startedAtValue);
+    lifecycleDates.setCompletedAtDraft(lifecycleDates.completedAtValue);
+    setEditingDate(null);
+  };
   return (
     <aside
-      className="contents lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block lg:space-y-6 lg:self-start"
+      className="contents lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block lg:space-y-6 lg:self-start [&_a]:min-h-11 [&_a]:min-w-11 [&_button]:min-h-11 [&_button]:min-w-11"
       aria-label="Page details"
     >
       {dialog}
@@ -80,26 +88,50 @@ export function ColoringPageCommandPanel({
           disabled={statusAction.isPending}
           saving={statusAction.isSavingStatus}
         />
-        <FinishDatePrompt
-          status={page.status}
-          completedAt={page.completedAt}
-          disabled={lifecycleDates.isPending}
-          onPickDate={editDate}
-          onToday={() => {
-            lifecycleDates.setCompletedAtDraft(today);
-            void lifecycleDates.saveCompletedAt();
-          }}
-        />
-        <ColoringPageDateLine
-          showMissingFinish={page.status !== 'completed'}
-          startedAt={page.startedAt}
-          completedAt={page.completedAt}
-          revealedAt={book.isMystery ? page.revealedAt : undefined}
-          userTimezone={userTimezone}
-          onEdit={field =>
-            field === 'revealedAt' ? mysteryReveal.startRevealEditing() : editDate()
-          }
-        />
+        <section aria-label="Page dates" className="border-border/60 mt-6 border-t pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <SectionHeading>Page dates</SectionHeading>
+            <Button
+              type="button"
+              variant="link"
+              className="px-0"
+              aria-expanded={isDatesOpen}
+              aria-label={isDatesOpen ? undefined : 'Edit page dates'}
+              disabled={lifecycleDates.isPending}
+              onClick={isDatesOpen ? closeDates : () => setEditingDate('startedAt')}
+            >
+              {isDatesOpen ? (unsavedDates ? 'Cancel' : 'Done') : 'Edit'}
+            </Button>
+          </div>
+          {isDatesOpen ? (
+            <ColoringPageLifecycleDateSection dates={lifecycleDates} focusField={editingDate} />
+          ) : (
+            <>
+              <FinishDatePrompt
+                status={page.status}
+                completedAt={page.completedAt}
+                disabled={lifecycleDates.isPending}
+                onPickDate={() => setEditingDate('completedAt')}
+                onToday={() => {
+                  lifecycleDates.setCompletedAtDraft(today);
+                  void lifecycleDates.saveCompletedAt();
+                }}
+              />
+              <ColoringPageDateLine
+                showMissingFinish={page.status !== 'completed'}
+                startedAt={page.startedAt}
+                completedAt={page.completedAt}
+                revealedAt={book.isMystery ? page.revealedAt : undefined}
+                userTimezone={userTimezone}
+                onEdit={field =>
+                  field === 'revealedAt'
+                    ? mysteryReveal.startRevealEditing()
+                    : setEditingDate(field)
+                }
+              />
+            </>
+          )}
+        </section>
       </div>
       <div className="border-border/60 divide-border/60 order-4 min-w-0 divide-y border-t pt-6 *:py-6 *:first:pt-0 *:last:pb-0">
         <section>
@@ -108,7 +140,7 @@ export function ColoringPageCommandPanel({
             <Button
               type="button"
               variant="link"
-              className="h-auto p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              className="p-0"
               aria-label="Edit page details"
               onClick={editPage}
             >
@@ -164,41 +196,19 @@ export function ColoringPageCommandPanel({
         )}
       </div>
       <DetailSheet
-        title={editOpen ? 'Edit page' : 'Page dates'}
-        description="Update this page’s dates and mediums."
-        open={editOpen || isDatesOpen}
-        onOpenChange={open => {
-          if (!open) {
-            setIsDatesOpen(false);
-            onEditOpenChange(false);
-          }
-        }}
+        title="Edit page"
+        description="Update this page’s coloring mediums."
+        open={editOpen}
+        onOpenChange={onEditOpenChange}
       >
-        <div className="space-y-6">
-          {(editOpen || isDatesOpen) && (
-            <ColoringPageLifecycleDateSection
-              startedAtValue={lifecycleDates.startedAtValue}
-              completedAtValue={lifecycleDates.completedAtValue}
-              startedAtDraft={lifecycleDates.startedAtDraft}
-              completedAtDraft={lifecycleDates.completedAtDraft}
-              onStartedAtDraftChange={lifecycleDates.setStartedAtDraft}
-              onCompletedAtDraftChange={lifecycleDates.setCompletedAtDraft}
-              onStartedAtSave={lifecycleDates.saveStartedAt}
-              onCompletedAtSave={lifecycleDates.saveCompletedAt}
-              onStartedAtClear={lifecycleDates.clearStartedAt}
-              onCompletedAtClear={lifecycleDates.clearCompletedAt}
-              disabled={lifecycleDates.isPending}
-            />
-          )}
-          {editOpen && (
-            <MediumPickerInline
-              key={page.id}
-              mediums={mediums}
-              isLoading={isMediumsLoading}
-              selection={mediumSelection}
-            />
-          )}
-        </div>
+        {editOpen && (
+          <MediumPickerInline
+            key={page.id}
+            mediums={mediums}
+            isLoading={isMediumsLoading}
+            selection={mediumSelection}
+          />
+        )}
       </DetailSheet>
     </aside>
   );

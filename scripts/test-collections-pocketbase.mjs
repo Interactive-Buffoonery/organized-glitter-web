@@ -192,6 +192,33 @@ try {
     assert.equal((await membersOf(client, projectJoin, parent.id)).length, 2);
   });
 
+  await test('restoring rules preserves omissions and still adds future matches', async () => {
+    const account = await makeOwner('restorerules');
+    const { client, id: user } = account;
+    const tag = await client
+      .collection('coloring_tags')
+      .create({ user, name: 'Spring', slug: 'spring', color: '#14b8a6' });
+    const book = await createBook(account, 'Flowers', 3);
+    const [first, second, third] = await pagesOf(client, book.id);
+    const links = client.collection('coloring_page_tags');
+    await links.create({ page: first.id, tag: tag.id });
+    const parent = await client
+      .collection(parentName)
+      .create(
+        { user, name: 'Spring', restore_key: randomUUID(), auto_page_tag: tag.id },
+        { query: { archiveRestore: '1' } }
+      );
+    await client.send('/api/og/page-tags', {
+      method: 'POST',
+      body: { pages: [second.id], tags: [tag.id], archiveRestore: true },
+    });
+    await links.create({ page: third.id, tag: tag.id });
+    assert.deepEqual(
+      (await membersOf(client, pageJoin, parent.id)).map(row => row.page),
+      [third.id]
+    );
+  });
+
   await test('finds tagged kits and books once alongside untagged title matches', async () => {
     const account = await makeOwner('pickertags');
     const { client, id: user } = account;

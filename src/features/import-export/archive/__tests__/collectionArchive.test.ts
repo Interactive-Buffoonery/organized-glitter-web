@@ -31,81 +31,101 @@ const collection: ArchiveCollection = {
 };
 
 describe('collection archive ZIP', () => {
-  it('round trips typed memberships and a separate same-name empty collection without owner or row IDs', async () => {
-    const memberRefs = ['project:kit', 'coloring-page:page'] as const;
-    const { blob } = await createArchiveZipFromData({
-      ...emptySource,
-      projects: [
-        {
-          id: 'kit',
-          title: 'Cozy Cottage',
-          status: 'stash',
-          sourceUrl: 'example.com/kit',
-          userId: 'old-owner',
-          createdAt: '',
-          updatedAt: '',
-        },
-      ],
-      coloringBooks: [
-        {
-          id: 'book',
-          title: 'Fairy Tales',
-          userId: 'old-owner',
-          publisherId: '',
-          illustratorId: '',
-          series: '',
-          theme: '',
-          isbn: '',
-          edition: '',
-          language: '',
-          sourceUrl: 'Etsy, not a web address',
-          datePurchased: '',
-          dateReceived: '',
-          dateStarted: '',
-          dateCompleted: '',
-          bookFormat: '',
-          notes: '',
-          coverImage: '',
-          isMystery: false,
-          status: 'in_stash',
-          totalPages: 1,
-          createdAt: '',
-          updatedAt: '',
-        },
-      ],
-      coloringPagesByBookId: {
-        book: [
+  it.each([false, true])(
+    'round trips memberships without owner IDs, including page tags and rules when present (%s)',
+    async withTags => {
+      const rules = withTags ? { autoProjectTag: 'Garden', autoPageTag: 'Garden' } : {};
+
+      const memberRefs = ['project:kit', 'coloring-page:page'] as const;
+      const { blob } = await createArchiveZipFromData({
+        ...emptySource,
+        pageTags: withTags ? new Map([['page', ['Garden', 'Spring']]]) : undefined,
+        projects: [
           {
-            id: 'page',
-            bookId: 'book',
-            pageNumber: 1,
-            status: 'not_started',
-            photos: [],
-            mediumIds: [],
-            revealedSubject: '',
-            revealedAt: '',
-            startedAt: '',
-            completedAt: '',
+            id: 'kit',
+            title: 'Cozy Cottage',
+            status: 'stash',
+            sourceUrl: 'example.com/kit',
+            userId: 'old-owner',
             createdAt: '',
             updatedAt: '',
           },
         ],
-      },
-      collections: [
-        { id: 'old-collection', user: 'old-owner', ...collection, memberRefs: [...memberRefs] },
-        { id: 'another-old-collection', user: 'old-owner', ...collection, restore_key: secondKey },
-      ],
-    });
-    const { manifest } = await readOrganizedGlitterArchive(new File([blob], 'backup.zip'));
-    expect(manifest.schemaVersion).toBe(6);
-    expect(manifest.collections).toStrictEqual([
-      { ...collection, memberRefs: ['project:kit', 'coloring-page:page'] },
-      { ...collection, restore_key: secondKey },
-    ]);
-    // Links are free text for books, so a malformed one must not block the backup.
-    expect(manifest.diamondProjects[0].sourceUrl).toBe('example.com/kit');
-    expect(manifest.coloringBooks[0].sourceUrl).toBe('Etsy, not a web address');
-  });
+        coloringBooks: [
+          {
+            id: 'book',
+            title: 'Fairy Tales',
+            userId: 'old-owner',
+            publisherId: '',
+            illustratorId: '',
+            series: '',
+            theme: '',
+            isbn: '',
+            edition: '',
+            language: '',
+            sourceUrl: 'Etsy, not a web address',
+            datePurchased: '',
+            dateReceived: '',
+            dateStarted: '',
+            dateCompleted: '',
+            bookFormat: '',
+            notes: '',
+            coverImage: '',
+            isMystery: false,
+            status: 'in_stash',
+            totalPages: 1,
+            createdAt: '',
+            updatedAt: '',
+          },
+        ],
+        coloringPagesByBookId: {
+          book: [
+            {
+              id: 'page',
+              bookId: 'book',
+              pageNumber: 1,
+              status: 'not_started',
+              photos: [],
+              mediumIds: [],
+              revealedSubject: '',
+              revealedAt: '',
+              startedAt: '',
+              completedAt: '',
+              createdAt: '',
+              updatedAt: '',
+            },
+          ],
+        },
+        collections: [
+          {
+            id: 'old-collection',
+            user: 'old-owner',
+            ...collection,
+            ...rules,
+            memberRefs: [...memberRefs],
+          },
+          {
+            id: 'another-old-collection',
+            user: 'old-owner',
+            ...collection,
+            restore_key: secondKey,
+          },
+        ],
+      });
+      const { manifest } = await readOrganizedGlitterArchive(new File([blob], 'backup.zip'));
+      expect(manifest.schemaVersion).toBe(withTags ? 8 : 6);
+      expect(manifest.coloringBooks[0].pages[0].tags).toEqual(
+        withTags ? ['Garden', 'Spring'] : undefined
+      );
+      expect(manifest.collections).toStrictEqual([
+        { ...collection, ...rules, memberRefs: ['project:kit', 'coloring-page:page'] },
+        { ...collection, restore_key: secondKey },
+      ]);
+      // Links are free text for books, so a malformed one must not block the backup.
+      expect(manifest.diamondProjects[0].sourceUrl).toBe('example.com/kit');
+      expect(manifest.coloringBooks[0].sourceUrl).toBe('Etsy, not a web address');
+    }
+  );
 
   it('blocks multipart packing when the source account has even an empty collection', async () => {
     await expect(

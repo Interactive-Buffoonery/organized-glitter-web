@@ -8,7 +8,7 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -164,13 +164,7 @@ export async function verifyNativeIntegration({ root, nativeRoot, simulator, out
     const binary = await installPocketBase({
       destination: path.join(root, '.tmp/native-sync-tools/pocketbase'),
     });
-    const socket = net.createServer();
-    await new Promise((resolve, reject) => {
-      socket.once('error', reject);
-      socket.listen(0, '127.0.0.1', resolve);
-    });
-    const port = socket.address().port;
-    await new Promise(resolve => socket.close(resolve));
+    const port = await getFreePort();
     const url = `http://127.0.0.1:${port}`;
     const password = 'native-sync-disposable-password-123';
     run(binary, [

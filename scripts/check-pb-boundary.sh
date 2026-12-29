@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-#
-# pb-boundary guard
-#
 # Fails when TypeScript source files outside src/services/ import the
 # raw PocketBase client `pb` from '@/lib/pocketbase'. The service layer
 # is the only sanctioned place to talk to the client directly; everything
@@ -14,12 +11,6 @@
 # - Exceptions for genuinely pb-needing non-service files (dev tools,
 #   migration scripts, low-level init) are allowlisted with a
 #   `// pb-boundary-ignore` comment on its own line. Use sparingly.
-#
-# Detection strategy:
-#   1. Find all .ts/.tsx files that import from '@/lib/pocketbase'
-#   2. For each file outside src/services/, extract the full import block
-#      (handles multiline imports) and check if `pb` is imported as a name
-#   3. Also detect namespace imports (`import * as ...`)
 #
 # Usage:
 #   pnpm lint:pb-boundary

@@ -41,9 +41,6 @@ function injectPublicAnalyticsConfig(env: Record<string, string>, buildId: strin
         release: buildId,
         environment: env.VITE_DEPLOYMENT_ENVIRONMENT || 'production',
       })};</script>`;
-      if (!html.includes('<!-- og-public-analytics -->')) {
-        return html;
-      }
       return html.replace('<!-- og-public-analytics -->', snippet);
     },
   };
@@ -359,8 +356,6 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
             // like `react-markdown` getting bucketed with `react`.
             const inPkg = (name: string) =>
               id.includes(`/node_modules/${name}/`) || id.includes(`\\node_modules\\${name}\\`);
-            const inScope = (scope: string) =>
-              id.includes(`/node_modules/${scope}/`) || id.includes(`\\node_modules\\${scope}\\`);
 
             // React + Radix + TanStack Query share a tight dependency graph
             // (Radix uses React internals, Query uses React, several packages
@@ -377,18 +372,18 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
               inPkg('react-router') ||
               inPkg('react-router-dom') ||
               inPkg('@remix-run/router') ||
-              inScope('@radix-ui') ||
-              inScope('@tanstack')
+              inPkg('@radix-ui') ||
+              inPkg('@tanstack')
             ) {
               return 'react-vendor';
             }
             if (inPkg('pocketbase')) {
               return 'pocketbase-vendor';
             }
-            if (inPkg('posthog-js') || inScope('@posthog')) {
+            if (inPkg('posthog-js') || inPkg('@posthog')) {
               return 'analytics-vendor';
             }
-            if (inPkg('react-hook-form') || inScope('@hookform') || inPkg('zod')) {
+            if (inPkg('react-hook-form') || inPkg('@hookform') || inPkg('zod')) {
               return 'form-vendor';
             }
             if (
@@ -427,9 +422,6 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
       strictPort: false, // Allow fallback to next available port
       fs: {
         allow: Array.from(new Set([searchForWorkspaceRoot(projectRoot), dependencyRoot])),
-      },
-      hmr: {
-        port: undefined, // Use same port as dev server
       },
       cors: true,
     },

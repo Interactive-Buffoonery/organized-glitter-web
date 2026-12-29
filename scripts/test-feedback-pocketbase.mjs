@@ -1,5 +1,6 @@
+import { setupSuperuser, serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
@@ -11,7 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import net from 'node:net';
+import { getFreePort } from './loopback-port.mjs';
 import PocketBase from 'pocketbase';
 import { installPocketBase } from './install-pocketbase.mjs';
 
@@ -45,33 +46,17 @@ writeFileSync(
 const binary = await installPocketBase({
   destination: path.join(root, '.tmp/test-tools/pocketbase'),
 });
-const socket = net.createServer();
-await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
-const port = socket.address().port;
-await new Promise(resolve => socket.close(resolve));
+const port = await getFreePort();
 const url = `http://127.0.0.1:${port}`;
 const password = 'feedback-smoke-password-123';
 const adminEmail = 'feedback-admin@example.test';
-const setup = spawnSync(binary, ['superuser', 'upsert', adminEmail, password, `--dir=${dataDir}`], {
-  encoding: 'utf8',
-});
-assert.equal(setup.status, 0, setup.stderr);
+setupSuperuser(binary, adminEmail, password, dataDir);
 
 let output = '';
-const server = spawn(
-  binary,
-  [
-    'serve',
-    `--http=127.0.0.1:${port}`,
-    `--dir=${dataDir}`,
-    `--hooksDir=${hooksDir}`,
-    `--migrationsDir=${migrationsDir}`,
-  ],
-  {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, POSTHOG_PROJECT_KEY: '', FEEDBACK_TO_EMAIL: fromFile ? '' : recipient },
-  }
-);
+const server = spawn(binary, serveArgs(port, dataDir, hooksDir, migrationsDir), {
+  stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, POSTHOG_PROJECT_KEY: '', FEEDBACK_TO_EMAIL: fromFile ? '' : recipient },
+});
 server.stdout.on('data', chunk => (output += chunk.toString()));
 server.stderr.on('data', chunk => (output += chunk.toString()));
 
@@ -91,15 +76,19 @@ try {
     readFileSync(path.join(root, 'docs/pocketbase/collections.schema.json'), 'utf8')
   );
   await admin.collections.import(schema, false);
-  const user = await admin.collection('users').create({
-    email: 'feedback-user@example.test',
-    username: 'feedback-user',
-    password,
-    passwordConfirm: password,
-    verified: true,
-  });
-  const client = new PocketBase(url);
-  await client.collection('users').authWithPassword(user.email, password);
+  const clientFor = async username => {
+    const user = await admin.collection('users').create({
+      email: `${username}@example.test`,
+      username,
+      password,
+      passwordConfirm: password,
+      verified: true,
+    });
+    const client = new PocketBase(url);
+    await client.collection('users').authWithPassword(user.email, password);
+    return client;
+  };
+  const client = await clientFor('feedback-user');
   const endpoint = `${url}/api/organized-glitter/feedback`;
   const anonymous = await fetch(endpoint, { method: 'POST' });
   assert.equal(anonymous.status, 401);
@@ -133,15 +122,7 @@ try {
     body: JSON.stringify({ feedback: 'A controlled test message.' }),
   });
   assert.equal(limited.status, 429, await limited.text());
-  const largeUser = await admin.collection('users').create({
-    email: 'large-feedback@example.test',
-    username: 'large-feedback',
-    password,
-    passwordConfirm: password,
-    verified: true,
-  });
-  const largeClient = new PocketBase(url);
-  await largeClient.collection('users').authWithPassword(largeUser.email, password);
+  const largeClient = await clientFor('large-feedback');
   const largeBody = JSON.stringify({ feedback: '\u0001'.repeat(5000) });
   assert.ok(Buffer.byteLength(largeBody) > 16384);
   assert.ok(Buffer.byteLength(largeBody) < 32768);
@@ -151,15 +132,7 @@ try {
     body: largeBody,
   });
   assert.equal(largeResponse.status, 200, await largeResponse.text());
-  const concurrentUser = await admin.collection('users').create({
-    email: 'concurrent-feedback@example.test',
-    username: 'concurrent-feedback',
-    password,
-    passwordConfirm: password,
-    verified: true,
-  });
-  const concurrentClient = new PocketBase(url);
-  await concurrentClient.collection('users').authWithPassword(concurrentUser.email, password);
+  const concurrentClient = await clientFor('concurrent-feedback');
   const results = await Promise.allSettled(
     Array.from({ length: 8 }, async () => {
       const response = await fetch(endpoint, {

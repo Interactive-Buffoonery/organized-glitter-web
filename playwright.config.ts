@@ -16,6 +16,7 @@
  * local runs keep their isolated backend and credentials.
  */
 
+import { storageStatePath } from './e2e/hosted/storage-state';
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -25,9 +26,7 @@ import { homedir } from 'node:os';
 import { checkApp, devBackend, testBackend } from './scripts/e2e-targets.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-const STORAGE_STATE = process.env.E2E_STORAGE_STATE
-  ? path.resolve(rootDir, process.env.E2E_STORAGE_STATE)
-  : path.join(rootDir, 'e2e', '.auth', 'user.json');
+const STORAGE_STATE = storageStatePath();
 const hosted = process.env.SPACEFAST_QA_RUN === '1';
 const appUrl = checkApp(process.env.E2E_APP_URL || 'http://localhost:3000', hosted);
 const backend = testBackend(process.env.VITE_POCKETBASE_URL, !!process.env.E2E_QA_SUITE);
@@ -59,10 +58,9 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.spec.ts',
 
-  // Fail the test suite if test.only is left in source.
   forbidOnly: !!process.env.CI,
 
-  retries: process.env.CI ? 1 : 1,
+  retries: 1,
 
   // Serialize locally so the login fixture can reuse the dev server cleanly.
   // CI would parallelize once we have isolated test backends.
@@ -73,7 +71,6 @@ export default defineConfig({
 
   use: {
     baseURL: appUrl,
-    // Capture traces on the first retry; keep artifacts on failure only.
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -81,9 +78,6 @@ export default defineConfig({
 
   projects: [
     {
-      // Runs first. Logs in via the real /login form and writes a
-      // storageState file that every other project reuses. See
-      // e2e/fixtures/auth.setup.ts.
       name: 'setup',
       testMatch: /auth\.setup\.ts$/,
     },
@@ -95,8 +89,6 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
-      // Authenticated route-mount sweep. Depends on the setup project so
-      // storageState is ready before these tests run.
       name: 'authenticated',
       testMatch: /[/\\]e2e[/\\](?:authenticated[/\\].*|a11y[/\\]authenticated-a11y)\.spec\.ts$/,
       dependencies: ['setup'],

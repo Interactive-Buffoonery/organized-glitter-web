@@ -16,6 +16,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import net from 'node:net';
+import { getFreePort as allocatePort } from './loopback-port.mjs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -108,21 +109,7 @@ const assertLocalUrl = (value, name) => {
 };
 
 const getFreePort = () =>
-  new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.unref();
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      server.close(() => {
-        if (!address || typeof address === 'string') {
-          reject(new Error('Could not allocate a localhost port.'));
-          return;
-        }
-        resolve(address.port);
-      });
-    });
-  });
+  allocatePort({ message: 'Could not allocate a localhost port.', unref: true });
 
 export async function waitForHttp(
   url,
@@ -500,7 +487,6 @@ const inventoryFile = 'scripts/managed-browser-inventory.json';
 const expectedTestIds = JSON.parse(readFileSync(path.join(rootDir, inventoryFile), 'utf8'));
 const inventoryFor = ids => ({
   ids,
-  files: new Set(ids.map(id => id.split(' › ')[1])).size,
   tests: ids.length,
 });
 // playwright.ci.config.ts renames the smoke projects for the full suite.

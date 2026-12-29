@@ -221,7 +221,6 @@ try {
   for (const file of LEGACY) assert.ok(file in remaining, `${file} must stay recorded`);
   assert.deepEqual(collections(rollback), afterUp, 'rollback changed the schema');
 
-  // Field missing, everything else present: only 1778500000 runs.
   const noField = build('partial-field', {
     ...setup,
     [LEGACY_STATE]: stateMigration(DROP_FIELD),
@@ -250,7 +249,6 @@ try {
   assert.ok(!(LEGACY[1] in suffixedRows), 'suffixed index must not count as present');
   assert.ok(LEGACY[0] in suffixedRows && LEGACY[2] in suffixedRows);
 
-  // Rules verified but stats indexes missing: 1778600000 runs and creates them.
   const noIndexes = build('partial-indexes', {
     ...setup,
     [LEGACY_STATE]: stateMigration(DROP_STATS_INDEXES),
@@ -270,7 +268,6 @@ try {
   )[0];
   for (const rule of Object.values(notes)) assert.match(rule, /@request\.auth\.verified/);
 
-  // color_count.min moves from 1 to 0 and otherwise stays put.
   for (const [label, start, expected] of [
     ['min-one', 1, 0],
     ['min-zero', 0, 0],

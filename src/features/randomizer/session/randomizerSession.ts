@@ -171,6 +171,8 @@ function isSameTargetPool(current: RandomizerTarget[], next: RandomizerTarget[])
       target.statusLabel === nextTarget.statusLabel &&
       target.imageUrl === nextTarget.imageUrl &&
       target.href === nextTarget.href &&
+      target.drillShape === nextTarget.drillShape &&
+      target.completionPercentage === nextTarget.completionPercentage &&
       target.width === nextTarget.width &&
       target.height === nextTarget.height &&
       target.totalDiamonds === nextTarget.totalDiamonds &&

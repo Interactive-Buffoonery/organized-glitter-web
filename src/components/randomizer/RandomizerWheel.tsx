@@ -28,6 +28,7 @@ interface RandomizerWheelProps {
   beforeSpin?: () => Promise<boolean>;
   compact?: boolean;
   disabled?: boolean;
+  renderResult?: (actions: React.ReactNode) => React.ReactNode;
   spinLabel?: string;
   sessionKey?: string;
 }
@@ -53,6 +54,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
   beforeSpin,
   compact = false,
   disabled = false,
+  renderResult,
   spinLabel = 'Spin',
 }) => {
   const itemCount = targets.length;
@@ -268,6 +270,16 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
     isDisabled: disabled,
   };
 
+  const actions = (
+    <WheelActionRow
+      secondary={!!renderResult}
+      targets={targets}
+      spinLabel={spinLabel}
+      actionAriaLabel={actionAriaLabel}
+      state={wheelState}
+      onSpin={handleSpin}
+    />
+  );
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-5">
       <RandomizerWheelLiveRegions liveRegionRef={liveRegionRef} statusRef={statusRef} />
@@ -324,13 +336,7 @@ const RandomizerWheelSession: React.FC<RandomizerWheelProps> = ({
         </p>
       )}
 
-      <WheelActionRow
-        targets={targets}
-        spinLabel={spinLabel}
-        actionAriaLabel={actionAriaLabel}
-        state={wheelState}
-        onSpin={handleSpin}
-      />
+      {renderResult ? renderResult(actions) : actions}
     </div>
   );
 };

@@ -56,6 +56,7 @@ export function EmptyWheelState({
 }: {
   liveRegionRef: React.RefObject<HTMLDivElement | null>;
   statusRef: React.RefObject<HTMLDivElement | null>;
+  secondary?: boolean;
   spinLabel: string;
 }) {
   return (
@@ -330,6 +331,7 @@ export function WheelGraphic({
 }
 
 export function WheelActionRow({
+  secondary,
   targets,
   spinLabel,
   actionAriaLabel,
@@ -358,8 +360,9 @@ export function WheelActionRow({
           type="button"
           onClick={onSpin}
           disabled={state.isDisabled || state.isSpinning || targets.length === 0}
+          variant={secondary ? 'outline' : 'default'}
           size="lg"
-          className={`bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-3 text-base font-semibold ${
+          className={`px-8 py-3 text-base font-semibold ${
             state.isTouchDevice ? 'min-h-[48px] touch-manipulation active:scale-95' : ''
           } ${state.isMobile ? 'w-full' : ''} transition-transform duration-150`}
           aria-label={

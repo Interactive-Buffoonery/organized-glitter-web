@@ -1,12 +1,12 @@
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Pin, Shuffle, X } from 'lucide-react';
+import { Pin, Shuffle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { RandomizerPreview } from './RandomizerPreview';
 import { DiamondSectionHelper } from './DiamondSectionHelper';
 import { RandomizerNoteDialog } from './RandomizerNoteDialog';
 import {
-  RANDOMIZER_TARGET_TYPE_LABELS,
   type RandomizerNextUpTarget,
   type RandomizerSection,
   type RandomizerTarget,
@@ -35,6 +35,8 @@ type NextUpAction = {
 
 interface RandomizerResultPanelProps {
   target: RandomizerTarget | null;
+  wheelActions?: React.ReactNode;
+  generation?: number | null;
   section: RandomizerSection | null;
   onSectionChange: (section: RandomizerSection) => void | Promise<void>;
   progressNote: RandomizerNoteAction;
@@ -66,14 +68,13 @@ function ResultHeader({
         />
       )}
       <div className="min-w-0 flex-1 break-words">
-        <p className="text-muted-foreground text-sm">
-          Selected {RANDOMIZER_TARGET_TYPE_LABELS[target.targetType].toLowerCase()}
-        </p>
         {collectionNames?.length ? (
           <p className="text-primary text-sm font-semibold">{collectionNames.join(', ')}</p>
         ) : null}
         <h2 ref={headingRef} tabIndex={-1} className="text-foreground mt-1 text-xl font-semibold">
-          {target.title}
+          <Link className="decoration-primary/50 underline underline-offset-4" to={target.href}>
+            {target.title}
+          </Link>
         </h2>
         {target.subtitle && <p className="text-muted-foreground mt-1 text-sm">{target.subtitle}</p>}
       </div>
@@ -95,31 +96,19 @@ function ResultHeader({
 function ResultActions({ target, nextUp }: { target: RandomizerTarget; nextUp?: NextUpAction }) {
   const isSavedNextUp =
     nextUp?.target?.id === target.id && nextUp.target.targetType === target.targetType;
-  const viewLabel =
-    target.targetType === 'diamond_project'
-      ? 'View project'
-      : target.targetType === 'coloring_book'
-        ? 'View book'
-        : 'View page';
-
   return (
     <div className="flex flex-wrap gap-2">
-      <Button asChild variant="glass">
-        <Link to={target.href}>
-          <ExternalLink className="mr-2 size-4" />
-          {viewLabel}
-        </Link>
-      </Button>
-
+      <RandomizerPreview key={target.targetType + target.id} target={target} />
       {nextUp && (
         <Button
           type="button"
+          className="flex-1 px-2 sm:flex-none sm:px-4"
           variant={isSavedNextUp ? 'secondary' : 'outline'}
           onClick={() => nextUp.onToggle(target)}
           disabled={nextUp.isSaving}
           aria-pressed={isSavedNextUp}
         >
-          <Pin className="mr-2 size-4" />
+          <Pin className="hidden size-4 min-[360px]:block" />
           {isSavedNextUp
             ? 'Unpin from Next up'
             : nextUp.replaces
@@ -194,6 +183,8 @@ function ColoringPageResultDetails({ randomizerNote }: { randomizerNote: Randomi
 export function RandomizerResultPanel({
   target,
   section,
+  wheelActions,
+  generation,
   onSectionChange,
   progressNote,
   randomizerNote,
@@ -203,6 +194,12 @@ export function RandomizerResultPanel({
   onClear,
 }: RandomizerResultPanelProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const winner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (generation != null && window.matchMedia('(max-width: 1023px)').matches) {
+      winner.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [generation]);
   const pagePickerHasFocus = useRef(false);
   useLayoutEffect(() => {
     if (
@@ -215,7 +212,7 @@ export function RandomizerResultPanel({
     pagePickerHasFocus.current = false;
   }, [target?.id, target?.targetType]);
 
-  if (!target) return null;
+  if (!target) return wheelActions ?? null;
 
   return (
     <div className="border-border/60 mt-6 w-full max-w-xl space-y-4 border-t pt-4">
@@ -226,13 +223,16 @@ export function RandomizerResultPanel({
             ? `Selected page: ${target.title}`
             : ''}
       </p>
-      <ResultHeader
-        collectionNames={collectionNames}
-        target={target}
-        onClear={onClear}
-        headingRef={headingRef}
-      />
-      <ResultActions target={target} nextUp={nextUp} />
+      <div ref={winner} className="scroll-mb-24 space-y-4">
+        <ResultHeader
+          collectionNames={collectionNames}
+          target={target}
+          onClear={onClear}
+          headingRef={headingRef}
+        />
+        <ResultActions target={target} nextUp={nextUp} />
+      </div>
+      {wheelActions}
 
       {target.targetType === 'diamond_project' && (
         <DiamondSectionHelper

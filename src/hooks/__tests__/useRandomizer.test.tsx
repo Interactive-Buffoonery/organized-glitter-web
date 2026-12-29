@@ -21,6 +21,18 @@ const { mocks } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('@/features/collections/flags', () => ({
+  collectionsEnabled: () => true,
+  collectionSpinsEnabled: () => true,
+}));
+
+vi.mock('@/hooks/queries/useCollectionScope', () => ({
+  useCollectionScope: (ids: string[] | null) => ({
+    collections: ids?.map(id => ({ id, name: 'Weekend' })) ?? [],
+    isFetching: false,
+  }),
+}));
+
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => mocks.useAuth(),
 }));
@@ -172,6 +184,23 @@ describe('useRandomizer', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('keeps a single result mounted while refreshing and replaces a removed winner', async () => {
+    window.history.replaceState({}, '', '/randomizer?collection=weekend');
+    mocks.useRandomizerTargets.mockReturnValue({ data: [diamondTarget, coloringPageTarget] });
+    const { result, rerender } = renderHookWithProviders(() => useRandomizer());
+    await act(async () => result.current.handleSpinComplete(diamondTarget));
+    expect(result.current.lastSpinResult).toEqual(diamondTarget);
+
+    mocks.useRandomizerTargets.mockReturnValue({ data: [coloringPageTarget] });
+    rerender();
+    expect.soft(result.current.lastSpinResult).toEqual(coloringPageTarget);
+    expect.soft(result.current.lastSpinMetadata).toBeNull();
+    mocks.useRandomizerTargets.mockReturnValue({ data: [coloringPageTarget], isFetching: true });
+    rerender();
+    expect(result.current.lastSpinResult).toEqual(coloringPageTarget);
+    expect(result.current.isCheckingScope).toBe(true);
   });
 
   it('hides the previous craft pool while a different craft loads', async () => {

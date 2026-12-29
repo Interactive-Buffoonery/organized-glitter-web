@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createArchiveImportRecoveryStore } from '../archiveImportRecovery';
 import { validateArchiveManifest } from '../archiveManifest';
 import { createArchiveZipFromData, type ArchiveExportSourceData } from '../exportArchive';
 import { readOrganizedGlitterArchive } from '../importArchive';
-import { collectionDecisions } from '../restoreArchiveCollections';
+import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
+import { collectionDecisions, restoreArchiveCollections } from '../restoreArchiveCollections';
 import type { ArchiveCollection } from '../types';
 import { prepareArchivePlan } from '../v3/pack';
 
@@ -170,4 +171,67 @@ it('resumes only approved destinations and keeps deliberate skips apart from new
   expect(decisions.action('project:other', 'project:dest')).toBe('review');
   expect(decisions.action('project:kit', 'project:changed')).toBe('review');
   expect(decisions.action('coloring-page:unmatched', 'page:other')).toBe('review');
+});
+
+it('asks again on retry if verification failed after a collection review', async () => {
+  const parent = { ...collection, user: 'owner', id: 'saved', updated: 'before' };
+  const lookup = vi
+    .spyOn(ArchiveCollectionsService, 'findByRestoreKey')
+    .mockResolvedValueOnce(parent)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue({ ...parent, updated: 'after', name: 'Renamed' });
+  const list = vi.spyOn(ArchiveCollectionsService, 'listMembers').mockResolvedValue([]);
+  const add = vi.spyOn(ArchiveCollectionsService, 'ensureMember').mockResolvedValue(true);
+  const confirm = vi.fn().mockResolvedValueOnce(['project:kit']).mockResolvedValue([]);
+  const retry = () =>
+    restoreArchiveCollections(
+      {
+        source: 'organized-glitter',
+        schemaVersion: 6,
+        exportedAt: '',
+        files: [],
+        warnings: [],
+        coloringBooks: [],
+        coloringMediums: [],
+        diamondProjects: [
+          {
+            ref: 'project:kit',
+            oldId: 'kit',
+            title: 'Kit',
+            status: 'stash',
+            tags: [],
+            progressNotes: [],
+          },
+        ],
+        collections: [{ ...collection, memberRefs: ['project:kit'] }],
+      },
+      {
+        success: true,
+        createdProjectCount: 0,
+        createdColoringBookCount: 0,
+        createdProgressNoteCount: 0,
+        importedPhotoCount: 0,
+        skippedRecordCount: 0,
+        skippedPagePhotoCount: 0,
+        deferredPagePhotoCount: 0,
+        matchedExistingRecordCount: 1,
+        archiveSchemaVersion: 6,
+        refMap: { 'project:kit': 'dest' },
+        warnings: [],
+        errors: [],
+      },
+      new Set(['project:kit']),
+      createArchiveImportRecoveryStore('owner', 'verification'),
+      { userId: 'owner', assertSession: () => {}, confirm }
+    );
+  try {
+    await retry();
+    await retry();
+    expect(add).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledTimes(2);
+  } finally {
+    lookup.mockRestore();
+    list.mockRestore();
+    add.mockRestore();
+  }
 });

@@ -4,7 +4,6 @@ import { QueryClient } from '@tanstack/react-query';
 import type { ProjectType } from '@/types/project';
 import TestWrapper from '@/test-utils/TestWrapper';
 
-// Re-export commonly used testing functions
 export { screen, waitFor, fireEvent, act } from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';
 export { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

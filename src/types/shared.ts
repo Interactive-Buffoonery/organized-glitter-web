@@ -1,20 +1,9 @@
-/**
- * Shared type definitions used across the application
- * These types should be used to ensure consistency between the frontend and backend
- */
-
-// Import project status types from dedicated file
 import type { ProjectStatus, ProjectFilterStatus } from './project-status';
 import type { Tag } from './tag';
 import type { MarkdownString } from './markdown';
 
-// Re-export for use elsewhere
 export type { ProjectStatus, ProjectFilterStatus, Tag }; // Added Tag here
 
-/**
- * Project interface for the frontend application
- * Uses camelCase for JavaScript/TypeScript conventions
- */
 export interface Project {
   id: string;
   userId: string;
@@ -77,9 +66,6 @@ export interface ProgressNote {
   updatedAt: string;
 }
 
-/**
- * Type for form values when creating/editing a project
- */
 export interface ProjectFormValues extends Omit<
   Project,
   | 'id'
@@ -122,16 +108,12 @@ export interface ProjectFormValues extends Omit<
   totalPaid?: string | number;
   totalDiamonds?: string | number; // Allow both string (from form) and number (converted)
   colorCount?: string | number;
-  kitCategory?: 'full' | 'mini';
   // null expresses "clear drill shape" (distinct from undefined = don't touch),
   // so a "Not set" picker option can flow through to the update adapter.
   drillShape?: string | null;
   tagIds?: string[]; // Add tagIds for form compatibility
 }
 
-/**
- * Type for project creation DTO
- */
 export interface ProjectCreateDTO {
   userId: string;
   title: string;
@@ -158,9 +140,6 @@ export interface ProjectCreateDTO {
   tagIds?: string[]; // Changed from tagNames to tagIds for import optimization
 }
 
-/**
- * Service response types
- */
 export type ServiceResponseSuccess<T> = {
   data: T;
   error: null;
@@ -175,14 +154,12 @@ export type ServiceResponseError = {
 
 export type ServiceResponse<T> = ServiceResponseSuccess<T> | ServiceResponseError;
 
-// Type guards
 export function isServiceResponseError<T>(
   response: ServiceResponse<T>
 ): response is ServiceResponseError {
   return response.status === 'error' && response.error !== null;
 }
 
-// Helper functions to create responses
 export function createSuccessResponse<T>(data: T): ServiceResponseSuccess<T> {
   return {
     data,

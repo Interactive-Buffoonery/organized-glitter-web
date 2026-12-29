@@ -1,12 +1,3 @@
-/**
- * Tests for logger behavior
- *
- * Verifies that:
- * - logger.error() calls console.error (regression test for the production no-op fix)
- * - Sensitive data is redacted before logging
- * - Logger prefixes are included in output
- */
-
 import { describe, it, expect } from 'vitest';
 import { redactSensitiveData } from '@/utils/logger';
 

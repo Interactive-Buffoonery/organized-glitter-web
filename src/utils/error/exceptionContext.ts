@@ -70,8 +70,6 @@ export const buildExceptionContext = (
   }
 
   if (extra) {
-    // Caller props win: merge them last so an explicit `route` /
-    // `$exception_source` from the call site overrides the defaults above.
     return { ...context, ...extra };
   }
 

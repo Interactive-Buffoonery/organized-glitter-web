@@ -1,9 +1,4 @@
 /**
- * Type definitions for file upload and project update operations
- * Provides type safety for image uploads and project mutations
- */
-
-/**
  * Project update data in snake_case format for PocketBase
  * Maps from camelCase frontend fields to snake_case backend fields
  */

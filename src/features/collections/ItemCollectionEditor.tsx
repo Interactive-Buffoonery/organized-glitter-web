@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import useDebounce from '@/hooks/useDebounce';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';
 import {
+  useBookMemberships,
   useCollectionShelf,
   useCollectionTargets,
   useItemCollections,
@@ -13,7 +14,6 @@ import {
 import { useLibraryCollectionMutation } from '@/hooks/mutations/useLibraryCollectionMutation';
 import {
   createLibraryCollection,
-  saveLibraryMembership,
   type CollectionTarget,
   type LibraryCollection,
 } from '@/services/pocketbase/libraryCollections.service';
@@ -26,6 +26,7 @@ import {
   collectionDateRange,
   memberKey,
 } from './libraryCollectionModel';
+import { pageAdditions } from './pageAdditions';
 import { useMembershipDraft } from './useMembershipDraft';
 
 export type ItemCollectionTarget = Pick<CollectionTarget, 'kind' | 'id' | 'title' | 'subtitle'>;
@@ -35,19 +36,26 @@ type DialogProps = {
   onCloseAutoFocus?: (event: Event) => void;
 };
 
+type EditorProps = DialogProps & { onSaved?: () => void } & (
+    | { item: ItemCollectionTarget; selection?: never }
+    | { selection: { bookId: string; pages: { id: string; title: string }[] }; item?: never }
+  );
+
 export default function ItemCollectionEditor({
   user,
   item,
+  selection,
+  onSaved,
   onClose,
   onCloseAutoFocus,
-}: DialogProps & { item: ItemCollectionTarget }) {
+}: EditorProps) {
   const fieldId = useId();
   const [page, setPage] = useState(1);
   const [inline, setInline] = useState(false);
   const [name, setName] = useState('');
   const [inlineError, setInlineError] = useState('');
   const restoreKey = useRef<string | undefined>(undefined);
-  const created = useRef<LibraryCollection | undefined>(undefined);
+  const [created, setCreated] = useState<LibraryCollection[]>([]);
   const verticals = useEnabledVerticals(user);
   const shelf = useCollectionShelf(
     user,
@@ -60,9 +68,17 @@ export default function ItemCollectionEditor({
     },
     !verticals.isLoading
   );
-  const memberships = useItemCollections(user, { kind: item.kind, id: item.id });
-  const draft = useMembershipDraft(user, onClose);
-  const currentMemberships = memberships.data ?? [];
+  const single = useItemCollections(user, item ? { kind: item.kind, id: item.id } : null);
+  const bulk = useBookMemberships(user, selection?.bookId);
+  const memberships = selection ? bulk : single;
+  const draft = useMembershipDraft(user, onSaved ?? onClose);
+  const rows = shelf.data?.items ?? [];
+  const collections = [
+    ...created
+      .filter(entry => page === 1 && !rows.some(row => row.id === entry.id))
+      .map(entry => ({ ...entry, covers: [], projectCount: 0, pageCount: 0 })),
+    ...rows,
+  ];
   const create = useLibraryCollectionMutation<LibraryCollection>();
 
   async function submitInline(event: FormEvent) {
@@ -73,45 +89,28 @@ export default function ItemCollectionEditor({
       return;
     }
     try {
-      const collection = await create.mutateAsync(async () => {
-        restoreKey.current ??= crypto.randomUUID();
-        created.current ??= await createLibraryCollection(
+      restoreKey.current ??= crypto.randomUUID();
+      const key = restoreKey.current;
+      const collection = await create.mutateAsync(() =>
+        createLibraryCollection(
           user,
-          {
-            name: trimmed,
-            description: '',
-            start_day: '',
-            end_day: '',
-          },
-          restoreKey.current
-        );
-        const remaining = await saveLibraryMembership(user, [
-          {
-            parent: created.current.id,
-            item,
-            label: item.title,
-            present: true,
-          },
-        ]);
-        if (remaining.length) throw new Error('Membership was not saved');
-        return created.current;
-      });
+          { name: trimmed, description: '', start_day: '', end_day: '' },
+          key
+        )
+      );
+      setCreated(current => [collection, ...current]);
+      if (selection) {
+        draft.setAdditions(collection.id, pageAdditions(collection, selection.pages, []));
+      } else {
+        draft.toggle({ parent: collection.id, item, label: collection.name, present: true }, false);
+      }
       setInline(false);
       setName('');
       setInlineError('');
       restoreKey.current = undefined;
-      created.current = undefined;
       setPage(1);
-      void memberships.refetch();
-      if (!draft.changes.length) onClose();
-      else
-        draft.toggle({ parent: collection.id, item, label: collection.name, present: true }, true);
     } catch {
-      setInlineError(
-        created.current
-          ? 'Collection created. Could not add this item. Try again.'
-          : 'Could not create collection. Try again.'
-      );
+      setInlineError('Could not create collection. Try again.');
     }
   }
 
@@ -125,9 +124,21 @@ export default function ItemCollectionEditor({
 
   return (
     <CollectionDialog
-      title={draft.discard ? 'Discard changes?' : inline ? 'New collection' : 'Add to collection'}
+      title={
+        draft.discard
+          ? 'Discard changes?'
+          : inline
+            ? 'New collection'
+            : selection
+              ? 'Add to collections'
+              : 'Edit collections'
+      }
       description={
-        draft.discard ? undefined : [item.title, item.subtitle].filter(Boolean).join(', ')
+        draft.discard
+          ? undefined
+          : selection
+            ? `${selection.pages.length} ${selection.pages.length === 1 ? 'page' : 'pages'} selected`
+            : [item.title, item.subtitle].filter(Boolean).join(', ')
       }
       onClose={close}
       onCloseAutoFocus={onCloseAutoFocus}
@@ -140,7 +151,7 @@ export default function ItemCollectionEditor({
               id={fieldId}
               value={name}
               maxLength={COLLECTION_NAME_LIMIT}
-              disabled={create.isPending || Boolean(created.current)}
+              disabled={create.isPending}
               required
               onChange={event => setName(event.target.value)}
             />
@@ -151,7 +162,7 @@ export default function ItemCollectionEditor({
               Back to collections
             </Button>
             <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? 'Saving…' : 'Create and add'}
+              {create.isPending ? 'Saving…' : 'Create'}
             </Button>
           </div>
         </form>
@@ -171,14 +182,19 @@ export default function ItemCollectionEditor({
                 <p role="status">Loading collections…</p>
               ) : (
                 <>
-                  {shelf.data.items.length === 0 && (
+                  {collections.length === 0 && (
                     <p className="text-muted-foreground text-sm">
                       You don’t have any collections yet.
                     </p>
                   )}
                   <ul className="divide-border/60 divide-y">
-                    {shelf.data.items.map(collection => {
-                      const before = currentMemberships.some(entry => entry.id === collection.id);
+                    {collections.map(collection => {
+                      const additions = selection
+                        ? pageAdditions(collection, selection.pages, bulk.data ?? [])
+                        : [];
+                      const complete = Boolean(selection && additions.length === 0);
+                      const before =
+                        complete || Boolean(single.data?.some(entry => entry.id === collection.id));
                       const change = draft.changes.find(entry => entry.parent === collection.id);
                       const checked = change?.present ?? before;
                       const total = collection.projectCount + collection.pageCount;
@@ -204,6 +220,7 @@ export default function ItemCollectionEditor({
                               <span className="text-muted-foreground block">
                                 {total} {total === 1 ? 'item' : 'items'}
                               </span>
+                              {complete && <span className="block font-medium">Already added</span>}
                               {collection.start_day && (
                                 <span className="text-muted-foreground block">
                                   {collectionDateRange(collection)}
@@ -211,22 +228,29 @@ export default function ItemCollectionEditor({
                               )}
                             </span>
                             <Checkbox
+                              className="size-6"
                               checked={checked}
                               disabled={
                                 draft.pending ||
-                                (!change && draft.changes.length >= COLLECTION_EDIT_LIMIT)
+                                complete ||
+                                (!selection &&
+                                  !change &&
+                                  draft.changes.length >= COLLECTION_EDIT_LIMIT)
                               }
-                              onCheckedChange={() =>
-                                draft.toggle(
-                                  {
-                                    parent: collection.id,
-                                    item,
-                                    label: collection.name,
-                                    present: !checked,
-                                  },
-                                  before
-                                )
-                              }
+                              onCheckedChange={() => {
+                                if (selection)
+                                  draft.setAdditions(collection.id, checked ? [] : additions);
+                                else
+                                  draft.toggle(
+                                    {
+                                      parent: collection.id,
+                                      item,
+                                      label: collection.name,
+                                      present: !checked,
+                                    },
+                                    before
+                                  );
+                              }}
                             />
                           </label>
                         </li>
@@ -242,12 +266,14 @@ export default function ItemCollectionEditor({
               )}
             </>
           )}
-          <MembershipSaveActions draft={draft} onClose={onClose}>
+          <MembershipSaveActions draft={draft} onClose={onClose} addOnly={Boolean(selection)}>
             <Button
               type="button"
               variant="outline"
               className="mr-auto"
-              disabled={draft.pending}
+              disabled={
+                draft.pending || (!selection && draft.changes.length >= COLLECTION_EDIT_LIMIT)
+              }
               onClick={() => setInline(true)}
             >
               <FolderPlus aria-hidden /> New collection
@@ -265,22 +291,24 @@ export function BookCollectionEditor({
   onClose,
   onCloseAutoFocus,
 }: DialogProps & { book: { id: string; title: string } }) {
-  const [selected, setSelected] = useState<CollectionTarget | null>(null);
+  const [selected, setSelected] = useState<CollectionTarget[]>([]);
+  const [choosing, setChoosing] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search.trim(), 200);
   const targets = useCollectionTargets(
     user,
     { kind: 'page', page, bookId: book.id, search: debouncedSearch, history: true },
-    !selected
+    !choosing
   );
 
-  if (selected)
+  if (choosing)
     return (
       <ItemCollectionEditor
         user={user}
-        item={selected}
-        onClose={() => setSelected(null)}
+        selection={{ bookId: book.id, pages: selected }}
+        onSaved={onClose}
+        onClose={() => setChoosing(false)}
         onCloseAutoFocus={event => event.preventDefault()}
       />
     );
@@ -313,9 +341,17 @@ export function BookCollectionEditor({
               <button
                 type="button"
                 className="hover:bg-secondary focus-visible:ring-ring flex w-full items-center gap-3 rounded-md p-2 text-left focus-visible:ring-2"
-                onClick={() => setSelected(item)}
+                aria-pressed={selected.some(page => page.id === item.id)}
+                onClick={() =>
+                  setSelected(current =>
+                    current.some(page => page.id === item.id)
+                      ? current.filter(page => page.id !== item.id)
+                      : [...current, item]
+                  )
+                }
               >
                 <CollectionTargetLabel item={item} />
+                {selected.some(page => page.id === item.id) && <span>Selected</span>}
               </button>
             </li>
           ))}
@@ -326,6 +362,12 @@ export function BookCollectionEditor({
         </p>
       )}
       <CollectionPager page={page} totalPages={targets.data?.totalPages ?? 1} onChange={setPage} />
+      <div className="bg-background sticky -bottom-6 -mb-6 flex flex-wrap items-center justify-between gap-2 py-4">
+        <span>{selected.length} selected</span>
+        <Button type="button" disabled={!selected.length} onClick={() => setChoosing(true)}>
+          Add to collections
+        </Button>
+      </div>
     </CollectionDialog>
   );
 }

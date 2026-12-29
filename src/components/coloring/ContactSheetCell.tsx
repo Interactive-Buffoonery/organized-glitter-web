@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { cn } from '@/lib/utils';
@@ -19,6 +20,7 @@ interface ContactSheetCellProps {
   id?: string;
   onFocus?: (id: string) => void;
   onOpenPage?: (pageId: string) => void;
+  selection?: { checked: boolean; toggle: () => void };
   gridView?: { filter: string };
 }
 
@@ -32,6 +34,7 @@ export function ContactSheetCell({
   list = false,
   square = false,
   id,
+  selection,
   gridView,
   onOpenPage,
   onFocus,
@@ -52,33 +55,17 @@ export function ContactSheetCell({
       }
     />
   );
-  return (
-    <Link
-      id={id}
-      onFocus={event => onFocus?.(event.currentTarget.id)}
-      onClick={event => {
-        if (
-          event.button === 0 &&
-          !event.ctrlKey &&
-          !event.metaKey &&
-          !event.shiftKey &&
-          !event.altKey
-        ) {
-          onOpenPage?.(page.id);
-        }
-      }}
-      state={gridView ? { bookGrid: { ...gridView, pageId: page.id } } : undefined}
-      to={getColoringPageDetailPath(bookId, page.id, returnTo)}
-      className={cn(
-        'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',
-        featured
-          ? 'flex min-w-0 items-center gap-2.5'
-          : list
-            ? 'flex min-h-14 scroll-mt-36 items-center gap-2 rounded-none py-1 text-sm'
-            : 'block min-w-11 scroll-mt-36'
-      )}
-      aria-label={`${featured ? 'View' : 'Open'} page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}`}
-    >
+  const className = cn(
+    'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',
+    featured
+      ? 'flex min-w-0 items-center gap-2.5'
+      : list
+        ? 'flex min-h-14 scroll-mt-36 items-center gap-2 rounded-none py-1 text-sm'
+        : 'block min-w-11 scroll-mt-36'
+  );
+  const label = `page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}`;
+  const content = (
+    <>
       {list ? (
         <>
           <span className="shrink-0 text-base font-semibold">Page {page.pageNumber}</span>
@@ -127,6 +114,58 @@ export function ContactSheetCell({
         </span>
       )}
       {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}
+    </>
+  );
+  if (selection) {
+    return (
+      <button
+        type="button"
+        id={id}
+        onFocus={event => onFocus?.(event.currentTarget.id)}
+        className={cn(
+          className,
+          'relative scroll-mt-56 text-left',
+          selection.checked && 'ring-primary bg-secondary ring-2'
+        )}
+        aria-label={`Select ${label}`}
+        aria-pressed={selection.checked}
+        onClick={selection.toggle}
+      >
+        {content}
+        <span
+          aria-hidden
+          className={cn(
+            'border-primary grid size-5 shrink-0 place-items-center rounded-full border',
+            !list && 'absolute top-0 left-0',
+            selection.checked ? 'bg-primary text-primary-foreground' : 'bg-background'
+          )}
+        >
+          {selection.checked && <Check className="size-4" />}
+        </span>
+      </button>
+    );
+  }
+  return (
+    <Link
+      id={id}
+      onFocus={event => onFocus?.(event.currentTarget.id)}
+      onClick={event => {
+        if (
+          event.button === 0 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        ) {
+          onOpenPage?.(page.id);
+        }
+      }}
+      state={gridView ? { bookGrid: { ...gridView, pageId: page.id } } : undefined}
+      to={getColoringPageDetailPath(bookId, page.id, returnTo)}
+      className={className}
+      aria-label={`${featured ? 'View' : 'Open'} ${label}`}
+    >
+      {content}
     </Link>
   );
 }

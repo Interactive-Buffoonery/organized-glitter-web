@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { BookPageView } from './BookPageView';
 import { useBookPageView } from './useBookPageView';
 import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
+import { collectionsEnabled } from '@/features/collections/flags';
 import { Loader2 } from 'lucide-react';
 import { getColoringCompletedPages } from '@/components/coloring/coloringBookPresentation';
 import { ContactSheetCell } from '@/components/coloring/ContactSheetCell';
@@ -14,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { ErrorHandler } from '@/services/pocketbase/base/ErrorHandler';
 import type { ColoringBookDTO, ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import { countUnit } from '@/utils/countUnit';
+
+const ItemCollectionEditor = lazy(() => import('@/features/collections/ItemCollectionEditor'));
 
 interface ColoringBookPagesSectionProps {
   book: ColoringBookDTO;
@@ -74,6 +77,11 @@ export const ColoringBookPagesSection = ({
   latestPhotos,
   returnTo,
 }: ColoringBookPagesSectionProps) => {
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const selecting = accountId && collectionsEnabled() && selection !== null;
+  const selected = pages.filter(page => selection?.has(page.id));
   const layout = useBookPageView(
     book.id,
     accountId,
@@ -134,6 +142,17 @@ export const ColoringBookPagesSection = ({
             <span className="text-muted-foreground text-sm">
               {getColoringCompletedPages(book)} of {book.totalPages} done
             </span>
+            {!isLoading && accountId && collectionsEnabled() && pages.length > 0 && !selecting && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 px-2"
+                onClick={() => setSelection(new Set())}
+              >
+                Select pages
+              </Button>
+            )}
             {!isLoading && accountId && (
               <ColoringBookHistory
                 bookId={book.id}
@@ -230,6 +249,32 @@ export const ColoringBookPagesSection = ({
             ))}
           </select>
           <BookPageView {...layout.picker} />
+          {selecting && (
+            <div className="flex w-full flex-wrap items-center justify-between gap-1">
+              <span aria-live="polite" className="text-sm font-semibold">
+                {selected.length} selected
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="ml-auto px-2"
+                onClick={() => setSelection(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                ref={addButton}
+                type="button"
+                size="sm"
+                className="px-2"
+                disabled={!selected.length}
+                onClick={() => setChoosing(true)}
+              >
+                Add to collections
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -256,6 +301,19 @@ export const ColoringBookPagesSection = ({
                 onFocus={id => {
                   layout.lastPage.current = id;
                 }}
+                selection={
+                  selecting && selection
+                    ? {
+                        checked: selection.has(page.id),
+                        toggle: () => {
+                          const next = new Set(selection);
+                          if (next.has(page.id)) next.delete(page.id);
+                          else next.add(page.id);
+                          setSelection(next);
+                        },
+                      }
+                    : undefined
+                }
                 gridView={{ filter }}
                 onOpenPage={pageId => rememberGrid(entry, { filter, pageId })}
                 bookId={book.id}
@@ -280,6 +338,27 @@ export const ColoringBookPagesSection = ({
       )}
       {showPages && !isLoading && filtered.length === 0 && (
         <p className="text-muted-foreground text-sm">No pages here yet.</p>
+      )}
+      {selecting && choosing && accountId && showPages && selected.length > 0 && (
+        <Suspense fallback={<span role="status">Loading collections…</span>}>
+          <ItemCollectionEditor
+            user={accountId}
+            selection={{
+              bookId: book.id,
+              pages: selected.map(page => ({ id: page.id, title: `Page ${page.pageNumber}` })),
+            }}
+            onClose={() => setChoosing(false)}
+            onSaved={() => {
+              setChoosing(false);
+              setSelection(null);
+              focusPage(selected[0].id);
+            }}
+            onCloseAutoFocus={event => {
+              event.preventDefault();
+              addButton.current?.focus({ preventScroll: true });
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

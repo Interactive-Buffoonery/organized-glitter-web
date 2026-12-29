@@ -1,5 +1,4 @@
 import { lazy, Suspense, useRef, useState } from 'react';
-import { Layers } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/shared/Section';
@@ -20,19 +19,21 @@ export function ItemCollectionsSection({
   const trigger = useRef<HTMLButtonElement>(null);
   const memberships = useItemCollections(user, { kind: item.kind, id: item.id });
   return (
-    <section className="border-border/60 min-w-0 border-t pt-6">
+    <section className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading>Collections</SectionHeading>
         <Button
           type="button"
-          variant="outline"
+          variant="link"
+          aria-label="Edit collections"
+          className="px-0"
           size="sm"
           onClick={event => {
             trigger.current = event.currentTarget;
             setOpen(true);
           }}
         >
-          <Layers aria-hidden /> Manage
+          Edit
         </Button>
       </div>
       {memberships.isError ? (

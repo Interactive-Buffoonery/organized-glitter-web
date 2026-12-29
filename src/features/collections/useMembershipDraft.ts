@@ -19,10 +19,26 @@ export function useMembershipDraft(user: string, onSave: () => void) {
     if (next.length <= COLLECTION_EDIT_LIMIT) setChanges(next);
   }
 
+  function setAdditions(parent: string, additions: MembershipChange[]) {
+    setChanges(current => [...current.filter(entry => entry.parent !== parent), ...additions]);
+  }
+
   async function save() {
     if (!changes.length) return;
     try {
-      const remaining = await mutation.mutateAsync(() => saveLibraryMembership(user, changes));
+      const remaining = await mutation.mutateAsync(async () => {
+        const failedChanges: MembershipChange[] = [];
+        for (let index = 0; index < changes.length; index += COLLECTION_EDIT_LIMIT) {
+          const batch = changes.slice(index, index + COLLECTION_EDIT_LIMIT);
+          try {
+            failedChanges.push(...(await saveLibraryMembership(user, batch)));
+          } catch {
+            failedChanges.push(...changes.slice(index));
+            break;
+          }
+        }
+        return failedChanges;
+      });
       setChanges(remaining);
       setPartialSave(remaining.length > 0 && remaining.length < changes.length);
       setFailed(remaining.map(entry => entry.label));
@@ -36,6 +52,7 @@ export function useMembershipDraft(user: string, onSave: () => void) {
   return {
     changes,
     toggle,
+    setAdditions,
     save,
     pending: mutation.isPending,
     failed,

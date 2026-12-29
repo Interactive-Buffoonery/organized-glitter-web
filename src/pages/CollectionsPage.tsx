@@ -3,7 +3,7 @@ import { useLibraryCollectionMutation } from '@/hooks/mutations/useLibraryCollec
 import SegmentedControl from '@/components/shared/SegmentedControl';
 import { useAppReady } from '@/hooks/useAppReady';
 import { cn } from '@/lib/utils';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CalendarDays,
   Grid,
@@ -15,14 +15,7 @@ import {
   Plus,
   Shuffle,
 } from 'lucide-react';
-import {
-  Link,
-  Navigate,
-  useLocation,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -403,18 +396,13 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
   const kitOverflow = kitsEnabled && kits.isSuccess && !kits.isFetching && kitPage > lastKitPage;
   const colorOverflow =
     pagesEnabled && pages.isSuccess && !pages.isFetching && colorPage > lastColorPage;
-  if (kitOverflow || colorOverflow) {
+  useEffect(() => {
+    if (!kitOverflow && !colorOverflow) return;
     const next = new URLSearchParams(params);
     if (kitOverflow) setPageParam(next, 'kits', lastKitPage);
     if (colorOverflow) setPageParam(next, 'pages', lastColorPage);
-    return (
-      <Navigate
-        replace
-        to={{ pathname: location.pathname, search: next.toString(), hash: location.hash }}
-        state={location.state}
-      />
-    );
-  }
+    setParams(next, { replace: true, state: location.state, preventScrollReset: true });
+  }, [kitOverflow, colorOverflow, lastKitPage, lastColorPage, params, setParams, location.state]);
 
   const controls = (
     <SegmentedControl<View>

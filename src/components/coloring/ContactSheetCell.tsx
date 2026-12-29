@@ -1,10 +1,11 @@
+import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
 import { cn } from '@/lib/utils';
 import { getColoringPageDetailPath } from '@/pages/coloringBookNavigation';
 import { ColoringService, type ColoringPageDTO } from '@/services/pocketbase/coloring.service';
 import StatusDot from '@/components/shared/StatusDot';
-import { COLORING_PAGE_STATUS_DOT } from '@/utils/statusColors';
+import { COLORING_PAGE_STATUS_DOT, getColoringPageStatusLabel } from '@/utils/statusColors';
 import { getColoringPageStatusAriaLabel } from './coloringPagePresentation';
 
 interface ContactSheetCellProps {
@@ -14,9 +15,13 @@ interface ContactSheetCellProps {
   isMysteryBook?: boolean;
   latestPhoto?: string;
   featured?: boolean;
+  list?: boolean;
+  square?: boolean;
   id?: string;
+  onFocus?: (id: string) => void;
   onOpenPage?: (pageId: string) => void;
-  gridView?: { filter: string; expanded: boolean };
+  selection?: { checked: boolean; toggle: () => void };
+  gridView?: { filter: string };
 }
 
 export function ContactSheetCell({
@@ -26,17 +31,124 @@ export function ContactSheetCell({
   isMysteryBook = false,
   latestPhoto,
   featured = false,
+  list = false,
+  square = false,
   id,
+  selection,
   gridView,
   onOpenPage,
+  onFocus,
 }: ContactSheetCellProps) {
-  const hidden = isMysteryBook && !page.revealedSubject?.trim();
-  const photo = hidden
-    ? undefined
-    : ColoringService.getPagePhotoUrls(page, '480x600f')[0] || latestPhoto;
+  const unrevealed = isMysteryBook && !page.revealedSubject?.trim();
+  const photo = ColoringService.getPagePhotoUrls(page, '480x600f')[0] || latestPhoto;
+  const dot = (
+    <StatusDot
+      dotClassName={
+        page.status === 'not_started'
+          ? 'border-muted-foreground bg-card border'
+          : COLORING_PAGE_STATUS_DOT[page.status]
+      }
+      className={
+        list
+          ? 'ml-auto'
+          : 'ring-card absolute top-1 right-1 size-2 ring-1 sm:top-2 sm:right-2 sm:size-2.5'
+      }
+    />
+  );
+  const className = cn(
+    'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',
+    featured
+      ? 'flex min-w-0 items-center gap-2.5'
+      : list
+        ? 'flex min-h-14 scroll-mt-36 items-center gap-2 rounded-none py-1 text-sm'
+        : 'block min-w-11 scroll-mt-36'
+  );
+  const label = `page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${unrevealed ? '. Mystery unrevealed.' : ''}`;
+  const content = (
+    <>
+      {list ? (
+        <>
+          <span className="shrink-0 text-base font-semibold">Page {page.pageNumber}</span>
+          {photo && (
+            <PrivateFileImage
+              src={photo}
+              alt=""
+              loading="lazy"
+              className="h-11 w-9 rounded-md object-cover"
+            />
+          )}
+          {dot}
+          <span>{getColoringPageStatusLabel(page.status)}</span>
+        </>
+      ) : (
+        <span
+          className={cn(
+            'border-border/60 bg-card relative block aspect-[3/4] min-h-11 overflow-hidden rounded-lg border',
+            featured && 'w-9 shrink-0',
+            square && 'aspect-square'
+          )}
+        >
+          {photo ? (
+            <PrivateFileImage
+              src={photo}
+              alt=""
+              className="size-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <span
+              className={cn(
+                'text-muted-foreground font-handwritten absolute inset-0 grid place-items-center',
+                featured ? 'text-xl' : 'pt-1 font-sans text-lg font-bold tabular-nums sm:text-2xl'
+              )}
+            >
+              {page.pageNumber}
+            </span>
+          )}
+          {photo && !featured && (
+            <span className="bg-background/90 text-foreground absolute bottom-1 left-1 rounded px-1 py-0.5 text-xs font-semibold">
+              {page.pageNumber}
+            </span>
+          )}
+          {!featured && dot}
+        </span>
+      )}
+      {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}
+    </>
+  );
+  if (selection) {
+    return (
+      <button
+        type="button"
+        id={id}
+        onFocus={event => onFocus?.(event.currentTarget.id)}
+        className={cn(
+          className,
+          'relative scroll-mt-56 text-left',
+          selection.checked && 'ring-primary bg-secondary ring-2'
+        )}
+        aria-label={`Select ${label}`}
+        aria-pressed={selection.checked}
+        onClick={selection.toggle}
+      >
+        {content}
+        <span
+          aria-hidden
+          className={cn(
+            'border-primary grid size-5 shrink-0 place-items-center rounded-full border',
+            !list && 'absolute top-0 left-0',
+            selection.checked ? 'bg-primary text-primary-foreground' : 'bg-background'
+          )}
+        >
+          {selection.checked && <Check className="size-4" />}
+        </span>
+      </button>
+    );
+  }
   return (
     <Link
       id={id}
+      onFocus={event => onFocus?.(event.currentTarget.id)}
       onClick={event => {
         if (
           event.button === 0 &&
@@ -50,47 +162,10 @@ export function ContactSheetCell({
       }}
       state={gridView ? { bookGrid: { ...gridView, pageId: page.id } } : undefined}
       to={getColoringPageDetailPath(bookId, page.id, returnTo)}
-      className={cn(
-        'focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none',
-        featured ? 'flex min-w-0 items-center gap-2.5' : 'block min-w-11 scroll-mt-24'
-      )}
-      aria-label={`${featured ? 'View' : 'Open'} page ${page.pageNumber}. ${page.revealedSubject ? `${page.revealedSubject}. ` : ''}${getColoringPageStatusAriaLabel(page.status)}${hidden ? '. Mystery unrevealed.' : ''}`}
+      className={className}
+      aria-label={`${featured ? 'View' : 'Open'} ${label}`}
     >
-      <span
-        className={cn(
-          'border-border/60 bg-card relative block aspect-[3/4] min-h-11 overflow-hidden rounded-lg border',
-          featured && 'w-9 shrink-0'
-        )}
-      >
-        {photo ? (
-          <PrivateFileImage src={photo} alt="" className="size-full object-cover" loading="lazy" />
-        ) : (
-          <span
-            className={cn(
-              'text-muted-foreground font-handwritten absolute inset-0 grid place-items-center',
-              featured ? 'text-xl' : 'text-3xl'
-            )}
-          >
-            {page.pageNumber}
-          </span>
-        )}
-        {photo && !featured && (
-          <span className="bg-background/90 text-foreground absolute bottom-1 left-1 rounded px-1 py-0.5 text-xs font-semibold">
-            {page.pageNumber}
-          </span>
-        )}
-        {!featured && (
-          <StatusDot
-            dotClassName={
-              page.status === 'not_started'
-                ? 'border-muted-foreground bg-card border'
-                : COLORING_PAGE_STATUS_DOT[page.status]
-            }
-            className="ring-card absolute top-2 right-2 ring-2"
-          />
-        )}
-      </span>
-      {featured && <span className="text-sm font-semibold">Page {page.pageNumber}</span>}
+      {content}
     </Link>
   );
 }

@@ -1,16 +1,11 @@
 import { Hash } from 'fast-sha256';
-import JSZip from 'jszip';
 
 import { inferImageMimeFromExtension } from '@/utils/image/imagePolicy';
 
-import {
-  assertArchiveCentralDirectoryLimits,
-  assertArchiveZipMetadataLimits,
-  MAX_ARCHIVE_ENTRY_BYTES,
-} from '../archive/archiveImportLimits';
+import { MAX_ARCHIVE_ENTRY_BYTES } from '../archive/archiveImportLimits';
 import { readBoundedBlob } from '../archive/archiveZipRead';
 import { bytesToHex } from '../archive/v3/canonical';
-import { GEMSFLOW_MAX_ZIP_BYTES, isSafeEntryPath, type GemsFlowPhoto } from './reader';
+import { GEMSFLOW_MAX_ZIP_BYTES, isSafeEntryPath, openZip, type GemsFlowPhoto } from './reader';
 
 export type GemsFlowPhotoErrorCode = 'too_large' | 'wrong_type' | 'changed' | 'missing_photo';
 
@@ -50,18 +45,8 @@ export async function openGemsFlowPhotos(
     throw new GemsFlowPhotoError('changed');
   }
 
-  let zip: JSZip;
-  try {
-    await assertArchiveCentralDirectoryLimits(file);
-    zip = await JSZip.loadAsync(file);
-    assertArchiveZipMetadataLimits(zip);
-  } catch (error) {
-    throw new GemsFlowPhotoError(
-      error instanceof Error && /too large|too many|compression ratio/i.test(error.message)
-        ? 'too_large'
-        : 'wrong_type'
-    );
-  }
+  const zip = await openZip(file);
+  if (typeof zip === 'string') throw new GemsFlowPhotoError(zip);
 
   return {
     sha256,

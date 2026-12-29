@@ -116,6 +116,11 @@ When `targetType` is omitted, the default is the cover for a project or book and
 the gallery photo for a page. Title-only manifest matches currently resolve
 diamond projects and support the two project target types.
 
+If you supply a `targetType` without a `targetRef` or `title`, the importer uses
+the folder or filename to find a record. It keeps the requested type, date and
+note. If the type doesn't fit the record, the photo stays unmatched.
+Title matching keeps Unicode letters, so titles such as 東京 and 京都 stay distinct.
+
 If an explicit reference or title cannot be resolved, or its target type is
 incompatible, the photo appears as an unmatched, skipped row with a reason. It
 does not fall through to filename matching. Choose a valid target type and record

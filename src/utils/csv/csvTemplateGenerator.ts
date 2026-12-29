@@ -1,4 +1,4 @@
-// src/utils/csvTemplateGenerator.ts
+import { downloadBlob } from '@/features/import-export/archive/download';
 
 // Defines the order and names of columns for the CSV template.
 const headers = [
@@ -21,7 +21,6 @@ const headers = [
   'Tags', // 16
 ];
 
-// Sample data rows to demonstrate the CSV format and expected data.
 const sampleRow1 = [
   'Enchanted Forest',
   'Diamond Art Club',
@@ -99,17 +98,9 @@ const sampleRow4 = [
   'landscape; mountains; sunset',
 ];
 
-/**
- * Generates the CSV template string with headers and sample data.
- * @returns {string} The CSV template as a string.
- */
 const generateCSVTemplate = (): string => {
-  // Ensure headers are used as the first row.
-  // Subsequent rows are sample data, matching the header order.
   const rows = [headers, sampleRow1, sampleRow2, sampleRow3, sampleRow4];
 
-  // Converts each row array into a CSV formatted string.
-  // Cells are wrapped in double quotes, and internal double quotes are escaped.
   return rows
     .map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
     .join('\r\n');
@@ -121,16 +112,5 @@ const generateCSVTemplate = (): string => {
 export const downloadCSVTemplate = (): void => {
   const csvContent = generateCSVTemplate();
   const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-
-  // Standard way to trigger file download.
-  if (link.download !== undefined) {
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'diamond_painting_template.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
+  downloadBlob(blob, 'diamond_painting_template.csv');
 };

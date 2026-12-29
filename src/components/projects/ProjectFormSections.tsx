@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { notifyError } from '@/lib/notifications';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
+import { ALBUM_LIMIT } from '@/features/project-cover-album/coverAlbumCommands';
 import { loadCoverForCrop } from '@/utils/image/imageUtils';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { useNumberInput } from '@/hooks/useNumberInput';
@@ -181,14 +182,20 @@ const ProjectFormSections = ({
   const hasSavedCover = Boolean(formData.imageUrl);
   const [removeCoverDialogOpen, setRemoveCoverDialogOpen] = useState(false);
   const removeCoverOpener = useRef<HTMLElement | null>(null);
+  const albumFull = (savedProject?.album?.length ?? 0) >= ALBUM_LIMIT;
   const handleImageRemove = useCallback(
     (event?: React.MouseEvent<HTMLElement>) => {
-      if (!hasSavedCover) return removeImage(false);
-      transitionImage({ type: 'close-crop' });
-      removeCoverOpener.current = event?.currentTarget ?? null;
-      setRemoveCoverDialogOpen(true);
+      if (hasSavedCover && albumFull) {
+        transitionImage({ type: 'close-crop' });
+        removeCoverOpener.current = event?.currentTarget ?? null;
+        setRemoveCoverDialogOpen(true);
+        return;
+      }
+      const { change } = imageStateRef.current;
+      removeImage(hasSavedCover || (change.type !== 'keep' && change.archive));
+      requestAnimationFrame(() => document.getElementById('project-image-trigger')?.focus());
     },
-    [hasSavedCover, removeImage, transitionImage]
+    [albumFull, hasSavedCover, removeImage, transitionImage]
   );
 
   const handleOpenCropDialog = useCallback(async () => {
@@ -290,9 +297,9 @@ const ProjectFormSections = ({
             ? removeCoverOpener.current
             : document.getElementById('project-image-trigger')
         }
-        onRemove={keepInAlbum => {
+        onDelete={() => {
           setRemoveCoverDialogOpen(false);
-          removeImage(keepInAlbum);
+          removeImage(false);
         }}
       />
       <div className="min-w-0 lg:col-start-1 lg:row-start-1">

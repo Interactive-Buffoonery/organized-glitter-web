@@ -30,6 +30,7 @@ const sharedPhases = [
 ];
 
 const trailingBrowserPhases = [
+  ['overview-browser', 'qa:overview'],
   ['protected-file-browser', 'test:protected-file-rotation-browser'],
   ['blog-browser', 'qa:blog'],
 ];

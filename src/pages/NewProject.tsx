@@ -457,6 +457,7 @@ const NewProject = () => {
                 type="button"
                 variant="ghost"
                 size="sm"
+                aria-label="Dismiss error"
                 onClick={clearError}
                 className="h-auto p-1"
               >

@@ -128,6 +128,49 @@ test.describe('Full project edit field clearing', () => {
     artistId = null;
   });
 
+  test('saves notes while a pending kit detail request is still loading', async ({ page }) => {
+    const id = projectId!;
+    const projectData = {
+      id,
+      userId: pb.authStore.record!.id,
+      title: 'Pending kit',
+      status: 'progress',
+      tagNames: [],
+    };
+    await page.addInitScript(project => {
+      const usr = { fromNavigation: true, projectId: project.id, projectData: project };
+      history.replaceState({ usr, idx: 0 }, '');
+    }, projectData);
+
+    // Hold only the first detail read so the real save and its refetch can proceed.
+    const detail = `**/api/collections/projects/records/${id}*`;
+    const { promise, resolve } = Promise.withResolvers<void>();
+    await page.route(
+      detail,
+      async route => {
+        await promise;
+        await route.continue();
+      },
+      { times: 1 }
+    );
+    try {
+      const loading = page.waitForRequest(detail);
+      await page.goto(`/projects/${id}`);
+      await loading;
+      await page.getByRole('button', { name: 'Add note', exact: true }).click();
+      await page.getByLabel('Project notes').fill('Sorted the drills');
+      await page
+        .getByRole('complementary')
+        .getByRole('button', { name: 'Save', exact: true })
+        .click();
+      await expect
+        .poll(async () => (await pb.collection('projects').getOne<ProjectRecord>(id)).general_notes)
+        .toBe('Sorted the drills');
+    } finally {
+      resolve();
+    }
+  });
+
   test('persists every optional full-form clear instruction', async ({ page }) => {
     expect(projectId).toBeTruthy();
     await page.goto(`/projects/${projectId}/edit`);

@@ -83,7 +83,7 @@ describe('crafting activity helpers', () => {
     expect(() => validateMarkDay('2026-11-15', now)).not.toThrow();
     expect(() => validateMarkDay('2026-11-05', now)).toThrow(BadRequestError);
     expect(() => validateMarkDay('2026-11-16', now)).toThrow(BadRequestError);
-    expect(() => validateMarkDay('2026-02-30', now)).toThrow(BadRequestError);
+    expect(() => validateMarkDay('2026-02-30', Date.UTC(2026, 2, 2))).toThrow(BadRequestError);
     expect(() => validateMarkDay('2026-11-14T00:00', now)).toThrow(BadRequestError);
   });
 });

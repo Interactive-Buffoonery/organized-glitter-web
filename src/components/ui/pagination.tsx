@@ -122,6 +122,7 @@ const PaginationPrevious = ({
   <PaginationLink
     aria-label="Go to previous page"
     size="default"
+    data-has-icon=""
     className={cn('gap-1 pl-2.5', className)}
     {...props}
   >
@@ -135,6 +136,7 @@ const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof Pag
   <PaginationLink
     aria-label="Go to next page"
     size="default"
+    data-has-icon=""
     className={cn('gap-1 pr-2.5', className)}
     {...props}
   >

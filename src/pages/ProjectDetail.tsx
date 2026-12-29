@@ -37,6 +37,7 @@ import { useState } from 'react';
 import { usePostHog } from '@posthog/react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useBodyClass } from '@/hooks/useBodyClass';
 import MainLayout from '@/components/layout/MainLayout';
 import { useMobileDevice } from '@/hooks/use-mobile';
 import { mobile } from '@/preview/mobile';
@@ -96,6 +97,7 @@ const ProjectDetail = () => {
   const navigate = useNavigate();
   const { isMobile, width, height } = useMobileDevice();
   const split = mobile && width >= 1080 && height >= 540;
+  useBodyClass('has-project-pane', split);
   const { user, isAuthenticated, initialCheckComplete, isLoading: authLoading } = useAuth();
   const [editDrawerOpen, setEditDrawerOpen] = useState(() =>
     user?.id ? hasSessionDraft(sessionDraftKeys.projectEdit(projectId, 'drawer'), user.id) : false
@@ -176,7 +178,7 @@ const ProjectDetail = () => {
   };
 
   const handleUpdateNotes = async (newNotes: string): Promise<void> => {
-    if (!projectId || !project) return;
+    if (!projectId) return;
     await updateNotesMutation.mutateAsync({ projectId, notes: newNotes });
   };
 

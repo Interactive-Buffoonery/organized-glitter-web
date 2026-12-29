@@ -6,7 +6,12 @@ import { captureSessionIdentity, isCurrentSessionIdentity } from './sessionIdent
 import { deletionIntents } from '@/services/accountDeletion/intentStore';
 import { POCKETBASE_URL } from '@/lib/pocketbaseConfig';
 import type { AuthResult, LoginData, RegisterData } from './types';
-import { authLogger, checkNetworkConnectivity, normalizeEmail } from './shared';
+import {
+  authLogger,
+  checkNetworkConnectivity,
+  getConnectivityWarning,
+  normalizeEmail,
+} from './shared';
 
 const emailVerificationRequired = (email: string): AuthResult => ({
   success: false,
@@ -60,13 +65,6 @@ export const loginWithPassword = async (data: LoginData): Promise<AuthResult> =>
       success: false,
       error: 'Please enter a valid email address (e.g., name@example.com).',
     };
-  }
-
-  const connectivity = await checkNetworkConnectivity();
-  const connectivityWarning = !connectivity.online || !connectivity.canReachServer;
-
-  if (connectivityWarning) {
-    authLogger.warn('Proceeding with password login despite a connectivity warning');
   }
 
   if (!isCurrentSessionIdentity(initiatingSession)) {
@@ -137,7 +135,7 @@ export const loginWithPassword = async (data: LoginData): Promise<AuthResult> =>
         } else {
           errorMessage = 'Sign in failed. Please check your email and password and try again.';
         }
-      } else if (connectivityWarning) {
+      } else if (getConnectivityWarning(await checkNetworkConnectivity())) {
         errorMessage = 'Connection error. Please check your internet connection and try again.';
       } else {
         errorMessage = 'An unexpected error occurred. Please try again.';
@@ -178,8 +176,15 @@ export const registerWithPassword = async (data: RegisterData): Promise<AuthResu
     authLogger.debug('User account created successfully in PocketBase');
 
     authLogger.debug('Requesting email verification for new user');
-    await pb.collection('users').requestVerification(normalizedEmail);
-    authLogger.debug('Email verification requested successfully');
+    try {
+      await pb.collection('users').requestVerification(normalizedEmail);
+      authLogger.debug('Email verification requested successfully');
+    } catch (error) {
+      authLogger.warn('Verification request failed after registration', {
+        status: error instanceof ClientResponseError ? error.status : undefined,
+      });
+      return { success: true, reason: 'verification_request_failed' };
+    }
 
     return {
       success: true,

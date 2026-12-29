@@ -1,13 +1,5 @@
 import { notify } from '@/lib/notifications';
 
-/**
- * Timezone preference settings - inline row designed to live inside the
- * Preferences tab's "Appearance" section. Saves on select change rather
- * than via an explicit Save button.
- *
- * @author @serabi
- */
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,7 +23,7 @@ import { createLogger } from '@/utils/logger';
 const logger = createLogger('TimezonePreferences');
 
 interface TimezonePreferencesProps {
-  onTimezoneUpdate?: (timezone: string) => Promise<void> | void;
+  onTimezoneUpdate: (timezone: string) => Promise<void> | void;
 }
 
 export function TimezonePreferences({ onTimezoneUpdate }: TimezonePreferencesProps) {
@@ -53,9 +45,7 @@ export function TimezonePreferences({ onTimezoneUpdate }: TimezonePreferencesPro
     setPendingTimezone(next);
     try {
       logger.info('Updating timezone preference', { timezone: next });
-      if (onTimezoneUpdate) {
-        await onTimezoneUpdate(next);
-      }
+      await onTimezoneUpdate(next);
       notify({
         kind: 'success',
         title: 'Time zone updated',

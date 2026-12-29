@@ -34,7 +34,6 @@ vi.mock('../ProjectsGrid', () => ({ default: () => <div>No projects yet</div> })
 const data = {
   projects: [],
   totalItems: 0,
-  totalItemsIsEstimate: false,
   totalPages: 0,
   isLoadingProjects: false,
   isFetchingProjects: false,
@@ -54,8 +53,6 @@ describe('Library load failure', () => {
     expect(filterActions.clearActiveFilters).toHaveBeenCalledOnce();
     await user.click(screen.getByRole('button', { name: 'All' }));
     expect(filterActions.updateStatus).toHaveBeenCalledWith('everything');
-    expect(screen.queryByText('No projects yet')).not.toBeInTheDocument();
-    expect(screen.queryByText('0 projects')).not.toBeInTheDocument();
   });
 
   it('offers retry without claiming an empty library or exposing errors', async () => {

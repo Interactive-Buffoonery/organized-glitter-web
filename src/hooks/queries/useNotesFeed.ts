@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { focusManager, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getFileUrl } from '@/lib/pocketbase';
+import { COLORING_THUMBNAIL } from '@/services/pocketbase/coloringThumbnails';
 import {
   NotesFeedService,
   type NotesFeedItemDTO,
@@ -56,9 +57,6 @@ interface UseNotesFeedOptions {
   validateScope?: () => Promise<boolean>;
 }
 
-/** PocketBase's built-in 100x100 thumb keeps 28px feed covers tiny on both collections. */
-const NOTES_FEED_COVER_THUMB = '100x100';
-
 const getCraftBadgeLabel = (craft: NotesFeedItemKind) =>
   craft === 'diamond' ? 'Diamond Painting' : 'Coloring Book';
 
@@ -80,7 +78,7 @@ export function toFeedItem(item: NotesFeedItemDTO, journal = false): NotesFeedIt
           collectionName: item.source.coverFile.collectionName,
         },
         item.source.coverFile.filename,
-        NOTES_FEED_COVER_THUMB
+        COLORING_THUMBNAIL
       )
     : undefined;
 

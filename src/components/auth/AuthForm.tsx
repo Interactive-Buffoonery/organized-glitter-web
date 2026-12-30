@@ -305,6 +305,11 @@ const AuthForm: React.FC<AuthFormProps> = ({
               >
                 Sign up
               </Link>
+              .
+              <span className="text-muted-foreground mt-1 block text-xs text-balance">
+                You must be <strong className="font-semibold">13 or older</strong> to use Organized
+                Glitter.
+              </span>
             </div>
           </div>
         ) : (

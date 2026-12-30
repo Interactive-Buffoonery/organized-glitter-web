@@ -40,3 +40,12 @@ it('recognizes exported books and skips ambiguous page matches', () => {
     { skip: expect.any(String) },
   ]);
 });
+
+it('rejects zero pages before any book can be imported', () => {
+  expect(() => planColoringCsv('Title,Total Pages\nBirds,4\nFlowers,0', [])).toThrow(/Row 3/);
+});
+
+it('skips a repeated title when the later row omits its publisher', () => {
+  const rows = planColoringCsv('Title,Publisher,Total Pages\nGarden,Ink,4\nGarden,,4', []);
+  expect(rows[1].skip).toBe('Repeated row');
+});

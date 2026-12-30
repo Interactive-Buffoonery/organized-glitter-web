@@ -155,7 +155,9 @@ export function CollectionPicker({
 }) {
   const [kind, setKind] = useState<'project' | 'page'>(visibility.kits ? 'project' : 'page');
   const [history, setHistory] = useState<CollectionHistory>({ archived: false, destashed: false });
-  const [book, setBook] = useState<CollectionBook | null>(null);
+  const [book, setBook] = useState<
+    (CollectionBook & { query: string; resultsPage: number }) | null
+  >(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search.trim(), 200);
@@ -184,7 +186,14 @@ export function CollectionPicker({
   );
   const targets = useCollectionTargets(
     user,
-    { kind, page, bookId: book?.id, search: debouncedSearch, history },
+    {
+      kind,
+      page,
+      bookId: book?.id,
+      tagOnly: !!book?.matchingPages && debouncedSearch === book.query.trim(),
+      search: debouncedSearch,
+      history,
+    },
     !browsingBooks && visibleCraft
   );
   const rows = targets.data?.items ?? [];
@@ -199,9 +208,10 @@ export function CollectionPicker({
 
   function reset(nextKind: typeof kind, nextBook: CollectionBook | null) {
     setKind(nextKind);
-    setBook(nextBook);
-    setSearch('');
-    setPage(1);
+    setBook(nextBook && { ...nextBook, query: search, resultsPage: page });
+    const returning = nextKind === 'page' && !nextBook && book;
+    setSearch(returning ? returning.query : nextBook?.matchingPages ? search : '');
+    setPage(returning ? returning.resultsPage : 1);
   }
 
   function close() {
@@ -305,6 +315,12 @@ export function CollectionPicker({
                       <span className="min-w-0 flex-1 wrap-anywhere">
                         {entry.title}
                         <HistoryLabel status={entry.status} />
+                        {entry.matchingPages > 0 && (
+                          <span className="text-muted-foreground block text-sm">
+                            {entry.matchingPages} matching{' '}
+                            {entry.matchingPages === 1 ? 'page' : 'pages'}
+                          </span>
+                        )}
                         {selected.size > 0 && (
                           <span className="text-primary block text-sm">
                             {selected.size} selected

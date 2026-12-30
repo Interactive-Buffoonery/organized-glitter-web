@@ -181,7 +181,7 @@ const NewProject = () => {
     setError(null);
     setFieldErrors({});
     setImageCompatError(null);
-  }, [user?.id]);
+  }, [user?.id, setFieldErrors]);
 
   useEffect(() => {
     if (user?.id && formData.userId !== user.id) {
@@ -194,7 +194,7 @@ const NewProject = () => {
       }
       setFormData({ ...initialFormData, userId: user.id });
     }
-  }, [user?.id, formData.userId, initialFormData]);
+  }, [user?.id, formData.userId, initialFormData, setFormData, setMissingPhoto]);
 
   const clearError = () => setError(null);
 

@@ -9,7 +9,11 @@ import {
 } from 'react';
 import { usePrivateFileUrl } from '@/hooks/usePrivateFileUrl';
 import { PrivateFilesService } from '@/services/pocketbase/privateFiles.service';
-import { loadedPhotoUrls, PrivateFileTokenContext } from '@/contexts/privateFileTokenState';
+import {
+  loadedPhotos,
+  PrivateFileTokenContext,
+  rememberLoadedPhoto,
+} from '@/contexts/privateFileTokenState';
 import { largerPhotoUrl } from '@/services/pocketbase/coloringThumbnails';
 
 /** Whether the screen can show more detail than the loaded file has. */
@@ -62,14 +66,8 @@ export function PrivateFileImage({
   const token = useContext(PrivateFileTokenContext);
   const userId = PrivateFilesService.getCurrentUserId();
   const recovery = useRef({ fileUrl: src, userId, attempts: 0, pending: false, recoveringSrc: '' });
-  const [loaded, setLoaded] = useState<{
-    fileUrl: string;
-    userId: string | undefined;
-    resolvedSrc: string;
-    shownUrl: string;
-    width: number;
-    height: number;
-  } | null>(null);
+  const [remembered] = useState(() => loadedPhotos.get(src ?? '') ?? null);
+  const [loaded, setLoaded] = useState(remembered);
   const imageRef = useRef<HTMLImageElement>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
@@ -77,7 +75,7 @@ export function PrivateFileImage({
   // loading images use the newest token, and account/file changes reset it.
   const current = loaded && loaded.fileUrl === src && loaded.userId === userId ? loaded : null;
   const candidateSrc = current ? current.resolvedSrc : resolvedSrc;
-  const isLargerFile = Boolean(current && current.shownUrl !== src);
+  const isSwappedIn = Boolean(current && current.shownUrl !== src && current !== remembered);
   const largerUrl = current ? largerPhotoUrl(current.shownUrl) : undefined;
   const largerSrc = usePrivateFileUrl(largerUrl);
   const isShowingFallback = Boolean(fallbackSrc && candidateSrc && failedSrc === candidateSrc);
@@ -96,18 +94,17 @@ export function PrivateFileImage({
     larger.fetchPriority = 'low';
     larger.src = largerSrc;
     larger.decode().then(
-      () =>
-        setLoaded(latest =>
-          latest === current
-            ? {
-                ...current,
-                resolvedSrc: largerSrc,
-                shownUrl: largerUrl,
-                width: larger.naturalWidth,
-                height: larger.naturalHeight,
-              }
-            : latest
-        ),
+      () => {
+        const photo = {
+          ...current,
+          resolvedSrc: largerSrc,
+          shownUrl: largerUrl,
+          width: larger.naturalWidth,
+          height: larger.naturalHeight,
+        };
+        setLoaded(latest => (latest === current ? photo : latest));
+        rememberLoadedPhoto(photo);
+      },
       () => {} // Offline or slow: the smaller file stays.
     );
   });
@@ -143,22 +140,23 @@ export function PrivateFileImage({
       {...props}
       ref={imageRef}
       // Paint a larger file in the same frame it replaces the smaller one.
-      decoding={isLargerFile ? 'sync' : props.decoding}
+      decoding={isSwappedIn ? 'sync' : props.decoding}
       src={displaySrc || undefined}
       alt={alt}
       onLoad={event => {
-        if (isLargerFile) return;
+        if (isSwappedIn) return;
         if (!isShowingFallback && candidateSrc && src) {
           const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
-          setLoaded({
+          const photo = current ?? {
             fileUrl: src,
             userId,
             resolvedSrc: candidateSrc,
             shownUrl: src,
             width,
             height,
-          });
-          loadedPhotoUrls.add(src);
+          };
+          setLoaded(photo);
+          rememberLoadedPhoto(photo);
           setFailedSrc(null);
           recovery.current = {
             fileUrl: src,
@@ -173,13 +171,16 @@ export function PrivateFileImage({
       onError={event => {
         if (event.currentTarget.getAttribute('src') !== displaySrc) return;
         if (isShowingFallback) return;
-        if (isLargerFile) return setLoaded(null);
         const currentRecovery = recovery.current;
         if (currentRecovery.pending) {
           if (candidateSrc === currentRecovery.recoveringSrc) return;
           currentRecovery.pending = false;
         }
         setLoaded(null);
+        loadedPhotos.delete(src ?? '');
+        // The kept address stopped working. Start over with the current token, or
+        // wait for one, without using up the single retry below.
+        if (candidateSrc !== resolvedSrc) return;
 
         if (candidateSrc && token?.refreshOnError && currentRecovery.attempts === 0) {
           let failedToken: string | null;
@@ -187,15 +188,6 @@ export function PrivateFileImage({
             failedToken = new URL(candidateSrc, window.location.href).searchParams.get('token');
           } catch {
             failedToken = null;
-          }
-          if (
-            failedToken &&
-            failedToken !== token.value &&
-            token.userId === userId &&
-            resolvedSrc !== candidateSrc
-          ) {
-            currentRecovery.attempts = 1;
-            return;
           }
           if (failedToken === token.value && token.userId === userId) {
             currentRecovery.attempts = 1;

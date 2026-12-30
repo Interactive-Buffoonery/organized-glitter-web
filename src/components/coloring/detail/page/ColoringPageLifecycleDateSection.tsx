@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import type { UseColoringPageLifecycleDatesResult } from '@/hooks/coloring/useColoringPageLifecycleDates';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
@@ -5,7 +7,7 @@ import { Label } from '@/components/ui/label';
 
 interface PageLifecycleDateFieldProps {
   id: string;
-  autoFocus: boolean;
+  inputRef?: Ref<HTMLInputElement>;
   label: string;
   value: string;
   draft: string;
@@ -17,7 +19,7 @@ interface PageLifecycleDateFieldProps {
 
 function PageLifecycleDateField({
   id,
-  autoFocus,
+  inputRef,
   label,
   value,
   draft,
@@ -35,7 +37,7 @@ function PageLifecycleDateField({
       <div className="flex flex-col gap-1">
         <DateField
           id={id}
-          autoFocus={autoFocus}
+          ref={inputRef}
           inputClassName="min-h-11 pl-1.5 pr-12 text-base"
           value={draft}
           onChange={onDraftChange}
@@ -83,7 +85,7 @@ export function ColoringPageLifecycleDateSection({
       <PageLifecycleDateField
         id="coloring-page-started-at"
         label="Started"
-        autoFocus={focusField === 'startedAt'}
+        inputRef={focusField === 'startedAt' ? focusWhenRootInteractive : undefined}
         value={dates.startedAtValue}
         draft={dates.startedAtDraft}
         onDraftChange={dates.setStartedAtDraft}
@@ -94,7 +96,7 @@ export function ColoringPageLifecycleDateSection({
       <PageLifecycleDateField
         id="coloring-page-completed-at"
         label="Finished"
-        autoFocus={focusField === 'completedAt'}
+        inputRef={focusField === 'completedAt' ? focusWhenRootInteractive : undefined}
         value={dates.completedAtValue}
         draft={dates.completedAtDraft}
         onDraftChange={dates.setCompletedAtDraft}

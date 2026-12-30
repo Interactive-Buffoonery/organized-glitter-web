@@ -1,3 +1,4 @@
+import { libraryRowFocus } from '@/components/library/libraryRowFocus';
 import { formatCompanyAndArtist } from '@/components/shared/libraryPresentation';
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
@@ -29,6 +30,7 @@ const ProjectTableCardComponent = ({
 
   return (
     <button
+      {...libraryRowFocus}
       id={`library-item-kit-table-card-${project.id}`}
       type="button"
       onClick={() => onNavigate(project.id)}

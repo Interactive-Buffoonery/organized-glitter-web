@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Grid2X2, List, ListOrdered } from 'lucide-react';
-import { useLibraryWidth } from '@/components/shared/CompactLibrary';
+import { useLibraryWidth } from '@/components/shared/useCompactLibrary';
 
 export type Layout = 'grid' | 'list' | 'tens';
 type Display = { layout: Layout; columns: number };

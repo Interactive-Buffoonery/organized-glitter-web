@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import type { UseColoringPageMediumSelectionResult } from '@/hooks/coloring/useColoringPageMediumSelection';
 import { useMediumPicker } from '@/hooks/coloring/useMediumPicker';
 import type { ColoringMediumFormValues, ColoringMediumRecord } from '@/types/coloringMedium';
+import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import { MediumAddForm } from './MediumAddForm';
 import { MediumOption } from './MediumOption';
 import { MANAGE_MEDIUMS_PATH, MediumPickerSheet } from './MediumPickerSheet';
@@ -41,7 +42,7 @@ export function MediumPickerInline({
           <p className="text-muted-foreground text-sm">{mediumCopy.empty}</p>
           <MediumAddForm
             fields="quick"
-            autoFocus
+            nameRef={focusWhenRootInteractive}
             isSaving={picker.isAdding}
             onSubmit={values => void add(values)}
           />
@@ -78,7 +79,7 @@ export function MediumPickerInline({
           {isAdding && (
             <MediumAddForm
               fields="quick"
-              autoFocus
+              nameRef={focusWhenRootInteractive}
               isSaving={picker.isAdding}
               onSubmit={values => void add(values)}
               onCancel={() => setIsAdding(false)}

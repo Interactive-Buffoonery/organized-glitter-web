@@ -43,7 +43,7 @@
     "start": "node server/local-build-server.js",
     "tsc:ts7": "node scripts/run-typescript-7.mjs",
     "typecheck": "pnpm tsc:ts7 -p tsconfig.app.json --noEmit && pnpm tsc:ts7 -p tsconfig.node.json --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "lint:pb-boundary": "bash scripts/check-pb-boundary.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

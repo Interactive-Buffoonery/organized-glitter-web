@@ -1,7 +1,8 @@
+import { libraryRowFocus } from '@/components/library/libraryRowFocus';
 import { formatCompanyAndArtist } from '@/components/shared/libraryPresentation';
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { useCompactLibrary } from '@/components/shared/CompactLibrary';
+import { useCompactLibrary } from '@/components/shared/useCompactLibrary';
 import { KitMeasurements, KitStatus } from './KitDetails';
 import { PROJECT_FILTER_STATUS_LABEL } from '@/utils/statusColors';
 import type { DashboardValidSortField } from '@/features/dashboard/dashboard.constants';
@@ -62,6 +63,7 @@ const ProjectListRowComponent = ({
   return (
     <div role="listitem" className="relative">
       <a
+        {...libraryRowFocus}
         id={`library-item-kit-row-${project.id}`}
         href={`/projects/${project.id}`}
         aria-label={linkLabel}

@@ -1,13 +1,7 @@
 import { Button } from '@/components/ui/button';
 
-export type DetailFieldItem = {
-  label: string;
-  value?: string | number | false | null | React.ReactElement;
-  href?: string;
-};
-
-export const hasValue = ({ value }: DetailFieldItem) =>
-  value !== undefined && value !== null && value !== '' && value !== false;
+import { hasValue, type DetailFieldItem } from './detailFieldValues';
+export type { DetailFieldItem } from './detailFieldValues';
 
 export const DetailFields = ({
   items,

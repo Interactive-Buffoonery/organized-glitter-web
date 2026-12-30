@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -7,33 +7,13 @@ import { Button } from '@/components/ui/button';
 import { VIEW_TYPE_STORAGE_KEY } from '@/contexts/FilterContext/types';
 import { COLORING_VIEW_TYPE_STORAGE_KEY } from '@/contexts/ColoringFilterContext/types';
 
-function subscribeToWidth(update: () => void) {
-  window.addEventListener('resize', update);
-  return () => window.removeEventListener('resize', update);
-}
-
-export function useLibraryWidth() {
-  return useSyncExternalStore(
-    subscribeToWidth,
-    () => window.innerWidth,
-    () => 1024
-  );
-}
-
-type Layout = 'grid' | 'list' | 'table';
-interface Display {
-  columns: number;
-  layout: Layout;
-}
-interface CompactDisplay extends Display {
-  tablet: boolean;
-  sizes: number[];
-  setDisplay: (next: Display) => void;
-  status: HTMLElement | null;
-}
-
-const DisplayContext = createContext<CompactDisplay | null>(null);
-export const useCompactLibrary = () => useContext(DisplayContext);
+import {
+  DisplayContext,
+  useCompactLibrary,
+  useLibraryWidth,
+  type Display,
+  type Layout,
+} from './useCompactLibrary';
 
 export function CompactLibrary({
   books,
@@ -87,19 +67,6 @@ export function CompactLibrary({
       {children}
     </DisplayContext.Provider>
   );
-}
-
-export function useLibraryPanel(type: 'filters' | 'sort') {
-  const compact = useCompactLibrary();
-  const direction = compact?.tablet ? 'right' : 'bottom';
-  const className = cn(
-    type === 'sort'
-      ? 'max-h-[90dvh] overflow-hidden pb-[env(safe-area-inset-bottom)]'
-      : 'h-[70dvh]',
-    compact?.tablet &&
-      'inset-y-0 left-auto mt-0 h-dvh max-h-dvh w-96 rounded-none pt-[env(safe-area-inset-top)]'
-  );
-  return { direction, className } as const;
 }
 
 export function LibraryStatusPosition({ children }: { children: ReactNode }) {

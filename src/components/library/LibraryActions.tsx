@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { useCompactLibrary } from '@/components/shared/CompactLibrary';
+import { useCompactLibrary } from '@/components/shared/useCompactLibrary';
 import type { ProjectStatus } from '@/types/project';
 import { LibraryContext } from './libraryContext';
 import { useUpdateProjectStatus } from '@/hooks/mutations/useUpdateProjectStatus';

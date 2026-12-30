@@ -133,7 +133,6 @@ export function InlineTagManager({
         clearTimeout(debounceTimeoutRef.current);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent callbacks are intentionally omitted from dependencies.
   }, [isOpen, searchQuery]);
 
   // Filter suggestions (exclude already selected tags)

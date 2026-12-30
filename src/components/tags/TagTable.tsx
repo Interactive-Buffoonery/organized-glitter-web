@@ -17,7 +17,7 @@ import type { Tag } from '@/types/tag';
 import { useDeleteTag } from '@/hooks/mutations/useDeleteTag';
 import { useDeleteColoringTag } from '@/hooks/mutations/coloring/useDeleteColoringTag';
 import { useTagStats } from '@/hooks/queries/useTagStats';
-import { useColoringTagStats } from '@/hooks/queries/coloring/useColoringTagStats';
+import { useColoringTagStats, useTaggedPages } from '@/hooks/queries/coloring/useColoringTagStats';
 import { formatProjectDate } from '@/utils/date/formatProjectDate';
 import { logger } from '@/utils/logger';
 import {
@@ -106,6 +106,42 @@ const UsageErrorAlert = ({ message, retryLabel, onRetry }: UsageErrorAlertProps)
     </Button>
   </div>
 );
+
+function TaggedPages({ tag }: { tag: string }) {
+  const { data: pages = [], isLoading, isError, refetch } = useTaggedPages(tag);
+  if (isLoading) return <span role="status">Loading pages…</span>;
+  if (isError)
+    return (
+      <Button type="button" variant="ghost" onClick={() => void refetch()}>
+        Retry loading pages
+      </Button>
+    );
+  return (
+    <>
+      {pages.map(page => (
+        <Link
+          key={page.id}
+          className="text-link block hover:underline"
+          to={`/coloring/${page.book}/pages/${page.id}`}
+        >
+          {page.title}, page {page.number}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+function PageUsage({ tag, count }: { tag: string; count: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="text-sm" onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary className="text-link cursor-pointer">
+        {count} {count === 1 ? 'coloring page' : 'coloring pages'}
+      </summary>
+      {open && <TaggedPages tag={tag} />}
+    </details>
+  );
+}
 
 const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTableProps) => {
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
@@ -242,7 +278,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
           {rows.map(({ tag, vocabulary }) => {
             const diamondProjectCount = projectCounts[tag.id] ?? 0;
             const coloringBookCount = coloringUsage[tag.id]?.books ?? 0;
-            const pages = coloringUsage[tag.id]?.pages ?? [];
+            const pages = coloringUsage[tag.id]?.pages ?? 0;
             const isUsageLoading = vocabulary === 'diamond' ? loadingCounts : loadingColoringCounts;
             const usageError = vocabulary === 'diamond' ? statsError : coloringStatsError;
 
@@ -265,7 +301,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                   {diamondProjectCount === 1 ? 'diamond project' : 'diamond projects'}
                 </Link>
               </div>
-            ) : vocabulary === 'coloring' && (coloringBookCount > 0 || pages.length > 0) ? (
+            ) : vocabulary === 'coloring' && (coloringBookCount > 0 || pages > 0) ? (
               <div className="flex flex-col items-start gap-1">
                 {coloringBookCount > 0 && (
                   <Link
@@ -277,22 +313,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                     {coloringBookCount === 1 ? 'coloring book' : 'coloring books'}
                   </Link>
                 )}
-                {pages.length > 0 && (
-                  <details className="text-sm">
-                    <summary className="text-link cursor-pointer">
-                      {pages.length} {pages.length === 1 ? 'coloring page' : 'coloring pages'}
-                    </summary>
-                    {pages.map(page => (
-                      <Link
-                        key={page.id}
-                        className="text-link block hover:underline"
-                        to={`/coloring/${page.book}/pages/${page.id}`}
-                      >
-                        {page.title}, page {page.number}
-                      </Link>
-                    ))}
-                  </details>
-                )}
+                {pages > 0 && <PageUsage tag={tag.id} count={pages} />}
               </div>
             ) : (
               <span className="text-muted-foreground text-sm">No usage</span>

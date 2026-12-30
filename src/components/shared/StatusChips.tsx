@@ -1,21 +1,12 @@
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type StatusOption<T extends string> = { value: T; label: string; count?: number };
-export type StatusFilterProps<T extends string> = {
-  value: T | T[];
-  options: StatusOption<T>[];
-  onChange: (value: T) => void;
-};
-
-export function getVisibleStatusOptions<T extends string>(
-  options: StatusOption<T>[],
-  selected: T[]
-) {
-  return options.filter(
-    (option, index) => index === 0 || option.count !== 0 || selected.includes(option.value)
-  );
-}
+import {
+  getVisibleStatusOptions,
+  type StatusOption,
+  type StatusFilterProps,
+} from './statusOptions';
+export type { StatusOption, StatusFilterProps } from './statusOptions';
 
 export function StatusChips<T extends string>({ value, options, onChange }: StatusFilterProps<T>) {
   const selected = Array.isArray(value) ? value : [value];

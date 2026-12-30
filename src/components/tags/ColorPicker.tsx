@@ -1,7 +1,7 @@
 import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
 import { cn } from '@/lib/utils';
 
-export const TAG_COLORS = TAG_COLOR_PALETTE.map(color => color.hex);
+const TAG_COLORS = TAG_COLOR_PALETTE.map(color => color.hex);
 
 interface ColorPickerProps {
   value: string;

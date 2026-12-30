@@ -1,5 +1,6 @@
 import { SectionHeading } from '@/components/shared/Section';
-import { DetailFields, hasValue, type DetailFieldItem } from '@/components/shared/DetailFields';
+import { hasValue } from '@/components/shared/detailFieldValues';
+import { DetailFields, type DetailFieldItem } from '@/components/shared/DetailFields';
 
 export const ColoringBookDetailsSection = ({
   items,

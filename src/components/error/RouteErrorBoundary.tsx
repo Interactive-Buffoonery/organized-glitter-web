@@ -28,7 +28,7 @@ type RouteErrorFocusGuardState = Pick<RouteErrorBoundaryState, 'hasError' | 'ret
  * must not gate focus: getDerivedStateFromError only flips `hasError`, and
  * handleRetry changes `retryCount` together with `hasError = false`.
  */
-export function shouldFocusRouteErrorHeading(
+function shouldFocusRouteErrorHeading(
   prevState: RouteErrorFocusGuardState,
   nextState: RouteErrorFocusGuardState
 ): boolean {

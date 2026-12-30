@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useCompactLibrary } from './CompactLibrary';
+import { useCompactLibrary } from './useCompactLibrary';
 import type { LibraryFilter } from './libraryFilters';
 
 interface ResultsSummaryBarProps {

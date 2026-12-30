@@ -22,7 +22,8 @@ import { useCreateTag } from '@/hooks/mutations/useCreateTag';
 import FormField from '@/components/projects/form/FormField';
 import { TagNameField } from './TagNameField';
 import { TAG_NAME_MAX_LENGTH, validateTagName } from './tagNameValidation';
-import { ColorPicker, TAG_COLORS } from './ColorPicker';
+import { TAG_COLOR_PALETTE } from '@/utils/ui/tagColors';
+import { ColorPicker } from './ColorPicker';
 
 interface AddTagDialogProps {
   showDiamond: boolean;
@@ -34,7 +35,7 @@ const AddTagDialog = ({ showDiamond, showColoring }: AddTagDialogProps) => {
   const hasCraftChoice = showDiamond && showColoring;
   const craft = hasCraftChoice ? selectedCraft : showColoring ? 'coloring' : 'diamond';
   const [newTagName, setNewTagName] = useState('');
-  const [selectedColor, setSelectedColor] = useState(TAG_COLORS[0]);
+  const [selectedColor, setSelectedColor] = useState(TAG_COLOR_PALETTE[0].hex);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -60,7 +61,7 @@ const AddTagDialog = ({ showDiamond, showColoring }: AddTagDialogProps) => {
         onSuccess: () => {
           setHasSubmitted(false);
           setNewTagName('');
-          setSelectedColor(TAG_COLORS[0]);
+          setSelectedColor(TAG_COLOR_PALETTE[0].hex);
           setIsDialogOpen(false);
         },
       }

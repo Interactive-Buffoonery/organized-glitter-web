@@ -1,4 +1,4 @@
-import { useLibraryPanel } from '@/components/shared/CompactLibrary';
+import { useLibraryPanel } from '@/components/shared/useCompactLibrary';
 import { useEffect, useId, useState } from 'react';
 import { usePostHog } from '@posthog/react';
 import DashboardQuickViews from './DashboardQuickViews';

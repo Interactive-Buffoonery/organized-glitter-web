@@ -1,5 +1,5 @@
 import { LibraryRow } from '@/components/library/LibraryRow';
-import { useCompactLibrary } from '@/components/shared/CompactLibrary';
+import { useCompactLibrary } from '@/components/shared/useCompactLibrary';
 import { getDashboardFilterPanelCount } from '@/contexts/FilterContext/types';
 import React from 'react';
 import { usePostHog } from '@posthog/react';

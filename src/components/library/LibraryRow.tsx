@@ -58,12 +58,6 @@ export function LibraryRow(props: Props) {
   if (!actions.compact) return <LibraryMenu {...props} />;
   return <InteractiveRow {...props} actions={actions} />;
 }
-/** The row clips its link's own ring, so the wrapper shows it instead. */
-function syncFocusRing({ currentTarget }: React.SyntheticEvent) {
-  currentTarget
-    .closest('.library-hold')
-    ?.toggleAttribute('data-focus-ring', !!currentTarget.querySelector(':focus-visible'));
-}
 function InteractiveRow({
   grid,
   item,
@@ -204,15 +198,7 @@ function InteractiveRow({
             );
           })}
         </div>
-        <div
-          className="library-face"
-          onFocus={syncFocusRing}
-          onBlur={syncFocusRing}
-          onKeyDown={syncFocusRing}
-          onKeyUp={syncFocusRing}
-        >
-          {content}
-        </div>
+        <div className="library-face">{content}</div>
         {popup}
       </div>
     </div>

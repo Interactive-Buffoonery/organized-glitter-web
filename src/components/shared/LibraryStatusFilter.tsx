@@ -15,10 +15,10 @@ import {
 } from '@/components/ui/select';
 import {
   getVisibleStatusOptions,
-  StatusChips,
   type StatusFilterProps,
   type StatusOption,
-} from './StatusChips';
+} from './statusOptions';
+import { StatusChips } from './StatusChips';
 
 const triggerClassName =
   'ml-auto flex h-11 w-fit max-w-full items-center justify-end gap-1 rounded-md border-0 bg-transparent px-1 text-sm font-semibold shadow-none max-[360px]:gap-0.5 max-[360px]:px-0 max-[360px]:text-xs';

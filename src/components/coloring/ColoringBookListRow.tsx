@@ -1,3 +1,4 @@
+import { libraryRowFocus } from '@/components/library/libraryRowFocus';
 import { cn } from '@/lib/utils';
 import { LibraryArtworkPlaceholder } from '@/components/library/LibraryArtworkPlaceholder';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
@@ -28,6 +29,7 @@ function ColoringBookListRow({ book, table = false }: ColoringBookListRowProps) 
   return (
     <div role="listitem">
       <Link
+        {...libraryRowFocus}
         id={`library-item-book-row-${book.id}`}
         to={getColoringBookDetailPath(book.id, returnTo)}
         state={{ returnTo, fromLibrary: location.pathname === '/dashboard' }}

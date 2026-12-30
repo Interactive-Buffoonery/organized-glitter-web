@@ -1,6 +1,6 @@
 import { CollectionEntry } from '@/features/collections/CollectionControls';
 import { collectionsEnabled } from '@/features/collections/flags';
-import { useLibraryPanel } from '@/components/shared/CompactLibrary';
+import { useLibraryPanel } from '@/components/shared/useCompactLibrary';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Search, X } from 'lucide-react';

@@ -7,55 +7,50 @@ import {
   LegacyNewColoringBookRedirect,
   ProfileListRedirect,
 } from '@/components/routing/routeRedirects';
-import { collectionsEnabled } from '@/features/collections/flags';
 import { drillLists } from '@/lib/drillLists';
 import NotFound from '@/pages/NotFound';
-
-const RootRoute = lazy(() =>
-  import('@/components/auth/RootRoute').then(module => ({ default: module.RootRoute }))
-);
-const About = lazy(() => import('@/pages/About'));
-const ConfirmPasswordReset = lazy(() => import('@/pages/ConfirmPasswordReset'));
-const EmailConfirmation = lazy(() => import('@/pages/EmailConfirmation'));
-const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
-const LinksPage = lazy(() => import('@/pages/LinksPage'));
-const Login = lazy(() => import('@/pages/Login'));
-const Privacy = lazy(() => import('@/pages/Privacy'));
-const Register = lazy(() => import('@/pages/Register'));
-const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
-const Terms = lazy(() => import('@/pages/Terms'));
-const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'));
-
-const Overview = lazy(() => import('@/pages/Overview'));
-const SearchLibrary = lazy(() => import('@/preview/SearchLibrary'));
-const CollectionsPage = collectionsEnabled()
-  ? lazy(() => import('@/pages/CollectionsPage'))
-  : NotFound;
-const Dashboard = lazy(() => import('@/pages/Dashboard'));
-const NewProject = lazy(() => import('@/pages/NewProjectRouter'));
-const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
-const EditProject = lazy(() => import('@/pages/EditProject'));
-const ChangePassword = lazy(() => import('@/pages/ChangePassword.tsx'));
-const ChangeEmail = lazy(() => import('@/pages/ChangeEmail'));
-const ConfirmEmailChange = lazy(() => import('@/pages/ConfirmEmailChange'));
-const DeleteAccount = lazy(() => import('@/pages/DeleteAccount'));
-const Options = lazy(() => import('@/pages/Options'));
-const CompanyList = lazy(() => import('@/pages/CompanyList'));
-const ArtistList = lazy(() => import('@/pages/ArtistList'));
-const TagList = lazy(() => import('@/pages/TagList'));
-const BookPublisherList = lazy(() => import('@/pages/BookPublisherList'));
-const BookIllustratorList = lazy(() => import('@/pages/BookIllustratorList'));
-const ColoringMediumList = lazy(() => import('@/pages/ColoringMediumList'));
-const Support = lazy(() => import('@/pages/Support'));
-const SupportSuccess = lazy(() => import('@/pages/SupportSuccess'));
-const ProjectRandomizer = lazy(() => import('@/pages/ProjectRandomizer'));
-const Stats = lazy(() => import('@/pages/Stats'));
-const NotesFeedPage = lazy(() => import('@/pages/NotesFeedPage'));
-const ColoringDashboard = lazy(() => import('@/pages/ColoringDashboard'));
-const EditColoringBook = lazy(() => import('@/pages/EditColoringBook'));
-const ColoringBookDetail = lazy(() => import('@/pages/ColoringBookDetail'));
-const ColoringPageDetail = lazy(() => import('@/pages/ColoringPageDetail'));
-const ColoringPageColors = lazy(() => import('@/pages/ColoringPageColors'));
+import {
+  RootRoute,
+  About,
+  ConfirmPasswordReset,
+  EmailConfirmation,
+  ForgotPassword,
+  LinksPage,
+  Login,
+  Privacy,
+  Register,
+  ResetPassword,
+  Terms,
+  VerifyEmail,
+  Overview,
+  SearchLibrary,
+  CollectionsPage,
+  Dashboard,
+  NewProject,
+  ProjectDetail,
+  EditProject,
+  ChangePassword,
+  ChangeEmail,
+  ConfirmEmailChange,
+  DeleteAccount,
+  Options,
+  CompanyList,
+  ArtistList,
+  TagList,
+  BookPublisherList,
+  BookIllustratorList,
+  ColoringMediumList,
+  Support,
+  SupportSuccess,
+  ProjectRandomizer,
+  Stats,
+  NotesFeedPage,
+  ColoringDashboard,
+  EditColoringBook,
+  ColoringBookDetail,
+  ColoringPageDetail,
+  ColoringPageColors,
+} from './lazyPages';
 
 export type RouteVerticalAccess = 'public' | 'shared' | 'diamond_painting' | 'coloring_books';
 

@@ -1,4 +1,5 @@
-import { LibraryStatusPosition, useCompactLibrary } from '@/components/shared/CompactLibrary';
+import { LibraryStatusPosition } from '@/components/shared/CompactLibrary';
+import { useCompactLibrary, useLibraryWidth } from '@/components/shared/useCompactLibrary';
 import { useCallback, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -10,7 +11,6 @@ import {
   setColoringPaginationParams,
 } from '@/contexts/ColoringFilterContext';
 import { useColoringList } from '@/hooks/coloring/useColoringList';
-import { useLibraryWidth } from '@/components/shared/CompactLibrary';
 import { useAppReady } from '@/hooks/useAppReady';
 import LibraryPagination from '@/components/ui/LibraryPagination';
 import { Button } from '@/components/ui/button';

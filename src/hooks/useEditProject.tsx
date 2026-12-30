@@ -274,7 +274,7 @@ export const useEditProject = (
         setStatusBeforeDateChange(null);
       }
     }
-  }, [project, projectId, initial, formData?.userId, restoredBaselineRevision]);
+  }, [project, projectId, initial, formData?.userId, restoredBaselineRevision, setFormData]);
   const initialFormData =
     initial && initial.id === projectId && initial.data.userId === user?.id ? initial.data : null;
   const draft = useRecoverableDraft({
@@ -322,7 +322,7 @@ export const useEditProject = (
       setFormData(initialFormData);
       logger.debug('Form data initialized from project', { projectId: project?.id });
     }
-  }, [initialFormData, project?.id, formData]);
+  }, [initialFormData, project?.id, formData, setFormData]);
 
   const handleFormDataChange = useCallback(
     (update: ProjectFormUpdate) => {
@@ -475,6 +475,7 @@ export const useEditProject = (
     },
     [
       focusInvalidField,
+      setFieldErrors,
       userTimezone,
       project,
       updateProjectMutation,

@@ -1,5 +1,6 @@
 import { CompactSort, type FieldOption } from '@/components/shared/CompactSort';
-import { GridPicker, useLibraryPanel } from '@/components/shared/CompactLibrary';
+import { GridPicker } from '@/components/shared/CompactLibrary';
+import { useLibraryPanel } from '@/components/shared/useCompactLibrary';
 import { useState } from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';

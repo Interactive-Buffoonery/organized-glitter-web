@@ -1,5 +1,5 @@
 import { LibraryRow } from '@/components/library/LibraryRow';
-import { useCompactLibrary } from '@/components/shared/CompactLibrary';
+import { useCompactLibrary } from '@/components/shared/useCompactLibrary';
 import { ColoringBookCard, type ColoringBookCardData } from './ColoringBookCard';
 import { ColoringEmptyState } from './ColoringEmptyState';
 import ColoringBookListRow from './ColoringBookListRow';

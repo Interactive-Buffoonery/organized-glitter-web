@@ -1,5 +1,6 @@
 import { CompactSort, type FieldOption } from '@/components/shared/CompactSort';
-import { GridPicker, useLibraryPanel } from '@/components/shared/CompactLibrary';
+import { GridPicker } from '@/components/shared/CompactLibrary';
+import { useLibraryPanel } from '@/components/shared/useCompactLibrary';
 import { useEffect, useId } from 'react';
 import { usePostHog } from '@posthog/react';
 import { cn } from '@/lib/utils';

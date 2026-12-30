@@ -25,7 +25,7 @@ import {
 import { RecentlyEditedProvider, useRecentlyEdited } from '@/contexts/RecentlyEditedContext';
 import { DashboardFilterContext } from '@/hooks/mutations/useSaveNavigationContext';
 import { useDashboardNavigationContext } from '@/hooks/queries/useDashboardNavigationContext';
-import { useLibraryWidth } from '@/components/shared/CompactLibrary';
+import { useLibraryWidth } from '@/components/shared/useCompactLibrary';
 import { useAuth } from '@/hooks/useAuth';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useEnabledVerticals } from '@/hooks/useEnabledVerticals';

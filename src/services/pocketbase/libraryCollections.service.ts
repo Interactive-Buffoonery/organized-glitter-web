@@ -520,6 +520,30 @@ export async function countCollectionMembers(user: string, id: string, signal?: 
   return { projects: projects.totalItems, pages: pages.totalItems };
 }
 
+export async function isBookOnlyTag(
+  user: string,
+  tag: string,
+  parent: string,
+  signal: AbortSignal
+) {
+  const check = ownerSession(user);
+  const query = { ...options(signal), fields: 'id', skipTotal: true };
+  const books = await pb.collection('coloring_book_tags').getList(1, 1, {
+    ...query,
+    filter: pb.filter('book.user = {:user} && tag = {:tag}', { user, tag }),
+  });
+  check();
+  if (!books.items.length) return false;
+  // A zero preview on edit can mean every tagged page is already in this collection.
+  if (!parent) return true;
+  const pages = await pb.collection('coloring_page_tags').getList(1, 1, {
+    ...query,
+    filter: pb.filter('page.book.user = {:user} && tag = {:tag}', { user, tag }),
+  });
+  check();
+  return !pages.items.length;
+}
+
 export async function previewCollectionRules(
   user: string,
   parent: string,

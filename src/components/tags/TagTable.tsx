@@ -68,12 +68,7 @@ const TagTableRowSkeleton = () => (
     <TableCell className="hidden sm:table-cell">
       <Skeleton className="h-4 w-24" />
     </TableCell>
-    <TableCell className="hidden sm:table-cell">
-      <div className="flex items-center gap-2">
-        <Skeleton className="size-6 rounded border" />
-        <Skeleton className="h-4 w-16" />
-      </div>
-    </TableCell>
+
     <TableCell className="hidden sm:table-cell">
       <ProjectCountSkeleton />
     </TableCell>
@@ -136,7 +131,7 @@ function PageUsage({ tag, count }: { tag: string; count: number }) {
   return (
     <details className="text-sm" onToggle={event => setOpen(event.currentTarget.open)}>
       <summary className="text-link cursor-pointer">
-        {count} {count === 1 ? 'coloring page' : 'coloring pages'}
+        {count} {count === 1 ? 'page' : 'pages'}
       </summary>
       {open && <TaggedPages tag={tag} />}
     </details>
@@ -221,8 +216,8 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
     <TableHeader>
       <TableRow>
         <TableHead>Tag name</TableHead>
-        <TableHead className="hidden sm:table-cell">Vocabulary</TableHead>
-        <TableHead className="hidden sm:table-cell">Color</TableHead>
+        <TableHead className="hidden sm:table-cell">Craft</TableHead>
+
         <TableHead className="hidden sm:table-cell">Usage</TableHead>
         <TableHead className="hidden sm:table-cell">Created date</TableHead>
         <TableHead className="w-16 sm:w-24">Actions</TableHead>
@@ -282,9 +277,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
             const isUsageLoading = vocabulary === 'diamond' ? loadingCounts : loadingColoringCounts;
             const usageError = vocabulary === 'diamond' ? statsError : coloringStatsError;
 
-            const vocabularyLabel =
-              vocabulary === 'diamond' ? 'Diamond projects' : 'Coloring books';
-            const color = tag.color.toUpperCase();
+            const vocabularyLabel = vocabulary === 'diamond' ? 'Diamond projects' : 'Coloring';
             const created = formatProjectDate(tag.createdAt);
             const usage = isUsageLoading ? (
               <ProjectCountSkeleton />
@@ -309,8 +302,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                     className="text-link flex items-center transition-colors hover:underline"
                   >
                     <FileText className="mr-1 size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
-                    {coloringBookCount}{' '}
-                    {coloringBookCount === 1 ? 'coloring book' : 'coloring books'}
+                    {coloringBookCount} {coloringBookCount === 1 ? 'book' : 'books'}
                   </Link>
                 )}
                 {pages > 0 && <PageUsage tag={tag.id} count={pages} />}
@@ -330,9 +322,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                     {tag.name}
                   </div>
                   <div className="text-muted-foreground mt-1 space-y-1 text-sm font-normal sm:hidden">
-                    <div>
-                      {vocabularyLabel}, <span className="font-mono">{color}</span>
-                    </div>
+                    <div>{vocabularyLabel}</div>
                     <div>{usage}</div>
                     <div>Created {created}</div>
                   </div>
@@ -340,12 +330,7 @@ const TagTable = ({ tags, coloringTags = EMPTY_COLORING_TAGS, loading }: TagTabl
                 <TableCell className="hidden sm:table-cell">
                   <span className="text-muted-foreground text-sm">{vocabularyLabel}</span>
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  <div className="flex items-center gap-2">
-                    <div className="size-6 rounded border" style={{ backgroundColor: tag.color }} />
-                    <span className="text-muted-foreground font-mono text-sm">{color}</span>
-                  </div>
-                </TableCell>
+
                 <TableCell className="hidden sm:table-cell">{usage}</TableCell>
                 <TableCell className="hidden sm:table-cell">
                   <span className="text-muted-foreground text-sm">{created}</span>

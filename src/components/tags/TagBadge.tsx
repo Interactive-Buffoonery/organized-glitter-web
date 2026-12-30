@@ -4,22 +4,28 @@ import { Tag } from '@/types/tag';
 
 interface TagBadgeProps {
   tag: Tag;
+  icon?: React.ReactNode;
   onRemove?: () => void;
   removable?: boolean;
   disabled?: boolean;
 }
 
-export function TagBadge({ tag, onRemove, removable = false, disabled }: TagBadgeProps) {
+export function TagBadge({ tag, icon, onRemove, removable = false, disabled }: TagBadgeProps) {
   return (
     <Badge
       variant="secondary"
       size="sm"
-      className="text-foreground cursor-default gap-1 rounded-md text-center font-medium"
+      className={
+        icon
+          ? 'text-foreground max-w-full gap-1 font-medium'
+          : 'text-foreground cursor-default gap-1 rounded-md text-center font-medium'
+      }
       style={{
         backgroundColor: `${tag.color}20`,
         borderColor: `${tag.color}80`,
       }}
     >
+      {icon}
       <span className="wrap-anywhere">{tag.name}</span>
       {removable && onRemove && (
         <button

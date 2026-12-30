@@ -211,7 +211,7 @@ export function GemsFlowReview({
           1,000 sessions, 100 photos, and 100 tags.
         </p>
       )}
-      {zero > 0 && (
+      {count > 0 && zero > 0 && (
         <p role="status" className="text-muted-foreground text-sm">
           {zero === 1
             ? 'We’ll skip one session that lasted 0 minutes.'

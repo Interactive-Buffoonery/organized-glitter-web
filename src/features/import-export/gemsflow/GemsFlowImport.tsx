@@ -40,6 +40,11 @@ import type { GemsFlowImportPlan, GemsFlowLibraryKit } from './match';
 
 type ImportProgress = { completed: number; total: number; kitsOnly: boolean };
 
+function focusResult(target: HTMLElement | null) {
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'center' });
+}
+
 function quantity(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
@@ -300,7 +305,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
       title="GemsFlow"
       description={
         !review && !result && !progress
-          ? 'In GemsFlow, choose Export to download and save a zip of your collection, and include photos if you want to bring them into Organized Glitter too. Please upload the zip file below without unzipping it first.'
+          ? 'Export from GemsFlow with or without photos. Don’t unzip the file.'
           : undefined
       }
       className="max-[400px]:px-3"
@@ -334,7 +339,13 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
       ) : (
         !progress &&
         result && (
-          <div id={focusTarget} tabIndex={-1} role="status" className="space-y-2">
+          <div
+            ref={completion ? undefined : focusResult}
+            id={focusTarget}
+            tabIndex={-1}
+            role="status"
+            className="space-y-2"
+          >
             {completion && <h4 className="text-lg font-semibold">Import complete</h4>}
             <p>{result}</p>
           </div>

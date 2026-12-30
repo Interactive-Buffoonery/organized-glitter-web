@@ -49,3 +49,29 @@ it('skips a repeated title when the later row omits its publisher', () => {
   const rows = planColoringCsv('Title,Publisher,Total Pages\nGarden,Ink,4\nGarden,,4', []);
   expect(rows[1].skip).toBe('Repeated row');
 });
+
+it('keeps the reveal day in the account timezone across export and import', () => {
+  const zone = 'America/New_York';
+  const csv = coloringPagesToCsv(
+    [
+      {
+        bookTitle: book.title,
+        pageNumber: 1,
+        revealedAt: '2026-01-06T02:00:00Z',
+        mediumNames: [],
+        photoCount: 0,
+        progressNoteCount: 0,
+      },
+    ],
+    zone
+  );
+  expect(planColoringCsv(csv, [book], zone)[0].page?.revealed_at).toBe('2026-01-05T17:00:00.000Z');
+});
+
+it('allows existing long books without creating new ones over the limit', () => {
+  const long = { ...book, totalPages: 600 };
+  expect(planColoringCsv(coloringBooksToCsv([long]), [])[0].skip).toBeTruthy();
+  expect(
+    planColoringCsv('Book Title,Page Number\nCafé Garden,600', [long])[0].skip
+  ).toBeUndefined();
+});

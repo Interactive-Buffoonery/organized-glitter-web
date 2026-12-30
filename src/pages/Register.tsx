@@ -210,10 +210,14 @@ const Register = () => {
                   <br />
                   <span className="text-primary">Organized Glitter</span>
                 </h1>
-                <p className="text-muted-foreground text-lg">
-                  {betaSite
-                    ? 'Your account and collection work on both the beta and the main site.'
-                    : 'Create your account to start organizing your collection'}
+                {betaSite && (
+                  <p className="text-muted-foreground mb-2 text-lg">
+                    Your account and collection work on both the beta and the main site.
+                  </p>
+                )}
+                <p className="text-muted-foreground text-sm">
+                  You must be <strong className="text-primary font-semibold">at least 13</strong> to
+                  create an account.
                 </p>
               </div>
 

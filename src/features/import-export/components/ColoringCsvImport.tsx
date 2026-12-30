@@ -1,7 +1,9 @@
 import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FileSpreadsheet } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { countUnit } from '@/utils/countUnit';
+import { ArrowRight, FileSpreadsheet } from 'lucide-react';
 import { ImportSourceCard } from '@/components/profile/data-tab/ImportSourceCard';
 import { Button } from '@/components/ui/button';
 import { captureSessionIdentity } from '@/services/auth/sessionIdentity';
@@ -30,6 +32,11 @@ export function ColoringCsvImport({
     text: string;
     identity: ReturnType<typeof captureSessionIdentity>;
   }>();
+  const [result, setResult] = useState<{
+    kind: 'book' | 'page';
+    items: Awaited<ReturnType<typeof saveColoring>>;
+  }>();
+  const [expanded, setExpanded] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -37,6 +44,8 @@ export function ColoringCsvImport({
   const count = rows.filter(r => !r.skip).length;
   async function select(input: File) {
     setPlan(undefined);
+    setResult(undefined);
+    setExpanded(false);
     setMessage('');
     setError('');
     onBusy(true);
@@ -63,11 +72,21 @@ export function ColoringCsvImport({
     setError('');
     let done = 0;
     try {
-      await saveColoring(plan.text, rows, plan.identity, timezone, n => {
+      const items = await saveColoring(plan.text, rows, plan.identity, timezone, n => {
         done = n;
         setMessage(n + ' of ' + count + ' imported');
       });
-      setMessage(done + ' imported, ' + (rows.length - done) + ' skipped');
+      assertImportSession(plan.identity);
+      const kind = rows[0]?.book ? 'book' : 'page';
+      const skipped = rows.length - done;
+      setMessage(
+        done +
+          ' ' +
+          countUnit(done, kind) +
+          ' imported' +
+          (skipped ? ', ' + skipped + ' skipped' : '')
+      );
+      setResult({ kind, items });
     } catch (e) {
       setMessage(done + ' rows finished. Check your Library before retrying.');
       setError(e instanceof Error ? e.message : 'Import stopped.');
@@ -86,37 +105,69 @@ export function ColoringCsvImport({
       formats={<span>.csv</span>}
       step={saving || message ? 3 : plan ? 2 : 1}
     >
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="glass"
-          onClick={() => downloadCsv(coloringBooksToCsv([]), 'coloring-books.csv')}
-        >
-          Books template
-        </Button>
-        <Button
-          type="button"
-          variant="glass"
-          onClick={() => downloadCsv(coloringPagesToCsv([]), 'coloring-pages.csv')}
-        >
-          Pages template
-        </Button>
-        <input
-          hidden
-          ref={file}
-          type="file"
-          accept=".csv"
-          aria-label="Coloring CSV"
-          onChange={e => {
-            const input = e.target.files?.[0];
-            e.target.value = '';
-            if (input) void select(input);
-          }}
-        />
-        <Button type="button" disabled={disabled || saving} onClick={() => file.current?.click()}>
-          Choose coloring CSV
-        </Button>
-      </div>
+      <input
+        hidden
+        ref={file}
+        type="file"
+        accept=".csv"
+        aria-label="Coloring CSV"
+        onChange={e => {
+          const input = e.target.files?.[0];
+          e.target.value = '';
+          if (input) void select(input);
+        }}
+      />
+      {result ? (
+        <div className="grid gap-3">
+          <p role="status">{message}</p>
+          <Button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Hide' : 'View'} imported {result.kind === 'book' ? 'books' : 'pages'}
+          </Button>
+          {expanded && (
+            <ul className="max-h-60 divide-y overflow-auto">
+              {result.items.map(item => (
+                <li key={item.href}>
+                  <Link
+                    className="text-link flex min-h-11 items-center justify-between gap-2 wrap-anywhere hover:underline"
+                    to={item.href}
+                  >
+                    {item.title}
+                    <ArrowRight className="size-4 shrink-0" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button
+            type="button"
+            disabled={disabled || saving}
+            variant="glass"
+            onClick={() => file.current?.click()}
+          >
+            Import another CSV
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="glass"
+            onClick={() => downloadCsv(coloringBooksToCsv([]), 'coloring-books.csv')}
+          >
+            Books template
+          </Button>
+          <Button
+            type="button"
+            variant="glass"
+            onClick={() => downloadCsv(coloringPagesToCsv([]), 'coloring-pages.csv')}
+          >
+            Pages template
+          </Button>
+          <Button type="button" disabled={disabled || saving} onClick={() => file.current?.click()}>
+            Choose coloring CSV
+          </Button>
+        </div>
+      )}
       {plan && (
         <div className="space-y-3">
           <p>
@@ -143,7 +194,7 @@ export function ColoringCsvImport({
           </Button>
         </div>
       )}
-      {message && <p role="status">{message}</p>}
+      {!result && message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
     </ImportSourceCard>
   );

@@ -305,10 +305,10 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
       title="GemsFlow"
       description={
         !review && !result && !progress
-          ? 'Export from GemsFlow with or without photos. Don’t unzip the file.'
+          ? 'Organized Glitter can handle GemsFlow exports with or without photos. Please upload the exported zip file from GemsFlow without unzipping it first.'
           : undefined
       }
-      className="max-[400px]:px-3"
+      className="max-[400px]:p-3 max-[400px]:[&>div]:mt-3 max-[400px]:[&>header]:gap-2 max-[400px]:[&>header>p]:leading-5"
       formats={
         <>
           <FormatChip>ZIP</FormatChip>

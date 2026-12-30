@@ -51,7 +51,7 @@ function ImportProgressView({ completed, total, kitsOnly }: ImportProgress) {
   return (
     <div className="space-y-3">
       <Progress className="h-2.5" aria-label={label} value={percent} />
-      <div className="flex justify-between tabular-nums">
+      <div role="status" className="flex justify-between tabular-nums">
         <strong>
           {completed} of {quantity(total, unit)}
         </strong>

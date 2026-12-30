@@ -1,6 +1,10 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { Progress } from '@/components/ui/progress';
+import { buttonVariants } from '@/components/ui/variants';
 import { FileArchive } from 'lucide-react';
+import { GemsFlowBetaBadge } from '@/components/profile/data-tab/GemsFlowBetaBadge';
 import { FormatChip } from '@/components/profile/data-tab/FormatChip';
 import { ImportSourceCard } from '@/components/profile/data-tab/ImportSourceCard';
 import { DetailSheet } from '@/components/shared/DetailSheet';
@@ -34,13 +38,37 @@ import { GemsFlowPhotoError } from './photos';
 import { importGemsFlow, retryGemsFlowPhotos, undoGemsFlow } from './import';
 import type { GemsFlowImportPlan, GemsFlowLibraryKit } from './match';
 
+type ImportProgress = { completed: number; total: number; kitsOnly: boolean };
+
+function quantity(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function ImportProgressView({ completed, total, kitsOnly }: ImportProgress) {
+  const unit = kitsOnly ? 'kit' : 'item';
+  const percent = Math.floor((100 * completed) / total);
+  const label = kitsOnly ? 'Importing kits' : 'Importing items';
+  return (
+    <div className="space-y-3">
+      <Progress className="h-2.5" aria-label={label} value={percent} />
+      <div role="status" className="flex justify-between tabular-nums">
+        <strong>
+          {completed} of {quantity(total, unit)}
+        </strong>
+        <span>{percent}%</span>
+      </div>
+      <p className="text-muted-foreground text-sm">Keep this tab open until the import finishes.</p>
+    </div>
+  );
+}
+
 type Review = { file: File; data: GemsFlowExport; library: GemsFlowLibraryKit[] };
 const BUSY = 'You already have another import running.';
 const TRY_LATER = ` ${BUSY} When it finishes, try again.`;
 type Props = { accountId: string; disabled: boolean; onBusy: (busy: boolean) => void };
 
 export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
-  const chooseButton = useId();
+  const focusTarget = useId();
   const service = useMemo(() => createGemsFlowClient(accountId), [accountId]);
   const client = useQueryClient();
   const history = useQuery({
@@ -51,8 +79,12 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const retryBatch = useRef<string | undefined>(undefined);
   const [review, setReview] = useState<Review>();
-  const [confirm, setConfirm] = useState<string>();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirm, setConfirm] = useState<ReturnType<typeof groupImports>[number]>();
+  const [completion, setCompletion] = useState<'kits' | 'lists'>();
+  const showLibrary = completion === 'kits';
   const [progress, setProgress] = useState('');
+  const [sheetProgress, setSheetProgress] = useState<ImportProgress>();
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
   const busy = !!progress || disabled;
@@ -67,6 +99,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
     if (busy) return;
     setError('');
     setResult('');
+    setCompletion(undefined);
     setProgress(label);
     onBusy(true);
     try {
@@ -81,7 +114,6 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
       );
     } finally {
       if (writes) {
-        setReview(undefined);
         await Promise.allSettled([
           history.refetch(),
           ...drillLists.map(({ collection }) =>
@@ -98,6 +130,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           ].map(key => client.invalidateQueries({ queryKey: key.all })),
         ]);
       }
+      if (writes) setReview(undefined);
       setProgress('');
       onBusy(false);
     }
@@ -155,6 +188,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             setResult('Nothing new to import.');
             return;
           }
+          setSheetProgress(undefined);
           setReview({ file, data: { ...data, drillStock, customColors }, library });
           captureImportExportEvent(AnalyticsEvent.GEMSFLOW_REVIEWED, {
             source: 'gemsflow',
@@ -170,17 +204,27 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
 
   function save(plan: GemsFlowImportPlan) {
     if (!review) return;
+    const total = plan.create.length + plan.fill.length + (plan.lists?.length ?? 0);
+    const kitsOnly = !plan.lists?.length;
     void run(
       'Importing…',
       async () => {
+        setSheetProgress({ completed: 0, total, kitsOnly });
         const startedAt = Date.now();
         captureImportExportEvent(AnalyticsEvent.IMPORT_STARTED, {
           source: 'gemsflow',
-          records: plan.create.length + plan.fill.length + (plan.lists?.length ?? 0),
+          records: total,
           existing_records: plan.fill.length,
         });
         const r = await importGemsFlow(service, plan, review.file, (n, total) =>
-          setProgress(`Importing… ${n} of ${total}`)
+          setSheetProgress({ completed: n, total, kitsOnly })
+        );
+        const errors = r.failed + r.pending + r.listFailed + r.notImported;
+        const success = !errors && !r.busy && !r.already_imported;
+        if (success) setCompletion(r.created + r.filled ? 'kits' : 'lists');
+        const sessions = Array.from(plan.related.values()).reduce(
+          (sum, group) => sum + group.timeEntries.length,
+          0
         );
         const nextSteps =
           r.busy &&
@@ -189,8 +233,10 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             .join(' and ');
         setResult(
           [
-            plan.create.length + plan.fill.length > 0 &&
-              `${r.created} new, ${r.filled} updated, ${r.uploaded} photos added.`,
+            success && r.created > 0 && !r.filled
+              ? `${quantity(r.created, 'kit')}, ${quantity(r.uploaded, 'photo')} and ${quantity(sessions, 'session')} added.`
+              : plan.create.length + plan.fill.length > 0 &&
+                `${r.created} new, ${r.filled} updated, ${r.uploaded} photos added.`,
             r.stock && `Spare drill entries added: ${r.stock}.`,
             r.colors && `Custom colors added: ${r.colors}.`,
             r.listFailed && `List entries that couldn’t be imported: ${r.listFailed}.`,
@@ -205,7 +251,6 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             .filter(Boolean)
             .join(' ')
         );
-        const errors = r.failed + r.pending + r.listFailed + r.notImported;
         captureImportExportEvent(AnalyticsEvent.IMPORT_COMPLETED, {
           source: 'gemsflow',
           duration_ms: getDurationMs(startedAt),
@@ -254,13 +299,18 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
       icon={FileArchive}
       title="GemsFlow"
       description={
-        !review && !result
+        !review && !result && !progress
           ? 'In GemsFlow, choose Export to download and save a zip of your collection, and include photos if you want to bring them into Organized Glitter too. Please upload the zip file below without unzipping it first.'
           : undefined
       }
       className="max-[400px]:px-3"
-      formats={<FormatChip>ZIP</FormatChip>}
-      step={result || (progress && review) ? 3 : review ? 2 : 1}
+      formats={
+        <>
+          <FormatChip>ZIP</FormatChip>
+          <GemsFlowBetaBadge />
+        </>
+      }
+      step={review && sheetProgress ? 3 : completion ? 'complete' : review ? 2 : 1}
     >
       <input
         ref={picker}
@@ -274,43 +324,80 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           if (file) select(file);
         }}
       />
-      {error && <p role="alert">{error}</p>}
-      {progress && !review && <p role="status">{progress}</p>}
-      {result && <p role="status">{result}</p>}
+      {error && (
+        <p id={focusTarget} tabIndex={-1} role="alert">
+          {error}
+        </p>
+      )}
+      {progress && !review ? (
+        <p role="status">{progress}</p>
+      ) : (
+        !progress &&
+        result && (
+          <div id={focusTarget} tabIndex={-1} role="status" className="space-y-2">
+            {completion && <h4 className="text-lg font-semibold">Import complete</h4>}
+            <p>{result}</p>
+          </div>
+        )
+      )}
       <DetailSheet
         open={!!review}
         onOpenChange={open => {
           if (!open) setReview(undefined);
         }}
         onCloseAutoFocus={event => {
-          const button = document.getElementById(chooseButton);
-          if (button) {
+          const target = document.getElementById(focusTarget);
+          if (target) {
             event.preventDefault();
-            button.focus();
+            target.focus();
           }
         }}
-        title="Review import"
-        description="Choose which GemsFlow kits and list entries to import."
-        dismissible={!progress}
-        showCloseButton={!progress}
+        title={
+          sheetProgress
+            ? sheetProgress.kitsOnly
+              ? 'Importing kits'
+              : 'Importing items'
+            : 'Review import'
+        }
+        description={
+          sheetProgress
+            ? 'Keep this tab open until the import finishes.'
+            : 'Choose which GemsFlow kits and list entries to import.'
+        }
+        dismissible={!sheetProgress}
+        showCloseButton={!sheetProgress}
         fill
         wide
       >
-        {progress && <p role="status">{progress}</p>}
-        {review && (
-          <GemsFlowReview
-            accountId={accountId}
-            data={review.data}
-            library={review.library}
-            busy={busy}
-            onBack={() => setReview(undefined)}
-            onImport={save}
-          />
+        {sheetProgress ? (
+          <ImportProgressView {...sheetProgress} />
+        ) : (
+          review && (
+            <GemsFlowReview
+              accountId={accountId}
+              data={review.data}
+              library={review.library}
+              busy={busy}
+              onBack={() => setReview(undefined)}
+              onImport={save}
+            />
+          )
         )}
       </DetailSheet>
       {!progress && !review && (
         <>
-          <Button id={chooseButton} type="button" disabled={busy} onClick={() => choose()}>
+          {showLibrary && (
+            <Button asChild className="min-h-11 w-full sm:w-auto">
+              <Link to="/dashboard">View my Library</Link>
+            </Button>
+          )}
+          <Button
+            variant={showLibrary ? 'link' : 'default'}
+            id={result || error ? undefined : focusTarget}
+            type="button"
+            disabled={busy}
+            onClick={() => choose()}
+          >
             Choose GemsFlow ZIP
           </Button>
           {history.isError && (
@@ -358,7 +445,10 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
                     type="button"
                     variant="outline"
                     disabled={busy}
-                    onClick={() => setConfirm(row.batch)}
+                    onClick={() => {
+                      setConfirm(row);
+                      setConfirmOpen(true);
+                    }}
                   >
                     Undo this import
                   </Button>
@@ -368,32 +458,44 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           )}
         </>
       )}
-      <AlertDialog
-        open={!!confirm}
-        onOpenChange={open => {
-          if (!open) setConfirm(undefined);
-        }}
-      >
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
-          <AlertDialogTitle>Undo this import?</AlertDialogTitle>
+          <AlertDialogTitle>
+            Undo the import of{' '}
+            {[
+              confirm?.kits && `${confirm.kits} ${confirm.kits === 1 ? 'kit' : 'kits'}`,
+              confirm?.stock &&
+                `${confirm.stock} spare drill ${confirm.stock === 1 ? 'entry' : 'entries'}`,
+              confirm?.colors &&
+                `${confirm.colors} custom ${confirm.colors === 1 ? 'color' : 'colors'}`,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            ?
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            New kits from this import will be removed. Kits you already had will go back to how they
-            were before this import.
-            <strong className="mt-3 block">
-              If you’ve edited a kit since importing, it will stay in your library exactly as it is,
-              even if it was added by this import.
-            </strong>
-            <span className="mt-3 block">
-              Spare drills and custom colors added by this import will be removed unless you’ve
-              edited them. Companies, artists and tags will stay in your lists.
-            </span>
+            {!!confirm?.kits && (
+              <span className="block">
+                We’ll remove new kits and restore kits you already had. Any you’ve edited since
+                importing will stay as they are.
+              </span>
+            )}
+            {!!(confirm?.stock || confirm?.colors) && (
+              <span className="block">We’ll remove list entries you haven’t edited.</span>
+            )}
+            {!!confirm?.kits && (
+              <span className="mt-3 block">
+                Companies, artists and tags will stay in your lists.
+              </span>
+            )}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
             <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
               type="button"
               onClick={() => {
-                if (confirm) undo(confirm);
+                if (confirm) undo(confirm.batch);
               }}
             >
               Undo import

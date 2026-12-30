@@ -1,3 +1,4 @@
+import { dateOnlyToNoonInUserTimezone } from '@/utils/date/timezoneUtils';
 import Papa from 'papaparse';
 import { COLORING_BOOK_MAX_PAGES } from '@/constants/coloringBookMetadata';
 import { ColoringBooksStatusOptions, ColoringPagesStatusOptions } from '@/types/pocketbase.types';
@@ -45,7 +46,7 @@ function date(value: string) {
     throw new Error('Invalid date');
   return day;
 }
-export function planColoringCsv(text: string, books: MatchBook[]): ColoringRow[] {
+export function planColoringCsv(text: string, books: MatchBook[], timezone = 'UTC'): ColoringRow[] {
   const result = Papa.parse<Record<string, string>>(text, {
     header: true,
     transformHeader: normalizedName,
@@ -80,7 +81,7 @@ export function planColoringCsv(text: string, books: MatchBook[]): ColoringRow[]
     const entry: ColoringRow = { title, publisher, illustrator, tags: names('tags') };
     const n = get(pages ? 'page number' : 'total pages');
     const number = Number(n);
-    if (!title || !/^\d+$/.test(n) || number < (pages ? 1 : 0) || number > COLORING_BOOK_MAX_PAGES)
+    if (!title || !/^\d+$/.test(n) || number < 1 || !Number.isSafeInteger(number))
       throw new Error('Row ' + (i + 2) + ': Check the title and page count or number.');
     const matches = books.filter(
       b =>
@@ -98,15 +99,20 @@ export function planColoringCsv(text: string, books: MatchBook[]): ColoringRow[]
         if (matches.length !== 1 || matches[0].totalPages < number)
           entry.skip = matches.length > 1 ? 'Multiple books match' : 'Book or page missing';
         entry.mediums = names('mediums');
+        const revealDay = date(get('revealed at'));
         entry.page = {
           status: status(get('status'), ColoringPagesStatusOptions),
           revealed_subject: get('revealed subject') || undefined,
-          revealed_at: date(get('revealed at')),
+          revealed_at: revealDay
+            ? (dateOnlyToNoonInUserTimezone(revealDay, timezone) ?? undefined)
+            : undefined,
           started_at: date(get('started at')),
           completed_at: date(get('completed at')),
         };
       } else {
         if (matches.length) entry.skip = 'Already in Library';
+        else if (number > COLORING_BOOK_MAX_PAGES)
+          entry.skip = 'More than ' + COLORING_BOOK_MAX_PAGES + ' pages';
         entry.book = {
           title,
           total_pages: number,
@@ -125,7 +131,15 @@ export function planColoringCsv(text: string, books: MatchBook[]): ColoringRow[]
       );
     }
     if (!entry.skip && seen.has(key)) entry.skip = 'Repeated row';
-    if (!entry.skip) seen.add(key);
+    if (!entry.skip) {
+      seen.add(key);
+      if (!pages) {
+        // A later row may identify this book by title alone.
+        seen.add(JSON.stringify([normalizedName(title), '', '']));
+        seen.add(JSON.stringify([normalizedName(title), normalizedName(publisher), '']));
+        seen.add(JSON.stringify([normalizedName(title), '', normalizedName(illustrator)]));
+      }
+    }
     return entry;
   });
 }

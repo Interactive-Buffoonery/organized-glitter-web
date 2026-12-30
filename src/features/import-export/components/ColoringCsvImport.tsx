@@ -1,3 +1,4 @@
+import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet } from 'lucide-react';
@@ -21,6 +22,7 @@ export function ColoringCsvImport({
   disabled: boolean;
   onBusy: (busy: boolean) => void;
 }) {
+  const timezone = useUserTimezone();
   const client = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<{
@@ -45,7 +47,7 @@ export function ColoringCsvImport({
         throw new Error('Split this CSV into smaller files.');
       const text = await readCsvText(input);
       assertImportSession(identity);
-      const rows = await reviewColoring(text, accountId);
+      const rows = await reviewColoring(text, accountId, timezone);
       assertImportSession(identity);
       setPlan({ identity, text, rows });
     } catch (e) {
@@ -61,7 +63,7 @@ export function ColoringCsvImport({
     setError('');
     let done = 0;
     try {
-      await saveColoring(plan.text, rows, plan.identity, n => {
+      await saveColoring(plan.text, rows, plan.identity, timezone, n => {
         done = n;
         setMessage(n + ' of ' + count + ' imported');
       });

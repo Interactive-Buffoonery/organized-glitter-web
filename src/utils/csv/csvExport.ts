@@ -1,4 +1,4 @@
-import { formatLocalDate } from '@/utils/date/timezoneUtils';
+import { formatLocalDate, toUserDateString } from '@/utils/date/timezoneUtils';
 import { Project } from '@/types/shared';
 import { logger } from '@/utils/logger';
 import { neutralizeCsvFormulaField } from '@/utils/csv/csvFormulaSafety';
@@ -199,7 +199,7 @@ export function buildColoringPageCsvRows({
   );
 }
 
-export function coloringPagesToCsv(pages: ColoringPageCsvRow[]): string {
+export function coloringPagesToCsv(pages: ColoringPageCsvRow[], timezone?: string): string {
   const headers = [
     'Book Title',
     'Publisher',
@@ -226,7 +226,7 @@ export function coloringPagesToCsv(pages: ColoringPageCsvRow[]): string {
       page.status,
       page.mediumNames.join('; '),
       page.revealedSubject,
-      formatDate(page.revealedAt),
+      timezone ? (toUserDateString(page.revealedAt, timezone) ?? '') : formatDate(page.revealedAt),
       formatDate(page.startedAt),
       formatDate(page.completedAt),
       page.photoCount,

@@ -152,3 +152,21 @@ it('says when a match is too large to import as a separate kit', async () => {
   await user.selectOptions(action, 'Add missing details');
   expect(screen.getByRole('button', { name: 'Import 1 kit' })).toBeEnabled();
 });
+
+it('omits the skipped session warning when every kit was already imported', () => {
+  const fox = kit('Fox');
+  render(
+    <GemsFlowReview
+      data={{
+        ...emptyExport([fox]),
+        warnings: [{ code: 'zero_minutes', file: 'sessions.csv' }],
+      }}
+      library={[{ ...fox, id: 'saved', gemsFlowItemIds: [fox.itemId], hasTimeEntries: false }]}
+      accountId="account"
+      onImport={() => {}}
+      onBack={() => {}}
+    />
+  );
+  expect(screen.getByRole('button', { name: 'Imported (1)' })).toBeVisible();
+  expect(screen.queryByText(/lasted 0 minutes/)).not.toBeInTheDocument();
+});

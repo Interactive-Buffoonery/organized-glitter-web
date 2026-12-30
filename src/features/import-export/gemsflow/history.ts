@@ -19,3 +19,21 @@ export function groupImports(receipts: Receipt[]) {
   }
   return [...batches.values()];
 }
+
+export function quantity(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+export function undoSummary(
+  { removed, restored, kept }: { removed: number; restored: number; kept: number },
+  kitsOnly: boolean
+) {
+  const noun = kitsOnly ? 'kit' : 'item';
+  return [
+    removed && `${quantity(removed, noun)} removed.`,
+    restored && `${quantity(restored, 'kit')} restored.`,
+    kept && `${quantity(kept, 'edited ' + noun)} kept.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}

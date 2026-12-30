@@ -2,7 +2,11 @@
   if (window.__OG_RESOURCE_RECOVERY__) return;
 
   const recoveryWindowMs = 25000;
+  const startupWindowMs = 60000;
+  const startupConcurrency = 4;
+  const settleMs = 3000;
   const requestTimeoutMs = 8000;
+  const minProgressBytes = 4096;
   const maxAttempts = 3;
   const reloadBudgetKey = 'og-resource-reloads-v1';
   const cancelled = Symbol('ready');
@@ -11,6 +15,7 @@
   const chunkRecoveries = new Map();
   let graphRecovery = null;
   const chunkGraphs = new Map();
+  let pageRecovery = null;
 
   const isReady = () => document.getElementById('root')?.getAttribute('data-app-ready') === 'true';
 
@@ -72,12 +77,18 @@
     return true;
   };
 
-  const requestResource = async (url, attempt, deadline) => {
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      Math.min(requestTimeoutMs, Math.max(0, deadline - Date.now()))
-    );
+  const requestResource = async (url, attempt, deadline, controller = new AbortController()) => {
+    let timeout;
+    // Restarted as data arrives, so a slow file is kept. One that stalls, or only
+    // trickles a few bytes at a time, is abandoned.
+    const watchForStall = () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(
+        () => controller.abort(),
+        Math.min(requestTimeoutMs, Math.max(0, deadline - Date.now()))
+      );
+    };
+    watchForStall();
     try {
       const response = await fetch(url, {
         credentials: 'same-origin',
@@ -90,6 +101,7 @@
         throw {
           retryable: response.status === 429 || response.status === 408 || response.status >= 500,
           delay: retryAfterMs(response.headers.get('Retry-After')),
+          refused: true,
         };
       }
       const mime = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
@@ -98,11 +110,21 @@
         : /^(?:text|application)\/(?:javascript|ecmascript)$/.test(mime || '');
       if (!validMime) {
         void response.body?.cancel().catch(() => {});
-        throw { retryable: false };
+        throw { retryable: false, delay: 0, wrongType: true };
       }
       // Consume the complete body so a dropped stream is retried and a healthy
       // immutable resource can warm the HTTP cache without executing ESM.
-      await response.arrayBuffer();
+      const reader = response.body?.getReader();
+      let received = 0;
+      while (reader) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.length;
+        if (received >= minProgressBytes) {
+          received = 0;
+          watchForStall();
+        }
+      }
     } catch (error) {
       if (typeof error?.retryable === 'boolean') throw error;
       throw { retryable: true, delay: 0 };
@@ -111,21 +133,77 @@
     }
   };
 
-  const warmResource = async (url, deadline, startupRecovery) => {
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+  const warmResource = async (url, deadline, startupRecovery, firstAttempt = 0) => {
+    for (let attempt = firstAttempt; attempt < maxAttempts; attempt += 1) {
       if (startupRecovery && isReady()) throw cancelled;
       if (Date.now() >= deadline) throw { retryable: false };
       try {
         await requestResource(url, attempt, deadline);
         return attempt > 0;
       } catch (error) {
-        if (!error.retryable || attempt === maxAttempts - 1) throw error;
+        // Some limiters refuse a page's files by sending a web page with a 200, so
+        // chunk recovery fetches a wrong file type once more.
+        const retryType = error.wrongType && !startupRecovery && attempt === 0;
+        if (!(error.retryable || retryType) || attempt === maxAttempts - 1) throw error;
         const backoff = 1000 * 2 ** attempt;
         const delay = Math.max(backoff, error.delay || 0) + Math.floor(Math.random() * 250);
         // Never shorten a server Retry-After to fit the local recovery budget.
         if (Date.now() + delay >= deadline) throw error;
         await new Promise(resolve => setTimeout(resolve, delay));
       }
+    }
+  };
+
+  // Fetch a few files at a time until one is refused or dropped. Everything left
+  // then waits out the backoff and loads one at a time, so parallel requests
+  // cannot keep a rate limiter tripped. Some limiters send a web page with a 200,
+  // so a wrong file type counts as a refusal here and is fetched once more.
+  const warmStartup = async (resources, deadline) => {
+    const pending = [...resources];
+    const failed = [];
+    const inFlight = new Set();
+    let stopped = false;
+    let limited = false;
+    let resumeAt = 0;
+    const worker = async () => {
+      while (pending.length && !failed.length && !stopped) {
+        if (isReady()) throw cancelled;
+        const url = pending.shift();
+        const controller = new AbortController();
+        inFlight.add(controller);
+        try {
+          await requestResource(url, 0, deadline, controller);
+        } catch (error) {
+          if (!error.retryable && !error.wrongType) throw error;
+          limited ||= error.refused || error.wrongType;
+          failed.push({ url, firstAttempt: error.refused ? 0 : 1 });
+          const delay = Math.max(1000, error.delay) + Math.floor(Math.random() * 250);
+          resumeAt = Math.max(resumeAt, Date.now() + delay);
+        } finally {
+          inFlight.delete(controller);
+        }
+      }
+    };
+    try {
+      await Promise.all(Array.from({ length: startupConcurrency }, worker));
+    } catch (error) {
+      stopped = true;
+      for (const controller of inFlight) controller.abort();
+      throw error;
+    }
+    if (!failed.length) return;
+    // Never shorten a server Retry-After to fit the local recovery budget.
+    if (resumeAt >= deadline) throw { retryable: false };
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, resumeAt - Date.now())));
+    // A refusal caused by our own parallel requests does not use up an attempt.
+    for (const { url, firstAttempt } of failed) {
+      await warmResource(url, deadline, true, firstAttempt);
+    }
+    for (const url of pending) await warmResource(url, deadline, true);
+    // The app requests its own page files as soon as it runs. Let a rate limiter
+    // recover first, or those requests are refused and use up the reloads.
+    if (limited) {
+      await new Promise(resolve => setTimeout(resolve, settleMs));
     }
   };
 
@@ -146,7 +224,8 @@
     return graphRecovery;
   };
 
-  const applyStylesheet = (url, deadline) =>
+  // The file is already downloaded, so this does not count against the window.
+  const applyStylesheet = url =>
     new Promise((resolve, reject) => {
       const existing = [...document.querySelectorAll('link[rel="stylesheet"]')].find(
         link => assetPath(link.href) === url
@@ -160,10 +239,7 @@
       link.rel = 'stylesheet';
       link.href = url;
       link.setAttribute('data-og-bootstrap', '');
-      const timeout = setTimeout(
-        () => finish(false),
-        Math.min(requestTimeoutMs, Math.max(0, deadline - Date.now()))
-      );
+      const timeout = setTimeout(() => finish(false), requestTimeoutMs);
       const finish = success => {
         clearTimeout(timeout);
         link.onload = null;
@@ -204,13 +280,12 @@
           }
         }
         state = 'loading';
-        const deadline = Date.now() + recoveryWindowMs;
-        // Serial requests avoid reproducing a burst of modulepreload traffic.
-        for (const url of resources) await warmResource(url, deadline, true);
+        const deadline = Date.now() + startupWindowMs;
+        await warmStartup(resources, deadline);
         if (isReady()) return;
         for (const url of resources.filter(url => url.endsWith('.css'))) {
           try {
-            await applyStylesheet(url, deadline);
+            await applyStylesheet(url);
           } catch (_) {
             await recoverGraph(resources);
             return;
@@ -224,6 +299,7 @@
         script.setAttribute('data-og-bootstrap', '');
         script.addEventListener('error', () => void recoverGraph(resources), { once: true });
         state = 'started';
+        window.dispatchEvent(new CustomEvent('og:resources-loaded'));
         document.head.appendChild(script);
       } catch (error) {
         if (error !== cancelled) fail();
@@ -243,6 +319,27 @@
     };
     visit(url);
     return resources;
+  };
+
+  // The browser names one failed chunk, but a page asks for many files at once
+  // and a rate limiter refuses several. Vite leaves a link for each file, so load
+  // them all, one at a time, before spending a reload.
+  const recoverPage = deadline => {
+    pageRecovery ??= (async () => {
+      const links = [...document.querySelectorAll('link')].map(link => assetPath(link.href));
+      const files = new Set();
+      for (const url of [...chunkRecoveries.keys(), ...links.filter(Boolean)]) {
+        for (const file of recoveryResources(url)) files.add(file);
+      }
+      for (const url of files) {
+        if (Date.now() >= deadline) break;
+        // The named chunk is already repaired, so another file's failure cannot
+        // block the reload.
+        await warmResource(url, deadline, false).catch(() => {});
+      }
+      return reloadDocument();
+    })();
+    return pageRecovery;
   };
 
   const recoverChunk = error => {
@@ -266,7 +363,7 @@
           // no graph metadata, a 200 is insufficient evidence to reload ESM.
           if (url.endsWith('.js') && !observedTransientFailure) return false;
         }
-        return reloadDocument();
+        return await recoverPage(deadline);
       } catch (_) {
         return false;
       }

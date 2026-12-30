@@ -156,7 +156,7 @@ export function CollectionPicker({
   const [kind, setKind] = useState<'project' | 'page'>(visibility.kits ? 'project' : 'page');
   const [history, setHistory] = useState<CollectionHistory>({ archived: false, destashed: false });
   const [book, setBook] = useState<
-    (CollectionBook & { query: string; resultsPage: number }) | null
+    (CollectionBook & { query: string; resultsPage: number; tagOnly: boolean }) | null
   >(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -190,7 +190,7 @@ export function CollectionPicker({
       kind,
       page,
       bookId: book?.id,
-      tagOnly: !!book?.matchingPages && debouncedSearch === book.query.trim(),
+      tagOnly: book?.tagOnly,
       search: debouncedSearch,
       history,
     },
@@ -208,7 +208,14 @@ export function CollectionPicker({
 
   function reset(nextKind: typeof kind, nextBook: CollectionBook | null) {
     setKind(nextKind);
-    setBook(nextBook && { ...nextBook, query: search, resultsPage: page });
+    setBook(
+      nextBook && {
+        ...nextBook,
+        query: search,
+        resultsPage: page,
+        tagOnly: nextBook.matchingPages > 0,
+      }
+    );
     const returning = nextKind === 'page' && !nextBook && book;
     setSearch(returning ? returning.query : nextBook?.matchingPages ? search : '');
     setPage(returning ? returning.resultsPage : 1);
@@ -261,6 +268,7 @@ export function CollectionPicker({
             }
             value={search}
             onChange={event => {
+              if (book?.tagOnly) setBook({ ...book, tagOnly: false });
               setSearch(event.target.value);
               setPage(1);
             }}

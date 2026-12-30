@@ -1,3 +1,4 @@
+import { libraryRowFocus } from '@/components/library/libraryRowFocus';
 import { formatCompanyAndArtist } from '@/components/shared/libraryPresentation';
 import React, { useCallback } from 'react';
 import { cn } from '@/lib/utils';
@@ -62,6 +63,7 @@ const ProjectListRowComponent = ({
   return (
     <div role="listitem" className="relative">
       <a
+        {...libraryRowFocus}
         id={`library-item-kit-row-${project.id}`}
         href={`/projects/${project.id}`}
         aria-label={linkLabel}

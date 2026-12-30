@@ -55,8 +55,19 @@ export function OverviewActivityRow({
       }
       setReveal(null);
     };
+    const escape = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        event.target instanceof Element &&
+        event.target.closest('[data-activity-row]')
+      ) {
+        setReveal(null);
+      }
+    };
+    document.addEventListener('keydown', escape);
     window.addEventListener('scroll', dismiss, { passive: true });
     return () => {
+      document.removeEventListener('keydown', escape);
       window.removeEventListener('scroll', dismiss);
       // A filter or Show less can remove this row while its panel is open.
       setReveal(current => (current === reveal ? null : current));
@@ -88,9 +99,7 @@ export function OverviewActivityRow({
         'border-border/60 @container/activity overflow-clip border-b last:border-b-0',
         dragging && 'bg-card rounded-xl shadow-lg'
       )}
-      onKeyDown={event => {
-        if (event.key === 'Escape') actions?.setReveal(null);
-      }}
+      data-activity-row
     >
       <div
         ref={swipe.track}

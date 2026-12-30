@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { Search, X, ChevronRight } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useColoringBooks } from '@/hooks/queries/coloring/useColoringBooks';
 import { useAppReady } from '@/hooks/useAppReady';
 import { pbFilter } from '@/services/pocketbase/base/filtering';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
+import { focusWhenRootInteractive } from '@/utils/focusWhenRootInteractive';
 import MainLayout from '@/components/layout/MainLayout';
 import ProjectThumbnail from '@/components/dashboard/ProjectThumbnail';
 
@@ -19,6 +20,10 @@ export default function SearchLibrary() {
   const cache = useQueryClient();
   const searchKey = ['preview-search', user?.id, useLocation().key];
   const [draft, setDraft] = useState(() => cache.getQueryData<string>(searchKey) ?? '');
+  const searchInput = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (searchInput.current?.value === '') return focusWhenRootInteractive(searchInput.current);
+  }, []);
   const [term, setTerm] = useState(draft.trim());
   useEffect(() => {
     const timer = setTimeout(() => setTerm(draft.trim()), 220);
@@ -59,7 +64,7 @@ export default function SearchLibrary() {
           <input
             id="library-search"
             className="min-w-0 flex-1 bg-transparent py-2"
-            autoFocus={!draft}
+            ref={searchInput}
             enterKeyHint="search"
             aria-label="Search library"
             placeholder="Search your library"
@@ -75,7 +80,7 @@ export default function SearchLibrary() {
               aria-label="Clear search"
               onClick={() => {
                 setDraft('');
-                document.querySelector<HTMLInputElement>('#library-search')?.focus();
+                searchInput.current?.focus();
               }}
             >
               <X size={18} />

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, Ref } from 'react';
 import { Loader2 } from 'lucide-react';
 import { showUserReportDialog } from '@/components/FeedbackDialogStore';
 import { Button } from '@/components/ui/button';
@@ -34,7 +34,7 @@ export function MediumAddForm({
   initialValues,
   submitLabel = copy.addAndUse,
   isSaving,
-  autoFocus = false,
+  nameRef,
   onSubmit,
   onCancel,
 }: {
@@ -42,7 +42,7 @@ export function MediumAddForm({
   initialValues?: Partial<ColoringMediumFormValues>;
   submitLabel?: string;
   isSaving: boolean;
-  autoFocus?: boolean;
+  nameRef?: Ref<HTMLInputElement>;
   onSubmit: (values: ColoringMediumFormValues) => void;
   onCancel?: () => void;
 }) {
@@ -70,7 +70,7 @@ export function MediumAddForm({
           {...field('name')}
           placeholder={copy.namePlaceholder}
           autoComplete="off"
-          autoFocus={autoFocus}
+          ref={nameRef}
         />
       </div>
       <div className="space-y-2">

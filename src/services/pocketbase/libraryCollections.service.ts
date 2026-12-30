@@ -259,17 +259,25 @@ export async function listCollectionBooks(
   const selectedByBook = new Map<string, string[]>();
   const matches = new Map<string, number>();
   if (books.length && input.search) {
-    const pages = await pb.collection('coloring_pages').getFullList<Pick<PageRecord, 'book'>>({
-      ...options(signal),
-      fields: 'book',
-      filter: [
-        ...catalogFilter(user, 'page', input.history),
-        `(${books.join(' || ')})`,
-        pageTagFilter(input.search),
-      ].join(' && '),
-    });
-    check();
-    for (const { book } of pages) matches.set(book, (matches.get(book) ?? 0) + 1);
+    const filter = [
+      ...catalogFilter(user, 'page', input.history),
+      `(${books.join(' || ')})`,
+      pageTagFilter(input.search),
+    ].join(' && ');
+    for (let page = 1; ; page++) {
+      const batch = await pb
+        .collection('coloring_pages')
+        .getList<Pick<PageRecord, 'book'>>(page, 500, {
+          ...options(signal),
+          fields: 'book',
+          sort: 'id',
+          skipTotal: true,
+          filter,
+        });
+      check();
+      for (const { book } of batch.items) matches.set(book, (matches.get(book) ?? 0) + 1);
+      if (batch.items.length < batch.perPage) break;
+    }
   }
   if (books.length) {
     const selected = await pb

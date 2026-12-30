@@ -2,6 +2,8 @@ import { ChevronRight, Download, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { showUserReportDialog } from '@/components/FeedbackDialogStore';
+import { GemsFlowBetaBadge } from '@/components/profile/data-tab/GemsFlowBetaBadge';
+import { betaFeature } from '@/lib/releaseFeatures';
 import { GlassPanel } from '@/components/ui/glass-panel';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { OverviewSnapshot } from '@/services/pocketbase/overview.service';
@@ -80,7 +82,14 @@ export function OverviewRightRail({
         className="bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-ring mt-5 flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
         <Download aria-hidden="true" className="size-5 shrink-0" />
-        <span className="flex-1">Import content from other apps and spreadsheets</span>
+        <span className="flex-1">
+          Import content from other apps and spreadsheets
+          {betaFeature('og-gemsflow-import') && (
+            <span className="text-foreground mt-1 flex items-center gap-1.5 text-sm">
+              GemsFlow <GemsFlowBetaBadge />
+            </span>
+          )}
+        </span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
       </Link>
 

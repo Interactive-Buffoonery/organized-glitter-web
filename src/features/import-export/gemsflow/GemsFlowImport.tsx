@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Progress } from '@/components/ui/progress';
 import { buttonVariants } from '@/components/ui/variants';
 import { FileArchive } from 'lucide-react';
+import { GemsFlowBetaBadge } from '@/components/profile/data-tab/GemsFlowBetaBadge';
 import { FormatChip } from '@/components/profile/data-tab/FormatChip';
 import { ImportSourceCard } from '@/components/profile/data-tab/ImportSourceCard';
 import { DetailSheet } from '@/components/shared/DetailSheet';
@@ -301,7 +302,12 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           : undefined
       }
       className="max-[400px]:px-3"
-      formats={<FormatChip>ZIP</FormatChip>}
+      formats={
+        <>
+          <FormatChip>ZIP</FormatChip>
+          <GemsFlowBetaBadge />
+        </>
+      }
       step={typeof progress === 'object' ? 3 : completion ? 'complete' : review ? 2 : 1}
     >
       <input

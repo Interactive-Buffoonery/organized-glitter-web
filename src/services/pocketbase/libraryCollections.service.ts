@@ -51,11 +51,16 @@ export type CollectionBook = {
   status?: string;
   image?: string;
   selectedPageIds: string[];
+  matchingPages: number;
 };
 type PageRecord = ColoringPagesResponse<{ book?: ColoringBooksResponse }>;
 type MemberRecord = { id: string; parent: string; project?: string; page?: string };
 type PickerOptions = { page: number; search: string; history: boolean | CollectionHistory };
-type ItemPickerOptions = PickerOptions & { kind: CollectionMember['kind']; bookId?: string };
+type ItemPickerOptions = PickerOptions & {
+  kind: CollectionMember['kind'];
+  bookId?: string;
+  tagOnly?: boolean;
+};
 const parents = () => pb.collection('craft_collections');
 const join = (kind: CollectionMember['kind']) =>
   pb.collection(kind === 'project' ? 'craft_collection_projects' : 'craft_collection_pages');
@@ -252,6 +257,28 @@ export async function listCollectionBooks(
   check();
   const books = result.items.map(book => pb.filter('book = {:id}', { id: book.id }));
   const selectedByBook = new Map<string, string[]>();
+  const matches = new Map<string, number>();
+  if (books.length && input.search) {
+    const filter = [
+      ...catalogFilter(user, 'page', input.history),
+      `(${books.join(' || ')})`,
+      pageTagFilter(input.search),
+    ].join(' && ');
+    for (let page = 1; ; page++) {
+      const batch = await pb
+        .collection('coloring_pages')
+        .getList<Pick<PageRecord, 'book'>>(page, 500, {
+          ...options(signal),
+          fields: 'book',
+          sort: 'id',
+          skipTotal: true,
+          filter,
+        });
+      check();
+      for (const { book } of batch.items) matches.set(book, (matches.get(book) ?? 0) + 1);
+      if (batch.items.length < batch.perPage) break;
+    }
+  }
   if (books.length) {
     const selected = await pb
       .collection('coloring_pages')
@@ -280,9 +307,14 @@ export async function listCollectionBooks(
       title: book.title,
       status: book.status,
       image: resolveFileUrl('coloring_books', book.id, book.cover_image ?? '', COLORING_THUMBNAIL),
+      matchingPages: matches.get(book.id) ?? 0,
       selectedPageIds: selectedByBook.get(book.id) ?? [],
     })),
   };
+}
+
+function pageTagFilter(search: string) {
+  return pb.filter('coloring_page_tags_via_page.tag.name ?~ {:search}', { search });
 }
 
 export function collectionPageSearchFilter(search: string) {
@@ -291,13 +323,7 @@ export function collectionPageSearchFilter(search: string) {
   const match = pageNumber
     ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
     : pb.filter('revealed_subject ~ {:search}', { search });
-  return (
-    '(' +
-    match +
-    ' || ' +
-    pb.filter('coloring_page_tags_via_page.tag.name ?~ {:search}', { search }) +
-    ')'
-  );
+  return '(' + match + ' || ' + pageTagFilter(search) + ')';
 }
 
 export async function listCollectionTargets(
@@ -343,7 +369,8 @@ export async function listCollectionTargets(
     };
   }
   if (bookId) filter.push(pb.filter('book = {:bookId}', { bookId }));
-  const pageFilter = collectionPageSearchFilter(search);
+  const pageFilter =
+    input.tagOnly && search ? pageTagFilter(search) : collectionPageSearchFilter(search);
   if (pageFilter) filter.push(pageFilter);
   const result = await pb.collection('coloring_pages').getList<PageRecord>(page, PAGE_SIZE, {
     ...options(signal),

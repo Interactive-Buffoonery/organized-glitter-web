@@ -219,6 +219,27 @@ try {
     );
   });
 
+  await test('finds each book once when only its pages have matching tags', async () => {
+    const account = await makeOwner('pickerpages');
+    const { client, id: user } = account;
+    const tag = await client
+      .collection('coloring_tags')
+      .create({ user, name: 'Cozy', slug: 'cozy', color: '#14b8a6' });
+    const book = await createBook(account, 'Woodland Walk', 8);
+    const pages = await pagesOf(client, book.id);
+    for (const page of [pages[2], pages[7]])
+      await client.collection('coloring_page_tags').create({ page: page.id, tag: tag.id });
+    await createBook(account, 'Ocean', 1);
+    const result = await client.collection('coloring_books').getList(1, 30, {
+      filter: collectionTitleFilter(client, 'book', 'coz'),
+    });
+    assert.deepEqual(
+      result.items.map(item => item.id),
+      [book.id]
+    );
+    assert.equal(result.totalItems, 1);
+  });
+
   await test('finds tagged kits and books once alongside untagged title matches', async () => {
     const account = await makeOwner('pickertags');
     const { client, id: user } = account;

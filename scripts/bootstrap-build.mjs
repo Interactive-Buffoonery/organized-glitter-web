@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
+import { minify_sync } from 'terser';
 
 const attribute = (tag, name) => tag.match(new RegExp(`\\b${name}=["']([^"']*)["']`, 'i'))?.[1];
 
@@ -15,7 +16,7 @@ const assetFile = url => {
 };
 
 const inlineScript = (file, source) =>
-  `<script data-og-shell="${file}">\n(function () {\n${source.replace(/<\/script/gi, '<\\/script')}\n})();\n</script>`;
+  `<script data-og-shell="${file}">\n${minify_sync(`(function () {\n${source}\n})();`).code.replace(/<\/script/gi, '<\\/script')}\n</script>`;
 
 export function rewriteBootstrapHtml(html, bundle, readPublicFile) {
   if (html.includes('id="app-bootstrap-resources"')) return html;

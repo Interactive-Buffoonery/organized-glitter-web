@@ -1,7 +1,8 @@
-import { ChevronDown, ExternalLink } from 'lucide-react';
+import { ChevronDown, ExternalLink, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import SegmentedControl from '@/components/shared/SegmentedControl';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   matchGemsFlowKits,
@@ -113,9 +114,17 @@ export function GemsFlowReview({
     () => planGemsFlowImport(matches, library, choices, data),
     [matches, library, choices, data]
   );
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
   const rows = matches.filter(row => row.kind === tab);
+  const visible = rows.filter(
+    ({ kit }) =>
+      kit.title.toLowerCase().includes(query) || kit.company?.toLowerCase().includes(query)
+  );
   const blocked = new Set(initial.tooLarge?.map(kit => kit.itemId));
   const selectable = rows.filter(({ kit }) => !blocked.has(kit.itemId));
+  const matching = visible.filter(({ kit }) => !blocked.has(kit.itemId));
+  const clear = matching.every(({ kit }) => choices.get(kit.itemId) !== 'skip');
   // A match can fit as added details but not as a separate kit, so follow the current choice.
   const tooLarge = new Set(plan.tooLarge?.map(kit => kit.itemId));
   const selected = selectable.filter(({ kit }) => choices.get(kit.itemId) !== 'skip').length;
@@ -133,7 +142,23 @@ export function GemsFlowReview({
   const action = [label, listLabel].filter(Boolean).join(' and ');
   const zero = data.warnings.filter(w => w.code === 'zero_minutes').length;
   const other = data.warnings.length - zero;
-  const tagged = data.kits.filter(kit => kit.tags.length > 0).length;
+  const tagged =
+    plan.create.filter(kit => kit.tags.length).length +
+    plan.fill.filter(({ patch }) => patch.tags?.length).length;
+  let photos = 0;
+  let sessions = 0;
+  let minutes = 0;
+  for (const group of plan.related.values()) {
+    photos += group.photos.length;
+    sessions += group.timeEntries.length;
+    for (const entry of group.timeEntries) minutes += entry.minutes;
+  }
+  const duration = [
+    minutes >= 60 && Math.floor(minutes / 60) + ' hr',
+    minutes % 60 && (minutes % 60) + ' min',
+  ]
+    .filter(Boolean)
+    .join(' ');
   function choose(ids: string[], choice: GemsFlowChoice) {
     setChoices(previous => {
       const next = new Map(previous);
@@ -143,13 +168,19 @@ export function GemsFlowReview({
   }
 
   return (
-    <section className="space-y-4">
-      {data.kits.length > 0 && (
-        <p>
-          {data.kits.length} {data.kits.length === 1 ? 'kit' : 'kits'}, {data.photos.length}{' '}
-          {data.photos.length === 1 ? 'photo' : 'photos'}
-          {tagged > 0 && ', ' + tagged + (tagged === 1 ? ' tagged kit' : ' tagged kits')}
-        </p>
+    <section className="flex h-full flex-col gap-3">
+      {count > 0 && (
+        <div>
+          <p>
+            {photos} {photos === 1 ? 'photo' : 'photos'}
+            {tagged > 0 && ' · ' + tagged + (tagged === 1 ? ' tagged kit' : ' tagged kits')}
+          </p>
+          {sessions > 0 && (
+            <p>
+              {sessions} {sessions === 1 ? 'session' : 'sessions'} ({duration})
+            </p>
+          )}
+        </div>
       )}
       {data.drillStock.length > 0 && (
         <label className="flex min-h-11 items-center gap-2">
@@ -181,9 +212,9 @@ export function GemsFlowReview({
         </p>
       )}
       {zero > 0 && (
-        <p role="status">
+        <p role="status" className="text-muted-foreground text-sm">
           {zero === 1
-            ? 'One session lasted 0 minutes. It will be skipped.'
+            ? 'We’ll skip one session that lasted 0 minutes.'
             : zero + ' sessions lasted 0 minutes. They will be skipped.'}
         </p>
       )}
@@ -206,12 +237,14 @@ export function GemsFlowReview({
       )}
       {data.kits.length > 0 && (
         <>
-          {' '}
           <SegmentedControl<Kind>
             ariaLabel="Review kits"
             variant="glass"
             value={tab}
-            onValueChange={setTab}
+            onValueChange={value => {
+              setTab(value);
+              setSearch('');
+            }}
             disabled={busy}
             buttonClassName="min-h-11 min-w-0 flex-1 whitespace-normal px-1 text-sm"
             options={(['new', 'match', 'imported'] as const).map(value => ({
@@ -233,29 +266,59 @@ export function GemsFlowReview({
           {tab === 'imported' && (
             <p className="text-sm">Kits you’ve already imported will be skipped.</p>
           )}
-          {tab === 'new' && selectable.length > 0 && (
-            <div className="flex items-center justify-between">
-              <strong>
-                {selected} of {selectable.length} selected
-              </strong>
-              <Button
-                type="button"
-                variant="link"
-                disabled={busy}
-                onClick={() =>
-                  choose(
-                    selectable.map(({ kit }) => kit.itemId),
-                    selected === selectable.length ? 'skip' : 'new'
-                  )
-                }
-              >
-                {selected === selectable.length ? 'Clear all' : 'Select all'}
-              </Button>
+          {rows.length > 0 && (
+            <div className="bg-background sticky top-0 z-10 shrink-0">
+              <div className="relative">
+                <Search
+                  className="text-muted-foreground absolute top-3 left-3 size-5"
+                  aria-hidden
+                />
+                <Input
+                  className="ph-mask h-11 pl-10"
+                  type="search"
+                  aria-label="Search by kit or company"
+                  placeholder="Search by kit or company"
+                  value={search}
+                  disabled={busy}
+                  onChange={event => setSearch(event.target.value)}
+                />
+              </div>
+              {tab === 'new' && selectable.length > 0 && (
+                <div className="flex min-h-11 flex-wrap items-center justify-between text-sm">
+                  <strong aria-live="polite">
+                    {selected} of {selectable.length} selected
+                  </strong>
+                  {matching.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="min-h-11 px-0"
+                      disabled={busy}
+                      onClick={() =>
+                        choose(
+                          matching.map(({ kit }) => kit.itemId),
+                          clear ? 'skip' : 'new'
+                        )
+                      }
+                    >
+                      {clear ? 'Clear' : 'Select'}{' '}
+                      {query
+                        ? matching.length + (matching.length === 1 ? ' match' : ' matches')
+                        : 'all'}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           )}
-          <ul key={tab} className="ph-mask divide-border divide-y">
-            {!rows.length && <li className="py-4">No kits here.</li>}
-            {rows.map(({ kit, libraryId }) => {
+          <ul
+            key={tab + query}
+            className="ph-mask divide-border min-h-32 flex-1 divide-y overflow-y-auto overscroll-contain border-t"
+          >
+            {!visible.length && (
+              <li className="py-4">{query ? 'No kits match your search.' : 'No kits here.'}</li>
+            )}
+            {visible.map(({ kit, libraryId }) => {
               const id = kit.itemId;
               const details = fields.get(id);
               const action = choices.get(id) ?? (details ? 'fill' : 'skip');
@@ -342,19 +405,25 @@ export function GemsFlowReview({
           </ul>
         </>
       )}
-      <div className="bg-background sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t py-3">
-        {data.kits.length > 0 && (
+      <div className="bg-background sticky bottom-0 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t py-3">
+        {plan.fill.length > 0 && (
           <span aria-live="polite" className="text-sm">
             {plan.create.length} new, {plan.fill.length}{' '}
             {plan.fill.length === 1 ? 'update' : 'updates'}
           </span>
         )}
-        <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 flex-1 px-2"
+          disabled={busy}
+          onClick={onBack}
+        >
           Back to imports
         </Button>
         {action && (
           <Button
-            className="h-auto min-h-11 max-w-full min-w-0 px-2 whitespace-normal sm:px-4"
+            className="h-auto min-h-11 max-w-full min-w-0 flex-1 px-2 whitespace-normal sm:px-4"
             type="button"
             disabled={busy}
             onClick={() => onImport({ ...plan, lists, canImport: true })}

@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type ImportStep = 1 | 2 | 3;
+export type ImportStep = 1 | 2 | 3 | 'complete';
 
 interface ImportStepRailProps {
   currentStep: ImportStep;
@@ -14,10 +14,10 @@ export function ImportStepRail({ currentStep }: ImportStepRailProps) {
   return (
     <ol aria-label="Import progress" className="flex items-center gap-2 pt-1 text-xs sm:gap-3">
       {LABELS.map((label, index) => {
-        const stepNumber = (index + 1) as ImportStep;
-        const isComplete = stepNumber < currentStep;
+        const stepNumber = index + 1;
+        const isComplete = currentStep === 'complete' || stepNumber < currentStep;
         const isCurrent = stepNumber === currentStep;
-        const isFuture = stepNumber > currentStep;
+        const isFuture = !isComplete && !isCurrent;
 
         return (
           <React.Fragment key={label}>
@@ -63,7 +63,7 @@ export function ImportStepRail({ currentStep }: ImportStepRailProps) {
                 <span
                   className={cn(
                     'bg-primary absolute inset-y-0 left-0 transition-[width] duration-300 ease-out',
-                    stepNumber < currentStep ? 'w-full' : 'w-0'
+                    isComplete ? 'w-full' : 'w-0'
                   )}
                 />
               </span>

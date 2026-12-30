@@ -1,3 +1,4 @@
+import { toUserDateString } from '@/utils/date/timezoneUtils';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { BookPublishersService } from '@/services/pocketbase/bookPublishers.service';
 import { BookIllustratorsService } from '@/services/pocketbase/bookIllustrators.service';
@@ -86,6 +87,12 @@ export async function saveColoring(
       }
       const patch = {
         ...row.page,
+        revealed_at:
+          row.page.revealed_at &&
+          toUserDateString(row.page.revealed_at, timezone) !==
+            toUserDateString(page.revealedAt, timezone)
+            ? row.page.revealed_at
+            : undefined,
         // Explicitly leave an undated completion blank so the server won't assign today.
         completed_at:
           row.page.completed_at ??

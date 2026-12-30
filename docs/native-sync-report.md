@@ -42,7 +42,7 @@ standalone output directory.
 
 | Result              | Next step                                                                                                                                      |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| No app PR needed    | No shared change was identified by the source checks. Review the stated coverage before treating this as runtime evidence.                     |
+| No app PR needed    | No separate app change was identified. Check shared web changes in the next packaged build.                                                    |
 | App PR recommended  | Review feature parity or additive schema changes. Open an app PR if the behavior belongs in native.                                            |
 | App PR required     | A nonoptional decoded field or a used collection disappeared, or a decoded field changed type. Update the app or restore the backend contract. |
 | Needs investigation | Check changed hooks, migrations, rules, constraints, configuration, unknown paths, or missing evidence before deciding.                        |
@@ -51,8 +51,28 @@ The report compares the target's merge base with the current web working tree.
 It includes committed, staged, unstaged, deleted, renamed, and untracked paths.
 Renames appear as removal and addition so a renamed backend file cannot escape
 review. It records both commits, dirty status, the comparison revision, and source
-hashes. Native source references come from the selected checkout's current Swift
-files. This is one native checkout, not a matrix of supported app releases.
+hashes. The report covers the selected checkout. Review supported older app
+versions separately.
+
+### Capacitor
+
+Use matching dev branches. The report reads the Capacitor configuration, iOS
+bridge and app sources, and desktop entry points. It ignores the archived
+SwiftUI prototype.
+
+- Shared React and style changes travel with the next app build where included.
+  They appear as informational findings. Check the affected routes and build flags.
+- Sign-in, file inputs, photo selection and device bridge calls need review in
+  the packaged app. The report uses filenames and source markers, including
+  removed lines. Follow the suggested source references to check each interface.
+- Schema changes, hooks, migrations and unknown configuration need investigation.
+- Tooling such as lint scripts and ESLint configuration needs no app PR.
+
+These checks cannot prove which routes ship or verify runtime behavior. See
+[Capacitor client](capacitor.md) for packaged app checks. Requesting
+`--verify-native` reports that the SwiftUI check could not run on Capacitor.
+
+### Older SwiftUI checkouts
 
 Schema checks inspect collection removal, field removal and type changes,
 constraints, and authentication/authorization settings. Known native record
@@ -72,7 +92,7 @@ with expected behavior and tests, before opening the companion app PR. A failed
 integration run does not by itself prove the app needs a fix; the backend or test
 setup may be at fault.
 
-## Optional actual Swift client check
+## Optional SwiftUI client check
 
 Run this for shared backend changes when you want runtime evidence:
 

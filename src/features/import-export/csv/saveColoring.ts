@@ -39,7 +39,7 @@ export async function saveColoring(
   const mediums = rows.some(r => r.mediums?.length)
     ? (await request(() => ColoringMediumsService.listColoringMediums(user))).items
     : [];
-  let count = 0;
+  const imported: { title: string; href: string }[] = [];
   for (const row of rows) {
     const ids = row.tags.length
       ? await request(() => getOrCreateColoringTagIds(row.tags, check))
@@ -63,6 +63,7 @@ export async function saveColoring(
       const saved = await request(() => ColoringService.createBookWithTags(input, ids));
       if (saved.tagSyncError || saved.tagsUnconfirmed)
         throw new Error('Book saved. Check the tags on ' + row.title + '.');
+      imported.push({ title: saved.book.title, href: '/coloring/' + saved.book.id });
     } else if (row.bookId && row.page) {
       const page = pages[row.bookId]?.find(p => p.pageNumber === row.number);
       if (!page) throw new Error('Page missing in ' + row.title);
@@ -104,7 +105,12 @@ export async function saveColoring(
       if (Object.values(patch).some(v => v !== undefined))
         await request(() => ColoringService.updatePage(page.id, patch, page.updatedAt));
       if (ids.length) await request(() => addPageTags(user, [page.id], ids));
+      imported.push({
+        title: row.title + ', page ' + page.pageNumber,
+        href: '/coloring/' + row.bookId + '/pages/' + page.id,
+      });
     }
-    progress(++count);
+    progress(imported.length);
   }
+  return imported;
 }

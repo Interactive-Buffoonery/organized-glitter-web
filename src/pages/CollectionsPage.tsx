@@ -39,6 +39,7 @@ import {
   CollectionPager,
 } from '@/features/collections/CollectionControls';
 import { useCollectionReturn } from '@/features/collections/useCollectionReturn';
+import { AutoAddSummary } from '@/features/collections/AutoAddSummary';
 import { CollectionEditor } from '@/features/collections/CollectionEditor';
 import {
   CollectionPicker,
@@ -491,6 +492,9 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
             <h1 className="font-handwritten text-4xl leading-tight wrap-anywhere">
               {collection.data.name}
             </h1>
+            {(collection.data.auto_project_tag || collection.data.auto_page_tag) && (
+              <AutoAddSummary key={id} user={user} collection={collection.data} />
+            )}
             {collection.data.start_day && (
               <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
                 <CalendarDays className="size-4" aria-hidden />

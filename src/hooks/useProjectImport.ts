@@ -157,7 +157,7 @@ export const useProjectImport = () => {
         ...columnAnalysis.unmappedColumns,
       ];
       if (headers.some(h => ['total pages', 'page number'].includes(h.toLowerCase().trim())))
-        throw new Error('Choose Coloring books and pages CSV for this file.');
+        throw new Error('Use the Coloring books and pages section to import this CSV.');
       const validationMessage = generateColumnValidationMessage(columnAnalysis);
 
       logger.debug('CSV column analysis complete', {

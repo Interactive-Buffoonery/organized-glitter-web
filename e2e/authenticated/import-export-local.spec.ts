@@ -213,6 +213,44 @@ test.describe('local import/export workflows', () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
+  test('links coloring CSV results to the saved book and updated page', async ({ page }) => {
+    const title = runPrefix + ' Woodland Walk';
+    const upload = async (csv: string) => {
+      await page.getByLabel('Coloring CSV', { exact: true }).setInputFiles({
+        name: 'coloring.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(csv),
+      });
+      await page.getByRole('button', { name: 'Import 1 row', exact: true }).click();
+    };
+    await page.goto('/profile?tab=data');
+    try {
+      await upload(`Title,Total Pages\n${title},3`);
+      await page.getByRole('button', { name: 'View imported books' }).click();
+      const book = await pb
+        .collection('coloring_books')
+        .getFirstListItem(pb.filter('title = {:title}', { title }));
+      await expect(page.getByRole('link', { name: title })).toHaveAttribute(
+        'href',
+        '/coloring/' + book.id
+      );
+      await upload(
+        `Book Title,Page Number,Status\n${title},3,in_progress\nMissing ${title},1,in_progress`
+      );
+      await page.getByRole('button', { name: 'View imported pages' }).click();
+      const saved = await pb
+        .collection('coloring_pages')
+        .getFirstListItem(pb.filter('book = {:book} && page_number = 3', { book: book.id }));
+      await page.getByRole('link', { name: title + ', page 3' }).click();
+      await expect(page).toHaveURL(new RegExp('/coloring/' + book.id + '/pages/' + saved.id));
+    } finally {
+      const books = await pb
+        .collection('coloring_books')
+        .getFullList({ filter: pb.filter('title = {:title}', { title }) });
+      for (const book of books) await deleteRecord(pb, 'coloring_books', book.id);
+    }
+  });
+
   test('imports CSV and DAC data, attaches bulk photos, exports and restores an archive', async ({
     browser,
     page,

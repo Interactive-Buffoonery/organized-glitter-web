@@ -380,7 +380,7 @@ function getOrCreateDiamondTagIds(
   );
 }
 
-function getOrCreateColoringTagIds(
+export function getOrCreateColoringTagIds(
   tagNames: string[],
   assertSession: () => void
 ): Promise<string[]> {

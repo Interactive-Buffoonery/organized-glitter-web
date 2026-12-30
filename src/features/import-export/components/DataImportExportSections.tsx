@@ -1,3 +1,4 @@
+import { ColoringCsvImport } from './ColoringCsvImport';
 import { betaFeature } from '@/lib/releaseFeatures';
 import React, { useRef, useState } from 'react';
 import {
@@ -801,7 +802,8 @@ export function DataImportExportSections({
   disabled: loading = false,
 }: DataImportExportSectionsProps) {
   const [gemsBusy, setGemsBusy] = useState(false);
-  const disabled = loading || gemsBusy;
+  const [coloringBusy, setColoringBusy] = useState(false);
+  const disabled = loading || gemsBusy || coloringBusy;
   const { isLoading } = useMetadata();
   const metadataLoading = isLoading.companies || isLoading.artists || isLoading.tags;
   const {
@@ -1004,6 +1006,7 @@ export function DataImportExportSections({
               accountId={accountId}
               disabled={
                 loading ||
+                coloringBusy ||
                 projectImportLoading ||
                 metadataLoading ||
                 archiveImportLoading ||
@@ -1037,6 +1040,21 @@ export function DataImportExportSections({
           />
         </ImportSourceCard>
 
+        {accountId && (
+          <ColoringCsvImport
+            key={accountId}
+            accountId={accountId}
+            disabled={
+              disabled ||
+              projectImportLoading ||
+              archiveImportLoading ||
+              bulkPhotoImport.loading ||
+              archiveExportLoading ||
+              !!csvLoadingTarget
+            }
+            onBusy={setColoringBusy}
+          />
+        )}
         <ImportSourceCard
           icon={FileSpreadsheet}
           title="Diamond Art Club CSV"

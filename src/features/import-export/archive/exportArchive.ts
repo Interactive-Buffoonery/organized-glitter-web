@@ -85,6 +85,7 @@ function addRestorableEntry(zip: JSZip, path: string, content: string | Blob): v
 }
 
 export interface ArchiveExportSourceData {
+  timezone?: string;
   pageTags?: Record<string, string[]>;
   craftingDays?: CraftingDay[];
   collections?: Array<ArchiveCollection & { id: string; user: string; updated?: string }>;
@@ -494,7 +495,8 @@ export async function createArchiveZipFromData(
         pageTags: data.pageTags,
         coloringMediums: data.coloringMediums,
         coloringPageProgressNotes: data.coloringPageProgressNotes,
-      })
+      }),
+      data.timezone
     )
   );
 
@@ -663,6 +665,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
   );
 
   return {
+    timezone: user.timezone,
     projects,
     projectProgressNotes: projectProgressNotesResult,
     coloringBooks,

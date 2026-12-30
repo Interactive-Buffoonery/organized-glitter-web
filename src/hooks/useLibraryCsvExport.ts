@@ -181,14 +181,14 @@ export function useLibraryCsvExport() {
         });
 
         return {
-          csvData: coloringPagesToCsv(rows),
+          csvData: coloringPagesToCsv(rows, userTimezone),
           filename: `coloring-pages-${dateStamp}.csv`,
           recordCount: rows.length,
           emptyTitle: 'No coloring pages found',
           emptyDescription: 'You have no coloring pages to export.',
         };
       }),
-    [exportCsv]
+    [exportCsv, userTimezone]
   );
 
   return {

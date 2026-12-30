@@ -152,6 +152,12 @@ export const useProjectImport = () => {
     try {
       logger.debug('Analyzing CSV column structure...');
       const columnAnalysis = await request(() => analyzeCSVFile(file));
+      const headers = [
+        ...columnAnalysis.detectedColumns.map(c => c.csvHeader),
+        ...columnAnalysis.unmappedColumns,
+      ];
+      if (headers.some(h => ['total pages', 'page number'].includes(h.toLowerCase().trim())))
+        throw new Error('Choose Coloring books and pages CSV for this file.');
       const validationMessage = generateColumnValidationMessage(columnAnalysis);
 
       logger.debug('CSV column analysis complete', {

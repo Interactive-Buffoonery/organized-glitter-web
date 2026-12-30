@@ -1,0 +1,150 @@
+import { useUserTimezone } from '@/hooks/useUserTimezone';
+import { useState, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { FileSpreadsheet } from 'lucide-react';
+import { ImportSourceCard } from '@/components/profile/data-tab/ImportSourceCard';
+import { Button } from '@/components/ui/button';
+import { captureSessionIdentity } from '@/services/auth/sessionIdentity';
+import { readCsvText } from '@/utils/csv/csvImport';
+import { downloadCsv, coloringBooksToCsv, coloringPagesToCsv } from '@/utils/csv/csvExport';
+import { PROJECT_IMAGE_MAX_FILE_SIZE } from '@/components/projects/ProgressNoteForm/constants';
+import { invalidateImportExportQueries } from '../archive/importInvalidation';
+import { assertImportSession } from '../csv/importSession';
+import { reviewColoring, saveColoring } from '../csv/saveColoring';
+import type { ColoringRow } from '../csv/coloringCsv';
+
+export function ColoringCsvImport({
+  accountId,
+  disabled,
+  onBusy,
+}: {
+  accountId: string;
+  disabled: boolean;
+  onBusy: (busy: boolean) => void;
+}) {
+  const timezone = useUserTimezone();
+  const client = useQueryClient();
+  const file = useRef<HTMLInputElement>(null);
+  const [plan, setPlan] = useState<{
+    rows: ColoringRow[];
+    text: string;
+    identity: ReturnType<typeof captureSessionIdentity>;
+  }>();
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const rows = plan?.rows ?? [];
+  const count = rows.filter(r => !r.skip).length;
+  async function select(input: File) {
+    setPlan(undefined);
+    setMessage('');
+    setError('');
+    onBusy(true);
+    try {
+      const identity = captureSessionIdentity();
+      if (identity.accountId !== accountId) throw new Error('Sign in again.');
+      if (input.size > PROJECT_IMAGE_MAX_FILE_SIZE)
+        throw new Error('Split this CSV into smaller files.');
+      const text = await readCsvText(input);
+      assertImportSession(identity);
+      const rows = await reviewColoring(text, accountId, timezone);
+      assertImportSession(identity);
+      setPlan({ identity, text, rows });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read this spreadsheet.');
+    } finally {
+      onBusy(false);
+    }
+  }
+  async function save() {
+    if (!plan || saving) return;
+    setSaving(true);
+    onBusy(true);
+    setError('');
+    let done = 0;
+    try {
+      await saveColoring(plan.text, rows, plan.identity, timezone, n => {
+        done = n;
+        setMessage(n + ' of ' + count + ' imported');
+      });
+      setMessage(done + ' imported, ' + (rows.length - done) + ' skipped');
+    } catch (e) {
+      setMessage(done + ' rows finished. Check your Library before retrying.');
+      setError(e instanceof Error ? e.message : 'Import stopped.');
+    } finally {
+      setPlan(undefined);
+      await invalidateImportExportQueries(client);
+      onBusy(false);
+      setSaving(false);
+    }
+  }
+  return (
+    <ImportSourceCard
+      icon={FileSpreadsheet}
+      title="Coloring books and pages CSV"
+      description="Import books first. Total Pages creates numbered pages. A pages CSV updates those pages by book and page number. Separate tags with semicolons."
+      formats={<span>.csv</span>}
+      step={saving || message ? 3 : plan ? 2 : 1}
+    >
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="glass"
+          onClick={() => downloadCsv(coloringBooksToCsv([]), 'coloring-books.csv')}
+        >
+          Books template
+        </Button>
+        <Button
+          type="button"
+          variant="glass"
+          onClick={() => downloadCsv(coloringPagesToCsv([]), 'coloring-pages.csv')}
+        >
+          Pages template
+        </Button>
+        <input
+          hidden
+          ref={file}
+          type="file"
+          accept=".csv"
+          aria-label="Coloring CSV"
+          onChange={e => {
+            const input = e.target.files?.[0];
+            e.target.value = '';
+            if (input) void select(input);
+          }}
+        />
+        <Button type="button" disabled={disabled || saving} onClick={() => file.current?.click()}>
+          Choose coloring CSV
+        </Button>
+      </div>
+      {plan && (
+        <div className="space-y-3">
+          <p>
+            {count} to {rows[0]?.book ? 'add' : 'update'}, {rows.length - count} to skip
+          </p>
+          {rows[0]?.page && (
+            <p>
+              Filled values replace page details. Tags and mediums are added. Blank cells keep
+              existing values.
+            </p>
+          )}
+          <ul className="max-h-60 overflow-auto text-sm">
+            {rows.map((row, i) => (
+              <li className="border-border border-b py-2 break-words" key={i}>
+                {row.title}
+                {row.number ? ' · Page ' + row.number : ''} ·{' '}
+                {row.skip ? 'Skip · ' + row.skip : row.book ? 'Add book' : 'Update page'}
+                {!row.skip && row.tags.length ? ' · ' + row.tags.join(', ') : ''}
+              </li>
+            ))}
+          </ul>
+          <Button type="button" disabled={disabled || saving || !count} onClick={() => void save()}>
+            Import {count} {count === 1 ? 'row' : 'rows'}
+          </Button>
+        </div>
+      )}
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+    </ImportSourceCard>
+  );
+}

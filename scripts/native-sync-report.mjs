@@ -187,13 +187,11 @@ function bridgeChecks(root, mergeBase, file) {
     checks.push({ area: 'sign-in', terms: ['glitterLogin', 'ASWebAuthenticationSession'] });
   if (/data-photo-source|type\s*=\s*["']file["']|multiplePhotos|pickPhotos?\(/.test(source))
     checks.push({ area: 'file selection', terms: ['data-photo-source', 'choose-photo'] });
-  if (
-    /previewFeedback|refreshLibrary|messageHandlers|organizedGlitter\b|\bCapacitor\b/.test(source)
-  )
-    checks.push({
-      area: 'device integration',
-      terms: ['previewFeedback', 'refreshLibrary', 'messageHandlers', 'organizedGlitter'],
-    });
+  const deviceTerms = ['previewFeedback', 'refreshLibrary', 'organizedGlitter'].filter(term =>
+    source.includes(term)
+  );
+  if (deviceTerms.length || (!checks.length && /messageHandlers|\bCapacitor\b/.test(source)))
+    checks.push({ area: 'device integration', terms: deviceTerms });
   return checks;
 }
 

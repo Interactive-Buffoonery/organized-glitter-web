@@ -193,6 +193,8 @@ Read `PRODUCT.md`, `DESIGN.md`, and design-system docs before UI work.
 - Check mobile Safari for forms, editors, uploads, and PWA changes.
 - Before saying a UI change is done or opening its PR, capture light and 320px
   screenshots and attach them to the PR. Don't wait to be asked.
+- Before merging or turning on a feature with approved designs, compare each
+  screen with the saved plan and tell Sarah what is missing.
 
 ### iOS Home Screen status bar
 

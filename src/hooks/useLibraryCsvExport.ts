@@ -8,6 +8,7 @@ import {
   captureImportExportException,
   getDurationMs,
 } from '@/features/import-export/importExportTelemetry';
+import { ArchiveCollectionsService } from '@/services/pocketbase/archiveCollections.service';
 import { ColoringService } from '@/services/pocketbase/coloring.service';
 import { ColoringMediumsService } from '@/services/pocketbase/coloringMediums.service';
 import { ColoringPageProgressNotesService } from '@/services/pocketbase/coloringPageProgressNotes.service';
@@ -174,6 +175,7 @@ export function useLibraryCsvExport() {
         const rows = buildColoringPageCsvRows({
           books,
           pagesByBookId,
+          pageTags: await ArchiveCollectionsService.pageTagsForExport(user.id),
           coloringMediums: mediums.items,
           coloringPageProgressNotes: progressNotes,
         });

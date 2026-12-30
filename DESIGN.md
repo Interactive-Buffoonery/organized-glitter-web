@@ -222,6 +222,12 @@ Swipe left on a Home row or a full-width Library row in List or Table to reveal 
 
 Keep More within reach without a gesture. See the [shortcut labels and interaction rules](docs/design-system/overview.md#home-and-library-shortcuts).
 
+## Coloring pages and selection
+
+Use a portrait 3:4 frame for each coloring page, with or without artwork. Keep that shape in every grid size, including By tens, and in page thumbnails across the app. Change the number of columns to adjust density. Keep the page number readable when the page is selected or belongs to a collection.
+
+Use a square checkbox with slightly rounded corners for multiple selection. On page tiles, put it in the upper left and make the whole tile tappable. A checked box shows a checkmark. Keep the small round status dot in the upper right. Status stays visible and independent of selection.
+
 ## What each screen needs
 
 - **Library** keeps the craft switcher above the results. Desktop has one filter sidebar and a New kit or New book button. On phones, open filters in a drawer about 70% of the screen height so people can see the results change. Keep the existing `/dashboard` route.

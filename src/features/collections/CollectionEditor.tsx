@@ -1,3 +1,4 @@
+import { CollectionRules } from './CollectionRules';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,14 @@ import {
 } from './libraryCollectionModel';
 import { CollectionDialog } from './CollectionControls';
 
-const blank: CollectionMetadata = { name: '', description: '', start_day: '', end_day: '' };
+const blank: CollectionMetadata = {
+  name: '',
+  description: '',
+  start_day: '',
+  end_day: '',
+  auto_project_tag: '',
+  auto_page_tag: '',
+};
 
 export function CollectionEditor({
   user,
@@ -244,6 +252,7 @@ export function CollectionEditor({
               </div>
             )}
           </fieldset>
+          <CollectionRules user={user} collection={collection} draft={draft} change={change} />
           {error && <p role="alert">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={close} disabled={save.isPending}>

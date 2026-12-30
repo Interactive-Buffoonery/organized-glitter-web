@@ -249,3 +249,12 @@ size.
 
 See [the account deletion contract](account-deletion.md) for fresh authentication,
 retry behavior, vendor cleanup and release gates.
+
+### Page tags and automatic collections
+
+Before serving this web build on any backend, back up the database and hooks,
+apply `1798800000_page_tag_rules.js`, and install `collection_rules.js`,
+`collection_rules.pb.js` and `taxonomy_deletion_guard.pb.js`. Verify the
+authenticated tag-restore, collection-matches and page-tags routes, page
+search and ZIP export. Beta shares the production backend. Keep the existing
+web build until those checks pass. Dropping the new relations loses user data.

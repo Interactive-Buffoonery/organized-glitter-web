@@ -1,3 +1,7 @@
+import { formatKitMeasurements } from '@/components/shared/libraryPresentation';
+import { StatusLabel } from '@/components/shared/StatusLabel';
+import { getProjectStatusPresentation } from '@/components/projects/projectStatusPresentation';
+import { COLORING_PAGE_STATUS_LABEL, COLORING_PAGE_STATUS_DOT } from '@/utils/statusColors';
 import { notify, notifyError } from '@/lib/notifications';
 import { useLibraryCollectionMutation } from '@/hooks/mutations/useLibraryCollectionMutation';
 import SegmentedControl from '@/components/shared/SegmentedControl';
@@ -38,7 +42,6 @@ import { useCollectionReturn } from '@/features/collections/useCollectionReturn'
 import { CollectionEditor } from '@/features/collections/CollectionEditor';
 import {
   CollectionPicker,
-  CollectionTargetLabel,
   CollectionHistoryFilters,
   HistoryLabel,
 } from '@/features/collections/CollectionPicker';
@@ -203,6 +206,42 @@ function CollectionShelf({ user }: { user: string }) {
 
 type View = 'list' | 'grid';
 
+function MemberDetails({ item, view }: { item: CollectionTarget; view: View }) {
+  const { size, shape } = formatKitMeasurements({
+    width: item.kit?.width || undefined,
+    height: item.kit?.height || undefined,
+    drillShape: item.kit?.drill_shape || undefined,
+  });
+  const description = item.subtitle || [size, shape].filter(Boolean).join(' · ');
+  const status = item.kit?.status
+    ? getProjectStatusPresentation(item.kit.status)
+    : item.pageStatus
+      ? {
+          label: COLORING_PAGE_STATUS_LABEL[item.pageStatus],
+          dotClassName: COLORING_PAGE_STATUS_DOT[item.pageStatus],
+        }
+      : null;
+  return (
+    <span
+      className={cn(
+        'flex min-w-0 flex-1 flex-col gap-1',
+        view === 'grid' ? 'px-3' : 'sm:flex-row sm:items-center sm:gap-4'
+      )}
+    >
+      <span className="min-w-0 flex-1 wrap-anywhere">
+        <strong className="block">{item.title}</strong>
+        {(!item.kit || !status) && <HistoryLabel status={item.status} />}
+        {description && <span className="text-muted-foreground block text-sm">{description}</span>}
+      </span>
+      {status && (
+        <span className="text-sm font-semibold">
+          <StatusLabel label={status.label} dotClassName={status.dotClassName} />
+        </span>
+      )}
+    </span>
+  );
+}
+
 function MemberList({
   items,
   from,
@@ -222,7 +261,7 @@ function MemberList({
 }) {
   if (!items.length) return null;
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 sm:border-t sm:pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{label}</h2>
         {controls}
@@ -251,22 +290,16 @@ function MemberList({
                   view === 'grid' ? 'flex-col pb-3' : 'items-center p-2 pr-14'
                 )}
               >
-                {view === 'list' ? (
-                  <CollectionTargetLabel item={item} />
-                ) : (
-                  <>
-                    <span className="aspect-square w-full overflow-hidden">
-                      <CollectionArtwork item={item} />
-                    </span>
-                    <span className="px-3 wrap-anywhere">
-                      <strong className="block">{item.title}</strong>
-                      <HistoryLabel status={item.status} />
-                      {item.subtitle && (
-                        <span className="text-muted-foreground text-sm">{item.subtitle}</span>
-                      )}
-                    </span>
-                  </>
-                )}
+                <span
+                  className={cn(
+                    'shrink-0 overflow-hidden',
+                    item.kind === 'page' ? 'aspect-[3/4]' : 'aspect-square',
+                    view === 'grid' ? 'w-full' : 'h-12 rounded-md sm:h-24'
+                  )}
+                >
+                  <CollectionArtwork item={item} />
+                </span>
+                <MemberDetails item={item} view={view} />
               </Link>
               <Button
                 type="button"
@@ -411,8 +444,8 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
       buttonClassName="gap-1 px-2"
       value={view}
       options={[
-        { value: 'list', label: 'List', icon: List },
         { value: 'grid', label: 'Grid', icon: Grid2X2 },
+        { value: 'list', label: 'List', icon: List },
       ]}
       onValueChange={changeView}
     />
@@ -454,51 +487,68 @@ function CollectionDetail({ user, id }: { user: string; id: string }) {
         <p role="status">Loading collection…</p>
       ) : (
         <>
-          <h1 className="font-handwritten text-4xl leading-tight wrap-anywhere">
-            {collection.data.name}
-          </h1>
-          {collection.data.start_day && (
-            <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-              <CalendarDays className="size-4" aria-hidden />
-              {collectionDateRange(collection.data)}
-            </p>
-          )}
-          {collection.data.description && (
-            <p className="wrap-anywhere whitespace-pre-wrap">{collection.data.description}</p>
-          )}
-          {total === 0 && (
-            <p className="text-muted-foreground">
-              Choose diamond painting kits and/or coloring pages from your Library.
-            </p>
-          )}
-          <div className="grid gap-2">
-            <Button
-              type="button"
-              className="w-full"
-              disabled={verticals.isLoading || membership.isPending}
-              onClick={event => {
-                trigger.current = event.currentTarget;
-                setDialog('picker');
-              }}
+          <div className="space-y-4 sm:space-y-2">
+            <h1 className="font-handwritten text-4xl leading-tight wrap-anywhere">
+              {collection.data.name}
+            </h1>
+            {collection.data.start_day && (
+              <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                <CalendarDays className="size-4" aria-hidden />
+                {collectionDateRange(collection.data)}
+              </p>
+            )}
+            {collection.data.description && (
+              <p className="wrap-anywhere whitespace-pre-wrap">{collection.data.description}</p>
+            )}
+          </div>
+          <div className={cn('space-y-4', total === 0 && 'sm:border-t sm:py-8 sm:text-center')}>
+            {total === 0 && (
+              <p className="text-muted-foreground">
+                Choose diamond painting kits and/or coloring pages from your Library.
+              </p>
+            )}
+            <div
+              className={cn('grid gap-2 sm:flex sm:flex-wrap', total === 0 && 'sm:justify-center')}
             >
-              <Plus aria-hidden /> Add items
-            </Button>
-            {!!total && (
-              <div className="flex gap-2">
-                <Button asChild variant="secondary" className="min-w-0 flex-1 gap-1 px-1">
-                  <Link to={`/notes?collection=${id}&suggest=${id}`} state={{ fromCollection: id }}>
-                    <NotebookPen aria-hidden /> View notes
-                  </Link>
-                </Button>
-                {collectionSpinsEnabled() && (spinKits || spinPages) && (
-                  <Button asChild variant="secondary" className="min-w-0 flex-1 gap-1 px-1">
-                    <Link to={'/randomizer?collection=' + id} state={{ fromCollection: id }}>
-                      <Shuffle aria-hidden /> Randomizer
+              <Button
+                type="button"
+                className="w-full sm:w-auto"
+                disabled={verticals.isLoading || membership.isPending}
+                onClick={event => {
+                  trigger.current = event.currentTarget;
+                  setDialog('picker');
+                }}
+              >
+                <Plus aria-hidden /> Add items
+              </Button>
+              {!!total && (
+                <div className="flex gap-2">
+                  <Button
+                    asChild
+                    variant="secondary"
+                    className="min-w-0 flex-1 gap-1 px-1 sm:flex-none sm:gap-2 sm:px-4"
+                  >
+                    <Link
+                      to={`/notes?collection=${id}&suggest=${id}`}
+                      state={{ fromCollection: id }}
+                    >
+                      <NotebookPen aria-hidden /> View notes
                     </Link>
                   </Button>
-                )}
-              </div>
-            )}
+                  {collectionSpinsEnabled() && (spinKits || spinPages) && (
+                    <Button
+                      asChild
+                      variant="secondary"
+                      className="min-w-0 flex-1 gap-1 px-1 sm:flex-none sm:gap-2 sm:px-4"
+                    >
+                      <Link to={'/randomizer?collection=' + id} state={{ fromCollection: id }}>
+                        <Shuffle aria-hidden /> Randomizer
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
           {(hidden > 0 || history.archived || history.destashed) && (
             <div>

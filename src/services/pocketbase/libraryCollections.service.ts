@@ -1,3 +1,4 @@
+import { collectionTitleFilter } from './collectionTitleFilter';
 import type { ListResult } from 'pocketbase';
 import { pb, resolveFileUrl } from '@/lib/pocketbase';
 import type { CollectionMember, CraftCollection } from '@/features/collections/types';
@@ -27,7 +28,7 @@ type Summary = LibraryCollection & {
 
 export type CollectionMetadata = Pick<
   CraftCollection,
-  'name' | 'description' | 'start_day' | 'end_day'
+  'name' | 'description' | 'start_day' | 'end_day' | 'auto_project_tag' | 'auto_page_tag'
 >;
 export type CollectionHistory = { archived: boolean; destashed: boolean };
 export type CollectionVisibility = {
@@ -36,6 +37,8 @@ export type CollectionVisibility = {
   history: boolean | CollectionHistory;
 };
 export type CollectionTarget = CollectionMember & {
+  kit?: Pick<ProjectsResponse, 'width' | 'height' | 'drill_shape' | 'status'>;
+  pageStatus?: ColoringPagesResponse['status'];
   title: string;
   subtitle?: string;
   status?: string;
@@ -241,7 +244,7 @@ export async function listCollectionBooks(
       ...options(signal),
       filter: [
         ...catalogFilter(user, 'project', input.history),
-        ...(input.search ? [pb.filter('title ~ {:search}', { search: input.search })] : []),
+        ...(input.search ? [collectionTitleFilter(pb, 'book', input.search)] : []),
       ].join(' && '),
       fields: 'id,title,status,cover_image',
       sort: 'title,id',
@@ -285,9 +288,16 @@ export async function listCollectionBooks(
 export function collectionPageSearchFilter(search: string) {
   if (!search || search.toLowerCase() === 'page') return '';
   const pageNumber = search.match(/^(?:page\s+)?(\d+)$/i)?.[1];
-  return pageNumber
+  const match = pageNumber
     ? pb.filter('page_number = {:number}', { number: Number(pageNumber) })
     : pb.filter('revealed_subject ~ {:search}', { search });
+  return (
+    '(' +
+    match +
+    ' || ' +
+    pb.filter('coloring_page_tags_via_page.tag.name ?~ {:search}', { search }) +
+    ')'
+  );
 }
 
 export async function listCollectionTargets(
@@ -307,15 +317,30 @@ export async function listCollectionTargets(
     filter.push(pb.filter(`${via}.parent ?= {:parent}`, { parent: memberOf }));
   }
   if (kind === 'project') {
-    if (search) filter.push(pb.filter('title ~ {:search}', { search }));
+    if (search) filter.push(collectionTitleFilter(pb, 'project', search));
     const result = await pb.collection('projects').getList<ProjectsResponse>(page, PAGE_SIZE, {
       ...options(signal),
       filter: filter.join(' && '),
       sort: 'title_sort,id',
-      fields: 'id,title,status,image',
+      fields: memberOf ? 'id,title,status,image,width,height,drill_shape' : 'id,title,status,image',
     });
     check();
-    return { ...result, items: result.items.map(projectTarget) };
+    return {
+      ...result,
+      items: result.items.map(record =>
+        memberOf
+          ? {
+              ...projectTarget(record),
+              kit: {
+                width: record.width,
+                height: record.height,
+                drill_shape: record.drill_shape,
+                status: record.status,
+              },
+            }
+          : projectTarget(record)
+      ),
+    };
   }
   if (bookId) filter.push(pb.filter('book = {:bookId}', { bookId }));
   const pageFilter = collectionPageSearchFilter(search);
@@ -326,10 +351,13 @@ export async function listCollectionTargets(
     expand: 'book',
     sort: 'book.title,page_number,id',
     fields:
-      'id,book,page_number,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
+      'id,book,page_number,status,revealed_subject,photos,expand.book.title,expand.book.status,expand.book.is_mystery',
   });
   check();
-  return { ...result, items: result.items.map(pageTarget) };
+  return {
+    ...result,
+    items: result.items.map(record => ({ ...pageTarget(record), pageStatus: record.status })),
+  };
 }
 
 export async function listTargetMembership(
@@ -490,4 +518,53 @@ export async function countCollectionMembers(user: string, id: string, signal?: 
   );
   check();
   return { projects: projects.totalItems, pages: pages.totalItems };
+}
+
+export async function previewCollectionRules(
+  user: string,
+  parent: string,
+  project: string,
+  page: string,
+  signal: AbortSignal
+) {
+  const check = ownerSession(user);
+  const result = await pb.send<{ kits: number; pages: number }>('/api/og/collection-matches', {
+    ...options(signal),
+    query: { parent, project, page },
+  });
+  check();
+  return result;
+}
+
+export async function pageTagLinks(user: string, page: string, signal: AbortSignal) {
+  const check = ownerSession(user);
+  const result = await pb
+    .collection('coloring_page_tags')
+    .getFullList<{ id: string; tag: string }>({
+      ...options(signal),
+      filter: pb.filter('page = {:page}', { page }),
+    });
+  check();
+  return result;
+}
+
+export async function removePageTag(user: string, id: string) {
+  const check = ownerSession(user);
+  await pb.collection('coloring_page_tags').delete(id, options());
+  check();
+}
+
+export async function addPageTags(
+  user: string,
+  pages: string[],
+  tags: string[],
+  archiveRestore = false
+) {
+  const check = ownerSession(user);
+  await pb.send('/api/og/page-tags', {
+    ...options(),
+    method: 'POST',
+    body: { pages, tags, archiveRestore },
+  });
+  check();
 }

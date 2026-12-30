@@ -173,7 +173,7 @@ export const SpinHistory: React.FC<SpinHistoryProps> = ({
                   src={metadataTarget.imageUrl}
                   loading="lazy"
                   alt=""
-                  className="size-12 shrink-0 rounded-md object-cover"
+                  className={`h-12 shrink-0 rounded-md object-cover ${metadataTarget.targetType === 'coloring_page' ? 'w-9' : 'w-12'}`}
                 />
               )}
               <div className="min-w-0 flex-1">

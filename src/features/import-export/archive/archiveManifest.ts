@@ -5,6 +5,7 @@ import { assertArchiveManifestRecordLimits } from '@/features/import-export/arch
 import {
   COLLECTION_ARCHIVE_SCHEMA_VERSION,
   CRAFTING_ARCHIVE_SCHEMA_VERSION,
+  TAG_ARCHIVE_SCHEMA_VERSION,
   isLegacyArchiveSchemaVersion,
 } from '@/features/import-export/archive/archiveManifestJson';
 import {
@@ -47,12 +48,20 @@ function assertArray(value: unknown, name: string): asserts value is unknown[] {
 
 const RESTORE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+function validTag(name: unknown) {
+  return typeof name === 'string' && name.length > 0 && name.length <= 100 && name.trim() === name;
+}
+
 function validateArchiveLinks(
   manifest: OrganizedGlitterArchiveManifestV1,
   projects: Set<string>,
   pages: Set<string>
 ) {
-  if (manifest.schemaVersion === CRAFTING_ARCHIVE_SCHEMA_VERSION) {
+  const tagged = manifest.schemaVersion === TAG_ARCHIVE_SCHEMA_VERSION;
+  if (
+    manifest.schemaVersion === CRAFTING_ARCHIVE_SCHEMA_VERSION ||
+    (tagged && manifest.craftingDays !== undefined)
+  ) {
     assertArray(manifest.craftingDays, 'crafting days');
     if (!manifest.craftingDays.length) throw new Error('Missing crafting days');
     const seen = new Set<string>();
@@ -82,6 +91,8 @@ function validateArchiveLinks(
     if (manifest.collections === undefined) return;
   } else if (manifest.craftingDays !== undefined) {
     throw new Error('Crafting days require archive version 7');
+  } else if (tagged) {
+    if (manifest.collections === undefined) return;
   } else if (manifest.schemaVersion !== COLLECTION_ARCHIVE_SCHEMA_VERSION) {
     if (manifest.collections !== undefined) {
       throw new Error('Archive collections require archive version 6');
@@ -107,6 +118,9 @@ function validateArchiveLinks(
     ) {
       throw new Error('Archive contains invalid collection metadata');
     }
+    for (const name of [collection.autoProjectTag, collection.autoPageTag])
+      if (name !== undefined && (!tagged || !validTag(name)))
+        throw new Error('Invalid collection tag rule');
     if (keys.has(collection.restore_key)) {
       throw new Error('Archive contains a duplicate collection restore key');
     }
@@ -231,6 +245,14 @@ export function validateArchiveManifest(value: unknown): OrganizedGlitterArchive
       if (!page.ref || !page.oldId) {
         throw new Error('Archive manifest contains an invalid coloring page');
       }
+      if (
+        page.tags !== undefined &&
+        (manifest.schemaVersion !== TAG_ARCHIVE_SCHEMA_VERSION ||
+          !Array.isArray(page.tags) ||
+          !page.tags.every(validTag) ||
+          new Set(page.tags).size !== page.tags.length)
+      )
+        throw new Error('Invalid coloring page tags');
       if (coloringPageRefs.has(page.ref)) {
         throw new Error('Archive manifest contains a duplicate coloring page reference');
       }

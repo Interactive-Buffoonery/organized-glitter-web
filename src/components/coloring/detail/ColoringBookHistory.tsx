@@ -286,7 +286,7 @@ export function ColoringBookHistoryEntries({
                       }}
                       type="button"
                       aria-label={`View page ${page.pageNumber} progress from ${formatNoteDate(note.date, 'MMMM d, yyyy')}`}
-                      className="bg-card focus-visible:ring-ring relative aspect-square overflow-hidden rounded-md focus-visible:ring-2"
+                      className="bg-card focus-visible:ring-ring relative aspect-[3/4] overflow-hidden rounded-md focus-visible:ring-2"
                       onClick={() => {
                         gridPosition.current = {
                           noteId: note.id,

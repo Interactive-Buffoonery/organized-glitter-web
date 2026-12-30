@@ -45,6 +45,16 @@ function listPages(userId: string, parent?: string) {
 }
 
 export const ArchiveCollectionsService = {
+  async assertTagRestoreAvailable(userId: string, signal?: AbortSignal) {
+    requireOwner(userId);
+    const result = await pb.send<{ supported: boolean }>('/api/og/tag-restore', {
+      signal,
+      requestKey: null,
+    });
+    requireOwner(userId);
+    if (!result.supported)
+      throw new Error('This server cannot restore page tags or automatic rules.');
+  },
   async assertRestoreAvailable(userId: string, signal?: AbortSignal): Promise<void> {
     requireOwner(userId);
     try {
@@ -77,14 +87,40 @@ export const ArchiveCollectionsService = {
     requireOwner(userId);
   },
 
-  async listForExport(
-    userId: string
-  ): Promise<Array<CollectionRow & Pick<ArchiveCollection, 'memberRefs'>>> {
+  async pageTagsForExport(userId: string) {
+    requireOwner(userId);
+    const links = await pb
+      .collection('coloring_page_tags')
+      .getFullList<{ page: string; expand?: { tag?: { name: string } } }>({
+        filter: pb.filter('page.book.user = {:user}', { user: userId }),
+        expand: 'tag',
+        fields: 'page,expand.tag.name',
+        sort: 'id',
+        requestKey: null,
+      });
+    requireOwner(userId);
+    const names: Record<string, string[]> = Object.create(null);
+    for (const link of links) {
+      const name = link.expand?.tag?.name?.trim();
+      if (!name) throw new Error('Could not read a coloring page tag. Try again.');
+      (names[link.page] ??= []).push(name);
+    }
+    return names;
+  },
+
+  async listForExport(userId: string): Promise<Array<CollectionRow & ArchiveCollection>> {
     requireOwner(userId);
     const [rows, projects, pages] = await Promise.all([
-      pb.collection(parents).getFullList<CollectionRow>({
+      pb.collection(parents).getFullList<
+        CollectionRow & {
+          expand?: { auto_project_tag?: { name: string }; auto_page_tag?: { name: string } };
+        }
+      >({
         filter: pb.filter('user = {:user}', { user: userId }),
-        fields: parentFields,
+        expand: 'auto_project_tag,auto_page_tag',
+        fields:
+          parentFields +
+          ',auto_project_tag,auto_page_tag,expand.auto_project_tag.name,expand.auto_page_tag.name',
         sort: 'id',
         requestKey: null,
       }),
@@ -104,7 +140,13 @@ export const ArchiveCollectionsService = {
       if (!refs) throw new Error('Collection membership changed during archive export. Try again.');
       refs.push(`coloring-page:${page}`);
     }
-    return rows.map(row => ({ ...row, memberRefs: byParent.get(row.id)!.sort() }));
+    return rows.map(({ expand, ...row }) => {
+      const autoProjectTag = expand?.auto_project_tag?.name?.trim();
+      const autoPageTag = expand?.auto_page_tag?.name?.trim();
+      if ((row.auto_project_tag && !autoProjectTag) || (row.auto_page_tag && !autoPageTag))
+        throw new Error('Could not read a collection rule. Try again.');
+      return { ...row, autoProjectTag, autoPageTag, memberRefs: byParent.get(row.id)!.sort() };
+    });
   },
 
   async findByRestoreKey(userId: string, restoreKey: string): Promise<CollectionRow | undefined> {
@@ -126,14 +168,18 @@ export const ArchiveCollectionsService = {
     return row;
   },
 
-  async create(userId: string, collection: ArchiveCollection): Promise<CollectionRow> {
+  async create(
+    userId: string,
+    collection: ArchiveCollection,
+    rules: Pick<CraftCollection, 'auto_page_tag' | 'auto_project_tag'> = {}
+  ): Promise<CollectionRow> {
     requireOwner(userId);
     const { restore_key, name, description, start_day, end_day } = collection;
     const row = await pb
       .collection(parents)
       .create<CollectionRow>(
-        { user: userId, restore_key, name, description, start_day, end_day },
-        { fields: parentFields, requestKey: null }
+        { user: userId, restore_key, name, description, start_day, end_day, ...rules },
+        { fields: parentFields, requestKey: null, query: { archiveRestore: '1' } }
       );
     requireOwner(userId);
     if (row.user !== userId || row.restore_key !== restore_key || !row.id) {

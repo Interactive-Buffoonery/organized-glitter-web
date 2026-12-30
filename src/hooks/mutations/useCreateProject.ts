@@ -160,11 +160,16 @@ export const useCreateProject = ({
       createProject(input, sessionIdentity, onConfirmedSave),
     onSuccess: async (
       { project: data, failedTagIds, sessionIdentity },
-      _variables,
+      { input },
       initiatingIdentity
     ) => {
       if (initiatingIdentity && !isCurrentSessionIdentity(initiatingIdentity)) return;
       if (!isCurrentSessionIdentity(sessionIdentity)) return;
+      if (input.tagIds?.length) {
+        for (const key of ['libraryCollections', 'collections'])
+          void queryClient.invalidateQueries({ queryKey: [key, sessionIdentity.accountId] });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.randomizerTargets.all });
+      }
       runPostWriteEffect(logger, 'Project Stats refresh failed after creation', () => {
         invalidateStatsQueries(queryClient, 'diamond');
       });

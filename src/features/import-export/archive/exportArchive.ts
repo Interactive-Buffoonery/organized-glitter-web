@@ -14,6 +14,7 @@ import { validateArchiveManifest } from './archiveManifest';
 import {
   COLLECTION_ARCHIVE_SCHEMA_VERSION,
   CRAFTING_ARCHIVE_SCHEMA_VERSION,
+  TAG_ARCHIVE_SCHEMA_VERSION,
 } from './archiveManifestJson';
 import {
   CraftingStreakService,
@@ -84,6 +85,7 @@ function addRestorableEntry(zip: JSZip, path: string, content: string | Blob): v
 }
 
 export interface ArchiveExportSourceData {
+  pageTags?: Record<string, string[]>;
   craftingDays?: CraftingDay[];
   collections?: Array<ArchiveCollection & { id: string; user: string; updated?: string }>;
   colorReferences?: ColorReference[];
@@ -345,6 +347,7 @@ function createArchiveManifestFromData(
         ref: pageRef,
         oldId: page.id,
         pageNumber: page.pageNumber,
+        ...(data.pageTags?.[page.id]?.length ? { tags: data.pageTags[page.id] } : {}),
         status: page.status,
         mediumRefs: page.mediumIds
           .filter(mediumId => coloringMediumById.has(mediumId))
@@ -412,7 +415,18 @@ function createArchiveManifestFromData(
     ],
   }));
   const collections = data.collections?.map(
-    ({ restore_key, name, description, start_day, end_day, memberRefs }) => ({
+    ({
+      restore_key,
+      name,
+      description,
+      start_day,
+      end_day,
+      memberRefs,
+      autoProjectTag,
+      autoPageTag,
+    }) => ({
+      ...(autoProjectTag ? { autoProjectTag } : {}),
+      ...(autoPageTag ? { autoPageTag } : {}),
       restore_key,
       name,
       description,
@@ -427,11 +441,15 @@ function createArchiveManifestFromData(
       ? 4
       : 2;
   return {
-    schemaVersion: craftingDays?.length
-      ? CRAFTING_ARCHIVE_SCHEMA_VERSION
-      : collections?.length
-        ? COLLECTION_ARCHIVE_SCHEMA_VERSION
-        : schemaVersion,
+    schemaVersion:
+      collections?.some(row => row.autoProjectTag || row.autoPageTag) ||
+      coloringBooks.some(book => book.pages.some(page => page.tags?.length))
+        ? TAG_ARCHIVE_SCHEMA_VERSION
+        : craftingDays?.length
+          ? CRAFTING_ARCHIVE_SCHEMA_VERSION
+          : collections?.length
+            ? COLLECTION_ARCHIVE_SCHEMA_VERSION
+            : schemaVersion,
     ...(craftingDays?.length ? { craftingDays } : {}),
     ...(collections?.length ? { collections } : {}),
     exportedAt,
@@ -455,7 +473,8 @@ export async function createArchiveZipFromData(
 }> {
   const exportedAt = options.exportedAt ?? new Date().toISOString();
   const manifest = createArchiveManifestFromData(data, exportedAt, options.appVersion);
-  if (manifest.collections || manifest.craftingDays) validateArchiveManifest(manifest);
+  if (manifest.schemaVersion >= COLLECTION_ARCHIVE_SCHEMA_VERSION)
+    validateArchiveManifest(manifest);
   else assertArchiveManifestRecordLimits(manifest);
   if (manifest.files.length + 4 > MAX_ARCHIVE_ENTRIES) {
     throw new Error('Archive contains too many entries to restore');
@@ -472,6 +491,7 @@ export async function createArchiveZipFromData(
       buildColoringPageCsvRows({
         books: data.coloringBooks,
         pagesByBookId: data.coloringPagesByBookId,
+        pageTags: data.pageTags,
         coloringMediums: data.coloringMediums,
         coloringPageProgressNotes: data.coloringPageProgressNotes,
       })
@@ -617,6 +637,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     colorReferences,
     colorKeys,
     collections,
+    pageTags,
     craftingDays,
   ] = await Promise.all([
     projectsService.getAllForUser(user.id),
@@ -632,6 +653,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     ArchiveCollectionsService.listForExport(user.id).catch(cause => {
       throw new Error(verificationError, { cause });
     }),
+    ArchiveCollectionsService.pageTagsForExport(user.id),
     CraftingStreakService.listForExport(user.id),
   ]);
 
@@ -650,6 +672,7 @@ export async function loadArchiveExportSourceData(): Promise<ArchiveExportSource
     colorReferences,
     colorKeys,
     collections,
+    pageTags,
     craftingDays,
   };
 }

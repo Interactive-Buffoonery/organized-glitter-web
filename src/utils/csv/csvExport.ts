@@ -67,6 +67,7 @@ export interface ColoringPageCsvRow {
   completedAt?: string;
   photoCount: number;
   progressNoteCount: number;
+  tags?: string[];
 }
 
 export const projectsToCsv = (projects: Project[]): string => {
@@ -161,10 +162,12 @@ export function coloringBooksToCsv(books: ColoringBookCsvRecord[]): string {
 export function buildColoringPageCsvRows({
   books,
   pagesByBookId,
+  pageTags,
   coloringMediums,
   coloringPageProgressNotes,
 }: {
   books: ColoringPageCsvBookRecord[];
+  pageTags?: Record<string, string[]>;
   pagesByBookId: Record<string, ColoringPageCsvPageRecord[]>;
   coloringMediums: ColoringPageCsvMediumRecord[];
   coloringPageProgressNotes: ColoringPageCsvProgressNoteRecord[];
@@ -178,6 +181,7 @@ export function buildColoringPageCsvRows({
   return books.flatMap(book =>
     (pagesByBookId[book.id] ?? []).map(page => ({
       bookTitle: book.title,
+      tags: pageTags?.[page.id],
       publisherName: book.publisherName,
       illustratorName: book.illustratorName,
       pageNumber: page.pageNumber,
@@ -209,6 +213,7 @@ export function coloringPagesToCsv(pages: ColoringPageCsvRow[]): string {
     'Completed At',
     'Photo Count',
     'Progress Note Count',
+    'Tags',
   ];
 
   return stringifyCsv(
@@ -226,6 +231,7 @@ export function coloringPagesToCsv(pages: ColoringPageCsvRow[]): string {
       formatDate(page.completedAt),
       page.photoCount,
       page.progressNoteCount,
+      page.tags?.join('; '),
     ])
   );
 }

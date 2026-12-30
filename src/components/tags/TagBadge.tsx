@@ -6,9 +6,10 @@ interface TagBadgeProps {
   tag: Tag;
   onRemove?: () => void;
   removable?: boolean;
+  disabled?: boolean;
 }
 
-export function TagBadge({ tag, onRemove, removable = false }: TagBadgeProps) {
+export function TagBadge({ tag, onRemove, removable = false, disabled }: TagBadgeProps) {
   return (
     <Badge
       variant="secondary"
@@ -19,10 +20,11 @@ export function TagBadge({ tag, onRemove, removable = false }: TagBadgeProps) {
         borderColor: `${tag.color}80`,
       }}
     >
-      <span>{tag.name}</span>
+      <span className="wrap-anywhere">{tag.name}</span>
       {removable && onRemove && (
         <button
           type="button"
+          disabled={disabled}
           data-close-button
           onClick={e => {
             e.stopPropagation();

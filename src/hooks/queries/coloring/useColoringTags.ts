@@ -8,8 +8,12 @@ import { queryFreshness } from '@/hooks/queries/shared/queryUtils';
 export function useColoringTags(enabled = true) {
   const { user } = useAuth();
 
+  return useColoringTagsForUser(user?.id, enabled);
+}
+
+export function useColoringTagsForUser(userId: string | undefined, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.coloring.tags.list(user?.id),
+    queryKey: queryKeys.coloring.tags.list(userId),
     queryFn: async () => {
       const result = await ColoringTagService.listColoringTags();
       if (isServiceResponseError(result)) {
@@ -17,7 +21,7 @@ export function useColoringTags(enabled = true) {
       }
       return result.data;
     },
-    enabled: enabled && Boolean(user?.id),
+    enabled: enabled && Boolean(userId),
     ...queryFreshness('frequent'),
   });
 }

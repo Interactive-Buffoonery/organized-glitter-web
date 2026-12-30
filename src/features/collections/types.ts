@@ -5,6 +5,8 @@ export type CraftCollection = {
   description: string;
   start_day: string;
   end_day: string;
+  auto_project_tag?: string;
+  auto_page_tag?: string;
   restore_key: string;
 };
 

@@ -68,7 +68,7 @@ function ResultHeader({
         <PrivateFileImage
           src={target.imageUrl}
           alt=""
-          className="size-16 shrink-0 rounded-lg object-cover sm:size-20"
+          className={`h-16 shrink-0 rounded-lg object-cover sm:h-20 ${target.targetType === 'coloring_page' ? 'w-12 sm:w-15' : 'w-16 sm:w-20'}`}
         />
       )}
       <div className="min-w-0 flex-1 break-words">

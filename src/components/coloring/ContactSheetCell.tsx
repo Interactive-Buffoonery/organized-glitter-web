@@ -17,7 +17,6 @@ interface ContactSheetCellProps {
   featured?: boolean;
   list?: boolean;
   collections?: string[];
-  square?: boolean;
   id?: string;
   onFocus?: (id: string) => void;
   onOpenPage?: (pageId: string) => void;
@@ -34,7 +33,6 @@ export function ContactSheetCell({
   featured = false,
   list = false,
   collections,
-  square = false,
   id,
   selection,
   gridView,
@@ -74,7 +72,8 @@ export function ContactSheetCell({
         list
           ? 'text-muted-foreground max-w-[32%] min-w-0'
           : 'bg-background text-muted-foreground absolute right-1 bottom-1 rounded p-0.5',
-        !list && square && 'right-0 bottom-0 p-px [&_svg]:size-3'
+        !list &&
+          '@max-[72px]:right-0 @max-[72px]:bottom-0 @max-[72px]:p-px @max-[72px]:[&_svg]:size-3'
       )}
     >
       <Layers aria-hidden className="size-3.5 shrink-0" />
@@ -92,7 +91,7 @@ export function ContactSheetCell({
               src={photo}
               alt=""
               loading="lazy"
-              className="h-11 w-9 rounded-md object-cover"
+              className="h-12 w-9 rounded-md object-cover"
             />
           )}
           {dot}
@@ -102,9 +101,8 @@ export function ContactSheetCell({
       ) : (
         <span
           className={cn(
-            'border-border/60 bg-card relative block aspect-[3/4] min-h-11 overflow-hidden rounded-lg border',
-            featured && 'w-9 shrink-0',
-            square && 'aspect-square'
+            'border-border/60 bg-card @container relative block aspect-[3/4] min-h-11 overflow-hidden rounded-lg border',
+            featured && 'w-9 shrink-0'
           )}
         >
           {photo ? (
@@ -119,15 +117,15 @@ export function ContactSheetCell({
               className={cn(
                 'text-muted-foreground font-handwritten absolute inset-0 grid place-items-center',
                 featured ? 'text-xl' : 'pt-1 font-sans text-lg font-bold tabular-nums sm:text-2xl',
-                selection && square && 'items-end pb-0.5 text-sm sm:items-center sm:pt-4 sm:pb-0',
-                membership && square && 'pr-3'
+                !featured && '@max-[72px]:text-sm',
+                selection && '@max-[72px]:pt-3'
               )}
             >
               {page.pageNumber}
             </span>
           )}
           {photo && !featured && (
-            <span className="bg-background/90 text-foreground absolute bottom-1 left-1 rounded px-1 py-0.5 text-xs font-semibold">
+            <span className="bg-background/90 text-foreground absolute bottom-1 left-1 rounded px-1 py-0.5 text-xs font-semibold @max-[72px]:left-0 @max-[72px]:px-0.5 @max-[72px]:text-[10px]">
               {page.pageNumber}
             </span>
           )}

@@ -1,3 +1,5 @@
+import { addPageTags } from '@/services/pocketbase/libraryCollections.service';
+import { TAG_ARCHIVE_SCHEMA_VERSION } from './archiveManifestJson';
 import { createLogger } from '@/utils/logger';
 import {
   ArchiveColorKeysService,
@@ -267,6 +269,7 @@ export interface ArchiveImportAdapter {
     created: boolean;
     pages: ColoringPageDTO[];
   }>;
+  addColoringPageTags?(pageId: string, names: string[]): Promise<void>;
   addColoringBookTags(bookId: string, tagNames: string[]): Promise<void>;
   listColoringMediums(): Promise<ColoringMediumRecord[]>;
   createColoringMedium(medium: ArchiveColoringMedium): Promise<ColoringMediumRecord>;
@@ -555,7 +558,7 @@ function createDefaultArchiveImportAdapter(
       assertSession();
       await Promise.all(
         tagIds.map(async tagId => {
-          const response = await TagService.addTagToProject(projectId, tagId);
+          const response = await TagService.addTagToProject(projectId, tagId, undefined, true);
           if (isServiceResponseError(response)) throw response.error;
         })
       );
@@ -600,6 +603,14 @@ function createDefaultArchiveImportAdapter(
         userId,
         assertSession
       );
+    },
+    async addColoringPageTags(pageId, names) {
+      const ids = await getOrCreateColoringTagIds(names, assertSession);
+      assertSession();
+      for (let start = 0; start < ids.length; start += 2000) {
+        assertSession();
+        await addPageTags(userId, [pageId], ids.slice(start, start + 2000), true);
+      }
     },
     async addColoringBookTags(bookId, tagNames) {
       const tagIds = await getOrCreateColoringTagIds(tagNames, assertSession);
@@ -1295,7 +1306,7 @@ export async function importArchiveBundle(
         }
         if (metadataRestoreFailed) continue;
         if (
-          memberRefs.has(page.ref) &&
+          (memberRefs.has(page.ref) || page.tags?.length) &&
           !ambiguousPageNumbers.has(page.pageNumber) &&
           (naturalKeyMatches.length <= 1 ||
             (archiveRestore && archiveRestore.bookId === archiveBookId))
@@ -1309,6 +1320,16 @@ export async function importArchiveBundle(
           ) {
             confirmedMembers.add(page.ref);
             recoveryStore?.confirmPage(page.ref, createdPage.id);
+          }
+        }
+
+        if (page.tags?.length) {
+          if (!confirmedMembers.has(page.ref) || !adapter.addColoringPageTags) {
+            result.errors.push(
+              'Could not safely restore tags for ' + book.title + ', page ' + page.pageNumber + '.'
+            );
+          } else {
+            await adapter.addColoringPageTags(createdPage.id, page.tags);
           }
         }
 
@@ -1609,6 +1630,10 @@ export async function importOrganizedGlitterArchive(
   return withArchiveImportLock(`organized-glitter:archive-import:${userId}`, async () => {
     assertSession();
     let collectionRestore: RestoreArchiveCollectionsOptions | undefined;
+    if (bundle.manifest.schemaVersion === TAG_ARCHIVE_SCHEMA_VERSION) {
+      await ArchiveCollectionsService.assertTagRestoreAvailable(userId, importSession.signal);
+      assertSession();
+    }
     if (bundle.manifest.collections) {
       if (!collectionsEnabled()) {
         throw new Error(
@@ -1617,7 +1642,30 @@ export async function importOrganizedGlitterArchive(
       }
       await ArchiveCollectionsService.assertRestoreAvailable(userId, importSession.signal);
       assertSession();
-      collectionRestore = { userId, assertSession, confirm: confirmCollectionMemberships };
+      collectionRestore = {
+        userId,
+        assertSession,
+        confirm: confirmCollectionMemberships,
+        async resolveRules(collection) {
+          const rules: Pick<
+            import('@/features/collections/types').CraftCollection,
+            'auto_project_tag' | 'auto_page_tag'
+          > = {};
+          if (collection.autoProjectTag)
+            [rules.auto_project_tag] = await getOrCreateDiamondTagIds(
+              [collection.autoProjectTag],
+              assertSession
+            );
+          assertSession();
+          if (collection.autoPageTag)
+            [rules.auto_page_tag] = await getOrCreateColoringTagIds(
+              [collection.autoPageTag],
+              assertSession
+            );
+          assertSession();
+          return rules;
+        },
+      };
     }
     const adapter = createDefaultArchiveImportAdapter(userId, archiveFingerprint, assertSession);
     const recoveryStore = createArchiveImportRecoveryStore(userId, archiveFingerprint);

@@ -407,6 +407,7 @@ export function FinishList({
   return (
     <ul aria-label={label} className="divide-border divide-y">
       {finishes.map(finish => {
+        const frame = finish.craft === 'diamond' ? 'aspect-square' : 'aspect-[3/4]';
         const Icon = finish.craft === 'diamond' ? Grid3x3 : Highlighter;
         const duration = formatFinishDuration(finish.startedOn, finish.completedOn);
         return (
@@ -420,7 +421,8 @@ export function FinishList({
                 alt=""
                 loading="lazy"
                 className={cn(
-                  'bg-muted block aspect-square w-full rounded-lg',
+                  'bg-muted block w-full rounded-lg',
+                  frame,
                   finish.craft === 'diamond' ? 'object-cover' : 'bg-white object-contain'
                 )}
               />
@@ -428,7 +430,10 @@ export function FinishList({
               <span
                 role="img"
                 aria-label="No photo"
-                className="border-border bg-muted/40 text-muted-foreground grid aspect-square w-full place-items-center rounded-lg border"
+                className={cn(
+                  'border-border bg-muted/40 text-muted-foreground grid w-full place-items-center rounded-lg border',
+                  frame
+                )}
               >
                 <Icon aria-hidden="true" className="size-[18px]" />
               </span>

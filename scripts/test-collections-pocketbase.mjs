@@ -1,3 +1,4 @@
+import { collectionTitleFilter } from '../src/services/pocketbase/collectionTitleFilter.ts';
 import { serveArgs } from './test-support/pocketbase.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -69,7 +70,7 @@ async function stop(server) {
 const parentName = 'craft_collections';
 const projectJoin = 'craft_collection_projects';
 const pageJoin = 'craft_collection_pages';
-const collectionNames = [parentName, projectJoin, pageJoin];
+const collectionNames = [parentName, projectJoin, pageJoin, 'coloring_page_tags'];
 const summary = (client, query) => client.send('/api/og/collections', { query });
 const reject = (promise, status) =>
   assert.rejects(promise, error => error.status === status, `expected HTTP ${status}`);
@@ -83,8 +84,11 @@ try {
     false
   );
   await stop(server);
-  const migration = '1797400000_create_craft_collections.js';
-  copyFileSync(path.join(root, 'pb_migrations', migration), path.join(migrationsDir, migration));
+  for (const migration of [
+    '1797400000_create_craft_collections.js',
+    '1798800000_page_tag_rules.js',
+  ])
+    copyFileSync(path.join(root, 'pb_migrations', migration), path.join(migrationsDir, migration));
   server = await serve();
 
   const makeOwner = async username => {
@@ -126,6 +130,126 @@ try {
   const other = await makeOwner('collectionsother');
   const unverified = await makeOwner('collectionsunverified');
   await admin.collection('users').update(unverified.id, { verified: false });
+
+  await test('rules add existing and future matches independently and preserve manual edits', async () => {
+    const account = await makeOwner('autorules');
+    const { client, id: user } = account;
+    const data = { user, name: 'Garden', color: '#14b8a6', slug: 'garden' };
+    const kitTag = await client.collection('tags').create(data);
+    const tag = await client.collection('coloring_tags').create(data);
+    const kit = await createKit(account, 'Garden');
+    const book = await createBook(account, 'Flowers', 3);
+    const [first, second, third] = await pagesOf(client, book.id);
+    await client.collection('coloring_book_tags').create({ book: book.id, tag: tag.id });
+    const links = client.collection('coloring_page_tags');
+    const link = await links.create({ page: first.id, tag: tag.id });
+    await reject(
+      other.client.collection('coloring_page_tags').create({ page: second.id, tag: tag.id }),
+      400
+    );
+    await reject(createParent(other, 'Wrong owner', { auto_page_tag: tag.id }), 400);
+    await client.collection('project_tags').create({ project: kit.id, tag: kitTag.id });
+    const parent = await createParent(account, 'Garden', { auto_page_tag: tag.id });
+    assert.deepEqual(
+      await client.send('/api/og/collection-matches', {
+        query: { parent: parent.id, project: kitTag.id, page: tag.id },
+      }),
+      { kits: 1, pages: 0 }
+    );
+    const pages = async () =>
+      (await membersOf(client, pageJoin, parent.id)).map(row => row.page).sort();
+    assert.deepEqual(await pages(), [first.id]);
+    assert.equal((await membersOf(client, projectJoin, parent.id)).length, 0);
+    await client.collection(parentName).update(parent.id, { auto_project_tag: kitTag.id });
+    assert.equal((await membersOf(client, projectJoin, parent.id))[0].project, kit.id);
+    const future = await createKit(account, 'Another');
+    await client.collection('project_tags').create({ project: future.id, tag: kitTag.id });
+    assert.equal((await membersOf(client, projectJoin, parent.id)).length, 2);
+    const bulk = client =>
+      client.send('/api/og/page-tags', {
+        method: 'POST',
+        body: { pages: [first.id, second.id], tags: [tag.id] },
+      });
+    await reject(bulk(other.client), 400);
+    await bulk(client);
+    await bulk(client);
+    await links.delete(link.id);
+    assert.deepEqual(await pages(), [first.id, second.id].sort());
+    const removed = (await membersOf(client, pageJoin, parent.id)).find(
+      row => row.page === second.id
+    );
+    await client.collection(pageJoin).delete(removed.id);
+    await client.collection(parentName).update(parent.id, { name: 'Renamed' });
+    assert.deepEqual(await pages(), [first.id]);
+    await client.collection(parentName).update(parent.id, { auto_page_tag: '' });
+    await links.create({ page: third.id, tag: tag.id });
+    assert.deepEqual(await pages(), [first.id]);
+    await reject(client.collection('tags').delete(kitTag.id), 400);
+    for (const row of await client.collection('project_tags').getFullList())
+      await client.collection('project_tags').delete(row.id);
+    await client.collection('tags').delete(kitTag.id);
+    assert.equal((await client.collection(parentName).getOne(parent.id)).auto_project_tag, '');
+    assert.equal((await membersOf(client, projectJoin, parent.id)).length, 2);
+  });
+
+  await test('restoring rules preserves omissions and still adds future matches', async () => {
+    const account = await makeOwner('restorerules');
+    const { client, id: user } = account;
+    const tag = await client
+      .collection('coloring_tags')
+      .create({ user, name: 'Spring', slug: 'spring', color: '#14b8a6' });
+    const book = await createBook(account, 'Flowers', 3);
+    const [first, second, third] = await pagesOf(client, book.id);
+    const links = client.collection('coloring_page_tags');
+    await links.create({ page: first.id, tag: tag.id });
+    const parent = await client
+      .collection(parentName)
+      .create(
+        { user, name: 'Spring', restore_key: randomUUID(), auto_page_tag: tag.id },
+        { query: { archiveRestore: '1' } }
+      );
+    await client.send('/api/og/page-tags', {
+      method: 'POST',
+      body: { pages: [second.id], tags: [tag.id], archiveRestore: true },
+    });
+    await links.create({ page: third.id, tag: tag.id });
+    assert.deepEqual(
+      (await membersOf(client, pageJoin, parent.id)).map(row => row.page),
+      [third.id]
+    );
+  });
+
+  await test('finds tagged kits and books once alongside untagged title matches', async () => {
+    const account = await makeOwner('pickertags');
+    const { client, id: user } = account;
+    for (const [table, relation, field, create] of [
+      ['projects', 'project_tags', 'project', createKit],
+      ['coloring_books', 'coloring_book_tags', 'book', createBook],
+    ]) {
+      const tags = await Promise.all(
+        ['Winter', 'Winter break', 'Spring'].map(name =>
+          client
+            .collection(field === 'book' ? 'coloring_tags' : 'tags')
+            .create({ user, name, color: '#14b8a6', slug: name.toLowerCase().replace(' ', '-') })
+        )
+      );
+      const tagged = await create(account, 'Pines', 1);
+      const titled = await create(account, 'Winter light', 1);
+      await create(account, 'Clouds', 1);
+      for (const tag of tags)
+        await client.collection(relation).create({ [field]: tagged.id, tag: tag.id });
+      const filter =
+        client.filter('user = {:user}', { user }) +
+        ' && ' +
+        collectionTitleFilter(client, field, 'wint');
+      const result = await client.collection(table).getList(1, 30, { filter, sort: 'title' });
+      assert.deepEqual(
+        result.items.map(item => item.id),
+        [tagged.id, titled.id]
+      );
+      assert.equal(result.totalItems, 2);
+    }
+  });
 
   await test('validates paired civil days and preserves the restore identity', async () => {
     const ownerParents = owner.client.collection(parentName);

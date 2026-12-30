@@ -1,3 +1,4 @@
+import { PageTags } from '../PageTags';
 import { ItemCollectionsSection } from '@/features/collections/ItemCollectionsSection';
 import { collectionsEnabled } from '@/features/collections/flags';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -165,6 +166,7 @@ export function ColoringPageCommandPanel({
             onEdit={editPage}
           />
         </section>
+        {userId && collectionsEnabled() && <PageTags key={page.id} user={userId} page={page.id} />}
         {userId && collectionsEnabled() && (
           <ItemCollectionsSection
             user={userId}

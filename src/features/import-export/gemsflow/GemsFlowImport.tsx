@@ -32,7 +32,7 @@ import { GemsFlowReview } from './GemsFlowReview';
 import { drillLists } from '@/lib/drillLists';
 import { listColors } from '@/services/pocketbase/drillLists.service';
 import { newListEntries } from './listEntries';
-import { groupImports } from './history';
+import { groupImports, quantity, undoSummary } from './history';
 import { readGemsFlowExport, type GemsFlowExport } from './reader';
 import { GemsFlowPhotoError } from './photos';
 import { importGemsFlow, retryGemsFlowPhotos, undoGemsFlow } from './import';
@@ -43,10 +43,6 @@ type ImportProgress = { completed: number; total: number; kitsOnly: boolean };
 function focusResult(target: HTMLElement | null) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: 'center' });
-}
-
-function quantity(count: number, noun: string) {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 function ImportProgressView({ completed, total, kitsOnly }: ImportProgress) {
@@ -90,7 +86,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
   const showLibrary = completion === 'kits';
   const [progress, setProgress] = useState('');
   const [sheetProgress, setSheetProgress] = useState<ImportProgress>();
-  const [result, setResult] = useState('');
+  const [result, setResult] = useState<string | { title: string; message: string }>('');
   const [error, setError] = useState('');
   const busy = !!progress || disabled;
   useAutomaticReloadBlocker(!!progress);
@@ -278,16 +274,27 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
     );
   }
 
-  function undo(batch: string) {
+  function undo(row: NonNullable<typeof confirm>) {
     void run(
       'Undoing import…',
       async () => {
-        const r = await undoGemsFlow(service, batch);
-        setResult(
-          `${r.removed} removed, ${r.restored} restored, ${r.kept} kept.` +
-            (r.failed ? ` Couldn’t undo changes to ${r.failed} items.` : '') +
-            (r.busy ? TRY_LATER : '')
-        );
+        const r = await undoGemsFlow(service, row.batch);
+        const summary = undoSummary(r, !row.stock && !row.colors);
+        if (r.failed || r.busy) {
+          setResult(
+            [
+              summary,
+              r.failed && `Couldn’t undo changes to ${quantity(r.failed, 'item')}.`,
+              r.busy && TRY_LATER.trim(),
+            ]
+              .filter(Boolean)
+              .join(' ')
+          );
+        } else if (summary) {
+          setResult({ title: 'Import undone', message: summary });
+        } else {
+          setResult('Nothing left to undo.');
+        }
         captureImportExportEvent(AnalyticsEvent.GEMSFLOW_UNDONE, {
           source: 'gemsflow',
           records: r.removed + r.restored,
@@ -347,7 +354,14 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             className="space-y-2"
           >
             {completion && <h4 className="text-lg font-semibold">Import complete</h4>}
-            <p>{result}</p>
+            {typeof result === 'string' ? (
+              <p>{result}</p>
+            ) : (
+              <>
+                <h4 className="text-lg font-semibold">{result.title}</h4>
+                <p>{result.message}</p>
+              </>
+            )}
           </div>
         )
       )}
@@ -506,7 +520,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
               className={buttonVariants({ variant: 'destructive' })}
               type="button"
               onClick={() => {
-                if (confirm) undo(confirm.batch);
+                if (confirm) undo(confirm);
               }}
             >
               Undo import

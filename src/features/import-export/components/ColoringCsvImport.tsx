@@ -106,8 +106,8 @@ export function ColoringCsvImport({
         !result && (
           <>
             <span className="block">
-              <strong>Adding books?</strong> Use the Books template. We’ll number the pages for you
-              based on the Total Pages column.
+              <strong>Adding books?</strong> Use the Books template. Organized Glitter will number
+              the pages for you based on the Total Pages column.
             </span>
             <span className="mt-2 block">
               <strong>Updating pages?</strong> Use the Pages template. Match each page to a book in

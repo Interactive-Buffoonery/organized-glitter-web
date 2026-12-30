@@ -132,57 +132,58 @@ export function ColoringCsvImport({
           if (input) void select(input);
         }}
       />
-      {result ? (
-        <div className="grid gap-3">
-          <p role="status">{message}</p>
-          <Button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            {expanded ? 'Hide' : 'View'} imported {result.kind === 'book' ? 'books' : 'pages'}
-          </Button>
-          {expanded && (
-            <ul className="max-h-60 divide-y overflow-auto">
-              {result.items.map(item => (
-                <li key={item.href}>
-                  <Link
-                    className="text-link flex min-h-11 items-center justify-between gap-2 wrap-anywhere hover:underline"
-                    to={item.href}
-                  >
-                    {item.title}
-                    <ArrowRight className="size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Button
-            type="button"
-            disabled={disabled || saving}
-            variant="glass"
-            onClick={() => file.current?.click()}
-          >
-            Import another CSV
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="glass"
-            onClick={() => downloadCsv(coloringBooksToCsv([]), 'coloring-books.csv')}
-          >
-            Books template
-          </Button>
-          <Button
-            type="button"
-            variant="glass"
-            onClick={() => downloadCsv(coloringPagesToCsv([]), 'coloring-pages.csv')}
-          >
-            Pages template
-          </Button>
-          <Button type="button" disabled={disabled || saving} onClick={() => file.current?.click()}>
-            Choose coloring CSV
-          </Button>
-        </div>
-      )}
+      <p role="status" className="empty:sr-only">
+        {message}
+      </p>
+      <div className={result ? 'grid gap-3' : 'flex flex-wrap gap-2'}>
+        {result ? (
+          <>
+            <Button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? 'Hide' : 'View'} imported {result.kind === 'book' ? 'books' : 'pages'}
+            </Button>
+            {expanded && (
+              <ul className="max-h-60 divide-y overflow-auto">
+                {result.items.map(item => (
+                  <li key={item.href}>
+                    <Link
+                      className="text-link flex min-h-11 items-center justify-between gap-2 wrap-anywhere hover:underline"
+                      to={item.href}
+                    >
+                      {item.title}
+                      <ArrowRight className="size-4 shrink-0" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="glass"
+              onClick={() => downloadCsv(coloringBooksToCsv([]), 'coloring-books.csv')}
+            >
+              Books template
+            </Button>
+            <Button
+              type="button"
+              variant="glass"
+              onClick={() => downloadCsv(coloringPagesToCsv([]), 'coloring-pages.csv')}
+            >
+              Pages template
+            </Button>
+          </>
+        )}
+        <Button
+          type="button"
+          variant={result ? 'glass' : 'default'}
+          disabled={disabled || saving}
+          onClick={() => file.current?.click()}
+        >
+          {result ? 'Import another CSV' : 'Choose coloring CSV'}
+        </Button>
+      </div>
       {plan && (
         <div className="space-y-3">
           <p>
@@ -209,7 +210,6 @@ export function ColoringCsvImport({
           </Button>
         </div>
       )}
-      {!result && message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
     </ImportSourceCard>
   );

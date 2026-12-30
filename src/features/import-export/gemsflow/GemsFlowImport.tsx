@@ -83,7 +83,8 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
   const [confirm, setConfirm] = useState<ReturnType<typeof groupImports>[number]>();
   const [completion, setCompletion] = useState<'kits' | 'lists'>();
   const showLibrary = completion === 'kits';
-  const [progress, setProgress] = useState<string | ImportProgress>('');
+  const [progress, setProgress] = useState('');
+  const [sheetProgress, setSheetProgress] = useState<ImportProgress>();
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
   const busy = !!progress || disabled;
@@ -94,7 +95,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
     picker.current?.click();
   }
 
-  async function run(label: string | ImportProgress, task: () => Promise<void>, writes: boolean) {
+  async function run(label: string, task: () => Promise<void>, writes: boolean) {
     if (busy) return;
     setError('');
     setResult('');
@@ -187,6 +188,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
             setResult('Nothing new to import.');
             return;
           }
+          setSheetProgress(undefined);
           setReview({ file, data: { ...data, drillStock, customColors }, library });
           captureImportExportEvent(AnalyticsEvent.GEMSFLOW_REVIEWED, {
             source: 'gemsflow',
@@ -205,8 +207,9 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
     const total = plan.create.length + plan.fill.length + (plan.lists?.length ?? 0);
     const kitsOnly = !plan.lists?.length;
     void run(
-      { completed: 0, total, kitsOnly },
+      'Importing…',
       async () => {
+        setSheetProgress({ completed: 0, total, kitsOnly });
         const startedAt = Date.now();
         captureImportExportEvent(AnalyticsEvent.IMPORT_STARTED, {
           source: 'gemsflow',
@@ -214,7 +217,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           existing_records: plan.fill.length,
         });
         const r = await importGemsFlow(service, plan, review.file, (n, total) =>
-          setProgress({ completed: n, total, kitsOnly })
+          setSheetProgress({ completed: n, total, kitsOnly })
         );
         const errors = r.failed + r.pending + r.listFailed + r.notImported;
         const success = !errors && !r.busy && !r.already_imported;
@@ -307,7 +310,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           <GemsFlowBetaBadge />
         </>
       }
-      step={typeof progress === 'object' ? 3 : completion ? 'complete' : review ? 2 : 1}
+      step={review && sheetProgress ? 3 : completion ? 'complete' : review ? 2 : 1}
     >
       <input
         ref={picker}
@@ -326,7 +329,7 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           {error}
         </p>
       )}
-      {typeof progress === 'string' && progress ? (
+      {progress && !review ? (
         <p role="status">{progress}</p>
       ) : (
         !progress &&
@@ -350,24 +353,24 @@ export default function GemsFlowImport({ accountId, disabled, onBusy }: Props) {
           }
         }}
         title={
-          typeof progress === 'object'
-            ? progress.kitsOnly
+          sheetProgress
+            ? sheetProgress.kitsOnly
               ? 'Importing kits'
               : 'Importing items'
             : 'Review import'
         }
         description={
-          typeof progress === 'object'
+          sheetProgress
             ? 'Keep this tab open until the import finishes.'
             : 'Choose which GemsFlow kits and list entries to import.'
         }
-        dismissible={!progress}
-        showCloseButton={!progress}
+        dismissible={!sheetProgress}
+        showCloseButton={!sheetProgress}
         fill
         wide
       >
-        {typeof progress === 'object' ? (
-          <ImportProgressView {...progress} />
+        {sheetProgress ? (
+          <ImportProgressView {...sheetProgress} />
         ) : (
           review && (
             <GemsFlowReview

@@ -26,7 +26,7 @@ const coloringTagStatsState = vi.hoisted(() => ({
   data: {
     'coloring-tag-id-abc': {
       books: 0,
-      pages: [{ id: 'page-one', book: 'book-one', number: 4, title: 'Flowers' }],
+      pages: 1,
     },
   },
   isLoading: false,
@@ -49,6 +49,9 @@ vi.mock('@/hooks/queries/useTagStats', () => ({
 }));
 
 vi.mock('@/hooks/queries/coloring/useColoringTagStats', () => ({
+  useTaggedPages: () => ({
+    data: [{ id: 'page-one', book: 'book-one', number: 4, title: 'Flowers' }],
+  }),
   useColoringTagStats: () => ({
     ...coloringTagStatsState,
     refetch: refetchColoringTagStatsMock,
@@ -113,9 +116,10 @@ describe('TagTable dashboard link', () => {
     }
   });
 
-  it('shows page-only tag usage and explains how to remove the tag', () => {
+  it('shows page-only tag usage and explains how to remove the tag', async () => {
+    expect(screen.queryAllByText('Flowers, page 4')).toHaveLength(0);
     fireEvent.click(screen.getAllByText('1 coloring page')[0]);
-    expect(screen.getAllByRole('link', { name: 'Flowers, page 4' })[0]).toHaveAttribute(
+    expect((await screen.findAllByRole('link', { name: 'Flowers, page 4' }))[0]).toHaveAttribute(
       'href',
       expect.stringContaining('/coloring/book-one/pages/page-one')
     );

@@ -21,3 +21,14 @@ export function useColoringTagStats(tagIds: string[]) {
     ...queryFreshness('frequent'),
   });
 }
+
+export function useTaggedPages(tag: string) {
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
+  return useQuery({
+    queryKey: [...queryKeys.coloring.tags.stat(userId, [tag]), 'pages'],
+    queryFn: () => ColoringTagService.taggedPages(userId, tag),
+    enabled: !!userId,
+    ...queryFreshness('frequent'),
+  });
+}

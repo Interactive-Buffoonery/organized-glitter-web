@@ -15,7 +15,7 @@ import { listAllPages } from '@/services/pocketbase/base/listAllPages';
 
 type TagUsage = {
   books: number;
-  pages: { id: string; book: string; title: string; number: number }[];
+  pages: number;
 };
 const logger = createLogger('ColoringTagService');
 const COLORING_TAGS_COLLECTION = 'coloring_tags';
@@ -223,37 +223,45 @@ export class ColoringTagService {
           { method: 'GET' }
         );
         for (const tagId of tagIds) {
-          counts[tagId] = { books: result.counts[tagId] ?? 0, pages: [] };
+          counts[tagId] = { books: result.counts[tagId] ?? 0, pages: 0 };
         }
-        const links = await pb.collection('coloring_page_tags').getFullList<{
-          tag: string;
-          page: string;
-          expand?: {
-            page?: { book: string; page_number: number; expand?: { book?: { title: string } } };
-          };
-        }>({
+        const links = await pb.collection('coloring_page_tags').getFullList<{ tag: string }>({
           filter: pb.filter('page.book.user = {:user}', { user: userId }),
-          expand: 'page.book',
-          fields: 'tag,page,expand.page.book,expand.page.page_number,expand.page.expand.book.title',
-          sort: 'page.book.title,page.page_number,id',
+          fields: 'tag',
           requestKey: null,
         });
-        for (const link of links) {
-          const page = link.expand?.page;
-          if (!page?.expand?.book) throw new Error('Could not load tagged pages.');
-          counts[link.tag]?.pages.push({
-            id: link.page,
-            book: page.book,
-            title: page.expand.book.title,
-            number: page.page_number,
-          });
-        }
-
+        for (const link of links) if (counts[link.tag]) counts[link.tag].pages++;
         return createSuccessResponse(counts);
       } catch (error) {
         logger.error('Error loading coloring tag stats:', { error });
         return createErrorResponse(error as Error);
       }
+    });
+  }
+
+  static async taggedPages(userId: string, tag: string) {
+    const links = await pb.collection('coloring_page_tags').getFullList<{
+      page: string;
+      expand?: {
+        page?: { book: string; page_number: number; expand?: { book?: { title: string } } };
+      };
+    }>({
+      filter: pb.filter('page.book.user = {:user} && tag = {:tag}', { user: userId, tag }),
+      expand: 'page.book',
+      fields: 'page,expand.page.book,expand.page.page_number,expand.page.expand.book.title',
+      sort: 'page.book.title,page.page_number,id',
+      requestKey: null,
+    });
+
+    return links.map(link => {
+      const page = link.expand?.page;
+      if (!page?.expand?.book) throw new Error('Could not load tagged pages.');
+      return {
+        id: link.page,
+        book: page.book,
+        title: page.expand.book.title,
+        number: page.page_number,
+      };
     });
   }
 }

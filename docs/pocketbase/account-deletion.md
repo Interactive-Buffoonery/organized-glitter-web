@@ -1,5 +1,28 @@
 # Account deletion
 
+## PostHog cleanup
+
+1. Open [PocketBase](https://data.organizedglitter.app/_/) and select **account_deletion_jobs**.
+2. Find a **pending** row with **"ready": true** in **posthog_target**. Copy **user_id**.
+3. Search [PostHog Persons](https://us.posthog.com/project/166350/persons) for that exact ID. Stop if the linked IDs differ from **currentIds** in PocketBase or the match is unclear.
+4. Choose **Delete person** and include events and recordings. Repeat for each ready row.
+
+That's it. Leave PocketBase unchanged. The server saves the IDs and verifies the deletion.
+
+### What about the other rows?
+
+- **Pending without a ready flag** means the first check is still due.
+- **Requested** means the server is waiting to verify. **Completed** means you're done.
+- **Blocked** means leave the row alone. Check **last_error** if it persists.
+  **active_account** means an ID belongs to a current account.
+  **data_remaining** means events or recordings still exist. The server will check again.
+  **check_failed** means the lookup needs investigation.
+  **missing_history** means a previous deletion has no saved IDs. Keep the job open.
+  Older errors get rechecked automatically.
+- **Automatic checks are off** means the server needs the [read key](#deployment-and-remaining-release-gates).
+
+Keep IDs and screenshots out of GitHub, chat and email.
+
 ## Policy
 
 Account deletion requires fresh authentication using an existing verified
@@ -118,8 +141,8 @@ times, and the saved PostHog IDs until verification. It contains no email,
 feedback, library content or usage snapshot. `posthog_target` can contain linked
 distinct IDs, which are identifying data and must not enter logs or public
 artifacts. Pending jobs survive user deletion and do not expire while cleanup
-remains open. The `attempts`, `next_attempt`, `lease_token`, `lease_until` and
-`last_error` fields are left over from a retired worker. Nothing writes them.
+remains open. The server schedules checks with `next_attempt` and records a short
+reason in `last_error`. The retired worker's lease and attempt counters are unused.
 
 Completion-only retries report `cleanup: "completed"` only when PostHog is
 `completed` with a verification timestamp and no Apple grant remains. The hourly
@@ -128,98 +151,25 @@ older than 30 days after completion. Apple revocation remains required. A missin
 or expired receipt, including an unknown-proof 401, proves neither deletion nor
 that the account is intact.
 
-## PostHog cleanup
+## How the automatic checks work
 
-Analytics is linked to the internal account ID, so it is not anonymous. The
-release owner erases it by hand in PostHog and records the result on the job.
-No hook calls the PostHog erasure API, and production holds no erasure key.
+The hourly reminder checks up to ten due jobs. It uses the production project's
+read-only query API to save linked IDs before you delete a person. It checks
+those IDs against current accounts. A shared account, ambiguous match, missing
+history on a prior request or failed lookup stops the job. No hook deletes
+anything in PostHog.
 
-### Reminder email
+Once the profile disappears, the server sets `requested` and waits seven days
+from that observation. It then looks for profiles, events and undeleted replay
+metadata across every saved ID. If all checks are clear, it sets `completed`,
+records the verification time and clears the IDs. A first check that finds no
+data and no prior request can finish immediately. A returning profile needs a
+new manual deletion and a fresh wait. Other open jobs are checked daily.
 
-The hourly `account_deletion_reminder` cron looks for open jobs. A job is open
-until `posthog_status` is `completed` and `posthog_verified_at` is set. When at
-least one open job is due, the cron sends one email covering every open job, then
-makes each of them due again in seven days. A new deletion is due at once, so it
-is announced within about an hour. No open jobs means no email.
-
-The email goes to `FEEDBACK_TO_EMAIL`, the address that receives app feedback.
-It holds counts and links only, never IDs, addresses or status details. A missing
-recipient or a failed send changes no dates, reports `server_cron_failed` with the
-job `account_deletion_reminder`, and tries again the next hour. A stop between
-sending and saving the dates can repeat an email. See
-[Server failure signals](../analytics/posthog.md#server-failure-signals).
-
-A successful send does not prove the email arrived. Check the job list from time
-to time, even if no reminder came.
-
-### Steps for each job
-
-Work in the production PocketBase admin and the production PostHog project. Keep
-IDs and screenshots out of this repository, issues and chat.
-
-1. Open the job in `account_deletion_jobs`. `user_id` is the account's PostHog
-   distinct ID. Confirm that `users` has no record with this ID. If
-   `posthog_status` is `requested` or `posthog_target` already holds IDs, an
-   earlier erasure may have been sent. Keep the saved values and continue from
-   step 5.
-2. In PostHog, run the [check](#check-for-remaining-data) on the `user_id`. If
-   there is no profile, event or recording, go to step 8 now. No seven-day wait is
-   needed. Otherwise open the profile and confirm that its distinct IDs include
-   the `user_id`.
-3. Search `users` for each linked ID. If any belongs to a current account, or the
-   match is unclear, stop. Leave the job open.
-4. Before deleting anything, save every linked ID in `posthog_target` as
-   `{"distinctIds": ["...", "..."]}`. Deleting the person also deletes this list.
-   Note whether events and recordings exist, so a later zero has meaning.
-5. Run the check on every saved ID. If a profile exists, repeat steps 3 and 4 for
-   any new linked IDs, then choose **Delete person** and include events and
-   recordings.
-6. Set `posthog_status` to `requested` and `posthog_requested_at` to the time of
-   the most recent deletion. Save the job.
-7. At least seven days later, run the check again. If anything remains, leave the
-   job open. Delete a profile that came back by repeating steps 3 to 6, which
-   starts a new seven-day wait.
-8. When nothing is left, set `posthog_status` to `completed` and
-   `posthog_verified_at` to the time of the check, and clear `posthog_target`.
-
-Leave `cleanup_completed` alone. The retention task sets it after Apple revocation
-also finishes, then removes the job 30 days later.
-
-### Check for remaining data
-
-Check every saved ID, not only the `user_id`:
-
-- **Profile:** search **Persons** for the exact ID.
-- **Events:** run this in the SQL editor with the saved IDs.
-
-  ```sql
-  SELECT distinct_id, count(), max(timestamp)
-  FROM events
-  WHERE distinct_id IN ('<id>', '<id>')
-  GROUP BY distinct_id
-  ```
-
-- **Recordings:** filter **Session replay** by each ID, with the date range set to
-  the project's full recording retention period.
-
-PostHog deletes events in weekend batches, and a request made within two days of a
-batch can wait for the following one. Events may therefore remain at the seven-day
-check. Wait for the next batch and check again.
-
-### What completes a job
-
-| Finding                                                                                     | Result                    |
-| ------------------------------------------------------------------------------------------- | ------------------------- |
-| Linked IDs saved before deletion, and all profiles, events and recordings gone 7 days later | Complete                  |
-| PostHog accepted the request, or reports event deletion as completed                        | Stays open                |
-| Profile gone, but events or recordings remain for any saved ID                              | Stays open                |
-| A profile or event came back, such as a late upload from an offline device                  | Stays open                |
-| The profile is shared with a current account, or the match is unclear                       | Stays open                |
-| The person was deleted before the linked IDs were saved                                     | Stays open                |
-| No profile, events or recordings found on the first check                                   | Complete                  |
-| The release owner confirms it was their own test account                                    | Complete, no check needed |
-
-Do not complete a job that stays open just to stop the reminders.
+The reminder goes to `FEEDBACK_TO_EMAIL` when a job is due, then weekly while
+work remains. Jobs in the seven-day wait are left out. The email includes
+counts, steps and links without account details. Failed sends leave the reminder
+due for the next hour. See [Server failure signals](../analytics/posthog.md#server-failure-signals).
 
 ### Limits of this check
 
@@ -289,23 +239,13 @@ schedule needs its own change. Keep these measurements aggregate and private.
 
 ## Deployment and remaining release gates
 
-The migration `1792281600_account_deletion_worker.js` stays in place, and existing
-jobs keep their status, saved IDs and dates. Its down migration refuses to run
-while receipts or saved IDs may exist. Replacing the worker with the reminder needs
-no migration.
-
-When deploying the reminder:
-
-1. Back up the database and the current hooks.
-2. Confirm that `FEEDBACK_TO_EMAIL` is set and that a feedback message arrives.
-3. Deploy the hooks and remove `account_deletion_posthog.js` from the server.
-   Confirm that `POSTHOG_ERASURE_HOST`, `POSTHOG_ERASURE_PROJECT_ID` and
-   `POSTHOG_ERASURE_API_KEY` are unset.
-4. Leave the existing jobs open until the first email arrives, because no open
-   jobs means no email. Confirm that its count matches the open jobs. Jobs last
-   handled by the worker can take up to a day to become due.
-5. Only then remove `account_deletion_unresolved` from hosted PostHog monitors.
-   Keep `server_request_failed` and `server_cron_failed`.
+1. Back up the database and hooks. No migration is needed.
+2. Set `POSTHOG_CLEANUP_READ_KEY` in private server hook settings. Use a project-restricted
+   personal API key with only `query:read` for the US production project (166350).
+   Keep it out of clients, fixtures, logs and Git. Leave the old erasure keys unset.
+3. Deploy the hooks together. Confirm `FEEDBACK_TO_EMAIL` receives the numbered
+   instructions and verify a disposable account through the full waiting period.
+4. To pause checks, remove the read key. Open jobs remain and the email explains the pause.
 
 Local tests use checksum-verified PocketBase and capture mail before it is sent.
 They do not prove vendor erasure, email delivery or a deployed revision. Remaining gates:

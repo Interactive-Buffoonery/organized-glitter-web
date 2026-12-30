@@ -100,8 +100,23 @@ export function ColoringCsvImport({
   return (
     <ImportSourceCard
       icon={FileSpreadsheet}
-      title="Coloring books and pages CSV"
-      description="Import books first. Total Pages creates numbered pages. A pages CSV updates those pages by book and page number. Separate tags with semicolons."
+      title="Coloring books and pages"
+      description={
+        !plan &&
+        !result && (
+          <>
+            <span className="block">
+              <strong>Adding books?</strong> Use the Books template. We’ll number the pages for you
+              based on the Total Pages column.
+            </span>
+            <span className="mt-2 block">
+              <strong>Updating pages?</strong> Use the Pages template. Match each page to a book in
+              your Library by title and page number.
+            </span>
+            <span className="mt-2 block">Separate multiple tags with semicolons.</span>
+          </>
+        )
+      }
       formats={<span>.csv</span>}
       step={saving || message ? 3 : plan ? 2 : 1}
     >

@@ -137,7 +137,7 @@
     "@dnd-kit/react": "0.5.4",
     "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/karla": "^5.3.1",
-    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/caveat": "^6.0.1",
     "@hookform/resolvers": "^7.0.29",
     "@hugeicons/core-free-icons": "^4.5.1",
     "@hugeicons/react": "^1.1.11",

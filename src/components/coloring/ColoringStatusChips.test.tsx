@@ -3,30 +3,39 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ColoringFilterProvider } from '@/contexts/ColoringFilterContext';
+import { clearDeletedColoringBook } from '@/hooks/mutations/coloring/coloringMutationCache';
 import { ColoringStatusChips } from './ColoringStatusChips';
 
-const bookStatuses = [
-  'wishlist',
-  'in_progress',
-  'in_progress',
-  'archived',
-  'archived',
-  'destashed',
+const seedBooks = [
+  { title: 'Forest', status: 'wishlist' },
+  { title: 'Ocean', status: 'in_progress' },
+  { title: 'Forest Two', status: 'in_progress' },
+  { title: 'Garden', status: 'archived' },
+  { title: 'Desert', status: 'archived' },
+  { title: 'City', status: 'destashed' },
 ];
+const server = vi.hoisted(() => ({ books: [] as { title: string; status: string }[] }));
 
-vi.mock('@/services/pocketbase/coloring.service', () => ({
-  ColoringService: {
-    listBooks: vi.fn(async ({ filter }: { filter: string }) => {
-      const included = [...filter.matchAll(/status = "(\w+)"/g)].map(match => match[1]);
-      const excluded = [...filter.matchAll(/status != "(\w+)"/g)].map(match => match[1]);
-      const totalItems = bookStatuses.filter(status =>
-        included.length ? included.includes(status) : !excluded.includes(status)
-      ).length;
-      return { items: [], totalItems };
+// Network boundary: answers the count query from the books above.
+vi.mock('@/lib/pocketbase', () => ({
+  pb: {
+    authStore: { token: '', record: null, isValid: false, onChange: vi.fn() },
+    filter: (expression: string, params: Record<string, string>) =>
+      expression.replace(/\{:(\w+)\}/g, (_, key) => JSON.stringify(params[key])),
+    collection: () => ({
+      getList: async (page: number, perPage: number, { filter }: { filter: string }) => {
+        const term = filter.match(/title ~ "(\w+)"/)?.[1] ?? '';
+        const matches = server.books.filter(({ title }) => title.includes(term));
+        return {
+          items: matches.slice((page - 1) * perPage, page * perPage),
+          totalPages: Math.ceil(matches.length / perPage),
+        };
+      },
     }),
   },
+  resolveFileUrl: vi.fn(),
 }));
 vi.mock('@posthog/react', () => ({ usePostHog: () => ({ capture: vi.fn() }) }));
 vi.mock('@/hooks/use-mobile', () => ({
@@ -52,12 +61,13 @@ function LocationSearch() {
   return <output aria-label="location">{useLocation().search}</output>;
 }
 
-const renderChips = (search: string) =>
+const renderChips = (
+  search: string,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) =>
   render(
     <MemoryRouter initialEntries={[`/dashboard?craft=coloring${search}`]}>
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
+      <QueryClientProvider client={client}>
         <ColoringFilterProvider user={{ id: 'example-user' }}>
           <ColoringStatusChips userId="example-user" />
           <LocationSearch />
@@ -69,6 +79,10 @@ const renderChips = (search: string) =>
 const chip = (name: string) => screen.findByRole('button', { name });
 
 describe('coloring status chips', () => {
+  beforeEach(() => {
+    server.books = [...seedBooks];
+  });
+
   it('hides Archived and Destashed while their switches are off', async () => {
     renderChips('');
     expect(await chip('All 3')).toBeInTheDocument();
@@ -110,5 +124,35 @@ describe('coloring status chips', () => {
     fireEvent.click(await chip('All 3'));
     expect(await chip('All 3')).toHaveAttribute('aria-pressed', 'true');
     expect(await chip('Wishlist 1')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('counts only the books that match the search', async () => {
+    renderChips('&q=Forest');
+    expect(await chip('All 2')).toBeInTheDocument();
+    expect(await chip('Wishlist 1')).toBeInTheDocument();
+    expect(await chip('In progress 1')).toBeInTheDocument();
+  });
+
+  it('counts every book in a library larger than one page of results', async () => {
+    server.books = Array.from({ length: 2350 }, (_, index) => ({
+      title: 'Forest',
+      status: index < 1200 ? 'wishlist' : 'completed',
+    }));
+    renderChips('');
+    expect(await chip('All 2350')).toBeInTheDocument();
+    expect(await chip('Wishlist 1200')).toBeInTheDocument();
+    expect(await chip('Completed 1150')).toBeInTheDocument();
+  });
+
+  it('recounts after a book is deleted', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderChips('', client);
+    expect(await chip('All 3')).toBeInTheDocument();
+
+    server.books = seedBooks.slice(1);
+    await clearDeletedColoringBook(client, 'deleted-book');
+
+    expect(await chip('All 2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Wishlist/ })).not.toBeInTheDocument();
   });
 });

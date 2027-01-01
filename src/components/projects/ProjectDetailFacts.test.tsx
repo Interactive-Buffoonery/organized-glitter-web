@@ -48,7 +48,11 @@ describe('project detail facts', () => {
   it.each([
     ['progress', {}, ['Edit Started date: add start date', 'Edit Finished date: add finish date']],
     ['completed', {}, ['Edit Started date: add start date', 'Edit Finished date: add finish date']],
-    ['stash', { dateCompleted: '2026-03-18' }, ['Edit Finished date: Mar 18']],
+    [
+      'stash',
+      { dateCompleted: `${new Date().getUTCFullYear()}-03-18` },
+      ['Edit Finished date: Mar 18'],
+    ],
     ['stash', {}, []],
   ] as const)('shows Started and Finished for a %s kit with %o', (status, dates, names) => {
     render(<ProjectDateRows project={{ ...project, status, ...dates }} />);

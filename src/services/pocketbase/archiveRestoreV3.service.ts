@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { pb } from '@/lib/pocketbase';
+import { abortableWait } from '@/utils/abortableWait';
 
 import {
   ARCHIVE_FILE_ROLES,
@@ -109,6 +110,9 @@ function parseArchiveRestoreCapabilities(value: unknown): ArchiveRestoreCapabili
   return candidate as ArchiveRestoreCapabilities;
 }
 
+const RATE_LIMIT_WAIT_MS = 2000;
+const RATE_LIMIT_RETRIES = 9;
+
 export const ArchiveRestoreV3Service = {
   async getCapabilities(signal?: AbortSignal): Promise<ArchiveRestoreCapabilities> {
     try {
@@ -141,12 +145,21 @@ export const ArchiveRestoreV3Service = {
         descriptor.originalFilename ?? descriptor.path.split('/').at(-1) ?? descriptor.assetId
       );
     }
-    const response = await pb.send<unknown>('/api/archive/v3/restore-item', {
-      method: 'POST',
-      body: formData,
-      signal: input.signal,
-      requestKey: null,
-    });
-    return parseRestoreItemResponse(input.request.item, response);
+    for (let retries = 0; ; retries += 1) {
+      try {
+        const response = await pb.send<unknown>('/api/archive/v3/restore-item', {
+          method: 'POST',
+          body: formData,
+          signal: input.signal,
+          requestKey: null,
+        });
+        return parseRestoreItemResponse(input.request.item, response);
+      } catch (error) {
+        // The server refuses rate-limited requests before any restore code runs.
+        if ((error as { status?: number })?.status !== 429 || retries === RATE_LIMIT_RETRIES)
+          throw error;
+      }
+      await abortableWait(RATE_LIMIT_WAIT_MS, input.signal);
+    }
   },
 };

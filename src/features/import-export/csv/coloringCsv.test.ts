@@ -42,7 +42,9 @@ it('recognizes exported books and skips ambiguous page matches', () => {
 });
 
 it('rejects zero pages before any book can be imported', () => {
-  expect(() => planColoringCsv('Title,Total Pages\nBirds,4\nFlowers,0', [])).toThrow(/Row 3/);
+  expect(() => planColoringCsv('Title,Total Pages\nBirds,4\nFlowers,0', [])).toThrow(
+    /Row 3.*Total Pages.*0.*1.*500/
+  );
 });
 
 it('skips a repeated title when the later row omits its publisher', () => {

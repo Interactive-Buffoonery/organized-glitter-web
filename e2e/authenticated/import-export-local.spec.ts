@@ -243,6 +243,9 @@ test.describe('local import/export workflows', () => {
         .getFirstListItem(pb.filter('book = {:book} && page_number = 3', { book: book.id }));
       await page.getByRole('link', { name: title + ', page 3' }).click();
       await expect(page).toHaveURL(new RegExp('/coloring/' + book.id + '/pages/' + saved.id));
+      await expect(page.getByRole('heading', { name: 'Page 3', exact: true })).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole('link', { name: title + ', page 3' })).toBeInViewport();
     } finally {
       const books = await pb
         .collection('coloring_books')

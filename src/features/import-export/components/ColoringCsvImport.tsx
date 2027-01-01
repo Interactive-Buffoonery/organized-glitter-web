@@ -69,10 +69,6 @@ export function ColoringCsvImport({
         throw new Error('Split this CSV into smaller files.');
       const text = await readCsvText(input);
       assertImportSession(identity);
-      const list = useRef<HTMLUListElement>(null);
-      useLayoutEffect(() => {
-        if (expanded && result && list.current) list.current.scrollTop = result.scrollTop;
-      }, [expanded, result]);
       const rows = await reviewColoring(text, accountId, timezone);
       assertImportSession(identity);
       setPlan({ identity, text, rows, filename: input.name });

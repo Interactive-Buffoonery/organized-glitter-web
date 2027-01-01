@@ -33,6 +33,7 @@ type DialogContentLayout = 'centered' | 'keyboard-safe' | 'keyboard-safe-sheet';
 
 interface DialogContentProps extends React.ComponentPropsWithRef<typeof DialogPrimitive.Content> {
   layout?: DialogContentLayout;
+  overlayClassName?: string;
   /**
    * When true (default), injects the standard glass icon close button.
    * Set false for custom/full-bleed/media dialogs that provide another
@@ -66,13 +67,14 @@ function DialogContent({
   className,
   children,
   layout = 'centered',
+  overlayClassName,
   showCloseButton = true,
   ref,
   ...props
 }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         ref={ref}
         className={cn(

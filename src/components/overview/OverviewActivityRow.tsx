@@ -2,6 +2,8 @@ import './homeSwipe.css';
 import { cn } from '@/lib/utils';
 import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { renderHomeRowActions, type LogMode } from './HomeRowActions';
+import { HomeKitTime } from '@/features/kit-time/KitTime';
+import { betaFeature } from '@/lib/releaseFeatures';
 import { HomeActions } from '@/features/overview/useHomeActions';
 import { useHomeSwipe } from '@/features/overview/useHomeSwipe';
 import { PrivateFileImage } from '@/components/image/PrivateFileImage';
@@ -183,6 +185,12 @@ export function OverviewActivityRow({
           {controls?.inline}
         </div>
       </div>
+      {!!import.meta.env.OG_BETA_FEATURES &&
+        isDiamondProject &&
+        !order &&
+        betaFeature('og-kit-time') && (
+          <HomeKitTime id={item.id} title={item.title} imageUrl={item.thumbnailUrl ?? undefined} />
+        )}
     </li>
   );
 }

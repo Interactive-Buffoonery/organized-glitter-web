@@ -50,7 +50,7 @@ For every React HTML entry, the HTML build transform must:
 4. Emit the inert JSON configuration below, with build-generated asset URLs.
    Escape `<` in serialized JSON. URLs must be same-origin `/assets/*.js` or
    `/assets/*.css`, without query strings, fragments, or credentials.
-5. Inline the contents of `public/js/bootstrap-resources.js` as a classic
+5. Inline a minified copy of `public/js/bootstrap-resources.js` as a classic
    script. This keeps recovery available when external shell JavaScript is
    throttled. The script can live in the head and waits for `DOMContentLoaded`.
    Keep `loading.js` installed before the loader starts the entry; its failure

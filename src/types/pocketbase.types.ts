@@ -623,11 +623,12 @@ export const ProjectsDrillCoverageOptions = {
 	"partial": "partial",
 } as const
 export type ProjectsDrillCoverageOptions = typeof ProjectsDrillCoverageOptions[keyof typeof ProjectsDrillCoverageOptions]
-export type ProjectsRecord = {
+export type ProjectsRecord<Tcanvas_sections = unknown> = {
 	album?: FileNameString[]
 	artist?: RecordIdString
 	artist_name_sort?: string
 	artist_sort_order?: number
+	canvas_sections?: null | Tcanvas_sections
 	color_count?: number
 	company?: RecordIdString
 	company_name_sort?: string
@@ -714,14 +715,16 @@ export type TagsRecord = {
 	user: RecordIdString
 }
 
-export type TimeEntriesRecord = {
+export type TimeEntriesRecord<Ttimer = unknown> = {
 	created: IsoAutoDateString
 	ended_at?: IsoDateString
 	id: string
 	minutes?: number
 	note?: string
 	project: RecordIdString
+	revision?: number
 	started_at?: IsoDateString
+	timer?: null | Ttimer
 	updated: IsoAutoDateString
 	user: RecordIdString
 }
@@ -858,11 +861,11 @@ export type KitColorsResponse<Texpand = unknown> = Required<KitColorsRecord> & B
 export type MobileSyncReceiptsResponse<Texpand = unknown> = Required<MobileSyncReceiptsRecord> & BaseSystemFields<Texpand>
 export type ProgressNotesResponse<Texpand = unknown> = Required<ProgressNotesRecord> & BaseSystemFields<Texpand>
 export type ProjectTagsResponse<Texpand = unknown> = Required<ProjectTagsRecord> & BaseSystemFields<Texpand>
-export type ProjectsResponse<Texpand = unknown> = Required<ProjectsRecord> & BaseSystemFields<Texpand>
+export type ProjectsResponse<Tcanvas_sections = unknown, Texpand = unknown> = Required<ProjectsRecord<Tcanvas_sections>> & BaseSystemFields<Texpand>
 export type RandomizerSpinsResponse<Tmetadata = unknown, Tselected_projects = unknown, Texpand = unknown> = Required<RandomizerSpinsRecord<Tmetadata, Tselected_projects>> & BaseSystemFields<Texpand>
 export type SpareDrillsResponse<Texpand = unknown> = Required<SpareDrillsRecord> & BaseSystemFields<Texpand>
 export type TagsResponse<Texpand = unknown> = Required<TagsRecord> & BaseSystemFields<Texpand>
-export type TimeEntriesResponse<Texpand = unknown> = Required<TimeEntriesRecord> & BaseSystemFields<Texpand>
+export type TimeEntriesResponse<Ttimer = unknown, Texpand = unknown> = Required<TimeEntriesRecord<Ttimer>> & BaseSystemFields<Texpand>
 export type UserDashboardSettingsResponse<Tcoloring_navigation_context = unknown, Thome_pins = unknown, Tnavigation_context = unknown, Trandomizer_next_up = unknown, Trandomizer_pins = unknown, Tvertical_enabled = unknown, Texpand = unknown> = Required<UserDashboardSettingsRecord<Tcoloring_navigation_context, Thome_pins, Tnavigation_context, Trandomizer_next_up, Trandomizer_pins, Tvertical_enabled>> & BaseSystemFields<Texpand>
 export type UserDashboardStatsResponse<Texpand = unknown> = Required<UserDashboardStatsRecord> & BaseSystemFields<Texpand>
 export type UserYearlyStatsResponse<Tstatus_breakdown = unknown, Texpand = unknown> = Required<UserYearlyStatsRecord<Tstatus_breakdown>> & BaseSystemFields<Texpand>

@@ -19,15 +19,23 @@ export async function checkKitTracking(account, kit) {
   };
   const active = await entries.create(running);
   await assert.rejects(entries.create(running), invalid);
-  const paused = await entries.update(active.id, {
-    timer: { ...active.timer, pausedAt: start + 600000 },
-  }, guard(active));
+  const paused = await entries.update(
+    active.id,
+    {
+      timer: { ...active.timer, pausedAt: start + 600000 },
+    },
+    guard(active)
+  );
   assert.equal((await entries.getOne(active.id)).timer.pausedAt, start + 600000);
   assert.equal((await read()).total_minutes, 19);
-  const saved = await entries.update(active.id, {
-    minutes: 10,
-    ended_at: new Date(start + 600000).toISOString(),
-  }, guard(paused));
+  const saved = await entries.update(
+    active.id,
+    {
+      minutes: 10,
+      ended_at: new Date(start + 600000).toISOString(),
+    },
+    guard(paused)
+  );
   await assert.rejects(entries.update(active.id, { minutes: 11 }, guard(paused)), conflict);
   await assert.rejects(entries.delete(active.id, guard(paused)), conflict);
   assert.equal((await read()).total_minutes, 29);

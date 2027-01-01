@@ -19,11 +19,14 @@ type Apply = Identity & {
   timeEntries?: Omit<GemsFlowTimeEntry, 'itemId' | 'kitItemId'>[];
   kitColors?: Omit<GemsFlowKitColor, 'itemId' | 'kitItemId'>[];
 };
-type Kit = ProjectsResponse<{
-  company?: { name: string };
-  artist?: { name: string };
-  project_tags_via_project?: { tag: string }[];
-}>;
+type Kit = ProjectsResponse<
+  unknown,
+  {
+    company?: { name: string };
+    artist?: { name: string };
+    project_tags_via_project?: { tag: string }[];
+  }
+>;
 type Receipt = Pick<
   GemsflowImportItemsResponse,
   'batch' | 'source' | 'project' | 'digest' | 'pending' | 'created'

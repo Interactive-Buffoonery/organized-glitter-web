@@ -35,3 +35,7 @@ export function saveKitColor(user: string, project: string, fields: ChartFields,
   const store = records(user);
   return id ? store.update(id, fields) : store.create({ ...fields, user, project });
 }
+
+export function deleteKitColor(user: string, id: string) {
+  return records(user).delete(id);
+}

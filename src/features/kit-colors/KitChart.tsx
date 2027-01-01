@@ -9,6 +9,7 @@ import { queryKeys } from '@/hooks/queries/queryKeys';
 import { betaFeature } from '@/lib/releaseFeatures';
 import { listColors } from '@/services/pocketbase/drillLists.service';
 import {
+  deleteKitColor,
   listKitColors,
   saveKitColor,
   type ChartFields,
@@ -16,6 +17,8 @@ import {
 import type { KitColorsResponse, SpareDrillsResponse } from '@/types/pocketbase.types';
 import type { Project } from '@/types/project';
 import { bags, colorKey, dmc, normalize, shapeName, shapes, spareBags } from './chart';
+import { ColorPicker } from './ColorPicker';
+import { DeleteColor } from './DeleteColor';
 
 type Kit = Pick<Project, 'userId' | 'id' | 'title' | 'drillShape'>;
 type Swatch = (typeof dmc)[number];
@@ -108,22 +111,28 @@ function ChartSheet({
     }
     return map;
   }, [rows, custom.data]);
+  async function updateChart(id: string, saved?: KitColorsResponse) {
+    const key = queryKeys.projects.colors(account, project.id);
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<KitColorsResponse[]>(key, old => {
+      const remaining = (old ?? []).filter(row => row.id !== id);
+      return saved ? [...remaining, saved] : remaining;
+    });
+    void client.invalidateQueries({ queryKey: key });
+    edit(undefined);
+    search('');
+    select('All colors');
+  }
   const save = useMutation({
     mutationFn: ({ fields, id }: { fields: ChartFields; id?: string }) =>
       saveKitColor(account, project.id, fields, id),
-    onSuccess: async saved => {
-      const key = queryKeys.projects.colors(account, project.id);
-      await client.cancelQueries({ queryKey: key });
-      client.setQueryData<KitColorsResponse[]>(key, old => [
-        ...(old ?? []).filter(r => r.id !== saved.id),
-        saved,
-      ]);
-      void client.invalidateQueries({ queryKey: key });
-      edit(undefined);
-      search('');
-      select('All colors');
-    },
+    onSuccess: saved => updateChart(saved.id, saved),
   });
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteKitColor(account, id),
+    onSuccess: (_, id) => updateChart(id),
+  });
+  const busy = save.isPending || remove.isPending;
   const visible = (rows ?? [])
     .filter(
       row =>
@@ -149,8 +158,16 @@ function ChartSheet({
       onOpenChange={next => {
         if (!next) close();
       }}
-      dismissible={!save.isPending}
-      showCloseButton={!save.isPending}
+      onEscapeKeyDown={event => {
+        if (
+          event.target instanceof HTMLInputElement &&
+          event.target.hasAttribute('data-color-search')
+        ) {
+          event.preventDefault();
+        }
+      }}
+      dismissible={!busy}
+      showCloseButton={!busy}
       onCloseAutoFocus={e => {
         e.preventDefault();
         restore();
@@ -172,7 +189,19 @@ function ChartSheet({
           shape={project.drillShape}
           palette={palette}
           stock={stock}
-          saving={save.isPending}
+          saving={busy}
+          deleteAction={
+            editing !== 'new' && (
+              <DeleteColor
+                row={editing}
+                title={project.title}
+                pending={remove.isPending}
+                failed={remove.isError}
+                onDelete={() => remove.mutate(editing.id)}
+                reset={remove.reset}
+              />
+            )
+          }
           failed={save.isError}
           cancel={() => edit(undefined)}
           submit={fields => save.mutate({ fields, id: editing === 'new' ? undefined : editing.id })}
@@ -318,6 +347,7 @@ function Editor({
   shape,
   palette,
   stock,
+  deleteAction,
   saving,
   failed,
   cancel,
@@ -328,6 +358,7 @@ function Editor({
   shape?: string;
   palette: Map<string, Swatch>;
   stock: SpareDrillsResponse[];
+  deleteAction: React.ReactNode;
   saving: boolean;
   failed: boolean;
   cancel: () => void;
@@ -370,26 +401,14 @@ function Editor({
       }}
     >
       <fieldset disabled={saving} className="grid min-w-0 gap-4 text-sm font-medium">
-        <label>
-          Color
-          <select
-            required
-            className={selectStyle}
-            value={key}
-            onChange={e => {
-              pick(e.target.value);
-              setError('');
-            }}
-          >
-            <option value="">Choose a color</option>
-            {[...palette].map(([id, item]) => (
-              <option key={id} value={id}>
-                {item.catalog} {item.code}
-                {item.name ? ', ' + item.name : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ColorPicker
+          palette={palette}
+          color={color}
+          onPick={id => {
+            pick(id);
+            setError('');
+          }}
+        />
         <label htmlFor="kit-chart-symbol">
           Symbol
           <Input
@@ -463,8 +482,11 @@ function Editor({
           <Button type="button" variant="outline" onClick={cancel}>
             Cancel
           </Button>
-          <Button type="submit">Save</Button>
+          <Button type="submit" disabled={!color}>
+            Save
+          </Button>
         </div>
+        {deleteAction}
       </fieldset>
     </form>
   );

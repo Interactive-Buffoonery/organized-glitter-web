@@ -26,5 +26,13 @@ export function sessionFields(
 
 export function durationText(minutes: number) {
   const hours = Math.floor(minutes / 60);
-  return hours ? hours + ' h ' + String(minutes % 60).padStart(2, '0') + ' m' : minutes + ' m';
+  return [hours ? hours + ' hr' : '', minutes % 60 || !minutes ? (minutes % 60) + ' min' : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
+export function durationWords(minutes: number) {
+  if (minutes < 60) return minutes + (minutes === 1 ? ' minute' : ' minutes');
+  if (minutes % 60) return durationText(minutes);
+  return minutes / 60 + (minutes === 60 ? ' hour' : ' hours');
 }

@@ -150,6 +150,7 @@ export const queryKeys = {
     all: ['projects'] as const,
     colors: (userId: string, projectId: string) =>
       ['projects', 'colors', createUserKeyHash(userId), projectId] as const,
+    timers: (userId: string) => ['projects', 'timers', createUserKeyHash(userId)] as const,
     sessions: (userId: string, projectId: string) =>
       ['projects', 'sessions', createUserKeyHash(userId), projectId] as const,
     lists: () => [...queryKeys.projects.all, 'list'] as const,

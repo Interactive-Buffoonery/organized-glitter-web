@@ -7,7 +7,10 @@ import { normalizeDateOnlyValue } from '@/utils/date/timezoneUtils';
 function kitDetails(record: ProjectsResponse) {
   const time =
     !!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-time')
-      ? { totalMinutes: record.total_minutes ?? 0 }
+      ? {
+          totalMinutes: record.total_minutes ?? 0,
+          canvasSections: (record.canvas_sections ?? undefined) as Project['canvasSections'],
+        }
       : {};
   if (!(!!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-details'))) return time;
   return {

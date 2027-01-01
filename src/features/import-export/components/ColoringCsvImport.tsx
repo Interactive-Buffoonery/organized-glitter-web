@@ -1,7 +1,7 @@
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import { useState, useRef } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { countUnit } from '@/utils/countUnit';
 import { ArrowRight, FileSpreadsheet } from 'lucide-react';
 import { ImportSourceCard } from '@/components/profile/data-tab/ImportSourceCard';
@@ -13,7 +13,15 @@ import { PROJECT_IMAGE_MAX_FILE_SIZE } from '@/components/projects/ProgressNoteF
 import { invalidateImportExportQueries } from '../archive/importInvalidation';
 import { assertImportSession } from '../csv/importSession';
 import { reviewColoring, saveColoring } from '../csv/saveColoring';
+import { ColoringCsvReview } from './ColoringCsvReview';
 import type { ColoringRow } from '../csv/coloringCsv';
+
+type ImportResult = {
+  kind: 'book' | 'page';
+  items: Awaited<ReturnType<typeof saveColoring>>;
+  message: string;
+  scrollTop: number;
+};
 
 export function ColoringCsvImport({
   accountId,
@@ -28,22 +36,27 @@ export function ColoringCsvImport({
   const client = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<{
+    filename: string;
     rows: ColoringRow[];
     text: string;
     identity: ReturnType<typeof captureSessionIdentity>;
   }>();
-  const [result, setResult] = useState<{
-    kind: 'book' | 'page';
-    items: Awaited<ReturnType<typeof saveColoring>>;
-  }>();
-  const [expanded, setExpanded] = useState(false);
-  const [message, setMessage] = useState('');
+  const location = useLocation();
+  const resultKey = ['coloringCsvResult', accountId, captureSessionIdentity().epoch, location.key];
+  const [result, setResult] = useState(() => client.getQueryData<ImportResult>(resultKey));
+  const [expanded, setExpanded] = useState(!!result);
+  const [message, setMessage] = useState(result?.message ?? '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    if (expanded && result && list.current) list.current.scrollTop = result.scrollTop;
+  }, [expanded, result]);
   const rows = plan?.rows ?? [];
   const count = rows.filter(r => !r.skip).length;
   async function select(input: File) {
     setPlan(undefined);
+    client.removeQueries({ queryKey: resultKey, exact: true });
     setResult(undefined);
     setExpanded(false);
     setMessage('');
@@ -56,9 +69,13 @@ export function ColoringCsvImport({
         throw new Error('Split this CSV into smaller files.');
       const text = await readCsvText(input);
       assertImportSession(identity);
+      const list = useRef<HTMLUListElement>(null);
+      useLayoutEffect(() => {
+        if (expanded && result && list.current) list.current.scrollTop = result.scrollTop;
+      }, [expanded, result]);
       const rows = await reviewColoring(text, accountId, timezone);
       assertImportSession(identity);
-      setPlan({ identity, text, rows });
+      setPlan({ identity, text, rows, filename: input.name });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read this spreadsheet.');
     } finally {
@@ -79,14 +96,14 @@ export function ColoringCsvImport({
       assertImportSession(plan.identity);
       const kind = rows[0]?.book ? 'book' : 'page';
       const skipped = rows.length - done;
-      setMessage(
+      const summary =
         done +
-          ' ' +
-          countUnit(done, kind) +
-          ' imported' +
-          (skipped ? ', ' + skipped + ' skipped' : '')
-      );
-      setResult({ kind, items });
+        ' ' +
+        countUnit(done, kind) +
+        ' imported' +
+        (skipped ? ', ' + skipped + ' skipped' : '');
+      setMessage(summary);
+      setResult({ kind, items, message: summary, scrollTop: 0 });
     } catch (e) {
       setMessage(done + ' rows finished. Check your Library before retrying.');
       setError(e instanceof Error ? e.message : 'Import stopped.');
@@ -100,8 +117,9 @@ export function ColoringCsvImport({
   return (
     <ImportSourceCard
       icon={FileSpreadsheet}
-      title="Coloring books and pages"
+      title="Coloring books and pages CSV"
       description={
+        !error &&
         !plan &&
         !result && (
           <>
@@ -117,7 +135,7 @@ export function ColoringCsvImport({
           </>
         )
       }
-      formats={<span>.csv</span>}
+      formats={null}
       step={saving || message ? 3 : plan ? 2 : 1}
     >
       <input
@@ -135,82 +153,101 @@ export function ColoringCsvImport({
       <p role="status" className="empty:sr-only">
         {message}
       </p>
-      <div className={result ? 'grid gap-3' : 'flex flex-wrap gap-2'}>
-        {result ? (
-          <>
-            <Button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-              {expanded ? 'Hide' : 'View'} imported {result.kind === 'book' ? 'books' : 'pages'}
-            </Button>
-            {expanded && (
-              <ul className="max-h-60 divide-y overflow-auto">
-                {result.items.map(item => (
-                  <li key={item.href}>
-                    <Link
-                      className="text-link flex min-h-11 items-center justify-between gap-2 wrap-anywhere hover:underline"
-                      to={item.href}
-                    >
-                      {item.title}
-                      <ArrowRight className="size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : (
-          <>
+      {error && (
+        <p role="alert" className="text-destructive wrap-anywhere">
+          {error}
+        </p>
+      )}
+      {!plan && (
+        <div className={result ? 'grid gap-3' : 'flex flex-wrap gap-2'}>
+          {result ? (
+            <>
+              <Button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                {expanded ? 'Hide' : 'View'} imported {result.kind === 'book' ? 'books' : 'pages'}
+              </Button>
+              {expanded && (
+                <ul className="max-h-60 divide-y overflow-auto" ref={list}>
+                  {result.items.map(item => (
+                    <li key={item.href}>
+                      <Link
+                        className="text-link flex min-h-11 items-center justify-between gap-2 wrap-anywhere hover:underline"
+                        to={item.href}
+                        onClick={() =>
+                          client.setQueryData(resultKey, {
+                            ...result,
+                            scrollTop: list.current?.scrollTop ?? 0,
+                          })
+                        }
+                      >
+                        {item.title}
+                        <ArrowRight className="size-4 shrink-0" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            !error && (
+              <>
+                <Button
+                  type="button"
+                  variant="glass"
+                  onClick={() => downloadCsv(coloringBooksToCsv([]), 'coloring-books.csv')}
+                >
+                  Books template
+                </Button>
+                <Button
+                  type="button"
+                  variant="glass"
+                  onClick={() => downloadCsv(coloringPagesToCsv([]), 'coloring-pages.csv')}
+                >
+                  Pages template
+                </Button>
+              </>
+            )
+          )}
+          <Button
+            type="button"
+            variant={result ? 'glass' : 'default'}
+            disabled={disabled || saving}
+            onClick={() => file.current?.click()}
+          >
+            {result
+              ? 'Import another CSV'
+              : error && !message
+                ? 'Choose corrected CSV'
+                : 'Choose coloring CSV'}
+          </Button>
+          {error && !message && (
             <Button
               type="button"
-              variant="glass"
+              variant="link"
               onClick={() => downloadCsv(coloringBooksToCsv([]), 'coloring-books.csv')}
             >
-              Books template
+              Download Books template
             </Button>
+          )}
+          {error && !message && (
             <Button
               type="button"
-              variant="glass"
+              variant="link"
               onClick={() => downloadCsv(coloringPagesToCsv([]), 'coloring-pages.csv')}
             >
-              Pages template
+              Download Pages template
             </Button>
-          </>
-        )}
-        <Button
-          type="button"
-          variant={result ? 'glass' : 'default'}
-          disabled={disabled || saving}
-          onClick={() => file.current?.click()}
-        >
-          {result ? 'Import another CSV' : 'Choose coloring CSV'}
-        </Button>
-      </div>
-      {plan && (
-        <div className="space-y-3">
-          <p>
-            {count} to {rows[0]?.book ? 'add' : 'update'}, {rows.length - count} to skip
-          </p>
-          {rows[0]?.page && (
-            <p>
-              Filled values replace page details. Tags and mediums are added. Blank cells keep
-              existing values.
-            </p>
           )}
-          <ul className="max-h-60 overflow-auto text-sm">
-            {rows.map((row, i) => (
-              <li className="border-border border-b py-2 break-words" key={i}>
-                {row.title}
-                {row.number ? ' · Page ' + row.number : ''} ·{' '}
-                {row.skip ? 'Skip · ' + row.skip : row.book ? 'Add book' : 'Update page'}
-                {!row.skip && row.tags.length ? ' · ' + row.tags.join(', ') : ''}
-              </li>
-            ))}
-          </ul>
-          <Button type="button" disabled={disabled || saving || !count} onClick={() => void save()}>
-            Import {count} {count === 1 ? 'row' : 'rows'}
-          </Button>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {plan && !saving && (
+        <ColoringCsvReview
+          rows={rows}
+          filename={plan.filename}
+          disabled={disabled}
+          onSave={() => void save()}
+          onChoose={() => file.current?.click()}
+        />
+      )}
     </ImportSourceCard>
   );
 }

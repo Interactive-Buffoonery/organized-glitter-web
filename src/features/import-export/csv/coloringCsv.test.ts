@@ -74,6 +74,15 @@ it('allows existing long books without creating new ones over the limit', () => 
   const long = { ...book, totalPages: 600 };
   expect(planColoringCsv(coloringBooksToCsv([long]), [])[0].skip).toBeTruthy();
   expect(
-    planColoringCsv('Book Title,Page Number\nCafé Garden,600', [long])[0].skip
+    planColoringCsv('Book Title,Page Number,Status\nCafé Garden,600,in_progress', [long])[0].skip
   ).toBeUndefined();
+});
+
+it('skips blank updates without hiding later tags for the same page', () => {
+  const rows = planColoringCsv(
+    'Book Title,Page Number,Tags\nCafé Garden,2,\nCafé Garden,2,Spring',
+    [book]
+  );
+  expect(rows[0].skip).toBe('No changes');
+  expect(rows[1].skip).toBeUndefined();
 });

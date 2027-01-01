@@ -214,6 +214,7 @@ test.describe('local import/export workflows', () => {
   });
 
   test('links coloring CSV results to the saved book and updated page', async ({ page }) => {
+    await page.clock.install();
     const title = runPrefix + ' Woodland Walk';
     const upload = async (csv: string) => {
       await page.getByLabel('Coloring CSV', { exact: true }).setInputFiles({
@@ -254,6 +255,7 @@ test.describe('local import/export workflows', () => {
       await page.getByRole('link', { name: title + ', page 3' }).click();
       await expect(page).toHaveURL(new RegExp('/coloring/' + book.id + '/pages/' + saved.id));
       await expect(page.getByRole('heading', { name: 'Page 3', exact: true })).toBeVisible();
+      await page.clock.fastForward(11 * 60 * 1000);
       await page.goBack();
       await expect(page.getByRole('link', { name: title + ', page 3' })).toBeInViewport();
     } finally {

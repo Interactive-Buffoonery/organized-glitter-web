@@ -6,7 +6,7 @@ import { installPointerAndScrollStubs } from '@/test-utils/pointerAndScroll';
 import KitChart from '../KitChart';
 
 // Keep destructive writes at the PocketBase boundary and check which row is deleted.
-const store = vi.hoisted(() => ({ getFullList: vi.fn(), delete: vi.fn() }));
+const store = vi.hoisted(() => ({ getFullList: vi.fn(), getOne: vi.fn(), delete: vi.fn() }));
 vi.mock('@/lib/pocketbase', () => ({
   pb: {
     authStore: { isValid: true, record: { id: 'owner' } },
@@ -23,6 +23,7 @@ async function openChart() {
   const user = userEvent.setup();
   const row = {
     id: 'red',
+    updated: '2026-12-01 00:00:00.000Z',
     user: 'owner',
     project: 'kit',
     catalog: 'DMC',
@@ -35,6 +36,8 @@ async function openChart() {
     color_problem: '',
   };
   store.getFullList.mockResolvedValue([row]);
+  store.getOne.mockResolvedValue(row);
+  store.delete.mockClear();
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -55,7 +58,7 @@ it('deletes only the saved row after confirmation, even with unsaved edits', asy
   const remove = screen.getByRole('button', { name: 'Delete color' });
   await user.click(remove);
   const dialog = screen.getByRole('alertdialog', { name: 'Delete DMC 321?' });
-  expect(dialog).toHaveAccessibleDescription(/Red \(symbol B\).*Evening in the Garden/);
+  expect(dialog).toHaveAccessibleDescription(/Red \(Square, symbol B\).*Evening in the Garden/);
   await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   expect(store.delete).toHaveBeenCalledTimes(0);
   expect(screen.getByLabelText('Symbol')).toHaveValue('X');
@@ -78,4 +81,21 @@ it('finds a swatch by name and changes it by code with the keyboard', async () =
   await user.click(screen.getByRole('button', { name: /DMC 761/ }));
   await user.type(screen.getByRole('combobox', { name: 'Color' }), '310{Enter}');
   expect(screen.getByRole('button', { name: /DMC 310, Black/ })).toBeVisible();
+});
+
+it('keeps a color changed on another device after the editor opened', async () => {
+  const user = await openChart();
+  await user.click(screen.getByRole('button', { name: /DMC 321/ }));
+  await user.click(screen.getByRole('button', { name: 'Delete color' }));
+  const [saved] = await store.getFullList();
+  const changed = { ...saved, code: '310', name: 'Black', updated: '2026-12-02 00:00:00.000Z' };
+  store.getOne.mockResolvedValue(changed);
+  store.getFullList.mockResolvedValue([changed]);
+  await user.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete color' })
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(/changed/);
+  expect(store.delete).toHaveBeenCalledTimes(0);
+  await user.click(screen.getByRole('button', { name: 'Back to chart' }));
+  expect(await screen.findByRole('button', { name: /DMC 310/ })).toBeVisible();
 });

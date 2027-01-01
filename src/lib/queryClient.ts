@@ -108,3 +108,6 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Keep the last import available on Back until another file is chosen or the session ends.
+queryClient.setQueryDefaults(['coloringCsvResult'], { gcTime: Infinity });

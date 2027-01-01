@@ -131,6 +131,14 @@ export function planColoringCsv(text: string, books: MatchBook[], timezone = 'UT
           started_at: date('Started At', get('started at')),
           completed_at: date('Completed At', get('completed at')),
         };
+        if (
+          !entry.skip &&
+          !entry.tags.length &&
+          !entry.mediums.length &&
+          Object.values(entry.page).every(value => value === undefined)
+        ) {
+          entry.skip = 'No changes';
+        }
       } else {
         if (matches.length) entry.skip = 'Already in Library';
         else if (number > COLORING_BOOK_MAX_PAGES)

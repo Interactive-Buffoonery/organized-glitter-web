@@ -56,7 +56,7 @@ export function ColoringCsvImport({
   const count = rows.filter(r => !r.skip).length;
   async function select(input: File) {
     setPlan(undefined);
-    client.removeQueries({ queryKey: resultKey, exact: true });
+    client.removeQueries({ queryKey: ['coloringCsvResult', accountId] });
     setResult(undefined);
     setExpanded(false);
     setMessage('');

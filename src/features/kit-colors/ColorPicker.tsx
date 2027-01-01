@@ -97,7 +97,7 @@ export function ColorPicker({
           <CommandInput
             aria-label="Color"
             asChild
-            data-color-search={color || query ? '' : undefined}
+            data-color-search=""
             placeholder="DMC number or color name"
             className="text-base"
             ref={input}

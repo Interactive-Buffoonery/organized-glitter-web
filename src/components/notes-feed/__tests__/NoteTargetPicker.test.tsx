@@ -1,13 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 
 import { AuthContext } from '@/contexts/AuthContext';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import type { NoteTarget } from '@/services/pocketbase/overview.service';
 import { NoteTargetPicker } from '../NoteTargetPicker';
+
+const state = vi.hoisted(() => ({ isMobile: false }));
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => state.isMobile }));
 
 const kit = (id: string, title: string): NoteTarget => ({
   id,
@@ -50,4 +53,21 @@ it('keeps the list open when a search with one match is cleared', async () => {
   fireEvent.change(search, { target: { value: '' } });
 
   expect(await screen.findByRole('button', { name: /Owl/ })).toBeVisible();
+});
+
+it('moves focus into the phone drawer without opening the keyboard', async () => {
+  state.isMobile = true;
+  const auth = { user: { id: 'user-1' } } as ComponentProps<typeof AuthContext.Provider>['value'];
+
+  render(
+    <AuthContext.Provider value={auth}>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <NoteTargetPicker open onOpenChange={() => {}} collectionIds={[]} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </AuthContext.Provider>
+  );
+
+  await expect.poll(() => document.activeElement).toBe(screen.getByRole('dialog'));
 });

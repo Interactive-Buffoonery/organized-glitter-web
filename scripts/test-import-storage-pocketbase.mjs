@@ -174,6 +174,16 @@ try {
     hex: '#A1B2C3',
   });
   const otherKit = await kit(other);
+
+  // The web app relies on the server alone to refuse a kit save by another account.
+  const beforeForeignSave = await projects.getOne(first.id);
+  for (const headers of [{}, { 'X-OG-Expected-Revision': String(beforeForeignSave.revision) }])
+    await reject(
+      other.client.collection('projects').update(first.id, { title: 'Taken' }, { headers }),
+      404
+    );
+  assert.deepEqual(await projects.getOne(first.id), beforeForeignSave);
+
   const records = {
     time_entries: [dated, { user: other.id, project: first.id, minutes: 5 }],
     kit_colors: [ownerColor, { user: other.id, project: first.id, catalog: 'DMC', code: '1' }],

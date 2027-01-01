@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectsService } from '../projects.service';
+import { ClientResponseError } from 'pocketbase';
 
 const pbMock = vi.hoisted(() => {
   const createListResult = (items: unknown[] = [], totalItems?: number) => ({
@@ -199,18 +200,15 @@ describe('ProjectsService', () => {
   });
 
   describe('update()', () => {
-    it('throws permission error when user does not own the project', async () => {
-      pbMock.collectionMethods.getOne.mockResolvedValue({ id: 'proj-1', user: 'other-user' });
+    it('reports a save the server refuses', async () => {
+      pbMock.collectionMethods.update.mockRejectedValue(
+        new ClientResponseError({ status: 404, response: { message: 'Not found', data: {} } })
+      );
 
-      try {
-        await service.update('proj-1', { status: 'completed' });
-        expect.unreachable('Should have thrown');
-      } catch (error) {
-        expect(error).toMatchObject({
-          type: 'permission',
-          message: expect.stringContaining('permission'),
-        });
-      }
+      await expect(service.update('proj-1', { status: 'completed' })).rejects.toMatchObject({
+        type: 'not_found',
+        status: 404,
+      });
     });
   });
 

@@ -419,15 +419,16 @@ export class ProjectsService {
     }, 'Projects.create');
   }
 
-  /** Update a project (accepts FormData for image uploads). Verifies ownership (fail-closed). */
+  /**
+   * Update a project (accepts FormData for image uploads).
+   * The server's update rule rejects projects the signed-in user does not own.
+   */
   async update(
     projectId: string,
     data: FormData | Record<string, unknown>,
     expectedRevision?: number
   ): Promise<ProjectDTO> {
     return ErrorHandler.handleAsync(async () => {
-      const existing = await pb.collection('projects').getOne(projectId, { fields: 'id,user' });
-      verifyOwnership(existing, 'update');
       const payload = withStatusOrder(data);
       const record =
         expectedRevision === undefined

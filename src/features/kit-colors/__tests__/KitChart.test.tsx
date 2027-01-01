@@ -74,7 +74,9 @@ it('deletes only the saved row after confirmation, even with unsaved edits', asy
 it('finds a swatch by name and changes it by code with the keyboard', async () => {
   const user = await openChart();
   await user.click(screen.getByRole('button', { name: 'Add color' }));
-  await user.type(screen.getByRole('combobox', { name: 'Color' }), 'salmon');
+  const input = screen.getByRole('combobox', { name: 'Color' });
+  await user.type(input, 'salmon');
+  expect(input).toBeInvalid();
   await user.click(screen.getByRole('option', { name: /DMC 761 Salmon Light/ }));
   await user.click(screen.getByRole('button', { name: /DMC 761/ }));
   await user.type(screen.getByRole('combobox', { name: 'Color' }), '310{Escape}');
@@ -85,10 +87,18 @@ it('finds a swatch by name and changes it by code with the keyboard', async () =
 
 it('keeps a color changed on another device after the editor opened', async () => {
   const user = await openChart();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Show colors' }), 'Square');
+  await user.type(screen.getByRole('searchbox', { name: 'Search colors' }), '321');
   await user.click(screen.getByRole('button', { name: /DMC 321/ }));
   await user.click(screen.getByRole('button', { name: 'Delete color' }));
   const [saved] = await store.getFullList();
-  const changed = { ...saved, code: '310', name: 'Black', updated: '2026-12-02 00:00:00.000Z' };
+  const changed = {
+    ...saved,
+    code: '310',
+    name: 'Black',
+    drill_type: 'Round',
+    updated: '2026-12-02 00:00:00.000Z',
+  };
   store.getOne.mockResolvedValue(changed);
   store.getFullList.mockResolvedValue([changed]);
   await user.click(

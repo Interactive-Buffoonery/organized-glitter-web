@@ -138,8 +138,9 @@ export function ProjectMoreDetailsSection(props: KitDetailsProps) {
   const hasExtras = extras.some(key => formData[key] != null && formData[key] !== '');
   const hasPrice = formData.price != null && formData.price !== '';
   const [expanded, setExpanded] = useState<boolean>();
+  const showTime = props.savedProject && betaFeature('og-kit-time');
   if (!betaFeature('og-kit-details'))
-    return props.savedProject && betaFeature('og-kit-time') ? (
+    return showTime && props.savedProject ? (
       <KitTime compact project={props.savedProject} key={props.savedProject.id} />
     ) : null;
   const invalidExtra = extras.some(key => fieldErrors[key]);
@@ -150,7 +151,7 @@ export function ProjectMoreDetailsSection(props: KitDetailsProps) {
         !!formData.currency ||
         !!formData.rating ||
         !!formData.outcome ||
-        (betaFeature('og-kit-time') && !!props.savedProject?.totalMinutes))) ||
+        (showTime && !!props.savedProject?.totalMinutes))) ||
     invalidExtra ||
     !!fieldErrors.price ||
     !!fieldErrors.rating ||
@@ -161,12 +162,13 @@ export function ProjectMoreDetailsSection(props: KitDetailsProps) {
       <Button
         type="button"
         variant="ghost"
-        className="bg-primary/15 text-foreground min-h-12 w-full justify-between px-4"
+        className="bg-primary/15 text-foreground min-h-12 w-full justify-between px-3 text-left whitespace-normal"
         aria-expanded={open}
         aria-controls="kit-more-details"
         onClick={() => setExpanded(!open)}
       >
-        More details <ChevronDown aria-hidden className={open ? 'rotate-180' : ''} />
+        {showTime ? 'Cost, rating, time & outcome' : 'Cost, rating & outcome'}{' '}
+        <ChevronDown aria-hidden className={open ? 'rotate-180' : ''} />
       </Button>
       <div id="kit-more-details" hidden={!open} className="space-y-3">
         <KitCosts
@@ -213,7 +215,7 @@ export function ProjectMoreDetailsSection(props: KitDetailsProps) {
           </div>
           <FieldError field="rating" message={fieldErrors.rating} />
         </fieldset>
-        {props.savedProject && (
+        {showTime && props.savedProject && (
           <KitTime key={props.savedProject.id} compact project={props.savedProject} />
         )}
         <div className="space-y-2">

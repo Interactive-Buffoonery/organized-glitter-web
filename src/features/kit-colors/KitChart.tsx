@@ -119,6 +119,9 @@ function ChartSheet({
       return saved ? [...remaining, saved] : remaining;
     });
     void client.invalidateQueries({ queryKey: key });
+    showAllColors();
+  }
+  function showAllColors() {
     edit(undefined);
     search('');
     select('All colors');
@@ -202,7 +205,7 @@ function ChartSheet({
                 failed={remove.isError}
                 onDelete={() => remove.mutate(editing)}
                 changed={remove.data === false}
-                back={() => edit(undefined)}
+                back={showAllColors}
                 reset={remove.reset}
               />
             )
@@ -487,9 +490,7 @@ function Editor({
           <Button type="button" variant="outline" onClick={cancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!color}>
-            Save
-          </Button>
+          <Button type="submit">Save</Button>
         </div>
         {deleteAction}
       </fieldset>

@@ -37,6 +37,7 @@ export function DeleteColor({
     <AlertDialog
       onOpenChange={open => {
         if (open) reset();
+        else if (changed) back();
       }}
     >
       <AlertDialogTrigger asChild>
@@ -50,27 +51,33 @@ export function DeleteColor({
           if (pending) event.preventDefault();
         }}
       >
-        <AlertDialogTitle>
-          Delete {row.catalog} {row.code}?
-        </AlertDialogTitle>
-        <AlertDialogDescription className="text-foreground">
-          This removes {row.name || row.catalog + ' ' + row.code}
-          {details && ' (' + details + ')'} from the color chart for {title}.
-        </AlertDialogDescription>
+        {changed ? (
+          <>
+            <AlertDialogTitle>Chart updated</AlertDialogTitle>
+            <AlertDialogDescription role="alert">
+              This color changed. Check the chart before deleting it.
+            </AlertDialogDescription>
+          </>
+        ) : (
+          <>
+            <AlertDialogTitle>
+              Delete {row.catalog} {row.code}?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-foreground">
+              This removes {row.name || row.catalog + ' ' + row.code}
+              {details && ' (' + details + ')'} from the color chart for {title}.
+            </AlertDialogDescription>
+          </>
+        )}
         {failed && (
           <p role="alert" className="text-destructive-text text-sm">
             Couldn’t delete this color. Try again.
           </p>
         )}
         {changed ? (
-          <>
-            <p role="alert" className="text-sm">
-              This color changed. Check the chart before deleting it.
-            </p>
-            <Button type="button" className="min-h-11" onClick={back}>
-              Back to chart
-            </Button>
-          </>
+          <Button type="button" className="min-h-11" onClick={back}>
+            Back to chart
+          </Button>
         ) : (
           <AlertDialogFooter>
             <AlertDialogCancel type="button" disabled={pending} className="min-h-11">

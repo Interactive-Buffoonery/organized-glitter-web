@@ -31,8 +31,9 @@ export function ColorPicker({
   const [focused, setFocused] = useState(false);
   const restore = useRef(false);
   useLayoutEffect(() => {
+    input.current?.setCustomValidity(color ? '' : 'Choose a color from the list.');
     if (editing) input.current?.focus();
-  }, [editing]);
+  }, [editing, color]);
   const term = normalize(query);
   const open = focused && !!term;
   const matches = open
@@ -110,6 +111,7 @@ export function ColorPicker({
             }}
           >
             <Input
+              required={!color}
               aria-expanded={open}
               className="border-0 px-0 shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
             />

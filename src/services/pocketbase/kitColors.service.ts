@@ -36,6 +36,9 @@ export function saveKitColor(user: string, project: string, fields: ChartFields,
   return id ? store.update(id, fields) : store.create({ ...fields, user, project });
 }
 
-export function deleteKitColor(user: string, id: string) {
-  return records(user).delete(id);
+export async function deleteKitColor(user: string, row: KitColorsResponse) {
+  const current = await records(user).getOne(row.id);
+  if (current.project !== row.project || current.updated !== row.updated) return false;
+  await records(user).delete(row.id);
+  return true;
 }

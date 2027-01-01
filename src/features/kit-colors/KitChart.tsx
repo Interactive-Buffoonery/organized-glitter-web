@@ -129,8 +129,11 @@ function ChartSheet({
     onSuccess: saved => updateChart(saved.id, saved),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => deleteKitColor(account, id),
-    onSuccess: (_, id) => updateChart(id),
+    mutationFn: (row: KitColorsResponse) => deleteKitColor(account, row),
+    onSuccess: (deleted, row) =>
+      deleted
+        ? updateChart(row.id)
+        : client.invalidateQueries({ queryKey: queryKeys.projects.colors(account, project.id) }),
   });
   const busy = save.isPending || remove.isPending;
   const visible = (rows ?? [])
@@ -197,7 +200,9 @@ function ChartSheet({
                 title={project.title}
                 pending={remove.isPending}
                 failed={remove.isError}
-                onDelete={() => remove.mutate(editing.id)}
+                onDelete={() => remove.mutate(editing)}
+                changed={remove.data === false}
+                back={() => edit(undefined)}
                 reset={remove.reset}
               />
             )

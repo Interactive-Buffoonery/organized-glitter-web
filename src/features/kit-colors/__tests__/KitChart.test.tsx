@@ -75,6 +75,10 @@ it('finds a swatch by name and changes it by code with the keyboard', async () =
   const user = await openChart();
   await user.click(screen.getByRole('button', { name: 'Add color' }));
   const input = screen.getByRole('combobox', { name: 'Color' });
+  await user.type(screen.getByLabelText('Symbol'), 'X');
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  expect(screen.getByLabelText('Symbol')).toHaveValue('X');
   await user.type(input, 'salmon');
   expect(input).toBeInvalid();
   await user.click(screen.getByRole('option', { name: /DMC 761 Salmon Light/ }));

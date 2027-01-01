@@ -96,10 +96,17 @@ export function rewriteBootstrapHtml(html, bundle, readPublicFile) {
   if (resources.size > 256 || Object.keys(graphs).length > 256) {
     throw new Error('Bootstrap graph exceeds the loader resource budget');
   }
-  const configuration = JSON.stringify({ entry, resources: [...resources], graphs }).replaceAll(
-    '<',
-    '\\u003c'
+  const homePage = Object.values(bundle).find(file =>
+    file.facadeModuleId?.endsWith('/src/pages/Overview.tsx')
   );
+  if (!homePage) throw new Error('Missing Home page chunk: src/pages/Overview.tsx');
+  const home = graphFor(homePage.fileName, true).filter(url => !resources.has(url));
+  const configuration = JSON.stringify({
+    entry,
+    resources: [...resources],
+    graphs,
+    home,
+  }).replaceAll('<', '\\u003c');
   const shell = ['theme-color.js', 'js/bootstrap-analytics.js', 'js/loading.js'].filter(file =>
     scripts.some(match => attribute(match[0], 'src')?.split('?')[0] === `/${file}`)
   );

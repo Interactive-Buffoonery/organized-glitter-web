@@ -106,7 +106,7 @@ const Overview = () => {
   );
   const overviewQuery = useOverviewData({
     verticals: { diamond_painting: canUseDiamond, coloring_books: canUseColoring },
-    enabled: !verticalsLoading,
+    verticalsLoading,
   });
   const overviewData = overviewQuery.data ?? OverviewService.empty();
   const firstProjectCraft = overviewData.isLibraryEmpty

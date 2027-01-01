@@ -267,6 +267,82 @@ async function isLibraryEmpty(userId: string, diamond: boolean, coloring: boolea
   }
 }
 
+const fetchDiamondLists = (userId: string, timezone: string, signal?: AbortSignal) => {
+  const monthRange = getCurrentMonthRange(timezone);
+  return Promise.all([
+    pb.collection(Collections.Projects).getFullList<ProjectsResponse>({
+      filter: buildProjectNoteTargetFilter(userId, ''),
+      fields:
+        'id,user,title,image,updated,created,status,company,artist,expand.company.name,expand.artist.name',
+      sort: '-updated',
+      expand: 'company,artist',
+      requestKey: null,
+      signal,
+    }),
+    pb.collection(Collections.Projects).getList(1, 1, {
+      filter: pb.filter(
+        'user = {:userId} && status = {:status} && date_completed >= {:start} && date_completed < {:end}',
+        {
+          userId,
+          status: 'completed',
+          start: monthRange.start,
+          end: monthRange.end,
+        }
+      ),
+      fields: 'id',
+      requestKey: null,
+      signal,
+    }),
+  ]);
+};
+
+const fetchColoringLists = (userId: string, timezone: string, signal?: AbortSignal) => {
+  const monthRange = getCurrentMonthRange(timezone);
+  return Promise.all([
+    pb.collection(Collections.ColoringPages).getFullList<ExpandedColoringPageRecord>({
+      filter: buildPageNoteTargetFilter(userId, ''),
+      sort: '-updated',
+      expand: 'book,book.publisher,book.illustrator',
+      requestKey: null,
+      signal,
+    }),
+    pb.collection(Collections.ColoringPages).getList(1, 1, {
+      filter: pb.filter(
+        'book.user = {:userId} && status = {:status} && completed_at >= {:start} && completed_at < {:end}',
+        {
+          userId,
+          status: ColoringPagesStatusOptions.completed,
+          start: monthRange.start,
+          end: monthRange.end,
+        }
+      ),
+      fields: 'id',
+      requestKey: null,
+      signal,
+    }),
+  ]);
+};
+
+const startLists = <T>(
+  fetchLists: (userId: string, timezone: string, signal: AbortSignal) => Promise<T>,
+  userId: string,
+  timezone: string
+) => {
+  const controller = new AbortController();
+  const lists = fetchLists(userId, timezone, controller.signal);
+  // Whoever awaits the lists handles a failure. Nobody awaits a cancelled craft.
+  lists.catch(() => {});
+  return { lists, abort: () => controller.abort() };
+};
+
+/** Requests both crafts' Home lists before the craft settings are known. */
+export const startOverviewLists = (userId: string, timezone: string) => ({
+  diamond: startLists(fetchDiamondLists, userId, timezone),
+  coloring: startLists(fetchColoringLists, userId, timezone),
+});
+
+export type EarlyOverviewLists = ReturnType<typeof startOverviewLists>;
+
 export class OverviewService {
   static empty(): OverviewData {
     return {
@@ -425,7 +501,8 @@ export class OverviewService {
   static async getOverviewData(
     userId: string,
     verticals?: VerticalToggles,
-    timezone = detectUserTimezone()
+    timezone = detectUserTimezone(),
+    early?: EarlyOverviewLists
   ): Promise<OverviewData> {
     if (!userId) {
       return this.empty();
@@ -434,56 +511,18 @@ export class OverviewService {
     return ErrorHandler.handleAsync(async () => {
       const canUseDiamond = verticals?.diamond_painting ?? true;
       const canUseColoring = verticals?.coloring_books ?? true;
-      const monthRange = getCurrentMonthRange(timezone);
+      if (!canUseDiamond) early?.diamond.abort();
+      if (!canUseColoring) early?.coloring.abort();
 
-      const [projectRecords, activePages, completedProjects, completedPages] = await Promise.all([
-        canUseDiamond
-          ? pb.collection(Collections.Projects).getFullList<ProjectsResponse>({
-              filter: buildProjectNoteTargetFilter(userId, ''),
-              fields:
-                'id,user,title,image,updated,created,status,company,artist,expand.company.name,expand.artist.name',
-              sort: '-updated',
-              expand: 'company,artist',
-              requestKey: null,
-            })
-          : Promise.resolve([]),
-        canUseColoring
-          ? pb.collection(Collections.ColoringPages).getFullList<ExpandedColoringPageRecord>({
-              filter: buildPageNoteTargetFilter(userId, ''),
-              sort: '-updated',
-              expand: 'book,book.publisher,book.illustrator',
-              requestKey: null,
-            })
-          : Promise.resolve([]),
-        canUseDiamond
-          ? pb.collection(Collections.Projects).getList(1, 1, {
-              filter: pb.filter(
-                'user = {:userId} && status = {:status} && date_completed >= {:start} && date_completed < {:end}',
-                {
-                  userId,
-                  status: 'completed',
-                  start: monthRange.start,
-                  end: monthRange.end,
-                }
-              ),
-              fields: 'id',
-            })
-          : Promise.resolve({ totalItems: 0 }),
-        canUseColoring
-          ? pb.collection(Collections.ColoringPages).getList(1, 1, {
-              filter: pb.filter(
-                'book.user = {:userId} && status = {:status} && completed_at >= {:start} && completed_at < {:end}',
-                {
-                  userId,
-                  status: ColoringPagesStatusOptions.completed,
-                  start: monthRange.start,
-                  end: monthRange.end,
-                }
-              ),
-              fields: 'id',
-            })
-          : Promise.resolve({ totalItems: 0 }),
-      ]);
+      const [[projectRecords, completedProjects], [activePages, completedPages]] =
+        await Promise.all([
+          canUseDiamond
+            ? (early?.diamond.lists ?? fetchDiamondLists(userId, timezone))
+            : ([[], { totalItems: 0 }] as const),
+          canUseColoring
+            ? (early?.coloring.lists ?? fetchColoringLists(userId, timezone))
+            : ([[], { totalItems: 0 }] as const),
+        ]);
 
       const projects = projectRecords.map(record => toExpandedProject(record));
       const latestNotesByTarget = await NotesFeedService.listLatestByTargets({

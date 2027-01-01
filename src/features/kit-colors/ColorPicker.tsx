@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Input } from '@/components/ui/input';
 import { normalize, type dmc } from './chart';
 
 type Swatch = (typeof dmc)[number];
@@ -108,7 +109,10 @@ export function ColorPicker({
               else setFocused(false);
             }}
           >
-            <input aria-expanded={open} />
+            <Input
+              aria-expanded={open}
+              className="border-0 px-0 shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
+            />
           </CommandInput>
           <CommandList
             hidden={!open}

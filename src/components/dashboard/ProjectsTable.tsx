@@ -15,6 +15,7 @@ import { formatKitMeasurements } from '@/components/shared/libraryPresentation';
 import { getLifecycleDate } from './projectsTableUtils';
 import ProjectTableCard, { kitTableColumns } from './ProjectTableCard';
 import ProjectThumbnail from './ProjectThumbnail';
+import { ProjectsWithDividers } from './ProjectsWithDividers';
 
 interface ProjectsTableProps {
   projects: ProjectType[];
@@ -91,7 +92,7 @@ const ProjectsTable = ({
 
   return (
     <>
-      <div className="bg-card divide-y overflow-hidden rounded-xl border lg:hidden [&>.library-hold]:rounded-none">
+      <div className="bg-card overflow-hidden rounded-xl border lg:hidden">
         <div
           className={cn(
             kitTableColumns,
@@ -113,29 +114,24 @@ const ProjectsTable = ({
           <span>Size and drill</span>
           <span>Latest</span>
         </div>
-        {projects.map((project, index) => {
-          const divider = dividerByIndex.get(index);
-          return (
-            <React.Fragment key={project.id}>
-              {divider && (
-                <div
-                  key={`divider-${divider.label}`}
-                  className="bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold"
-                >
-                  {divider.label}
-                </div>
-              )}
-              <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
-                <ProjectTableCard
-                  project={project}
-                  sortField={rowsSortField}
-                  onNavigate={onNavigate}
-                  isRecentlyEdited={project.id === recentlyEditedProjectId}
-                />
-              </LibraryRow>
-            </React.Fragment>
-          );
-        })}
+        <ProjectsWithDividers
+          projects={projects}
+          dividers={dividers}
+          dividerClassName="bg-muted/50 text-muted-foreground mt-2 rounded-md px-3 py-1.5 text-xs font-semibold"
+          renderProject={project => (
+            <LibraryRow key={project.id} item={{ kind: 'kit', data: project }}>
+              <ProjectTableCard
+                project={project}
+                sortField={rowsSortField}
+                onNavigate={onNavigate}
+                isRecentlyEdited={project.id === recentlyEditedProjectId}
+              />
+            </LibraryRow>
+          )}
+          className="divide-y border-t [&>.library-hold]:rounded-none"
+          columns={1}
+          layoutKey={`table-${rowsSortField}`}
+        />
       </div>
 
       <div className="bg-card hidden overflow-clip rounded-xl border lg:block">

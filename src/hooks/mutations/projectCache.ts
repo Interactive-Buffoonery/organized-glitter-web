@@ -4,18 +4,15 @@ import { queryKeys } from '@/hooks/queries/queryKeys';
 import { invalidateNotesFeedQueries } from '@/hooks/queries/notesFeedCache';
 
 type ProjectListItem = { id: string; [key: string]: unknown };
-type ProjectListCache = {
-  projects: ProjectListItem[];
-  totalItems?: number;
-  [key: string]: unknown;
-};
+type ProjectListPage = { projects: ProjectListItem[]; totalItems: number };
+type ProjectListCache = { pages: ProjectListPage[] };
 
 const isProjectListCache = (value: unknown): value is ProjectListCache => {
   return (
     typeof value === 'object' &&
     value !== null &&
-    'projects' in value &&
-    Array.isArray((value as ProjectListCache).projects)
+    'pages' in value &&
+    Array.isArray((value as ProjectListCache).pages)
   );
 };
 
@@ -36,28 +33,31 @@ export const patchProjectInLists = (
   if (!isProjectListCache(cachedValue)) return cachedValue;
 
   let didChange = false;
-  const projects = cachedValue.projects.map(project => {
-    if (project.id !== projectId) return project;
-    didChange = true;
-    return { ...project, ...patch };
-  });
+  const pages = cachedValue.pages.map(page => ({
+    ...page,
+    projects: page.projects.map(project => {
+      if (project.id !== projectId) return project;
+      didChange = true;
+      return { ...project, ...patch };
+    }),
+  }));
 
-  return didChange ? { ...cachedValue, projects } : cachedValue;
+  return didChange ? { ...cachedValue, pages } : cachedValue;
 };
 
 export const removeProjectFromLists = (cachedValue: unknown, projectId: string) => {
   if (!isProjectListCache(cachedValue)) return cachedValue;
-
-  const projects = cachedValue.projects.filter(project => project.id !== projectId);
-  if (projects.length === cachedValue.projects.length) return cachedValue;
+  if (!cachedValue.pages.some(page => page.projects.some(({ id }) => id === projectId)))
+    return cachedValue;
 
   return {
     ...cachedValue,
-    projects,
-    totalItems:
-      typeof cachedValue.totalItems === 'number'
-        ? Math.max(0, cachedValue.totalItems - 1)
-        : cachedValue.totalItems,
+    pages: cachedValue.pages.map(page => ({
+      ...page,
+      projects: page.projects.filter(({ id }) => id !== projectId),
+      // Every page holds the total for the whole list.
+      totalItems: Math.max(0, page.totalItems - 1),
+    })),
   };
 };
 

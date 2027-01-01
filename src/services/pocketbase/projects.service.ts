@@ -179,6 +179,7 @@ export class ProjectsService {
             expand,
             fields,
             skipTotal: options.skipTotal,
+            signal: options.signal,
           }),
         'Project query'
       );
@@ -235,6 +236,7 @@ export class ProjectsService {
             fields: 'id',
             skipTotal: true,
             requestKey: null,
+            signal: options.signal,
           });
           return match.items.length > 0;
         };
@@ -253,7 +255,7 @@ export class ProjectsService {
         pageSize,
       };
     } catch (error) {
-      logger.error('Failed to fetch projects', error);
+      if (!options.signal?.aborted) logger.error('Failed to fetch projects', error);
       throw ErrorHandler.handleError(error, 'Project query');
     }
   }

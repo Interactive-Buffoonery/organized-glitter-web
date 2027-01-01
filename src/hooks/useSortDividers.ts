@@ -43,7 +43,8 @@ const buildDateDividers = (
   projects: ProjectType[],
   key: keyof ProjectType,
   friendlyName: string,
-  totalUndatedCount: number | null
+  totalUndatedCount: number | null,
+  isPartial: boolean
 ): DividerPoint[] => {
   const idx = projects.findIndex(project => !project[key]);
   if (idx === -1) return [];
@@ -54,7 +55,9 @@ const buildDateDividers = (
   //   - Total equals on-page (no other pages have undated): "(18 kits)"
   //   - Server count unavailable (defensive fallback): "(7 on this page)"
   let countLabel = '';
-  if (totalUndatedCount !== null && totalUndatedCount !== undatedOnPage) {
+  if (totalUndatedCount === null && isPartial) {
+    countLabel = '';
+  } else if (totalUndatedCount !== null && totalUndatedCount !== undatedOnPage && !isPartial) {
     countLabel = ` (${totalUndatedCount} total, ${undatedOnPage} on this page)`;
   } else if (totalUndatedCount !== null) {
     countLabel = ` (${totalUndatedCount} ${totalUndatedCount === 1 ? 'kit' : 'kits'})`;
@@ -109,6 +112,8 @@ export interface UseSortDividersOptions {
    * sort isn't date-based or the count isn't available yet.
    */
   totalUndatedCount?: number | null;
+  /** The list continues below the loaded projects, so a loaded count would mislead. */
+  isPartial?: boolean;
 }
 
 export const useSortDividers = (
@@ -117,6 +122,7 @@ export const useSortDividers = (
   options: UseSortDividersOptions = {}
 ): SortDividerConfig => {
   const totalUndatedCount = options.totalUndatedCount ?? null;
+  const isPartial = options.isPartial ?? false;
 
   return useMemo(() => {
     if (!projects || projects.length === 0) return EMPTY_CONFIG;
@@ -128,7 +134,8 @@ export const useSortDividers = (
         projects,
         config.propertyKey,
         config.label,
-        totalUndatedCount
+        totalUndatedCount,
+        isPartial
       );
       return dividers.length === 0 ? EMPTY_CONFIG : { hasDividers: true, dividers };
     }
@@ -156,5 +163,5 @@ export const useSortDividers = (
 
     // kit_name, last_updated, width → no meaningful group boundaries.
     return EMPTY_CONFIG;
-  }, [sortField, projects, totalUndatedCount]);
+  }, [sortField, projects, totalUndatedCount, isPartial]);
 };

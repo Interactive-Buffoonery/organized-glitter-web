@@ -37,7 +37,11 @@ const wishlistKit = {
   datePurchased: '2025-10-26',
 } as ProjectType;
 
-const grid = (isPlaceholderProjects: boolean, projects: ProjectType[] = [wishlistKit]) => (
+const grid = (
+  isPlaceholderProjects: boolean,
+  projects: ProjectType[] = [wishlistKit],
+  hasMore = false
+) => (
   <MemoryRouter>
     <ProjectsGrid
       dashboardData={{
@@ -47,6 +51,13 @@ const grid = (isPlaceholderProjects: boolean, projects: ProjectType[] = [wishlis
         isLoadingProjects: false,
         isFetchingProjects: isPlaceholderProjects,
         isPlaceholderProjects,
+        moreProjects: {
+          hasMore,
+          isLoading: true,
+          isError: false,
+          loadMore: vi.fn(),
+          retry: vi.fn(),
+        },
       }}
     />
   </MemoryRouter>
@@ -115,5 +126,15 @@ describe('ProjectsGrid lifecycle labels', () => {
     const divider = screen.getByText(/Kits with no purchase date/).textContent;
     expect(divider).not.toMatch(/9|5 total/);
     expect(divider).toContain('1 on this page');
+  });
+
+  it('counts every undated kit while part of the list is still loading', () => {
+    const unpurchasedKit = { ...wishlistKit, id: 'unpurchased', datePurchased: undefined };
+    filters.current = { ...getDefaultFilters(), viewType: 'list', sortField: 'date_purchased' };
+    undatedCount.current = 5;
+
+    render(grid(false, [wishlistKit, unpurchasedKit], true));
+
+    expect(screen.getByText('Kits with no purchase date (5 kits)')).toBeInTheDocument();
   });
 });

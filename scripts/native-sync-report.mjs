@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -62,7 +69,9 @@ function findNativeRoot(root) {
   return path.join(path.dirname(path.dirname(commonDir)), 'organized-glitter-app');
 }
 
-function sourceFiles(root) {
+const shellFiles = ['desktop/preload.cjs', 'desktop/main.mjs', 'capacitor.config.json'];
+
+function sourceFiles(root, capacitor = false) {
   const paths = git(root, [
     'ls-files',
     '-z',
@@ -70,12 +79,12 @@ function sourceFiles(root) {
     '--others',
     '--exclude-standard',
     '--',
-    'ios/OrganizedGlitter',
+    ...(capacitor ? ['ios/Bridge', 'ios/App/App', ...shellFiles] : ['ios/OrganizedGlitter']),
   ])
     .split('\0')
-    .filter(file => file.endsWith('.swift'));
+    .filter(file => file.endsWith('.swift') || (capacitor && shellFiles.includes(file)));
   return paths
-    .filter(file => existsSync(path.join(root, file)))
+    .filter(file => existsSync(path.join(root, file)) && lstatSync(path.join(root, file)).isFile())
     .map(file => ({ path: file, text: readFileSync(path.join(root, file), 'utf8') }));
 }
 
@@ -161,9 +170,42 @@ const meaningfulKeys = (before, after, ignored) =>
 const changedKeys = (before, after, keys) =>
   keys.filter(key => JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null));
 
-export function assessChanges({ paths, before, after, nativeFiles }) {
+function bridgeChecks(root, mergeBase, file) {
+  const fullPath = path.join(root, file);
+  const current =
+    existsSync(fullPath) && lstatSync(fullPath).isFile() ? readFileSync(fullPath, 'utf8') : '';
+  // Include removed and staged connections even when the working copy no longer uses them.
+  const diff = ['diff', '--no-ext-diff', '--no-textconv', '-U0', mergeBase, '--', file];
+  const source = [current, git(root, diff), git(root, ['diff', '--cached', ...diff.slice(1)])].join(
+    '\n'
+  );
+  const checks = [];
+  if (
+    /auth|login|register|password|accountentry/i.test(file) ||
+    /glitterLogin|iphoneSheet/.test(source)
+  )
+    checks.push({ area: 'sign-in', terms: ['glitterLogin', 'ASWebAuthenticationSession'] });
+  if (/data-photo-source|type\s*=\s*["']file["']|multiplePhotos|pickPhotos?\(/.test(source))
+    checks.push({ area: 'file selection', terms: ['data-photo-source', 'choose-photo'] });
+  const deviceTerms = ['previewFeedback', 'refreshLibrary', 'organizedGlitter'].filter(term =>
+    source.includes(term)
+  );
+  if (deviceTerms.length || (!checks.length && /messageHandlers|\bCapacitor\b/.test(source)))
+    checks.push({ area: 'device integration', terms: deviceTerms });
+  return checks;
+}
+
+export function assessChanges({
+  paths,
+  before,
+  after,
+  nativeFiles,
+  capacitor = false,
+  root,
+  mergeBase,
+}) {
   const findings = [];
-  const dependencies = nativeFields(nativeFiles);
+  const dependencies = capacitor ? new Map() : nativeFields(nativeFiles);
   const add = (severity, kind, message, extra = {}) =>
     findings.push({ severity, kind, message, ...extra });
   const oldCollections = new Map(before.map(collection => [collection.name, collection]));
@@ -258,6 +300,13 @@ export function assessChanges({ paths, before, after, nativeFiles }) {
         { collection: name, web: schemaPath, native: [] }
       );
   }
+  if (capacitor) {
+    for (const finding of findings) {
+      finding.severity = 'investigate';
+      const target = [finding.collection, finding.field].filter(Boolean).join('.');
+      finding.message = `Review ${target} (${finding.kind}) against the shared web client and installed app versions.`;
+    }
+  }
   for (const file of paths) {
     if (file === schemaPath) continue;
     if (
@@ -276,6 +325,31 @@ export function assessChanges({ paths, before, after, nativeFiles }) {
         'Review endpoint, ownership, validation, and retry behavior against native callers. A schema comparison cannot verify this change.',
         { web: file, native: references(nativeFiles, terms) }
       );
+    } else if (capacitor && /^src\/.*\.(?:[jt]sx?|css|scss)$/.test(file)) {
+      if (/(__tests__\/|\.test\.|\.spec\.)/.test(file)) continue;
+      const checks = /\.[jt]sx?$/.test(file) ? bridgeChecks(root, mergeBase, file) : [];
+      if (checks.length)
+        add(
+          'investigate',
+          'native-bridge',
+          `Check ${checks.map(check => check.area).join(', ')} in the packaged app. Review the shell if the interface changed.`,
+          {
+            web: file,
+            native: references(
+              nativeFiles,
+              checks.flatMap(check => check.terms)
+            ),
+          }
+        );
+      else
+        add(
+          'info',
+          'shared-web',
+          'Web source ships in the next app build where included. Check the affected screen in the packaged app.',
+          { web: file, native: [] }
+        );
+    } else if (capacitor && file === 'eslint.config.js') {
+      continue;
     } else if (
       /^src\/(components|features|pages|hooks|services|contexts|lib|utils)\/.*\.(tsx?|jsx?)$/.test(
         file
@@ -312,7 +386,7 @@ export function assessChanges({ paths, before, after, nativeFiles }) {
     ? 'app-pr-required'
     : findings.some(f => f.severity === 'investigate')
       ? 'needs-investigation'
-      : findings.length
+      : findings.some(f => f.severity === 'recommended')
         ? 'app-pr-recommended'
         : 'no-app-pr-needed';
   return { outcome, findings };
@@ -376,20 +450,48 @@ export async function createNativeSyncReport({
       git(root, ['diff', '--binary', '--no-ext-diff', mergeBase, '--'])
     );
     nativeRoot = path.resolve(nativeRoot || findNativeRoot(root));
-    const nativeFiles = sourceFiles(nativeRoot);
+    const capacitor = existsSync(path.join(nativeRoot, 'capacitor.config.json'));
+    const nativeFiles = sourceFiles(nativeRoot, capacitor);
+    if (capacitor) {
+      const config = nativeFiles.find(file => file.path === 'capacitor.config.json');
+      if (
+        !config ||
+        !JSON.parse(config.text).webDir ||
+        !nativeFiles.some(
+          file => file.path === 'ios/Bridge/CapacitorView.swift' && file.text.trim()
+        )
+      )
+        throw new Error('Capacitor shell unavailable.');
+      report.integration.reason =
+        'The SwiftUI integration check does not cover Capacitor. Verify the packaged app separately.';
+      report.limitations.push(
+        'Bridge references are source hints. Web routes and build flags decide what ships. Installed versions require separate review.'
+      );
+    }
     if (!nativeFiles.length) throw new Error('Native Swift source unavailable.');
     report.native = {
       commit: git(nativeRoot, ['rev-parse', 'HEAD']).trim(),
       dirty: git(nativeRoot, ['status', '--porcelain=v1', '-z']).length > 0,
       sourceSha256: digest(nativeFiles.map(file => `${file.path}\0${file.text}`).join('\0')),
-      contract: JSON.parse(readFileSync(path.join(nativeRoot, 'ios/BackendContract.json'), 'utf8')),
+      client: capacitor ? 'Capacitor' : 'SwiftUI',
+      contract: capacitor
+        ? null
+        : JSON.parse(readFileSync(path.join(nativeRoot, 'ios/BackendContract.json'), 'utf8')),
     };
     const before = JSON.parse(git(root, ['show', `${mergeBase}:${schemaPath}`]));
     const after = JSON.parse(readFileSync(path.join(root, schemaPath), 'utf8'));
     if (!Array.isArray(before) || !Array.isArray(after))
       throw new Error('Schema comparison unavailable.');
     report.web.backendSourceSha256 = backendSourceDigest(root);
-    const assessment = assessChanges({ paths: report.changedPaths, before, after, nativeFiles });
+    const assessment = assessChanges({
+      paths: report.changedPaths,
+      before,
+      after,
+      nativeFiles,
+      capacitor,
+      root,
+      mergeBase,
+    });
     Object.assign(report, assessment);
     const schemaUnstaged = git(root, ['diff', '--name-only', '--', schemaPath]).trim();
     const schemaStaged = git(root, ['diff', '--cached', '--name-only', '--', schemaPath]).trim();
@@ -405,7 +507,15 @@ export async function createNativeSyncReport({
       if (report.outcome !== 'app-pr-required') report.outcome = 'needs-investigation';
     }
     report.web.schemaSha256 = digest(readFileSync(path.join(root, schemaPath)));
-    if (verifyNative) {
+    if (verifyNative && capacitor) {
+      report.outcome = 'needs-investigation';
+      report.findings.push({
+        severity: 'investigate',
+        kind: 'unsupported-integration',
+        message: report.integration.reason,
+        native: [],
+      });
+    } else if (verifyNative) {
       const { verifyNativeIntegration } = await import('./verify-native-integration.mjs');
       report.integration = await verifyNativeIntegration({ root, nativeRoot, simulator, output });
       const nativeAfter = sourceFiles(nativeRoot);
@@ -444,7 +554,7 @@ export async function createNativeSyncReport({
       severity: 'investigate',
       kind: 'missing-evidence',
       message:
-        'Could not complete the source comparison. Check the base ref, native checkout, tracked Swift source, and both schema snapshots. Compatibility remains unverified.',
+        'Could not complete the source comparison. Check the base ref, native checkout, current app layout, and both schema snapshots. Compatibility remains unverified.',
       native: [],
     });
   }
@@ -460,6 +570,7 @@ export function renderNativeSyncReport(report) {
     `Generated: ${report.generatedAt}`,
     `Web: ${report.web.commit || 'unavailable'}; dirty: ${report.web.dirty ?? 'unknown'}`,
     `Target: ${report.web.baseRef}; target commit: ${report.web.baseSha || 'unavailable'}; merge base: ${report.web.mergeBase || 'unavailable'}`,
+    `Client: ${report.native?.client || 'unavailable'}`,
     `Native: ${report.native?.commit || 'unavailable'}; dirty: ${report.native?.dirty ?? 'unknown'}`,
     `Backend source SHA-256: ${report.web.backendSourceSha256 || 'unavailable'}`,
     `Native source SHA-256: ${report.native?.sourceSha256 || 'unavailable'}`,

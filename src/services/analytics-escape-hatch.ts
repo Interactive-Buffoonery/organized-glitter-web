@@ -19,11 +19,12 @@ type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];
 
 /**
  * Fire-and-forget event capture.
- * Safe to call before initialization, but the SDK drops those events.
+ * The SDK starts with an empty token and logs an error if called before initialization.
  * Lifecycle captures must wait for the provider to be ready.
  */
 export function capture(event: AnalyticsEventName, properties?: Record<string, unknown>): void {
   try {
+    if (posthog.config?.token === '') return;
     posthog.capture(event, properties);
   } catch {
     // A reporting failure must never turn a successful save into a failed write.

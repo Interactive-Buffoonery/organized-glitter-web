@@ -1,5 +1,24 @@
 import { expect, it } from 'vitest';
-import { adjustBreaks, elapsed, pause, resume, startTimer } from './timer';
+import { adjustBreaks, breakTime, elapsed, pause, resume, startTimer, wallTime } from './timer';
+
+it('reads break fields as unambiguous local minutes in the account time zone', () => {
+  const zone = 'America/New_York';
+  const first = Date.UTC(2026, 2, 8, 6, 55);
+  expect(wallTime(first, zone)).toBe('2026-03-08T01:55');
+  expect(breakTime('2026-03-08T03:05', zone) - first).toBe(600_000);
+  for (const value of [
+    '2026-03-08T02:30',
+    '2026-11-01T01:30',
+    '2026-02-30T12:00',
+    'Mar 8, 2026 01:55',
+    '\ufeff2026-03-08T01:55',
+    '2026-03-08\r01:55',
+    '2026-03-08T01:55-05:00',
+    '2026-03-08',
+    '2026-03-08T01:55:30',
+  ])
+    expect(breakTime(value, zone), value).toBeNaN();
+});
 
 it('deducts only new break time when a correction overlaps a pause or another break', () => {
   const start = Date.UTC(2027, 0, 1, 23, 45);

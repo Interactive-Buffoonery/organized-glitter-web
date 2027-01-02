@@ -17,7 +17,11 @@ export async function checkKitTracking(account, kit) {
     started_at: new Date(start).toISOString(),
     timer: { start, pausedAt: null, pauses: [], breaks: [] },
   };
-  const unfinished = await entries.create({ ...parent, started_at: running.started_at, minutes: 7 });
+  const unfinished = await entries.create({
+    ...parent,
+    started_at: running.started_at,
+    minutes: 7,
+  });
   const active = await entries.create(running);
   await assert.rejects(entries.create(running), invalid);
   const other = await account('kit-tracker-neighbor');

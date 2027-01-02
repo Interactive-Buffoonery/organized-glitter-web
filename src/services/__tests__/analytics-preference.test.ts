@@ -59,6 +59,24 @@ function signOut() {
 }
 
 describe('analytics preference privacy and recovery', () => {
+  it('pauses capture until the new session can load its own opt-out', async () => {
+    mocks.user = null;
+    const service = await initialize();
+    mocks.get.mockResolvedValue(true);
+    mocks.user = { id: 'account-b' };
+    mocks.authCallback?.();
+
+    expect(service.getAnalyticsEnabled()).toBe(false);
+    expect(mocks.get.mock.calls).toStrictEqual([]);
+    await vi.waitFor(() => expect(service.getAnalyticsPreference().ready).toBe(true));
+    expect(mocks.get.mock.calls).toStrictEqual([['account-b']]);
+    expect(service.getAnalyticsPreference()).toMatchObject({
+      accountId: 'account-b',
+      enabled: false,
+      loadFailed: false,
+    });
+  });
+
   it('does not replace a stored opt-out with a pending opt-in', async () => {
     mocks.get.mockResolvedValue(true);
     mocks.update.mockImplementation(() => new Promise(() => {}));

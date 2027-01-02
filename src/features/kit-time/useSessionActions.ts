@@ -1,5 +1,6 @@
+import { useRef } from 'react';
 import { useSessionWrite } from '@/hooks/mutations/useKitTracking';
-import { notify } from '@/lib/notifications';
+import { dismissNotification, notify } from '@/lib/notifications';
 import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import {
   sessionId,
@@ -24,6 +25,7 @@ export function useSessionActions(
   getTrigger: () => HTMLButtonElement | null
 ) {
   const mutation = useSessionWrite(project);
+  const lastUndo = useRef<string>(null);
   const pending = mutation.isPending;
 
   function write(change: SessionWrite, after: (saved: Session | null) => void) {
@@ -73,8 +75,12 @@ export function useSessionActions(
     const trigger = getTrigger();
     show(null);
     restoreKitControl(trigger, true);
+    // A toast that is already fading out will also remove updates to the same ID.
+    if (lastUndo.current) dismissNotification(lastUndo.current);
+    const id = 'kit-session-' + sessionId();
+    lastUndo.current = id;
     notify({
-      id: 'kit-session-' + project.id,
+      id,
       title,
       kind: 'info',
       durationMs: 10_000,
@@ -82,11 +88,11 @@ export function useSessionActions(
       action: {
         label: 'Undo',
         onClick: () => {
-          if (isCurrentSessionIdentity(identity)) {
-            // Let the toast finish restoring focus before reopening the dialog.
-            trigger?.focus({ preventScroll: true });
-            write(undo, () => show(page));
-          }
+          if (lastUndo.current !== id || !isCurrentSessionIdentity(identity)) return;
+          lastUndo.current = null;
+          // Let the toast finish restoring focus before reopening the dialog.
+          trigger?.focus({ preventScroll: true });
+          write(undo, () => show(page));
         },
       },
     });

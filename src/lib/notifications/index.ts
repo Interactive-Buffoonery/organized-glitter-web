@@ -1,4 +1,5 @@
 export {
+  dismissNotification,
   notify,
   notifySuccess,
   notifyWarning,

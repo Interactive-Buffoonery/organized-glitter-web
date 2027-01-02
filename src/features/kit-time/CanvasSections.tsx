@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { ChevronRight, Grid2X2, Undo2 } from 'lucide-react';
 import { useGridWrite } from '@/hooks/mutations/useKitTracking';
 import { useKitSessions } from '@/hooks/queries/useKitTime';
@@ -7,15 +7,21 @@ import { isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import type { Project } from '@/types/project';
 import { formatDateOnlyForDisplay, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { GridSize } from './GridSize';
-import { KitButton, KitHero, KitSheet, restoreKitControl } from './KitSheet';
+import { KitButton, KitHero, KitSheet } from './KitSheet';
+import { restoreKitControl } from './restoreKitControl';
 import { SectionBoard } from './SectionBoard';
 import { estimateFinish, sectionProgress, type CanvasGrid } from './sections';
 import { durationWords, sessionDate } from './session';
 
-type Props = { project: Project; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = {
+  project: Project;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  actionsRef: RefObject<HTMLButtonElement | null>;
+};
 type Undo = { previous: CanvasGrid; revision: number; cell?: string; label: string };
 
-export function CanvasSections({ project, open, onOpenChange }: Props) {
+export function CanvasSections({ project, open, onOpenChange, actionsRef }: Props) {
   const [page, setPage] = useState<'map' | 'size' | 'estimate'>('map');
   const [last, setLast] = useState<Undo>();
   const summaryButton = useRef<HTMLButtonElement>(null);
@@ -27,7 +33,7 @@ export function CanvasSections({ project, open, onOpenChange }: Props) {
   const close = () => {
     map();
     onOpenChange(false);
-    restoreKitControl(summaryButton.current);
+    restoreKitControl(summaryButton.current ?? actionsRef.current);
   };
 
   function save(next: CanvasGrid, cell?: string, reverting = false) {

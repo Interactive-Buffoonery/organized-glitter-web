@@ -80,13 +80,14 @@ const ProjectActionsMenu = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onArchive: () => void;
-  sections?: { label: string; open: () => void };
+  sections?: { label: string; open: () => void; actionsRef: RefObject<HTMLButtonElement | null> };
   onDeleteSelect: (event: Event) => void;
   isSubmitting: boolean;
 }) => (
   <DropdownMenu open={open} onOpenChange={onOpenChange}>
     <DropdownMenuTrigger asChild>
       <Button
+        ref={sections?.actionsRef}
         type="button"
         variant="ghost"
         size="icon-sm"
@@ -227,6 +228,7 @@ const ProjectDetailView = ({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLButtonElement>(null);
   const tracking = !!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-time');
   const navigate = useNavigate();
   const progressRegionRef = useRef<HTMLDivElement>(null);
@@ -356,6 +358,7 @@ const ProjectDetailView = ({
                   ? {
                       label: project.canvasSections ? 'Canvas sections' : 'Set up canvas sections',
                       open: () => requestAnimationFrame(() => setSectionsOpen(true)),
+                      actionsRef,
                     }
                   : undefined
               }
@@ -391,6 +394,7 @@ const ProjectDetailView = ({
                 project={project}
                 open={sectionsOpen}
                 onOpenChange={setSectionsOpen}
+                actionsRef={actionsRef}
               />
             </div>
           )}

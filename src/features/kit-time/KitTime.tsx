@@ -12,7 +12,8 @@ import {
   type SessionFields,
   type SessionWrite,
 } from '@/services/pocketbase/kitTime.service';
-import { KitButton, KitHero, KitSheet, restoreKitControl, type Kit } from './KitSheet';
+import { KitButton, KitHero, KitSheet, type Kit } from './KitSheet';
+import { restoreKitControl } from './restoreKitControl';
 import { SessionEditor } from './SessionEditor';
 import { SessionHistory, TimerReadout } from './SessionHistory';
 import { durationWords } from './session';

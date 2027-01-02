@@ -69,8 +69,11 @@ export async function checkKitTracking(account, kit) {
   assert.deepStrictEqual(await entries.getOne(unfinished.id), unfinished);
 
   // Older clients edit without a revision header. Each write must still advance the revision.
-  const edits = await Promise.all([23, 24, 25, 26].map(minutes => entries.update(manual.id, { minutes })));
-  assert.deepStrictEqual(edits.map(row => row.revision).sort(), [1, 2, 3, 4]);
+  const edits = await Promise.all(
+    [23, 24, 25, 26].map(minutes => entries.update(manual.id, { minutes }))
+  );
+  const revisions = edits.map(row => row.revision).sort();
+  assert.deepStrictEqual(revisions, [1, 2, 3, 4]);
   const latest = await entries.getOne(manual.id);
   assert.equal((await read()).total_minutes, latest.minutes);
   const previous = edits.find(row => row.revision === 3);

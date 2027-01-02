@@ -21,24 +21,15 @@ onRecordDeleteRequest(e => {
 }, 'time_entries');
 
 onRecordCreate(e => {
-  e.record.set('revision', 0);
-  e.next();
-  require(`${__hooks}/time_entries.js`).syncTotal(e.app, e.record.getString('project'));
+  require(`${__hooks}/time_entries.js`).writeEntry(e, 'create');
 }, 'time_entries');
 
 onRecordUpdate(e => {
-  const previous = e.record.original().getString('project');
-  e.record.set('revision', e.record.original().getInt('revision') + 1);
-  e.next();
-  const { syncTotal } = require(`${__hooks}/time_entries.js`);
-  const current = e.record.getString('project');
-  syncTotal(e.app, current);
-  if (previous !== current) syncTotal(e.app, previous);
+  require(`${__hooks}/time_entries.js`).writeEntry(e, 'update');
 }, 'time_entries');
 
 onRecordDelete(e => {
-  e.next();
-  require(`${__hooks}/time_entries.js`).syncTotal(e.app, e.record.getString('project'));
+  require(`${__hooks}/time_entries.js`).writeEntry(e, 'delete');
 }, 'time_entries');
 
 // total_minutes is derived: a full-record save from a client never overwrites it.

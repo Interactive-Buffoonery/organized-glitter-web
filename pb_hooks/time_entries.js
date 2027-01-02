@@ -12,6 +12,31 @@ function syncTotal(app, projectId) {
     .execute();
 }
 
+function writeEntry(e, action) {
+  const originalApp = e.app;
+  originalApp.runInTransaction(tx => {
+    e.app = tx;
+    try {
+      const current = action === 'create' ? null : tx.findRecordById('time_entries', e.record.id);
+      if (action === 'create') e.record.set('revision', 0);
+      if (action === 'update') {
+        // Legacy requests may have loaded the record before another write committed.
+        const revision = current.getInt('revision');
+        if (!Number.isSafeInteger(revision) || revision < 0 || revision >= Number.MAX_SAFE_INTEGER)
+          throw new ApiError(409, 'This session has an invalid revision.');
+        e.record.set('revision', revision + 1);
+      }
+      e.next();
+      const project = e.record.getString('project');
+      syncTotal(tx, project);
+      const previous = current?.getString('project');
+      if (previous && previous !== project) syncTotal(tx, previous);
+    } finally {
+      e.app = originalApp;
+    }
+  });
+}
+
 function guardEntry(e) {
   const expected = e.requestInfo().headers.x_og_expected_revision;
   if (!expected) {
@@ -89,4 +114,4 @@ function validateTimer(record) {
     throw new BadRequestError('Invalid timer.');
 }
 
-module.exports = { syncTotal, guardEntry, validateGrid, validateTimer };
+module.exports = { writeEntry, guardEntry, validateGrid, validateTimer };

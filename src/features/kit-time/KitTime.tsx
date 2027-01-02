@@ -109,8 +109,9 @@ function KitControls({ project, compact, home }: Props) {
 
   function undoable(title: string, undo: SessionWrite, page: Page) {
     const identity = captureSessionIdentity();
+    const trigger = timerButton.current ?? logButton.current;
     show(null);
-    restoreKitControl(timerButton.current ?? logButton.current, true);
+    restoreKitControl(trigger, true);
     notify({
       id: 'kit-session-' + project.id,
       title,
@@ -121,6 +122,8 @@ function KitControls({ project, compact, home }: Props) {
         label: 'Undo',
         onClick: () => {
           if (isCurrentSessionIdentity(identity)) {
+            // Let the toast finish restoring focus before reopening the dialog.
+            trigger?.focus({ preventScroll: true });
             mutation.mutate(
               { write: undo, identity },
               {

@@ -1,27 +1,15 @@
 import { useRef, useState } from 'react';
 import { ChevronRight, Pause, Play, Plus, Square, Timer as TimerIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useSessionWrite } from '@/hooks/mutations/useKitTracking';
 import { useKitSessions, useKitTimers } from '@/hooks/queries/useKitTime';
 import { betaFeature } from '@/lib/releaseFeatures';
-import { notify } from '@/lib/notifications';
-import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
-import {
-  sessionId,
-  type Session,
-  type SessionFields,
-  type SessionWrite,
-} from '@/services/pocketbase/kitTime.service';
 import { KitButton, KitHero, KitSheet, type Kit } from './KitSheet';
 import { restoreKitControl } from './restoreKitControl';
 import { SessionEditor } from './SessionEditor';
 import { SessionHistory, TimerReadout } from './SessionHistory';
 import { durationWords } from './session';
-import { pause, resume, startTimer } from './timer';
+import { useSessionActions, type Screen } from './useSessionActions';
 
-type Page = 'timer' | 'sessions';
-type Editor = { origin: Page; entry?: Session; timed?: boolean };
-type Screen = Page | Editor | null;
 type Props = { project: Kit; compact?: boolean; home?: boolean };
 
 export function HomeKitTime({ id, title, imageUrl }: Pick<Kit, 'id' | 'title' | 'imageUrl'>) {
@@ -49,8 +37,12 @@ function KitControls({ project, compact, home }: Props) {
       ? (sessions.data?.reduce((sum, row) => sum + row.minutes, 0) ?? project.totalMinutes)
       : project.totalMinutes;
   const logged = total === undefined ? '' : durationWords(total) + ' logged';
-  const mutation = useSessionWrite(project);
-  const pending = mutation.isPending;
+  const { pending, start, save, toggle, discard, remove } = useSessionActions(
+    project,
+    active,
+    show,
+    () => timerButton.current ?? logButton.current
+  );
   const editor = typeof screen === 'object' ? screen : null;
   const source = editor?.timed ? timers.data : sessions.data;
   const editing = editor?.entry;
@@ -64,102 +56,6 @@ function KitControls({ project, compact, home }: Props) {
     show(null);
     const fromLog = screen === 'sessions' || editor?.origin === 'sessions';
     restoreKitControl((fromLog || compact) && !home ? logButton.current : timerButton.current);
-  }
-
-  function write(change: SessionWrite, after: (saved: Session | null) => void) {
-    if (pending) return;
-    const identity = captureSessionIdentity();
-    mutation.mutate(
-      { write: change, identity },
-      {
-        onSuccess: saved => {
-          if (isCurrentSessionIdentity(identity)) after(saved);
-        },
-      }
-    );
-  }
-
-  function start() {
-    const now = Date.now();
-    write(
-      {
-        action: 'create',
-        id: sessionId(),
-        fields: {
-          minutes: 0,
-          note: '',
-          started_at: new Date(now).toISOString(),
-          timer: startTimer(now),
-        },
-      },
-      () => show('timer')
-    );
-  }
-
-  function toggle(stop: boolean) {
-    if (!active) return;
-    const next =
-      stop || !paused ? pause(active.timer, Date.now()) : resume(active.timer, Date.now());
-    const review = (entry: Session | null) => {
-      if (stop && entry) show({ origin: 'timer', entry, timed: true });
-    };
-    if (stop && paused) review(active);
-    else write({ action: 'update', entry: active, fields: { timer: next } }, review);
-  }
-
-  function undoable(title: string, undo: SessionWrite, page: Page) {
-    const identity = captureSessionIdentity();
-    const trigger = timerButton.current ?? logButton.current;
-    show(null);
-    restoreKitControl(trigger, true);
-    notify({
-      id: 'kit-session-' + project.id,
-      title,
-      kind: 'info',
-      durationMs: 10_000,
-      position: 'bottom-center',
-      action: {
-        label: 'Undo',
-        onClick: () => {
-          if (isCurrentSessionIdentity(identity)) {
-            // Let the toast finish restoring focus before reopening the dialog.
-            trigger?.focus({ preventScroll: true });
-            mutation.mutate(
-              { write: undo, identity },
-              {
-                onSuccess: () => {
-                  if (isCurrentSessionIdentity(identity)) show(page);
-                },
-              }
-            );
-          }
-        },
-      },
-    });
-  }
-
-  function discard() {
-    if (!active) return;
-    write({ action: 'delete', entry: active }, () => {
-      undoable(
-        'Session discarded',
-        { action: 'create', id: sessionId(), fields: restoreFields(active) },
-        'timer'
-      );
-    });
-  }
-
-  function save({ entry, timed }: Editor, id: string, fields: SessionFields) {
-    write(entry ? { action: 'update', entry, fields } : { action: 'create', id, fields }, saved => {
-      if (!saved) return;
-      undoable(
-        durationWords(fields.minutes) + ' saved',
-        entry
-          ? { action: 'update', entry: saved, fields: restoreFields(entry) }
-          : { action: 'delete', entry: saved },
-        timed || active ? 'timer' : 'sessions'
-      );
-    });
   }
 
   const play = (
@@ -336,14 +232,9 @@ function KitControls({ project, compact, home }: Props) {
           close={close}
           cancel={() => show(editor.origin)}
           save={(id, fields) => save(editor, id, fields)}
-          remove={entry => write({ action: 'delete', entry }, () => show(editor.origin))}
+          remove={entry => remove(entry, editor.origin)}
         />
       )}
     </>
   );
-}
-
-function restoreFields(entry: Session): SessionFields {
-  const { started_at, ended_at, minutes, note, timer } = entry;
-  return { started_at, ended_at, minutes, note, timer };
 }

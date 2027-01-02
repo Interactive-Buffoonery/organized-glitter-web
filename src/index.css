@@ -153,7 +153,8 @@
     translate: 0 calc(-1 * var(--bottom-nav-total-height));
   }
 
-  body:has(> [role='dialog'][data-state='open']) .kit-session-notification {
+  body:has(> :is([role='dialog'], [role='alertdialog'])[data-state='open'])
+    .kit-session-notification {
     visibility: hidden;
   }
 

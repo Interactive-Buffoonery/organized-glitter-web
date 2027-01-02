@@ -1,17 +1,14 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronRight, Grid2X2, Undo2 } from 'lucide-react';
 import { useGridWrite } from '@/hooks/mutations/useKitTracking';
-import { useKitSessions } from '@/hooks/queries/useKitTime';
-import { useUserTimezone } from '@/hooks/useUserTimezone';
 import { isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import type { Project } from '@/types/project';
-import { formatDateOnlyForDisplay, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { GridSize } from './GridSize';
 import { KitButton, KitHero, KitSheet } from './KitSheet';
 import { restoreKitControl } from './restoreKitControl';
 import { SectionBoard } from './SectionBoard';
-import { estimateFinish, sectionProgress, type CanvasGrid } from './sections';
-import { durationWords, sessionDate } from './session';
+import { sectionProgress, type CanvasGrid } from './sections';
+import { durationWords } from './session';
 
 type Props = {
   project: Project;
@@ -172,15 +169,15 @@ export function CanvasSections({ project, open, onOpenChange, actionsRef }: Prop
                 ) : (
                   <KitButton
                     variant="link"
-                    className="text-muted-foreground w-full flex-wrap justify-between text-[15px] font-medium max-[355px]:text-sm"
-                    aria-label={
-                      'Time estimate, ' + remaining(total - count) + ', about ' + pace(left)
-                    }
+                    className="text-muted-foreground w-full flex-wrap justify-between py-1 text-[15px] font-medium max-[355px]:text-sm"
                     onClick={() => setPage('estimate')}
                   >
-                    <span>{remaining(total - count)}</span>
+                    <span>
+                      <span className="sr-only">Time estimate, </span>
+                      {remaining(total - count)}
+                    </span>
                     <span className="text-link inline-flex items-center gap-1 font-semibold">
-                      About {pace(left)}
+                      <TimeLeft minutes={left} />
                       <ChevronRight aria-hidden />
                     </span>
                   </KitButton>
@@ -201,6 +198,17 @@ function pace(minutes: number) {
   return minutes < 1 ? 'under a minute' : durationWords(minutes);
 }
 
+function TimeLeft({ minutes }: { minutes: number }) {
+  return (
+    <span className="grid text-right">
+      <span>About {pace(minutes)}</span>
+      <span className="text-muted-foreground text-[13px] leading-tight font-normal">
+        at current average rate
+      </span>
+    </span>
+  );
+}
+
 function Estimate({
   project,
   count,
@@ -216,17 +224,9 @@ function Estimate({
   close: () => void;
   back: () => void;
 }) {
-  const zone = useUserTimezone();
-  const sessions = useKitSessions(project.userId, project.id);
   const logged = project.totalMinutes ?? 0;
-  const forecast = estimateFinish(
-    (sessions.data ?? []).map(row => sessionDate(row, zone)),
-    logged,
-    left,
-    getCurrentDateInUserTimezone(zone)
-  );
-  const line = (name: string, value: string | number) => (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+  const line = (name: string, value: ReactNode) => (
+    <div className="flex flex-wrap items-start justify-between gap-2">
       <dt className="text-muted-foreground">{name}</dt>
       <dd className="font-semibold">{value}</dd>
     </div>
@@ -239,18 +239,8 @@ function Estimate({
           {line('Sections complete', count + ' of ' + total)}
           {line('Average per section', pace(Math.round(logged / count)))}
           {line('Sections left', total - count)}
-          {line('Time left', 'About ' + pace(left))}
+          {line('Time left', <TimeLeft minutes={left} />)}
         </dl>
-        {forecast && (
-          <div className="border-border/75 grid gap-3.5 border-t pt-[18px] pb-1.5">
-            <dl>{line('Estimated finish', forecast.date)}</dl>
-            <p className="text-muted-foreground text-sm">
-              You logged {durationWords(logged)} over {forecast.days} days, from{' '}
-              {formatDateOnlyForDisplay(forecast.first)} to{' '}
-              {formatDateOnlyForDisplay(forecast.last)}.
-            </p>
-          </div>
-        )}
       </div>
     </KitSheet>
   );

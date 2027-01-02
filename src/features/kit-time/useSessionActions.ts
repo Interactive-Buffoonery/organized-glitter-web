@@ -74,7 +74,7 @@ export function useSessionActions(
     const identity = captureSessionIdentity();
     const trigger = getTrigger();
     show(null);
-    restoreKitControl(trigger, true);
+    restoreKitControl(trigger);
     // A toast that is already fading out will also remove updates to the same ID.
     if (lastUndo.current) dismissNotification(lastUndo.current);
     const id = 'kit-session-' + sessionId();
@@ -85,7 +85,7 @@ export function useSessionActions(
       kind: 'info',
       durationMs: 10_000,
       position: 'bottom-center',
-      className: '[.has-bottom-nav:not(.has-sidebar)_&]:-translate-y-(--bottom-nav-total-height)',
+      className: 'kit-session-notification',
       action: {
         label: 'Undo',
         onClick: () => {

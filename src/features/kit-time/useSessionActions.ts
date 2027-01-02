@@ -85,6 +85,7 @@ export function useSessionActions(
       kind: 'info',
       durationMs: 10_000,
       position: 'bottom-center',
+      className: '[.has-bottom-nav:not(.has-sidebar)_&]:-translate-y-(--bottom-nav-total-height)',
       action: {
         label: 'Undo',
         onClick: () => {

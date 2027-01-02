@@ -13,4 +13,5 @@ export interface AppNotification {
   durationMs?: number;
   action?: NotificationAction;
   position?: 'top-right' | 'bottom-center';
+  className?: string;
 }

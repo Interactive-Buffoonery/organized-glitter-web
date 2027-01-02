@@ -660,21 +660,6 @@ function ProjectDataTask({
         onChange={onOrganizedCsvChange}
       />
 
-      <details className="group border-border/50 open:bg-muted/30 -mx-2 rounded-md px-2 py-1.5 [&_summary::-webkit-details-marker]:hidden">
-        <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs font-medium select-none">
-          <span className="transition-transform group-open:rotate-90" aria-hidden>
-            ▸
-          </span>
-          Template workflow
-        </summary>
-        <ol className="text-muted-foreground mt-2 list-decimal space-y-1 pl-7 text-sm">
-          <li>Download the CSV template.</li>
-          <li>Fill in one diamond project per row.</li>
-          <li>Select the completed CSV and import it here.</li>
-          <li>Use Import photos later if you want to attach cover or progress images.</li>
-        </ol>
-      </details>
-
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button
           type="button"
@@ -684,27 +669,29 @@ function ProjectDataTask({
           disabled={disabled}
         >
           <FileText className="mr-2 size-4" />
-          Download template
+          Kits template
         </Button>
         <Button
           type="button"
-          variant="glass"
+          variant={organizedCsvFile ? 'glass' : 'default'}
           className={touchActionClass}
           onClick={onSelectOrganizedCsv}
           disabled={importBusy}
         >
           <UploadCloud className="mr-2 size-4" />
-          Select completed CSV
+          Choose kits CSV
         </Button>
-        <Button
-          type="button"
-          className={touchActionClass}
-          onClick={onOrganizedCsvImport}
-          disabled={!organizedCsvFile || importBusy}
-        >
-          <FileInput className="mr-2 size-4" />
-          Import CSV
-        </Button>
+        {organizedCsvFile && (
+          <Button
+            type="button"
+            className={touchActionClass}
+            onClick={onOrganizedCsvImport}
+            disabled={!organizedCsvFile || importBusy}
+          >
+            <FileInput className="mr-2 size-4" />
+            Import CSV
+          </Button>
+        )}
       </div>
       {organizedCsvFile && <SelectedFileSummary file={organizedCsvFile} />}
 
@@ -1018,9 +1005,9 @@ export function DataImportExportSections({
         )}
         <ImportSourceCard
           icon={FileSpreadsheet}
-          title="Organized Glitter CSV"
-          description="Download the CSV template, fill in your diamond project rows, then import the completed file. While you can't import photos as part of the spreadsheet, you can attach them after you import your projects with the photo import option below."
-          formats={<FormatChip>.csv</FormatChip>}
+          title="Diamond painting CSV"
+          description="Use the template to add diamond painting kits to your Library."
+          formats={null}
           step={organizedCsvStep}
         >
           <ProjectDataTask

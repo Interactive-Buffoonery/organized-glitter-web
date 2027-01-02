@@ -214,6 +214,7 @@ test.describe('local import/export workflows', () => {
   });
 
   test('links coloring CSV results to the saved book and updated page', async ({ page }) => {
+    await page.clock.install();
     const title = runPrefix + ' Woodland Walk';
     const upload = async (csv: string) => {
       await page.getByLabel('Coloring CSV', { exact: true }).setInputFiles({
@@ -221,11 +222,19 @@ test.describe('local import/export workflows', () => {
         mimeType: 'text/csv',
         buffer: Buffer.from(csv),
       });
-      await page.getByRole('button', { name: 'Import 1 row', exact: true }).click();
     };
     await page.goto('/profile?tab=data');
     try {
+      await upload(`Book Title,Page Number\n${title},2\n${title},3`);
+      await expect(
+        page.getByText(
+          "Pages 2 and 3 can't be updated as we couldn't find the coloring book in your library."
+        )
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Choose books CSV' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Import 0 rows' })).toHaveCount(0);
       await upload(`Title,Total Pages\n${title},3`);
+      await page.getByRole('button', { name: 'Add 1 book', exact: true }).click();
       await page.getByRole('button', { name: 'View imported books' }).click();
       const book = await pb
         .collection('coloring_books')
@@ -237,12 +246,18 @@ test.describe('local import/export workflows', () => {
       await upload(
         `Book Title,Page Number,Status\n${title},3,in_progress\nMissing ${title},1,in_progress`
       );
+      await expect(page.getByText(/Status → In progress/)).toBeVisible();
+      await page.getByRole('button', { name: 'Update 1 page', exact: true }).click();
       await page.getByRole('button', { name: 'View imported pages' }).click();
       const saved = await pb
         .collection('coloring_pages')
         .getFirstListItem(pb.filter('book = {:book} && page_number = 3', { book: book.id }));
       await page.getByRole('link', { name: title + ', page 3' }).click();
       await expect(page).toHaveURL(new RegExp('/coloring/' + book.id + '/pages/' + saved.id));
+      await expect(page.getByRole('heading', { name: 'Page 3', exact: true })).toBeVisible();
+      await page.clock.fastForward(11 * 60 * 1000);
+      await page.goBack();
+      await expect(page.getByRole('link', { name: title + ', page 3' })).toBeInViewport();
     } finally {
       const books = await pb
         .collection('coloring_books')

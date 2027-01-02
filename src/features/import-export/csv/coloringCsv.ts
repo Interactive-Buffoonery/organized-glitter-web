@@ -23,6 +23,7 @@ export interface ColoringRow {
   book?: CreateColoringBookInput;
   bookId?: string;
   number?: number;
+  revealDay?: string;
   page?: UpdateColoringPageInput;
   mediums?: string[];
 }
@@ -31,10 +32,19 @@ export const normalizedName = (s = '') =>
 function status<T extends string>(value: string, options: Record<string, T>) {
   if (!value) return undefined;
   const result = Object.values(options).find(v => v === normalizedName(value).replaceAll(' ', '_'));
-  if (!result) throw new Error('Unknown status');
+  if (!result)
+    throw new Error(
+      'Status · Unknown status “' +
+        value +
+        '”. Choose one of ' +
+        Object.values(options)
+          .map(v => v.replaceAll('_', ' '))
+          .join(', ') +
+        '.'
+    );
   return result;
 }
-function date(value: string) {
+function date(column: string, value: string) {
   if (!value) return undefined;
   const day = getCsvCalendarDay(value);
   if (
@@ -43,7 +53,7 @@ function date(value: string) {
     !Number.isFinite(Date.parse(day)) ||
     new Date(day).toISOString().slice(0, 10) !== day
   )
-    throw new Error('Invalid date');
+    throw new Error(column + ' · Invalid date “' + value + '”. Use YYYY-MM-DD.');
   return day;
 }
 export function planColoringCsv(text: string, books: MatchBook[], timezone = 'UTC'): ColoringRow[] {
@@ -81,8 +91,16 @@ export function planColoringCsv(text: string, books: MatchBook[], timezone = 'UT
     const entry: ColoringRow = { title, publisher, illustrator, tags: names('tags') };
     const n = get(pages ? 'page number' : 'total pages');
     const number = Number(n);
-    if (!title || !/^\d+$/.test(n) || number < 1 || !Number.isSafeInteger(number))
-      throw new Error('Row ' + (i + 2) + ': Check the title and page count or number.');
+    const line = 'Row ' + (i + 2) + ' · ';
+    if (!title) throw new Error(line + (pages ? 'Book Title' : 'Title') + ' is required.');
+    if (!/^\d+$/.test(n) || number < 1 || !Number.isSafeInteger(number)) {
+      const column = pages ? 'Page Number' : 'Total Pages';
+      const value = n ? '“' + n + '”' : 'blank';
+      const range = pages ? 'of at least 1' : 'from 1 to ' + COLORING_BOOK_MAX_PAGES;
+      throw new Error(
+        line + column + ' · ' + title + ' (' + value + '). Enter a whole number ' + range + '.'
+      );
+    }
     const matches = books.filter(
       b =>
         normalizedName(b.title) === normalizedName(title) &&
@@ -96,23 +114,41 @@ export function planColoringCsv(text: string, books: MatchBook[], timezone = 'UT
       if (pages) {
         entry.number = number;
         entry.bookId = matches[0]?.id;
-        if (matches.length !== 1 || matches[0].totalPages < number)
-          entry.skip = matches.length > 1 ? 'Multiple books match' : 'Book or page missing';
+        if (!matches.length) entry.skip = 'Book missing';
+        else if (matches.length > 1)
+          entry.skip = 'Multiple books match. Add the publisher or illustrator to your file.';
+        else if (matches[0].totalPages < number)
+          entry.skip = 'Page Number must be between 1 and ' + matches[0].totalPages + '.';
         entry.mediums = names('mediums');
-        const revealDay = date(get('revealed at'));
+        const revealDay = date('Revealed At', get('revealed at'));
+        entry.revealDay = revealDay;
         entry.page = {
           status: status(get('status'), ColoringPagesStatusOptions),
           revealed_subject: get('revealed subject') || undefined,
           revealed_at: revealDay
             ? (dateOnlyToNoonInUserTimezone(revealDay, timezone) ?? undefined)
             : undefined,
-          started_at: date(get('started at')),
-          completed_at: date(get('completed at')),
+          started_at: date('Started At', get('started at')),
+          completed_at: date('Completed At', get('completed at')),
         };
+        if (
+          !entry.skip &&
+          !entry.tags.length &&
+          !entry.mediums.length &&
+          Object.values(entry.page).every(value => value === undefined)
+        ) {
+          entry.skip = 'No changes';
+        }
       } else {
         if (matches.length) entry.skip = 'Already in Library';
         else if (number > COLORING_BOOK_MAX_PAGES)
-          entry.skip = 'More than ' + COLORING_BOOK_MAX_PAGES + ' pages';
+          entry.skip =
+            line +
+            'Total Pages · ' +
+            number +
+            ' exceeds the limit of ' +
+            COLORING_BOOK_MAX_PAGES +
+            ' pages.';
         entry.book = {
           title,
           total_pages: number,
@@ -120,9 +156,9 @@ export function planColoringCsv(text: string, books: MatchBook[], timezone = 'UT
           series: get('series'),
           theme: get('theme'),
           isbn: get('isbn'),
-          date_purchased: date(get('date purchased')),
-          date_started: date(get('date started')),
-          date_completed: date(get('date completed')),
+          date_purchased: date('Date Purchased', get('date purchased')),
+          date_started: date('Date Started', get('date started')),
+          date_completed: date('Date Completed', get('date completed')),
         };
       }
     } catch (error) {

@@ -42,7 +42,9 @@ it('recognizes exported books and skips ambiguous page matches', () => {
 });
 
 it('rejects zero pages before any book can be imported', () => {
-  expect(() => planColoringCsv('Title,Total Pages\nBirds,4\nFlowers,0', [])).toThrow(/Row 3/);
+  expect(() => planColoringCsv('Title,Total Pages\nBirds,4\nFlowers,0', [])).toThrow(
+    /Row 3.*Total Pages.*0.*1.*500/
+  );
 });
 
 it('skips a repeated title when the later row omits its publisher', () => {
@@ -72,6 +74,15 @@ it('allows existing long books without creating new ones over the limit', () => 
   const long = { ...book, totalPages: 600 };
   expect(planColoringCsv(coloringBooksToCsv([long]), [])[0].skip).toBeTruthy();
   expect(
-    planColoringCsv('Book Title,Page Number\nCafé Garden,600', [long])[0].skip
+    planColoringCsv('Book Title,Page Number,Status\nCafé Garden,600,in_progress', [long])[0].skip
   ).toBeUndefined();
+});
+
+it('skips blank updates without hiding later tags for the same page', () => {
+  const rows = planColoringCsv(
+    'Book Title,Page Number,Tags\nCafé Garden,2,\nCafé Garden,2,Spring',
+    [book]
+  );
+  expect(rows[0].skip).toBe('No changes');
+  expect(rows[1].skip).toBeUndefined();
 });

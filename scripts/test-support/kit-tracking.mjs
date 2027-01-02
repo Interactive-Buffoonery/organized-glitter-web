@@ -17,8 +17,14 @@ export async function checkKitTracking(account, kit) {
     started_at: new Date(start).toISOString(),
     timer: { start, pausedAt: null, pauses: [], breaks: [] },
   };
+  const unfinished = await entries.create({ ...parent, started_at: running.started_at, minutes: 7 });
   const active = await entries.create(running);
   await assert.rejects(entries.create(running), invalid);
+  const other = await account('kit-tracker-neighbor');
+  await assert.rejects(
+    other.client.collection('time_entries').update(active.id, { minutes: 15 }, guard(active)),
+    error => error.status === 403 || error.status === 404
+  );
   const paused = await entries.update(
     active.id,
     {
@@ -60,5 +66,14 @@ export async function checkKitTracking(account, kit) {
   assert.equal(after.total_minutes, 19);
   assert.deepStrictEqual(await entries.getOne(manual.id), manual);
   assert.deepStrictEqual(await entries.getOne(active.id), restored);
+  assert.deepStrictEqual(await entries.getOne(unfinished.id), unfinished);
+
+  // Older clients edit without a revision header. Each write must still advance the revision.
+  const edits = await Promise.all([23, 24, 25, 26].map(minutes => entries.update(manual.id, { minutes })));
+  assert.deepStrictEqual(edits.map(row => row.revision).sort(), [1, 2, 3, 4]);
+  const latest = await entries.getOne(manual.id);
+  assert.equal((await read()).total_minutes, latest.minutes);
+  const previous = edits.find(row => row.revision === 3);
+  await assert.rejects(entries.update(manual.id, { minutes: 18 }, guard(previous)), conflict);
   console.log('Timer revisions, repeated saves and independent canvas changes passed.');
 }

@@ -153,6 +153,10 @@
     translate: 0 calc(-1 * var(--bottom-nav-total-height));
   }
 
+  body:has(> [role='dialog'][data-state='open']) .kit-session-notification {
+    visibility: hidden;
+  }
+
   /* Berry Cream */
   :root,
   [data-theme='light'] {

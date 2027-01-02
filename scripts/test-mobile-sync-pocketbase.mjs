@@ -583,7 +583,67 @@ try {
     ).items.length,
     0
   );
-  await admin.collection('projects').delete(project.id);
+  const session = await admin.collection('time_entries').create({
+    project: project.id,
+    user: owner.id,
+    minutes: 20,
+  });
+  const photo = await admin.collection('progress_notes').create({
+    project: project.id,
+    date: '2026-09-28',
+    content: 'Photo',
+    image: new File(
+      [
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZbJkAAAAASUVORK5CYII=',
+          'base64'
+        ),
+      ],
+      'progress.png',
+      { type: 'image/png' }
+    ),
+  });
+  const deletionDb = new DatabaseSync(path.join(dataDir, 'data.db'));
+  try {
+    const children = deletionDb.prepare(`
+      SELECT (SELECT count(*) FROM progress_notes WHERE project = ?) AS notes,
+             (SELECT count(*) FROM time_entries WHERE project = ?) AS sessions
+    `);
+    const counts = () => Object.values(children.get(project.id, project.id));
+    await assert.rejects(otherClient.collection('projects').delete(project.id), { status: 404 });
+    assert.deepEqual(counts(), [2, 1]);
+    deletionDb.exec(`
+      CREATE TRIGGER block_project_delete BEFORE DELETE ON projects BEGIN
+        SELECT RAISE(ABORT, 'synthetic failure');
+      END;
+    `);
+    await assert.rejects(ownerProjects.delete(project.id));
+    assert.deepEqual(counts(), [2, 1], 'failed project deletion restores notes and sessions');
+    assert.equal((await admin.collection('time_entries').getOne(session.id)).minutes, 20);
+
+    // Count records left for PocketBase's per-record cascade without timing the test.
+    deletionDb.exec(`
+      DROP TRIGGER block_project_delete;
+      CREATE TABLE cascade_work (note TEXT, session TEXT);
+      CREATE TRIGGER measure_project_delete AFTER DELETE ON projects BEGIN
+        INSERT INTO cascade_work (note) SELECT id FROM progress_notes WHERE project = OLD.id;
+        INSERT INTO cascade_work (session) SELECT id FROM time_entries WHERE project = OLD.id;
+      END;
+    `);
+    await ownerProjects.delete(project.id);
+    assert.deepEqual(counts(), [0, 0]);
+    assert.deepEqual(
+      deletionDb
+        .prepare('SELECT note, session FROM cascade_work')
+        .all()
+        .map(row => Object.values(row)),
+      [[photo.id, null]],
+      'only photo notes need individual deletion for file cleanup'
+    );
+    deletionDb.exec('DROP TRIGGER measure_project_delete; DROP TABLE cascade_work');
+  } finally {
+    deletionDb.close();
+  }
   await admin.collection('projects').delete(collisionProject.id);
   assert.equal((await request(ownerClient, 'apply', operation)).status, 404);
   await admin.collection('projects').delete(poisoned.id);

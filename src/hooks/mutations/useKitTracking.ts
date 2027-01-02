@@ -31,6 +31,12 @@ export function useSessionWrite({ userId, id }: Pick<Project, 'id' | 'userId'>) 
   const zone = useUserTimezone();
   const timers = queryKeys.projects.timers(userId);
   const log = queryKeys.projects.sessions(userId, id);
+  const totals = [
+    log,
+    queryKeys.projects.detail(id),
+    queryKeys.projects.lists(),
+    queryKeys.stats.kitReport(userId, 'Time logged', zone),
+  ];
   return useMutation({
     meta: { label: 'kit_time' },
     networkMode: 'always',
@@ -57,14 +63,7 @@ export function useSessionWrite({ userId, id }: Pick<Project, 'id' | 'userId'>) 
         });
       }
       if ((wasActive && (!saved || active)) || (write.action === 'create' && active)) return;
-      await Promise.all(
-        [
-          log,
-          queryKeys.projects.detail(id),
-          queryKeys.projects.lists(),
-          queryKeys.stats.kitReport(userId, 'Time logged', zone),
-        ].map(queryKey => client.invalidateQueries({ queryKey }))
-      );
+      await Promise.all(totals.map(queryKey => client.invalidateQueries({ queryKey })));
     },
     onError: (_, { identity }) => {
       if (!isCurrentSessionIdentity(identity)) return;
@@ -73,8 +72,7 @@ export function useSessionWrite({ userId, id }: Pick<Project, 'id' | 'userId'>) 
           ? 'Couldn’t confirm the change. Check Sessions before trying again.'
           : 'Reconnect to change this session.'
       );
-      for (const queryKey of [timers, log, queryKeys.projects.detail(id)])
-        void client.invalidateQueries({ queryKey });
+      for (const queryKey of [timers, ...totals]) void client.invalidateQueries({ queryKey });
     },
   });
 }
@@ -102,6 +100,7 @@ export function useGridWrite(project: Project) {
               ...current,
               revision: saved.revision,
               updatedAt: saved.updated,
+              totalMinutes: saved.total_minutes ?? 0,
               canvasSections: saved.canvas_sections ?? undefined,
             }
           : current

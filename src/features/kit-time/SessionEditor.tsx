@@ -16,6 +16,7 @@ type Props = {
   timed: boolean;
   total?: number;
   pending: boolean;
+  changed: boolean;
   close: () => void;
   cancel: () => void;
   save: (id: string, fields: SessionFields) => void;
@@ -28,6 +29,7 @@ export function SessionEditor({
   timed,
   total,
   pending,
+  changed,
   close,
   cancel,
   save,
@@ -70,7 +72,7 @@ export function SessionEditor({
     setAddingBreak(false);
   }
 
-  if (confirm && entry)
+  if (confirm && entry && !changed)
     return (
       <KitSheet
         title="Delete this session?"
@@ -104,7 +106,7 @@ export function SessionEditor({
           <KitButton variant="link" disabled={pending} onClick={cancel}>
             {timed ? 'Back to timer' : 'Cancel'}
           </KitButton>
-          <KitButton type="submit" form={formId} disabled={pending || addingBreak}>
+          <KitButton type="submit" form={formId} disabled={pending || addingBreak || changed}>
             {timed ? 'Save session' : 'Save'}
           </KitButton>
         </>
@@ -116,7 +118,7 @@ export function SessionEditor({
         onSubmit={event => {
           event.preventDefault();
           event.stopPropagation();
-          if (pending || addingBreak) return;
+          if (pending || addingBreak || changed) return;
           if (!fields || !valid) {
             setError(
               !date && (!entry || timer)
@@ -134,7 +136,12 @@ export function SessionEditor({
           });
         }}
       >
-        <fieldset disabled={pending} className="grid min-w-0 gap-3.5">
+        <fieldset disabled={pending || changed} className="grid min-w-0 gap-3.5">
+          {changed && (
+            <p className="text-destructive-text text-sm" role="alert">
+              This session changed elsewhere.
+            </p>
+          )}
           {timed && timer ? (
             <div className="border-border/75 flex items-center justify-between gap-3 border-b pb-[15px]">
               <KitHero kit={kit} compact>
@@ -213,7 +220,7 @@ export function SessionEditor({
               onChange={event => setNote(event.target.value)}
             />
           </div>
-          {timed && valid && fields && total !== undefined && (
+          {timed && !changed && valid && fields && total !== undefined && (
             <output className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 py-1.5">
               Kit total after saving
               <b className="text-foreground font-semibold tabular-nums">

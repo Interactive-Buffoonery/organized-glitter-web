@@ -28,7 +28,7 @@ export function SessionBreaks({ timer, end, zone, adding, toggle, correct }: Pro
   const [to, setTo] = useState(() => value(end));
   const stamp = (time: string) => breakTime(overnight ? time : day + 'T' + time, zone);
   const input = (name: string, time: string, change: (time: string) => void) => (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="grid min-w-0 grid-cols-1 gap-1.5">
       <Label htmlFor={id + name} className="font-semibold">
         {name}
       </Label>
@@ -37,7 +37,7 @@ export function SessionBreaks({ timer, end, zone, adding, toggle, correct }: Pro
         type={overnight ? 'datetime-local' : 'time'}
         min={value(start)}
         max={value(end)}
-        className={cn(fieldClass, 'px-1.5')}
+        className={cn(fieldClass, 'box-border max-w-full appearance-none px-1.5')}
         value={time}
         onChange={event => change(event.target.value)}
       />

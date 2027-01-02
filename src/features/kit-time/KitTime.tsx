@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronRight, Pause, Play, Plus, Square, Timer as TimerIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSessionWrite } from '@/hooks/mutations/useKitTracking';
@@ -12,7 +12,7 @@ import {
   type SessionFields,
   type SessionWrite,
 } from '@/services/pocketbase/kitTime.service';
-import { KitButton, KitHero, KitSheet, type Kit } from './KitSheet';
+import { KitButton, KitHero, KitSheet, restoreKitControl, type Kit } from './KitSheet';
 import { SessionEditor } from './SessionEditor';
 import { SessionHistory, TimerReadout } from './SessionHistory';
 import { durationWords } from './session';
@@ -36,18 +36,34 @@ export function KitTime(props: Props) {
 
 function KitControls({ project, compact, home }: Props) {
   const [screen, show] = useState<Screen>(null);
+  const timerButton = useRef<HTMLButtonElement>(null);
+  const logButton = useRef<HTMLButtonElement>(null);
   const timers = useKitTimers(project.userId);
   const active = timers.data?.find(row => row.project === project.id);
   const timer = active?.timer;
   const paused = timer?.pausedAt != null;
   const sessions = useKitSessions(project.userId, project.id, !!screen);
-  const total = screen
-    ? (sessions.data?.reduce((sum, row) => sum + row.minutes, 0) ?? project.totalMinutes)
-    : project.totalMinutes;
+  const total =
+    screen || compact
+      ? (sessions.data?.reduce((sum, row) => sum + row.minutes, 0) ?? project.totalMinutes)
+      : project.totalMinutes;
   const logged = total === undefined ? '' : durationWords(total) + ' logged';
   const mutation = useSessionWrite(project);
   const pending = mutation.isPending;
-  const close = () => show(null);
+  const editor = typeof screen === 'object' ? screen : null;
+  const source = editor?.timed ? timers.data : sessions.data;
+  const editing = editor?.entry;
+  const changed =
+    !pending &&
+    !!editing &&
+    !!source &&
+    !source.some(row => row.id === editing.id && row.revision === editing.revision);
+
+  function close() {
+    show(null);
+    const fromLog = screen === 'sessions' || editor?.origin === 'sessions';
+    restoreKitControl((fromLog || compact) && !home ? logButton.current : timerButton.current);
+  }
 
   function write(change: SessionWrite, after: (saved: Session | null) => void) {
     if (pending) return;
@@ -92,11 +108,13 @@ function KitControls({ project, compact, home }: Props) {
 
   function undoable(title: string, undo: SessionWrite, page: Page) {
     const identity = captureSessionIdentity();
-    close();
+    show(null);
+    restoreKitControl(timerButton.current ?? logButton.current, true);
     notify({
       id: 'kit-session-' + project.id,
       title,
       kind: 'info',
+      durationMs: 10_000,
       position: 'bottom-center',
       action: {
         label: 'Undo',
@@ -147,13 +165,14 @@ function KitControls({ project, compact, home }: Props) {
     </>
   );
   const loading = timers.isPending || pending;
-  const timeButton =
+  const timeButton = (inSheet = false) =>
     timers.isError && !timers.data ? (
       <KitButton variant="link" onClick={() => void timers.refetch()}>
         Retry timer
       </KitButton>
     ) : (
       <KitButton
+        ref={inSheet ? undefined : timerButton}
         variant="link"
         className="text-[15px] tabular-nums max-[365px]:text-sm"
         disabled={loading}
@@ -214,20 +233,21 @@ function KitControls({ project, compact, home }: Props) {
           <div className="text-sm font-medium">Hours</div>
           <div className="flex items-center gap-4">
             <strong className="tabular-nums">{durationWords(total ?? 0)}</strong>
-            <KitButton variant="link" onClick={() => show('sessions')}>
+            <KitButton ref={logButton} variant="link" onClick={() => show('sessions')}>
               Sessions <ChevronRight aria-hidden />
             </KitButton>
           </div>
         </div>
       ) : home ? (
         <div className="-mt-[5px] ml-[58px] flex flex-wrap items-center gap-x-[15px] max-[365px]:ml-0 max-[365px]:justify-between">
-          {timeButton}
+          {timeButton()}
           {actions(true)}
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-x-[18px] max-[365px]:gap-x-2">
-          {timeButton}
+          {timeButton()}
           <KitButton
+            ref={logButton}
             variant="link"
             className="text-muted-foreground font-medium max-[365px]:gap-[3px] max-[365px]:text-[13px]"
             onClick={() => show('sessions')}
@@ -296,22 +316,23 @@ function KitControls({ project, compact, home }: Props) {
         >
           <div className="grid gap-3.5">
             <KitHero kit={project}>{logged}</KitHero>
-            {timer && <div>{timeButton}</div>}
+            {timer && <div>{timeButton(true)}</div>}
             {history}
           </div>
         </KitSheet>
       )}
-      {screen && typeof screen === 'object' && (
+      {editor && (
         <SessionEditor
           kit={project}
-          entry={screen.entry}
-          timed={!!screen.timed}
+          entry={editor.entry}
+          timed={!!editor.timed}
+          changed={changed}
           total={total}
           pending={pending}
           close={close}
-          cancel={() => show(screen.origin)}
-          save={(id, fields) => save(screen, id, fields)}
-          remove={entry => write({ action: 'delete', entry }, () => show(screen.origin))}
+          cancel={() => show(editor.origin)}
+          save={(id, fields) => save(editor, id, fields)}
+          remove={entry => write({ action: 'delete', entry }, () => show(editor.origin))}
         />
       )}
     </>

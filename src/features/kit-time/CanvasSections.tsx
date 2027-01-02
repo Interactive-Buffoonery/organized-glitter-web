@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronRight, Grid2X2, Undo2 } from 'lucide-react';
 import { useGridWrite } from '@/hooks/mutations/useKitTracking';
 import { useKitSessions } from '@/hooks/queries/useKitTime';
@@ -7,7 +7,7 @@ import { isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import type { Project } from '@/types/project';
 import { formatDateOnlyForDisplay, getCurrentDateInUserTimezone } from '@/utils/date/timezoneUtils';
 import { GridSize } from './GridSize';
-import { KitButton, KitHero, KitSheet } from './KitSheet';
+import { KitButton, KitHero, KitSheet, restoreKitControl } from './KitSheet';
 import { SectionBoard } from './SectionBoard';
 import { estimateFinish, sectionProgress, type CanvasGrid } from './sections';
 import { durationWords, sessionDate } from './session';
@@ -18,6 +18,7 @@ type Undo = { previous: CanvasGrid; revision: number; cell?: string; label: stri
 export function CanvasSections({ project, open, onOpenChange }: Props) {
   const [page, setPage] = useState<'map' | 'size' | 'estimate'>('map');
   const [last, setLast] = useState<Undo>();
+  const summaryButton = useRef<HTMLButtonElement>(null);
   const mutation = useGridWrite(project);
   const pending = mutation.isPending;
   const grid = project.canvasSections;
@@ -26,6 +27,7 @@ export function CanvasSections({ project, open, onOpenChange }: Props) {
   const close = () => {
     map();
     onOpenChange(false);
+    restoreKitControl(summaryButton.current);
   };
 
   function save(next: CanvasGrid, cell?: string, reverting = false) {
@@ -63,6 +65,7 @@ export function CanvasSections({ project, open, onOpenChange }: Props) {
   return (
     <>
       <KitButton
+        ref={summaryButton}
         variant="link"
         aria-label={'Canvas sections, ' + summary}
         className="border-border/75 mt-2 min-h-[50px] w-full flex-wrap justify-between rounded-none border-t pt-1.5 pb-0 text-[15px] max-[365px]:mt-0 max-[365px]:text-sm"
@@ -79,7 +82,14 @@ export function CanvasSections({ project, open, onOpenChange }: Props) {
       </KitButton>
       {open &&
         (page === 'size' ? (
-          <GridSize project={project} close={close} cancel={map} save={save} pending={pending} />
+          <GridSize
+            key={project.revision}
+            project={project}
+            close={close}
+            cancel={map}
+            save={save}
+            pending={pending}
+          />
         ) : page === 'estimate' && left !== null && count < total ? (
           <Estimate
             project={project}

@@ -26,16 +26,25 @@ export function useSessionActions(
 ) {
   const mutation = useSessionWrite(project);
   const lastUndo = useRef<string>(null);
+  const writing = useRef(false);
   const pending = mutation.isPending;
 
   function write(change: SessionWrite, after: (saved: Session | null) => void) {
-    if (pending) return;
+    if (writing.current) return;
+    writing.current = true;
+    if (lastUndo.current) {
+      dismissNotification(lastUndo.current);
+      lastUndo.current = null;
+    }
     const identity = captureSessionIdentity();
     mutation.mutate(
       { write: change, identity },
       {
         onSuccess: saved => {
           if (isCurrentSessionIdentity(identity)) after(saved);
+        },
+        onSettled: () => {
+          writing.current = false;
         },
       }
     );
@@ -76,7 +85,6 @@ export function useSessionActions(
     show(null);
     restoreKitControl(trigger);
     // A toast that is already fading out will also remove updates to the same ID.
-    if (lastUndo.current) dismissNotification(lastUndo.current);
     const id = 'kit-session-' + sessionId();
     lastUndo.current = id;
     notify({

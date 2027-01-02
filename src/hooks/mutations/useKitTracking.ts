@@ -3,11 +3,7 @@ import { betaFeature } from '@/lib/releaseFeatures';
 import { notifyError } from '@/lib/notifications';
 import { queryKeys } from '@/hooks/queries/queryKeys';
 import { useUserTimezone } from '@/hooks/useUserTimezone';
-import {
-  captureSessionIdentity,
-  isCurrentSessionIdentity,
-  type SessionIdentity,
-} from '@/services/auth/sessionIdentity';
+import { isCurrentSessionIdentity, type SessionIdentity } from '@/services/auth/sessionIdentity';
 import {
   kitTime,
   type SessionWrite,
@@ -84,8 +80,7 @@ export function useGridWrite(project: Project) {
     meta: { label: 'kit_sections' },
     networkMode: 'always',
     retry: false,
-    mutationFn: async (grid: CanvasGrid | null) => {
-      const identity = captureSessionIdentity();
+    mutationFn: async ({ grid, identity }: { grid: CanvasGrid; identity: SessionIdentity }) => {
       checkSession(project.userId, identity);
       const saved = await kitTime.saveGrid(project.id, project.revision ?? 0, grid);
       return { identity, saved };
@@ -107,8 +102,8 @@ export function useGridWrite(project: Project) {
       );
       void client.invalidateQueries({ queryKey: queryKeys.projects.lists(), refetchType: 'none' });
     },
-    onError: () => {
-      if (captureSessionIdentity().accountId !== project.userId) return;
+    onError: (_, { identity }) => {
+      if (!isCurrentSessionIdentity(identity)) return;
       notifyError(
         navigator.onLine
           ? 'Couldn’t save the grid. Check your sections and try again.'

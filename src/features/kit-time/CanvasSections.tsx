@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronRight, Grid2X2, Undo2 } from 'lucide-react';
 import { useGridWrite } from '@/hooks/mutations/useKitTracking';
-import { isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
+import { captureSessionIdentity, isCurrentSessionIdentity } from '@/services/auth/sessionIdentity';
 import type { Project } from '@/types/project';
 import { GridSize } from './GridSize';
 import { KitButton, KitHero, KitSheet } from './KitSheet';
@@ -35,24 +35,27 @@ export function CanvasSections({ project, open, onOpenChange, actionsRef }: Prop
 
   function save(next: CanvasGrid, cell?: string, reverting = false) {
     if (pending) return;
-    mutation.mutate(next, {
-      onSuccess: ({ saved, identity }) => {
-        if (!isCurrentSessionIdentity(identity)) return;
-        setLast(
-          !grid || reverting
-            ? undefined
-            : {
-                previous: grid,
-                revision: saved.revision,
-                cell,
-                label: cell
-                  ? cell + (grid.done.includes(cell) ? ' reopened' : ' completed')
-                  : 'Grid changed',
-              }
-        );
-        map();
-      },
-    });
+    mutation.mutate(
+      { grid: next, identity: captureSessionIdentity() },
+      {
+        onSuccess: ({ saved, identity }) => {
+          if (!isCurrentSessionIdentity(identity)) return;
+          setLast(
+            !grid || reverting
+              ? undefined
+              : {
+                  previous: grid,
+                  revision: saved.revision,
+                  cell,
+                  label: cell
+                    ? cell + (grid.done.includes(cell) ? ' reopened' : ' completed')
+                    : 'Grid changed',
+                }
+          );
+          map();
+        },
+      }
+    );
   }
 
   if (!grid)

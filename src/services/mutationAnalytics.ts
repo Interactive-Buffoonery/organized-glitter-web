@@ -1,5 +1,12 @@
 import { AlbumFullError } from '@/features/project-cover-album/coverAlbumCommands';
 import type { CoverAlbumCommand } from '@/features/project-cover-album/coverAlbumCommands';
+import type { SessionWrite } from '@/services/pocketbase/kitTime.service';
+
+const kitTimeOperations = {
+  create: 'add',
+  update: 'edit',
+  delete: 'delete',
+} as const satisfies Record<SessionWrite['action'], string>;
 
 const albumOperations = {
   'add-photo': 'add_photo',
@@ -12,10 +19,13 @@ const albumOperations = {
 // Mutation variables contain files, notes and record IDs. Only return fixed values.
 export function mutationDetails(label: string, variables: unknown, meta?: Record<string, unknown>) {
   if (!variables || typeof variables !== 'object') return;
-  if (label === 'kit_time' && 'action' in variables) {
-    const action = variables.action;
-    if (action === 'add' || action === 'edit' || action === 'delete') {
-      return { operation: action };
+  if (label === 'kit_time' && 'write' in variables) {
+    const write = variables.write;
+    if (write && typeof write === 'object' && 'action' in write) {
+      const action = write.action;
+      if (typeof action === 'string' && Object.hasOwn(kitTimeOperations, action)) {
+        return { operation: kitTimeOperations[action as keyof typeof kitTimeOperations] };
+      }
     }
   }
   if (label === 'project_cover_album' && 'type' in variables) {

@@ -22,9 +22,10 @@ export function TimerReadout({ timer, full }: { timer?: Timer; full?: boolean })
       document.removeEventListener('visibilitychange', tick);
     };
   }, [running]);
-  const ms = timer ? elapsed(timer, now) : 0;
+  const current = timer ? Math.max(now, timer.pauses.at(-1)?.[1] ?? timer.start) : now;
+  const ms = timer ? elapsed(timer, current) : 0;
   if (!full) return <span>{clockText(ms)}</span>;
-  const breaks = timer && running ? Math.floor((now - timer.start - ms) / 60000) : 0;
+  const breaks = timer && running ? Math.floor((current - timer.start - ms) / 60000) : 0;
   return (
     <div className="grid justify-items-center gap-[7px] py-[25px] text-center tabular-nums [@media(max-height:670px)]:py-[18px]">
       <time

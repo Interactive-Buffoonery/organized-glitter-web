@@ -64,7 +64,8 @@ export function GridSize({
         <div className="grid gap-3.5">
           <p>
             This clears {grid.done.length} completed{' '}
-            {grid.done.length === 1 ? 'section' : 'sections'} and keeps your photos, notes and time.
+            {grid.done.length === 1 ? 'section' : 'sections'} and keeps your{' '}
+            {(project.totalMinutes ?? 0) > 0 ? 'photos, notes and time.' : 'photos and notes.'}
           </p>
           <strong className="flex items-center gap-3">
             {grid.cols} × {grid.rows} <ArrowRight className="size-4" aria-hidden /> {cols} × {rows}

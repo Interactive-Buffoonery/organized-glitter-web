@@ -63,7 +63,8 @@ export function CanvasSections({ project, open, onOpenChange, actionsRef }: Prop
   const { rows, cols, done } = grid;
   const count = done.length;
   const total = rows * cols;
-  const { percent, left } = sectionProgress(total, count, project.totalMinutes ?? 0);
+  const logged = project.totalMinutes ?? 0;
+  const { percent, left } = sectionProgress(total, count, logged);
   const summary = count + ' of ' + total;
   return (
     <>
@@ -158,31 +159,33 @@ export function CanvasSections({ project, open, onOpenChange, actionsRef }: Prop
                   )
                 }
               />
-              <div className="text-muted-foreground -mt-1.5 -mb-2 flex min-h-[46px] flex-wrap items-center justify-between gap-1.5 text-sm">
-                {count === total ? (
-                  <>
-                    <span>All sections complete</span>
-                    <span>{durationWords(project.totalMinutes ?? 0)} logged</span>
-                  </>
-                ) : left === null ? (
-                  <p>{count ? 'Log time' : 'Complete a section'} to estimate the time left.</p>
-                ) : (
-                  <KitButton
-                    variant="link"
-                    className="text-muted-foreground w-full flex-wrap justify-between py-1 text-[15px] font-medium max-[355px]:text-sm"
-                    onClick={() => setPage('estimate')}
-                  >
-                    <span>
-                      <span className="sr-only">Time estimate, </span>
-                      {remaining(total - count)}
-                    </span>
-                    <span className="text-link inline-flex items-center gap-1 font-semibold">
-                      <TimeLeft minutes={left} />
-                      <ChevronRight aria-hidden />
-                    </span>
-                  </KitButton>
-                )}
-              </div>
+              {(logged > 0 || count === total) && (
+                <div className="text-muted-foreground -mt-1.5 -mb-2 flex min-h-[46px] flex-wrap items-center justify-between gap-1.5 text-sm">
+                  {count === total ? (
+                    <>
+                      <span>All sections complete</span>
+                      {logged > 0 && <span>{durationWords(logged)} logged</span>}
+                    </>
+                  ) : left === null ? (
+                    <p>Complete a section to estimate the time left.</p>
+                  ) : (
+                    <KitButton
+                      variant="link"
+                      className="text-muted-foreground w-full flex-wrap justify-between py-1 text-[15px] font-medium max-[355px]:text-sm"
+                      onClick={() => setPage('estimate')}
+                    >
+                      <span>
+                        <span className="sr-only">Time estimate, </span>
+                        {remaining(total - count)}
+                      </span>
+                      <span className="text-link inline-flex items-center gap-1 font-semibold">
+                        <TimeLeft minutes={left} />
+                        <ChevronRight aria-hidden />
+                      </span>
+                    </KitButton>
+                  )}
+                </div>
+              )}
             </div>
           </KitSheet>
         ))}

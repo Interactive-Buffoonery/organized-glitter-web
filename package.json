@@ -135,7 +135,7 @@
   "dependencies": {
     "@dnd-kit/helpers": "0.5.4",
     "@dnd-kit/react": "0.5.4",
-    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/caveat": "^6.0.1",
     "@fontsource-variable/karla": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
     "@hookform/resolvers": "^7.0.29",

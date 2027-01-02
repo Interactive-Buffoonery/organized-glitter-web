@@ -1,3 +1,4 @@
+import { checkKitTracking } from './test-support/kit-tracking.mjs';
 import { setupSuperuser, serveArgs, accountFactory } from './test-support/pocketbase.mjs';
 import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
@@ -98,6 +99,8 @@ try {
     });
   const total = async project =>
     (await admin.collection('projects').getOne(project.id)).total_minutes;
+
+  await checkKitTracking(account, kit);
 
   const amounts = ['price', 'shipping_cost', 'tax', 'total_paid'];
   const freeKit = await kit(owner);

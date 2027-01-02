@@ -24,6 +24,9 @@ type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];
  */
 export function capture(event: AnalyticsEventName, properties?: Record<string, unknown>): void {
   try {
+    // Kit controls work even when analytics never starts (e.g. a beta without consent).
+    const label = properties?.mutation_label;
+    if ((label === 'kit_time' || label === 'kit_sections') && !posthog.config?.token) return;
     posthog.capture(event, properties);
   } catch {
     // A reporting failure must never turn a successful save into a failed write.

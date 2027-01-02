@@ -1,22 +1,35 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-onRecordCreate(e => {
+require(`${__hooks}/record_request_observer.js`);
+
+onRecordValidate(e => {
+  require(`${__hooks}/time_entries.js`).validateTimer(e.record);
   e.next();
-  require(`${__hooks}/time_entries.js`).syncTotal(e.app, e.record.getString('project'));
+}, 'time_entries');
+
+onRecordValidate(e => {
+  require(`${__hooks}/time_entries.js`).validateGrid(e.record);
+  e.next();
+}, 'projects');
+
+onRecordUpdateRequest(e => {
+  require(`${__hooks}/time_entries.js`).guardEntry(e);
+}, 'time_entries');
+
+onRecordDeleteRequest(e => {
+  require(`${__hooks}/time_entries.js`).guardEntry(e);
+}, 'time_entries');
+
+onRecordCreate(e => {
+  require(`${__hooks}/time_entries.js`).writeEntry(e, 'create');
 }, 'time_entries');
 
 onRecordUpdate(e => {
-  const previous = e.record.original().getString('project');
-  e.next();
-  const { syncTotal } = require(`${__hooks}/time_entries.js`);
-  const current = e.record.getString('project');
-  syncTotal(e.app, current);
-  if (previous !== current) syncTotal(e.app, previous);
+  require(`${__hooks}/time_entries.js`).writeEntry(e, 'update');
 }, 'time_entries');
 
 onRecordDelete(e => {
-  e.next();
-  require(`${__hooks}/time_entries.js`).syncTotal(e.app, e.record.getString('project'));
+  require(`${__hooks}/time_entries.js`).writeEntry(e, 'delete');
 }, 'time_entries');
 
 // total_minutes is derived: a full-record save from a client never overwrites it.

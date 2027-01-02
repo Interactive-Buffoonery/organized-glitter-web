@@ -144,6 +144,9 @@ Import fields, all optional: `price`, `shipping_cost`, `tax`, `total_paid`
 when entering an amount, including zero, and false when clearing it.
 
 `total_minutes` holds the project's total crafting time in minutes.
+`canvas_sections` is optional JSON with `cols` (1 to 26), `rows` (1 to 40)
+and `done`, a list of unique cell labels such as A1. A missing grid has no
+effect on the log. Grid changes use the project's expected revision.
 
 Relations: `user` cascades on user delete; optional `company`; optional `artist`.
 
@@ -196,12 +199,17 @@ edited kits and list entries. Deleting an item or account deletes its receipts.
 Required fields: `user`, `project`.
 
 Fields: `started_at` and `ended_at` optional dates, `minutes` integer min 0,
-`note` optional text. No `started_at` means an undated entry. `started_at`
-without `ended_at` is a running timer.
+`note` optional text. A manual entry can have just an end date or no dates.
+A start without an end is unfinished. The optional JSON `timer` stores
+`start`, nullable `pausedAt`, completed `pauses` and corrected `breaks` as
+Unix milliseconds and pairs of Unix milliseconds. Pausing keeps the entry
+unfinished. Saving sets the end and the reviewed duration. Updates and
+deletes can send `X-OG-Expected-Revision` to reject stale writes.
 
 Relations: `user` cascades on user delete; `project` cascades on project delete.
 
-Indexes: `(project)` and `(user, project)`.
+Indexes: `(project)` and `(user, project)`. A partial unique index allows
+one unfinished timer per project and excludes legacy rows without metadata.
 
 Rules: owner only, and `project.user` must be the same user. Updates keep
 `user` and may move an entry only to another project the user owns.

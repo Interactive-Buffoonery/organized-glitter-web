@@ -159,15 +159,21 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   const previewFeatures = (env.OG_BETA_FEATURES ?? '').split(',');
   const collectionsPreview =
     !!branchBuild && env.VITE_POCKETBASE_URL === 'https://ogdev.serabi.dev';
+  const localKitTime =
+    command === 'serve' &&
+    mode === 'development' &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?$/.test(env.VITE_POCKETBASE_URL ?? '');
   const features = privateApp
     ? ['og-kit-details', 'og-kit-time', ...collectionKeys].filter(key => requested.includes(key))
-    : collectionsPreview ||
-        !isProduction ||
-        /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(env.VITE_APP_URL ?? '')
-      ? collectionKeys.filter(key => previewFeatures.includes(key))
-      : betaSite && command === 'build'
-        ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY)
-        : [];
+    : localKitTime
+      ? [...collectionKeys, 'og-kit-time'].filter(key => previewFeatures.includes(key))
+      : collectionsPreview ||
+          !isProduction ||
+          /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(env.VITE_APP_URL ?? '')
+        ? collectionKeys.filter(key => previewFeatures.includes(key))
+        : betaSite && command === 'build'
+          ? await loadBetaFeatures(env.VITE_PUBLIC_POSTHOG_KEY)
+          : [];
   if (betaSite && command === 'build') console.info('Enabled beta features', features);
 
   const resolvedBuildIdFromEnv =

@@ -4,6 +4,7 @@ import { ItemCollectionsSection } from '@/features/collections/ItemCollectionsSe
 import { useCollectionReturn } from '@/features/collections/useCollectionReturn';
 import { collectionsEnabled } from '@/features/collections/flags';
 import { betaFeature } from '@/lib/releaseFeatures';
+import { CanvasSections } from '@/features/kit-time/CanvasSections';
 import { KitTime } from '@/features/kit-time/KitTime';
 import { useMetadata } from '@/contexts/MetadataContext';
 import { sessionDraftKeys } from '@/services/auth/sessionDraftKeys';
@@ -72,18 +73,21 @@ const ProjectActionsMenu = ({
   open,
   onOpenChange,
   onArchive,
+  sections,
   onDeleteSelect,
   isSubmitting,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onArchive: () => void;
+  sections?: { label: string; open: () => void; actionsRef: RefObject<HTMLButtonElement | null> };
   onDeleteSelect: (event: Event) => void;
   isSubmitting: boolean;
 }) => (
   <DropdownMenu open={open} onOpenChange={onOpenChange}>
     <DropdownMenuTrigger asChild>
       <Button
+        ref={sections?.actionsRef}
         type="button"
         variant="ghost"
         size="icon-sm"
@@ -95,6 +99,11 @@ const ProjectActionsMenu = ({
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="min-w-[180px]">
+      {sections && (
+        <DropdownMenuItem onSelect={sections.open} className="border-border/60 min-h-11 border-b">
+          {sections.label}
+        </DropdownMenuItem>
+      )}
       <DropdownMenuItem onSelect={onArchive}>Archive project</DropdownMenuItem>
       <DropdownMenuItem
         onSelect={onDeleteSelect}
@@ -218,6 +227,9 @@ const ProjectDetailView = ({
   const [photos, setPhotos] = useState<PhotoRequest | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLButtonElement>(null);
+  const tracking = !!import.meta.env.OG_BETA_FEATURES && betaFeature('og-kit-time');
   const navigate = useNavigate();
   const progressRegionRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
@@ -341,6 +353,15 @@ const ProjectDetailView = ({
               open={actionsMenuOpen}
               onOpenChange={setActionsMenuOpen}
               onArchive={onArchive}
+              sections={
+                tracking
+                  ? {
+                      label: project.canvasSections ? 'Canvas sections' : 'Set up canvas sections',
+                      open: () => requestAnimationFrame(() => setSectionsOpen(true)),
+                      actionsRef,
+                    }
+                  : undefined
+              }
               onDeleteSelect={handleDeleteActionSelect}
               isSubmitting={isSubmitting}
             />
@@ -366,6 +387,17 @@ const ProjectDetailView = ({
             !isMobile && 'col-start-2 row-span-2 row-start-2'
           )}
         >
+          {tracking && (
+            <div key={project.userId + project.id} className="mb-[13px] pb-2!">
+              <KitTime project={project} />
+              <CanvasSections
+                project={project}
+                open={sectionsOpen}
+                onOpenChange={setSectionsOpen}
+                actionsRef={actionsRef}
+              />
+            </div>
+          )}
           <ProjectStatusSummary
             key={project.id}
             project={project}
@@ -374,9 +406,6 @@ const ProjectDetailView = ({
             disabled={isSubmitting}
             savingStatus={savingStatus}
           />
-          {!!import.meta.env.OG_BETA_FEATURES && (
-            <KitTime key={project.id + '-time'} project={project} />
-          )}
           {KitChart && betaFeature('og-kit-colors') && (
             <Suspense fallback={null}>
               <KitChart key={project.userId + project.id} project={project} />

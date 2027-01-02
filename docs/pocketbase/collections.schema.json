@@ -2851,6 +2851,17 @@
         "required": false,
         "system": false,
         "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json1798900000",
+        "maxSize": 16384,
+        "name": "canvas_sections",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
       }
     ],
     "indexes": [
@@ -5835,11 +5846,36 @@
         "presentable": false,
         "system": false,
         "type": "autodate"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json1798900001",
+        "maxSize": 131072,
+        "name": "timer",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "number1798900002",
+        "max": null,
+        "min": 0,
+        "name": "revision",
+        "onlyInt": true,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
       }
     ],
     "indexes": [
       "CREATE INDEX idx_time_entries_project ON time_entries (project)",
-      "CREATE INDEX idx_time_entries_user_project ON time_entries (user, project)"
+      "CREATE INDEX idx_time_entries_user_project ON time_entries (user, project)",
+      "CREATE UNIQUE INDEX idx_active_kit_timer ON time_entries (project) WHERE started_at != '' AND ended_at = '' AND timer IS NOT NULL AND timer != 'null'"
     ],
     "created": "2026-12-13 17:42:56.662Z",
     "updated": "2026-12-13 17:42:56.662Z",

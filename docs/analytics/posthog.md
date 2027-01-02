@@ -411,11 +411,15 @@ Missing configuration, timeout or evaluation failure leaves features off.
 | `og-collections`           | Private collections in Library and Notes    |
 | `og-collection-randomizer` | Collection spins. Requires `og-collections` |
 | `og-kit-details`           | Costs, rating, outcome and drill coverage   |
-| `og-kit-time`              | Time totals and sessions                    |
+| `og-kit-time`              | Kit timer, sessions and canvas sections     |
 | `og-gemsflow-import`       | Reserved for the importer                   |
 | `og-kit-colors`            | Kit color charts and symbols                |
 | `og-spare-drills`          | Reserved for spare drills                   |
 | `og-custom-colors`         | Reserved for custom colors                  |
+
+For local review against loopback PocketBase, use
+`OG_BETA_FEATURES=og-kit-time pnpm dev:local`. The timer works on its own.
+Only kits with a grid show a canvas summary.
 
 For private iPhone and iPad builds, set
 `OG_CAPACITOR_KIT_FEATURES=og-kit-details,og-kit-time` when bundling Glitter Dev.

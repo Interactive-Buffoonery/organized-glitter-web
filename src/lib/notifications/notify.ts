@@ -8,10 +8,15 @@ const DEFAULT_DURATION_MS: Record<NotificationKind, number> = {
   info: 4000,
 };
 
+export function dismissNotification(id: string): void {
+  toast.dismiss(id);
+}
+
 export function notify(notification: AppNotification): void {
   const duration = notification.durationMs ?? DEFAULT_DURATION_MS[notification.kind];
   const options = {
     ...(notification.id && { id: notification.id }),
+    ...(notification.className && { className: notification.className }),
     description: notification.description,
     duration,
     action: notification.action,

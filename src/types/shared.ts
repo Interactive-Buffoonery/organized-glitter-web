@@ -29,6 +29,7 @@ export interface Project {
   album?: string[];
   sourceUrl?: string;
   totalMinutes?: number;
+  canvasSections?: { cols: number; rows: number; done: string[] };
   rating?: number;
   outcome?: 'kept' | 'gifted';
   drillCoverage?: 'full' | 'partial';
@@ -81,6 +82,7 @@ export interface ProjectFormValues extends Omit<
   | 'width'
   | 'height'
   | 'totalMinutes'
+  | 'canvasSections'
   | 'rating'
   | 'outcome'
   | 'drillCoverage'

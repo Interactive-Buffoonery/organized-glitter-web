@@ -41,7 +41,9 @@ function KitControls({ project, compact, home }: Props) {
   const timer = active?.timer;
   const paused = timer?.pausedAt != null;
   const sessions = useKitSessions(project.userId, project.id, !!screen);
-  const total = sessions.data?.reduce((sum, row) => sum + row.minutes, 0) ?? project.totalMinutes;
+  const total = screen
+    ? (sessions.data?.reduce((sum, row) => sum + row.minutes, 0) ?? project.totalMinutes)
+    : project.totalMinutes;
   const logged = total === undefined ? '' : durationWords(total) + ' logged';
   const mutation = useSessionWrite(project);
   const pending = mutation.isPending;

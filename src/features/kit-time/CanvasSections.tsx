@@ -64,6 +64,7 @@ export function CanvasSections({ project, open, onOpenChange }: Props) {
     <>
       <KitButton
         variant="link"
+        aria-label={'Canvas sections, ' + summary}
         className="border-border/75 mt-2 min-h-[50px] w-full flex-wrap justify-between rounded-none border-t pt-1.5 pb-0 text-[15px] max-[365px]:mt-0 max-[365px]:text-sm"
         onClick={() => onOpenChange(true)}
       >

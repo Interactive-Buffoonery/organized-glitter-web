@@ -78,6 +78,7 @@ export function wallTime(ms: number, zone: string) {
 }
 
 export function breakTime(value: string, zone: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return NaN;
   try {
     return toZoned(parseDateTime(value), zone, 'reject').toDate().getTime();
   } catch {
